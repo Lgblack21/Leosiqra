@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/panduan/cara-mengatur-gaji-5-juta',
     '/panduan/cara-mengatur-gaji-3-juta',
     '/panduan/cara-mengatur-gaji-2-juta',
+    '/panduan/cara-mengatur-gaji-1-juta',
     '/panduan/cara-mencatat-keuangan-di-hp',
     '/panduan/catatan-hutang-piutang',
     '/panduan/catatan-tabungan',
