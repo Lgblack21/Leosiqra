@@ -117,6 +117,12 @@ const GUIDES = [
     desc: 'Pisahkan uang usaha, catat omzet, HPP, dan biaya, lalu hitung untung bersih.',
   },
   {
+    href: '/panduan/buku-kas-warung',
+    icon: NotebookPen,
+    title: 'Buku Kas Warung',
+    desc: 'Kolom buku kas harian, contoh warung sembako, bon pelanggan, dan cek laci tiap malam.',
+  },
+  {
     href: '/panduan/bukti-lapor-spt-coretax',
     icon: FileCheck,
     title: 'Bukti Lapor SPT Coretax (BPE)',

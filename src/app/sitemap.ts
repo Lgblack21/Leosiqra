@@ -25,6 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/panduan/catat-pengeluaran-di-excel',
     '/panduan/aplikasi-pencatat-pengeluaran',
     '/panduan/catat-keuangan-usaha-kecil',
+    '/panduan/buku-kas-warung',
     '/panduan/cara-menabung-yang-benar',
     '/panduan/cara-menabung-10-juta',
     '/panduan/cara-mengatur-gaji-5-juta',
