@@ -64,6 +64,35 @@ Siklus SETIAP run — aturan lengkapnya di **`promo/BELAJAR.md`** (wajib dibaca)
 Pelajaran harus spesifik dan bisa ditindaklanjuti ("video POV + rekaman
 Input Cepat dapat views 2× rata-rata"), bukan klise ("buat konten menarik").
 
+## Aturan tetap dari evaluasi mingguan
+
+Pelajaran `strategi` yang lolos ambang BELAJAR.md (yakin >= 0.8, uji >= 4) dan
+di-ACC Bos. Berlaku untuk Tim Analisis, Konten, Promosi, dan CEO.
+(Menggantikan usulan `claude/belajar-20261025`, `-20261101`, `-20261108`, `-20261122`
+dan patch `dev/belajar-20261115` — cukup merge branch ini, yang lain boleh dihapus.)
+
+1. **Nilai views di H+3 dengan >= 3 sampel** (2026-W48, uji 6, yakin 0.88).
+   Views YouTube Shorts tidak stabil: 2026-W45 463 dari 716 views 7 hari
+   berasal dari 1 video (11-04), video lain 8–104; kuis 10-08 = 139 vs kuis
+   10-09 = 2; 2026-W48 satu seri kampanye 29/11/0/33/6 (YT H+3). Jangan ubah skor ide, format, atau target kampanye dari video yang
+   belum H+3 atau dari 1 video viral; target kampanye dari median, bukan outlier.
+2. **Gaya teks ajakan komentar bukan tuas** (2026-W48, uji 15, yakin 0.94).
+   14 gaya ajakan komentar di 14 video YT 10-07..10-29 = 0 komentar semuanya di
+   H+3; 2026-W47 tetap 0 komentar dari 6 video terukur; 2026-W48 gaya baru
+   'tim ketik atau tim ngomong?' (11-26) juga 0, 6 video terukur semuanya 0. CTA tetap ada
+   (simpan/komentar/follow), tapi eksperimen diarahkan ke topik/hook/views.
+3. **Likes/komentar bukan target kampanye** (2026-W45, uji 4, yakin 0.83).
+   4 kampanye berturut mencapai views tapi tidak likes: Level Up 10-12 (2),
+   Boss Fight 10-19 (2→0), Bocor Halus 10-26 (0), Early Game November 11-02
+   (2 likes dari 612 views di 5 video). Target kampanye = views H+3 (median) &
+   rating Bos; likes/komentar dicatat sebagai metrik pendamping saja.
+4. **Views sosmed bukan proksi pendaftar** (2026-W48, uji 5, yakin 0.86).
+   views7d 559 (10-25), 716 (11-08), 823 (11-22), 240 (11-29) — tapi `signupSources30d`
+   tidak pernah memuat YouTube/Instagram/Facebook (11-22: bing 1, google 1,
+   langsung 1; 11-29: google 1, langsung 1; new7d 0 dua minggu berturut). Ukur dampak distribusi dari sumber daftar (tautan
+   ber-UTM), bukan dari views; jangan menambah porsi kerja distribusi hanya
+   karena views naik.
+
 ## Cara berpikir (dari Bos, 2026-11-15)
 
 Semua tim memakai model keputusan di `docs/otak/cara-berpikir.md` (ringkasnya di Tower
