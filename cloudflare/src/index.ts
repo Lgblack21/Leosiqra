@@ -2264,6 +2264,11 @@ const igCall = async (path: string, token: string, params: Record<string, string
   return data;
 };
 
+// Tautan di caption dibuat make.mjs dengan utm_source=shorts untuk semua platform;
+// ganti per platform saat posting supaya signupSources bisa membedakan IG/YT/FB.
+const captionFor = (caption: string, platform: "instagram" | "youtube" | "facebook") =>
+  caption.replace(/([?&]utm_source=)shorts(?=&|\s|$)/g, `$1${platform}`);
+
 // Satu langkah per cron (container → tunggu FINISHED → publish) supaya tidak
 // menunggu lama di satu eksekusi.
 const stepInstagram = async (env: Env, item: PromoQueueItem) => {
@@ -2271,7 +2276,7 @@ const stepInstagram = async (env: Env, item: PromoQueueItem) => {
   if (st.id) return;
   const token = await instagramToken(env);
   if (!st.container) {
-    const data = await igCall(`${env.IG_USER_ID}/media`, token, { media_type: "REELS", video_url: await promoMediaUrl(env, item.id), caption: item.caption, share_to_feed: "true" }, "POST");
+    const data = await igCall(`${env.IG_USER_ID}/media`, token, { media_type: "REELS", video_url: await promoMediaUrl(env, item.id), caption: captionFor(item.caption, "instagram"), share_to_feed: "true" }, "POST");
     st.container = String(data.id);
     return;
   }
@@ -2314,7 +2319,7 @@ const stepFacebook = async (env: Env, item: PromoQueueItem) => {
   const status = (v.status ?? {}) as { video_status?: string; uploading_phase?: { status?: string } };
   if (status.video_status === "error") throw new Error("Facebook gagal memproses video");
   if (status.uploading_phase?.status && status.uploading_phase.status !== "complete") return;
-  const fin = await igCall(`${env.FB_PAGE_ID}/video_reels`, token, { upload_phase: "finish", video_id: st.container, video_state: "PUBLISHED", description: item.caption }, "POST");
+  const fin = await igCall(`${env.FB_PAGE_ID}/video_reels`, token, { upload_phase: "finish", video_id: st.container, video_state: "PUBLISHED", description: captionFor(item.caption, "facebook") }, "POST");
   if (!fin.success) throw new Error("Facebook menolak penerbitan Reel");
   st.id = st.container;
   const info = await igCall(st.id, token, { fields: "permalink_url" }).catch(() => ({}) as Record<string, unknown>);
@@ -2366,7 +2371,7 @@ const stepYoutube = async (env: Env, item: PromoQueueItem) => {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json; charset=UTF-8", "x-upload-content-type": "video/mp4", "x-upload-content-length": String(obj.size) },
     body: JSON.stringify({
-      snippet: { title, description: item.caption.slice(0, 4900), categoryId: "22", defaultLanguage: "id", defaultAudioLanguage: "id" },
+      snippet: { title, description: captionFor(item.caption, "youtube").slice(0, 4900), categoryId: "22", defaultLanguage: "id", defaultAudioLanguage: "id" },
       status: { privacyStatus: "public", selfDeclaredMadeForKids: false },
     }),
   });
