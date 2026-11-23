@@ -183,6 +183,13 @@ const h = (html) => {
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const rupiah = (v) => new Intl.NumberFormat("id-ID").format(Math.round(v));
+// Teks angka scene number. plan.mjs clip() men-trim spasi depan suffix (" bulan" → "bulan"),
+// jadi suffix berhuruf disambung dengan NBSP supaya tidak tampil "66bulan" (kesalahan
+// number-suffix-spasi-hilang). Suffix simbol ("/minggu", "%", "×") tetap menempel ke angka.
+const numText = (sc, v) => {
+  const suffix = String(sc.suffix || "").trim();
+  return `${sc.prefix || ""}${rupiah(v)}${/^\p{L}/u.test(suffix) ? "\u00a0" : ""}${suffix}`;
+};
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
 const LOGO = "../public/images/Logo-new.png";
@@ -298,16 +305,16 @@ const SCENES = {
     popWords(el.querySelector(".hook-text"), sc.text, sc.start + 0.2, 0.12);
   },
   number(el, sc) {
-    el.innerHTML = `<div class="label">${esc(sc.label)}</div><div class="bignum head">${esc(sc.prefix)}0${esc(sc.suffix)}</div><div class="underline"></div>`;
+    el.innerHTML = `<div class="label">${esc(sc.label)}</div><div class="bignum head">${esc(numText(sc, 0))}</div><div class="underline"></div>`;
     const num = el.querySelector(".bignum");
     const s = sc.start + 0.3;
     const d = Math.min(1.6, sc.dur * 0.5);
     T((t) => {
       const v = sc.to * easeOut((t - s) / d);
-      num.textContent = `${sc.prefix || ""}${rupiah(v)}${sc.suffix || ""}`;
+      num.textContent = numText(sc, v);
     });
     // Ukur teks angka AKHIR lalu kecilkan font sampai muat (maks 900px lebar).
-    num.textContent = `${sc.prefix || ""}${rupiah(sc.to)}${sc.suffix || ""}`;
+    num.textContent = numText(sc, sc.to);
     let size = 160;
     num.style.fontSize = `${size}px`;
     while (num.scrollWidth > 900 && size > 60) num.style.fontSize = `${(size -= 6)}px`;
