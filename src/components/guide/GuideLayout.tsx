@@ -37,11 +37,26 @@ export function GuideLayout({
     })),
   };
 
+  // Jejak Beranda › Panduan › judul untuk hasil pencarian; item terakhir tanpa URL (halaman ini sendiri).
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: 'https://www.leosiqra.com/' },
+      { '@type': 'ListItem', position: 2, name: 'Panduan', item: 'https://www.leosiqra.com/panduan' },
+      { '@type': 'ListItem', position: 3, name: title },
+    ],
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f8fb] text-slate-900">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
       <Navbar />
 
