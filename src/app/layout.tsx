@@ -98,6 +98,30 @@ const softwareAppJsonLd = {
   },
 };
 
+// WebSite + Organization: dipakai Google untuk "nama situs" dan logo di hasil
+// pencarian (sebelumnya hanya SoftwareApplication). Tanpa sameAs — tautan sosmed
+// belum diverifikasi di kode.
+const siteJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': 'https://www.leosiqra.com/#website',
+      name: 'Leosiqra',
+      url: 'https://www.leosiqra.com/',
+      inLanguage: 'id-ID',
+      publisher: { '@id': 'https://www.leosiqra.com/#organization' },
+    },
+    {
+      '@type': 'Organization',
+      '@id': 'https://www.leosiqra.com/#organization',
+      name: 'Leosiqra',
+      url: 'https://www.leosiqra.com/',
+      logo: 'https://www.leosiqra.com/images/Logo-new.png',
+    },
+  ],
+};
+
 import MaintenanceGuard from '@/components/MaintenanceGuard';
 import StaleReloadGuard from '@/components/StaleReloadGuard';
 import { NoZoomGuard } from '@/components/NoZoomGuard';
@@ -133,6 +157,10 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareAppJsonLd).replace(/</g, '\\u003c') }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd).replace(/</g, '\\u003c') }}
         />
       </head>
       <body className="min-h-full flex flex-col">
