@@ -1,6 +1,6 @@
 // Mesin riset pertumbuhan leosiqra.com — SEMUA angka dari pengukuran nyata, tidak ada yang dikarang.
 //
-//   node growth.mjs audit            → audit tiap URL di sitemap (status, title, deskripsi, h1, canonical, schema, kata, kecepatan)
+//   node growth.mjs audit            → audit tiap URL di sitemap (status, title, deskripsi, h1, canonical, schema + jenis wajib, kata, kecepatan)
 //   node growth.mjs keywords         → ide kata kunci dari Google Suggest (id-ID) + celah vs. halaman yang sudah ada
 //   node growth.mjs speed            → skor PageSpeed mobile untuk beranda (kalau API publik mau menjawab)
 //   node growth.mjs all              → ketiganya + ringkasan; ditulis juga ke state/growth-latest.json
@@ -46,6 +46,13 @@ export async function auditPage(url) {
   const h2 = [...h.matchAll(/<h2[\s\S]*?<\/h2>/gi)].length;
   const og = /property=["']og:title["']/i.test(h) && /property=["']og:image["']/i.test(h);
   const ld = [...h.matchAll(/"@type"\s*:\s*"([A-Za-z]+)"/g)].map((m) => m[1]);
+  // Blok <script type="application/ld+json"> harus JSON valid — Google mengabaikan blok yang rusak diam-diam.
+  const ldBlocks = [...h.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  const ldInvalid = ldBlocks.filter((b) => { try { JSON.parse(b); return false; } catch { return true; } }).length;
+  // Jenis schema yang diharapkan per jenis halaman (audit lama hanya cek "ada JSON-LD", celah 11-24/11-25 lolos).
+  const p = new URL(r.url || url).pathname.replace(/\/+$/, "") || "/";
+  const expected = p === "/" ? ["WebSite", "Organization"] : /^\/panduan\/[^/]+$/.test(p) ? ["BreadcrumbList"] : [];
+  const missingLd = expected.filter((t) => !ld.includes(t));
   const words = strip(h).split(" ").filter(Boolean).length;
   const imgs = [...h.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
   // alt="" sah untuk gambar dekoratif (mis. logo di samping teks nama) — hitung hanya <img> tanpa atribut alt.
@@ -59,6 +66,8 @@ export async function auditPage(url) {
   if (h1 !== 1) issues.push(`jumlah h1 = ${h1} (idealnya 1)`);
   if (!og) issues.push("Open Graph (title/image) tidak lengkap");
   if (!ld.length) issues.push("tanpa schema JSON-LD");
+  if (ldInvalid) issues.push(`${ldInvalid} blok JSON-LD tidak valid`);
+  if (ld.length && missingLd.length) issues.push(`schema kurang: ${missingLd.join(", ")}`);
   if (words < 300 && !/auth|privacy|terms|hubungi/.test(url)) issues.push(`isi tipis (${words} kata)`);
   if (noAlt) issues.push(`${noAlt} gambar tanpa alt`);
   if (r.ms > 1500) issues.push(`respons lambat (${r.ms} ms)`);
