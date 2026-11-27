@@ -33,6 +33,19 @@ export const buildMetrik = (history, queue, stats) => {
   }
   const week = queue.filter((q) => q.status === "terposting" && Date.now() - Date.parse(q.postAt) < 7 * 86400e3);
   const views = (p) => sumMetric(week, p, "views");
+  // views7d menjumlah video umur 0–6 hari yang metriknya belum matang → turun-naik karena komposisi
+  // jendela, bukan performa. Pembanding yang adil: median views 7 video terakhir yang metriknya
+  // diambil >= 7 hari setelah tayang (umur sama).
+  const matured = queue
+    .filter((q) => q.status === "terposting" && q.metrics?.at && Date.parse(q.metrics.at) - Date.parse(q.postAt) >= 7 * 86400e3)
+    .sort((a, b) => Date.parse(a.postAt) - Date.parse(b.postAt))
+    .slice(-7);
+  const median = (xs) => {
+    if (!xs.length) return null;
+    const s = [...xs].sort((a, b) => a - b);
+    return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  };
+  const maturedMedian = (p) => median(matured.map((q) => q.metrics?.[p]?.views).filter((v) => typeof v === "number"));
   const likes = (p) => sumMetric(week, p, "likes");
   return {
     updatedAt: Date.now(),
@@ -45,6 +58,9 @@ export const buildMetrik = (history, queue, stats) => {
     posts: { ig: queue.filter((q) => q.ig?.id).length, yt: queue.filter((q) => q.yt?.id).length, fb: queue.filter((q) => q.fb?.id).length },
     views7d: views("ig") + views("yt"),
     likes7d: likes("ig") + likes("yt"),
+    viewsMatang: matured.length
+      ? { n: matured.length, dari: matured[0].postAt.slice(0, 10), sampai: matured.at(-1).postAt.slice(0, 10), medianYT: maturedMedian("yt"), medianIG: maturedMedian("ig") }
+      : null,
     platform: { ig: { views: views("ig"), likes: likes("ig") }, yt: { views: views("yt"), likes: likes("yt") } },
     members: stats?.members ?? null,
     // Sumber pendaftaran 30 hari (agregat, tanpa PII). null = migrasi 0008 belum diterapkan.
