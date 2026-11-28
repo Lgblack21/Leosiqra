@@ -302,6 +302,26 @@ export interface InvestmentPositionInput {
   maturityAction?: 'cairkan' | 'aro_bunga' | 'aro_full';
 }
 
+// Daftar reksa dana (NAB) & obligasi/SBN dari data pasar harian (diringkas di GitHub Actions, disimpan di R2).
+// Disaring di perangkat; disimpan di memori 30 menit supaya ketik-cari tidak memanggil server berulang.
+export type MarketFund = { i: string; n: string; v: number; d: string; t: string; c: string; m: string; s: number };
+export type MarketBond = { c: string; n: string; r: number | null; k: string; f: string; m: string; p: number | null; d: string | null; cur: string; g: number; s: number };
+const marketCache: { funds?: { at: number; p: Promise<MarketFund[]> }; bonds?: { at: number; p: Promise<MarketBond[]> } } = {};
+export function loadMarket(kind: 'funds'): Promise<MarketFund[]>;
+export function loadMarket(kind: 'bonds'): Promise<MarketBond[]>;
+export function loadMarket(kind: 'funds' | 'bonds'): Promise<MarketFund[] | MarketBond[]> {
+  const hit = marketCache[kind];
+  if (hit && Date.now() - hit.at < 30 * 60e3) return hit.p;
+  const p = cloudflareApi<{ items?: unknown[] }>(`/api/member/market/${kind}`)
+    .then((r) => (Array.isArray(r.items) ? r.items : []))
+    .catch((e) => {
+      delete marketCache[kind];
+      throw e;
+    });
+  marketCache[kind] = { at: Date.now(), p } as never;
+  return p as Promise<MarketFund[] | MarketBond[]>;
+}
+
 const positionToApi = (p: InvestmentPositionInput) => ({
   type: p.type,
   transaction_type: p.transactionType,

@@ -1,0 +1,33 @@
+# Harga reksa dana (NAB) & obligasi/SBN harian → Worker (disimpan di R2, dipakai nilai investasi otomatis).
+# Data mentah diringkas di sini karena terlalu berat untuk CPU Worker — lihat scripts/harga-pasar.mjs.
+# Jalan tiap hari 08:23 WIB (sebelum cron nilai investasi 10:00 WIB). Bisa dipicu manual dari tab Actions.
+#
+# Secrets: PROMO_SECRET (sama dengan deploy-main / promo).
+name: Harga reksa dana & obligasi
+
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harga-pasar
+  cancel-in-progress: false
+
+jobs:
+  kirim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ambil, ringkas, kirim
+        env:
+          PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
+          API: https://membersite-leosiqra.leowendry.workers.dev
+        run: node scripts/harga-pasar.mjs

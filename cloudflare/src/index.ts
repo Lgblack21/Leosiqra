@@ -5826,14 +5826,24 @@ const COIN_NAME_TO_SYMBOL: Record<string, string> = {
 };
 type InvPriceRow = {
   id: string; name: string | null; type: string | null; category: string | null; currency: string | null; unit: string | null;
-  quantity: number | null; shares_count: number | null; stock_code: string | null; exchange_code: string | null; updated_at: string | null;
+  quantity: number | null; shares_count: number | null; stock_code: string | null; exchange_code: string | null; updated_at: string | null; price_per_unit?: number | null;
 };
-const invKind = (r: InvPriceRow): { k: "emas" } | { k: "saham"; code: string; ex: string } | { k: "kripto"; sym: string } | null => {
+type InvKind = { k: "emas" } | { k: "saham"; code: string; ex: string } | { k: "kripto"; sym: string } | { k: "reksadana"; id: string | null; name: string } | { k: "obligasi"; code: string };
+const invKind = (r: InvPriceRow): InvKind | null => {
   if (r.type === "Saham") return r.stock_code ? { k: "saham", code: r.stock_code.trim().toUpperCase(), ex: (r.exchange_code || "IDX").toUpperCase() } : null;
   if (r.type === "Deposito") return null;
   const unit = (r.unit ?? "").trim();
   const name = r.name ?? "";
   const cat = r.category ?? "";
+  // Reksa dana: kode Pasardana (dipilih dari daftar) atau cocok persis dengan nama produk (catatan lama).
+  if (r.exchange_code === "RD" && r.stock_code) return { k: "reksadana", id: r.stock_code, name };
+  if (/reksa\s*dana/i.test(cat)) return { k: "reksadana", id: null, name };
+  // Obligasi/SBN: kode seri (dipilih dari daftar, atau tertulis di nama mis. "ORI027T3").
+  if (r.exchange_code === "OBL" && r.stock_code) return { k: "obligasi", code: r.stock_code.toUpperCase() };
+  if (/obligasi|sbn|sukuk/i.test(cat)) {
+    const m = BOND_CODE_RE.exec(name);
+    return m ? { k: "obligasi", code: m[1].toUpperCase() } : null;
+  }
   if (GRAM_UNIT_RE.test(unit) && (/emas|gold/i.test(cat) || GOLD_NAME_RE.test(name))) return { k: "emas" };
   if (/kripto|crypto/i.test(cat) || /^koin$/i.test(unit)) {
     const m = /\(([A-Za-z0-9]{2,10})\)\s*$/.exec(name);
@@ -5901,9 +5911,68 @@ const readGoldBuyback = (meta: string | null): GoldBuyback => {
 };
 
 /** Perbarui nilai sekarang posisi aktif satu user. Mengembalikan ringkasan untuk UI. */
+// ── Harga reksa dana (NAB) & obligasi/SBN (2026-11-28) ──────────────────────────
+// Data dari Pasardana diringkas di GitHub Actions (scripts/harga-pasar.mjs — data mentah terlalu berat untuk CPU
+// Worker), dikirim ke POST /api/promo/market-data, disimpan di R2. Perangkat mengambil daftar ringkas apa adanya
+// (tanpa parse di Worker); penilaian investasi mem-parse versi ringkas (±250 KB) sekali per isolate per 30 menit.
+type MarketFund = { i: string; n: string; v: number; d: string; t: string; c: string; m: string; s: number };
+type MarketBond = { c: string; n: string; r: number | null; k: string; f: string; m: string; p: number | null; d: string | null; cur: string; g: number; s: number };
+const MARKET_KEYS = { funds: "market/funds-v1.json", bonds: "market/bonds-v1.json" } as const;
+const marketMemo: Partial<Record<keyof typeof MARKET_KEYS, { at: number; items: unknown[] }>> = {};
+async function marketItems<T>(env: Env, kind: keyof typeof MARKET_KEYS): Promise<T[]> {
+  const memo = marketMemo[kind];
+  if (memo && Date.now() - memo.at < 30 * 60e3) return memo.items as T[];
+  const obj = await env.FILES_BUCKET?.get(MARKET_KEYS[kind]).catch(() => null);
+  if (!obj) return [];
+  try {
+    const v = JSON.parse(await obj.text()) as { items?: unknown[] };
+    const items = Array.isArray(v.items) ? v.items : [];
+    marketMemo[kind] = { at: Date.now(), items };
+    return items as T[];
+  } catch {
+    return [];
+  }
+}
+const normName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// Kode seri obligasi/SBN di nama (mis. "ORI027T3", "SR021T3", "FR0100").
+const BOND_CODE_RE = /\b((?:ORI|SR|SBR|ST|FR|PBS|VR|SPN|SPNS|INDON|INDOIS)\d{2,4}(?:T\d{1,2})?)\b/i;
+
+async function handlePromoMarketData(request: Request, env: Env) {
+  if (!isPromoAuthorized(request, env)) return json({ error: "Unauthorized" }, { status: 401 });
+  const kind = new URL(request.url).searchParams.get("kind");
+  if (kind !== "funds" && kind !== "bonds") return json({ error: "kind harus funds atau bonds." }, { status: 400 });
+  if (!env.FILES_BUCKET) return json({ error: "R2 belum aktif." }, { status: 503 });
+  const text = await request.text();
+  if (text.length > 2_000_000) return json({ error: "Data terlalu besar." }, { status: 413 });
+  let items: unknown[] = [];
+  try {
+    const v = JSON.parse(text) as { items?: unknown[] };
+    items = Array.isArray(v.items) ? v.items : [];
+  } catch {
+    return json({ error: "JSON tidak valid." }, { status: 400 });
+  }
+  // Bentuk minimal per baris — data dari luar, jangan simpan yang aneh.
+  const ok = kind === "funds"
+    ? items.filter((x): x is MarketFund => Boolean(x && typeof x === "object" && typeof (x as MarketFund).i === "string" && typeof (x as MarketFund).n === "string" && typeof (x as MarketFund).v === "number" && (x as MarketFund).v > 0))
+    : items.filter((x): x is MarketBond => Boolean(x && typeof x === "object" && typeof (x as MarketBond).c === "string" && /^[A-Z0-9-]{2,24}$/.test((x as MarketBond).c) && typeof (x as MarketBond).m === "string"));
+  if (ok.length < 300) return json({ error: `Data terlalu sedikit (${ok.length}) — tidak disimpan.` }, { status: 422 });
+  await env.FILES_BUCKET.put(MARKET_KEYS[kind], JSON.stringify({ at: nowIso(), items: ok }), { httpMetadata: { contentType: "application/json" } });
+  delete marketMemo[kind];
+  return json({ ok: true, kind, count: ok.length });
+}
+
+// GET /api/member/market/funds | bonds — daftar ringkas untuk pilihan di form (disaring di perangkat).
+async function handleMarketList(request: Request, env: Env, kind: keyof typeof MARKET_KEYS) {
+  const authResult = await requireSession(env, request);
+  if (authResult.error) return authResult.error;
+  const obj = await env.FILES_BUCKET?.get(MARKET_KEYS[kind]).catch(() => null);
+  if (!obj) return json({ at: null, items: [] });
+  return new Response(obj.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, max-age=1800" } });
+}
+
 async function refreshInvestmentValues(env: Env, userId: string) {
   const rows = (await env.DB.prepare(
-    `SELECT id, name, type, category, currency, unit, quantity, shares_count, stock_code, exchange_code, updated_at
+    `SELECT id, name, type, category, currency, unit, quantity, shares_count, stock_code, exchange_code, updated_at, price_per_unit
        FROM investments WHERE user_id = ? AND transaction_type IN ('Beli', 'Pembelian') AND COALESCE(status, 'Active') = 'Active' AND type != 'Deposito'
       LIMIT 500`
   ).bind(userId).all<InvPriceRow>()).results ?? [];
@@ -5914,6 +5983,11 @@ async function refreshInvestmentValues(env: Env, userId: string) {
   const kinds = rows.map((r) => ({ r, k: invKind(r) }));
   const syms = [...new Set(kinds.flatMap(({ k }) => (k?.k === "kripto" ? [k.sym] : [])))];
   const crypto = await cryptoIdrBySymbol(env, syms);
+  const funds = kinds.some(({ k }) => k?.k === "reksadana") ? await marketItems<MarketFund>(env, "funds") : [];
+  const bonds = kinds.some(({ k }) => k?.k === "obligasi") ? await marketItems<MarketBond>(env, "bonds") : [];
+  const fundById = new Map(funds.map((f) => [f.i, f]));
+  const fundByName = new Map(funds.map((f) => [normName(f.n), f]));
+  const bondByCode = new Map(bonds.map((b) => [b.c.toUpperCase(), b]));
   const stocks = new Map<string, { price: number; currency: string } | null>();
   for (const { k } of kinds) {
     if (k?.k !== "saham") continue;
@@ -5934,7 +6008,24 @@ async function refreshInvestmentValues(env: Env, userId: string) {
     let priceCur: number | null = null;
     if (k.k === "emas") priceIdr = goldGram;
     else if (k.k === "kripto") priceIdr = crypto[k.sym] ?? null;
-    else {
+    else if (k.k === "reksadana") {
+      // NAB per unit, dalam mata uang reksa dananya (IDR/USD).
+      const f = (k.id ? fundById.get(k.id) : undefined) ?? fundByName.get(normName(k.name));
+      // Catatan lama (cocok nama, tanpa kode): hanya kalau harga beli per unit masuk akal terhadap NAB — kalau dulu
+      // diisi "1 unit × total", jangan dinilai ulang (nilainya bisa anjlok salah).
+      const ppu = Number(r.price_per_unit) || 0;
+      const wajar = Boolean(k.id) || (f && f.c.toUpperCase() === cur && ppu >= f.v * 0.2 && ppu <= f.v * 5);
+      if (f && wajar) {
+        if (f.c.toUpperCase() === cur) priceCur = f.v;
+        else if (refs.toIdr[f.c.toUpperCase()]) priceIdr = f.v * refs.toIdr[f.c.toUpperCase()];
+      }
+    } else if (k.k === "obligasi") {
+      // Jumlah = nominal; harga pasar dalam % dari nominal. Belum pernah ditransaksikan → nilai = nominal (100%).
+      const b = bondByCode.get(k.code);
+      // Hanya kalau jumlahnya memang nominal (dipilih dari daftar, atau harga beli per unit ≤ 2 = disimpan sebagai % nominal).
+      const nominalBased = r.exchange_code === "OBL" || (Number(r.price_per_unit) > 0 && Number(r.price_per_unit) <= 2);
+      if (b && nominalBased && b.cur.toUpperCase() === cur) priceCur = (b.p ?? 100) / 100;
+    } else {
       const q = stocks.get(`${k.code}:${k.ex}`);
       if (q) {
         const qc = q.currency.toUpperCase();
@@ -6463,6 +6554,10 @@ const buildInvestmentPosition = async (payload: Record<string, unknown>) => {
     const cur = Number(payload.current_value);
     current = cur > 0 ? cur : invested;
     Object.assign(extra, { quantity: qty, price_per_unit: price, unit: payload.unit ? String(payload.unit) : null });
+    // Reksa dana / obligasi yang dipilih dari daftar harga pasar: simpan kodenya untuk nilai otomatis.
+    const ex = String(payload.exchange_code ?? "").trim().toUpperCase();
+    const code = String(payload.stock_code ?? "").trim().toUpperCase();
+    if ((ex === "RD" && /^[0-9]{1,10}$/.test(code)) || (ex === "OBL" && /^[A-Z0-9-]{2,24}$/.test(code))) Object.assign(extra, { stock_code: code, exchange_code: ex });
   } else {
     invested = Number(payload.amount_invested);
     if (!(invested > 0)) return { error: "Nominal deposito harus lebih dari 0." } as const;
@@ -6697,7 +6792,9 @@ async function handleInvestmentRebook(request: Request, env: Env, investmentId: 
   if (!old) return json({ error: "Investasi tidak ditemukan." }, { status: 404 });
   if (old.status === "Planned") return json({ error: "Baris proyeksi tidak bisa diedit." }, { status: 409 });
 
-  const built = await buildInvestmentPosition({ ...payload, type: payload.type ?? old.type });
+  // Kode reksa dana/obligasi tetap ikut kalau form edit tidak mengirimnya (nilai otomatis tidak putus).
+  const keepCode = payload.stock_code === undefined && (old.exchange_code === "RD" || old.exchange_code === "OBL") ? { stock_code: old.stock_code, exchange_code: old.exchange_code } : {};
+  const built = await buildInvestmentPosition({ ...payload, ...keepCode, type: payload.type ?? old.type });
   if ("error" in built) return json({ error: built.error }, { status: 400 });
   const account = await requireOwnedAccount(env, userId, payload.account_id ?? old.account_id);
   if (!account) return json({ error: "Pilih rekening sumber dana." }, { status: 400 });
@@ -24779,6 +24876,9 @@ const worker = {
       if (url.pathname === "/api/promo/history" && (request.method === "GET" || request.method === "PUT")) {
         return await handlePromoHistory(request, env);
       }
+      if (url.pathname === "/api/promo/market-data" && request.method === "POST") {
+        return await handlePromoMarketData(request, env);
+      }
       if (url.pathname === "/api/promo/telegram" && request.method === "POST") {
         return await handlePromoTelegram(request, env);
       }
@@ -24865,6 +24965,9 @@ const worker = {
         return await handleInvestmentPrices(request, env, "buyback");
       }
 
+      if ((url.pathname === "/api/member/market/funds" || url.pathname === "/api/member/market/bonds") && request.method === "GET") {
+        return await handleMarketList(request, env, url.pathname.endsWith("funds") ? "funds" : "bonds");
+      }
       if (url.pathname === "/api/member/investments/entry" && request.method === "POST") {
         return await handleInvestmentEntry(request, env);
       }

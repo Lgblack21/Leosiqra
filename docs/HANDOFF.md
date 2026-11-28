@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.46.1 logo Tim + petugas cairkan + bunga saja + level/hadiah)
+Terakhir diperbarui: 2026-11-28 (live: 3.46.1; 3.47.0 reksa dana & obligasi otomatis siap, belum deploy)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-28 — 3.46.1 LIVE (deploy 2026-11-28, TANPA SQL).** CHANGELOG cuma logo & animasi Tim
+- **2026-11-28 — 3.47.0 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, TANPA SQL): reksa dana & obligasi/SBN harga otomatis.**
+  Sumber: Pasardana (API publik tidak resmi — bisa berubah/diblokir; kalau gagal, nilai tetap yang terakhir). Data mentah 6,6 MB
+  (reksa dana) + 20 MB (obligasi) terlalu berat untuk CPU Worker (paket Free) → `scripts/harga-pasar.mjs` meringkas di GitHub Actions
+  (`.github/workflows/harga-pasar.yml`, tiap hari 01:23 UTC + manual) lalu POST /api/promo/market-data?kind=funds|bonds
+  (x-promo-secret) → R2 `market/funds-v1.json` / `market/bonds-v1.json`. Perangkat: GET /api/member/market/funds|bonds (stream R2,
+  disaring di perangkat). Posisi baru simpan kode: reksa dana stock_code = Id Pasardana + exchange_code 'RD'; obligasi stock_code =
+  kode seri + 'OBL', quantity = nominal, price_per_unit = harga%/100, unit 'Nominal'. Penilaian (refreshInvestmentValues): RD → NAB
+  (USD dikonversi), OBL → nominal × harga%/100 (tanpa harga = 100%). Catatan lama: reksa dana cocok nama hanya kalau ppu 0,2–5× NAB;
+  obligasi lama hanya kalau ppu ≤ 2 — selain itu tidak disentuh. Rebook mempertahankan kode RD/OBL. **Setelah deploy: jalankan
+  workflow "Harga reksa dana & obligasi" sekali** (R2 masih kosong sebelum itu → daftar di form kosong).
+- **2026-11-28 — 3.46.1 LIVE (run #241, 1ecec4a, TANPA SQL).** CHANGELOG cuma logo & animasi Tim
   (aturan tanpa-pinjaman); fitur pinjaman di bawah ikut tanpa catatan rilis.
   - Ikon Tim baru (navy-emas lencana; PNG 512/192/180/maskable di public/images), manifest/theme navy #0f2a5c. `TimSplash`
     (src/components/tim) sekali per sesi, hormati reduced-motion, ketuk untuk lewati.

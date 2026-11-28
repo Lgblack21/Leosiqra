@@ -126,6 +126,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.45.2 | 18 Nov 2026 | Perbaikan kecil |
 | 3.46.0 | 18 Nov 2026 | Sesuaikan saldo rekening |
 | 3.46.1 | 28 Nov 2026 | Logo baru aplikasi Tim |
+| 3.47.0 | 28 Nov 2026 | Reksa dana & obligasi ikut harga pasar |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -139,6 +140,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.47.0 — 2026-11-28 — Reksa dana & obligasi ikut harga pasar
+
+- **Reksa dana sekarang bisa dipilih dari daftar.** Waktu menambah investasi, ketik nama reksa danamu (mis. "sucor money") dan pilih dari lebih dari 1.500 produk. Nilainya ikut NAB terbaru setiap hari kerja, tanpa perlu kamu perbarui sendiri.
+- **Obligasi & SBN juga.** Pilih serinya (ORI, SR, FR, PBS, sampai obligasi korporasi), isi nominal dan harga belinya. Nilainya ikut harga pasar terakhir, dan Leosiqra menampilkan kupon, jadwal pembayaran kupon, tanggal jatuh tempo, serta perkiraan kupon bersih setelah pajak.
+- **SBR dan ST tetap bisa dicatat** lewat pilihan Manual. Karena tidak diperdagangkan, nilainya mengikuti nominal.
+- **Catatan lama tidak dirusak.** Reksa dana yang dulu kamu catat dengan nama yang persis sama ikut diperbarui otomatis, tapi hanya kalau angkanya masuk akal. Selain itu tetap seperti yang kamu isi.
 
 ## 3.46.1 — 2026-11-28 — Logo baru aplikasi Tim
 

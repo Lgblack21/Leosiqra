@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/Modal';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { useFeedback } from '@/components/ui/Feedback';
-import { investmentService } from '@/lib/services/investmentService';
+import { investmentService, loadMarket, type MarketBond, type MarketFund } from '@/lib/services/investmentService';
 import { accountService, type Account } from '@/lib/services/accountService';
 import { isCreditAccountType } from '@/lib/creditCard';
 import { loadPopularCoins, searchCoins } from '@/lib/coingecko';
@@ -19,7 +19,15 @@ import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 
 export type InvestKind = 'idx' | 'us' | 'crypto' | 'emas' | 'reksadana' | 'obligasi' | 'lainnya' | 'deposito';
 type Kind = InvestKind;
-type Pick = { symbol: string; name: string; logoUrl?: string; exchangeCode?: string; coinId?: string };
+type Pick = { symbol: string; name: string; logoUrl?: string; exchangeCode?: string; coinId?: string; fund?: MarketFund; bond?: MarketBond };
+const FREQ: Record<string, string> = { M: 'bulanan', Q: 'per 3 bulan', S: 'per 6 bulan', A: 'tahunan' };
+const tglPendek = (d: string) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${d}T00:00:00`));
+const persen = (r: number | null) => (r == null ? '—' : `${(r * 100).toLocaleString('id-ID', { maximumFractionDigits: 3 })}%`);
+// Pencarian sederhana: semua kata yang diketik harus ada di nama/kode.
+const cocok = (teks: string, term: string) => {
+  const t = teks.toLowerCase();
+  return term.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w));
+};
 type Live = { price: number; currency: string };
 
 const KINDS: { id: Kind; label: string; emoji: string; auto?: boolean }[] = [
@@ -27,8 +35,8 @@ const KINDS: { id: Kind; label: string; emoji: string; auto?: boolean }[] = [
   { id: 'crypto', label: 'Kripto', emoji: '🪙', auto: true },
   { id: 'us', label: 'Saham AS & ETF', emoji: '🗽', auto: true },
   { id: 'emas', label: 'Emas', emoji: '🥇' },
-  { id: 'reksadana', label: 'Reksa dana', emoji: '🧺' },
-  { id: 'obligasi', label: 'Obligasi / SBN', emoji: '📜' },
+  { id: 'reksadana', label: 'Reksa dana', emoji: '🧺', auto: true },
+  { id: 'obligasi', label: 'Obligasi / SBN', emoji: '📜', auto: true },
   { id: 'deposito', label: 'Deposito', emoji: '🏦' },
   { id: 'lainnya', label: 'Lainnya', emoji: '✨' },
 ];
@@ -38,7 +46,7 @@ const UNIT: Record<Kind, string> = {
   crypto: 'koin',
   emas: 'gram',
   reksadana: 'unit',
-  obligasi: 'unit',
+  obligasi: 'rupiah nominal',
   lainnya: 'unit',
   deposito: '',
 };
@@ -158,7 +166,7 @@ export function AddInvestmentModal({
     if (!isOpen || !isAuto || picked) return;
     const id = ++seq.current;
     const term = q.trim();
-    if (isStock && term.length < 2) {
+    if ((isStock || kind === 'reksadana') && term.length < 2) {
       setResults(null);
       return;
     }
@@ -167,7 +175,18 @@ export function AddInvestmentModal({
       async () => {
         try {
           let list: Pick[] = [];
-          if (kind === 'crypto') {
+          if (kind === 'reksadana') {
+            const funds = await loadMarket('funds');
+            list = funds
+              .filter((f) => cocok(`${f.n} ${f.m}`, term))
+              .slice(0, 15)
+              .map((f) => ({ symbol: f.n, name: [f.t, f.m, f.c === 'USD' ? 'USD' : '', f.s ? 'Syariah' : ''].filter(Boolean).join(' · '), fund: f }));
+          } else if (kind === 'obligasi') {
+            const bonds = await loadMarket('bonds');
+            // Tanpa kata kunci: SBN ritel (ORI/SR) terbaru dulu.
+            const base = term ? bonds.filter((b) => cocok(`${b.c} ${b.n}`, term)) : bonds.filter((b) => /^(ORI|SR)\d/.test(b.c)).sort((a, z) => z.m.localeCompare(a.m));
+            list = base.slice(0, 15).map((b) => ({ symbol: b.c, name: `Kupon ${persen(b.r)} · jatuh tempo ${tglPendek(b.m)}`, bond: b }));
+          } else if (kind === 'crypto') {
             const coins = term ? await searchCoins(term) : await loadPopularCoins();
             list = coins
               .slice(0, 12)
@@ -195,6 +214,19 @@ export function AddInvestmentModal({
     setPriceState('loading');
     try {
       let res: Live;
+      if (p.fund) {
+        setLive({ price: p.fund.v, currency: p.fund.c });
+        setPriceState('idle');
+        if (fillAvg) setAvg((v) => v || String(p.fund!.v));
+        return;
+      }
+      if (p.bond) {
+        // Harga obligasi = % dari nominal. Belum pernah ditransaksikan (mis. baru terbit) → 100%.
+        setLive({ price: (p.bond.p ?? 100) / 100, currency: p.bond.cur || 'IDR' });
+        setPriceState('idle');
+        if (fillAvg) setAvg((v) => v || '100');
+        return;
+      }
       if (p.coinId) {
         const r = await fetch(
           `/api/market/coingecko/simple/price?ids=${encodeURIComponent(p.coinId)}&vs_currencies=idr`,
@@ -225,12 +257,14 @@ export function AddInvestmentModal({
   };
 
   // Hitungan ringkasan (mata uang posisi).
-  const currency = kind === 'us' ? live?.currency || 'USD' : 'IDR';
+  const currency = kind === 'us' ? live?.currency || 'USD' : isAuto && picked?.fund ? picked.fund.c : 'IDR';
+  // Obligasi: jumlah = nominal (Rp), harga diisi dalam % dari nominal (disimpan sebagai pecahan, 100% = 1).
+  const pct = kind === 'obligasi' ? 100 : 1;
   const qtyNum = parseFloat(qty) || 0;
   const units = kind === 'idx' && lot ? qtyNum * 100 : qtyNum;
-  const avgNum = parseFloat(avg) || 0;
+  const avgNum = (parseFloat(avg) || 0) / pct;
   // Emas: nilai sekarang langsung pakai harga emas hari ini (sama dengan yang dipakai pembaruan otomatis).
-  const curNum = isAuto ? (live?.price ?? 0) : kind === 'emas' ? (goldRef?.perGram ?? 0) : parseFloat(cur) || 0;
+  const curNum = isAuto ? (live?.price ?? 0) : kind === 'emas' ? (goldRef?.perGram ?? 0) : (parseFloat(cur) || 0) / pct;
   const cost = units * avgNum;
   const value = curNum > 0 ? units * curNum : 0;
   const gain = value > 0 ? value - cost : 0;
@@ -241,7 +275,7 @@ export function AddInvestmentModal({
   const canSave = Boolean(label) && units > 0 && avgNum > 0 && accountId && !currencyMismatch && !saving;
   // Kenapa tombol simpan belum aktif — dikatakan terus terang di dekat tombolnya.
   const missing = [
-    !label && (isAuto ? (isStock ? 'pilih kode saham' : 'pilih koin') : isStock ? 'isi kode saham' : 'isi nama'),
+    !label && (isAuto ? (isStock ? 'pilih kode saham' : kind === 'reksadana' ? 'pilih reksa dana' : kind === 'obligasi' ? 'pilih seri' : 'pilih koin') : isStock ? 'isi kode saham' : 'isi nama'),
     !(units > 0) && `isi jumlah ${kind === 'idx' ? (lot ? 'lot' : 'lembar') : UNIT[kind]}`,
     !(avgNum > 0) && 'isi harga beli',
     !accountId && 'pilih rekening',
@@ -282,9 +316,11 @@ export function AddInvestmentModal({
           ...common,
           type: 'Lainnya',
           transactionType: 'Pembelian',
-          name: kind === 'crypto' && isAuto ? `${picked!.name} (${picked!.symbol})` : name.trim(),
+          name: kind === 'crypto' && isAuto ? `${picked!.name} (${picked!.symbol})` : isAuto ? picked!.symbol : name.trim(),
+          ...(isAuto && picked?.fund ? { stockCode: picked.fund.i, exchangeCode: 'RD' } : {}),
+          ...(isAuto && picked?.bond ? { stockCode: picked.bond.c, exchangeCode: 'OBL' } : {}),
           quantity: units,
-          unit: UNIT[kind] === 'koin' ? 'Koin' : UNIT[kind] === 'gram' ? 'Gram' : 'Unit',
+          unit: kind === 'obligasi' ? 'Nominal' : UNIT[kind] === 'koin' ? 'Koin' : UNIT[kind] === 'gram' ? 'Gram' : 'Unit',
           pricePerUnit: avgNum,
           category: CATEGORY[kind],
         });
@@ -416,6 +452,18 @@ export function AddInvestmentModal({
             </p>
           )
         )}
+        {meta.auto && auto && (kind === 'reksadana' || kind === 'obligasi') && !picked && (
+          kind === 'reksadana' ? (
+            <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-12 text-emerald-900">
+              Cari nama reksa danamu (mis. &ldquo;sucor money&rdquo;). <b>Nilainya ikut NAB terbaru</b> setiap hari kerja.
+            </p>
+          ) : (
+            <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-12 text-emerald-900">
+              Pilih seri (ORI, SR, FR, PBS, obligasi korporasi). <b>Nilainya ikut harga pasar terakhir</b>; kupon & jatuh
+              tempo ikut tampil. SBR/ST tidak diperdagangkan — pakai <b>Manual</b>, nilainya = nominal.
+            </p>
+          )
+        )}
 
         {isAuto ? (
           picked ? (
@@ -429,16 +477,18 @@ export function AddInvestmentModal({
                 />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="fs-17 font-extrabold">{picked.symbol}</p>
+                <p className={cn('font-extrabold', picked.fund ? 'line-clamp-2 fs-14' : 'fs-17')}>{picked.symbol}</p>
                 <p className="truncate fs-12 text-white/60">
                   {picked.name}
                   {picked.exchangeCode ? ` · ${picked.exchangeCode}` : ''}
                 </p>
               </div>
               <div className="text-right">
-                <p className="fs-11 text-white/50">Harga terbaru</p>
+                <p className="fs-11 text-white/50">{picked.fund ? `NAB ${tglPendek(picked.fund.d)}` : picked.bond ? (picked.bond.p ? `Harga ${picked.bond.d ? tglPendek(picked.bond.d) : ''}` : 'Harga (nominal)') : 'Harga terbaru'}</p>
                 {priceState === 'loading' ? (
                   <Loader2 size={16} className="ml-auto animate-spin" />
+                ) : live && picked.bond ? (
+                  <p className="fs-16 font-extrabold tabular-nums">{(live.price * 100).toLocaleString('id-ID', { maximumFractionDigits: 3 })}%</p>
                 ) : live ? (
                   <p className="fs-16 font-extrabold tabular-nums">{formatMoney(live.price, live.currency)}</p>
                 ) : (
@@ -447,6 +497,7 @@ export function AddInvestmentModal({
                 <button
                   type="button"
                   onClick={() => fetchPrice(picked, false)}
+                  hidden={Boolean(picked.fund || picked.bond)}
                   className="mt-0.5 inline-flex items-center gap-1 fs-11 text-white/60 hover:text-white"
                 >
                   <RefreshCw size={11} /> Muat ulang
@@ -473,7 +524,11 @@ export function AddInvestmentModal({
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder={
-                    kind === 'crypto'
+                    kind === 'reksadana'
+                      ? 'Cari reksa dana, mis. sucor money market'
+                      : kind === 'obligasi'
+                        ? 'Cari seri, mis. ORI026 atau FR0100'
+                        : kind === 'crypto'
                       ? 'Cari koin, mis. BTC atau Solana'
                       : kind === 'idx'
                         ? 'Cari kode saham, mis. BBCA'
@@ -569,7 +624,7 @@ export function AddInvestmentModal({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className={lbl}>Jumlah ({unitWord})</label>
+                  <label className={lbl}>{kind === 'obligasi' ? 'Nominal (Rp)' : kind === 'reksadana' ? 'Jumlah unit' : `Jumlah (${unitWord})`}</label>
                   {kind === 'idx' && (
                     <button
                       type="button"
@@ -580,21 +635,25 @@ export function AddInvestmentModal({
                     </button>
                   )}
                 </div>
-                <NumberInput value={qty} onChange={setQty} placeholder="0" className={field} />
+                <NumberInput value={qty} onChange={setQty} placeholder={kind === 'obligasi' ? 'mis. 5.000.000' : '0'} className={field} />
                 {kind === 'idx' && lot && qtyNum > 0 && (
                   <p className="pl-1 fs-11 text-slate-400">= {(qtyNum * 100).toLocaleString('id-ID')} lembar</p>
                 )}
               </div>
               <div className="space-y-2">
                 <label className={lbl}>
-                  Harga beli rata-rata / {kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}
+                  {kind === 'obligasi'
+                    ? 'Harga beli (% nominal)'
+                    : kind === 'reksadana'
+                      ? 'NAB beli rata-rata / unit'
+                      : `Harga beli rata-rata / ${kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}`}
                 </label>
-                <NumberInput value={avg} onChange={setAvg} placeholder="0" className={field} />
+                <NumberInput value={avg} onChange={setAvg} placeholder={kind === 'obligasi' ? '100' : '0'} className={field} />
               </div>
               {!isAuto && kind !== 'emas' && (
                 <div className="col-span-2 space-y-2">
                   <label className={lbl}>
-                    Harga sekarang / {kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}{' '}
+                    {kind === 'obligasi' ? 'Harga sekarang (% nominal)' : `Harga sekarang / ${kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}`}{' '}
                     <span className="font-normal text-slate-400">· opsional</span>
                   </label>
                   <NumberInput
@@ -631,6 +690,32 @@ export function AddInvestmentModal({
                   </p>
                 </div>
               </div>
+            )}
+
+            {kind === 'obligasi' && isAuto && picked?.bond && (
+              <div className="rounded-2xl bg-indigo-50 px-3.5 py-3 fs-12 text-indigo-900">
+                <p>
+                  <b>{picked.bond.c}</b> · kupon {persen(picked.bond.r)}
+                  {picked.bond.k && picked.bond.k !== 'FIXED' ? ` (${picked.bond.k.toLowerCase()})` : ''} · dibayar{' '}
+                  {FREQ[picked.bond.f] ?? picked.bond.f} · jatuh tempo {tglPendek(picked.bond.m)}
+                  {picked.bond.s ? ' · syariah' : ''}
+                </p>
+                {units > 0 && picked.bond.r ? (
+                  <p className="mt-1">
+                    Perkiraan kupon bersih (setelah pajak 10%):{' '}
+                    <b>
+                      {formatMoney(Math.round(((units * picked.bond.r) / ({ M: 12, Q: 4, S: 2, A: 1 }[picked.bond.f] ?? 12)) * 0.9), 'IDR')}
+                    </b>{' '}
+                    {FREQ[picked.bond.f] ?? ''}
+                  </p>
+                ) : null}
+              </div>
+            )}
+            {kind === 'reksadana' && isAuto && picked?.fund?.c === 'IDR' && (
+              <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-12 text-emerald-900">
+                Tahu total belinya saja? Jumlah unit = total beli ÷ NAB beli. Mis. Rp 1.000.000 ÷ {formatMoney(picked.fund.v, picked.fund.c)} ≈{' '}
+                <b>{(1_000_000 / picked.fund.v).toLocaleString('id-ID', { maximumFractionDigits: 4 })} unit</b>.
+              </p>
             )}
 
             <div className="space-y-2">

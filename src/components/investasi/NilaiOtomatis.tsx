@@ -7,7 +7,7 @@ import { notifyCollectionChanged } from '@/lib/cf-firestore';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { cn, formatIDR } from '@/lib/utils';
 
-// Nilai emas, saham & kripto ikut harga pasar (3.42). Dipanggil saat halaman investasi dibuka — server sendiri
+// Nilai emas, saham, kripto (3.42) + reksa dana & obligasi (3.47) ikut harga pasar. Dipanggil saat halaman investasi dibuka — server sendiri
 // yang membatasi (paling sering tiap 3 jam; tombol perbarui tiap 10 menit). Emas: harga dunia per gram (perkiraan)
 // atau harga buyback Antam yang diisi sendiri.
 const jam = (iso: string) => (iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -65,7 +65,7 @@ export function NilaiOtomatis({ tone = 'light', className }: { tone?: 'light' | 
   return (
     <div className={cn('space-y-2', className)}>
       <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 fs-12', dark ? 'text-white/60' : 'text-slate-500')}>
-        <span>Nilai emas, saham & kripto ikut harga pasar{info.at ? ` · diperbarui ${jam(info.at)}` : ''}</span>
+        <span>Nilai emas, saham, kripto, reksa dana & obligasi ikut harga pasar{info.at ? ` · diperbarui ${jam(info.at)}` : ''}</span>
         <button
           type="button"
           onClick={perbarui}
