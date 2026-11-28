@@ -19,16 +19,15 @@ on:
         description: "Branch / tag yang di-build"
         default: main
         required: true
-  # Branch kerja yang mengubah bagian native → APK otomatis ter-build (bisa
-  # dites sebelum digabung ke main).
+  # Branch kerja yang mengubah bagian NATIVE → APK otomatis ter-build (bisa
+  # dites sebelum digabung ke main). package.json sengaja TIDAK dipantau: tiap
+  # naik versi (npm run versi) ikut mengubahnya, dulu jadi puluhan APK debug.
+  # Plugin Capacitor baru → jalankan workflow ini manual (Run workflow).
   push:
     branches: ["claude/**"]
     paths:
       - "android/**"
       - "capacitor.config.ts"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/build-android.yml"
 
 permissions:
   contents: read
