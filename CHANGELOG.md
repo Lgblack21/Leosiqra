@@ -145,7 +145,8 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 ## 3.47.2 — 2026-11-29 — Reksa dana diisi pakai uang
 
-- (tulis perubahan yang terasa user di sini)
+- **Tambah reksa dana sekarang cukup isi uangnya**, mis. Rp 1.000.000 — tidak perlu tahu berapa unit. Leosiqra menghitung unitnya dari NAB saat beli (otomatis terisi NAB terbaru, bisa diganti kalau belinya di tanggal lain), dan modal tercatat pas sebesar uang yang kamu belikan.
+- **Pilihan Manual juga pakai rupiah**: isi total dibeli dan, kalau tahu, nilai sekarang.
 
 ## 3.47.1 — 2026-11-28 — SBR & ST bisa dipilih
 
