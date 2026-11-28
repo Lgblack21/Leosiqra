@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.47.2; 3.47.3 desain keuangan siap, belum deploy)
+Terakhir diperbarui: 2026-11-28 (live: 3.47.3 desain keuangan)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-29 — 3.47.3 SIAP (branch claude/desain-keuangan-20261129, BELUM deploy, tanpa SQL): desain Ringkasan + 4 halaman keuangan.**
+- **2026-11-29 — 3.47.3 LIVE (deploy 2026-11-29, tanpa SQL): desain Ringkasan + 4 halaman keuangan.**
   SkyScene v2: kota jauh bergeser (.sky-drift), jalan + lampu + mobil (.sky-car/-rev), pesawat (.sky-plane), scrim kiri per periode,
   kota diskalakan (CITY = tinggi × 0,5) di viewBox 0 190 1200 210; semua animasi baru mati saat reduced-motion. Hero min-h 270/320.
   Kartu Saldo/Keluar/Masuk berikon, HP: Saldo col-span-2. `StatStrip` (src/components/ui) dipakai Transaksi & Laporan. Lebar 4 halaman
