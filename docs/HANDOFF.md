@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-28 — 3.47.1 LIVE (deploy 2026-11-28, TANPA SQL): SBR/ST.** Obligasi › mode "SBR / ST":
+- **2026-11-28 — 3.47.1 LIVE (run #243, 633d014, TANPA SQL): SBR/ST.** Obligasi › mode "SBR / ST":
   posisi exchange_code 'SBN' (stock_code = seri), quantity = nominal, ppu 1 → refreshInvestmentValues paksa nilai = nominal. Kupon &
   jatuh tempo → investments.payload_json {sbn:{kupon,jatuhTempo,mengambang}} lewat UPDATE terpisah (try/catch: kalau kolom tak ada di
   D1 prod, uang tetap tercatat). Daftar seri statis `src/lib/sbnRitel.ts` (18 seri SBR012T4…ST017T4, diriset 2026-11-28 dgn sumber
