@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
 // Aplikasi Tim bisa dipasang sendiri di layar utama (Android Chrome & iPhone Safari), terpisah dari
-// aplikasi Leosiqra pemilik: id & scope /tim, ikon hijau "TIM", judul "Tim". Pola sama dengan /input-cepat.
+// aplikasi Leosiqra pemilik: id & scope /tim, ikon lencana navy-emas "TIM", judul "Tim". Pola sama dengan /input-cepat.
 export const metadata: Metadata = {
   title: 'Tim · Leosiqra',
   description: 'Aplikasi tim usaha: kasir, petugas, dan penagih.',
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#10b981',
+  themeColor: '#0f2a5c',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

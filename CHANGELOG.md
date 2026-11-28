@@ -125,6 +125,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.44.1 | 18 Nov 2026 | Kartu staf desain putih |
 | 3.45.2 | 18 Nov 2026 | Perbaikan kecil |
 | 3.46.0 | 18 Nov 2026 | Sesuaikan saldo rekening |
+| 3.46.1 | 28 Nov 2026 | Logo baru aplikasi Tim |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -138,6 +139,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.46.1 — 2026-11-28 — Logo baru aplikasi Tim
+
+- **Aplikasi Tim tampil baru.** Ikonnya sekarang berwarna navy dan emas, senada dengan Leosiqra, dan tetap rapi di layar utama Android maupun iPhone.
+- **Ada animasi pembuka.** Setiap kali aplikasi Tim dibuka, logonya muncul sebentar sebelum masuk ke aplikasi. Kalau HP kamu diatur untuk mengurangi gerakan, animasinya dibuat singkat. Ketuk layar untuk melewatinya.
 
 ## 3.46.0 — 2026-11-18 — Sesuaikan saldo rekening
 

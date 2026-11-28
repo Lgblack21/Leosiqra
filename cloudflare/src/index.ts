@@ -11424,7 +11424,9 @@ async function recordLoanPayment(
 }
 
 // Izin Petugas (ACC Bos 2026-11-16): lihat semua, daftar/ubah anggota + foto & KTP, terima angsuran, lihat foto jaminan.
-// Khusus pemilik: cairkan pinjaman baru, hapus pinjaman/angsuran, geser jadwal, ubah jaminan, arsip anggota, laporan.
+// Khusus pemilik: hapus pinjaman/angsuran, geser jadwal, ubah jaminan, arsip anggota, laporan.
+// 2026-11-28 (permintaan Bos): Petugas boleh mencairkan pinjaman baru — kas dipaksa ke kas Petugas, tanggal hari ini,
+// tercatat "oleh <nama>"; boleh MENAMBAH foto jaminan di pinjaman yang ia cairkan sendiri (bukan mengganti/menghapus).
 function staffLoanAllowed(method: string, p: string[]): boolean {
   const id = (x?: string) => Boolean(x && /^[0-9a-f-]{36}$/i.test(x));
   if (method === "GET" && p.length === 0) return true;
@@ -11434,8 +11436,10 @@ function staffLoanAllowed(method: string, p: string[]): boolean {
     if ((method === "GET" || method === "PUT") && p.length === 3 && id(p[1]) && (p[2] === "foto" || p[2] === "ktp")) return true;
     if (method === "POST" && p.length === 3 && id(p[1]) && p[2] === "daftar") return true;
   }
+  if (p[0] === "loans" && p.length === 1 && method === "POST") return true;
   if (p[0] === "loans" && id(p[1])) {
     if (method === "POST" && p.length === 3 && p[2] === "pay") return true;
+    if (method === "PUT" && p.length === 5 && p[2] === "jaminan" && p[3] === "foto" && /^\d$/.test(p[4])) return true;
     if (method === "GET" && p.length === 5 && p[2] === "jaminan" && p[3] === "foto" && /^\d$/.test(p[4])) return true;
   }
   return false;
@@ -11686,7 +11690,8 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
       // Peruntukan simpanan: bebas (tabungan, ambil kapan saja), lunas (dikembalikan setelah lunas), akhir (bayar cicilan terakhir).
       const savingsPolicy = (SAVINGS_POLICIES as readonly string[]).includes(raw.savings_policy as string) ? (raw.savings_policy as string) : "bebas";
       const today = todayWIB();
-      const disbursedOn = isRealDateStr(raw.date) && raw.date <= today && raw.date >= "2000-01-01" ? raw.date : today;
+      // Petugas: tanggal selalu hari ini (sama seperti angsuran dari tim).
+      const disbursedOn = !actor && isRealDateStr(raw.date) && raw.date <= today && raw.date >= "2000-01-01" ? raw.date : today;
       // Jadwal dibuat di perangkat (melompati tanggal merah/Minggu) lalu DIKUNCI di sini: dicek bentuknya.
       const dates = Array.isArray(raw.due_dates) ? raw.due_dates : [];
       const maxDate = new Date(Date.parse(`${disbursedOn}T00:00:00Z`) + 3 * 366 * 86400e3).toISOString().slice(0, 10);
@@ -11694,9 +11699,12 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
       if (dates.length !== count || !dates.every((d, i) => isRealDateStr(d) && d >= disbursedOn && d <= maxDate && (i === 0 || d > (dates[i - 1] as string)))) {
         return json({ error: "Jadwal angsuran tidak valid. Muat ulang lalu coba lagi." }, { status: 400 });
       }
+      if (actor && !actor.kasId) return json({ error: "Pemilik usaha belum menyiapkan kas usaha untukmu. Minta pemilik mengaturnya di menu Tim." }, { status: 409 });
       const book = await shopBook(env, ownerId, shop.id);
-      const kas = pickBookAccount(raw.shop_account_id, book);
+      // Petugas: uang keluar dari kas yang ditentukan pemilik untuknya (pilihan kas dari perangkat diabaikan).
+      const kas = pickBookAccount(actor ? actor.kasId : raw.shop_account_id, book);
       if (!kas) return json({ error: "Pilih kas yang dipakai menyerahkan uang." }, { status: 400 });
+      const by = actor ? { id: actor.id, name: actor.name } : null;
       const potongAdmin = adminMode === "potong" ? adminFee : 0;
       const handed = principal - potongAdmin - savings;
       const id = generateId();
@@ -11719,7 +11727,7 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
         ).bind(id, ownerId, shop.id, borrower.id, principal, adminFee, adminMode, installment, count, total, frequency, disbursedOn, JSON.stringify(dates), kas.id, note, now, ownerId, shop.id, borrower.id, ownerId, key, ...cash.binds),
         bookInsert(env, ownerId, shop.id, {
           id: cairId, key, type: "pinjam_cair", date: disbursedOn, amount: principal, fee: potongAdmin + savings, net: handed, accountId: kas.id,
-          refId: id, party: borrower.name, buyer: borrower.name, note: `Pinjaman · ${borrower.name}`,
+          refId: id, party: borrower.name, buyer: borrower.name, note: `Pinjaman · ${borrower.name}`, by,
           payload: {
             loanId: id, adminMode, adminFee, installment, count, frequency, savings,
             fees: [...(potongAdmin ? [{ label: "admin", amount: potongAdmin }] : []), ...(savings ? [{ label: "tabungan", amount: savings }] : [])],
@@ -11727,12 +11735,12 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
         }, loanExists),
         // Tabungan: tanpa gerak kas (uangnya memang tidak ikut diserahkan) — catatan saldo tabungan anggota.
         ...(savings > 0
-          ? [bookInsert(env, ownerId, shop.id, { id: savId, key: `loansav:${requestId}`, type: "simpanan_masuk", date: disbursedOn, amount: savings, net: savings, accountId: kas.id, refId: id, party: borrower.name, buyer: borrower.name, note: `Simpanan · ${borrower.name}`, payload: { borrowerId: borrower.id, policy: savingsPolicy } }, loanExists)]
+          ? [bookInsert(env, ownerId, shop.id, { id: savId, key: `loansav:${requestId}`, type: "simpanan_masuk", date: disbursedOn, amount: savings, net: savings, accountId: kas.id, refId: id, party: borrower.name, buyer: borrower.name, note: `Simpanan · ${borrower.name}`, by, payload: { borrowerId: borrower.id, policy: savingsPolicy } }, loanExists)]
           : []),
         kasDelta(env, ownerId, kas.id, -handed, cairId),
         ...(adminMode === "terpisah" && adminFee > 0
           ? [
-              bookInsert(env, ownerId, shop.id, { id: adminId, key: `loanadm:${requestId}`, type: "pinjam_admin", date: disbursedOn, amount: adminFee, net: adminFee, accountId: kas.id, refId: id, party: borrower.name, buyer: borrower.name, note: `Admin pinjaman · ${borrower.name}` }, loanExists),
+              bookInsert(env, ownerId, shop.id, { id: adminId, key: `loanadm:${requestId}`, type: "pinjam_admin", date: disbursedOn, amount: adminFee, net: adminFee, accountId: kas.id, refId: id, party: borrower.name, buyer: borrower.name, note: `Admin pinjaman · ${borrower.name}`, by }, loanExists),
               kasDelta(env, ownerId, kas.id, adminFee, adminId),
             ]
           : []),
@@ -11806,6 +11814,11 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
           if (request.method === "PUT") {
             if (!(await isProUser(env, ownerId))) return json({ error: "Usaha pinjaman khusus PRO." }, { status: 403 });
             if (!env.FILES_BUCKET) return json({ error: "Penyimpanan foto belum aktif." }, { status: 503 });
+            if (actor) {
+              // Petugas cuma menambah foto (bukan mengganti) di pinjaman yang ia cairkan sendiri.
+              const mine = await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'pinjam_cair' AND by_staff_id = ?").bind(ownerId, loan.id, actor.id).first();
+              if (!mine || nIdx !== cur.photos.length) return json({ error: "Hanya pemilik usaha yang bisa mengubah foto jaminan." }, { status: 403 });
+            }
             if (nIdx > cur.photos.length) return json({ error: "Urutan foto tidak valid." }, { status: 400 });
             const body = await parseJson<{ imageBase64?: unknown }>(request);
             if (typeof body.imageBase64 !== "string" || !body.imageBase64) return json({ error: "Foto wajib dikirim." }, { status: 400 });

@@ -106,7 +106,7 @@ export function PinjamanView({
   const [form, setForm] = useState<Form | null>(null);
   const petugas = usePetugas();
   const plan = usePlan(Boolean(petugas));
-  // Petugas: paket PRO pemilik dicek di server; tombol "Pinjaman baru" memang tidak ada untuknya.
+  // Petugas: paket PRO pemilik dicek di server; sejak 2026-11-28 Petugas juga boleh mencairkan pinjaman baru.
   const isPro = petugas ? true : plan;
   useSyncExternalStore(liburStore.subscribe, liburStore.versi, liburStore.versi);
   useEffect(() => {
@@ -165,7 +165,8 @@ export function PinjamanView({
       Membuat pinjaman baru khusus <b>PRO</b>. Pinjaman yang sudah berjalan tetap bisa ditagih.
     </p>
   );
-  const newLoanBtn = petugas ? null : (
+  // Petugas juga boleh mencairkan pinjaman (kas & tanggal dikunci server ke kas Petugas, hari ini).
+  const newLoanBtn = (
     <button
       type="button"
       onClick={() => setForm({ k: 'loan' })}
@@ -677,7 +678,7 @@ export function PinjamanView({
             return b?.registered ? (
               <div className="space-y-3">
                 <KartuAnggota shop={shop} b={b} />
-                {!aktif.some((l) => l.borrowerId === b.id) && isPro !== false && !petugas && (
+                {!aktif.some((l) => l.borrowerId === b.id) && isPro !== false && (
                   <button type="button" onClick={() => setForm({ k: 'loan', borrowerId: b.id })} className="w-full rounded-full bg-emerald-600 py-3 fs-14 font-extrabold text-white hover:bg-emerald-700">
                     Beri pinjaman ke {b.name}
                   </button>
@@ -846,6 +847,7 @@ function LoanForm({
   initialBorrower?: string;
   onDone: (m?: string) => void;
 }) {
+  const petugas = usePetugas();
   const busyIds = new Set(data.loans.filter((l) => l.status === 'aktif').map((l) => l.borrowerId));
   // Fitur anggota aktif → hanya anggota terdaftar lengkap yang boleh diberi pinjaman (keputusan Bos 2026-11-16).
   const free = data.borrowers.filter((b) => !b.archived && !busyIds.has(b.id) && (!data.memberReady || b.registered));
@@ -919,9 +921,13 @@ function LoanForm({
             ? `Total angsuran (${formatIDR(total)}) lebih kecil dari pinjaman.`
             : count > 400
               ? 'Maksimal 400 kali angsuran.'
-              : !accountId
-                ? 'Pilih kas.'
-                : '';
+              : petugas
+                ? !petugas.kasName
+                  ? 'Pemilik usaha belum menyiapkan kas untukmu. Minta pemilik mengaturnya di menu Tim.'
+                  : ''
+                : !accountId
+                  ? 'Pilih kas.'
+                  : '';
 
   const save = async () => {
     if (bad) return setError(bad);
@@ -1148,7 +1154,7 @@ function LoanForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
           <span className={labelCls}>Tanggal uang diserahkan</span>
-          <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value || today)} className={fieldCls} />
+          <input type="date" value={date} max={today} disabled={Boolean(petugas)} onChange={(e) => setDate(e.target.value || today)} className={cn(fieldCls, petugas && 'opacity-60')} />
         </label>
         <label className="block">
           <span className={labelCls}>Angsuran pertama</span>
@@ -1174,16 +1180,22 @@ function LoanForm({
         <span className="fs-12 text-slate-400">Tanggal merah selalu libur.</span>
       </div>
       {data.collateralReady && <JaminanInput value={jaminan} onChange={setJaminan} />}
-      <label className="block">
-        <span className={labelCls}>Uang diambil dari kas</span>
-        <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={fieldCls}>
-          {kas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} · {formatIDR(a.balance)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {petugas ? (
+        <p className="rounded-2xl bg-sky-50 px-4 py-3 fs-13 text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">
+          Uang diambil dari <b>{petugas.kasName ?? 'kas usaha'}</b> · tanggal hari ini · tercatat atas namamu.
+        </p>
+      ) : (
+        <label className="block">
+          <span className={labelCls}>Uang diambil dari kas</span>
+          <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={fieldCls}>
+            {kas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} · {formatIDR(a.balance)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {principal > 0 && installment > 0 && count > 0 && (
         <section className="space-y-2 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">

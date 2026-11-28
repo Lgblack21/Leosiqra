@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-18 (live: 3.46.0; 3.46.0 sesuaikan saldo LIVE)
+Terakhir diperbarui: 2026-11-28 (live: 3.46.0; 3.46.1 logo Tim + petugas cairkan siap, belum deploy)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-11-28 — 3.46.1 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, tanpa SQL): logo Tim + splash + Petugas cairkan pinjaman.**
+  Ikon Tim baru (navy-emas lencana, sumber SVG di scratchpad → PNG 512/192/180/maskable di public/images), manifest/theme navy #0f2a5c.
+  `TimSplash` (src/components/tim) sekali per sesi, hormati reduced-motion. Petugas boleh POST loans (staffLoanAllowed) — server paksa
+  kas = kas Petugas, tanggal = hari ini, by = Petugas di pinjam_cair/simpanan_masuk/pinjam_admin; Petugas boleh MENAMBAH foto jaminan
+  (PUT foto n = jumlah foto) hanya di pinjaman yang pinjam_cair-nya by_staff_id = dia. CHANGELOG cuma sebut logo & animasi (aturan
+  tanpa-pinjaman). Belum dikerjakan (tunggu jawaban Bos): bayar bunga saja (perpanjang 1 bulan) + level/poin anggota → THR/hadiah.
 - **2026-11-18 — 3.46.0 LIVE (run #240, e21a6d5, 2026-11-20, tanpa SQL): Sesuaikan saldo rekening.**
   `POST /api/member/accounts/:id/adjust {actual, expected, note, request_id}` (handleAdjustAccountToActual): baris transaksi
   type 'transfer', category 'Penyesuaian saldo', sub_category 'Penyesuaian Masuk/Keluar', target NULL, payload {adjustRef, before, after}
