@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronRight,
   HandCoins,
   IdCard,
@@ -31,6 +32,9 @@ import {
   pendapatan,
   statusPinjaman,
   tahunTanpaData,
+  poinAnggota,
+  LEVELS,
+  type PoinAnggota,
   type StatusPinjaman,
   angsuranDariTotal,
 } from '@/lib/usaha/pinjaman';
@@ -83,7 +87,8 @@ type Form =
   | { k: 'daftar'; b?: Borrower }
   | { k: 'kartu'; id: string }
   | { k: 'borrower'; b?: Borrower }
-  | { k: 'tarik'; b: Borrower };
+  | { k: 'tarik'; b: Borrower }
+  | { k: 'hadiah'; b: Borrower };
 
 export function PinjamanView({
   shop,
@@ -104,6 +109,7 @@ export function PinjamanView({
   const [error, setError] = useState('');
   const [notReady, setNotReady] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
+  const [semuaLevel, setSemuaLevel] = useState(false);
   const petugas = usePetugas();
   const plan = usePlan(Boolean(petugas));
   // Petugas: paket PRO pemilik dicek di server; sejak 2026-11-28 Petugas juga boleh mencairkan pinjaman baru.
@@ -122,7 +128,7 @@ export function PinjamanView({
       const m = e instanceof Error ? e.message : 'Gagal memuat data pinjaman.';
       if (/belum aktif|pembaruan database/i.test(m)) setNotReady(true);
       setError(m);
-      setData((p) => p ?? { today: '', memberReady: false, collateralReady: false, loadedAt: 0, borrowers: [], loans: [], payments: [] });
+      setData((p) => p ?? { today: '', memberReady: false, collateralReady: false, loadedAt: 0, borrowers: [], loans: [], payments: [], bunga: [], hadiah: [] });
     }
   }, [shop.id]);
   useEffect(() => {
@@ -134,6 +140,8 @@ export function PinjamanView({
   const today = data?.today || book.range.to;
   const borrowerById = useMemo(() => new Map((data?.borrowers ?? []).map((b) => [b.id, b])), [data]);
   const aktif = useMemo(() => (data?.loans ?? []).filter((l) => l.status === 'aktif'), [data]);
+  // Level & poin anggota (dari riwayat bayar) — dipakai di menu Anggota & Hadiah.
+  const poin = useMemo(() => (data ? poinAnggota(data.loans, data.payments, data.bunga, data.today || book.range.to) : new Map<string, PoinAnggota>()), [data, book.range.to]);
   const rows = useMemo(
     () =>
       aktif
@@ -193,15 +201,17 @@ export function PinjamanView({
   const uangTerpisah = () => {
     const month = `${today.slice(0, 8)}01`;
     const inMonth = (d: string) => d >= month && d <= today;
-    const adminTotal = data.loans.reduce((a, l) => a + l.adminFee, 0);
+    const adminTotal = data.loans.reduce((a, l) => a + l.adminFee, 0) + data.bunga.reduce((a, b) => a + b.admin, 0);
+    const bungaBulan = data.bunga.filter((b) => inMonth(b.date)).reduce((a, b) => a + b.amount, 0);
+    const bungaTotal = data.bunga.reduce((a, b) => a + b.amount, 0);
     // Cicilan bulan ini dipecah pokok/jasa secara proporsional (sama dengan hitungan pendapatan jasa).
-    const pend = pendapatan(data.loans, data.payments, month, today);
+    const pend = pendapatan(data.loans, data.payments, month, today, data.bunga);
     const adminBulan = pend.admin;
     const bayarBulan = data.payments.filter((p) => inMonth(p.date));
     const cicilanBulan = bayarBulan.reduce((a, p) => a + p.amount, 0);
     const dariSimpananBulan = bayarBulan.filter((p) => p.fromSavings).reduce((a, p) => a + p.amount, 0);
     const cicilanTotal = data.loans.reduce((a, l) => a + l.paid, 0);
-    const jasaTotal = data.loans.reduce((a, l) => a + jasaDiakui(l, l.paid), 0);
+    const jasaTotal = data.loans.reduce((a, l) => a + jasaDiakui(l, l.paid), 0) + bungaTotal;
     const simpananMasuk = data.loans.reduce((a, l) => a + l.savings, 0);
     const simpananDipakai = data.loans.reduce((a, l) => a + l.savingsUsed, 0);
     const simpananSaldo = data.borrowers.reduce((a, b) => a + b.savings, 0);
@@ -228,17 +238,18 @@ export function PinjamanView({
       <section className="space-y-2">
         <p className="px-1 fs-13 font-extrabold text-slate-900 dark:text-white">Uang dipisah per jenis</p>
         <div className="rounded-3xl bg-emerald-600 p-4 text-white">
-          <p className="fs-12 font-semibold text-emerald-100">Uang kas kita bulan {BULAN[parseYmd(today).getMonth()]} · admin + cicilan</p>
-          <p className="fsh-26 font-black tabular-nums">{formatIDR(adminBulan + cicilanBulan)}</p>
+          <p className="fs-12 font-semibold text-emerald-100">Uang kas kita bulan {BULAN[parseYmd(today).getMonth()]} · admin + cicilan{bungaBulan > 0 ? ' + bunga' : ''}</p>
+          <p className="fsh-26 font-black tabular-nums">{formatIDR(adminBulan + cicilanBulan + bungaBulan)}</p>
           <p className="fs-11 text-emerald-100">Simpanan peminjam {formatIDR(simpananSaldo)} dicatat terpisah — bukan uang kita.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {kartuUang('Admin', 'pendapatan kamu', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', formatIDR(adminBulan), `Bulan ${BULAN[parseYmd(today).getMonth()]}`, [
             ['Total semua', formatIDR(adminTotal)],
           ])}
-          {kartuUang('Cicilan', 'angsuran masuk', 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', formatIDR(cicilanBulan), `Bulan ${BULAN[parseYmd(today).getMonth()]}`, [
-            ['· pokok kembali', formatIDR(Math.max(0, cicilanBulan - pend.jasa))],
-            ['· jasa (untung)', formatIDR(pend.jasa)],
+          {kartuUang(bungaTotal > 0 ? 'Cicilan & bunga' : 'Cicilan', 'angsuran masuk', 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', formatIDR(cicilanBulan + bungaBulan), `Bulan ${BULAN[parseYmd(today).getMonth()]}`, [
+            ['· pokok kembali', formatIDR(Math.max(0, cicilanBulan - (pend.jasa - bungaBulan)))],
+            ['· jasa (untung)', formatIDR(pend.jasa - bungaBulan)],
+            ...(bungaBulan > 0 ? ([['· bayar bunga saja', formatIDR(bungaBulan)]] as [string, string][]) : []),
             ...(dariSimpananBulan > 0 ? ([['Dibayar dari simpanan', formatIDR(dariSimpananBulan)]] as [string, string][]) : []),
             ['Semua angsuran', formatIDR(cicilanTotal)],
             ['Semua jasa', formatIDR(jasaTotal)],
@@ -257,7 +268,7 @@ export function PinjamanView({
   // ── Ringkasan ──
   const ringkasan = () => {
     const month = `${today.slice(0, 8)}01`;
-    const pend = pendapatan(data.loans, data.payments, month, today);
+    const pend = pendapatan(data.loans, data.payments, month, today, data.bunga);
     const beredar = aktif.reduce((a, l) => a + Math.max(0, l.total - l.paid), 0);
     const modal = aktif.reduce((a, l) => a + modalDiLuar(l), 0);
     const groups = ['1–7 hari', '8–30 hari', 'lebih dari 30 hari'].map((g) => ({
@@ -506,6 +517,70 @@ export function PinjamanView({
   };
 
   // ── Peminjam ──
+  // ── Level & hadiah: anggota paling lancar di atas, hadiah/THR terakhir, tombol beri hadiah (pemilik) ──
+  const levelHadiah = (list: Borrower[]) => {
+    const peringkat = list
+      .map((b) => ({ b, p: poin.get(b.id) }))
+      .filter((x): x is { b: Borrower; p: PoinAnggota } => Boolean(x.p && x.p.poin > 0))
+      .sort((a, z) => z.p.poin - a.p.poin || a.b.name.localeCompare(z.b.name));
+    if (!peringkat.length && !data.hadiah.length) return null;
+    const hadiahTerakhir = (id: string) => data.hadiah.find((h) => h.borrowerId === id);
+    return (
+      <details className="group rounded-[26px] bg-gradient-to-br from-amber-50 to-white p-4 ring-1 ring-amber-100 dark:from-amber-500/10 dark:to-slate-900 dark:ring-amber-500/20" open>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+          <span>
+            <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">🏆 Level & hadiah anggota</span>
+            <span className="block fs-12 text-slate-500">Makin lancar bayar, makin tinggi levelnya — bisa dapat hadiah atau THR.</span>
+          </span>
+          <ChevronDown size={18} className="shrink-0 text-slate-400 transition group-open:rotate-180" />
+        </summary>
+        <p className="mt-3 rounded-2xl bg-white/80 px-3 py-2 fs-12 text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
+          +10 poin tiap angsuran/bunga dibayar tepat waktu · +50 tiap pinjaman lunas tanpa telat ·{' '}
+          {LEVELS.map((lv) => `${lv.ikon} ${lv.nama}${lv.min ? ` ${lv.min}` : ''}`).join(' · ')}
+        </p>
+        {peringkat.length === 0 ? (
+          <p className="mt-3 fs-13 text-slate-500">Belum ada anggota yang dapat poin.</p>
+        ) : (
+          <ol className="mt-2 divide-y divide-amber-100/70 dark:divide-slate-800">
+            {peringkat.slice(0, semuaLevel ? 200 : 5).map(({ b, p }, i) => {
+              const h = hadiahTerakhir(b.id);
+              return (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                  <span className="w-5 shrink-0 text-center fs-13 font-black text-slate-400">{i + 1}</span>
+                  <span className="min-w-0 flex-1 basis-36">
+                    <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{b.name}</span>
+                    <span className="flex flex-wrap items-center gap-1.5 fs-11 text-slate-500">
+                      <span className={cn('rounded-md px-1.5 py-0.5 font-bold', p.level.warna)}>
+                        {p.level.ikon} {p.level.nama}
+                      </span>
+                      <b className="tabular-nums text-slate-700 dark:text-slate-200">{p.poin} poin</b>
+                      {p.berikut && <span>{p.berikut.kurang} lagi ke {p.berikut.nama}</span>}
+                    </span>
+                    <span className="block fs-11 text-slate-400">
+                      {p.tepat}× tepat waktu{p.telat ? ` · ${p.telat}× telat` : ''}
+                      {p.lunasBersih ? ` · ${p.lunasBersih} pinjaman lunas bersih` : ''}
+                      {h ? ` · ${h.jenis} terakhir ${tgl(h.date)} (${formatIDR(h.amount)})` : ''}
+                    </span>
+                  </span>
+                  {!petugas && (
+                    <button type="button" onClick={() => setForm({ k: 'hadiah', b })} className="shrink-0 rounded-full bg-amber-500 px-3 py-1.5 fs-12 font-bold text-white hover:bg-amber-600">
+                      🎁 Beri hadiah
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {peringkat.length > 5 && (
+          <button type="button" onClick={() => setSemuaLevel((v) => !v)} className="mt-1 fs-12 font-bold text-amber-700 dark:text-amber-300">
+            {semuaLevel ? 'Tampilkan 5 teratas' : `Lihat semua (${peringkat.length})`}
+          </button>
+        )}
+      </details>
+    );
+  };
+
   const peminjam = () => {
     const list = data.borrowers.filter((b) => !b.archived);
     const loanOf = (id: string) => aktif.find((l) => l.borrowerId === id);
@@ -533,6 +608,7 @@ export function PinjamanView({
             berikutnya. Pinjaman yang sedang berjalan tetap jalan.
           </p>
         )}
+        {levelHadiah(list)}
         {list.length === 0 ? (
           <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-8 text-center fs-13 text-slate-400 dark:border-slate-800">
             {anggota
@@ -558,6 +634,11 @@ export function PinjamanView({
                           <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 fs-10 font-bold text-amber-800">Belum lengkap</span>
                         ))}
                     </span>
+                    {poin.get(b.id) && (
+                      <span className={cn('mt-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 fs-11 font-bold', poin.get(b.id)!.level.warna)}>
+                        {poin.get(b.id)!.level.ikon} {poin.get(b.id)!.level.nama} · {poin.get(b.id)!.poin} poin
+                      </span>
+                    )}
                     <span className="block truncate fs-12 text-slate-500">
                       {l && st ? `aktif · sisa ${formatIDR(st.sisa)}${st.telat ? ` · telat ${st.telat} hr` : ''}` : 'tidak ada pinjaman aktif'}
                       {b.wa ? ` · ${b.wa}` : ''}
@@ -590,7 +671,7 @@ export function PinjamanView({
                         Lihat
                       </button>
                     ) : (
-                      boleh && !petugas && (
+                      boleh && (
                         <button
                           type="button"
                           onClick={() => setForm({ k: 'loan', borrowerId: b.id })}
@@ -630,7 +711,9 @@ export function PinjamanView({
               : 'Daftar anggota baru'
             : form?.k === 'kartu'
               ? 'Kartu anggota'
-          : form?.k === 'tarik'
+          : form?.k === 'hadiah'
+            ? `Hadiah untuk ${form.b.name}`
+            : form?.k === 'tarik'
           ? `Ambil simpanan · ${form.b.name}`
           : form?.k === 'borrower'
           ? form.b
@@ -661,6 +744,7 @@ export function PinjamanView({
         )}
         {form?.k === 'borrower' && <BorrowerForm shop={shop} b={form.b} onDone={close} />}
         {form?.k === 'tarik' && <TarikForm shop={shop} b={form.b} kas={kas} onDone={close} />}
+        {form?.k === 'hadiah' && <HadiahForm shop={shop} b={form.b} p={poin.get(form.b.id)} kas={kas} onDone={close} />}
         {form?.k === 'daftar' && (
           <AnggotaWizard
             key={form.b?.id ?? 'baru'}
@@ -766,6 +850,74 @@ function TarikForm({ shop, b, kas, onDone }: { shop: Shop; b: Borrower; kas: Sho
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">{error}</p>}
       <button type="button" onClick={save} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-sky-600 py-3.5 fs-15 font-extrabold text-white hover:bg-sky-700 disabled:opacity-50">
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />} Serahkan {amount > 0 ? formatIDR(amount) : 'simpanan'}
+      </button>
+    </div>
+  );
+}
+
+// ── Hadiah / THR anggota: kas keluar, dicatat sebagai biaya "Hadiah anggota" ───────────
+function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: PoinAnggota; kas: ShopBook['accounts']; onDone: (m?: string) => void }) {
+  const [jenis, setJenis] = useState<'hadiah' | 'thr'>('hadiah');
+  const [amount, setAmount] = useState(0);
+  const [note, setNote] = useState('');
+  const [accountId, setAccountId] = useState(kas.find((a) => a.isDefault)?.id ?? kas[0]?.id ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [requestId] = useState(() => crypto.randomUUID());
+  const save = async () => {
+    if (!amount) return setError('Isi nominal hadiahnya.');
+    if (!accountId) return setError('Pilih kas.');
+    setBusy(true);
+    setError('');
+    try {
+      await shopLoanService.beriHadiah(shop.id, b.id, { requestId, amount, accountId, jenis, note: note.trim(), level: p?.level.nama, poin: p?.poin });
+      onDone(`${jenis === 'thr' ? 'THR' : 'Hadiah'} ${formatIDR(amount)} untuk ${b.name} tercatat. 🎁`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      {p && (
+        <div className={cn('rounded-2xl p-3 fs-13', p.level.warna)}>
+          {p.level.ikon} <b>{p.level.nama}</b> · {p.poin} poin · {p.tepat}× tepat waktu{p.lunasBersih ? ` · ${p.lunasBersih} lunas bersih` : ''}
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
+        {(
+          [
+            ['hadiah', '🎁 Hadiah'],
+            ['thr', '🌙 THR'],
+          ] as const
+        ).map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setJenis(v)} className={cn('rounded-xl py-2 fs-13 font-bold', jenis === v ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-500')}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <label className="block">
+        <span className={labelCls}>Nominal</span>
+        <input value={moneyText(amount)} onChange={(e) => setAmount(money(e.target.value))} inputMode="numeric" placeholder="mis. 100.000" className={cn(fieldCls, 'fsh-22 font-extrabold tabular-nums')} />
+      </label>
+      <label className="block">
+        <span className={labelCls}>Catatan (opsional)</span>
+        <input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="mis. Lebaran 2027, sembako" className={fieldCls} />
+      </label>
+      <label className="block">
+        <span className={labelCls}>Uang keluar dari kas</span>
+        <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={fieldCls}>
+          {kas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} · {formatIDR(a.balance)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="fs-12 text-slate-500">Dicatat sebagai biaya &quot;Hadiah anggota&quot; — kas berkurang. Poin anggota tidak berkurang.</p>
+      {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">{error}</p>}
+      <button type="button" onClick={save} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 py-3.5 fs-15 font-extrabold text-white hover:bg-amber-600 disabled:opacity-50">
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Berikan {amount > 0 ? formatIDR(amount) : jenis === 'thr' ? 'THR' : 'hadiah'}
       </button>
     </div>
   );
@@ -1277,15 +1429,23 @@ function PayForm({
   const [amountIn, setAmount] = useState(st.tagihan || Math.min(loan.installment, st.sisa));
   // Bayar lunas: bayar seluruh sisa sekaligus, boleh dengan potongan (khusus pemilik, maks sebesar jasa).
   const bisaSimpanan = !petugas && simpanan > 0;
-  const [mode, setMode] = useState<'biasa' | 'lunas' | 'simpanan'>(
+  const [mode, setMode] = useState<'biasa' | 'lunas' | 'simpanan' | 'bunga'>(
     bisaSimpanan && loan.savingsPolicy === 'akhir' && st.sisa <= simpanan ? 'simpanan' : 'biasa',
   );
+  // Bayar bunga saja (bulanan): sisa tetap, jadwal yang belum dibayar mundur 1 bulan — seperti pinjam ulang.
+  const bisaBunga = loan.frequency === 'bulanan' && loan.status === 'aktif';
+  const bungaPerBulan = Math.max(0, Math.round((loan.total - loan.principal) / Math.max(1, loan.count)));
+  const [bungaIn, setBungaIn] = useState(bungaPerBulan);
+  const [adminPj, setAdminPj] = useState(0);
+  const [bungaDariSimpanan, setBungaDariSimpanan] = useState(false);
+  const tertutup = Math.floor(loan.paid / Math.max(1, loan.installment));
+  const jatuhBerikut = loan.dueDates[tertutup] ?? null;
   const lunas = mode === 'lunas';
   const [potongan, setPotongan] = useState(0);
   const maxPotongan = Math.max(0, loan.total - loan.principal);
   const maxSimpanan = Math.min(simpanan, st.sisa);
   const [dariSimpanan, setDariSimpanan] = useState(Math.min(simpanan, st.sisa));
-  const amount = lunas ? Math.max(0, st.sisa - potongan) : mode === 'simpanan' ? Math.min(dariSimpanan, maxSimpanan) : amountIn;
+  const amount = lunas ? Math.max(0, st.sisa - potongan) : mode === 'simpanan' ? Math.min(dariSimpanan, maxSimpanan) : mode === 'bunga' ? bungaIn : amountIn;
   const [accountId, setAccountId] = useState(loan.accountId && kas.some((a) => a.id === loan.accountId) ? loan.accountId : (kas.find((a) => a.isDefault)?.id ?? kas[0]?.id ?? ''));
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
@@ -1294,10 +1454,21 @@ function PayForm({
   const save = async () => {
     if (lunas && potongan > maxPotongan) return setError(`Potongan maksimal sebesar jasanya, ${formatIDR(maxPotongan)}.`);
     if (!amount) return setError('Isi nominal yang dibayar.');
-    if (amount > st.sisa) return setError(`Melebihi sisa pinjaman (${formatIDR(st.sisa)}).`);
+    if (mode !== 'bunga' && amount > st.sisa) return setError(`Melebihi sisa pinjaman (${formatIDR(st.sisa)}).`);
+    if (mode === 'bunga' && bungaDariSimpanan && amount > simpanan) return setError(`Simpanan peminjam cuma ${formatIDR(simpanan)}.`);
     if (petugas && !petugas.kasName) return setError('Pemilik usaha belum menyiapkan kas usaha untuk angsuran.');
     setBusy(true);
     setError('');
+    if (mode === 'bunga') {
+      try {
+        const r = await shopLoanService.payBunga(shop.id, loan.id, { requestId, amount, admin: adminPj, accountId, date, fromSavings: bungaDariSimpanan });
+        onDone(`Bunga ${formatIDR(amount)} diterima. Tagihan berikutnya ${tgl(r.nextDue)}, sisa tetap ${formatIDR(st.sisa)}.`);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const r = await shopLoanService.pay(shop.id, loan.id, {
         requestId,
@@ -1330,11 +1501,12 @@ function PayForm({
         Tagihan hari ini <b className="text-slate-900 dark:text-white">{formatIDR(st.tagihan)}</b>
         {st.nunggakKali > 0 ? ` (termasuk nunggak ${st.nunggakKali}×)` : ''} · sisa pinjaman {formatIDR(st.sisa)}
       </div>
-      <div className={cn('grid gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800', bisaSimpanan ? 'grid-cols-3' : 'grid-cols-2')}>
+      <div className={cn('grid gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800', bisaSimpanan && !bisaBunga ? 'grid-cols-3' : 'grid-cols-2')}>
         {(
           [
             ['biasa', 'Angsuran'],
             ['lunas', 'Bayar lunas'],
+            ...(bisaBunga ? ([['bunga', 'Bunga saja']] as const) : []),
             ...(bisaSimpanan ? ([['simpanan', 'Pakai simpanan']] as const) : []),
           ] as const
         ).map(([v, l]) => (
@@ -1351,7 +1523,41 @@ function PayForm({
           </button>
         ))}
       </div>
-      {mode === 'simpanan' ? (
+      {mode === 'bunga' ? (
+        <div className="space-y-3">
+          <div className="rounded-2xl bg-amber-50 p-3 fs-13 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+            Peminjam cuma bayar bunganya. <b>Sisa pinjaman tetap {formatIDR(st.sisa)}</b>
+            {jatuhBerikut ? (
+              <>
+                {' '}dan tagihan <b>{tgl(jatuhBerikut)}</b> mundur ke <b>{tgl(addMonths(jatuhBerikut, 1))}</b>
+                {loan.count - tertutup > 1 ? ` (jadwal sesudahnya ikut mundur 1 bulan)` : ''}.
+              </>
+            ) : (
+              '.'
+            )}
+          </div>
+          <label className="block">
+            <span className={labelCls}>Bunga yang dibayar{bungaPerBulan > 0 ? ` (bunga per bulan ${formatIDR(bungaPerBulan)})` : ''}</span>
+            <input value={moneyText(bungaIn)} onChange={(e) => setBungaIn(money(e.target.value))} inputMode="numeric" className={cn(fieldCls, 'fsh-22 font-extrabold tabular-nums')} />
+          </label>
+          {bungaIn > 0 && bungaIn < bungaPerBulan && (
+            <p className="fs-12 font-semibold text-amber-700 dark:text-amber-300">Potongan bunga {formatIDR(bungaPerBulan - bungaIn)}.</p>
+          )}
+          <label className="block">
+            <span className={labelCls}>Admin perpanjangan (opsional)</span>
+            <input value={moneyText(adminPj)} onChange={(e) => setAdminPj(money(e.target.value))} inputMode="numeric" placeholder="Kosongkan kalau tanpa admin" className={cn(fieldCls, 'tabular-nums')} />
+          </label>
+          {bisaSimpanan && (
+            <label className="flex items-start gap-2 rounded-2xl bg-sky-50 p-3 fs-13 text-sky-900 dark:bg-sky-500/10 dark:text-sky-100">
+              <input type="checkbox" checked={bungaDariSimpanan} onChange={(e) => setBungaDariSimpanan(e.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" />
+              <span>
+                Bunga dibayar pakai simpanan peminjam ({formatIDR(simpanan)}). Uangnya sudah di kas, jadi kas tidak bertambah
+                {adminPj > 0 ? ' — admin perpanjangan tetap diterima tunai' : ''}.
+              </span>
+            </label>
+          )}
+        </div>
+      ) : mode === 'simpanan' ? (
         <div className="space-y-3">
           <div className="rounded-2xl bg-sky-50 p-3 fs-13 text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
             Simpanan peminjam <b>{formatIDR(simpanan)}</b>
@@ -1395,7 +1601,7 @@ function PayForm({
       </div>
       </>
       )}
-      {mode === 'simpanan' ? null : petugas ? (
+      {mode === 'simpanan' || (mode === 'bunga' && bungaDariSimpanan && adminPj === 0) ? null : petugas ? (
         <p className="rounded-2xl bg-slate-50 px-3 py-2.5 fs-12 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
           Masuk ke <b>{petugas.kasName ?? 'kas usaha'}</b> · tanggal hari ini · tercatat atas namamu.
         </p>
@@ -1422,7 +1628,7 @@ function PayForm({
       )}
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">{error}</p>}
       <button type="button" onClick={save} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-15 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50">
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Terima {formatIDR(amount)}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {mode === 'bunga' ? `Terima bunga ${formatIDR(amount + adminPj)}` : `Terima ${formatIDR(amount)}`}
       </button>
     </div>
   );
@@ -1458,9 +1664,23 @@ function LoanDetail({
   const st = statusPinjaman(loan, today);
   const [tab, setTab] = useState<'kartu' | 'rincian'>('kartu');
   const pays = data.payments.filter((p) => p.loanId === loan.id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  const bungas = data.bunga.filter((b) => b.loanId === loan.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const covered = Math.floor(loan.paid / Math.max(1, loan.installment));
+  // Hapus bayar bunga: hanya yang terbaru; jadwal kembali seperti sebelum bayar bunga.
+  const removeBunga = async (id: string, amount: number) => {
+    if (!window.confirm(`Hapus bayar bunga ${formatIDR(amount)}? Kas dikurangi lagi dan jadwal kembali maju 1 bulan.`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await shopLoanService.deleteBunga(shop.id, loan.id, id);
+      onToast('Bayar bunga dihapus, jadwal dikembalikan.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menghapus.');
+    }
+    setBusy(false);
+  };
   const removeLoan = async () => {
     if (!window.confirm(`Hapus pinjaman ${borrower?.name ?? ''}? Uang yang diserahkan kembali ke kas.`)) return;
     setBusy(true);
@@ -1587,7 +1807,31 @@ function LoanDetail({
           </button>
         )}
       </section>
-      {!petugas && pays.length === 0 && loan.paid === 0 && (
+      {bungas.length > 0 && (
+        <section className="rounded-2xl bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
+          <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Bayar bunga saja ({bungas.length})</p>
+          <p className="fs-12 text-slate-500">Tidak mengurangi sisa pinjaman — tiap kali bayar, jadwal mundur 1 bulan.</p>
+          <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
+            {bungas.map((b, i) => (
+              <li key={b.id} className="flex items-center gap-3 py-2">
+                <span className="min-w-0 flex-1 fs-13 text-slate-600 dark:text-slate-300">
+                  {tgl(b.date, true)}
+                  <span className="block truncate fs-11 text-slate-400">
+                    {[b.due ? `untuk tagihan ${tgl(b.due)}` : '', b.admin > 0 ? `admin ${formatIDR(b.admin)}` : '', b.fromSavings ? 'dari simpanan' : '', b.byName ? `oleh ${b.byName}` : ''].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className="fs-13 font-extrabold tabular-nums text-amber-700 dark:text-amber-300">+{formatIDR(b.amount)}</span>
+                {!petugas && i === 0 && (
+                  <button type="button" onClick={() => removeBunga(b.id, b.amount)} disabled={busy} aria-label="Hapus bayar bunga" className="p-1 text-slate-300 hover:text-rose-500">
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!petugas && pays.length === 0 && bungas.length === 0 && loan.paid === 0 && (
         <button type="button" onClick={removeLoan} disabled={busy} className="flex w-full items-center justify-center gap-1.5 py-2 fs-13 font-bold text-rose-600">
           <Trash2 size={14} /> Hapus pinjaman (salah input)
         </button>

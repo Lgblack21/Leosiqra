@@ -72,13 +72,29 @@ export const JENIS_JAMINAN: [string, string][] = [
   ['lainnya', 'Lainnya'],
 ];
 export type LoanPayment = { id: string; loanId: string; date: string; amount: number; accountId: string | null; createdAt: string; byName?: string | null; fromSavings?: boolean };
+/** Bayar bunga saja (pinjaman bulanan): pendapatan jasa, tidak mengurangi sisa; jadwal yang belum dibayar mundur 1 bulan. */
+export type LoanBunga = { id: string; loanId: string; date: string; amount: number; admin: number; due: string | null; accountId: string | null; createdAt: string; byName?: string | null; fromSavings?: boolean };
+/** Hadiah / THR anggota (biaya "Hadiah anggota", kas keluar). */
+export type LoanHadiah = { id: string; borrowerId: string; date: string; amount: number; note: string | null; jenis: string; level: string | null; createdAt: string };
 export type LoanReportRow = Loan & { borrowerName: string; borrowerWa: string | null; paidBefore: number; paidTo: number };
-export type LoanReport = { range: { from: string; to: string }; today: string; loans: LoanReportRow[]; payments: LoanPayment[]; truncated: boolean };
-export type LoanBook = { today: string; memberReady: boolean; collateralReady: boolean; loadedAt: number; borrowers: Borrower[]; loans: Loan[]; payments: LoanPayment[] };
+export type LoanReport = { range: { from: string; to: string }; today: string; loans: LoanReportRow[]; payments: LoanPayment[]; bunga: LoanBunga[]; truncated: boolean };
+export type LoanBook = { today: string; memberReady: boolean; collateralReady: boolean; loadedAt: number; borrowers: Borrower[]; loans: Loan[]; payments: LoanPayment[]; bunga: LoanBunga[]; hadiah: LoanHadiah[] };
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
 const num = (v: unknown) => Number(v) || 0;
+const bungaFromRow = (p: Row): LoanBunga => ({
+  id: String(p.id),
+  loanId: String(p.ref_id ?? ''),
+  date: String(p.date ?? ''),
+  amount: num(p.amount),
+  admin: num(p.admin),
+  due: str(p.due),
+  accountId: str(p.account_id),
+  createdAt: String(p.created_at ?? ''),
+  byName: str(p.by_name),
+  fromSavings: Boolean(p.from_savings),
+});
 const loanFromRow = (r: Row): Loan => {
   let dueDates: string[] = [];
   try {
@@ -157,6 +173,17 @@ export const shopLoanService = {
         byName: str(p.by_name),
         fromSavings: Boolean(p.from_savings),
       })),
+      bunga: ((r.bunga as Row[]) ?? []).map(bungaFromRow),
+      hadiah: ((r.hadiah as Row[]) ?? []).map((h) => ({
+        id: String(h.id),
+        borrowerId: String(h.ref_id ?? ''),
+        date: String(h.date ?? ''),
+        amount: num(h.amount),
+        note: str(h.note),
+        jenis: String(h.jenis ?? 'Hadiah'),
+        level: str(h.level),
+        createdAt: String(h.created_at ?? ''),
+      })),
     };
   },
   async laporan(shopId: string, range: { from: string; to: string } | null): Promise<LoanReport> {
@@ -167,6 +194,7 @@ export const shopLoanService = {
       range: rg,
       today: String(r.today ?? ''),
       truncated: Boolean(r.truncated),
+      bunga: ((r.bunga as Row[]) ?? []).map(bungaFromRow),
       loans: ((r.loans as Row[]) ?? []).map((x) => ({
         ...loanFromRow(x),
         paid: num(x.paid_to),
@@ -273,6 +301,34 @@ export const shopLoanService = {
     });
     changed();
     return r;
+  },
+  /** Bayar bunga saja: sisa tetap, jadwal yang belum dibayar mundur 1 bulan. Admin perpanjangan opsional. */
+  async payBunga(shopId: string, loanId: string, input: { requestId: string; amount: number; admin?: number; accountId: string; date?: string; fromSavings?: boolean }) {
+    const r = await cloudflareApi<{ id: string; nextDue: string }>(`${ROOT}/${shopId}/pinjaman/loans/${loanId}/bunga`, {
+      method: 'POST',
+      json: {
+        request_id: input.requestId,
+        amount: input.amount,
+        ...(input.admin ? { admin: input.admin } : {}),
+        shop_account_id: input.accountId,
+        date: input.date,
+        ...(input.fromSavings ? { from_savings: true } : {}),
+      },
+    });
+    changed();
+    return r;
+  },
+  async deleteBunga(shopId: string, loanId: string, bungaId: string) {
+    await cloudflareApi(`${ROOT}/${shopId}/pinjaman/loans/${loanId}/bunga/${bungaId}`, { method: 'DELETE' });
+    changed();
+  },
+  /** Hadiah / THR untuk anggota yang lancar (kas keluar, dicatat sebagai biaya "Hadiah anggota"). */
+  async beriHadiah(shopId: string, borrowerId: string, input: { requestId: string; amount: number; accountId: string; jenis: 'hadiah' | 'thr'; note?: string; level?: string; poin?: number }) {
+    await cloudflareApi(`${ROOT}/${shopId}/pinjaman/peminjam/${borrowerId}/hadiah`, {
+      method: 'POST',
+      json: { request_id: input.requestId, amount: input.amount, shop_account_id: input.accountId, jenis: input.jenis, note: input.note ?? '', level: input.level, poin: input.poin },
+    });
+    changed();
   },
   /** Anggota mengambil tabungannya (kas keluar). */
   async tarikTabungan(shopId: string, borrowerId: string, input: { requestId: string; amount: number; accountId: string }) {

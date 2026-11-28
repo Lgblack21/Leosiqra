@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.46.0; 3.46.1 logo Tim + petugas cairkan siap, belum deploy)
+Terakhir diperbarui: 2026-11-28 (live: 3.46.0; 3.46.1 logo Tim + petugas cairkan + bunga saja + level/hadiah siap, belum deploy)
 
 ## Siapa sedang kerja
 
@@ -18,12 +18,25 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-28 — 3.46.1 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, tanpa SQL): logo Tim + splash + Petugas cairkan pinjaman.**
-  Ikon Tim baru (navy-emas lencana, sumber SVG di scratchpad → PNG 512/192/180/maskable di public/images), manifest/theme navy #0f2a5c.
-  `TimSplash` (src/components/tim) sekali per sesi, hormati reduced-motion. Petugas boleh POST loans (staffLoanAllowed) — server paksa
-  kas = kas Petugas, tanggal = hari ini, by = Petugas di pinjam_cair/simpanan_masuk/pinjam_admin; Petugas boleh MENAMBAH foto jaminan
-  (PUT foto n = jumlah foto) hanya di pinjaman yang pinjam_cair-nya by_staff_id = dia. CHANGELOG cuma sebut logo & animasi (aturan
-  tanpa-pinjaman). Belum dikerjakan (tunggu jawaban Bos): bayar bunga saja (perpanjang 1 bulan) + level/poin anggota → THR/hadiah.
+- **2026-11-28 — 3.46.1 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, TANPA SQL).** CHANGELOG cuma logo & animasi Tim
+  (aturan tanpa-pinjaman); fitur pinjaman di bawah ikut tanpa catatan rilis.
+  - Ikon Tim baru (navy-emas lencana; PNG 512/192/180/maskable di public/images), manifest/theme navy #0f2a5c. `TimSplash`
+    (src/components/tim) sekali per sesi, hormati reduced-motion, ketuk untuk lewati.
+  - Petugas boleh cairkan pinjaman (staffLoanAllowed POST loans) — server paksa kas = kas Petugas, tanggal hari ini, by = Petugas;
+    boleh MENAMBAH foto jaminan (n = jumlah foto) hanya di pinjaman yang pinjam_cair-nya by_staff_id = dia.
+  - **Bayar bunga saja** (bulanan): POST loans/:id/bunga {amount, admin?, from_savings?} → entri `pinjam_bunga` (kas +, atau dari
+    simpanan → simpanan_pakai payload.bungaId), admin perpanjangan opsional = `pinjam_admin` payload {bungaId, perpanjang}. TIDAK masuk
+    LOAN_PAID_SQL (sisa tetap); jadwal index ≥ tertutup mundur 1 bulan (addMonthsYmd). Guard: due_dates_json & paid tak berubah,
+    entry_key bunga:<req>. Payload simpan oldDates/newDates. DELETE loans/:id/bunga/:bid (pemilik): hanya bunga terbaru & hanya kalau
+    jadwal masih = newDates → kas/simpanan/admin dibalik, jadwal kembali. Hapus pinjaman diblokir kalau ada bunga; hapus entri
+    pinjam_bunga lewat Kas diblokir. Petugas boleh (kas dipaksa), tidak boleh dari simpanan. GET pinjaman + laporan kirim `bunga`;
+    pendapatan()/rekapLaporan memasukkan bunga sebagai jasa & admin perpanjangan sebagai admin; Kas "Uang kas kita" ikut bunga.
+    Tafsiran "tetap ada pilihan potongan dan simpanan": nominal bunga bisa dikurangi (potongan), admin perpanjangan opsional, bunga
+    bisa dibayar dari simpanan — BELUM dikonfirmasi Bos; ubah kalau maksudnya lain.
+  - **Level/poin anggota** (`poinAnggota` di lib/usaha/pinjaman.ts, dihitung di perangkat, tanpa tabel): +10 angsuran/bunga tepat waktu,
+    +50 pinjaman lunas tanpa telat; Perunggu 0 / Perak 200 / Emas 500 / Platinum 1000 (ACC Bos "Ok"). Badge di menu Anggota +
+    papan "Level & hadiah anggota". **Hadiah/THR**: POST peminjam/:id/hadiah (pemilik) → biaya category 'Hadiah anggota', ref_id
+    anggota, kas −, cashEnough, entry_key hadiah:<req>; GET kirim `hadiah`; tampil di Kas usaha pinjaman; hapus = hapus biaya biasa.
 - **2026-11-18 — 3.46.0 LIVE (run #240, e21a6d5, 2026-11-20, tanpa SQL): Sesuaikan saldo rekening.**
   `POST /api/member/accounts/:id/adjust {actual, expected, note, request_id}` (handleAdjustAccountToActual): baris transaksi
   type 'transfer', category 'Penyesuaian saldo', sub_category 'Penyesuaian Masuk/Keluar', target NULL, payload {adjustRef, before, after}

@@ -10471,7 +10471,7 @@ const shopBook = async (env: Env, ownerId: string, shopId: string) => {
     throw e;
   }
 };
-type BookEntryType = "jual" | "biaya" | "setor" | "ambil" | "pindah" | "saldo_awal" | "bayar_piutang" | "pesanan" | "dp" | "bayar_utang" | "pinjam_cair" | "pinjam_admin" | "angsuran" | "pinjam_diskon" | "simpanan_masuk" | "simpanan_tarik" | "simpanan_pakai";
+type BookEntryType = "jual" | "biaya" | "setor" | "ambil" | "pindah" | "saldo_awal" | "bayar_piutang" | "pesanan" | "dp" | "bayar_utang" | "pinjam_cair" | "pinjam_admin" | "angsuran" | "pinjam_diskon" | "simpanan_masuk" | "simpanan_tarik" | "simpanan_pakai" | "pinjam_bunga";
 type BookEntry = {
   id: string; key: string; type: BookEntryType; date: string; amount: number; fee?: number; net: number;
   accountId: string | null; toAccountId?: string | null; personalAccountId?: string | null; personalTxId?: string | null;
@@ -11164,6 +11164,7 @@ async function handleShopBook(request: Request, env: Env, ownerId: string, shop:
         }
         // Pinjaman: uang diserahkan/admin dihapus lewat "Hapus pinjaman" (cek angsuran + kas di sana).
         if (entry.type === "pinjam_cair" || entry.type === "pinjam_admin" || entry.type === "simpanan_masuk") return json({ error: "Catatan ini bagian dari pinjaman. Hapus lewat menu Pinjaman." }, { status: 409 });
+        if (entry.type === "pinjam_bunga") return json({ error: "Bayar bunga dihapus lewat detail pinjaman (supaya jadwalnya ikut kembali)." }, { status: 409 });
         if (entry.type === "pinjam_diskon") return json({ error: "Potongan ini bagian dari pelunasan. Hapus angsuran pelunasannya kalau mau membatalkan." }, { status: 409 });
         if (entry.type === "simpanan_pakai") return json({ error: "Ini simpanan yang dipakai bayar angsuran. Hapus angsurannya kalau mau membatalkan." }, { status: 409 });
         // Tabungan diambil dibatalkan → uangnya kembali ke kas, saldo tabungan anggota naik lagi.
@@ -11307,6 +11308,15 @@ const SAVINGS_LOCKED_SQL = `((SELECT COALESCE(SUM(s.amount), 0) FROM shop_entrie
      WHERE p.owner_id = ? AND p.type = 'simpanan_pakai' AND pl.borrower_id = ? AND pl.status = 'aktif'))`;
 const SAVINGS_POLICIES = ["bebas", "lunas", "akhir"] as const;
 const reqId = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
+// Tanggal YYYY-MM-DD + n bulan (tgl 29–31 → akhir bulan kalau bulannya lebih pendek).
+const addMonthsYmd = (d: string, n: number) => {
+  const [y, m, dd] = d.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(dd, last))).toISOString().slice(0, 10);
+};
+const parseDates = (v: string | null | undefined) => {
+  try { const a = JSON.parse(v || "[]"); return Array.isArray(a) ? a.filter((d): d is string => typeof d === "string") : []; } catch { return []; }
+};
 const rp = (n: number) => `Rp${Math.max(0, Math.round(n)).toLocaleString("id-ID")}`;
 // Anggota (migrasi 0049): data diri + foto diri & KTP di R2 PRIVAT. Sebelum migrasi → cara lama (tanpa syarat anggota).
 let memberColsCache: { ok: boolean; at: number } | null = null;
@@ -11438,7 +11448,7 @@ function staffLoanAllowed(method: string, p: string[]): boolean {
   }
   if (p[0] === "loans" && p.length === 1 && method === "POST") return true;
   if (p[0] === "loans" && id(p[1])) {
-    if (method === "POST" && p.length === 3 && p[2] === "pay") return true;
+    if (method === "POST" && p.length === 3 && (p[2] === "pay" || p[2] === "bunga")) return true;
     if (method === "PUT" && p.length === 5 && p[2] === "jaminan" && p[3] === "foto" && /^\d$/.test(p[4])) return true;
     if (method === "GET" && p.length === 5 && p[2] === "jaminan" && p[3] === "foto" && /^\d$/.test(p[4])) return true;
   }
@@ -11475,11 +11485,24 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
       const payments = (await env.DB.prepare(
         "SELECT id, ref_id, date, amount, account_id, created_at, by_name, CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.fromSavings') END AS from_savings FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'angsuran' AND date >= ? ORDER BY date DESC, created_at DESC LIMIT 1000"
       ).bind(ownerId, shop.id, new Date(Date.parse(`${todayWIB()}T00:00:00Z`) - 400 * 86400e3).toISOString().slice(0, 10)).all()).results ?? [];
+      const bunga = (await env.DB.prepare(
+        `SELECT id, ref_id, date, amount, account_id, created_at, by_name,
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.fromSavings') END AS from_savings,
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.admin') END AS admin,
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.due') END AS due
+           FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'pinjam_bunga' ORDER BY date DESC, created_at DESC LIMIT 2000`
+      ).bind(ownerId, shop.id).all()).results ?? [];
       const loansOut = loans.map((l) => {
         const { collateral_json, ...rest } = l as Record<string, unknown>;
         return { ...rest, collateral: publicCollateral(parseCollateral(collateral_json)) };
       });
-      return json({ ready: true, memberReady: mOn, collateralReady: await collateralReady(env), today: todayWIB(), borrowers, loans: loansOut, payments });
+      const hadiah = (await env.DB.prepare(
+        `SELECT id, ref_id, date, amount, note, created_at,
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.jenis') END AS jenis,
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.level') END AS level
+           FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'biaya' AND category = 'Hadiah anggota' ORDER BY date DESC, created_at DESC LIMIT 1000`
+      ).bind(ownerId, shop.id).all()).results ?? [];
+      return json({ ready: true, memberReady: mOn, collateralReady: await collateralReady(env), today: todayWIB(), borrowers, loans: loansOut, payments, bunga, hadiah });
     }
 
     // Laporan per periode: pinjaman yang relevan (aktif di rentang / cair di rentang / lunas di rentang) + angsuran di
@@ -11503,7 +11526,10 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
       const payments = (await env.DB.prepare(
         "SELECT id, ref_id, date, amount, account_id, created_at FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'angsuran' AND date BETWEEN ? AND ? ORDER BY date ASC, created_at ASC LIMIT 5000"
       ).bind(ownerId, shop.id, from, to).all()).results ?? [];
-      return json({ range: { from, to }, today, loans, payments, truncated: loans.length >= 2000 || payments.length >= 5000 });
+      const bunga = (await env.DB.prepare(
+        "SELECT id, ref_id, date, amount, CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.admin') END AS admin FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'pinjam_bunga' AND date BETWEEN ? AND ? ORDER BY date ASC LIMIT 5000"
+      ).bind(ownerId, shop.id, from, to).all()).results ?? [];
+      return json({ range: { from, to }, today, loans, payments, bunga, truncated: loans.length >= 2000 || payments.length >= 5000 });
     }
 
     if (res === "peminjam") {
@@ -11587,6 +11613,41 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
       }
       // Selesai daftar: data wajib lengkap + setuju → nomor anggota (AGT-0001, urut per usaha, unik di DB).
       // Anggota mengambil tabungannya: kas keluar, saldo tabungan berkurang. Tidak boleh melebihi saldo & kas tunai.
+      // Hadiah / THR anggota (2026-11-28): uang keluar dari kas sebagai biaya "Hadiah anggota" (tertaut ke anggota lewat
+      // ref_id). Poin & level dihitung di perangkat dari riwayat bayar; level saat diberi disimpan di payload. Khusus pemilik.
+      if (sub && /^[0-9a-f-]{36}$/i.test(sub) && op === "hadiah" && request.method === "POST") {
+        const b = await env.DB.prepare("SELECT id, name FROM shop_borrowers WHERE id = ? AND owner_id = ? AND shop_id = ?").bind(sub, ownerId, shop.id).first<{ id: string; name: string }>();
+        if (!b) return json({ error: "Anggota tidak ditemukan." }, { status: 404 });
+        const raw = await parseJson<Record<string, unknown>>(request);
+        const requestId = reqId(raw.request_id);
+        if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        const amount = shopMoney(raw.amount);
+        if (!amount || amount < 1 || amount > 1e10) return json({ error: "Isi nominal hadiahnya." }, { status: 400 });
+        const jenis = raw.jenis === "thr" ? "THR" : "Hadiah";
+        const ket = shopText(raw.note, 80);
+        const level = shopText(raw.level, 20) || null;
+        const poin = Number.isFinite(Number(raw.poin)) ? Math.max(0, Math.round(Number(raw.poin))) : null;
+        const book = await shopBook(env, ownerId, shop.id);
+        const kas = pickBookAccount(raw.shop_account_id, book);
+        if (!kas) return json({ error: "Pilih kas yang mengeluarkan uangnya." }, { status: 400 });
+        const id = generateId();
+        const key = `hadiah:${requestId}`;
+        const cash = cashEnough(ownerId, kas.id, amount);
+        const r = await env.DB.batch([
+          bookInsert(env, ownerId, shop.id, {
+            id, key, type: "biaya", date: todayWIB(), amount, net: amount, accountId: kas.id, refId: b.id, party: b.name, buyer: b.name,
+            category: "Hadiah anggota", note: `${jenis} · ${b.name}${ket ? ` · ${ket}` : ""}`, payload: { hadiah: true, jenis, level, poin, borrowerId: b.id },
+          }, cash),
+          kasDelta(env, ownerId, kas.id, -amount, id),
+        ]);
+        if (!r[0]?.meta.changes) {
+          if (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND entry_key = ?").bind(ownerId, key).first()) return json({ error: "Sudah tercatat." }, { status: 409 });
+          const k = await env.DB.prepare("SELECT name, balance FROM shop_accounts WHERE id = ? AND owner_id = ?").bind(kas.id, ownerId).first<{ name: string; balance: number }>();
+          return json({ error: `Saldo ${k?.name ?? "kas"} cuma ${rp(Number(k?.balance) || 0)}. Kas tunai tidak bisa minus.`, code: KAS_KURANG }, { status: 409 });
+        }
+        await publishShopBook(env, ownerId, shop.id);
+        return json({ ok: true, id }, { status: 201 });
+      }
       if (sub && /^[0-9a-f-]{36}$/i.test(sub) && op === "tarik" && request.method === "POST") {
         const b = await env.DB.prepare("SELECT id, name FROM shop_borrowers WHERE id = ? AND owner_id = ? AND shop_id = ?").bind(sub, ownerId, shop.id).first<{ id: string; name: string }>();
         if (!b) return json({ error: "Anggota tidak ditemukan." }, { status: 404 });
@@ -11871,6 +11932,122 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
         return await recordLoanPayment(env, ownerId, shop.id, loan, who, { requestId, amount, kasId: kas.id, date, settle, fromSavings });
       }
 
+      // Bayar bunga saja (pinjaman bulanan, 2026-11-28): bunga masuk sebagai pendapatan jasa ("pinjam_bunga"), TIDAK
+      // mengurangi sisa pinjaman (LOAN_PAID_SQL hanya menghitung "angsuran"), dan semua jadwal yang belum dibayar mundur
+      // 1 bulan — seperti pinjam ulang. Opsional: admin perpanjangan (kas masuk, "pinjam_admin") dan bayar bunga dari
+      // simpanan (tanpa gerak kas, "simpanan_pakai"). Anti dobel (entry_key) dan ditolak kalau jadwal/angsuran berubah
+      // bersamaan. Jadwal lama & baru disimpan di payload supaya hapus bunga bisa mengembalikannya persis.
+      if (op === "bunga" && request.method === "POST") {
+        if (loan.status !== "aktif") return json({ error: "Pinjaman ini sudah lunas." }, { status: 409 });
+        if (loan.frequency !== "bulanan") return json({ error: "Bayar bunga saja khusus pinjaman bulanan." }, { status: 400 });
+        const raw = await parseJson<Record<string, unknown>>(request);
+        const requestId = reqId(raw.request_id);
+        if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        const amount = shopMoney(raw.amount);
+        if (!amount || amount < 1 || amount > loan.total) return json({ error: "Isi nominal bunga yang dibayar." }, { status: 400 });
+        const admin = raw.admin === undefined || raw.admin === null || raw.admin === "" ? 0 : shopMoney(raw.admin);
+        if (admin === null || admin < 0 || admin > loan.total) return json({ error: "Isi admin perpanjangan dengan angka." }, { status: 400 });
+        const fromSavings = raw.from_savings === true;
+        if (actor && fromSavings) return json({ error: "Bayar pakai simpanan hanya bisa dilakukan pemilik usaha." }, { status: 403 });
+        if (actor && !actor.kasId) return json({ error: "Pemilik usaha belum menyiapkan kas usaha untukmu." }, { status: 409 });
+        const date = !actor && isRealDateStr(raw.date) && raw.date <= todayWIB() && raw.date >= loan.disbursed_on ? raw.date : todayWIB();
+        const book = await shopBook(env, ownerId, shop.id);
+        const kas = pickBookAccount(actor ? actor.kasId : raw.shop_account_id, book);
+        if (!kas && (!fromSavings || admin > 0)) return json({ error: "Pilih kas yang menerima uangnya." }, { status: 400 });
+        const paid = Number((await env.DB.prepare(`SELECT ${LOAN_PAID_SQL} AS n`).bind(ownerId, loan.id).first<{ n: number }>())?.n) || 0;
+        const old = parseDates(loan.due_dates_json);
+        const covered = Math.min(old.length, Math.floor(paid / Math.max(1, loan.installment)));
+        if (covered >= old.length) return json({ error: "Semua jadwal sudah terbayar." }, { status: 409 });
+        const next: string[] = [];
+        old.forEach((d, i) => {
+          let x = i >= covered ? addMonthsYmd(d, 1) : d;
+          // Jaga urut naik & unik (akhir bulan bisa menabrak): tabrakan → sehari setelah tanggal sebelumnya.
+          if (next.length && x <= next[next.length - 1]) x = new Date(Date.parse(`${next[next.length - 1]}T00:00:00Z`) + 86400e3).toISOString().slice(0, 10);
+          next.push(x);
+        });
+        const id = generateId();
+        const key = `bunga:${requestId}`;
+        const by = actor ? { id: actor.id, name: actor.name } : null;
+        const oldJson = loan.due_dates_json;
+        const newJson = JSON.stringify(next);
+        const guard = {
+          sql: `EXISTS (SELECT 1 FROM shop_loans l WHERE l.id = ? AND l.owner_id = ? AND l.status = 'aktif' AND l.due_dates_json = ? AND ${LOAN_PAID_SQL} = ?)${fromSavings ? ` AND ${SAVINGS_SQL} >= ?` : ""}`,
+          binds: [loan.id, ownerId, oldJson, ownerId, loan.id, paid, ...(fromSavings ? [ownerId, loan.borrower_id, ownerId, loan.borrower_id, amount] : [])],
+        };
+        const done = { sql: "EXISTS (SELECT 1 FROM shop_entries WHERE id = ? AND owner_id = ?)", binds: [id, ownerId] };
+        const adminId = generateId();
+        const r = await env.DB.batch([
+          bookInsert(env, ownerId, shop.id, {
+            id, key, type: "pinjam_bunga", date, amount, net: amount, accountId: fromSavings ? null : kas!.id, refId: loan.id, party: who, buyer: who,
+            note: fromSavings ? `Bunga dari simpanan · ${who}` : `Bayar bunga · ${who}`, by,
+            payload: { due: old[covered], oldDates: old, newDates: next, admin, ...(fromSavings ? { fromSavings: true } : {}) },
+          }, guard),
+          ...(fromSavings
+            ? [bookInsert(env, ownerId, shop.id, { id: generateId(), key: `bungasav:${requestId}`, type: "simpanan_pakai", date, amount, net: 0, accountId: null, refId: loan.borrower_id, party: who, buyer: who, note: `Simpanan dipakai bayar bunga · ${who}`, by, payload: { loanId: loan.id, bungaId: id } }, done)]
+            : [kasDelta(env, ownerId, kas!.id, amount, id)]),
+          ...(admin > 0
+            ? [
+                bookInsert(env, ownerId, shop.id, { id: adminId, key: `bungaadm:${requestId}`, type: "pinjam_admin", date, amount: admin, net: admin, accountId: kas!.id, refId: loan.id, party: who, buyer: who, note: `Admin perpanjangan · ${who}`, by, payload: { bungaId: id, perpanjang: true } }, done),
+                kasDelta(env, ownerId, kas!.id, admin, adminId),
+              ]
+            : []),
+          env.DB.prepare(`UPDATE shop_loans SET due_dates_json = ? WHERE id = ? AND owner_id = ? AND due_dates_json = ? AND ${done.sql}`).bind(newJson, loan.id, ownerId, oldJson, ...done.binds),
+        ]);
+        if (!r[0]?.meta.changes) {
+          if (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND entry_key = ?").bind(ownerId, key).first()) return json({ error: "Sudah tercatat." }, { status: 409 });
+          if (fromSavings) {
+            const bal = Number((await env.DB.prepare(`SELECT ${SAVINGS_SQL} AS n`).bind(ownerId, loan.borrower_id, ownerId, loan.borrower_id).first<{ n: number }>())?.n) || 0;
+            if (bal < amount) return json({ error: `Simpanan ${who} cuma ${rp(bal)}.` }, { status: 409 });
+          }
+          return json({ error: "Pinjaman ini baru saja berubah (ada angsuran atau jadwal baru). Muat ulang lalu coba lagi." }, { status: 409 });
+        }
+        await publishShopBook(env, ownerId, shop.id);
+        return json({ ok: true, id, nextDue: next[covered] }, { status: 201 });
+      }
+
+      // Hapus bayar bunga (pemilik): hanya bunga TERAKHIR pinjaman ini, dan hanya kalau jadwal belum diubah lagi sejak itu.
+      // Kas dibalik (bunga + admin perpanjangan), simpanan yang terpakai kembali, jadwal kembali ke sebelum bayar bunga.
+      if (op === "bunga" && parts[3] && request.method === "DELETE") {
+        const e = await env.DB.prepare("SELECT id, account_id, net, payload_json, created_at FROM shop_entries WHERE id = ? AND owner_id = ? AND ref_id = ? AND type = 'pinjam_bunga'").bind(parts[3], ownerId, loan.id).first<{ id: string; account_id: string | null; net: number; payload_json: string | null; created_at: string }>();
+        if (!e) return json({ error: "Catatan bunga tidak ditemukan." }, { status: 404 });
+        if (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'pinjam_bunga' AND (created_at > ? OR (created_at = ? AND id > ?)) LIMIT 1").bind(ownerId, loan.id, e.created_at, e.created_at, e.id).first()) {
+          return json({ error: "Hapus dulu pembayaran bunga yang lebih baru." }, { status: 409 });
+        }
+        let pl: { oldDates?: unknown; newDates?: unknown } = {};
+        try { pl = JSON.parse(e.payload_json || "{}"); } catch { pl = {}; }
+        const oldDates = Array.isArray(pl.oldDates) ? (pl.oldDates as unknown[]).filter((d): d is string => typeof d === "string") : [];
+        const newJson = JSON.stringify(Array.isArray(pl.newDates) ? pl.newDates : []);
+        if (!oldDates.length || newJson !== JSON.stringify(parseDates(loan.due_dates_json))) {
+          return json({ error: "Jadwal pinjaman ini sudah berubah sejak bayar bunga itu. Geser jadwalnya manual kalau perlu." }, { status: 409 });
+        }
+        const adm = await env.DB.prepare("SELECT id, account_id, net FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'pinjam_admin' AND json_extract(payload_json, '$.bungaId') = ?").bind(ownerId, loan.id, e.id).first<{ id: string; account_id: string | null; net: number }>();
+        const needs = new Map<string, number>();
+        if (e.account_id) needs.set(e.account_id, (needs.get(e.account_id) ?? 0) + Number(e.net));
+        if (adm?.account_id) needs.set(adm.account_id, (needs.get(adm.account_id) ?? 0) + Number(adm.net));
+        for (const [acc, n] of needs) {
+          const a = await env.DB.prepare("SELECT name, kind, balance FROM shop_accounts WHERE id = ? AND owner_id = ?").bind(acc, ownerId).first<{ name: string; kind: string; balance: number }>();
+          if (a?.kind === "kas" && Number(a.balance) < n) return json({ error: `Saldo ${a.name} kurang untuk membatalkan bunga ini.`, code: KAS_KURANG }, { status: 409 });
+        }
+        const live = "EXISTS (SELECT 1 FROM shop_entries WHERE id = ? AND owner_id = ?)";
+        const st: D1PreparedStatement[] = [
+          env.DB.prepare(`UPDATE shop_loans SET due_dates_json = ? WHERE id = ? AND owner_id = ? AND due_dates_json = ? AND ${live}`).bind(JSON.stringify(oldDates), loan.id, ownerId, loan.due_dates_json, e.id, ownerId),
+        ];
+        // Kas & catatan hanya dibalik kalau jadwalnya benar-benar kembali (perubahan bersamaan → tidak ada yang berubah).
+        const reverted = `EXISTS (SELECT 1 FROM shop_loans WHERE id = ? AND owner_id = ? AND due_dates_json = ?)`;
+        const rb = [loan.id, ownerId, JSON.stringify(oldDates)];
+        if (e.account_id) st.push(env.DB.prepare(`UPDATE shop_accounts SET balance = balance - ?, updated_at = ? WHERE id = ? AND owner_id = ? AND ${live} AND ${reverted}`).bind(Number(e.net), nowIso(), e.account_id, ownerId, e.id, ownerId, ...rb));
+        if (adm) {
+          if (adm.account_id) st.push(env.DB.prepare(`UPDATE shop_accounts SET balance = balance - ?, updated_at = ? WHERE id = ? AND owner_id = ? AND ${live} AND ${reverted}`).bind(Number(adm.net), nowIso(), adm.account_id, ownerId, e.id, ownerId, ...rb));
+          st.push(env.DB.prepare(`DELETE FROM shop_entries WHERE id = ? AND owner_id = ? AND ${live} AND ${reverted}`).bind(adm.id, ownerId, e.id, ownerId, ...rb));
+        }
+        st.push(env.DB.prepare(`DELETE FROM shop_entries WHERE owner_id = ? AND type = 'simpanan_pakai' AND json_extract(payload_json, '$.bungaId') = ? AND ${live} AND ${reverted}`).bind(ownerId, e.id, e.id, ownerId, ...rb));
+        st.push(env.DB.prepare(`DELETE FROM shop_entries WHERE id = ? AND owner_id = ? AND ${reverted}`).bind(e.id, ownerId, ...rb));
+        const r = await env.DB.batch(st);
+        if (!r[0]?.meta.changes) return json({ error: "Pinjaman ini baru saja berubah. Muat ulang lalu coba lagi." }, { status: 409 });
+        await publishShopBook(env, ownerId, shop.id);
+        return json({ ok: true });
+      }
+
       // Geser jadwal: tanggal yang SUDAH tertutup angsuran tetap; sisanya diganti. Ditolak kalau sementara itu ada
       // angsuran masuk/dihapus (paid berubah) atau jadwal sudah diubah orang lain (due_dates_json berubah).
       if (op === "jadwal" && request.method === "PUT") {
@@ -11899,8 +12076,8 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
 
       // Hapus pinjaman: hanya kalau belum ada angsuran. Kas dikembalikan (uang diserahkan +, admin terpisah −).
       if (!op && request.method === "DELETE") {
-        if (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'angsuran' LIMIT 1").bind(ownerId, loan.id).first()) {
-          return json({ error: "Pinjaman ini sudah ada angsurannya. Hapus angsurannya dulu." }, { status: 409 });
+        if (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type IN ('angsuran', 'pinjam_bunga') LIMIT 1").bind(ownerId, loan.id).first()) {
+          return json({ error: "Pinjaman ini sudah ada pembayarannya (angsuran atau bunga). Hapus pembayarannya dulu." }, { status: 409 });
         }
         const ents = (await env.DB.prepare("SELECT id, type, net, account_id FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type IN ('pinjam_cair', 'pinjam_admin')").bind(ownerId, loan.id).all<{ id: string; type: string; net: number; account_id: string | null }>()).results ?? [];
         // Tabungan dari pinjaman ini ikut terhapus — kecuali sudah keburu diambil anggota (saldo bisa minus).
@@ -11910,7 +12087,7 @@ async function handleShopLoans(request: Request, env: Env, ownerId: string, shop
           if (bal < sav) return json({ error: `Tabungan dari pinjaman ini (${rp(sav)}) sudah diambil anggota. Catat pengembaliannya dulu sebelum menghapus pinjaman.` }, { status: 409 });
         }
         // Total perubahan kas = +uang diserahkan − admin terpisah ≥ 0 (pokok > admin), jadi kas tidak bisa minus.
-        const noPay = "NOT EXISTS (SELECT 1 FROM shop_entries p WHERE p.owner_id = ? AND p.ref_id = ? AND p.type = 'angsuran')";
+        const noPay = "NOT EXISTS (SELECT 1 FROM shop_entries p WHERE p.owner_id = ? AND p.ref_id = ? AND p.type IN ('angsuran', 'pinjam_bunga'))";
         const stmts: D1PreparedStatement[] = [];
         for (const e of ents) {
           if (e.account_id) stmts.push(env.DB.prepare(`UPDATE shop_accounts SET balance = balance + ?, updated_at = ? WHERE id = ? AND owner_id = ? AND EXISTS (SELECT 1 FROM shop_entries WHERE id = ? AND owner_id = ?) AND ${noPay}`).bind(e.type === "pinjam_cair" ? Number(e.net) : -Number(e.net), nowIso(), e.account_id, ownerId, e.id, ownerId, ownerId, loan.id));
