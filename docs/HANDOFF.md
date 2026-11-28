@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.46.0; 3.46.1 logo Tim + petugas cairkan + bunga saja + level/hadiah siap, belum deploy)
+Terakhir diperbarui: 2026-11-28 (live: 3.46.1 logo Tim + petugas cairkan + bunga saja + level/hadiah)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-28 — 3.46.1 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, TANPA SQL).** CHANGELOG cuma logo & animasi Tim
+- **2026-11-28 — 3.46.1 LIVE (deploy 2026-11-28, TANPA SQL).** CHANGELOG cuma logo & animasi Tim
   (aturan tanpa-pinjaman); fitur pinjaman di bawah ikut tanpa catatan rilis.
   - Ikon Tim baru (navy-emas lencana; PNG 512/192/180/maskable di public/images), manifest/theme navy #0f2a5c. `TimSplash`
     (src/components/tim) sekali per sesi, hormati reduced-motion, ketuk untuk lewati.
