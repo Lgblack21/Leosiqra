@@ -127,6 +127,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.46.0 | 18 Nov 2026 | Sesuaikan saldo rekening |
 | 3.46.1 | 28 Nov 2026 | Logo baru aplikasi Tim |
 | 3.47.0 | 28 Nov 2026 | Reksa dana & obligasi ikut harga pasar |
+| 3.47.1 | 28 Nov 2026 | SBR & ST bisa dipilih |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -140,6 +141,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.47.1 — 2026-11-28 — SBR & ST bisa dipilih
+
+- **SBR dan Sukuk Tabungan (ST) sekarang ada pilihannya.** Di Tambah investasi → Obligasi / SBN, pilih **SBR / ST**. Ada 18 seri yang masih berjalan, dari SBR012 sampai ST017. Pilih serinya, isi nominal, selesai.
+- **Kupon otomatis terisi sesuai yang berlaku sekarang.** SBR dan ST memakai kupon mengambang yang ikut BI Rate dan tidak pernah turun di bawah batas minimalnya. Leosiqra mengisi kupon saat ini plus tanggal jatuh temponya. Kalau angka di bukti belimu berbeda, tinggal diganti.
+- **Perkiraan kupon bersih per bulan langsung terlihat**, sudah dipotong pajak 10%. Nilai investasinya selalu sebesar nominal, karena SBR dan ST memang tidak diperjualbelikan. Kupon dan jatuh tempo juga tampil di daftar investasimu.
 
 ## 3.47.0 — 2026-11-28 — Reksa dana & obligasi ikut harga pasar
 

@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.47.0 reksa dana & obligasi otomatis)
+Terakhir diperbarui: 2026-11-28 (live: 3.47.0; 3.47.1 SBR/ST siap, belum deploy)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-11-28 — 3.47.1 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, TANPA SQL): SBR/ST.** Obligasi › mode "SBR / ST":
+  posisi exchange_code 'SBN' (stock_code = seri), quantity = nominal, ppu 1 → refreshInvestmentValues paksa nilai = nominal. Kupon &
+  jatuh tempo → investments.payload_json {sbn:{kupon,jatuhTempo,mengambang}} lewat UPDATE terpisah (try/catch: kalau kolom tak ada di
+  D1 prod, uang tetap tercatat). Daftar seri statis `src/lib/sbnRitel.ts` (18 seri SBR012T4…ST017T4, diriset 2026-11-28 dgn sumber
+  Kemenkeu/DJPPR/KSEI/BI per baris). **Perlu dirawat manual:** tambah seri baru tiap penetapan (SBR016/ST018 dst.) dan ubah `BI_RATE`
+  (5,75% sejak 2026-10-21) kalau BI Rate berubah — kupon tampil = max(batas bawah, BI Rate + spread). ST017 terbit 2026-12-09
+  (ditandai "terbit 9 Des" sampai tanggal itu).
 - **2026-11-28 — 3.47.0 LIVE (run #242, 184d930, TANPA SQL; workflow harga-pasar run #1 sukses = R2 terisi): reksa dana & obligasi/SBN harga otomatis.**
   Sumber: Pasardana (API publik tidak resmi — bisa berubah/diblokir; kalau gagal, nilai tetap yang terakhir). Data mentah 6,6 MB
   (reksa dana) + 20 MB (obligasi) terlalu berat untuk CPU Worker (paket Free) → `scripts/harga-pasar.mjs` meringkas di GitHub Actions

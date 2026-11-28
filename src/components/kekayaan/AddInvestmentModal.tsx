@@ -12,7 +12,7 @@ import { accountService, type Account } from '@/lib/services/accountService';
 import { isCreditAccountType } from '@/lib/creditCard';
 import { loadPopularCoins, searchCoins } from '@/lib/coingecko';
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
-import { sbnBerjalan, type SeriSbn } from '@/lib/sbnRitel';
+import { BI_RATE, kuponBerlaku, sbnBerjalan, type SeriSbn } from '@/lib/sbnRitel';
 
 // Simpan TETAP lewat investmentService.entry: satu batch atomik di server yang memotong saldo rekening
 // sumber & mencatat transaksi tertaut. Worker belum mengonversi mata uang posisi ↔ rekening, jadi
@@ -634,7 +634,7 @@ export function AddInvestmentModal({
                       onClick={() => {
                         setSbnSeri(x);
                         setSbnKode(x.c);
-                        setSbnKupon(String(Math.round(x.r * 10000) / 100).replace('.', ','));
+                        setSbnKupon(String(Math.round(kuponBerlaku(x) * 10000) / 100).replace('.', ','));
                         setSbnJt(x.m);
                       }}
                       aria-pressed={sbnSeri?.c === x.c}
@@ -643,7 +643,8 @@ export function AddInvestmentModal({
                         sbnSeri?.c === x.c ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-200 hover:ring-slate-300',
                       )}
                     >
-                      {x.c} · {persen(x.r)}
+                      {x.c} · {persen(kuponBerlaku(x))}
+                      {x.terbit > toLocalDateString() ? ' · terbit ' + tglPendek(x.terbit) : ''}
                     </button>
                   ))}
                 </div>
@@ -673,8 +674,9 @@ export function AddInvestmentModal({
             </div>
             {sbnSeri && (
               <p className="fs-11 text-indigo-800/80">
-                Kupon {persen(sbnSeri.r)} itu batas bawah (mengambang ikut BI Rate{sbnSeri.spread ? ` + ${(sbnSeri.spread / 100).toLocaleString('id-ID')}%` : ''}). Kalau
-                kupon yang kamu terima sekarang lebih tinggi, ganti angkanya.
+                Kupon mengambang: BI Rate {persen(BI_RATE.r)}
+                {sbnSeri.spread ? ` + ${(sbnSeri.spread / 100).toLocaleString('id-ID')}%` : ''} = {persen(kuponBerlaku(sbnSeri))} sekarang, tidak pernah di bawah{' '}
+                {persen(sbnSeri.r)}. Jatuh tempo {tglPendek(sbnSeri.m)}. Kalau angka di bukti belimu beda, ganti saja.
               </p>
             )}
           </div>
