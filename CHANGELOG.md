@@ -128,6 +128,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.46.1 | 28 Nov 2026 | Logo baru aplikasi Tim |
 | 3.47.0 | 28 Nov 2026 | Reksa dana & obligasi ikut harga pasar |
 | 3.47.1 | 28 Nov 2026 | SBR & ST bisa dipilih |
+| 3.47.2 | 29 Nov 2026 | Reksa dana diisi pakai uang |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -141,6 +142,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.47.2 — 2026-11-29 — Reksa dana diisi pakai uang
+
+- (tulis perubahan yang terasa user di sini)
 
 ## 3.47.1 — 2026-11-28 — SBR & ST bisa dipilih
 

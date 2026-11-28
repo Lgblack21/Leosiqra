@@ -274,11 +274,23 @@ export function AddInvestmentModal({
   // Obligasi: jumlah = nominal (Rp), harga diisi dalam % dari nominal (disimpan sebagai pecahan, 100% = 1).
   const pct = kind === 'obligasi' ? 100 : 1;
   const qtyNum = parseFloat(qty) || 0;
-  const units = kind === 'idx' && lot ? qtyNum * 100 : qtyNum;
-  const avgNum = sbn ? 1 : (parseFloat(avg) || 0) / pct;
+  // Reksa dana diisi UANG (total dibeli), bukan unit: otomatis → unit = uang ÷ NAB saat beli; manual → disimpan per rupiah.
+  const rdUang = kind === 'reksadana';
+  const rdAuto = rdUang && isAuto;
+  const avgNum = sbn || (rdUang && !isAuto) ? 1 : (parseFloat(avg) || 0) / pct;
+  const units =
+    kind === 'idx' && lot ? qtyNum * 100 : rdAuto ? (avgNum > 0 ? Math.round((qtyNum / avgNum) * 1e6) / 1e6 : 0) : qtyNum;
   // Emas: nilai sekarang langsung pakai harga emas hari ini (sama dengan yang dipakai pembaruan otomatis).
-  const curNum = sbn ? 1 : isAuto ? (live?.price ?? 0) : kind === 'emas' ? (goldRef?.perGram ?? 0) : (parseFloat(cur) || 0) / pct;
-  const cost = units * avgNum;
+  const curNum = sbn
+    ? 1
+    : isAuto
+      ? (live?.price ?? 0)
+      : kind === 'emas'
+        ? (goldRef?.perGram ?? 0)
+        : rdUang
+          ? qtyNum > 0 && parseFloat(cur) > 0 ? parseFloat(cur) / qtyNum : 0
+          : (parseFloat(cur) || 0) / pct;
+  const cost = rdUang ? qtyNum : units * avgNum;
   const value = curNum > 0 ? units * curNum : 0;
   const gain = value > 0 ? value - cost : 0;
   const account = accounts.find((a) => a.id === accountId);
@@ -291,7 +303,7 @@ export function AddInvestmentModal({
   const missing = [
     sbn && !(kuponNum > 0) && 'isi kupon',
     !label && (sbn ? 'pilih/isi seri' : isAuto ? (isStock ? 'pilih kode saham' : kind === 'reksadana' ? 'pilih reksa dana' : kind === 'obligasi' ? 'pilih seri' : 'pilih koin') : isStock ? 'isi kode saham' : 'isi nama'),
-    !(units > 0) && `isi jumlah ${kind === 'idx' ? (lot ? 'lot' : 'lembar') : UNIT[kind]}`,
+    !(units > 0) && rdUang ? 'isi total dibeli' : !(units > 0) && `isi jumlah ${kind === 'idx' ? (lot ? 'lot' : 'lembar') : UNIT[kind]}`,
     !(avgNum > 0) && 'isi harga beli',
     !accountId && 'pilih rekening',
   ].filter(Boolean) as string[];
@@ -336,8 +348,9 @@ export function AddInvestmentModal({
           ...(isAuto && picked?.bond ? { stockCode: picked.bond.c, exchangeCode: 'OBL' } : {}),
           ...(sbn ? { stockCode: label, exchangeCode: 'SBN', sbn: { kupon: kuponNum, jatuhTempo: sbnJt || undefined, mengambang: Boolean(sbnSeri) } } : {}),
           quantity: units,
-          unit: kind === 'obligasi' ? 'Nominal' : UNIT[kind] === 'koin' ? 'Koin' : UNIT[kind] === 'gram' ? 'Gram' : 'Unit',
-          pricePerUnit: avgNum,
+          unit: kind === 'obligasi' ? 'Nominal' : rdUang && !isAuto ? 'Rupiah' : UNIT[kind] === 'koin' ? 'Koin' : UNIT[kind] === 'gram' ? 'Gram' : 'Unit',
+          // Reksa dana otomatis: harga per unit = uang ÷ unit (modal tercatat pas sebesar uang yang dibeli).
+          pricePerUnit: rdAuto && units > 0 ? qtyNum / units : avgNum,
           category: CATEGORY[kind],
         });
       }
@@ -706,7 +719,7 @@ export function AddInvestmentModal({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className={lbl}>{kind === 'obligasi' ? 'Nominal (Rp)' : kind === 'reksadana' ? 'Jumlah unit' : `Jumlah (${unitWord})`}</label>
+                  <label className={lbl}>{kind === 'obligasi' ? 'Nominal (Rp)' : rdUang ? 'Total dibeli (Rp)' : `Jumlah (${unitWord})`}</label>
                   {kind === 'idx' && (
                     <button
                       type="button"
@@ -717,17 +730,20 @@ export function AddInvestmentModal({
                     </button>
                   )}
                 </div>
-                <NumberInput value={qty} onChange={setQty} placeholder={kind === 'obligasi' ? 'mis. 5.000.000' : '0'} className={field} />
+                <NumberInput value={qty} onChange={setQty} placeholder={kind === 'obligasi' || rdUang ? 'mis. 1.000.000' : '0'} className={field} />
+                {rdAuto && units > 0 && (
+                  <p className="pl-1 fs-11 text-slate-400">≈ {units.toLocaleString('id-ID', { maximumFractionDigits: 4 })} unit</p>
+                )}
                 {kind === 'idx' && lot && qtyNum > 0 && (
                   <p className="pl-1 fs-11 text-slate-400">= {(qtyNum * 100).toLocaleString('id-ID')} lembar</p>
                 )}
               </div>
-              <div className={cn('space-y-2', sbn && 'hidden')}>
+              <div className={cn('space-y-2', (sbn || (rdUang && !isAuto)) && 'hidden')}>
                 <label className={lbl}>
                   {kind === 'obligasi'
                     ? 'Harga beli (% nominal)'
                     : kind === 'reksadana'
-                      ? 'NAB beli rata-rata / unit'
+                      ? 'NAB saat beli / unit'
                       : `Harga beli rata-rata / ${kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}`}
                 </label>
                 <NumberInput value={avg} onChange={setAvg} placeholder={kind === 'obligasi' ? '100' : '0'} className={field} />
@@ -735,7 +751,7 @@ export function AddInvestmentModal({
               {!isAuto && !sbn && kind !== 'emas' && (
                 <div className="col-span-2 space-y-2">
                   <label className={lbl}>
-                    {kind === 'obligasi' ? 'Harga sekarang (% nominal)' : `Harga sekarang / ${kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}`}{' '}
+                    {kind === 'obligasi' ? 'Harga sekarang (% nominal)' : rdUang ? 'Nilai sekarang (Rp)' : `Harga sekarang / ${kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}`}{' '}
                     <span className="font-normal text-slate-400">· opsional</span>
                   </label>
                   <NumberInput
@@ -801,8 +817,8 @@ export function AddInvestmentModal({
             )}
             {kind === 'reksadana' && isAuto && picked?.fund?.c === 'IDR' && (
               <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-12 text-emerald-900">
-                Tahu total belinya saja? Jumlah unit = total beli ÷ NAB beli. Mis. Rp 1.000.000 ÷ {formatMoney(picked.fund.v, picked.fund.c)} ≈{' '}
-                <b>{(1_000_000 / picked.fund.v).toLocaleString('id-ID', { maximumFractionDigits: 4 })} unit</b>.
+                Cukup isi uang yang kamu belikan. NAB saat beli sudah terisi NAB terbaru ({formatMoney(picked.fund.v, picked.fund.c)}) — ganti
+                kalau belinya di tanggal lain. Jumlah unit dihitung otomatis, lalu nilainya ikut NAB tiap hari.
               </p>
             )}
 
