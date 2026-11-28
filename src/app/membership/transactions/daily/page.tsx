@@ -27,6 +27,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { accountService, Account } from '@/lib/services/accountService';
 import { subscribeToCollectionChanges, notifyCollectionChanged } from '@/lib/cf-firestore';
+import { StatStrip } from '@/components/ui/StatStrip';
 import { cn, isIncomingTransaction, isInvestmentFlow, formatIDR, formatMoney, toLocalDateString } from '@/lib/utils';
 import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
 import { useFeedback } from '@/components/ui/Feedback';
@@ -549,26 +550,22 @@ export default function DailyTransactionLogPage() {
       </div>
 
       {!loading && (
-        <div className="grid grid-cols-3 divide-x divide-slate-100 rounded-[18px] bg-white py-2.5 ring-1 ring-slate-100">
-          {[
-            { label: 'Keluar', value: totalOut, cls: 'text-slate-900', sign: '' },
-            { label: 'Masuk', value: totalIn, cls: 'text-emerald-600', sign: '' },
+        <StatStrip
+          items={[
+            { label: 'Keluar', value: <Amount value={totalOut} />, tone: 'out' },
+            { label: 'Masuk', value: <Amount value={totalIn} />, tone: 'in' },
             {
               label: 'Selisih',
-              value: totalIn - totalOut,
-              cls: totalIn - totalOut >= 0 ? 'text-slate-900' : 'text-rose-600',
-              sign: totalIn - totalOut >= 0 ? '+' : '−',
+              value: (
+                <>
+                  {totalIn - totalOut >= 0 ? '+' : '−'}
+                  <Amount value={totalIn - totalOut} />
+                </>
+              ),
+              tone: totalIn - totalOut >= 0 ? 'net' : 'neg',
             },
-          ].map((x) => (
-            <div key={x.label} className="min-w-0 px-3 md:px-5">
-              <p className="fs-11 font-semibold uppercase tracking-wide text-slate-400">{x.label}</p>
-              <p className={cn('truncate fs-14 font-bold tabular-nums md:fs-16', x.cls)}>
-                {x.sign}
-                <Amount value={x.value} />
-              </p>
-            </div>
-          ))}
-        </div>
+          ]}
+        />
       )}
       {!loading && totalMove > 0 && kind === 'semua' && (
         <p className="-mt-2 hidden px-1 fs-12 text-slate-400 md:block">

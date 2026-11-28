@@ -791,7 +791,7 @@ export default function MonthlyDashboard() {
 
       <section
         className={cn(
-          'relative overflow-hidden rounded-[28px] bg-gradient-to-b p-5 pb-6 text-white shadow-[0_24px_50px_-30px_rgba(79,70,229,0.8)] md:rounded-[32px] md:p-7 md:pb-7',
+          'relative min-h-[270px] overflow-hidden rounded-[28px] bg-gradient-to-b p-5 pb-6 text-white shadow-[0_28px_60px_-30px_rgba(79,70,229,0.85)] ring-1 ring-white/10 md:min-h-[320px] md:rounded-[32px] md:p-8 md:pb-8',
           sky,
         )}
       >
@@ -873,26 +873,32 @@ export default function MonthlyDashboard() {
 
       <SecurityNudge />
 
-      <section className="grid grid-cols-3 gap-2.5 md:gap-4">
+      <section className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
         <button
           type="button"
           onClick={() => setShowAccountsModal(true)}
-          className={cn(card, 'min-w-0 p-3.5 text-left transition-shadow hover:shadow-md md:p-5')}
+          className={cn(card, 'group col-span-2 min-w-0 p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md md:col-span-1 md:p-5')}
         >
-          <span className="flex items-center gap-1.5 fs-12 font-semibold text-slate-500 md:fs-13">
-            <Wallet size={14} className="text-indigo-500" /> Saldo bersih
+          <span className="flex items-center gap-2 fs-12 font-semibold text-slate-500 md:fs-13">
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Wallet size={15} />
+            </span>
+            Saldo bersih
           </span>
-          <span className="mt-1.5 block truncate fs-15 font-extrabold tracking-tight text-slate-900 tabular-nums md:fsh-24">
+          <span className={cn('mt-2 block truncate fsh-22 font-extrabold tracking-tight tabular-nums md:fsh-24', totalSaldoRekening < 0 ? 'text-rose-600' : 'text-slate-900')}>
             {accountsLoaded ? formatIDR(totalSaldoRekening) : '…'}
           </span>
           <span className="mt-0.5 block truncate fs-11 text-slate-400 md:fs-12">{accounts.length} rekening</span>
         </button>
         <Link
           href="/membership/transactions/daily"
-          className={cn(card, 'min-w-0 p-3.5 transition-shadow hover:shadow-md md:p-5')}
+          className={cn(card, 'min-w-0 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md md:p-5')}
         >
-          <span className="flex items-center gap-1.5 fs-12 font-semibold text-slate-500 md:fs-13">
-            <ArrowUpRight size={14} className="text-rose-500" /> Keluar {monthLabel}
+          <span className="flex items-center gap-2 fs-12 font-semibold text-slate-500 md:fs-13">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+              <ArrowUpRight size={15} />
+            </span>
+            <span className="truncate">Keluar {monthLabel}</span>
           </span>
           <span className="mt-1.5 block truncate fs-15 font-extrabold tracking-tight text-slate-900 tabular-nums md:fsh-24">
             {formatIDR(totalPengeluaran)}
@@ -914,10 +920,13 @@ export default function MonthlyDashboard() {
         </Link>
         <Link
           href="/membership/transactions/daily"
-          className={cn(card, 'min-w-0 p-3.5 transition-shadow hover:shadow-md md:p-5')}
+          className={cn(card, 'min-w-0 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md md:p-5')}
         >
-          <span className="flex items-center gap-1.5 fs-12 font-semibold text-slate-500 md:fs-13">
-            <ArrowDownLeft size={14} className="text-emerald-500" /> Masuk {monthLabel}
+          <span className="flex items-center gap-2 fs-12 font-semibold text-slate-500 md:fs-13">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <ArrowDownLeft size={15} />
+            </span>
+            <span className="truncate">Masuk {monthLabel}</span>
           </span>
           <span className="mt-1.5 block truncate fs-15 font-extrabold tracking-tight text-emerald-600 tabular-nums md:fsh-24">
             {formatIDR(totalPemasukan)}

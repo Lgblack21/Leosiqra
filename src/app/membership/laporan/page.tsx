@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
+import { StatStrip } from '@/components/ui/StatStrip';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 import { HeaderSlot } from '@/components/Header';
 import { BubbleCalendar, TopExpenses, WeekdayPattern, YearMonths } from '@/components/laporan/ReportExtras';
@@ -218,7 +219,7 @@ export default function LaporanPage() {
   const focused = cats.find((c) => c.name === focus);
 
   return (
-    <div className="laporan-print mx-auto max-w-5xl space-y-7 pb-12">
+    <div className="laporan-print mx-auto max-w-6xl space-y-7 pb-12">
       <div className="hidden items-end justify-between border-b-2 border-slate-900 pb-4 print:flex">
         <div>
           <p className="fs-11 font-bold uppercase tracking-[0.2em] text-slate-500">Leosiqra</p>
@@ -310,25 +311,23 @@ export default function LaporanPage() {
         <>
           {/* Total: satu kartu tipis — keluar, masuk, sisa (ringkas di HP, lengkap di desktop) */}
           <section>
-            <div className="grid grid-cols-3 divide-x divide-slate-100 rounded-[20px] bg-white py-3 ring-1 ring-slate-100">
-              {[
-                { label: 'Keluar', v: total, cls: 'text-slate-900' },
-                { label: 'Masuk', v: income, cls: 'text-emerald-600' },
-                {
-                  label: income - total >= 0 ? 'Sisa' : 'Minus',
-                  v: Math.abs(income - total),
-                  cls: income - total >= 0 ? 'text-slate-900' : 'text-rose-600',
-                },
-              ].map((x) => (
-                <div key={x.label} className="min-w-0 px-3 md:px-5">
-                  <p className="fs-11 font-semibold uppercase tracking-wide text-slate-400">{x.label}</p>
-                  <p className={cn('truncate fs-15 font-bold tabular-nums md:fs-19', x.cls)} title={formatIDR(x.v)}>
+            <StatStrip
+              items={[
+                { label: 'Keluar', v: total, tone: 'out' as const },
+                { label: 'Masuk', v: income, tone: 'in' as const },
+                { label: income - total >= 0 ? 'Sisa' : 'Minus', v: Math.abs(income - total), tone: income - total >= 0 ? ('net' as const) : ('neg' as const) },
+              ].map((x) => ({
+                label: x.label,
+                tone: x.tone,
+                title: formatIDR(x.v),
+                value: (
+                  <>
                     <span className="md:hidden">{short(x.v)}</span>
                     <span className="hidden md:inline">{formatIDR(x.v)}</span>
-                  </p>
-                </div>
-              ))}
-            </div>
+                  </>
+                ),
+              }))}
+            />
             <p className="mt-1.5 flex flex-wrap gap-x-3 px-1 fs-12 text-slate-500">
               {prevTotal > 0 && (
                 <span className={cn('font-semibold', total > prevTotal ? 'text-rose-600' : 'text-emerald-600')}>

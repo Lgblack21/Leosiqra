@@ -9,11 +9,15 @@ export const skyPeriod = (hour: number): SkyPeriod =>
 
 const PALETTE: Record<
   SkyPeriod,
-  { hills: string; city: string; forestBack: string; forestFront: string; window: string; windowOn: number }
+  { hills: string; city: string; far: string; road: string; lamp: string; scrim: string; forestBack: string; forestFront: string; window: string; windowOn: number }
 > = {
   morning: {
     hills: '#c7d2fe',
     city: '#7c83e6',
+    far: '#a5b4fc',
+    road: '#4c4f9e',
+    lamp: '#fef3c7',
+    scrim: 'rgba(30,27,95,0.5)',
     forestBack: '#3d8f6d',
     forestFront: '#256b4e',
     window: '#e0e7ff',
@@ -22,6 +26,10 @@ const PALETTE: Record<
   day: {
     hills: '#ddd6fe',
     city: '#8b6be8',
+    far: '#c4b5fd',
+    road: '#5b45b0',
+    lamp: '#fef9c3',
+    scrim: 'rgba(46,16,101,0.48)',
     forestBack: '#368a66',
     forestFront: '#1f6447',
     window: '#ede9fe',
@@ -30,6 +38,10 @@ const PALETTE: Record<
   evening: {
     hills: '#fda4af',
     city: '#6d2a8a',
+    far: '#a8558f',
+    road: '#3b1747',
+    lamp: '#fde68a',
+    scrim: 'rgba(40,10,50,0.45)',
     forestBack: '#4a1f55',
     forestFront: '#2c1238',
     window: '#fde68a',
@@ -38,6 +50,10 @@ const PALETTE: Record<
   night: {
     hills: '#2e2a78',
     city: '#1b1946',
+    far: '#2b2873',
+    road: '#0b0a26',
+    lamp: '#fde68a',
+    scrim: 'rgba(6,5,24,0.55)',
     forestBack: '#0d1532',
     forestFront: '#070c20',
     window: '#fde68a',
@@ -71,7 +87,18 @@ const BUILDINGS: [number, number, number][] = [
   [1114, 44, 118],
   [1160, 40, 90],
 ];
-const GROUND = 330;
+const GROUND = 322;
+// Tinggi gedung diskalakan ke bidang kota yang lebih pendek (atap tidak terpotong, siluet naik-turun).
+const CITY = BUILDINGS.map(([x, w, h]) => [x, w, Math.round(h * 0.5) + 8] as [number, number, number]);
+// Lapis kota jauh (lebih kecil & pucat), digeser pelan → kesan kedalaman.
+const FAR: [number, number, number][] = Array.from({ length: 30 }, (_, i) => [i * 40 + ((i * 13) % 9), 26 + ((i * 7) % 4) * 6, 40 + ((i * 29) % 7) * 14]);
+// Mobil di jalan: [jalur, durasi detik, jeda, arah balik?]
+const CARS: [number, number, number, boolean][] = [
+  [0, 16, 0, false],
+  [0, 22, -9, false],
+  [1, 19, -4, true],
+  [1, 27, -15, true],
+];
 
 // Pohon: [x, skala, jenis] — 0 cemara, 1 rindang.
 const TREES_BACK: [number, number, 0 | 1][] = Array.from({ length: 34 }, (_, i) => [
@@ -242,39 +269,69 @@ export function SkyScene({ now }: { now: Date | null }) {
         </>
       )}
 
+      {/* Pesawat berkedip melintas (sore & malam). */}
+      {(night || period === 'evening') && (
+        <div className="sky-plane absolute left-0 top-[14%]">
+          <svg width="34" height="12" viewBox="0 0 34 12">
+            <rect x="4" y="5" width="22" height="2.4" rx="1.2" fill="white" opacity="0.55" />
+            <circle className="sky-blink" cx="4" cy="6" r="2" fill="#f87171" />
+            <circle className="sky-blink" style={{ animationDelay: '1.2s' }} cx="27" cy="6" r="1.6" fill="#ffffff" />
+          </svg>
+        </div>
+      )}
+
+      {/* Kota jauh: dua salinan berdampingan, digeser setengah lebar → putaran mulus. */}
+      <div className="absolute inset-x-0 bottom-[20%] h-[22%] overflow-hidden md:bottom-[24%] md:h-[24%]" style={{ opacity: night ? 0.9 : 0.55 }}>
+        <div className="sky-drift flex h-full w-[200%]">
+          {[0, 1].map((k) => (
+            <svg key={k} viewBox="0 0 1200 200" preserveAspectRatio="none" className="h-full w-1/2">
+              <g fill={pal.far}>
+                {FAR.map(([x, w, hgt], i) => (
+                  <rect key={i} x={x} y={200 - hgt} width={w} height={hgt} rx="2" />
+                ))}
+              </g>
+              {night &&
+                FAR.map(([x, w, hgt], i) =>
+                  i % 3 === 0 ? <rect key={`w${i}`} x={x + w / 2 - 2} y={200 - hgt + 10} width="4" height="5" fill={pal.window} opacity="0.5" /> : null,
+                )}
+            </svg>
+          ))}
+        </div>
+      </div>
+
       <svg
-        viewBox="0 0 1200 400"
+        viewBox="0 190 1200 210"
         preserveAspectRatio="xMidYMax slice"
-        className="absolute inset-x-0 bottom-0 h-[58%] w-full md:h-[70%]"
+        className="absolute inset-x-0 bottom-0 h-[44%] w-full md:h-[50%]"
       >
         <path
-          d={`M0 ${GROUND - 40} C 180 ${GROUND - 110}, 330 ${GROUND - 40}, 520 ${GROUND - 90} S 860 ${GROUND - 30}, 1020 ${GROUND - 95} S 1160 ${GROUND - 60}, 1200 ${GROUND - 70} V400 H0 Z`}
+          d={`M0 ${GROUND - 30} C 180 ${GROUND - 120}, 330 ${GROUND - 40}, 520 ${GROUND - 100} S 860 ${GROUND - 30}, 1020 ${GROUND - 110} S 1160 ${GROUND - 60}, 1200 ${GROUND - 80} V400 H0 Z`}
           fill={pal.hills}
-          opacity={night ? 0.7 : 0.45}
+          opacity={night ? 0.55 : 0.35}
         />
-        <g fill={pal.city} opacity={night ? 1 : 0.75}>
-          {BUILDINGS.map(([x, w, hgt], i) => (
+        <g fill={pal.city} opacity={night ? 1 : 0.8}>
+          {CITY.map(([x, w, hgt], i) => (
             <g key={i}>
-              <rect x={x} y={GROUND - hgt} width={w} height={hgt + 70} rx="2" />
-              {i % 4 === 1 && <rect x={x + w / 2 - 1.5} y={GROUND - hgt - 26} width="3" height="26" />}
+              <rect x={x} y={GROUND - hgt} width={w} height={hgt + 4} rx="2" />
+              {i % 4 === 1 && <rect x={x + w / 2 - 1.5} y={GROUND - hgt - 16} width="3" height="16" />}
               {i % 4 === 1 && night && (
-                <circle className="sky-blink" cx={x + w / 2} cy={GROUND - hgt - 27} r="3" fill="#f87171" />
+                <circle className="sky-blink" cx={x + w / 2} cy={GROUND - hgt - 17} r="3" fill="#f87171" />
               )}
             </g>
           ))}
         </g>
         <g fill={pal.window}>
-          {BUILDINGS.flatMap(([x, w, hgt], i) =>
-            Array.from({ length: Math.floor(hgt / 26) }, (_, r) =>
+          {CITY.flatMap(([x, w, hgt], i) =>
+            Array.from({ length: Math.floor((hgt - 6) / 18) }, (_, r) =>
               Array.from({ length: Math.floor(w / 16) }, (_, c) => {
                 const on = ((i * 7 + r * 3 + c * 5) % 10) / 10 < pal.windowOn;
                 return on ? (
                   <rect
                     key={`${i}-${r}-${c}`}
                     x={x + 6 + c * 16}
-                    y={GROUND - hgt + 10 + r * 26}
+                    y={GROUND - hgt + 8 + r * 18}
                     width="7"
-                    height="10"
+                    height="8"
                     rx="1"
                     className={(i + r + c) % 9 === 0 ? 'sky-window' : undefined}
                   />
@@ -283,21 +340,41 @@ export function SkyScene({ now }: { now: Date | null }) {
             ),
           )}
         </g>
+        {/* Jalan kota + lampu jalan + mobil lewat. */}
+        <rect x="0" y={GROUND + 2} width="1200" height="18" fill={pal.road} />
+        <g fill={pal.lamp} opacity={night || period === 'evening' ? 0.9 : 0.35}>
+          {Array.from({ length: 13 }, (_, i) => (
+            <rect key={i} x={i * 96 + 30} y={GROUND + 10} width="26" height="1.6" rx="0.8" />
+          ))}
+        </g>
+        {CARS.map(([lane, dur, delay, rev], i) => (
+          <g key={i} className={rev ? 'sky-car-rev' : 'sky-car'} style={{ animationDuration: `${dur}s`, animationDelay: `${delay}s` }}>
+            <rect x="0" y={GROUND + (lane ? 12 : 5)} width="16" height="4.5" rx="2" fill={night ? '#111827' : '#334155'} opacity="0.9" />
+            <circle cx={rev ? 0 : 16} cy={GROUND + (lane ? 14.2 : 7.2)} r="1.7" fill={night || period === 'evening' ? '#fef08a' : '#ffffff'} />
+            <circle cx={rev ? 16 : 0} cy={GROUND + (lane ? 14.2 : 7.2)} r="1.4" fill="#f87171" />
+            {(night || period === 'evening') && (
+              <path d={rev ? `M0 ${GROUND + (lane ? 14.2 : 7.2)} l-26 -3 v6 Z` : `M16 ${GROUND + (lane ? 14.2 : 7.2)} l26 -3 v6 Z`} fill="#fef08a" opacity="0.22" />
+            )}
+          </g>
+        ))}
         <path
-          d={`M0 ${GROUND + 6} C 200 ${GROUND - 14}, 420 ${GROUND + 18}, 640 ${GROUND - 4} S 1000 ${GROUND + 16}, 1200 ${GROUND - 6} V400 H0 Z`}
+          d={`M0 ${GROUND + 34} C 200 ${GROUND + 24}, 420 ${GROUND + 42}, 640 ${GROUND + 30} S 1000 ${GROUND + 40}, 1200 ${GROUND + 28} V400 H0 Z`}
           fill={pal.forestBack}
         />
         {TREES_BACK.map(([x, s, k], i) => (
-          <Tree key={i} x={x} s={s} kind={k} base={GROUND + 12} color={pal.forestBack} />
+          <Tree key={i} x={x} s={s * 0.55} kind={k} base={GROUND + 44} color={pal.forestBack} />
         ))}
         <path
-          d={`M0 ${GROUND + 44} C 260 ${GROUND + 22}, 520 ${GROUND + 56}, 760 ${GROUND + 34} S 1080 ${GROUND + 50}, 1200 ${GROUND + 30} V400 H0 Z`}
+          d={`M0 ${GROUND + 64} C 260 ${GROUND + 50}, 520 ${GROUND + 74}, 760 ${GROUND + 58} S 1080 ${GROUND + 70}, 1200 ${GROUND + 54} V400 H0 Z`}
           fill={pal.forestFront}
         />
         {TREES_FRONT.map(([x, s, k], i) => (
-          <Tree key={i} x={x} s={s} kind={k} base={GROUND + 52} color={pal.forestFront} />
+          <Tree key={i} x={x} s={s * 0.62} kind={k} base={GROUND + 76} color={pal.forestFront} />
         ))}
       </svg>
+
+      {/* Bayangan lembut di sisi teks: angka & sapaan selalu terbaca di atas jendela gedung. */}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${pal.scrim} 0%, ${pal.scrim.replace(/[\d.]+\)$/, '0.12)')} 48%, transparent 72%)` }} />
     </div>
   );
 }

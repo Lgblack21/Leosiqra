@@ -1160,6 +1160,50 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
 .sky-blink {
   animation: sky-blink 2.4s linear infinite;
 }
+@keyframes sky-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.sky-drift {
+  animation: sky-drift 160s linear infinite;
+}
+@keyframes sky-car {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(1260px);
+  }
+}
+@keyframes sky-car-rev {
+  from {
+    transform: translateX(1260px);
+  }
+  to {
+    transform: translateX(-60px);
+  }
+}
+.sky-car {
+  animation: sky-car 18s linear infinite;
+}
+.sky-car-rev {
+  animation: sky-car-rev 22s linear infinite;
+}
+@keyframes sky-plane {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(110vw);
+  }
+}
+.sky-plane {
+  animation: sky-plane 48s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .sky-twinkle,
   .sky-shoot,
@@ -1170,7 +1214,11 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   .sky-birds,
   .sky-flap,
   .sky-window,
-  .sky-blink {
+  .sky-blink,
+  .sky-drift,
+  .sky-car,
+  .sky-car-rev,
+  .sky-plane {
     animation: none;
   }
   .sky-shoot {

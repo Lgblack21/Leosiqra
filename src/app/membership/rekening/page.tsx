@@ -237,7 +237,7 @@ export default function RekeningPage() {
   const pctText = (x: number) => (x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 pb-12">
+    <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Rekening</h1>

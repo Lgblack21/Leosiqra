@@ -129,6 +129,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.47.0 | 28 Nov 2026 | Reksa dana & obligasi ikut harga pasar |
 | 3.47.1 | 28 Nov 2026 | SBR & ST bisa dipilih |
 | 3.47.2 | 29 Nov 2026 | Reksa dana diisi pakai uang |
+| 3.47.3 | 29 Nov 2026 | Ringkasan lebih hidup |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -142,6 +143,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.47.3 — 2026-11-29 — Ringkasan lebih hidup
+
+- **Pemandangan kota di Ringkasan dibuat ulang.** Kotanya sekarang berlapis: gedung di kejauhan bergeser pelan, ada jalan dengan mobil yang lewat dan lampu jalan, dan pesawat berkedip saat sore dan malam. Suasananya tetap ikut jam: pagi, siang, sore, malam.
+- **Angka selalu terbaca.** Kota diturunkan dan diberi bayangan lembut di sisi tulisan, jadi jendela gedung tidak lagi menabrak sapaan dan angka pengeluaran hari ini.
+- **Kartu Saldo, Keluar, dan Masuk lebih rapi**, dengan ikon berwarna. Di HP, Saldo bersih tampil penuh dan tidak terpotong lagi.
+- **Empat halaman keuangan sekarang seragam.** Ringkasan, Transaksi, Laporan, dan Rekening memakai lebar yang sama, dan ringkasan Keluar/Masuk/Selisih tampil dengan gaya yang sama.
 
 ## 3.47.2 — 2026-11-29 — Reksa dana diisi pakai uang
 
