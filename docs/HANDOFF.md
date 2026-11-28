@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-29 — 3.47.2 LIVE (deploy 2026-11-29, TANPA SQL): reksa dana diisi uang.** AddInvestmentModal: reksa dana otomatis → input
+- **2026-11-29 — 3.47.2 LIVE (run #244, cd3cc67, TANPA SQL): reksa dana diisi uang.** AddInvestmentModal: reksa dana otomatis → input
   "Total dibeli (Rp)" + "NAB saat beli" (default NAB terbaru); quantity = uang ÷ NAB (6 desimal), price_per_unit = uang ÷ unit (modal
   pas). Manual → quantity = rupiah, ppu 1, unit 'Rupiah', nilai sekarang (Rp) opsional (penilaian otomatis tidak menyentuh: ppu 1 ≪ NAB).
 - **2026-11-28 — 3.47.1 LIVE (run #243, 633d014, TANPA SQL): SBR/ST.** Obligasi › mode "SBR / ST":
