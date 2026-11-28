@@ -54,6 +54,26 @@ const detectCryptoId = (inv: Investment): string | null => {
 
 type LivePrice = { priceUsd: number; changePercent: number };
 
+// SBR/ST & reksa dana/obligasi berkode: keterangan singkat di bawah nama (kupon & jatuh tempo / sumber harga).
+const infoObligasi = (inv: { exchangeCode?: string; payload_json?: unknown }) => {
+  if (inv.exchangeCode === 'RD') return 'Ikut NAB harian';
+  if (inv.exchangeCode === 'OBL') return 'Ikut harga pasar';
+  if (inv.exchangeCode !== 'SBN') return '';
+  try {
+    const p = JSON.parse(String(inv.payload_json ?? '{}')) as { sbn?: { kupon?: number; jatuhTempo?: string } };
+    const k = p.sbn?.kupon;
+    const jt = p.sbn?.jatuhTempo;
+    return [
+      k ? `Kupon ${(k * 100).toLocaleString('id-ID', { maximumFractionDigits: 3 })}%/thn` : '',
+      jt ? `jatuh tempo ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${jt}T00:00:00`))}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'Nilai = nominal';
+  } catch {
+    return 'Nilai = nominal';
+  }
+};
+
 export default function OtherInvestmentsPage() {
   const { openModal } = useModal();
   const [investments, setInvestments] = useState<Investment[]>([]);
@@ -404,6 +424,7 @@ export default function OtherInvestmentsPage() {
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
                       <p className="text-sm font-black text-slate-900">{inv.name}</p>
+                      {infoObligasi(inv) && <p className="fs-11 font-semibold text-indigo-600">{infoObligasi(inv)}</p>}
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap text-center">
                       <LogoImage

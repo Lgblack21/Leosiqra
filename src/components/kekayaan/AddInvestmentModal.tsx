@@ -12,6 +12,7 @@ import { accountService, type Account } from '@/lib/services/accountService';
 import { isCreditAccountType } from '@/lib/creditCard';
 import { loadPopularCoins, searchCoins } from '@/lib/coingecko';
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
+import { sbnBerjalan, type SeriSbn } from '@/lib/sbnRitel';
 
 // Simpan TETAP lewat investmentService.entry: satu batch atomik di server yang memotong saldo rekening
 // sumber & mencatat transaksi tertaut. Worker belum mengonversi mata uang posisi ↔ rekening, jadi
@@ -88,6 +89,12 @@ export function AddInvestmentModal({
   const { toast } = useFeedback();
   const [kind, setKind] = useState<Kind>('idx');
   const [auto, setAuto] = useState(true);
+  // Obligasi › SBR/ST (tidak diperdagangkan): seri, kupon & jatuh tempo dari bukti beli; nilai = nominal.
+  const [sbn, setSbn] = useState(false);
+  const [sbnSeri, setSbnSeri] = useState<SeriSbn | null>(null);
+  const [sbnKode, setSbnKode] = useState('');
+  const [sbnKupon, setSbnKupon] = useState('');
+  const [sbnJt, setSbnJt] = useState('');
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Pick[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -110,12 +117,18 @@ export function AddInvestmentModal({
   const [goldRef, setGoldRef] = useState<{ perGram: number; source: 'buyback' | 'dunia' } | null>(null);
 
   const meta = KINDS.find((k) => k.id === kind)!;
-  const isAuto = Boolean(meta.auto) && auto;
+  const isAuto = Boolean(meta.auto) && auto && !sbn;
+  const sbnList = useMemo(() => sbnBerjalan(toLocalDateString()), []);
   const isStock = kind === 'idx' || kind === 'us';
 
   const reset = (k: Kind = 'idx') => {
     setKind(k);
     setAuto(true);
+    setSbn(false);
+    setSbnSeri(null);
+    setSbnKode('');
+    setSbnKupon('');
+    setSbnJt('');
     setQ('');
     setResults(null);
     setPicked(null);
@@ -262,20 +275,22 @@ export function AddInvestmentModal({
   const pct = kind === 'obligasi' ? 100 : 1;
   const qtyNum = parseFloat(qty) || 0;
   const units = kind === 'idx' && lot ? qtyNum * 100 : qtyNum;
-  const avgNum = (parseFloat(avg) || 0) / pct;
+  const avgNum = sbn ? 1 : (parseFloat(avg) || 0) / pct;
   // Emas: nilai sekarang langsung pakai harga emas hari ini (sama dengan yang dipakai pembaruan otomatis).
-  const curNum = isAuto ? (live?.price ?? 0) : kind === 'emas' ? (goldRef?.perGram ?? 0) : (parseFloat(cur) || 0) / pct;
+  const curNum = sbn ? 1 : isAuto ? (live?.price ?? 0) : kind === 'emas' ? (goldRef?.perGram ?? 0) : (parseFloat(cur) || 0) / pct;
   const cost = units * avgNum;
   const value = curNum > 0 ? units * curNum : 0;
   const gain = value > 0 ? value - cost : 0;
   const account = accounts.find((a) => a.id === accountId);
   const currencyMismatch = account && (account.currency || 'IDR') !== currency;
   const lowBalance = account && !currencyMismatch && cost > (Number(account.balance) || 0);
-  const label = isAuto ? picked?.symbol : name.trim();
-  const canSave = Boolean(label) && units > 0 && avgNum > 0 && accountId && !currencyMismatch && !saving;
+  const kuponNum = (parseFloat(sbnKupon.replace(',', '.')) || 0) / 100;
+  const label = sbn ? sbnKode.trim().toUpperCase() : isAuto ? picked?.symbol : name.trim();
+  const canSave = Boolean(label) && units > 0 && avgNum > 0 && accountId && !currencyMismatch && !saving && (!sbn || (kuponNum > 0 && kuponNum < 0.5));
   // Kenapa tombol simpan belum aktif — dikatakan terus terang di dekat tombolnya.
   const missing = [
-    !label && (isAuto ? (isStock ? 'pilih kode saham' : kind === 'reksadana' ? 'pilih reksa dana' : kind === 'obligasi' ? 'pilih seri' : 'pilih koin') : isStock ? 'isi kode saham' : 'isi nama'),
+    sbn && !(kuponNum > 0) && 'isi kupon',
+    !label && (sbn ? 'pilih/isi seri' : isAuto ? (isStock ? 'pilih kode saham' : kind === 'reksadana' ? 'pilih reksa dana' : kind === 'obligasi' ? 'pilih seri' : 'pilih koin') : isStock ? 'isi kode saham' : 'isi nama'),
     !(units > 0) && `isi jumlah ${kind === 'idx' ? (lot ? 'lot' : 'lembar') : UNIT[kind]}`,
     !(avgNum > 0) && 'isi harga beli',
     !accountId && 'pilih rekening',
@@ -316,9 +331,10 @@ export function AddInvestmentModal({
           ...common,
           type: 'Lainnya',
           transactionType: 'Pembelian',
-          name: kind === 'crypto' && isAuto ? `${picked!.name} (${picked!.symbol})` : isAuto ? picked!.symbol : name.trim(),
+          name: kind === 'crypto' && isAuto ? `${picked!.name} (${picked!.symbol})` : isAuto || sbn ? label : name.trim(),
           ...(isAuto && picked?.fund ? { stockCode: picked.fund.i, exchangeCode: 'RD' } : {}),
           ...(isAuto && picked?.bond ? { stockCode: picked.bond.c, exchangeCode: 'OBL' } : {}),
+          ...(sbn ? { stockCode: label, exchangeCode: 'SBN', sbn: { kupon: kuponNum, jatuhTempo: sbnJt || undefined, mengambang: Boolean(sbnSeri) } } : {}),
           quantity: units,
           unit: kind === 'obligasi' ? 'Nominal' : UNIT[kind] === 'koin' ? 'Koin' : UNIT[kind] === 'gram' ? 'Gram' : 'Unit',
           pricePerUnit: avgNum,
@@ -391,25 +407,28 @@ export function AddInvestmentModal({
           <LayoutGroup id="inv-mode">
             <div className="flex w-fit gap-1 rounded-full bg-slate-100 p-1">
               {[
-                { v: true, t: 'Harga otomatis' },
-                { v: false, t: 'Manual' },
+                { v: 'auto', t: 'Harga otomatis' },
+                ...(kind === 'obligasi' ? [{ v: 'sbn', t: 'SBR / ST' }] : []),
+                { v: 'manual', t: 'Manual' },
               ].map((m) => (
                 <button
                   key={m.t}
                   type="button"
                   onClick={() => {
-                    setAuto(m.v);
+                    setAuto(m.v === 'auto');
+                    setSbn(m.v === 'sbn');
+                    if (m.v === 'sbn') setAvg('100');
                     setPicked(null);
                     setLive(null);
                     setPriceState('idle');
                   }}
-                  aria-pressed={auto === m.v}
+                  aria-pressed={(sbn ? 'sbn' : auto ? 'auto' : 'manual') === m.v}
                   className={cn(
                     'relative rounded-full px-4 py-1.5 fs-13 font-semibold',
-                    auto === m.v ? 'text-slate-900' : 'text-slate-500',
+                    (sbn ? 'sbn' : auto ? 'auto' : 'manual') === m.v ? 'text-slate-900' : 'text-slate-500',
                   )}
                 >
-                  {auto === m.v && (
+                  {(sbn ? 'sbn' : auto ? 'auto' : 'manual') === m.v && (
                     <motion.span
                       layoutId={reduce ? undefined : 'inv-mode-pill'}
                       className="absolute inset-0 rounded-full bg-white shadow-sm"
@@ -452,7 +471,7 @@ export function AddInvestmentModal({
             </p>
           )
         )}
-        {meta.auto && auto && (kind === 'reksadana' || kind === 'obligasi') && !picked && (
+        {meta.auto && auto && !sbn && (kind === 'reksadana' || kind === 'obligasi') && !picked && (
           kind === 'reksadana' ? (
             <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-12 text-emerald-900">
               Cari nama reksa danamu (mis. &ldquo;sucor money&rdquo;). <b>Nilainya ikut NAB terbaru</b> setiap hari kerja.
@@ -598,6 +617,67 @@ export function AddInvestmentModal({
               </AnimatePresence>
             </div>
           )
+        ) : sbn ? (
+          <div className="space-y-3 rounded-[22px] bg-indigo-50/60 p-4 ring-1 ring-indigo-100">
+            <p className="fs-12 text-indigo-900">
+              SBR & ST tidak diperjualbelikan, jadi <b>nilainya selalu sebesar nominal</b> sampai jatuh tempo. Untungnya dari kupon
+              bulanan.
+            </p>
+            {sbnList.length > 0 && (
+              <div className="space-y-1.5">
+                <p className={lbl}>Pilih seri</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {sbnList.map((x) => (
+                    <button
+                      key={x.c}
+                      type="button"
+                      onClick={() => {
+                        setSbnSeri(x);
+                        setSbnKode(x.c);
+                        setSbnKupon(String(Math.round(x.r * 10000) / 100).replace('.', ','));
+                        setSbnJt(x.m);
+                      }}
+                      aria-pressed={sbnSeri?.c === x.c}
+                      className={cn(
+                        'rounded-full px-3 py-1.5 fs-12 font-bold ring-1',
+                        sbnSeri?.c === x.c ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-200 hover:ring-slate-300',
+                      )}
+                    >
+                      {x.c} · {persen(x.r)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-3 gap-2">
+              <label className="col-span-3 block space-y-1 sm:col-span-1">
+                <span className={lbl}>Kode seri</span>
+                <input
+                  value={sbnKode}
+                  onChange={(e) => {
+                    setSbnKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12));
+                    setSbnSeri(null);
+                  }}
+                  placeholder="mis. ST015T2"
+                  className={field}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className={lbl}>Kupon % / tahun</span>
+                <input value={sbnKupon} onChange={(e) => setSbnKupon(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 6))} inputMode="decimal" placeholder="mis. 5,45" className={field} />
+              </label>
+              <label className="block space-y-1">
+                <span className={lbl}>Jatuh tempo</span>
+                <input type="date" value={sbnJt} onChange={(e) => setSbnJt(e.target.value)} className={field} />
+              </label>
+            </div>
+            {sbnSeri && (
+              <p className="fs-11 text-indigo-800/80">
+                Kupon {persen(sbnSeri.r)} itu batas bawah (mengambang ikut BI Rate{sbnSeri.spread ? ` + ${(sbnSeri.spread / 100).toLocaleString('id-ID')}%` : ''}). Kalau
+                kupon yang kamu terima sekarang lebih tinggi, ganti angkanya.
+              </p>
+            )}
+          </div>
         ) : (
           <div className="space-y-2">
             <label htmlFor="inv-name" className={lbl}>
@@ -640,7 +720,7 @@ export function AddInvestmentModal({
                   <p className="pl-1 fs-11 text-slate-400">= {(qtyNum * 100).toLocaleString('id-ID')} lembar</p>
                 )}
               </div>
-              <div className="space-y-2">
+              <div className={cn('space-y-2', sbn && 'hidden')}>
                 <label className={lbl}>
                   {kind === 'obligasi'
                     ? 'Harga beli (% nominal)'
@@ -650,7 +730,7 @@ export function AddInvestmentModal({
                 </label>
                 <NumberInput value={avg} onChange={setAvg} placeholder={kind === 'obligasi' ? '100' : '0'} className={field} />
               </div>
-              {!isAuto && kind !== 'emas' && (
+              {!isAuto && !sbn && kind !== 'emas' && (
                 <div className="col-span-2 space-y-2">
                   <label className={lbl}>
                     {kind === 'obligasi' ? 'Harga sekarang (% nominal)' : `Harga sekarang / ${kind === 'idx' || kind === 'us' ? 'lembar' : UNIT[kind]}`}{' '}
@@ -710,6 +790,12 @@ export function AddInvestmentModal({
                   </p>
                 ) : null}
               </div>
+            )}
+            {sbn && units > 0 && kuponNum > 0 && (
+              <p className="rounded-2xl bg-indigo-50 px-3.5 py-2.5 fs-12 text-indigo-900">
+                Perkiraan kupon bersih (setelah pajak 10%): <b>{formatMoney(Math.round(((units * kuponNum) / 12) * 0.9), 'IDR')}</b> per bulan
+                {sbnJt ? ` · nominal kembali ${tglPendek(sbnJt)}` : ''}.
+              </p>
             )}
             {kind === 'reksadana' && isAuto && picked?.fund?.c === 'IDR' && (
               <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-12 text-emerald-900">

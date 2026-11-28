@@ -5828,7 +5828,7 @@ type InvPriceRow = {
   id: string; name: string | null; type: string | null; category: string | null; currency: string | null; unit: string | null;
   quantity: number | null; shares_count: number | null; stock_code: string | null; exchange_code: string | null; updated_at: string | null; price_per_unit?: number | null;
 };
-type InvKind = { k: "emas" } | { k: "saham"; code: string; ex: string } | { k: "kripto"; sym: string } | { k: "reksadana"; id: string | null; name: string } | { k: "obligasi"; code: string };
+type InvKind = { k: "emas" } | { k: "saham"; code: string; ex: string } | { k: "kripto"; sym: string } | { k: "reksadana"; id: string | null; name: string } | { k: "obligasi"; code: string } | { k: "sbn" };
 const invKind = (r: InvPriceRow): InvKind | null => {
   if (r.type === "Saham") return r.stock_code ? { k: "saham", code: r.stock_code.trim().toUpperCase(), ex: (r.exchange_code || "IDX").toUpperCase() } : null;
   if (r.type === "Deposito") return null;
@@ -5840,6 +5840,8 @@ const invKind = (r: InvPriceRow): InvKind | null => {
   if (/reksa\s*dana/i.test(cat)) return { k: "reksadana", id: null, name };
   // Obligasi/SBN: kode seri (dipilih dari daftar, atau tertulis di nama mis. "ORI027T3").
   if (r.exchange_code === "OBL" && r.stock_code) return { k: "obligasi", code: r.stock_code.toUpperCase() };
+  // SBR/ST tidak diperdagangkan: nilainya selalu sebesar nominal (dicairkan 100% saat jatuh tempo).
+  if (r.exchange_code === "SBN") return { k: "sbn" };
   if (/obligasi|sbn|sukuk/i.test(cat)) {
     const m = BOND_CODE_RE.exec(name);
     return m ? { k: "obligasi", code: m[1].toUpperCase() } : null;
@@ -6019,6 +6021,8 @@ async function refreshInvestmentValues(env: Env, userId: string) {
         if (f.c.toUpperCase() === cur) priceCur = f.v;
         else if (refs.toIdr[f.c.toUpperCase()]) priceIdr = f.v * refs.toIdr[f.c.toUpperCase()];
       }
+    } else if (k.k === "sbn") {
+      priceCur = 1;
     } else if (k.k === "obligasi") {
       // Jumlah = nominal; harga pasar dalam % dari nominal. Belum pernah ditransaksikan → nilai = nominal (100%).
       const b = bondByCode.get(k.code);
@@ -6557,7 +6561,7 @@ const buildInvestmentPosition = async (payload: Record<string, unknown>) => {
     // Reksa dana / obligasi yang dipilih dari daftar harga pasar: simpan kodenya untuk nilai otomatis.
     const ex = String(payload.exchange_code ?? "").trim().toUpperCase();
     const code = String(payload.stock_code ?? "").trim().toUpperCase();
-    if ((ex === "RD" && /^[0-9]{1,10}$/.test(code)) || (ex === "OBL" && /^[A-Z0-9-]{2,24}$/.test(code))) Object.assign(extra, { stock_code: code, exchange_code: ex });
+    if ((ex === "RD" && /^[0-9]{1,10}$/.test(code)) || ((ex === "OBL" || ex === "SBN") && /^[A-Z0-9-]{2,24}$/.test(code))) Object.assign(extra, { stock_code: code, exchange_code: ex });
   } else {
     invested = Number(payload.amount_invested);
     if (!(invested > 0)) return { error: "Nominal deposito harus lebih dari 0." } as const;
@@ -6652,6 +6656,17 @@ async function handleInvestmentEntry(request: Request, env: Env) {
       if (existing) return json({ ok: true, id, duplicate: true });
     }
     throw error;
+  }
+  // SBR/ST (tidak diperdagangkan): kupon & jatuh tempo dari bukti beli user → payload_json. Terpisah dari batch uang &
+  // dibungkus try: kalau kolomnya ternyata tidak ada di D1 produksi, posisi & saldo tetap tercatat, info kupon saja yang hilang.
+  if (pos.exchange_code === "SBN") {
+    const raw = (payload.sbn ?? {}) as Record<string, unknown>;
+    const kupon = Number(raw.kupon);
+    const jt = typeof raw.jatuh_tempo === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.jatuh_tempo) ? raw.jatuh_tempo : null;
+    if (Number.isFinite(kupon) && kupon > 0 && kupon < 0.5) {
+      const info = { sbn: { kupon: Math.round(kupon * 1e6) / 1e6, jatuhTempo: jt, mengambang: raw.mengambang === true } };
+      await env.DB.prepare("UPDATE investments SET payload_json = ? WHERE id = ? AND user_id = ?").bind(JSON.stringify(info), id, userId).run().catch((e) => console.error("SBN payload:", e));
+    }
   }
   return json({ ok: true, id }, { status: 201 });
 }
@@ -6793,7 +6808,7 @@ async function handleInvestmentRebook(request: Request, env: Env, investmentId: 
   if (old.status === "Planned") return json({ error: "Baris proyeksi tidak bisa diedit." }, { status: 409 });
 
   // Kode reksa dana/obligasi tetap ikut kalau form edit tidak mengirimnya (nilai otomatis tidak putus).
-  const keepCode = payload.stock_code === undefined && (old.exchange_code === "RD" || old.exchange_code === "OBL") ? { stock_code: old.stock_code, exchange_code: old.exchange_code } : {};
+  const keepCode = payload.stock_code === undefined && (old.exchange_code === "RD" || old.exchange_code === "OBL" || old.exchange_code === "SBN") ? { stock_code: old.stock_code, exchange_code: old.exchange_code } : {};
   const built = await buildInvestmentPosition({ ...payload, ...keepCode, type: payload.type ?? old.type });
   if ("error" in built) return json({ error: built.error }, { status: 400 });
   const account = await requireOwnedAccount(env, userId, payload.account_id ?? old.account_id);

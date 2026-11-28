@@ -300,6 +300,8 @@ export interface InvestmentPositionInput {
   taxPercentage?: number;
   targetDate?: string; // YYYY-MM-DD
   maturityAction?: 'cairkan' | 'aro_bunga' | 'aro_full';
+  // SBR/ST (exchangeCode 'SBN'): kupon (desimal) & jatuh tempo dari bukti beli.
+  sbn?: { kupon: number; jatuhTempo?: string; mengambang?: boolean };
 }
 
 // Daftar reksa dana (NAB) & obligasi/SBN dari data pasar harian (diringkas di GitHub Actions, disimpan di R2).
@@ -345,6 +347,7 @@ const positionToApi = (p: InvestmentPositionInput) => ({
   tax_percentage: p.taxPercentage,
   target_date: p.targetDate,
   maturity_action: p.maturityAction,
+  ...(p.sbn ? { sbn: { kupon: p.sbn.kupon, jatuh_tempo: p.sbn.jatuhTempo, mengambang: p.sbn.mengambang === true } } : {}),
 });
 
 // Posisi investasi mengubah saldo rekening, riwayat transaksi & ringkasan.
