@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.46.1; 3.47.0 reksa dana & obligasi otomatis siap, belum deploy)
+Terakhir diperbarui: 2026-11-28 (live: 3.47.0 reksa dana & obligasi otomatis)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-28 — 3.47.0 SIAP (branch claude/tim-pinjaman-20261128, BELUM deploy, TANPA SQL): reksa dana & obligasi/SBN harga otomatis.**
+- **2026-11-28 — 3.47.0 LIVE (deploy 2026-11-28, TANPA SQL): reksa dana & obligasi/SBN harga otomatis.**
   Sumber: Pasardana (API publik tidak resmi — bisa berubah/diblokir; kalau gagal, nilai tetap yang terakhir). Data mentah 6,6 MB
   (reksa dana) + 20 MB (obligasi) terlalu berat untuk CPU Worker (paket Free) → `scripts/harga-pasar.mjs` meringkas di GitHub Actions
   (`.github/workflows/harga-pasar.yml`, tiap hari 01:23 UTC + manual) lalu POST /api/promo/market-data?kind=funds|bonds
