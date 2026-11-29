@@ -38,6 +38,7 @@ export function Board({
   fitOnSizes,
   onReady,
   padTop = 24,
+  fitWidth = false,
 }: {
   nodes: BoardNode[];
   edges: BoardEdge[];
@@ -50,6 +51,9 @@ export function Board({
   onReady?: () => void;
   // Ruang kosong di atas saat "pas layar" (untuk tombol yang melayang di atas papan).
   padTop?: number;
+  // "Pas layar" hanya selebar papan (mulai dari atas, geser ke bawah) — untuk susunan memanjang di HP,
+  // supaya kartu tetap terbaca alih-alih mengecil memuat seluruh tinggi.
+  fitWidth?: boolean;
 }) {
   const view = useRef<HTMLDivElement>(null);
   const [cam, setCam] = useState({ x: 40, y: 40, k: 1 });
@@ -89,6 +93,11 @@ export function Board({
     }
     const pad = 24;
     const bottom = 84; // ruang untuk toolbar zoom di bawah
+    if (fitWidth) {
+      const kw = clampK(Math.min((el.clientWidth - pad * 2) / (x1 - x0), 1));
+      setCam({ k: kw, x: (el.clientWidth - (x1 - x0) * kw) / 2 - x0 * kw, y: padTop - y0 * kw });
+      return;
+    }
     const k = clampK(
       Math.min((el.clientWidth - pad * 2) / (x1 - x0), (el.clientHeight - padTop - bottom) / (y1 - y0), 1),
     );
@@ -97,7 +106,7 @@ export function Board({
       x: (el.clientWidth - (x1 - x0) * k) / 2 - x0 * k,
       y: Math.max(padTop, (el.clientHeight - bottom + padTop - (y1 - y0) * k) / 2) - y0 * k,
     });
-  }, [padTop]);
+  }, [padTop, fitWidth]);
   useImperativeHandle(
     ref,
     () => ({

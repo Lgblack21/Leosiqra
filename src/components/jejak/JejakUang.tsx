@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Footprints, X } from 'lucide-react';
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { HeaderSlot } from '@/components/Header';
+import { StatStrip } from '@/components/ui/StatStrip';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 
 // Aturan sama dengan Laporan (beli/jual investasi bukan pengeluaran). Kalau pengeluaran > pemasukan,
@@ -166,7 +167,7 @@ export function JejakUang() {
 
   const cols = narrow ? 3 : 4;
   const W = narrow ? 420 : 1000;
-  const XS = narrow ? [96, 196, 300] : [170, 400, 630, 850];
+  const XS = narrow ? [90, 184, 282] : [170, 400, 630, 850];
   const NW = narrow ? 9 : 12;
   const GAP = narrow ? 8 : 12;
   const MINH = narrow ? 20 : 22;
@@ -363,34 +364,15 @@ export function JejakUang() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 md:gap-3">
-        {[
-          { label: 'Masuk', value: totalIn, tone: 'text-emerald-600', bar: 'bg-emerald-400' },
-          { label: 'Keluar', value: totalOut, tone: 'text-slate-900', bar: 'bg-indigo-400' },
-          {
-            label: net >= 0 ? 'Sisa' : 'Tekor',
-            value: Math.abs(net),
-            tone: net >= 0 ? 'text-emerald-600' : 'text-rose-600',
-            bar: net >= 0 ? 'bg-emerald-400' : 'bg-rose-400',
-          },
-        ].map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.06 }}
-            className="relative overflow-hidden rounded-[22px] bg-white p-3.5 ring-1 ring-slate-100 md:p-5"
-          >
-            <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', s.bar)} />
-            <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">{s.label}</p>
-            <p className={cn('mt-0.5 whitespace-nowrap fs-15 font-extrabold tabular-nums sm:fs-17 md:fsh-26', s.tone)}>
-              {short(s.value)}
-            </p>
-          </motion.div>
-        ))}
-      </div>
+      <StatStrip
+        items={[
+          { label: 'Masuk', value: short(totalIn), tone: 'in', title: short(totalIn) },
+          { label: 'Keluar', value: short(totalOut), tone: 'out', title: short(totalOut) },
+          { label: net >= 0 ? 'Sisa' : 'Tekor', value: short(Math.abs(net)), tone: net >= 0 ? 'net' : 'neg' },
+        ]}
+      />
 
-      <section className="relative overflow-hidden rounded-[28px] bg-white p-3 ring-1 ring-slate-100 md:p-6">
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-b from-white to-slate-50/60 p-3 ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-6">
         {loading ? (
           <div className="h-[380px] animate-pulse rounded-2xl bg-slate-50" />
         ) : !layout ? (
@@ -474,7 +456,12 @@ export function JejakUang() {
                 const tx = labelLeft ? x - 8 : n.kind === 'mid' ? x + NW / 2 : x + NW + 8;
                 const ty = n.kind === 'mid' ? n.y - 22 : n.y + n.h / 2 - 6;
                 const anchor = labelLeft ? 'end' : n.kind === 'mid' ? 'middle' : 'start';
-                const maxChars = narrow ? 13 : n.col === 3 ? 22 : 18;
+                const maxChars = narrow ? 12 : n.col === 3 ? 22 : 18;
+                // Label di kolom tengah menimpa pita warna → beri latar putih lembut supaya tetap terbaca.
+                const fs1 = narrow ? 15 : 13;
+                const fs2 = narrow ? 13 : 12;
+                const pill = n.kind !== 'mid' && !labelLeft && layout.nodes.some((m) => m.col > n.col);
+                const pillW = Math.max(clip(n.label, maxChars).length * fs1 * 0.58, short(n.value).length * fs2 * 0.58) + 14;
                 return (
                   <g
                     key={n.id}
@@ -496,6 +483,20 @@ export function JejakUang() {
                       transition={{ delay: 0.15 + n.col * 0.25 + (i % 8) * 0.02, duration: 0.45 }}
                       style={{ transformOrigin: `${x + NW / 2}px ${n.y + n.h / 2}px`, transformBox: 'view-box' }}
                     />
+                    {pill && (
+                      <motion.rect
+                        initial={reduce ? false : { opacity: 0 }}
+                        animate={{ opacity: 0.92 }}
+                        transition={{ delay: 0.35 + n.col * 0.25 }}
+                        x={tx - 6}
+                        y={ty - fs1 - 3}
+                        width={pillW}
+                        height={fs1 + fs2 + (narrow ? 13 : 15)}
+                        rx={8}
+                        fill="white"
+                        style={{ filter: 'drop-shadow(0 1px 2px rgba(15,23,42,0.08))' }}
+                      />
+                    )}
                     <motion.text
                       initial={reduce ? false : { opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -505,7 +506,7 @@ export function JejakUang() {
                       textAnchor={anchor}
                       className="fill-slate-900 font-semibold"
                       style={{
-                        fontSize: narrow ? 11 : 13,
+                        fontSize: fs1,
                         paintOrder: 'stroke',
                         stroke: 'white',
                         strokeWidth: 4,
@@ -517,7 +518,7 @@ export function JejakUang() {
                           x={tx}
                           dy="-14"
                           className="fill-slate-400"
-                          style={{ fontSize: narrow ? 9 : 11, letterSpacing: 1 }}
+                          style={{ fontSize: narrow ? 10 : 11, letterSpacing: 1 }}
                         >
                           {n.label.toUpperCase()}
                         </tspan>
@@ -530,7 +531,7 @@ export function JejakUang() {
                           x={tx}
                           dy={narrow ? 13 : 15}
                           className={n.kind === 'deficit' ? 'fill-rose-500' : 'fill-slate-400'}
-                          style={{ fontSize: narrow ? 10 : 12, fontWeight: 500 }}
+                          style={{ fontSize: fs2, fontWeight: 500 }}
                         >
                           {short(n.value)}
                         </tspan>

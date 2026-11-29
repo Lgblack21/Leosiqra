@@ -7,13 +7,14 @@ import { computeFlow, rp, short, type FlowPeriod } from '@/lib/kanvas/data';
 import { Board, type BoardEdge, type BoardHandle, type BoardNode } from '@/components/kanvas/Board';
 import { LeoBadge } from '@/components/ai/LeoGuide';
 import { cn } from '@/lib/utils';
+import { categoryVisual } from '@/lib/categoryEmoji';
 
 // "Dari catatanmu": uang masuk → rekening → kategori pengeluaran, tebal garis = besar uang.
 const FLOW_W = 230;
 const NARROW_W = 166;
-const FLOW_H = 70;
+const FLOW_H = 78;
 const FLOW_GAP = 16;
-const FLOW_COLX = [0, 360, 720];
+const FLOW_COLX = [0, 310, 620];
 const PERIODS: { id: FlowPeriod; label: string }[] = [
   { id: 'bulan', label: 'Bulan ini' },
   { id: 'bulan-lalu', label: 'Bulan lalu' },
@@ -70,13 +71,13 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
         const offset = ((tallest - list.length) * (FLOW_H + FLOW_GAP)) / 2;
         list.forEach((n, i) => (layout[n.id] = [FLOW_COLX[c], offset + i * (FLOW_H + FLOW_GAP) + 70]));
       });
-      layout.sisa = [FLOW_COLX[2] + FLOW_W + 90, 70];
+      layout.sisa = [FLOW_COLX[2] + FLOW_W + 60, 70];
     }
     // Lingkaran "Uang masuk" di depan kolom pemasukan.
     layout.mulai = narrow
       ? [W + 6 - 85, -190]
       : [
-          -250,
+          -215,
           70 +
             (Math.max(1, cols[0].length) * (FLOW_H + FLOW_GAP)) / 2 -
             60 +
@@ -115,15 +116,20 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
             <div
               data-handle={n.id}
               className={cn(
-                'flex h-[70px] cursor-grab flex-col justify-center rounded-2xl bg-gradient-to-br px-3.5 shadow-sm ring-1 active:cursor-grabbing dark:to-slate-900',
+                'flex h-[78px] cursor-grab items-center gap-2.5 rounded-[20px] bg-gradient-to-br px-3 shadow-[0_6px_18px_-10px_rgba(15,23,42,.25)] ring-1 active:cursor-grabbing dark:to-slate-900',
                 tones[c],
               )}
             >
-              <p className="truncate fs-13 font-bold text-slate-600 dark:text-slate-300">{n.label}</p>
-              <p className="fs-16 font-black tabular-nums text-slate-900 dark:text-white">
-                {rp(n.value)} {pct !== null ? <span className="fs-11.5 font-bold text-slate-400">{pct}%</span> : null}
-              </p>
-              {n.sub ? <p className="truncate fs-10.5 text-slate-400">{n.sub}</p> : null}
+              <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white fs-19 shadow-sm ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-700">
+                {c === 1 ? '🏦' : categoryVisual(n.label, c === 0 ? 'pemasukan' : 'pengeluaran').emoji}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate fs-14 font-bold text-slate-600 dark:text-slate-300">{n.label}</span>
+                <span className="block truncate fs-18 font-black tabular-nums text-slate-900 dark:text-white">
+                  {narrow ? short(n.value) : rp(n.value)} {pct !== null ? <span className="fs-12 font-bold text-slate-400">{pct}%</span> : null}
+                </span>
+                {n.sub ? <span className="block truncate fs-11.5 text-slate-400">{n.sub}</span> : null}
+              </span>
             </div>
           ),
         });
@@ -138,29 +144,29 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
         content: (
           <div
             data-handle={id}
-            className={cn('cursor-grab rounded-2xl px-3.5 py-2 text-white active:cursor-grabbing', cls)}
+            className={cn('cursor-grab rounded-[20px] px-4 py-2.5 text-white shadow-[0_10px_24px_-12px_rgba(15,23,42,.45)] active:cursor-grabbing', cls)}
           >
-            <p className="fs-10 font-black uppercase tracking-[0.18em] opacity-80">{label}</p>
-            <p className="fs-17 font-black tabular-nums">{rp(value)}</p>
+            <p className="fs-11.5 font-black uppercase tracking-[0.16em] opacity-85">{label}</p>
+            <p className="fs-20 font-black tabular-nums">{rp(value)}</p>
           </div>
         ),
       });
-    head('h-in', 'Uang masuk', flow.income, 'bg-emerald-600');
-    head('h-acc', 'Lewat rekening', Math.max(flow.income, flow.expense), 'bg-indigo-600');
-    head('h-out', 'Uang keluar', flow.expense, 'bg-rose-600');
+    head('h-in', 'Uang masuk', flow.income, 'bg-gradient-to-br from-emerald-500 to-emerald-700');
+    head('h-acc', 'Lewat rekening', Math.max(flow.income, flow.expense), 'bg-gradient-to-br from-indigo-500 to-indigo-700');
+    head('h-out', 'Uang keluar', flow.expense, 'bg-gradient-to-br from-rose-500 to-rose-700');
     const left = flow.income - flow.expense;
     nodes.push({
       id: 'sisa',
       x: at('sisa')[0],
       y: at('sisa')[1],
-      width: narrow ? W * 2 + 12 : 220,
+      width: narrow ? W * 2 + 12 : 240,
       content: (
         <div
           data-handle="sisa"
-          className="cursor-grab rounded-[22px] bg-slate-950 p-4 text-white shadow-xl active:cursor-grabbing"
+          className="cursor-grab rounded-[24px] bg-gradient-to-br from-slate-900 to-slate-950 p-5 text-white shadow-[0_20px_40px_-18px_rgba(15,23,42,.7)] ring-1 ring-white/10 active:cursor-grabbing"
         >
-          <p className="fs-10 font-black uppercase tracking-[0.18em] text-amber-300">Sisa {flow.label}</p>
-          <p className={cn('fsh-22 font-black tabular-nums', left >= 0 ? 'text-emerald-300' : 'text-rose-300')}>
+          <p className="fs-11.5 font-black uppercase tracking-[0.16em] text-amber-300">Sisa {flow.label}</p>
+          <p className={cn('fsh-28 font-black tabular-nums', left >= 0 ? 'text-emerald-300' : 'text-rose-300')}>
             {rp(left)}
           </p>
           <p className="mt-1 fs-12 text-white/60">
@@ -214,7 +220,7 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
             Belum ada pemasukan/pengeluaran di periode ini. Coba periode lain, atau catat transaksi dulu.
           </p>
         ) : null}
-        <Board ref={board} nodes={nodes} edges={edges} onMove={onMove} fitOnSizes padTop={72} />
+        <Board ref={board} nodes={nodes} edges={edges} onMove={onMove} fitOnSizes fitWidth={narrow} padTop={narrow ? 96 : 72} />
       </div>
     </>
   );

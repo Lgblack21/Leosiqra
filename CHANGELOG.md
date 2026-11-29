@@ -130,6 +130,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.47.1 | 28 Nov 2026 | SBR & ST bisa dipilih |
 | 3.47.2 | 29 Nov 2026 | Reksa dana diisi pakai uang |
 | 3.47.3 | 29 Nov 2026 | Ringkasan lebih hidup |
+| 3.47.4 | 30 Nov 2026 | Kanvas & Jejak Uang lebih rapi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -143,6 +144,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.47.4 — 2026-11-30 — Kanvas & Jejak Uang lebih rapi
+
+- **Jejak Uang lebih mudah dibaca.** Nama kategori dan nominal di tengah diagram sekarang punya latar putih lembut, jadi tidak tenggelam di aliran warna. Di HP tulisannya lebih besar dan nama kategori tidak lagi terpotong. Ringkasan Masuk/Keluar/Sisa di atasnya memakai gaya yang sama dengan halaman keuangan lain.
+- **Kanvas tampil lebih cantik.** Tiap kotak kategori punya ikon, angkanya lebih besar, kotak judul kolom memakai warna gradien, dan kartu Sisa lebih menonjol.
+- **Kanvas di HP terbaca tanpa harus zoom.** Diagram sekarang dibuka selebar layar dari bagian atas, lalu tinggal digeser ke bawah. Nominal di HP ditulis ringkas (mis. 8,5 jt) supaya tidak terpotong.
 
 ## 3.47.3 — 2026-11-29 — Ringkasan lebih hidup
 

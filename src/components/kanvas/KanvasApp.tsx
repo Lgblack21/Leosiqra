@@ -155,7 +155,7 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           </Link>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h1 className="fsh-24 font-black tracking-tight">Kanvas</h1>
+          <h1 className="fsh-28 font-extrabold tracking-tight md:fsh-32">Kanvas</h1>
           <p className="line-clamp-1 fs-13 text-slate-500 dark:text-slate-400">
             {tab === 'arus' ? 'Dari uang masuk sampai habis: ke mana uangmu mengalir' : (t?.tagline ?? subtitle)}
           </p>
