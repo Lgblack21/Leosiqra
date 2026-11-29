@@ -18,7 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-29 — 3.47.3 LIVE (deploy 2026-11-29, tanpa SQL): desain Ringkasan + 4 halaman keuangan.**
+- **2026-11-29 — INSIDEN KEAMANAN GitHub (selesai di sisi akun).** GitHub mendeteksi login mencurigakan ke akun Lgblack21 →
+  password direset paksa + akun di-flag ("cannot authorize a third party application"), push Claude 403 beberapa jam. Bos sudah reset
+  password/2FA dan mengonfirmasi akun aman. Dicek setelah pulih: main tidak berubah (dc020d8), tidak ada branch yang mengubah
+  .github/, workflow di main = 7 yang dikenal, semua commit 7 hari oleh Claude. Deploy #245 sukses (token Cloudflare masih jalan).
+  **Masih disarankan ke Bos:** cek Audit Logs Cloudflare & rotasi CLOUDFLARE_API_TOKEN/PROMO_SECRET/secret lain (GitHub Actions
+  secrets bisa terbaca penyerang), scan perangkat (GitHub menyebut infostealer). Juga: build-android.yml tidak lagi terpicu oleh
+  package.json (dulu tiap naik versi → puluhan APK debug).
+- **2026-11-29 — 3.47.3 LIVE (run #245, 643d85a, tanpa SQL): desain Ringkasan + 4 halaman keuangan.**
   SkyScene v2: kota jauh bergeser (.sky-drift), jalan + lampu + mobil (.sky-car/-rev), pesawat (.sky-plane), scrim kiri per periode,
   kota diskalakan (CITY = tinggi × 0,5) di viewBox 0 190 1200 210; semua animasi baru mati saat reduced-motion. Hero min-h 270/320.
   Kartu Saldo/Keluar/Masuk berikon, HP: Saldo col-span-2. `StatStrip` (src/components/ui) dipakai Transaksi & Laporan. Lebar 4 halaman
