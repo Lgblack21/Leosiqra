@@ -103,6 +103,8 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
    `{type, text, say}`) lalu jalankan `node promo/cek-kata.mjs <file>` — jangan
    menaksir jumlah kata manual. Exit ≠ 0 = revisi dulu (hook ≤ 6 kata, ≤ 25
    kata/scene, total ≤ 75; `--total N` kalau playbook memakai batas lebih ketat).
+   Ide dengan shot `device` yang butuh login: cek dulu `node promo/cek-login.mjs`
+   (bukan urllib) — exit ≠ 0 = pilih shot publik atau ilustrasi.
 7. **Tower**: tulis `status/hari-ini` (stage 0), `metrik/ringkas`, dan
    `konten/<id>` (7 video terakhir, sudah termasuk rating & views kemarin);
    perbarui `otak/analisis` (+ `otak/promosi` hari Senin) — lihat TEAMS.md.
@@ -165,6 +167,13 @@ environment. `OPENAI_API_KEY` boleh key OpenAI (`sk-proj-…`, pakai
 gpt-4o-mini-tts) **atau key OpenRouter (`sk-or-…`, pakai openai/gpt-audio-mini)** —
 `voice.mjs` memilih sendiri. Tanpa key suara jatuh ke edge-tts; tanpa akun demo
 scene `device` jatuh ke ilustrasi — keduanya tercatat di log, sebut di ringkasan.
+
+**Cek akun demo** (sebelum render, dan kapan pun ragu "login demo rusak?"):
+`node cek-login.mjs` (dari `promo/`) — exit 0 sehat, 1 login ditolak, 2 kredensial
+tidak ada, 3 server tidak terjangkau/ditantang proteksi bot. **Jangan** menulis cek
+sendiri pakai Python urllib/requests: UA-nya diblokir Cloudflare (403) walau akun
+sehat (kesalahan `cek-login-urllib-403`). Exit 1 = catat `kesalahan/`, scene `device`
+jatuh ke ilustrasi; exit 3 = masalah jaringan sandbox, bukan akun.
 
 1. Ambil draft, tulis `draft.script` ke `promo/out/script.json`.
 2. Render uji:
