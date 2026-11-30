@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-28 (live: 3.47.3; 3.47.4 Kanvas & Jejak Uang siap, belum deploy)
+Terakhir diperbarui: 2026-11-30 (live: 3.47.4)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-11-30 — 3.47.4 SIAP (branch claude/desain-kanvas-jejak-20261129, BELUM deploy, tanpa SQL): desain Kanvas & Jejak Uang.**
+- **2026-11-30 — 3.47.4 LIVE (deploy main, tanpa SQL): desain Kanvas & Jejak Uang.**
   JejakUang: StatStrip, label kolom tengah diberi pill putih, font HP 15/13, XS HP [90,184,282]. FlowBoard: FLOW_H 78, ikon
   categoryVisual, head gradien, kolom 310/620, nilai HP pakai short(). Board: prop `fitWidth` (HP = pas lebar, mulai dari atas).
 - **2026-11-29 — INSIDEN KEAMANAN GitHub (selesai di sisi akun).** GitHub mendeteksi login mencurigakan ke akun Lgblack21 →
