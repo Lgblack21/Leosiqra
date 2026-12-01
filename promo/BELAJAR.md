@@ -105,6 +105,12 @@ Di akhir setiap run, refleksi jujur seperti karyawan menulis catatan kerja:
   tambalan, target metrik tercapai).
 - `perasaan` satu kata (semangat, lega, kecewa, penasaran, capek…) — dipakai
   LGBLACK Tower untuk mood karyawan tim itu.
+- **Wajib tiap run, termasuk run "tanpa temuan" / "tidak ada yang berubah"** — run
+  yang tidak meninggalkan jurnal dihitung bolong di evaluasi mingguan.
+- **Validasi dulu sebelum ditulis**: simpan draf ke scratchpad lalu
+  `node promo/tower.mjs jurnal <tim> <draf.json>` → keluar 1 + daftar galat kalau
+  format salah (mis. `nilaiDiri` angka, `ringkas` kosong); kalau lulus, keluarannya
+  `{id, data}` → `ArtifactData set` koleksi `jurnal`, `doc_id` = `id`.
 - Jurnal 3 hari terakhir dibaca di awal run berikutnya: `besokBeda` kemarin WAJIB
   dicoba hari ini.
 

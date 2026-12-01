@@ -209,6 +209,11 @@ PROMO_SEED=<seed> PROMO_SCRIPT_FILE=out/script.json node make.mjs
    `konten/<id>` video hari ini (+ field `posting`, `caption`),
    `metrik/ringkas`; perbarui `otak/konten` & `otak/promosi`. Selama render
    berjalan, set stage 2 lalu 3 supaya Bos melihat progres.
+7. **Jurnal (wajib, juga kalau video gagal)**: `jurnal/konten-<tgl>` DAN
+   `jurnal/promosi-<tgl>` (Tim Promosi menulis jurnal sendiri tentang paket
+   posting) — format BELAJAR.md §4. Validasi tiap draf dengan
+   `node tower.mjs jurnal <konten|promosi> <draf.json>` (harus keluar 0), lalu
+   `ArtifactData set` koleksi `jurnal` dengan `id`/`data` dari keluarannya.
 
 Kalau gagal total setelah usaha wajar, kirim kabar singkat:
 ```bash

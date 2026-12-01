@@ -6,6 +6,8 @@
 //   node tower.mjs videos [n]        → [{id, data}] untuk koleksi konten (n terakhir, default 7)
 //   node tower.mjs status <stage> "<label>" → JSON untuk status/hari-ini (stage 0..4)
 //   node tower.mjs kb                → JSON untuk kb/leosiqra (FEATURES + OFFER)
+//   node tower.mjs jurnal <tim> <file.json> → {id, data} jurnal/<tim>-<tgl WIB> yang sudah
+//                                      divalidasi format BELAJAR.md §4 (keluar 1 kalau salah)
 import { promoFetch } from "./api.mjs";
 import { FEATURES, OFFER } from "./content.mjs";
 
@@ -82,6 +84,33 @@ export const buildVideos = (history, queue, n = 7) =>
     };
   });
 
+const TIM = ["konten", "analisis", "promosi", "developer", "ceo"];
+const NILAI = ["hasil", "kualitas", "efisien"];
+
+// Validasi jurnal harian (BELAJAR.md §4). Mengembalikan daftar galat (kosong = lulus)
+// supaya jurnal yang salah format (mis. nilaiDiri angka, ringkas kosong) tidak masuk Tower.
+export const cekJurnal = (j, tim) => {
+  const err = [];
+  if (!j || typeof j !== "object" || Array.isArray(j)) return ["jurnal harus objek JSON"];
+  if (!TIM.includes(tim)) err.push(`tim harus salah satu: ${TIM.join(", ")}`);
+  if (j.tim !== undefined && j.tim !== tim) err.push(`field tim "${j.tim}" ≠ argumen "${tim}"`);
+  for (const k of ["ringkas", "berhasil", "gagal", "besokBeda", "perasaan"]) {
+    if (typeof j[k] !== "string" || !j[k].trim()) err.push(`${k} wajib teks (isi "-" kalau memang tidak ada)`);
+  }
+  if (typeof j.perasaan === "string" && /\s/.test(j.perasaan.trim())) err.push("perasaan satu kata");
+  const n = j.nilaiDiri;
+  if (!n || typeof n !== "object" || Array.isArray(n)) err.push('nilaiDiri harus objek {hasil, kualitas, efisien}, bukan angka');
+  else for (const k of NILAI) if (!Number.isInteger(n[k]) || n[k] < 1 || n[k] > 5) err.push(`nilaiDiri.${k} bilangan bulat 1–5`);
+  if (j.pelajaranDipakai !== undefined && !Array.isArray(j.pelajaranDipakai)) err.push("pelajaranDipakai harus array");
+  if (j.tanggal !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(j.tanggal))) err.push("tanggal format YYYY-MM-DD");
+  return err;
+};
+
+export const buildJurnal = (j, tim, today = wibDate()) => {
+  const tanggal = j.tanggal || today;
+  return { id: `${tim}-${tanggal}`, data: { ...j, tim, tanggal, pelajaranDipakai: j.pelajaranDipakai ?? [], updatedAt: Date.now() } };
+};
+
 if (process.argv[1] === import.meta.filename) {
   const [cmd, a, b] = process.argv.slice(2);
   let out;
@@ -96,10 +125,25 @@ if (process.argv[1] === import.meta.filename) {
     const stage = Number(a);
     if (!Number.isInteger(stage) || stage < -1 || stage > 4) throw new Error("stage harus -1..4");
     out = { date: wibDate(), stage, label: String(b || "").slice(0, 80), updatedAt: Date.now() };
+  } else if (cmd === "jurnal") {
+    const { readFileSync } = await import("node:fs");
+    let j;
+    try {
+      j = JSON.parse(readFileSync(b === "-" || !b ? 0 : b, "utf8"));
+    } catch (e) {
+      console.error(`jurnal: JSON tidak terbaca (${e.message})`);
+      process.exit(1);
+    }
+    const err = cekJurnal(j, a);
+    if (err.length) {
+      console.error(`jurnal TIDAK lulus format BELAJAR.md §4:\n- ${err.join("\n- ")}`);
+      process.exit(1);
+    }
+    out = buildJurnal(j, a);
   } else if (cmd === "kb") {
     out = { features: FEATURES.map((f) => [f.name, f.fact]), offer: OFFER, updatedAt: Date.now() };
   } else {
-    console.error("pakai: node tower.mjs metrik | videos [n] | status <stage> <label> | kb");
+    console.error("pakai: node tower.mjs metrik | videos [n] | status <stage> <label> | kb | jurnal <tim> <file.json|->");
     process.exit(1);
   }
   console.log(JSON.stringify(out, null, 2));

@@ -104,6 +104,10 @@ Temuan audit: `{ "kind": "keamanan"|"bug", "title", "detail", "file",
 - Tower: `kb/leosiqra` (`node promo/tower.mjs kb`), `metrik/ringkas`
   (`node promo/tower.mjs metrik`), `otak/developer` (pelajaran: pola celah
   yang berulang, area rawan, perintah verifikasi yang terbukti — lihat TEAMS.md).
+- **Jurnal WAJIB tiap run (juga kalau 0 temuan)**: `jurnal/developer-<YYYY-MM-DD>`
+  format BELAJAR.md §4 — tulis draf ke scratchpad, `node promo/tower.mjs jurnal
+  developer <draf.json>` (harus keluar 0; `nilaiDiri` objek `{hasil, kualitas,
+  efisien}` 1–5, bukan angka), lalu `ArtifactData set` dengan `id`/`data` dari keluarannya.
 - Kembali ke `main` di akhir run (`git checkout main`).
 
 ### 6. Ringkasan
