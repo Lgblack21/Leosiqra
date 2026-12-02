@@ -8,11 +8,13 @@ import { recurringService, type RecurringTransaction } from '@/lib/services/recu
 import { computeRapor } from '@/lib/rapor';
 import { isIncome, isSpend, rp, short } from '@/lib/kanvas/data';
 import { toLocalDateString } from '@/lib/utils';
+import { exchangeRateService, type ExchangeRates } from '@/lib/services/exchangeRateService';
+import { subAmountIDR } from '@/lib/subscriptions';
 
 export type Status = { text: string; tone?: 'good' | 'warn' | 'bad'; progress?: number; spark?: number[] };
 export type Saran = { key: string; title: string; text: string; href: string; tone: 'good' | 'warn' | 'info' };
 
-type Sub = { amount: number; cycle: string; status?: string };
+type Sub = { amount: number; currency?: string; cycle: string; status?: string };
 const PER_MONTH: Record<string, number> = { mingguan: 52 / 12, bulanan: 1, '3bulan': 1 / 3, tahunan: 1 / 12 };
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -24,6 +26,19 @@ export function useFiturStatus() {
   const [subs, setSubs] = useState<Sub[] | null>(null);
   const [rutin, setRutin] = useState<RecurringTransaction[] | null>(null);
   const [focusDays, setFocusDays] = useState<string[] | null>(null);
+  const [rates, setRates] = useState<ExchangeRates | null>(null);
+  const needRates = Boolean(subs?.some((x) => x.currency && x.currency !== 'IDR'));
+  useEffect(() => {
+    if (!needRates) return;
+    let alive = true;
+    exchangeRateService
+      .getLatestRates()
+      .then((r) => alive && setRates(r))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [needRates]);
 
   useEffect(() => {
     let alive = true;
@@ -130,7 +145,11 @@ export function useFiturStatus() {
     }
     if (subs) {
       const aktif = subs.filter((x) => x.status !== 'batal');
-      const per = aktif.reduce((s, x) => s + (Number(x.amount) || 0) * (PER_MONTH[x.cycle] ?? 1), 0);
+      // Langganan mata uang asing dikonversi ke Rupiah (kurs belum ada → tidak dihitung, bukan dianggap Rp).
+      const per = aktif.reduce(
+        (s, x) => s + (subAmountIDR(Number(x.amount) || 0, x.currency || 'IDR', rates) ?? 0) * (PER_MONTH[x.cycle] ?? 1),
+        0,
+      );
       st.langganan = aktif.length
         ? { text: `${aktif.length} aktif · ${short(per)}/bln` }
         : { text: 'Belum ada langganan dicatat' };
@@ -164,5 +183,5 @@ export function useFiturStatus() {
         tone: 'good',
       });
     return { status: st, saran: saran.slice(0, 3), loading: !fin };
-  }, [fin, canvases, subs, rutin, focusDays]);
+  }, [fin, canvases, subs, rutin, focusDays, rates]);
 }

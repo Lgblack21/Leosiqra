@@ -29,6 +29,7 @@ export type SubInput = {
   domain?: string | null;
   category: SubCategory;
   amount: number;
+  currency?: string;
   cycle: SubCycle;
   anchorDate: string;
   accountId?: string | null;
@@ -43,6 +44,7 @@ const toBody = (i: Partial<SubInput>) => ({
   ...(i.domain !== undefined ? { domain: i.domain } : {}),
   ...(i.category !== undefined ? { category: i.category } : {}),
   ...(i.amount !== undefined ? { amount: i.amount } : {}),
+  ...(i.currency !== undefined ? { currency: i.currency } : {}),
   ...(i.cycle !== undefined ? { cycle: i.cycle } : {}),
   ...(i.anchorDate !== undefined ? { anchor_date: i.anchorDate } : {}),
   ...(i.accountId !== undefined ? { account_id: i.accountId } : {}),

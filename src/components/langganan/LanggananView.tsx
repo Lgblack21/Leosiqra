@@ -18,12 +18,15 @@ import {
   CYCLE_SHORT,
   daysBetween,
   addDaysStr,
+  formatSubMoney,
   monthlyEquivalent,
   nextCharge,
   radarScan,
+  subAmountIDR,
   type Subscription,
 } from '@/lib/subscriptions';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
+import { exchangeRateService, type ExchangeRates } from '@/lib/services/exchangeRateService';
 
 // Hanya memantau langganan — bukan Transaksi Rutin, tidak mencatat transaksi.
 
@@ -47,6 +50,19 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
   );
   const [showStopped, setShowStopped] = useState(false);
   const [flash, setFlash] = useState('');
+  const [rates, setRates] = useState<ExchangeRates | null>(null);
+  const needRates = (subs ?? []).some((s) => s.currency && s.currency !== 'IDR');
+  useEffect(() => {
+    if (!needRates || rates) return;
+    let alive = true;
+    exchangeRateService
+      .getLatestRates()
+      .then((r) => alive && setRates(r))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [needRates, rates]);
 
   useEffect(() => {
     try {
@@ -106,14 +122,18 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
     () =>
       (subs ?? []).map((s) => {
         const next = s.status === 'batal' ? null : nextCharge(s.anchorDate, s.cycle, today);
+        // Semua total dihitung dalam Rupiah; langganan asing dikonversi kurs hari ini
+        // (null = kurs belum ada → tidak ikut total, jangan dianggap Rupiah).
+        const idr = subAmountIDR(s.amount, s.currency, rates);
         return {
           s,
           next,
+          idr,
           inDays: next ? daysBetween(today, next) : null,
-          monthly: monthlyEquivalent(s.amount, s.cycle),
+          monthly: idr == null ? 0 : monthlyEquivalent(idr, s.cycle),
         };
       }),
-    [subs, today],
+    [subs, today, rates],
   );
   const running = list.filter((x) => x.s.status !== 'batal').sort((a, b) => (a.next ?? '').localeCompare(b.next ?? ''));
   const paying = running.filter((x) => x.s.status === 'aktif');
@@ -130,7 +150,8 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
   const upcoming = paying
     .flatMap((x) => chargesBetween(x.s.anchorDate, x.s.cycle, today, horizon).map((d) => ({ d, x })))
     .sort((a, b) => a.d.localeCompare(b.d));
-  const upcomingTotal = upcoming.reduce((s, u) => s + u.x.s.amount, 0);
+  const upcomingTotal = upcoming.reduce((s, u) => s + (u.x.idr ?? 0), 0);
+  const ratesMissing = running.some((x) => x.idr == null);
 
   const done = (msg: string) => {
     setSheet(null);
@@ -215,6 +236,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
             </p>
             <p className="mt-2 fs-13 text-white/60">
               {paying.length} aktif · {money(monthly * 12)}/tahun
+              {ratesMissing && <span className="text-amber-300"> · kurs mata uang asing belum termuat</span>}
               {savedMonthly > 0 && (
                 <span className="text-emerald-300"> · hemat {money(savedMonthly)}/bln dari yang dihentikan</span>
               )}
@@ -235,7 +257,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
               <span className="text-white/60">Berikutnya</span> <b className="font-bold">{nextUp.s.name}</b>{' '}
               <span className="text-white/60">{whenLabel(nextUp.inDays ?? 0, nextUp.next)}</span>
             </p>
-            <span className="fs-14 font-extrabold tabular-nums">{money(nextUp.s.amount)}</span>
+            <span className="fs-14 font-extrabold tabular-nums">{hidden ? '••••' : formatSubMoney(nextUp.s.amount, nextUp.s.currency)}</span>
           </div>
         )}
       </section>
@@ -308,7 +330,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
                   <SubLogo name={x.s.name} domain={x.s.domain} color={catalogFor(x.s)?.color} size={36} />
                   <span className="w-full truncate fs-11 font-bold text-slate-800 dark:text-slate-100">{x.s.name}</span>
                   <span className="fs-11 font-semibold tabular-nums text-slate-500 dark:text-slate-400">
-                    {hidden ? '••••' : formatIDR(x.s.amount)}
+                    {hidden ? '••••' : formatSubMoney(x.s.amount, x.s.currency)}
                   </span>
                 </button>
               );
@@ -356,7 +378,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
           </div>
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {running.map((x) => (
-              <SubRow key={x.s.id} x={x} money={money} onOpen={() => setSheet({ kind: 'edit', sub: x.s })} />
+              <SubRow key={x.s.id} x={x} money={money} hidden={hidden} onOpen={() => setSheet({ kind: 'edit', sub: x.s })} />
             ))}
           </ul>
           {stopped.length > 0 && (
@@ -372,7 +394,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
               {showStopped && (
                 <ul className="divide-y divide-slate-100 opacity-70 dark:divide-slate-800">
                   {stopped.map((x) => (
-                    <SubRow key={x.s.id} x={x} money={money} onOpen={() => setSheet({ kind: 'edit', sub: x.s })} />
+                    <SubRow key={x.s.id} x={x} money={money} hidden={hidden} onOpen={() => setSheet({ kind: 'edit', sub: x.s })} />
                   ))}
                 </ul>
               )}
@@ -406,13 +428,16 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
 function SubRow({
   x,
   money,
+  hidden,
   onOpen,
 }: {
-  x: { s: Subscription; next: string | null; inDays: number | null; monthly: number };
+  x: { s: Subscription; next: string | null; inDays: number | null; monthly: number; idr: number | null };
   money: (n: number) => string;
+  hidden: boolean;
   onOpen: () => void;
 }) {
   const { s, next, inDays } = x;
+  const foreign = Boolean(s.currency) && s.currency !== 'IDR';
   const trialDays = s.status === 'coba' && s.trialEnd ? daysBetween(toLocalDateString(), s.trialEnd) : null;
   return (
     <li>
@@ -450,11 +475,15 @@ function SubRow({
         </span>
         <span className="text-right">
           <span className="block whitespace-nowrap fs-15 font-extrabold tabular-nums text-slate-900 dark:text-white">
-            {money(s.amount)}
+            {foreign ? (hidden ? '••••' : formatSubMoney(s.amount, s.currency)) : money(s.amount)}
             <span className="fs-11 font-semibold text-slate-400">{CYCLE_SHORT[s.cycle]}</span>
           </span>
-          {s.cycle !== 'bulanan' && (
-            <span className="block fs-11 tabular-nums text-slate-400">≈ {money(x.monthly)}/bln</span>
+          {foreign ? (
+            <span className="block fs-11 tabular-nums text-slate-400">
+              {x.idr == null ? 'kurs belum termuat' : `≈ ${money(x.monthly)}/bln`}
+            </span>
+          ) : (
+            s.cycle !== 'bulanan' && <span className="block fs-11 tabular-nums text-slate-400">≈ {money(x.monthly)}/bln</span>
           )}
         </span>
       </button>

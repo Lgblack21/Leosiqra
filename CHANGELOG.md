@@ -131,6 +131,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.47.2 | 29 Nov 2026 | Reksa dana diisi pakai uang |
 | 3.47.3 | 29 Nov 2026 | Ringkasan lebih hidup |
 | 3.47.4 | 30 Nov 2026 | Kanvas & Jejak Uang lebih rapi |
+| 3.48.0 | 3 Des 2026 | Langganan bisa pakai mata uang asing |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -144,6 +145,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.48.0 — 2026-12-03 — Langganan bisa pakai mata uang asing
+
+- **Harga langganan bisa dalam dolar, euro, dan mata uang lain.** Di form langganan sekarang ada pilihan mata uang di samping harga. Misalnya ChatGPT US$19,99 tinggal pilih USD lalu ketik 19,99.
+- **Langsung kelihatan kira-kira berapa Rupiah.** Di bawah harga muncul perkiraan Rupiah dengan kurs hari ini. Kalau dibayar dari rekening Rupiah seperti BCA, ada catatan bahwa tagihan dipotong dalam Rupiah dan jumlah pastinya bisa beda sedikit karena kurs dan biaya bank.
+- **Total per bulan dan per tahun tetap dalam Rupiah.** Langganan mata uang asing ikut dihitung setelah dikonversi, jadi totalnya tidak lagi salah anggap $20 sebagai Rp20. Di daftar, harga tampil di mata uang aslinya dengan perkiraan Rupiah per bulan di bawahnya.
 
 ## 3.47.4 — 2026-11-30 — Kanvas & Jejak Uang lebih rapi
 

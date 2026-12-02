@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-11-30 (live: 3.47.4)
+Terakhir diperbarui: 2026-12-03 (live: 3.47.4; 3.48.0 Langganan mata uang asing siap, belum deploy)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,9 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-03 — 3.48.0 SIAP (branch claude/langganan-mata-uang-20261203, BELUM deploy, tanpa SQL): Langganan mata uang asing.**
+  Kolom `subscriptions.currency` sudah ada sejak 0024 & Worker sudah menerima `currency` — sebelumnya form tidak mengirimnya. SubEditor: pilihan mata uang (SUB_CURRENCIES), input desimal untuk non-IDR/JPY, perkiraan Rp (exchangeRateService), catatan "dipotong dari <rekening> dalam <mata uang rekening>". LanggananView & useFiturStatus: total dikonversi lewat `subAmountIDR` (kurs belum ada → null, tidak dihitung, bukan dianggap Rp). Teruji lokal: web tambah USD 19,99 dari BCA → tersimpan amount 19.99/USD, total Rp 325.837 @16.300; HP edit sheet OK. Catatan: `next build` sempat berhenti sekali dengan peringatan advisory Next 16.4.2 (moderate, fix ≤16.4.4+); jalan ulang lolos. Upgrade Next belum dilakukan — tanya Bos.
 
 - **2026-11-30 — 3.47.4 LIVE (deploy main #246, tanpa SQL): desain Kanvas & Jejak Uang.**
   JejakUang: StatStrip, label kolom tengah diberi pill putih, font HP 15/13, XS HP [90,184,282]. FlowBoard: FLOW_H 78, ikon

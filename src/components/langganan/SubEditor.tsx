@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
+import { exchangeRateService, type ExchangeRates } from '@/lib/services/exchangeRateService';
 import type { Account } from '@/lib/services/accountService';
 import { subscriptionService } from '@/lib/services/subscriptionService';
 import {
@@ -12,7 +13,16 @@ import {
   type SubCategory,
   type SubCycle,
 } from '@/lib/subscriptionCatalog';
-import { catalogFor, CYCLE_LABEL, nextCharge, type Subscription, type SubStatus } from '@/lib/subscriptions';
+import {
+  catalogFor,
+  CYCLE_LABEL,
+  formatSubMoney,
+  nextCharge,
+  SUB_CURRENCIES,
+  subAmountIDR,
+  type Subscription,
+  type SubStatus,
+} from '@/lib/subscriptions';
 import { SubLogo } from '@/components/langganan/SubLogo';
 
 // Tambah/ubah langganan (Langgananku). Baru: pilih dari katalog (logo &
@@ -21,6 +31,14 @@ import { SubLogo } from '@/components/langganan/SubLogo';
 
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
 const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
+// Mata uang asing boleh desimal ($9,99): koma/titik terakhir = pemisah desimal, maks 2 angka.
+const decimalInput = (s: string) => {
+  const m = s.replace(/[^\d.,]/g, '').match(/^(\d{0,10})(?:[.,](\d{0,2}))?/);
+  if (!m) return '';
+  return m[2] !== undefined ? `${m[1] || '0'}.${m[2]}` : m[1];
+};
+const showDecimal = (s: string) => s.replace('.', ',');
+const noDecimals = (cur: string) => cur === 'IDR' || cur === 'JPY';
 const CYCLES: SubCycle[] = ['bulanan', 'tahunan', '3bulan', 'mingguan'];
 
 export function SubEditor({
@@ -157,7 +175,11 @@ function SubForm({
 }) {
   const today = toLocalDateString();
   const [name, setName] = useState(sub?.name ?? entry?.name ?? customName);
-  const [amount, setAmount] = useState(sub ? String(Math.round(sub.amount)) : entry ? String(entry.price) : '');
+  const [currency, setCurrency] = useState(sub?.currency || 'IDR');
+  const [amount, setAmount] = useState(
+    sub ? (noDecimals(sub.currency || 'IDR') ? String(Math.round(sub.amount)) : String(sub.amount)) : entry ? String(entry.price) : '',
+  );
+  const [rates, setRates] = useState<ExchangeRates | null>(null);
   const [cycle, setCycle] = useState<SubCycle>(sub?.cycle ?? entry?.cycle ?? 'bulanan');
   const [anchor, setAnchor] = useState(sub?.anchorDate ?? today);
   const [category, setCategory] = useState<SubCategory>(sub?.category ?? entry?.category ?? 'Lainnya');
@@ -176,6 +198,31 @@ function SubForm({
       )
     : '';
   const cashAccounts = accounts.filter((a) => a.type !== 'Investment Account');
+  const foreign = currency !== 'IDR';
+  useEffect(() => {
+    if (!foreign || rates) return;
+    let alive = true;
+    exchangeRateService
+      .getLatestRates()
+      .then((r) => alive && setRates(r))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [foreign, rates]);
+  const amountNum = Number(amount || '0');
+  const idrEstimate = foreign && amountNum > 0 ? subAmountIDR(amountNum, currency, rates) : null;
+  const payAccount = cashAccounts.find((a) => a.id === accountId);
+  const payCurrency = payAccount?.currency || 'IDR';
+  const curOptions = SUB_CURRENCIES.includes(currency as (typeof SUB_CURRENCIES)[number])
+    ? [...SUB_CURRENCIES]
+    : [currency, ...SUB_CURRENCIES];
+  const changeCurrency = (c: string) => {
+    if (c === currency) return;
+    setCurrency(c);
+    // Harga lama (mis. perkiraan katalog dalam Rupiah) tidak berlaku di mata uang lain.
+    setAmount('');
+  };
 
   const save = async () => {
     if (!name.trim() || busy) return;
@@ -190,7 +237,8 @@ function SubForm({
       serviceKey: entry?.key ?? null,
       domain: entry?.domain ?? null,
       category,
-      amount: Number(amount || '0'),
+      amount: amountNum,
+      currency,
       cycle,
       anchorDate: anchor,
       accountId: accountId || null,
@@ -282,18 +330,36 @@ function SubForm({
 
       <div className="rounded-3xl bg-slate-50 p-4 text-center dark:bg-slate-800/60">
         <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">Harga per tagihan</span>
-        <label className="mt-1 flex items-baseline justify-center gap-1.5">
-          <span className="fs-18 font-bold text-slate-400">Rp</span>
+        <div className="mt-1 flex items-center justify-center gap-2">
+          <select
+            value={currency}
+            onChange={(e) => changeCurrency(e.target.value)}
+            aria-label="Mata uang tagihan"
+            className="shrink-0 cursor-pointer rounded-xl bg-white px-2 py-1.5 fs-14 font-extrabold text-slate-700 shadow-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
+          >
+            {curOptions.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
           <input
-            value={group(amount)}
-            onChange={(e) => setAmount(digits(e.target.value))}
-            inputMode="numeric"
-            placeholder="0"
+            value={noDecimals(currency) ? group(amount) : showDecimal(amount)}
+            onChange={(e) => setAmount(noDecimals(currency) ? digits(e.target.value) : decimalInput(e.target.value))}
+            inputMode={noDecimals(currency) ? 'numeric' : 'decimal'}
+            placeholder={noDecimals(currency) ? '0' : '0,00'}
             aria-label="Harga"
-            className="w-[60%] bg-transparent text-center fsh-34 font-extrabold tabular-nums text-slate-900 outline-none dark:text-white"
+            className="w-[55%] min-w-0 bg-transparent text-center fsh-34 font-extrabold tabular-nums text-slate-900 outline-none dark:text-white"
           />
-        </label>
-        {entry && !sub && <p className="fs-11 text-slate-400">Perkiraan paket umum — sesuaikan dengan tagihanmu.</p>}
+        </div>
+        {foreign && amountNum > 0 && (
+          <p className="mt-1 fs-12 font-semibold text-indigo-600 dark:text-indigo-400">
+            {idrEstimate != null ? `≈ ${formatIDR(Math.round(idrEstimate))} · kurs hari ini` : 'Kurs belum termuat…'}
+          </p>
+        )}
+        {entry && !sub && !foreign && (
+          <p className="fs-11 text-slate-400">Perkiraan paket umum — sesuaikan dengan tagihanmu.</p>
+        )}
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {CYCLES.map((c) => (
             <button key={c} type="button" onClick={() => setCycle(c)} className={chip(cycle === c)}>
@@ -325,6 +391,13 @@ function SubForm({
           </select>
         </label>
       </div>
+      {payAccount && payCurrency !== currency && amountNum > 0 && (
+        <p className="-mt-2 rounded-2xl bg-sky-50 px-3 py-2 fs-12 font-medium text-sky-800 dark:bg-sky-500/10 dark:text-sky-300">
+          Tagihan {formatSubMoney(amountNum, currency)} dipotong dari {payAccount.name} dalam {payCurrency}
+          {payCurrency === 'IDR' && idrEstimate != null ? ` (≈ ${formatIDR(Math.round(idrEstimate))})` : ''}. Jumlah
+          pastinya bisa beda sedikit karena kurs & biaya bank.
+        </p>
+      )}
       {nextLabel && status !== 'batal' && (
         <p className="-mt-2 px-1 fs-12 font-semibold text-indigo-600 dark:text-indigo-400">
           {next === today ? 'Ditagih hari ini.' : `Tagihan berikutnya ${nextLabel} — diingatkan sehari sebelumnya.`}
@@ -388,7 +461,7 @@ function SubForm({
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}{' '}
-        {sub ? 'Simpan perubahan' : `Simpan${amount ? ` · ${formatIDR(Number(amount))}` : ''}`}
+        {sub ? 'Simpan perubahan' : `Simpan${amountNum > 0 ? ` · ${formatSubMoney(amountNum, currency)}` : ''}`}
       </button>
 
       {sub && (
