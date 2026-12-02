@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-03 — 3.48.0 LIVE (deploy main, tanpa SQL): Langganan mata uang asing.**
+- **2026-12-03 — 3.48.0 LIVE (deploy main #247, tanpa SQL): Langganan mata uang asing.**
   Kolom `subscriptions.currency` sudah ada sejak 0024 & Worker sudah menerima `currency` — sebelumnya form tidak mengirimnya. SubEditor: pilihan mata uang (SUB_CURRENCIES), input desimal untuk non-IDR/JPY, perkiraan Rp (exchangeRateService), catatan "dipotong dari <rekening> dalam <mata uang rekening>". LanggananView & useFiturStatus: total dikonversi lewat `subAmountIDR` (kurs belum ada → null, tidak dihitung, bukan dianggap Rp). Teruji lokal: web tambah USD 19,99 dari BCA → tersimpan amount 19.99/USD, total Rp 325.837 @16.300; HP edit sheet OK. Catatan: `next build` sempat berhenti sekali dengan peringatan advisory Next 16.4.2 (moderate, fix ≤16.4.4+); jalan ulang lolos. Upgrade Next belum dilakukan — tanya Bos.
 
 - **2026-11-30 — 3.47.4 LIVE (deploy main #246, tanpa SQL): desain Kanvas & Jejak Uang.**
