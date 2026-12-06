@@ -64,6 +64,44 @@ Siklus SETIAP run — aturan lengkapnya di **`promo/BELAJAR.md`** (wajib dibaca)
 Pelajaran harus spesifik dan bisa ditindaklanjuti ("video POV + rekaman
 Input Cepat dapat views 2× rata-rata"), bukan klise ("buat konten menarik").
 
+## Aturan tetap dari evaluasi mingguan
+
+Pelajaran `strategi` yang lolos ambang BELAJAR.md (yakin >= 0.8, uji >= 4) dan
+di-ACC Bos. Berlaku untuk Tim Analisis, Konten, Promosi, dan CEO.
+(Menggantikan usulan `claude/belajar-20261129` dan yang lebih lama
+(`-20261025`, `-20261101`, `-20261108`, `-20261122`, `dev/belajar-20261115`) —
+cukup merge branch ini, yang lain boleh dihapus.)
+
+1. **Nilai views di H+3 dengan >= 3 sampel** (2026-W48, uji 6, yakin 0.88).
+   Views YouTube Shorts tidak stabil: 2026-W45 463 dari 716 views 7 hari
+   berasal dari 1 video (11-04), video lain 8–104; kuis 10-08 = 139 vs kuis
+   10-09 = 2; 2026-W48 satu seri kampanye 29/11/0/33/6 (YT H+3). Jangan ubah
+   skor ide, format, atau target kampanye dari video yang belum H+3 atau dari
+   1 video viral; target kampanye dari median, bukan outlier.
+2. **Gaya teks ajakan komentar bukan tuas** (2026-W49, uji 16, yakin 0.94).
+   14 gaya ajakan komentar di 14 video YT 10-07..10-29 = 0 komentar semuanya di
+   H+3; W47–W48 tetap 0; 2026-W49 kata kunci komentar baru (respawn, SETOR,
+   COMBO, RESET) juga 0 komentar. CTA tetap ada (simpan/komentar/follow), tapi
+   eksperimen diarahkan ke topik/hook/views.
+3. **Likes/komentar bukan target kampanye** (2026-W49, uji 5, yakin 0.86).
+   4 kampanye berturut mencapai views tapi tidak likes: Level Up 10-12 (2),
+   Boss Fight 10-19 (2→0), Bocor Halus 10-26 (0), Early Game November 11-02
+   (2 likes dari 612 views di 5 video); eksperimen mode NILAI (10-24..10-27,
+   3 sampel) juga 0 likes/0 komentar, sama dengan video promo. Target kampanye
+   = views H+3 (median) & rating Bos; likes/komentar metrik pendamping saja.
+4. **Views sosmed bukan proksi pendaftar** (2026-W49, uji 6, yakin 0.88).
+   views7d 559 (10-25), 716 (11-08), 823 (11-22), 240 (11-29), 248 (12-06) —
+   tapi `signupSources30d` tidak pernah memuat YouTube/Instagram/Facebook
+   (12-06: kosong, new30d 0). Ukur dampak distribusi dari sumber daftar
+   (tautan ber-UTM), bukan dari views; jangan menambah porsi kerja distribusi
+   hanya karena views naik.
+5. **Nilai video dari IG + YT, bukan satu platform** (2026-W49, uji 4, yakin 0.83).
+   IG dan YT sering tidak searah untuk video yang sama: 11-17 IG 26/YT 125,
+   11-18 IG 136/YT 100, 11-29 IG 92/YT 2, 12-01 IG 16/YT 41 (final H+3).
+   Jangan buang format/fitur karena satu platform macet; YT ≤2 views di H+3
+   dihitung "macet distribusi", bukan kalah. Lapor Bos hanya kalau 3 video
+   beruntun YT ≤2 di H+3.
+
 ## Cara berpikir (dari Bos, 2026-11-15)
 
 Semua tim memakai model keputusan di `docs/otak/cara-berpikir.md` (ringkasnya di Tower
