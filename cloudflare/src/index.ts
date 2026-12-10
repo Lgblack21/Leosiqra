@@ -2390,8 +2390,24 @@ const promoTelegram = (env: Env, text: string) =>
     : Promise.resolve(null);
 
 // Metrik nyata (views/likes/komentar) untuk video 7 hari terakhir — sekali sehari.
+const recentPostedPromo = (items: PromoQueueItem[]) =>
+  items.filter((x) => x.status === "terposting" && Date.now() - Date.parse(x.postAt) < 8 * 86400e3);
+
+// Jatuh tempo kalau pengumpulan terakhir sebelum 00:00 UTC (07:00 WIB) hari ini.
+// Dulu hanya 1 tick (00:00Z) per hari: kalau tick itu terlewat/gagal, metrik bolong
+// sehari penuh (kesalahan metrik-promo-tidak-segar-1209). Sekarang tick berikutnya
+// (tiap 10 menit) menyusul sampai berhasil, dan tetap hanya sekali per hari.
+const promoMetricsDue = (items: PromoQueueItem[]) => {
+  const recent = recentPostedPromo(items);
+  if (!recent.length) return false;
+  const last = Math.max(0, ...recent.map((x) => Date.parse(x.metrics?.at ?? "") || 0));
+  const todayUtc = new Date();
+  todayUtc.setUTCHours(0, 0, 0, 0);
+  return last < todayUtc.getTime();
+};
+
 const collectPromoMetrics = async (env: Env, items: PromoQueueItem[]) => {
-  const recent = items.filter((x) => x.status === "terposting" && Date.now() - Date.parse(x.postAt) < 8 * 86400e3);
+  const recent = recentPostedPromo(items);
   const ytIds = recent.map((x) => x.yt?.id).filter(Boolean) as string[];
   const yt: Record<string, Record<string, number>> = {};
   if (ytIds.length && promoPostingEnabled(env).yt) {
@@ -2422,17 +2438,22 @@ const collectPromoMetrics = async (env: Env, items: PromoQueueItem[]) => {
     item.metrics.at = nowIso();
   }
   // Salin ke riwayat supaya routine (lessons.mjs) belajar dari angka nyata.
-  const obj = await env.FILES_BUCKET?.get(PROMO_HISTORY_KEY);
-  if (obj) {
-    const hist = JSON.parse(await obj.text()) as Array<Record<string, unknown>>;
-    for (const item of recent) {
-      const h = hist.find((x) => x.id === item.id);
-      if (!h) continue;
-      h.metrics = item.metrics;
-      h.igUrl = item.ig?.url || undefined;
-      h.ytUrl = item.yt?.url || undefined;
+  // Gagal di sini tidak boleh membatalkan penyimpanan antrean (metrics.at) di pemanggil.
+  try {
+    const obj = await env.FILES_BUCKET?.get(PROMO_HISTORY_KEY);
+    if (obj) {
+      const hist = JSON.parse(await obj.text()) as Array<Record<string, unknown>>;
+      for (const item of recent) {
+        const h = hist.find((x) => x.id === item.id);
+        if (!h) continue;
+        h.metrics = item.metrics;
+        h.igUrl = item.ig?.url || undefined;
+        h.ytUrl = item.yt?.url || undefined;
+      }
+      await env.FILES_BUCKET?.put(PROMO_HISTORY_KEY, JSON.stringify(hist.slice(-365)), { httpMetadata: { contentType: "application/json" } });
     }
-    await env.FILES_BUCKET?.put(PROMO_HISTORY_KEY, JSON.stringify(hist.slice(-365)), { httpMetadata: { contentType: "application/json" } });
+  } catch (error) {
+    console.error("riwayat metrik promo:", error);
   }
 };
 
@@ -2472,10 +2493,8 @@ async function processPromoQueue(env: Env) {
       await promoTelegram(env, lines.join("\n"));
     }
   }
-  // Metrik sekali sehari, sekitar 07:00 WIB.
-  const wibHour = new Date(Date.now() + 7 * 3600e3).getUTCHours();
-  const wibMin = new Date().getUTCMinutes();
-  if (wibHour === 7 && wibMin < 10) {
+  // Metrik sekali sehari, mulai 07:00 WIB (00:00 UTC); tick berikutnya menyusul kalau terlewat.
+  if (promoMetricsDue(items)) {
     await collectPromoMetrics(env, items);
     changed = true;
   }
