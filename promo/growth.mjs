@@ -41,6 +41,7 @@ export async function auditPage(url) {
   const h = r.text, issues = [];
   const title = meta(h, /<title[^>]*>([\s\S]*?)<\/title>/i);
   const desc = meta(h, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i) || meta(h, /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i);
+  const kwMeta = meta(h, /<meta[^>]+name=["']keywords["'][^>]+content=["']([^"']*)["']/i) || meta(h, /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']keywords["']/i);
   const canonical = meta(h, /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i);
   const h1 = [...h.matchAll(/<h1[\s\S]*?<\/h1>/gi)].length;
   const h2 = [...h.matchAll(/<h2[\s\S]*?<\/h2>/gi)].length;
@@ -62,7 +63,7 @@ export async function auditPage(url) {
   if (words < 300 && !/auth|privacy|terms|hubungi/.test(url)) issues.push(`isi tipis (${words} kata)`);
   if (noAlt) issues.push(`${noAlt} gambar tanpa alt`);
   if (r.ms > 1500) issues.push(`respons lambat (${r.ms} ms)`);
-  return { url, status: r.status, ms: r.ms, kb: Math.round(r.bytes / 1024), title, titleLen: title.length, descLen: desc.length, h1, h2, words, schema: [...new Set(ld)], internalLinks: internal, issues };
+  return { url, status: r.status, ms: r.ms, kb: Math.round(r.bytes / 1024), title, titleLen: title.length, keywords: kwMeta, descLen: desc.length, h1, h2, words, schema: [...new Set(ld)], internalLinks: internal, issues };
 }
 
 export async function audit() {
@@ -94,9 +95,12 @@ async function suggest(q) {
 const slugWords = (s) => s.toLowerCase().replace(/https?:\/\/[^/]+/, "").split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 const STOP = new Set(["yang", "dan", "untuk", "dengan", "dari", "ada", "apa", "cara", "aplikasi"]);
 
-export async function keywords(existingUrls) {
+// Cakupan dihitung dari slug + <title> + meta keywords halaman (bukan slug saja): slug sering memakai sinonim
+// (mis. /cara-membuat-anggaran-bulanan menargetkan "aplikasi budgeting") sehingga gap palsu muncul.
+export async function keywords(existingUrls, pages) {
   const urls = existingUrls || (await sitemapUrls());
-  const covered = urls.map((u) => new Set(slugWords(u)));
+  const extra = new Map((pages || []).map((p) => [p.url, `${p.title || ""} ${p.keywords || ""}`]));
+  const covered = urls.map((u) => new Set([...slugWords(u), ...slugWords(extra.get(u) || "").filter((w) => w !== "leosiqra")]));
   const seen = new Map();
   for (const seed of SEEDS) {
     for (const mod of MODIFIERS.slice(0, 3)) {
@@ -127,7 +131,7 @@ export async function speed() {
 
 export async function all() {
   const a = await audit();
-  const k = await keywords(a.urls);
+  const k = await keywords(a.urls, a.results);
   const s = await speed();
   const topIssues = a.results.flatMap((p) => (p.issues || []).map((i) => ({ url: p.url, issue: i }))).slice(0, 30);
   const out = { checkedAt: new Date().toISOString(), site: SITE, summary: { pages: a.pages, issues: a.issueCount, keywordIdeas: k.total, contentGaps: k.gaps, speed: s.ok ? { performance: s.performance, seo: s.seo, lcp: s.lcp } : null }, audit: a, keywords: k, speed: s, topIssues };
