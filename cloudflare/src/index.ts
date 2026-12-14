@@ -23818,6 +23818,22 @@ const mcpLogActivity = async (env: Env, auth: McpAuth, tool: string, ok: boolean
 };
 
 async function handleMcp(request: Request, env: Env) {
+  // Browser & Googlebot yang membuka /mcp (URL-nya tertulis di /panduan/mcp) diarahkan ke
+  // halaman panduan — sebelumnya kena 405 dan Search Console melapor "Diblokir karena
+  // masalah 4xx lainnya". Klien MCP tidak minta text/html, jadi tetap dapat 405 di bawah.
+  if (request.method === "GET" || request.method === "HEAD") {
+    const accept = request.headers.get("accept") ?? "";
+    if (accept.includes("text/html") && !accept.includes("text/event-stream")) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          location: `${new URL(request.url).origin}/panduan/mcp`,
+          vary: "Accept",
+          "cache-control": "no-store",
+        },
+      });
+    }
+  }
   // GET (stream server→klien) & DELETE (akhiri sesi) tidak dipakai: server stateless.
   if (request.method !== "POST") {
     return json({ error: "Method not allowed" }, { status: 405, headers: { allow: "POST" } });
