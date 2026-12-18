@@ -133,6 +133,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.47.4 | 30 Nov 2026 | Kanvas & Jejak Uang lebih rapi |
 | 3.48.0 | 3 Des 2026 | Langganan bisa pakai mata uang asing |
 | 3.49.0 | 18 Des 2026 | Sesuaikan saldo bisa jadi catatan harian |
+| 3.49.1 | 18 Des 2026 | Alamat MCP dibuka di browser langsung ke panduan |
 | 3.50.0 | 18 Des 2026 | Sesuaikan saldo di aplikasi HP |
 <!-- peta-baru -->
 
@@ -153,6 +154,10 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Sesuaikan saldo sekarang ada di aplikasi HP.** Buka tab Aset, ketuk rekeningnya, lalu ketik saldo yang tertera di m-banking atau dompetmu. Selisihnya kelihatan dulu sebelum disimpan.
 - **Bisa langsung jadi catatan harian.** Centang "Catat sebagai transaksi harian" kalau lama tidak mencatat: selisihnya dibagi rata per hari sejak transaksi terakhir rekening itu (paling banyak 60 hari), sama seperti di web.
 - Kartu kredit tidak bisa disesuaikan dari sini. Tagihannya tetap dibetulkan lewat edit kartu.
+
+## 3.49.1 — 2026-12-18 — Alamat MCP dibuka di browser langsung ke panduan
+
+- **Alamat MCP tidak lagi berujung halaman error.** Kalau `www.leosiqra.com/mcp` dibuka langsung di browser, sekarang langsung diarahkan ke Panduan MCP yang menjelaskan cara menyambungkannya ke Claude atau ChatGPT. Sambungan MCP yang sudah jalan tidak berubah.
 
 ## 3.49.0 — 2026-12-18 — Sesuaikan saldo bisa jadi catatan harian
 
