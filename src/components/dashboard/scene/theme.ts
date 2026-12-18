@@ -1,33 +1,47 @@
-// Tema kartu sapaan Ringkasan: lokasi latar ganti tiap hari (tanggal WIB) dan
-// tema hari raya (lib/season.ts) menimpa hiasannya. Murni dari tanggal → semua
-// perangkat menampilkan latar yang sama di hari yang sama, tanpa simpan apa pun.
-import type { Holiday } from '@/lib/season';
+// Tema kartu sapaan Ringkasan:
+// - Satu tema alam Indonesia per bulan (MONTHS). Kalau ilustrasinya sudah ada di
+//   public/hero/ (lihat HERO_IMAGES di images.ts) yang tampil gambar itu; kalau belum,
+//   pemandangan SVG `place` sebagai cadangan.
+// - Tiap tanggal merah (+ Ramadan) punya tema sendiri, aktif H-7 s.d. H+2 (lib/season.ts).
+// Murni dari tanggal WIB → semua perangkat sama, tanpa simpan apa pun.
+import type { Holiday, HolidayKey } from '@/lib/season';
 import type { SkyPeriod } from '../SkyScene';
 
 export type Place = 'kota' | 'pantai' | 'sawah' | 'danau' | 'kereta';
+/** Hiasan animasi SVG yang sudah ada (salju, kembang api, lampion, lentera, ketupat). */
 export type HolidayTheme = 'natal' | 'tahunbaru' | 'imlek' | 'ramadan' | 'lebaran';
 
-export const PLACES: Place[] = ['kota', 'pantai', 'sawah', 'danau', 'kereta'];
-export const PLACE_LABEL: Record<Place, string> = {
-  kota: 'Kota',
-  pantai: 'Pantai',
-  sawah: 'Sawah & gunung',
-  danau: 'Danau',
-  kereta: 'Rel kereta',
-};
+export type MonthTheme = { slug: string; name: string; place: Place };
+export const MONTHS: MonthTheme[] = [
+  { slug: '01-danau-toba', name: 'Danau Toba', place: 'danau' },
+  { slug: '02-raja-ampat', name: 'Raja Ampat', place: 'pantai' },
+  { slug: '03-kawah-ijen', name: 'Kawah Ijen', place: 'danau' },
+  { slug: '04-bromo', name: 'Gunung Bromo', place: 'sawah' },
+  { slug: '05-jatiluwih', name: 'Sawah Jatiluwih', place: 'sawah' },
+  { slug: '06-labuan-bajo', name: 'Labuan Bajo', place: 'pantai' },
+  { slug: '07-kelimutu', name: 'Danau Kelimutu', place: 'danau' },
+  { slug: '08-rinjani', name: 'Gunung Rinjani', place: 'sawah' },
+  { slug: '09-toraja', name: 'Tana Toraja', place: 'sawah' },
+  { slug: '10-dieng', name: 'Dataran Tinggi Dieng', place: 'danau' },
+  { slug: '11-ngarai-sianok', name: 'Ngarai Sianok', place: 'sawah' },
+  { slug: '12-wae-rebo', name: 'Desa Wae Rebo', place: 'sawah' },
+];
 
-/** Nomor hari (WIB) sejak 1970 — ganti tepat tengah malam WIB. */
-export const wibDayNumber = (now: Date) => Math.floor((now.getTime() + 7 * 3600_000) / 86400000);
+/** Bulan menurut WIB (0–11). */
+export const wibMonth = (now: Date) => new Date(now.getTime() + 7 * 3600_000).getUTCMonth();
+export const monthTheme = (now: Date): MonthTheme => MONTHS[wibMonth(now)];
 
-/** Lokasi latar hari ini. Urutan berputar tiap hari, jadi dua hari berturut-turut tidak pernah sama. */
-export const dailyPlace = (now: Date): Place => PLACES[wibDayNumber(now) % PLACES.length];
-
-/** Hari raya yang punya pemandangan khusus; yang lain cukup aksesoris Leo + hiasan emoji. */
+/** Hiasan SVG untuk hari raya yang punya; yang lain cukup gambar (kalau ada) + aksesoris Leo. */
 export const holidayTheme = (h: Holiday | null): HolidayTheme | null => {
   if (!h) return null;
-  if (h.season === 'natal' || h.season === 'tahunbaru' || h.season === 'imlek') return h.season;
-  if (h.season === 'lebaran') return h.name === 'Ramadan' ? 'ramadan' : 'lebaran';
-  return null;
+  const map: Partial<Record<HolidayKey, HolidayTheme>> = {
+    natal: 'natal',
+    tahunbaru: 'tahunbaru',
+    imlek: 'imlek',
+    ramadan: 'ramadan',
+    idulfitri: 'lebaran',
+  };
+  return map[h.key] ?? null;
 };
 
 // Kelas Tailwind harus literal (tidak dirakit dari string) supaya ikut ter-build.

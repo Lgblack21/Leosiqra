@@ -57,10 +57,13 @@ export function SkyScene({
   now,
   place = 'kota',
   theme = null,
+  image = null,
 }: {
   now: Date | null;
   place?: Place;
   theme?: HolidayTheme | null;
+  // Ilustrasi tema (public/hero/…) — menggantikan langit, awan & pemandangan SVG.
+  image?: string | null;
 }) {
   const h = now ? now.getHours() + now.getMinutes() / 60 : 12;
   const period = skyPeriod(Math.floor(h));
@@ -83,6 +86,16 @@ export function SkyScene({
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {image && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, tanpa next/image loader */}
+          <img src={image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[70%_100%]" />
+          {/* Ilustrasinya siang: sore diberi rona jingga, malam digelapkan (bintang & bulan di atasnya). */}
+          {period === 'evening' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(76,29,149,0.45),rgba(251,146,60,0.25))]" />}
+          {night && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,24,0.82),rgba(20,26,74,0.6))]" />}
+          {period === 'morning' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,214,236,0.12),transparent)]" />}
+        </>
+      )}
       {night && (
         <>
           {/* Selendang bima sakti tipis */}
@@ -105,6 +118,7 @@ export function SkyScene({
         </>
       )}
 
+      {(!image || night) && (
       <div
         className="absolute left-[var(--lm)] top-[var(--tm)] -translate-x-1/2 -translate-y-1/2 scale-75 md:left-[var(--l)] md:top-[var(--t)] md:scale-100"
         style={pos}
@@ -170,8 +184,9 @@ export function SkyScene({
         )}
       </div>
 
+      )}
       {/* Awan cumulus: siang terang, sore jingga, malam tipis kena cahaya bulan. */}
-      {[
+      {!image && [
         { t: 26, w: 230, d: 0, dur: 95 },
         { t: 86, w: 150, d: -40, dur: 120 },
         { t: 4, w: 120, d: -75, dur: 140 },
@@ -202,14 +217,18 @@ export function SkyScene({
         </div>
       )}
 
-      <FarLayer place={place} pal={pal} night={night} />
-      <NearLayer
-        place={place}
-        pal={pal}
-        period={period}
-        ground={theme ? <HolidayGround theme={theme} pal={pal} dusk={dusk} /> : null}
-        front={theme ? <HolidayFront theme={theme} /> : null}
-      />
+      {!image && (
+        <>
+          <FarLayer place={place} pal={pal} night={night} />
+          <NearLayer
+            place={place}
+            pal={pal}
+            period={period}
+            ground={theme ? <HolidayGround theme={theme} pal={pal} dusk={dusk} /> : null}
+            front={theme ? <HolidayFront theme={theme} /> : null}
+          />
+        </>
+      )}
 
       {/* Kelopak melayang (pagi/siang) / debu cahaya (sore) — tidak saat salju & konfeti. */}
       {!night && theme !== 'natal' && theme !== 'tahunbaru' &&

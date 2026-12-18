@@ -47,7 +47,8 @@ import { WeeklyInsights } from '@/components/WeeklyInsights';
 import { SecurityNudge } from '@/components/SecurityNudge';
 import { LeoBuddy, type LeoTip } from '@/components/dashboard/LeoBuddy';
 import { SkyScene, skyPeriod } from '@/components/dashboard/SkyScene';
-import { dailyPlace, holidayTheme, skyGradient } from '@/components/dashboard/scene/theme';
+import { holidayTheme, monthTheme, skyGradient } from '@/components/dashboard/scene/theme';
+import { heroImage } from '@/components/dashboard/scene/images';
 import { ZodiacBuddy } from '@/components/dashboard/scene/ZodiacBuddy';
 import { SpendPaceChart, type PacePoint } from '@/components/dashboard/SpendPaceChart';
 import { HealthScoreCard } from '@/components/dashboard/HealthScoreCard';
@@ -663,10 +664,12 @@ export default function MonthlyDashboard() {
   // tidak ikut dibalik mode gelap). Atas gelap → cakrawala terang, teks putih
   // tetap terbaca di bagian atas.
   const period = skyPeriod(now?.getHours() ?? 12);
-  // Latar ganti tiap hari (tanggal WIB); hari raya tertentu punya pemandangan sendiri
-  // (ikut tombol Tema musiman, sama seperti aksesoris Leo).
-  const place = now ? dailyPlace(now) : 'kota';
+  // Latar: tema alam Indonesia per bulan; tanggal merah (H-7 s.d. H+2) punya tema sendiri
+  // (ikut tombol Tema musiman, sama seperti aksesoris Leo). Ilustrasi dipakai kalau sudah ada.
+  const month = monthTheme(now ?? new Date(2026, 0, 15));
+  const place = month.place;
   const theme = holidayTheme(holiday);
+  const heroImg = (holiday && heroImage(`hari/${holiday.key}`)) || heroImage(`bulan/${month.slug}`);
   const sky = skyGradient(period, theme);
 
   const yesterday = now ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : null;
@@ -797,7 +800,7 @@ export default function MonthlyDashboard() {
         )}
       >
         {/* Matahari/bulan, awan, kota & hutan — tanpa blur (lihat SkyScene). */}
-        <SkyScene now={now} place={place} theme={theme} />
+        <SkyScene now={now} place={place} theme={theme} image={heroImg} />
         {season && !theme && (
           <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
             {SEASON_INFO[season].deco.map((d, i) => (

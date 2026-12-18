@@ -13,6 +13,7 @@ export type Season =
   | 'imlek'
   | 'nyepi'
   | 'lebaran'
+  | 'wafat'
   | 'paskah'
   | 'buruh'
   | 'kenaikan'
@@ -53,8 +54,14 @@ export const SEASON_INFO: Record<Season, { label: string; desc: string; deco: st
     deco: ['🌙', '✨', '🕌'],
     greeting: 'Selamat Hari Raya Idul Fitri! Mohon maaf lahir & batin 🙏',
   },
+  wafat: {
+    label: 'Wafat Yesus Kristus',
+    desc: 'Jumat Agung: kartu Ringkasan tenang dengan salib & merpati, Leo tanpa aksesoris.',
+    deco: ['✝️', '🕊️', '🌿'],
+    greeting: 'Selamat memperingati Wafat Yesus Kristus. Damai menyertaimu 🕊️',
+  },
   paskah: {
-    label: 'Jumat Agung & Paskah',
+    label: 'Paskah',
     desc: 'Leo pakai bando telinga kelinci, kartu Ringkasan dihiasi telur Paskah.',
     deco: ['🥚', '🐣', '🌷'],
     greeting: 'Selamat Paskah! Semoga damai & sukacita menyertaimu 🐣',
@@ -199,17 +206,6 @@ const LUNAR_SEASON: Record<LunarKey, Season> = {
   hijri: 'islami',
   maulid: 'islami',
 };
-// Rentang tampil di sekitar hari H (hari sebelum, hari sesudah).
-const LUNAR_WINDOW: Record<LunarKey, [number, number]> = {
-  isra: [1, 1],
-  imlek: [3, 7],
-  nyepi: [2, 1],
-  fitri: [0, 0],
-  adha: [2, 3],
-  waisak: [2, 1],
-  hijri: [1, 1],
-  maulid: [1, 1],
-};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const addDays = (ymd: string, d: number) => {
@@ -236,81 +232,69 @@ const easter = (y: number) => {
   return `${y}-${pad(month)}-${pad(day)}`;
 };
 
-export type Holiday = { season: Season; name: string; isDay: boolean };
+/** Satu tema per tanggal merah (+ Ramadan). Dipakai pemandangan kartu sapaan. */
+export type HolidayKey =
+  | 'tahunbaru'
+  | 'isra'
+  | 'imlek'
+  | 'nyepi'
+  | 'ramadan'
+  | 'idulfitri'
+  | 'wafat'
+  | 'paskah'
+  | 'buruh'
+  | 'kenaikan'
+  | 'iduladha'
+  | 'waisak'
+  | 'pancasila'
+  | 'hijri'
+  | 'merdeka'
+  | 'maulid'
+  | 'natal';
 
-type Event = { season: Season; name: string; days: string[]; from: string; to: string };
+export type Holiday = { key: HolidayKey; season: Season; name: string; isDay: boolean };
+
+type Event = { key: HolidayKey; season: Season; name: string; days: string[]; from: string; to: string };
 const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
 
+// Tema tampil mulai H-7 dan hilang setelah H+2 (hari H terakhir untuk hari raya 2 hari).
+const BEFORE = 7;
+const AFTER = 2;
+const LUNAR_KEY: Record<LunarKey, HolidayKey> = {
+  isra: 'isra',
+  imlek: 'imlek',
+  nyepi: 'nyepi',
+  fitri: 'idulfitri',
+  adha: 'iduladha',
+  waisak: 'waisak',
+  hijri: 'hijri',
+  maulid: 'maulid',
+};
+
 const eventsFor = (y: number): Event[] => {
   const ev: Event[] = [];
+  const push = (key: HolidayKey, season: Season, name: string, days: string[]) =>
+    ev.push({ key, season, name, days, from: addDays(days[0], -BEFORE), to: addDays(days[days.length - 1], AFTER) });
+  const fitriDates: string[] = [];
   for (const [key, date] of LUNAR) {
     if (Math.abs(Number(date.slice(0, 4)) - y) > 1) continue;
-    if (key === 'fitri') {
-      ev.push({
-        season: 'lebaran',
-        name: 'Idul Fitri',
-        days: [date, addDays(date, 1)],
-        from: addDays(date, -1),
-        to: addDays(date, 2),
-      });
-      continue;
-    }
-    const [before, after] = LUNAR_WINDOW[key];
-    ev.push({
-      season: LUNAR_SEASON[key],
-      name: LUNAR_NAME[key],
-      days: [date],
-      from: addDays(date, -before),
-      to: addDays(date, after),
-    });
+    if (key === 'fitri') fitriDates.push(date);
+    else push(LUNAR_KEY[key], LUNAR_SEASON[key], LUNAR_NAME[key], [date]);
   }
-  if (y > LAST_TABLE_YEAR) {
-    for (const r of lebaranRanges(y)) {
-      ev.push({ season: 'lebaran', name: 'Idul Fitri', days: [r.fitri, addDays(r.fitri, 1)], from: addDays(r.fitri, -1), to: addDays(r.fitri, 2) });
-    }
-  }
+  if (y > LAST_TABLE_YEAR) for (const r of lebaranRanges(y)) fitriDates.push(r.fitri);
+  // Idul Fitri lebih dulu: hari H-nya menang kalau bentrok (mis. Nyepi 2026 sehari sebelumnya).
+  for (const d of fitriDates) ev.unshift({ key: 'idulfitri', season: 'lebaran', name: 'Idul Fitri', days: [d, addDays(d, 1)], from: addDays(d, -BEFORE), to: addDays(d, 1 + AFTER) });
   for (const yy of [y - 1, y]) {
     const es = easter(yy);
-    const gf = addDays(es, -2);
-    const asc = addDays(es, 39);
-    ev.push({
-      season: 'paskah',
-      name: 'Jumat Agung & Paskah',
-      days: [gf, es],
-      from: addDays(gf, -3),
-      to: addDays(es, 1),
-    });
-    ev.push({ season: 'kenaikan', name: 'Kenaikan Yesus Kristus', days: [asc], from: addDays(asc, -2), to: asc });
-    ev.push({
-      season: 'tahunbaru',
-      name: 'Tahun Baru',
-      days: [`${yy}-12-31`, `${yy + 1}-01-01`],
-      from: `${yy}-12-27`,
-      to: `${yy + 1}-01-02`,
-    });
-    ev.push({ season: 'buruh', name: 'Hari Buruh', days: [`${yy}-05-01`], from: `${yy}-04-28`, to: `${yy}-05-01` });
-    ev.push({
-      season: 'pancasila',
-      name: 'Hari Lahir Pancasila',
-      days: [`${yy}-06-01`],
-      from: `${yy}-05-29`,
-      to: `${yy}-06-01`,
-    });
-    ev.push({
-      season: 'natal',
-      name: 'Natal',
-      days: [`${yy}-12-24`, `${yy}-12-25`],
-      from: `${yy}-12-18`,
-      to: `${yy}-12-26`,
-    });
-    ev.push({
-      season: 'merdeka',
-      name: 'HUT Kemerdekaan RI',
-      days: [`${yy}-08-17`],
-      from: `${yy}-08-16`,
-      to: `${yy}-08-18`,
-    });
+    push('wafat', 'wafat', 'Wafat Yesus Kristus', [addDays(es, -2)]);
+    push('paskah', 'paskah', 'Paskah', [es]);
+    push('kenaikan', 'kenaikan', 'Kenaikan Yesus Kristus', [addDays(es, 39)]);
+    push('tahunbaru', 'tahunbaru', 'Tahun Baru', [`${yy + 1}-01-01`]);
+    push('buruh', 'buruh', 'Hari Buruh', [`${yy}-05-01`]);
+    push('pancasila', 'pancasila', 'Hari Lahir Pancasila', [`${yy}-06-01`]);
+    push('merdeka', 'merdeka', 'HUT Kemerdekaan RI', [`${yy}-08-17`]);
+    push('natal', 'natal', 'Natal', [`${yy}-12-25`]);
   }
   return ev;
 };
@@ -323,17 +307,16 @@ export function currentHoliday(now = new Date()): Holiday | null {
 
   // 1) Hari H selalu menang (urutan daftar = prioritas: Idul Fitri lebih dulu).
   const today = events.find((e) => e.days.includes(wib));
-  if (today) return { season: today.season, name: today.name, isDay: true };
-  // 2) Dalam rentang hiasan → yang hari H-nya paling dekat.
+  if (today) return { key: today.key, season: today.season, name: today.name, isDay: true };
+  // 2) Dalam rentang H-7..H+2 → yang hari H-nya paling dekat (seri: yang lebih dulu di daftar).
   const near = events
     .filter((e) => wib >= e.from && wib <= e.to)
     .map((e) => ({ e, dist: Math.min(...e.days.map((d) => Math.abs(daysBetween(d, wib)))) }))
     .sort((a, b) => a.dist - b.dist)[0];
-  if (near) return { season: near.e.season, name: near.e.name, isDay: false };
-  // 3) Musim panjang: Ramadan s.d. seminggu setelah Lebaran, lalu bulan Agustus.
-  const ramadan = lebaranRanges(y).find((r) => wib >= r.start && wib <= r.end);
-  if (ramadan) return { season: 'lebaran', name: wib >= ramadan.fitri ? 'Idul Fitri' : 'Ramadan', isDay: false };
-  if (wib.slice(5, 7) === '08') return { season: 'merdeka', name: 'HUT Kemerdekaan RI', isDay: false };
+  if (near) return { key: near.e.key, season: near.e.season, name: near.e.name, isDay: false };
+  // 3) Sisa bulan puasa (di luar rentang hari raya lain) = tema Ramadan.
+  const ramadan = lebaranRanges(y).find((r) => wib >= r.start && wib < r.fitri);
+  if (ramadan) return { key: 'ramadan', season: 'lebaran', name: 'Ramadan', isDay: false };
   return null;
 }
 
