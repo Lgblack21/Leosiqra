@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.50.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.52.0)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,13 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-18 — 3.52.0 LIVE (deploy main #251, 952513d, tanpa SQL): Beranda HP lebih hidup.**
+  BalanceCard /app pakai langit SkyScene (ikut jam), Leo kecil di header (prefs showMascot/seasonal, tutup mata saat saldo disembunyikan),
+  emoji kategori di Transaksi Terbaru & tab Transaksi, `AccountLogo` (dipindah dari AddTransactionSheet) di WalletList & tab Aset,
+  NotificationList melipat notifikasi sejenis (URL + emoji pembuka sama) di bawah yang terbaru, `formatShortIDR` di utils
+  (Ringkasan web + Statistik/Transaksi HP). Teruji: tsc, build, Playwright dengan API di-mock (terang/gelap, lipat/buka notifikasi).
+  Belum teruji: data asli, logo bank asli (mock memblokir domain luar), di HP asli. Lanjutan Leo/latar harian & hari raya → thread lain.
 
 - **2026-12-18 — 3.51.0 di branch claude/project-thread-ixo0jg, BELUM deploy. PERLU SQL: `cloudflare/migrations/0050_notifications_deleted.sql`.**
   Hapus notifikasi (soft delete): `DELETE /api/member/notifications/:id` set `deleted_at`, `POST /:id/restore` mengosongkannya; GET & hitungan

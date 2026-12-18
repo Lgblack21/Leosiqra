@@ -18,11 +18,24 @@ import { SecurityNudge } from '@/components/SecurityNudge';
 import { InboxButton } from '@/components/InboxButton';
 import { LiburCard } from '@/components/libur/LiburCard';
 import { FadeIn, StaggerList, StaggerItem } from '@/components/app/FadeIn';
+import { LeoMascot } from '@/components/mascot/LeoMascot';
+import { useLeoPrefs } from '@/lib/useLeoPrefs';
+import { currentHoliday } from '@/lib/season';
+import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 
 export default function AppHomePage() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const leo = useLeoPrefs();
+  const [hidden] = useBalanceVisibility();
+  // Aksesoris hari raya Leo (topi Natal dst.) — dihitung di klien saja.
+  const [today, setToday] = useState<Date | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- tanggal perangkat, baru ada di klien (static export)
+    setToday(new Date());
+  }, []);
+  const season = today && leo.seasonal ? (currentHoliday(today)?.season ?? null) : null;
 
   useEffect(() => {
     const uid = auth.currentUser?.uid ?? '';
@@ -76,11 +89,17 @@ export default function AppHomePage() {
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-6">
       <FadeIn className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Hai,</p>
-          <h1 className="text-lg font-black text-slate-900 dark:text-white">
-            {auth.currentUser?.displayName || 'Pengguna'}
-          </h1>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {leo.showMascot && (
+            // Saldo disembunyikan → Leo ikut tutup mata.
+            <LeoMascot size={44} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
+          )}
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Hai,</p>
+            <h1 className="text-lg font-black text-slate-900 dark:text-white truncate">
+              {auth.currentUser?.displayName || 'Pengguna'}
+            </h1>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <LevelBadge />

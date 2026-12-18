@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CalendarDays, ArrowLeftRight, Sparkles, Calculator, ChevronDown, Check, PencilLine } from 'lucide-react';
-import { LogoImage } from '@/components/ui/LogoImage';
-import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
+import { AccountLogo } from '@/components/app/AccountLogo';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { useTags } from '@/lib/useTags';
 import { AppTagChips } from '@/components/app/AppTagChips';
@@ -90,7 +89,6 @@ function ModeToggle({ value, onChange }: { value: SheetMode; onChange: (m: Sheet
 
 // Pilihan rekening di lembar Detail: kartu dengan logo bank + saldo (ikut
 // sembunyikan-saldo di Beranda). Dua kolom supaya semua rekening terlihat sekaligus.
-const ACCOUNT_EMOJI: Record<string, string> = { 'E-Wallet': '📱', Cash: '💵', 'Credit Card': '💳', Investment: '📈' };
 const balanceText = (amount: number, currency: string) => {
   try {
     return new Intl.NumberFormat('id-ID', {
@@ -103,37 +101,6 @@ const balanceText = (amount: number, currency: string) => {
     return `${currency} ${amount}`;
   }
 };
-function AccountLogo({ account, className }: { account: Account; className?: string }) {
-  const external = account.id === EXTERNAL_WALLET_ID;
-  const emoji = external ? '👛' : (ACCOUNT_EMOJI[account.type] ?? '🏦');
-  const logo = external
-    ? undefined
-    : account.logoUrl || matchIndonesianInstitutionLogo(account.name, account.type) || undefined;
-  return (
-    <span
-      className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden bg-white fs-16 dark:bg-slate-700',
-        className,
-      )}
-    >
-      {logo ? (
-        <LogoImage
-          src={logo}
-          alt={account.name}
-          fallbackText={account.name.slice(0, 3).toUpperCase()}
-          fallbackIcon={
-            <span aria-hidden className="flex h-full w-full items-center justify-center bg-white dark:bg-slate-700">
-              {emoji}
-            </span>
-          }
-          className="h-full w-full object-contain p-[12%]"
-        />
-      ) : (
-        <span aria-hidden>{emoji}</span>
-      )}
-    </span>
-  );
-}
 
 function AccountRow({
   accounts,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AccountLogo } from '@/components/app/AccountLogo';
 import { Plus, Wallet as WalletIcon, Eye, EyeOff, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
@@ -141,9 +142,10 @@ export default function WalletPage() {
                     }}
                     className="w-full text-left flex items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 active:scale-[0.99] transition-transform disabled:active:scale-100"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                      <WalletIcon size={18} />
-                    </div>
+                    <AccountLogo
+                      account={acc}
+                      className="h-10 w-10 rounded-xl ring-1 ring-slate-100 dark:ring-slate-700"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{acc.name}</p>
                       <p className="fs-11 font-medium text-slate-400 dark:text-slate-500">
@@ -153,7 +155,9 @@ export default function WalletPage() {
                     <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums shrink-0">
                       {hidden ? `${acc.currency} ••••` : formatAmount(acc.balance, acc.currency)}
                     </p>
-                    {canAdjust(acc) && <ChevronRight size={16} className="-mr-1 shrink-0 text-slate-300 dark:text-slate-600" />}
+                    {canAdjust(acc) && (
+                      <ChevronRight size={16} className="-mr-1 shrink-0 text-slate-300 dark:text-slate-600" />
+                    )}
                   </button>
                 </StaggerItem>
               ))}

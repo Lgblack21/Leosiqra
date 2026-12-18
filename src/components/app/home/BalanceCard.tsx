@@ -9,6 +9,17 @@ import { isInvestmentFlow } from '@/lib/utils';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
+import { cn } from '@/lib/utils';
+import { SkyScene, skyPeriod } from '@/components/dashboard/SkyScene';
+
+// Langit ikut jam — sama dengan kartu sapaan Ringkasan web (hex, bukan kelas
+// slate/indigo, supaya tidak ikut dibalik mode gelap).
+const SKY = {
+  morning: 'from-[#075985] via-[#3b82f6] to-[#c4b5fd]',
+  day: 'from-[#3730a3] via-[#6366f1] to-[#c4b5fd]',
+  evening: 'from-[#4c1d95] via-[#be185d] to-[#fb923c]',
+  night: 'from-[#050816] via-[#141a4a] to-[#3b2a7a]',
+} as const;
 
 interface BalanceCardProps {
   accounts: Account[];
@@ -21,6 +32,14 @@ const formatIDR = (n: number) =>
 export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const [hidden, toggleHidden] = useBalanceVisibility();
+  // Jam diisi di klien saja (static export) — sebelum itu langit siang.
+  const [clock, setClock] = useState<Date | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- jam perangkat, baru ada di klien (static export)
+    setClock(new Date());
+    const id = window.setInterval(() => setClock(new Date()), 5 * 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     exchangeRateService
@@ -50,8 +69,14 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
     .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
 
   return (
-    <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white p-6 shadow-lg shadow-indigo-200">
-      <div className="flex items-center gap-2">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-3xl bg-gradient-to-b text-white p-6 pb-5 shadow-lg shadow-indigo-200 dark:shadow-none ring-1 ring-white/10',
+        SKY[skyPeriod(clock?.getHours() ?? 12)],
+      )}
+    >
+      <SkyScene now={clock} />
+      <div className="relative flex items-center gap-2">
         <p className="text-xs font-bold text-white/70 uppercase tracking-widest">Total Saldo</p>
         <button
           type="button"
@@ -65,21 +90,21 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
           {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
         </button>
       </div>
-      <p className="text-3xl font-black mt-1 tabular-nums">
+      <p className="relative text-3xl font-black mt-1 tabular-nums">
         {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
       </p>
-      <div className="grid grid-cols-2 gap-3 mt-5">
-        <div className="bg-white/15 rounded-2xl px-4 py-3">
+      <div className="relative grid grid-cols-2 gap-3 mt-14">
+        <div className="bg-slate-950/25 ring-1 ring-white/15 rounded-2xl px-4 py-3">
           <div className="flex items-center gap-1.5 text-white/70 fs-11 font-bold">
-            <ArrowDownCircle size={13} /> Pemasukan
+            <ArrowUpCircle size={13} /> Pemasukan
           </div>
           <p className="text-sm font-black mt-1 tabular-nums">
             {hidden ? 'Rp ••••' : <AnimatedNumber value={income} format={formatIDR} />}
           </p>
         </div>
-        <div className="bg-white/15 rounded-2xl px-4 py-3">
+        <div className="bg-slate-950/25 ring-1 ring-white/15 rounded-2xl px-4 py-3">
           <div className="flex items-center gap-1.5 text-white/70 fs-11 font-bold">
-            <ArrowUpCircle size={13} /> Pengeluaran
+            <ArrowDownCircle size={13} /> Pengeluaran
           </div>
           <p className="text-sm font-black mt-1 tabular-nums">
             {hidden ? 'Rp ••••' : <AnimatedNumber value={expense} format={formatIDR} />}

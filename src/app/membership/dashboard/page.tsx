@@ -22,7 +22,7 @@ import {
   Banknote,
   BellRing,
 } from 'lucide-react';
-import { cn, formatIDR, formatMoney, isIncomingTransaction, isInvestmentFlow } from '@/lib/utils';
+import { cn, formatIDR, formatShortIDR, formatMoney, isIncomingTransaction, isInvestmentFlow } from '@/lib/utils';
 import { MonthPicker } from '@/components/ui/MonthPicker';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -73,12 +73,7 @@ const greeting = (h: number) =>
         : 'Selamat malam';
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const short = (n: number) =>
-  Math.abs(n) >= 1e6
-    ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
-    : Math.abs(n) >= 1e3
-      ? `Rp${Math.round(n / 1e3)} rb`
-      : formatIDR(n);
+const short = formatShortIDR;
 const toIdrAmount = (t: { amount: number; amountIDR?: number }) => Number(t.amountIDR) || Number(t.amount) || 0;
 // Belanja & pemasukan riil: beli/jual investasi tidak ikut (lihat isInvestmentFlow).
 const isSpend = (t: Transaction) => t.type === 'pengeluaran' && !isInvestmentFlow(t);
@@ -892,7 +887,10 @@ export default function MonthlyDashboard() {
         <button
           type="button"
           onClick={() => setShowAccountsModal(true)}
-          className={cn(card, 'group col-span-2 min-w-0 p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md md:col-span-1 md:p-5')}
+          className={cn(
+            card,
+            'group col-span-2 min-w-0 p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md md:col-span-1 md:p-5',
+          )}
         >
           <span className="flex items-center gap-2 fs-12 font-semibold text-slate-500 md:fs-13">
             <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -900,7 +898,12 @@ export default function MonthlyDashboard() {
             </span>
             Saldo bersih
           </span>
-          <span className={cn('mt-2 block truncate fsh-22 font-extrabold tracking-tight tabular-nums md:fsh-24', totalSaldoRekening < 0 ? 'text-rose-600' : 'text-slate-900')}>
+          <span
+            className={cn(
+              'mt-2 block truncate fsh-22 font-extrabold tracking-tight tabular-nums md:fsh-24',
+              totalSaldoRekening < 0 ? 'text-rose-600' : 'text-slate-900',
+            )}
+          >
             {accountsLoaded ? formatIDR(totalSaldoRekening) : '…'}
           </span>
           <span className="mt-0.5 block truncate fs-11 text-slate-400 md:fs-12">{accounts.length} rekening</span>
