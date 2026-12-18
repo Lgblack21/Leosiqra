@@ -11,6 +11,7 @@ import type { Account } from '@/lib/services/accountService';
 import type { Transaction } from '@/lib/services/transactionService';
 import { computeCreditUsage, getCardCycle, isCreditAccountType } from '@/lib/creditCard';
 import { categoryVisual } from '@/lib/categoryEmoji';
+import { ADJ_MAX_DAYS, adjustDailyPlan, adjustDelta, newAdjustRequestId } from '@/lib/balanceAdjust';
 import { cn, formatMoney, isIncomingTransaction } from '@/lib/utils';
 
 // Detail satu rekening (pindahan dari halaman Kartu Saya yang dihapus):
@@ -20,9 +21,6 @@ import { cn, formatMoney, isIncomingTransaction } from '@/lib/utils';
 
 const isIn = (t: Transaction) =>
   isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
-// Tanggal transaksi dalam WIB (sama dengan cara server mencari "transaksi terakhir").
-const wibDay = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
-const ADJ_MAX_DAYS = 60;
 const fmtDate = (ymd: string) => {
   const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
@@ -52,9 +50,9 @@ export function AccountDetail({
   const [adjRaw, setAdj] = useState<{ accId: string; actual: string; note: string; rid: string; saving: boolean; error: string; daily: boolean } | null>(null);
   const adj = adjRaw && adjRaw.accId === acc?.id ? adjRaw : null; // form tidak terbawa ke rekening lain
   const bukaAdj = () =>
-    setAdj({ accId: acc?.id ?? '', actual: '', note: '', rid: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`, saving: false, error: '', daily: false });
+    setAdj({ accId: acc?.id ?? '', actual: '', note: '', rid: newAdjustRequestId(), saving: false, error: '', daily: false });
   const adjActual = adj && adj.actual !== '' ? Number(adj.actual) : null;
-  const adjDelta = acc && adjActual !== null && Number.isFinite(adjActual) ? Math.round((adjActual - (acc.balance || 0)) * 100) / 100 : null;
+  const adjDelta = acc ? adjustDelta(adjActual, acc.balance || 0) : null;
   const simpanAdj = async () => {
     if (!acc?.id || !adj || adjActual === null || adjDelta === null || adjDelta === 0 || adj.saving) return;
     setAdj({ ...adj, saving: true, error: '' });
@@ -73,24 +71,8 @@ export function AccountDetail({
   };
   const money = (n: number) => (hidden ? '••••••' : formatMoney(n, cur));
   // Pratinjau "catat harian": sehari setelah transaksi terakhir rekening ini s.d. hari ini (maks 60 hari).
-  const adjPlan = (() => {
-    if (!acc || !adj?.daily || adjDelta === null || adjDelta === 0) return null;
-    const today = wibDay(new Date());
-    const last = transactions
-      .filter((t) => t.accountId === acc.id || t.targetAccountId === acc.id)
-      .map((t) => wibDay(t.date))
-      .filter((d) => d <= today)
-      .sort()
-      .pop();
-    const DAY = 86400e3;
-    const endMs = Date.parse(`${today}T00:00:00Z`);
-    let startMs = last && last < today ? Date.parse(`${last}T00:00:00Z`) + DAY : endMs;
-    startMs = Math.max(startMs, endMs - (ADJ_MAX_DAYS - 1) * DAY);
-    const units = Math.round(Math.abs(adjDelta) / (cur === 'IDR' || cur === 'JPY' ? 1 : 0.01));
-    const days = Math.max(1, Math.min(Math.round((endMs - startMs) / DAY) + 1, units));
-    const from = new Date(endMs - (days - 1) * DAY).toISOString().slice(0, 10);
-    return { days, from, to: today, last, perDay: Math.abs(adjDelta) / days };
-  })();
+  const adjPlan =
+    acc?.id && adj?.daily && adjDelta !== null && adjDelta !== 0 ? adjustDailyPlan(acc.id, cur, adjDelta, transactions) : null;
 
   const own = acc ? transactions.filter((t) => t.accountId === acc.id && t.type !== 'debt') : [];
   const now = new Date();

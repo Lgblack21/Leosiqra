@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Plus, Wallet as WalletIcon, Eye, EyeOff } from 'lucide-react';
+import { Plus, Wallet as WalletIcon, Eye, EyeOff, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
 import { AddWalletSheet } from '@/components/app/wallet/AddWalletSheet';
+import { AdjustBalanceSheet } from '@/components/app/wallet/AdjustBalanceSheet';
+import { isCreditAccountType } from '@/lib/creditCard';
 import { FadeIn, StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
@@ -34,11 +36,22 @@ const formatAmount = (amount: number, currency: string) => {
 const formatIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
+// Kartu kredit dikoreksi lewat edit kartu (server menolak penyesuaian saldo untuk kartu).
+const canAdjust = (a: Account) => Boolean(a.id) && !isCreditAccountType(a.type);
+
 export default function WalletPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [hidden, toggleHidden] = useBalanceVisibility();
+  const [adjustId, setAdjustId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   useEffect(() => {
     const load = () =>
@@ -119,7 +132,15 @@ export default function WalletPage() {
             <StaggerList className="space-y-2">
               {group.accounts.map((acc) => (
                 <StaggerItem key={acc.id}>
-                  <div className="flex items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4">
+                  <button
+                    type="button"
+                    disabled={!canAdjust(acc)}
+                    onClick={() => {
+                      lightTap();
+                      setAdjustId(acc.id ?? null);
+                    }}
+                    className="w-full text-left flex items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 active:scale-[0.99] transition-transform disabled:active:scale-100"
+                  >
                     <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                       <WalletIcon size={18} />
                     </div>
@@ -132,7 +153,8 @@ export default function WalletPage() {
                     <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums shrink-0">
                       {hidden ? `${acc.currency} ••••` : formatAmount(acc.balance, acc.currency)}
                     </p>
-                  </div>
+                    {canAdjust(acc) && <ChevronRight size={16} className="-mr-1 shrink-0 text-slate-300 dark:text-slate-600" />}
+                  </button>
                 </StaggerItem>
               ))}
             </StaggerList>
@@ -140,7 +162,19 @@ export default function WalletPage() {
         ))
       )}
 
+      {notice && (
+        <div className="fixed inset-x-5 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-40 mx-auto max-w-md flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-lg">
+          <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
+          <span>{notice}</span>
+        </div>
+      )}
+
       <AddWalletSheet isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
+      <AdjustBalanceSheet
+        account={accounts.find((a) => a.id === adjustId) ?? null}
+        onClose={() => setAdjustId(null)}
+        onDone={setNotice}
+      />
     </div>
   );
 }
