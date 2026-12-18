@@ -22,7 +22,7 @@ const garland = (n: number, sag: number) =>
     return { x: t * 100, y: 4 + Math.sin(Math.PI * ((t * 3) % 1)) * sag };
   });
 
-export function HolidaySky({ theme, night }: { theme: HolidayTheme; night: boolean }) {
+export function HolidaySky({ theme, night, painted = false }: { theme: HolidayTheme; night: boolean; painted?: boolean }) {
   if (theme === 'natal') {
     const bulbs = garland(27, 9);
     const colors = ['#f87171', '#fde047', '#4ade80', '#60a5fa', '#f472b6'];
@@ -74,7 +74,8 @@ export function HolidaySky({ theme, night }: { theme: HolidayTheme; night: boole
     ];
     return (
       <>
-        {bursts.map((b, i) => (
+        {/* Ilustrasi Tahun Baru sudah melukis kembang api sendiri → cukup konfeti. */}
+        {!painted && bursts.map((b, i) => (
           <svg
             key={i}
             viewBox="-50 -50 100 100"

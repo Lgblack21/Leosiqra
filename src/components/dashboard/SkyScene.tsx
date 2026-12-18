@@ -4,6 +4,7 @@ import { scenePalette, type ScenePalette } from './scene/palette';
 import { FarLayer, NearLayer } from './scene/Landscapes';
 import { HolidayFront, HolidayGround, HolidaySky } from './scene/HolidayLayer';
 import type { HolidayTheme, Place } from './scene/theme';
+import type { HeroImage } from './scene/images';
 
 // Tanpa filter blur: blur di bawah overlay bikin kedipan hitam di Chrome Android.
 // Animasi mati saat prefers-reduced-motion (lihat .sky-* di globals.css).
@@ -63,7 +64,7 @@ export function SkyScene({
   place?: Place;
   theme?: HolidayTheme | null;
   // Ilustrasi tema (public/hero/…) — menggantikan langit, awan & pemandangan SVG.
-  image?: string | null;
+  image?: HeroImage | null;
 }) {
   const h = now ? now.getHours() + now.getMinutes() / 60 : 12;
   const period = skyPeriod(Math.floor(h));
@@ -89,11 +90,11 @@ export function SkyScene({
       {image && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, tanpa next/image loader */}
-          <img src={image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[70%_100%]" />
+          <img src={image.src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[70%_100%]" />
           {/* Ilustrasinya siang: sore diberi rona jingga, malam digelapkan (bintang & bulan di atasnya). */}
-          {period === 'evening' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(76,29,149,0.45),rgba(251,146,60,0.25))]" />}
-          {night && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,24,0.82),rgba(20,26,74,0.6))]" />}
-          {period === 'morning' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,214,236,0.12),transparent)]" />}
+          {!image.nightArt && period === 'evening' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(76,29,149,0.45),rgba(251,146,60,0.25))]" />}
+          {!image.nightArt && night && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,24,0.82),rgba(20,26,74,0.6))]" />}
+          {!image.nightArt && period === 'morning' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,214,236,0.12),transparent)]" />}
         </>
       )}
       {night && (
@@ -118,7 +119,7 @@ export function SkyScene({
         </>
       )}
 
-      {(!image || night) && (
+      {(!image || (night && !image.nightArt)) && (
       <div
         className="absolute left-[var(--lm)] top-[var(--tm)] -translate-x-1/2 -translate-y-1/2 scale-75 md:left-[var(--l)] md:top-[var(--t)] md:scale-100"
         style={pos}
@@ -248,7 +249,7 @@ export function SkyScene({
           />
         ))}
 
-      {theme && <HolidaySky theme={theme} night={night} />}
+      {theme && <HolidaySky theme={theme} night={night} painted={!!image?.src.includes('/hari/')} />}
 
       {/* Bayangan lembut di sisi teks: angka & sapaan selalu terbaca di atas jendela gedung. */}
       <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${pal.scrim} 0%, ${pal.scrim.replace(/[\d.]+\)$/, '0.12)')} 48%, transparent 72%)` }} />
