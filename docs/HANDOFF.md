@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.53.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.54.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.54.0 di branch claude/project-thread-yrapzu, BELUM deploy (tanpa SQL). PERLU secret `GOOGLE_TTS_API_KEY`.**
+- **2026-12-18 — 3.54.0 LIVE (deploy main #253, dfbb760, tanpa SQL; secret `GOOGLE_TTS_API_KEY` sudah dipasang Bos): suara Alkitab.**
   Suara Alkitab: Google TTS Chirp 3 HD (`id-ID-Chirp3-HD-Charon`, ganti lewat var `ALKITAB_TTS_VOICE`). Endpoint
   `GET /api/member/teduh/alkitab/suara?kitab=&pasal=&ayat=` → MP3 per ayat, teks diambil server, disimpan permanen di R2
   `alkitab-suara/v1/<voice>/<kitab>/<pasal>/<ayat>.mp3`. Kuota karakter/bulan di R2 `alkitab-suara/kuota/YYYY-MM.json`
