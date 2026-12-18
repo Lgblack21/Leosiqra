@@ -138,6 +138,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.50.0 | 18 Des 2026 | Sesuaikan saldo di aplikasi HP |
 | 3.51.0 | 18 Des 2026 | Hapus notifikasi bisa diurungkan |
 | 3.52.0 | 18 Des 2026 | Beranda HP lebih hidup |
+| 3.53.0 | 18 Des 2026 | Hero Ringkasan ala anime + Leo punya otak sendiri |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -151,6 +152,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.53.0 — 2026-12-18 — Ringkasan ala anime + Leo punya otak sendiri
+
+- **Kartu sapaan di Ringkasan web sekarang berlatar ilustrasi ala anime.** Tiap bulan beda tempat di Indonesia: Januari Danau Toba, Desember Gunung Bromo, bulan lain menyusul. Siang tampil cerah, sore kemerahan, malam gelap dengan bulan dan bintang.
+- **Tiap tanggal merah punya tema sendiri.** Mulai seminggu sebelum hari H sampai dua hari sesudahnya. Natal ada teras bersalju dan pohon Natal, Tahun Baru ada kembang api di atas kota. Imlek, Ramadan, Lebaran, Wafat Yesus, Paskah, Waisak, Nyepi dan lainnya juga punya hiasan. Saat Imlek, hewan shio tahun itu duduk di sebelah Leo. Bisa dimatikan lewat Pengaturan → Tema musiman.
+- **Leo sekarang punya kemauan sendiri.** Dia celingak-celinguk, menggeliat pagi-pagi, menguap, melamun mikirin jajan, lompat-lompat, dan tidur kalau sudah malam. Saat Natal dia menangkap salju, malam Tahun Baru begadang nonton kembang api, Imlek pamer angpao. Waktu puasa dia baru makan setelah maghrib. Kalau kamu pergi sebentar lalu balik, Leo melambai menyapa.
+- Tanggal libur 2027 sudah mengikuti SKB 3 Menteri. Nyepi 2027 dibetulkan jadi 8 Maret.
 
 ## 3.52.0 — 2026-12-18 — Beranda HP lebih hidup
 

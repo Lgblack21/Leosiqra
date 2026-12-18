@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.52.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.53.0 — deploy berjalan)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,15 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-18 — 3.53.0 deploy (tanpa SQL): hero Ringkasan web ala anime + Leo punya otak sendiri.**
+  Latar: tema alam per bulan (`scene/theme.ts` MONTHS) + tema tiap tanggal merah H-7..H+2 (`lib/season.ts` HolidayKey, Wafat
+  dipisah dari Paskah; Ramadan = sisa bulan puasa). Ilustrasi di `public/hero/{bulan,hari}/*.webp`, WAJIB didaftarkan di
+  `scene/images.ts` HERO_IMAGES (tanpa daftar = tidak dimuat). Ada: bulan 01 Danau Toba & 12 Bromo (AI dari Bos), 04 Wae Rebo +
+  hari natal(dari Bos)/tahunbaru (dilukis kode: `scripts/hero-paint`). Sisanya fallback SVG animasi. Prompt sisa gambar: project
+  files `hero-anime/prompt-gambar.md` (Bos bikin Februari bulan depan). Leo: 8 aksi baru di LeoMascot + `chooseAction` di LeoBuddy
+  (puasa: tidak makan 04.30–18.00). /app tidak pakai SkyScene. Teruji: tsc/lint/build + Playwright (jam dipaku) desktop & HP.
+  Belum teruji: performa animasi di HP asli.
 
 - **2026-12-18 — 3.52.0 LIVE (deploy main #251, 952513d, tanpa SQL): Beranda HP lebih hidup.**
   BalanceCard /app pakai langit SkyScene (ikut jam), Leo kecil di header (prefs showMascot/seasonal, tutup mata saat saldo disembunyikan),
