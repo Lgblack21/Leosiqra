@@ -45,8 +45,25 @@ export function prefersWebLayout(): boolean {
 
 // Halaman /app/x yang punya padanan /membership/x — sisanya ke Ringkasan.
 const SAME_PATH = [
-  'teduh', 'sehat', 'olahraga', 'peta', 'kanvas', 'fokus', 'cerita', 'stiker', 'usahaku', 'cek-keuangan',
-  'budget', 'cards', 'recurring', 'makan', 'langganan', 'ladang', 'saran', 'dompet-bersama', 'versi',
+  'teduh',
+  'sehat',
+  'olahraga',
+  'peta',
+  'kanvas',
+  'fokus',
+  'cerita',
+  'stiker',
+  'usahaku',
+  'cek-keuangan',
+  'budget',
+  'cards',
+  'recurring',
+  'makan',
+  'langganan',
+  'ladang',
+  'saran',
+  'dompet-bersama',
+  'versi',
 ];
 const MAPPED: Record<string, string> = {
   transactions: 'transactions',
@@ -63,4 +80,17 @@ export function webPathFor(appPath: string): string {
   if (SAME_PATH.includes(seg)) return `/membership/${seg}`;
   if (MAPPED[seg]) return `/membership/${MAPPED[seg]}`;
   return '/membership/dashboard';
+}
+
+// Menu utama untuk user yang sudah masuk, sesuai perangkat: HP → /app,
+// tablet & komputer → /membership/dashboard (sama dengan pengalihan di AppShell).
+export function homePathForDevice(): string {
+  if (typeof window === 'undefined') return '/membership/dashboard';
+  const pref = readLayoutPref();
+  if (pref === 'hp') return '/app';
+  if (pref === 'web') return '/membership/dashboard';
+  if (isTabletScreen()) return '/membership/dashboard';
+  if (Capacitor.isNativePlatform()) return '/app';
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  return coarse ? '/app' : '/membership/dashboard';
 }

@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-18 — 3.56.0 BELUM DEPLOY (branch claude/project-thread-j1klpm, tanpa SQL): header publik + Input Cepat baru.**
+  `useSignedInHome()` (`src/lib/useSignedInHome.ts`) cek `/api/auth/me` → Navbar, LandingFooter, hero landing ganti Masuk/Daftar
+  jadi "Kembali ke menu utama" (`homePathForDevice()` di `src/lib/device.ts`: HP → /app, tablet/komputer → /membership/dashboard).
+  `/input-cepat` didesain ulang (kartu nominal gradien, rekening = kartu geser, dua kolom di md+, tombol kembali). `detectPlatform()`
+  kenali tablet Android mode "situs desktop" (UA Linux + layar sentuh) supaya /install tidak bilang "dari komputer". Teruji: tsc,
+  eslint, build, Playwright mock (HP 390px, tablet 1480px UA Linux+touch, desktop, anonim). Belum teruji: Galaxy Tab asli.
+
 - **2026-12-18 — 3.55.0 LIVE (deploy main #254, 556b3d5, tanpa SQL; APK `leosiqra-3.55.0.apk` di Release v3.55.0, Rilis APK Android #6): tablet tampil web + update APK dari GitHub.**
   `src/lib/device.ts`: tablet = layar sentuh, sisi terpendek ≥ 600dp → /app dialihkan ke /membership (APK, PWA, browser; desktop tanpa
   pointer coarse tetap /app). Override `?tampilan=hp|web|otomatis` (localStorage `leosiqra_tampilan`). `src/lib/apkUpdate.ts` baca GitHub

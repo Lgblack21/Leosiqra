@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
 import {
@@ -14,7 +14,8 @@ import {
   ExternalLink,
   X,
   AlertTriangle,
-  ChevronDown,
+  ArrowLeft,
+  Zap,
   CalendarDays,
   Sparkles,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ import { usePlaceDraft, type StrukPlace } from '@/components/peta/PlaceDraft';
 import { useQuickContext } from '@/lib/quick/useQuickContext';
 import type { QuickDraft } from '@/lib/quick/parse';
 import { SmartBar, type DraftSource } from '@/components/quick/SmartBar';
+import { homePathForDevice } from '@/lib/device';
 import { UndoToast, type UndoItem } from '@/components/quick/UndoToast';
 
 type AuthState = 'loading' | 'ok' | 'unauth';
@@ -93,23 +95,14 @@ export default function InputCepatPage() {
   // Nominal "meletup" sebentar saat terisi dari ketik pintar / suara / struk.
   const amountControls = useAnimationControls();
 
+  // Tombol kembali: menu utama sesuai perangkat (HP → /app, tablet/komputer → web).
+  const [homeHref, setHomeHref] = useState('/app');
+  useEffect(() => {
+    setHomeHref(homePathForDevice());
+  }, []);
+
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
-
-  // Akun/Rekening ditampilkan sebagai dropdown (bukan daftar penuh selalu
-  // terbuka) — cuma rekening terpilih yang tampil sampai user tap untuk pilih.
-  const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const accountPickerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (accountPickerRef.current && !accountPickerRef.current.contains(event.target as Node)) {
-        setIsAccountOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Popup notifikasi auto-tutup — sukses lebih cepat (form sudah siap dipakai
   // lagi buat input cepat berikutnya), gagal lebih lama supaya sempat dibaca.
@@ -350,11 +343,29 @@ export default function InputCepatPage() {
   return (
     <>
       <SplashScreen ready userName={profile?.name} userPhoto={profile?.photoURL} />
-      <div className="min-h-screen bg-slate-50 flex flex-col">
-        <div className="stagger-in w-full max-w-md mx-auto px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-36 flex-1">
+      <div className="relative min-h-screen flex flex-col bg-slate-50">
+        {/* Latar lembut mengikuti jenis transaksi. */}
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-0 top-0 h-80 transition-colors duration-500',
+            type === 'pengeluaran'
+              ? 'bg-gradient-to-b from-rose-100/70 via-rose-50/40 to-transparent'
+              : 'bg-gradient-to-b from-emerald-100/70 via-emerald-50/40 to-transparent',
+          )}
+        />
+        <div className="stagger-in relative w-full max-w-md md:max-w-5xl mx-auto px-5 md:px-8 pt-[calc(env(safe-area-inset-top)+16px)] md:pt-[calc(env(safe-area-inset-top)+32px)] pb-36 md:pb-12 flex-1">
+          {/* Header: kembali, profil, ringkasan hari ini */}
           <div className="flex items-center gap-3">
+            <Link
+              href={homeHref}
+              aria-label="Kembali ke menu utama"
+              className="w-10 h-10 shrink-0 rounded-full bg-white/80 backdrop-blur border border-white shadow-sm flex items-center justify-center text-slate-600 active:scale-95 transition-transform"
+            >
+              <ArrowLeft size={18} />
+            </Link>
             <Link href="/membership/dashboard?pengaturan=profil" className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-full bg-indigo-600 shrink-0 overflow-hidden">
+              <div className="w-10 h-10 rounded-full bg-indigo-600 shrink-0 overflow-hidden ring-2 ring-white shadow-sm">
                 <LogoImage
                   src={profile?.photoURL}
                   alt={profile?.name || 'Profil'}
@@ -364,19 +375,39 @@ export default function InputCepatPage() {
                 />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-black text-slate-900 leading-tight">Input Cepat</h1>
-                <p className="fs-11 font-bold text-slate-400 truncate">
+                <h1 className="flex items-center gap-1.5 text-base md:text-lg font-black text-slate-900 leading-tight">
+                  <Zap size={15} className="text-indigo-600 fill-indigo-600" /> Input Cepat
+                </h1>
+                <p className="fs-11 font-bold text-slate-500 truncate">
                   {profile?.name ? `Halo, ${profile.name.split(' ')[0]}` : 'Leosiqra'}
                 </p>
               </div>
             </Link>
+            <div className="hidden sm:flex items-center gap-2">
+              {(
+                [
+                  ['pengeluaran', 'Keluar', todayTotals.pengeluaran, 'text-rose-600', 'text-rose-400'],
+                  ['pemasukan', 'Masuk', todayTotals.pemasukan, 'text-emerald-700', 'text-emerald-500'],
+                ] as const
+              ).map(([value, label, total, strong, soft]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    setType(value);
+                    setShowTodayList(true);
+                  }}
+                  className="text-right rounded-2xl bg-white/80 backdrop-blur border border-white shadow-sm px-3.5 py-1.5 active:scale-95 transition-transform"
+                >
+                  <span className={cn('block fs-9 font-black uppercase tracking-wider', soft)}>{label} hari ini</span>
+                  <span className={cn('block text-sm font-black tabular-nums', strong)}>{formatRp(total)}</span>
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setShowTodayList(true)}
-              className={cn(
-                'shrink-0 text-right rounded-2xl px-3 py-1.5 border active:scale-95 transition-transform',
-                type === 'pengeluaran' ? 'bg-rose-50 border-rose-100' : 'bg-emerald-50 border-emerald-100',
-              )}
+              className="sm:hidden shrink-0 text-right rounded-2xl bg-white/80 backdrop-blur border border-white shadow-sm px-3 py-1.5 active:scale-95 transition-transform"
             >
               <span
                 className={cn(
@@ -397,195 +428,235 @@ export default function InputCepatPage() {
             </button>
           </div>
 
-          <SmartBar ctx={ctx} onDraft={applyDraft} className="mt-5" autoStart={autoStart} initialText={initialText} />
-          {hint && (
-            <div className="flex items-start gap-2 rounded-2xl bg-indigo-50 px-3.5 py-2.5 mt-2 fs-11 font-bold text-indigo-700">
-              <Sparkles size={13} className="mt-0.5 shrink-0" />
-              <span>
-                Terisi dari {hint.source === 'voice' ? 'suara' : hint.source === 'scan' ? 'foto struk' : 'teks'} — cek
-                lalu simpan.
-                {hint.text ? <span className="block font-medium text-amber-600">{hint.text}</span> : null}
-              </span>
-            </div>
-          )}
+          <div className="mt-5 md:mt-8 grid gap-4 md:gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:items-start">
+            {/* Kolom kiri: ketik pintar + nominal */}
+            <div className="space-y-4 min-w-0">
+              <div>
+                <SmartBar ctx={ctx} onDraft={applyDraft} autoStart={autoStart} initialText={initialText} />
+                {hint && (
+                  <div className="flex items-start gap-2 rounded-2xl bg-indigo-50 px-3.5 py-2.5 mt-2 fs-11 font-bold text-indigo-700">
+                    <Sparkles size={13} className="mt-0.5 shrink-0" />
+                    <span>
+                      Terisi dari {hint.source === 'voice' ? 'suara' : hint.source === 'scan' ? 'foto struk' : 'teks'} —
+                      cek lalu simpan.
+                      {hint.text ? <span className="block font-medium text-amber-600">{hint.text}</span> : null}
+                    </span>
+                  </div>
+                )}
+              </div>
 
-          <div className="mt-4 bg-white rounded-3xl border border-slate-100 shadow-sm p-4">
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100">
-              {(
-                [
-                  ['pengeluaran', 'Pengeluaran', ArrowDownCircle, 'bg-rose-500'],
-                  ['pemasukan', 'Pemasukan', ArrowUpCircle, 'bg-emerald-500'],
-                ] as const
-              ).map(([value, label, Icon, active]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setType(value)}
-                  className={cn(
-                    'relative flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-black transition-colors duration-300',
-                    type === value ? 'text-white' : 'text-slate-500',
-                  )}
-                >
-                  {type === value && (
-                    <motion.span
-                      layoutId="qc-type-pill"
-                      className={cn('absolute inset-0 rounded-xl shadow-sm', active)}
-                      transition={{ type: 'spring', stiffness: 480, damping: 36 }}
-                    />
-                  )}
-                  <span className="relative flex items-center gap-1.5">
-                    <Icon size={14} /> {label}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="pt-6 pb-4 text-center">
-              <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Nominal</p>
-              <motion.div animate={amountControls} className="mt-1 flex items-baseline justify-center gap-2">
-                <span className="text-xl font-black text-slate-300">{selectedAccount?.currency ?? 'IDR'}</span>
-                <NumberInput
-                  autoFocus
-                  value={amount}
-                  onChange={setAmount}
-                  placeholder="0"
-                  aria-label="Nominal"
-                  // Lebar mengikuti panjang angka supaya kode mata uang menempel di depannya.
-                  style={{ width: `${Math.max(1, groupDigits(amount).length) + 0.5}ch` }}
-                  className={cn(
-                    'max-w-[75%] min-w-0 text-4xl font-black bg-transparent outline-none placeholder:text-slate-200 tabular-nums text-left',
-                    type === 'pengeluaran' ? 'text-rose-600' : 'text-emerald-600',
-                  )}
-                />
-                <AmountCalculatorButton value={amount} onChange={setAmount} className="self-center" />
-              </motion.div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2">
-              {(
-                [
-                  [null, 'Hari ini'],
-                  [yesterday, 'Kemarin'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => {
-                    setDate(value);
-                    setShowDatePicker(false);
-                  }}
-                  className={cn(
-                    'px-3.5 py-1.5 rounded-full fs-11 font-bold border',
-                    date === value
-                      ? 'bg-slate-900 border-slate-900 text-white'
-                      : 'bg-white border-slate-200 text-slate-500',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setShowDatePicker((v) => !v)}
-                aria-label="Pilih tanggal lain"
+              <div
                 className={cn(
-                  'h-[30px] shrink-0 rounded-full border flex items-center justify-center gap-1.5 px-3 fs-11 font-bold',
-                  showDatePicker || (date !== null && date !== yesterday)
-                    ? 'bg-slate-900 border-slate-900 text-white'
-                    : 'bg-white border-slate-200 text-slate-500',
+                  'relative overflow-hidden rounded-[28px] p-4 md:p-5 text-white shadow-xl transition-colors duration-500',
+                  type === 'pengeluaran'
+                    ? 'bg-gradient-to-br from-rose-500 via-rose-500 to-orange-400 shadow-rose-300/40'
+                    : 'bg-gradient-to-br from-emerald-500 via-emerald-500 to-teal-400 shadow-emerald-300/40',
                 )}
               >
-                <CalendarDays size={13} />
-                {date !== null && date !== yesterday ? date.split('-').reverse().join('/') : null}
-              </button>
-            </div>
-            {showDatePicker && (
-              <input
-                type="date"
-                value={date ?? today}
-                max={today}
-                onChange={(e) => setDate(e.target.value && e.target.value !== today ? e.target.value : null)}
-                aria-label="Tanggal"
-                className="w-full mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900"
-              />
-            )}
-          </div>
+                <div aria-hidden className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
+                <div aria-hidden className="absolute -left-8 -bottom-16 h-44 w-44 rounded-full bg-white/10" />
 
-          <div className="mt-3 bg-white rounded-3xl border border-slate-100 shadow-sm divide-y divide-slate-100">
-            <div className="p-4 relative" ref={accountPickerRef}>
-              <p className="flex items-center gap-1.5 fs-10 font-black text-slate-400 uppercase tracking-widest mb-2">
-                <Wallet size={12} /> {type === 'pengeluaran' ? 'Dari rekening' : 'Masuk ke rekening'}
-              </p>
-              {accounts.length === 0 ? (
-                <p className="text-xs font-medium text-slate-400">
-                  Belum ada rekening.{' '}
-                  <Link href="/membership/rekening" className="text-indigo-600 font-bold underline">
-                    Buat dulu
-                  </Link>
-                  .
-                </p>
-              ) : (
-                <>
+                <div className="relative grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/10">
+                  {(
+                    [
+                      ['pengeluaran', 'Pengeluaran', ArrowDownCircle],
+                      ['pemasukan', 'Pemasukan', ArrowUpCircle],
+                    ] as const
+                  ).map(([value, label, Icon]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setType(value)}
+                      className={cn(
+                        'relative flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-black transition-colors duration-300',
+                        type === value
+                          ? value === 'pengeluaran'
+                            ? 'text-rose-600'
+                            : 'text-emerald-700'
+                          : 'text-white/85',
+                      )}
+                    >
+                      {type === value && (
+                        <motion.span
+                          layoutId="qc-type-pill"
+                          className="absolute inset-0 rounded-xl bg-white shadow-sm"
+                          transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                        />
+                      )}
+                      <span className="relative flex items-center gap-1.5">
+                        <Icon size={14} /> {label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative pt-7 pb-6 md:pt-10 md:pb-9 text-center">
+                  <p className="fs-10 font-black text-white/70 uppercase tracking-widest">Nominal</p>
+                  <motion.div animate={amountControls} className="mt-1.5 flex items-baseline justify-center gap-2">
+                    <span className="text-xl md:text-2xl font-black text-white/60">
+                      {selectedAccount?.currency ?? 'IDR'}
+                    </span>
+                    <NumberInput
+                      autoFocus
+                      value={amount}
+                      onChange={setAmount}
+                      placeholder="0"
+                      aria-label="Nominal"
+                      // Lebar mengikuti panjang angka supaya kode mata uang menempel di depannya.
+                      style={{ width: `${Math.max(1, groupDigits(amount).length) + 0.5}ch` }}
+                      className="max-w-[75%] min-w-0 text-[42px] md:text-6xl leading-none font-black bg-transparent outline-none text-white caret-white placeholder:text-white/40 tabular-nums text-left"
+                    />
+                    <AmountCalculatorButton
+                      value={amount}
+                      onChange={setAmount}
+                      className="self-center rounded-full bg-white/90"
+                    />
+                  </motion.div>
+                </div>
+
+                <div className="relative flex items-center justify-center gap-2">
+                  {(
+                    [
+                      [null, 'Hari ini'],
+                      [yesterday, 'Kemarin'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setDate(value);
+                        setShowDatePicker(false);
+                      }}
+                      className={cn(
+                        'px-3.5 py-1.5 rounded-full fs-11 font-bold transition-colors',
+                        date === value ? 'bg-white text-slate-900 shadow-sm' : 'bg-white/15 text-white',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
                   <button
                     type="button"
-                    onClick={() => setIsAccountOpen((o) => !o)}
-                    className="w-full flex items-center gap-3 text-left"
-                  >
-                    {selectedAccount ? (
-                      <>
-                        <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0 border border-slate-100 bg-white">
-                          <LogoImage
-                            src={selectedAccount.logoUrl}
-                            alt={selectedAccount.name}
-                            fallbackText={selectedAccount.name.slice(0, 2).toUpperCase()}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-black text-slate-800 truncate">{selectedAccount.name}</p>
-                          <p className="fs-11 font-bold text-slate-400 tabular-nums">
-                            {isCreditAccountType(selectedAccount.type)
-                              ? `Sisa limit ${formatBalance(creditUsageByAccount.get(selectedAccount.id ?? '')?.remaining ?? 0, selectedAccount.currency)}`
-                              : `Saldo ${formatBalance(selectedAccount.balance || 0, selectedAccount.currency)}`}
-                          </p>
-                        </div>
-                      </>
-                    ) : (
-                      <span className="flex-1 text-sm font-bold text-slate-400">Pilih rekening</span>
+                    onClick={() => setShowDatePicker((v) => !v)}
+                    aria-label="Pilih tanggal lain"
+                    className={cn(
+                      'h-[30px] shrink-0 rounded-full flex items-center justify-center gap-1.5 px-3 fs-11 font-bold transition-colors',
+                      showDatePicker || (date !== null && date !== yesterday)
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'bg-white/15 text-white',
                     )}
-                    <ChevronDown
-                      size={16}
-                      className={cn('text-slate-400 shrink-0 transition-transform', isAccountOpen && 'rotate-180')}
-                    />
+                  >
+                    <CalendarDays size={13} />
+                    {date !== null && date !== yesterday ? date.split('-').reverse().join('/') : null}
                   </button>
+                </div>
+                {showDatePicker && (
+                  <input
+                    type="date"
+                    value={date ?? today}
+                    max={today}
+                    onChange={(e) => setDate(e.target.value && e.target.value !== today ? e.target.value : null)}
+                    aria-label="Tanggal"
+                    className="relative w-full mt-3 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-900"
+                  />
+                )}
+              </div>
 
-                  <AnimatePresence>
-                    {isAccountOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        className="absolute left-3 right-3 top-full -mt-1 z-20 bg-white border border-slate-100 rounded-2xl shadow-xl p-1.5 max-h-72 overflow-y-auto"
-                      >
-                        {accounts.map((a) => {
-                          const isSelected = a.id === accountId;
-                          const isCredit = isCreditAccountType(a.type);
-                          const creditUsage = a.id ? creditUsageByAccount.get(a.id) : undefined;
-                          const displayAmount = isCredit ? (creditUsage?.remaining ?? 0) : a.balance || 0;
-                          return (
-                            <button
-                              key={a.id}
-                              type="button"
-                              onClick={() => {
-                                setAccountId(a.id || '');
-                                setIsAccountOpen(false);
-                              }}
-                              className={cn(
-                                'w-full flex items-center gap-3 rounded-xl p-2.5 transition-colors text-left',
-                                isSelected ? 'bg-indigo-50' : 'hover:bg-slate-50',
-                              )}
-                            >
+              {/* Catatan terakhir hari ini — sumber data sama dengan total di header. */}
+              <div className="hidden md:block bg-white/80 rounded-3xl border border-white shadow-sm p-4">
+                {(() => {
+                  const list = (
+                    type === 'pengeluaran' ? todayTransactions.pengeluaran : todayTransactions.pemasukan
+                  ).slice(0, 4);
+                  return (
+                    <>
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">
+                          {type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'} terakhir hari ini
+                        </p>
+                        {list.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowTodayList(true)}
+                            className="fs-11 font-bold text-indigo-600"
+                          >
+                            Lihat semua
+                          </button>
+                        )}
+                      </div>
+                      {list.length === 0 ? (
+                        <p className="text-xs font-medium text-slate-400 py-2">
+                          Belum ada catatan hari ini. Yang kamu simpan akan muncul di sini.
+                        </p>
+                      ) : (
+                        <div className="divide-y divide-slate-100">
+                          {list.map((t) => (
+                            <div key={t.id} className="flex items-center justify-between gap-3 py-2">
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-slate-800 truncate">
+                                  {t.subCategory || t.category || '-'}
+                                </p>
+                                <p className="fs-10 font-bold text-slate-400 truncate">
+                                  {formatTime(new Date(t.createdAt))} · {getAccountName(t.accountId)}
+                                  {t.note ? ` · ${t.note}` : ''}
+                                </p>
+                              </div>
+                              <p
+                                className={cn(
+                                  'text-sm font-black shrink-0 tabular-nums',
+                                  type === 'pengeluaran' ? 'text-rose-600' : 'text-emerald-700',
+                                )}
+                              >
+                                {type === 'pengeluaran' ? '-' : '+'} {formatBalance(t.amount, t.currency || 'IDR')}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Kolom kanan: rekening, kategori, catatan, simpan */}
+            <div className="space-y-4 min-w-0">
+              <div className="bg-white rounded-3xl border border-slate-100 shadow-sm divide-y divide-slate-100">
+                <div className="p-4">
+                  <p className="flex items-center gap-1.5 fs-10 font-black text-slate-400 uppercase tracking-widest mb-3">
+                    <Wallet size={12} /> {type === 'pengeluaran' ? 'Dari rekening' : 'Masuk ke rekening'}
+                  </p>
+                  {accounts.length === 0 ? (
+                    <p className="text-xs font-medium text-slate-400">
+                      Belum ada rekening.{' '}
+                      <Link href="/membership/rekening" className="text-indigo-600 font-bold underline">
+                        Buat dulu
+                      </Link>
+                      .
+                    </p>
+                  ) : (
+                    // Rekening sebagai deretan kartu yang bisa digeser — pilih dengan satu ketukan.
+                    <div className="-mx-4 px-4 flex gap-2 overflow-x-auto snap-x scroll-px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {accounts.map((a) => {
+                        const isSelected = a.id === accountId;
+                        const isCredit = isCreditAccountType(a.type);
+                        const creditUsage = a.id ? creditUsageByAccount.get(a.id) : undefined;
+                        const displayAmount = isCredit ? (creditUsage?.remaining ?? 0) : a.balance || 0;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => setAccountId(a.id || '')}
+                            aria-pressed={isSelected}
+                            className={cn(
+                              'snap-start shrink-0 w-40 rounded-2xl border p-3 text-left transition-all active:scale-[0.98]',
+                              isSelected
+                                ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20'
+                                : 'border-slate-200 bg-white',
+                            )}
+                          >
+                            <div className="flex items-center justify-between">
                               <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-100 bg-white">
                                 <LogoImage
                                   src={a.logoUrl}
@@ -594,93 +665,96 @@ export default function InputCepatPage() {
                                   className="w-full h-full object-cover"
                                 />
                               </div>
-                              <p className="min-w-0 flex-1 text-sm font-bold text-slate-800 truncate">{a.name}</p>
-                              <div className="text-right shrink-0">
-                                <p
-                                  className={cn(
-                                    'text-xs font-black tabular-nums',
-                                    isCredit ? 'text-emerald-600' : 'text-slate-600',
-                                  )}
-                                >
-                                  {formatBalance(displayAmount, a.currency)}
-                                </p>
-                                {isCredit && <p className="fs-9 font-bold text-slate-400">Sisa limit</p>}
-                              </div>
-                              {isSelected && <Check size={15} className="text-indigo-600 shrink-0" />}
-                            </button>
-                          );
-                        })}
-                      </motion.div>
+                              {isSelected && (
+                                <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                                  <Check size={12} strokeWidth={3} />
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-2 text-sm font-black text-slate-800 truncate">{a.name}</p>
+                            <p
+                              className={cn(
+                                'fs-11 font-bold tabular-nums truncate',
+                                isCredit ? 'text-emerald-600' : 'text-slate-400',
+                              )}
+                            >
+                              {isCredit ? 'Sisa ' : ''}
+                              {formatBalance(displayAmount, a.currency)}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Kategori — picker yang sama dengan Input Harian, supaya daftar
+                  kategori & sub-kategorinya konsisten di seluruh aplikasi. */}
+                <div className="p-4">
+                  <CategorySelect
+                    label="Kategori"
+                    type={type === 'pengeluaran' ? 'expense' : 'income'}
+                    value={category}
+                    onChange={setCategory}
+                    onSubCategoryChange={setSubCategory}
+                    subValue={subCategory}
+                    showBadge={false}
+                  />
+                  <Link
+                    href="/membership/dashboard?pengaturan=kategori"
+                    className="inline-flex items-center gap-1 fs-10 font-bold text-indigo-600 mt-2 pl-1"
+                  >
+                    Kelola kategori <ExternalLink size={10} />
+                  </Link>
+                </div>
+
+                <label className="flex items-center gap-3 px-4 py-3.5">
+                  <StickyNote size={16} className="text-slate-300 shrink-0" />
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Catatan (opsional)"
+                    aria-label="Catatan"
+                    className="flex-1 min-w-0 text-sm font-bold text-slate-800 bg-transparent outline-none placeholder:text-slate-300 placeholder:font-medium"
+                  />
+                </label>
+                {type === 'pengeluaran' ? <div className="px-4 py-3">{place.chip}</div> : null}
+              </div>
+
+              {/* Simpan: menempel di bawah layar HP, menyatu di kolom kanan di tablet/komputer. */}
+              <div className="fixed md:static bottom-0 inset-x-0 z-30 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent md:bg-none pt-6 md:pt-0 pb-[calc(env(safe-area-inset-bottom)+20px)] md:pb-0 px-5 md:px-0">
+                <div className="max-w-md md:max-w-none mx-auto">
+                  <button
+                    onClick={handleSubmit}
+                    disabled={!canSubmit}
+                    className={cn(
+                      'w-full flex items-center justify-center gap-2 py-4 rounded-2xl text-sm font-black transition-all shadow-lg active:scale-[0.99]',
+                      !canSubmit
+                        ? 'bg-slate-200 text-slate-400 shadow-none'
+                        : type === 'pengeluaran'
+                          ? 'bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-rose-200'
+                          : 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white shadow-emerald-200',
                     )}
-                  </AnimatePresence>
-                </>
-              )}
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" /> Menyimpan…
+                      </>
+                    ) : (
+                      <>
+                        <Check size={16} /> Simpan {type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'}
+                        {amountNumber > 0 ? ` ${selectedAccount?.currency ?? ''} ${groupDigits(amount)}` : ''}
+                      </>
+                    )}
+                  </button>
+                  {!canSubmit && amountNumber > 0 && !category && (
+                    <p className="mt-2 text-center fs-11 font-bold text-slate-400">Pilih kategori dulu</p>
+                  )}
+                </div>
+              </div>
+
+              <InputCepatInstall />
             </div>
-
-            {/* Kategori — picker yang sama dengan Input Harian, supaya daftar
-              kategori & sub-kategorinya konsisten di seluruh aplikasi. */}
-            <div className="p-4">
-              <CategorySelect
-                label="Kategori"
-                type={type === 'pengeluaran' ? 'expense' : 'income'}
-                value={category}
-                onChange={setCategory}
-                onSubCategoryChange={setSubCategory}
-                subValue={subCategory}
-                showBadge={false}
-              />
-              <Link
-                href="/membership/dashboard?pengaturan=kategori"
-                className="inline-flex items-center gap-1 fs-10 font-bold text-indigo-600 mt-2 pl-1"
-              >
-                Kelola kategori <ExternalLink size={10} />
-              </Link>
-            </div>
-
-            <label className="flex items-center gap-3 px-4 py-3.5">
-              <StickyNote size={16} className="text-slate-300 shrink-0" />
-              <input
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Catatan (opsional)"
-                aria-label="Catatan"
-                className="flex-1 min-w-0 text-sm font-bold text-slate-800 bg-transparent outline-none placeholder:text-slate-300 placeholder:font-medium"
-              />
-            </label>
-            {type === 'pengeluaran' ? <div className="px-4 pb-3.5">{place.chip}</div> : null}
-          </div>
-
-          <InputCepatInstall />
-        </div>
-
-        <div className="fixed bottom-0 inset-x-0 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent pt-6 pb-[calc(env(safe-area-inset-bottom)+20px)] px-5">
-          <div className="max-w-md mx-auto">
-            <button
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              className={cn(
-                'w-full flex items-center justify-center gap-2 py-4 rounded-2xl text-sm font-black transition-all shadow-lg active:scale-[0.99]',
-                !canSubmit
-                  ? 'bg-slate-200 text-slate-400 shadow-none'
-                  : type === 'pengeluaran'
-                    ? 'bg-rose-500 text-white shadow-rose-200'
-                    : 'bg-emerald-500 text-white shadow-emerald-200',
-              )}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" /> Menyimpan…
-                </>
-              ) : (
-                <>
-                  <Check size={16} /> Simpan {type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'}
-                  {amountNumber > 0 ? ` ${selectedAccount?.currency ?? ''} ${groupDigits(amount)}` : ''}
-                </>
-              )}
-            </button>
-            {!canSubmit && amountNumber > 0 && !category && (
-              <p className="mt-2 text-center fs-11 font-bold text-slate-400">Pilih kategori dulu</p>
-            )}
           </div>
         </div>
 

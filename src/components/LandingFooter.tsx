@@ -1,9 +1,13 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSignedInHome } from '@/lib/useSignedInHome';
 
 // variant "dark" untuk landing (Dark Luxury); halaman lain tetap terang.
 export const LandingFooter = ({ variant = 'light' }: { variant?: 'light' | 'dark' }) => {
   const dark = variant === 'dark';
+  const homeHref = useSignedInHome();
   const title = dark ? 'text-[#f4efe6]' : 'text-slate-900';
   const text = dark ? 'text-[#9a958c]' : 'text-slate-500';
   const link = dark ? 'hover:text-[#d6b67e] transition-colors' : 'hover:text-indigo-600 transition-colors';
@@ -90,16 +94,26 @@ export const LandingFooter = ({ variant = 'light' }: { variant?: 'light' | 'dark
           <div className="space-y-4">
             <h4 className={`font-serif font-black tracking-tight text-sm ${title}`}>Akses</h4>
             <ul className={`space-y-3 text-xs font-medium ${text}`}>
-              <li>
-                <Link href="/auth/login" className={link}>
-                  Masuk
-                </Link>
-              </li>
-              <li>
-                <Link href="/mulai" className={link}>
-                  Daftar Gratis
-                </Link>
-              </li>
+              {homeHref ? (
+                <li>
+                  <Link href={homeHref} className={link}>
+                    Kembali ke menu utama
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <Link href="/auth/login" className={link}>
+                      Masuk
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/mulai" className={link}>
+                      Daftar Gratis
+                    </Link>
+                  </li>
+                </>
+              )}
               <li>
                 <Link href="/hubungi-kami" className={link}>
                   Hubungi Kami

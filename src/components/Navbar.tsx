@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { ArrowLeft, Menu, X } from 'lucide-react';
+import { useSignedInHome } from '@/lib/useSignedInHome';
 
 const SECTIONS = [
   { id: 'produk', label: 'Produk' },
@@ -28,6 +29,8 @@ export const Navbar = ({ variant = 'light' }: { variant?: 'light' | 'clean' }) =
   }, []);
   const router = useRouter();
   const pathname = usePathname();
+  // Sudah masuk → ganti Masuk/Daftar Gratis dengan tombol kembali ke menu utama.
+  const homeHref = useSignedInHome();
 
   // Scroll ke section di landing page tanpa nambah "#..." ke URL. Kalau
   // sedang di halaman lain (mis. /hubungi-kami), pindah dulu ke "/" lewat
@@ -93,28 +96,45 @@ export const Navbar = ({ variant = 'light' }: { variant?: 'light' | 'clean' }) =
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          <div className="hidden sm:flex items-center gap-4">
+          {homeHref ? (
             <Link
-              href="/auth/login"
+              href={homeHref}
               className={
                 dark
-                  ? 'px-5 py-2.5 rounded-full text-sm font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 transition-colors'
-                  : 'px-5 py-2.5 rounded-full border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all'
+                  ? 'inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-[0_10px_26px_-10px_rgba(251,191,36,0.8)] transition-all hover:-translate-y-0.5'
+                  : 'inline-flex items-center gap-2 px-4 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#0F172A] to-indigo-700 text-white hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all font-bold text-xs sm:text-sm shadow-lg shadow-slate-200'
               }
             >
-              Masuk
+              <ArrowLeft size={16} />
+              <span className="hidden sm:inline">Kembali ke menu utama</span>
+              <span className="sm:hidden">Menu utama</span>
             </Link>
-          </div>
-          <Link
-            href="/mulai"
-            className={
-              dark
-                ? 'px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-[0_10px_26px_-10px_rgba(251,191,36,0.8)] transition-all hover:-translate-y-0.5'
-                : 'px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#0F172A] to-indigo-700 text-white hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all font-bold text-xs sm:text-sm shadow-lg shadow-slate-200'
-            }
-          >
-            Daftar Gratis
-          </Link>
+          ) : (
+            <>
+              <div className="hidden sm:flex items-center gap-4">
+                <Link
+                  href="/auth/login"
+                  className={
+                    dark
+                      ? 'px-5 py-2.5 rounded-full text-sm font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 transition-colors'
+                      : 'px-5 py-2.5 rounded-full border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all'
+                  }
+                >
+                  Masuk
+                </Link>
+              </div>
+              <Link
+                href="/mulai"
+                className={
+                  dark
+                    ? 'px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-[0_10px_26px_-10px_rgba(251,191,36,0.8)] transition-all hover:-translate-y-0.5'
+                    : 'px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#0F172A] to-indigo-700 text-white hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all font-bold text-xs sm:text-sm shadow-lg shadow-slate-200'
+                }
+              >
+                Daftar Gratis
+              </Link>
+            </>
+          )}
 
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -145,10 +165,10 @@ export const Navbar = ({ variant = 'light' }: { variant?: 'light' | 'clean' }) =
             </div>
             <div className={`pt-2 sm:hidden border-t flex flex-col gap-3 border-slate-100`}>
               <Link
-                href="/auth/login"
+                href={homeHref ?? '/auth/login'}
                 className={`w-full py-4 rounded-2xl border text-center font-black text-xs border-slate-200 text-slate-700`}
               >
-                Masuk
+                {homeHref ? 'Kembali ke menu utama' : 'Masuk'}
               </Link>
             </div>
           </div>

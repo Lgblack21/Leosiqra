@@ -36,6 +36,7 @@ import { Reveal } from '@/components/landing/Reveal';
 import { AppShowcase } from '@/components/landing/AppShowcase';
 import { QuickInputShowcase } from '@/components/landing/QuickInputShowcase';
 import { Aurora } from '@/components/auth/AuthLayout';
+import { useSignedInHome } from '@/lib/useSignedInHome';
 
 // Semua klaim di halaman ini mengacu ke fitur yang benar-benar ada di aplikasi.
 const MARQUEE = [
@@ -188,6 +189,7 @@ export default function LandingPage() {
     if (isStandaloneDisplay()) window.location.replace('/app');
   }, []);
 
+  const homeHref = useSignedInHome();
   const [developer, setDeveloper] = useState<PublicDeveloperInfo | null>(null);
   useEffect(() => {
     getDeveloperInfo()
@@ -249,18 +251,31 @@ export default function LandingPage() {
             tercatat rapi, terhitung otomatis, lengkap dengan ringkasan SPT tahunan. Tanpa spreadsheet, tanpa pusing.
           </motion.p>
           <motion.div {...heroItem(3)} className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="/mulai"
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-8 py-4 text-sm font-extrabold text-slate-950 shadow-[0_16px_40px_-14px_rgba(251,191,36,0.85)] transition-all hover:-translate-y-0.5"
-            >
-              Mulai gratis 14 hari <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href="/auth/login"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
-            >
-              Masuk ke akun
-            </Link>
+            {homeHref ? (
+              <Link
+                href={homeHref}
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-8 py-4 text-sm font-extrabold text-slate-950 shadow-[0_16px_40px_-14px_rgba(251,191,36,0.85)] transition-all hover:-translate-y-0.5"
+              >
+                Kembali ke menu utama{' '}
+                <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/mulai"
+                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-8 py-4 text-sm font-extrabold text-slate-950 shadow-[0_16px_40px_-14px_rgba(251,191,36,0.85)] transition-all hover:-translate-y-0.5"
+                >
+                  Mulai gratis 14 hari{' '}
+                  <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  href="/auth/login"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
+                >
+                  Masuk ke akun
+                </Link>
+              </>
+            )}
           </motion.div>
           <motion.p {...heroItem(4)} className="mt-6 text-xs text-slate-400">
             Tanpa kartu kredit · Android, iPhone & web · Bahasa Indonesia ·{' '}

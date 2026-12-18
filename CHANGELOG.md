@@ -141,6 +141,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.53.0 | 18 Des 2026 | Hero Ringkasan ala anime + Leo punya otak sendiri |
 | 3.54.0 | 18 Des 2026 | Alkitab dibacakan suara narator |
 | 3.55.0 | 18 Des 2026 | APK ikut GitHub, tablet tampil lebar |
+| 3.56.0 | 18 Des 2026 | Tombol kembali ke menu utama & Input Cepat baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -154,6 +155,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.56.0 — 2026-12-18 — Tombol kembali ke menu utama & Input Cepat baru
+
+- **Input Cepat tampil baru.** Nominal sekarang ada di kartu besar berwarna (merah muda untuk pengeluaran, hijau untuk pemasukan), rekening dipilih dari deretan kartu yang tinggal digeser dan diketuk, dan ada tombol kembali ke menu utama di pojok kiri atas.
+- Di tablet dan komputer, Input Cepat memakai dua kolom: nominal di kiri, rekening dan kategori di kanan, plus daftar catatan terakhir hari ini. Tidak ada lagi ruang kosong lebar di kiri-kanan.
+- **Sudah masuk? Halaman publik tidak lagi menawarkan Masuk/Daftar.** Di halaman depan, Kebijakan Privasi, Pasang Aplikasi, dan halaman publik lainnya, tombolnya berganti jadi "Kembali ke menu utama" yang membawa kamu ke tampilan yang pas untuk perangkatmu.
+- Halaman Pasang Aplikasi tidak lagi mengira tablet Android sebagai komputer.
 
 ## 3.55.0 — 2026-12-18 — APK ikut GitHub, tablet tampil lebar
 
