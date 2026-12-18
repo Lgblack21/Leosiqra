@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.49.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.49.0; 3.49.1 siap deploy)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,12 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-18 — 3.49.1 SIAP DEPLOY (branch claude/project-thread-ervlvi, tanpa SQL, belum live): upgrade Next 16.4.2 → 16.4.6.**
+  next + eslint-config-next dikunci 16.4.6 (advisory Next moderate berlaku s.d. ≤16.4.4; `^16.4.6` bebas resolve ke 16.5.3 → sengaja
+  tidak, biar diff lockfile kecil). npm audit: `next` hilang (26 → 25; sisa wrangler/ws/zod/@capacitor/cli dll. belum disentuh).
+  Teruji: tsc, build, smoke test Playwright 6 halaman statis (landing, /membership/versi, /app, /app/versi, panduan) render normal.
+  Belum diuji: alur login & data asli (butuh Worker). Tinggal tunggu "gas".
 
 - **2026-12-18 — 3.49.0 LIVE (deploy main #248, tanpa SQL): Sesuaikan saldo → transaksi harian.**
   POST /api/member/accounts/:id/adjust terima `daily: true` → `adjustAsDailyTransactions`: baris `pemasukan`/`pengeluaran` kategori

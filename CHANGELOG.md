@@ -133,6 +133,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.47.4 | 30 Nov 2026 | Kanvas & Jejak Uang lebih rapi |
 | 3.48.0 | 3 Des 2026 | Langganan bisa pakai mata uang asing |
 | 3.49.0 | 18 Des 2026 | Sesuaikan saldo bisa jadi catatan harian |
+| 3.49.1 | 18 Des 2026 | Pembaruan keamanan Next.js |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -146,6 +147,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.49.1 — 2026-12-18 — Pembaruan keamanan Next.js
+
+- **Pembaruan keamanan di balik layar.** Fondasi web Leosiqra (Next.js) naik ke versi 16.4.6 yang menutup beberapa celah keamanan yang diumumkan pembuatnya. Tidak ada yang berubah di tampilan atau cara pakai, dan data kamu tidak tersentuh.
 
 ## 3.49.0 — 2026-12-18 — Sesuaikan saldo bisa jadi catatan harian
 
