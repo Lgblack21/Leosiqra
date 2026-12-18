@@ -163,6 +163,10 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Olahragaku bisa dipasang sebagai aplikasi sendiri.** Buka menu Olahragaku, ketuk **Jadikan aplikasi sendiri di layar utama**, lalu pasang. Ikonnya logo Olahragaku sendiri, jadi tidak tertukar dengan Leosiqra. Bisa di Android maupun iPhone.
 - **Isinya khusus olahraga.** Program, Makan, Latihan, Metode, dan Progres ada semua, tapi tidak ada jalan ke menu keuangan. Akun dan datanya tetap sama dengan Leosiqra, jadi yang kamu catat di satu tempat langsung muncul di tempat lain.
 - Menu Olahragaku di dalam Leosiqra tetap ada seperti biasa.
+- **Tab baru: Kebiasaan.** Bikin daftar kebiasaan sehatmu sendiri atau pilih contoh (jalan 3.000 langkah, minum 8 gelas air, tidur 7 jam, gym, bangun pagi, makan sehat, dan lainnya). Tiap kebiasaan punya target harian dan target berapa hari dalam sebulan.
+- Centang tiap hari, atau isi angkanya (misal jumlah langkah). Kalau sudah sampai target, otomatis tercentang. Hari yang sudah lewat masih bisa diisi sampai 2 bulan ke belakang.
+- **Tabel bulan** kebiasaan × tanggal, dan **Ringkasan**: grafik progres harian, progres per minggu, Top 10 kebiasaan, progres tiap kebiasaan, plus hitungan hari beruntun 🔥.
+- Jumlah langkah sementara diisi manual (salin dari Google Fit, Samsung Health, atau jam pintarmu).
 
 ## 3.57.0 — 2026-12-18 — Bilah HP ikut tema & mode malam lebih rapi
 

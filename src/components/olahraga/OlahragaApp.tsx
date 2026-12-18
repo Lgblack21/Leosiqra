@@ -3,11 +3,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Activity, ArrowLeft, BookOpen, Dumbbell, LineChart, Smartphone, UtensilsCrossed } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeft,
+  BookOpen,
+  Dumbbell,
+  LineChart,
+  ListChecks,
+  Smartphone,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { LeoGuide } from '@/components/ai/LeoGuide';
 import { MakanApp } from '@/components/makan/MakanApp';
 import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 import { CoachCard } from '@/components/olahraga/CoachCard';
+import { KebiasaanView } from '@/components/olahraga/KebiasaanView';
 import { KerjaCard } from '@/components/olahraga/KerjaCard';
 import { LatihanView } from '@/components/olahraga/LatihanView';
 import { MakanBanner } from '@/components/olahraga/MakanBanner';
@@ -30,6 +40,13 @@ import { cn } from '@/lib/utils';
 // Rancangan: docs/rancangan/olahragaku.md. Rilis 1 tanpa AI baru; Makan = Makanku (pindahan dari Sehatku).
 const TABS = [
   { id: 'program', label: 'Program', icon: Dumbbell, title: 'Olahragaku', sub: 'Angka tubuhmu & langkah berikutnya' },
+  {
+    id: 'kebiasaan',
+    label: 'Kebiasaan',
+    icon: ListChecks,
+    title: 'Olahragaku · Kebiasaan',
+    sub: 'Target harian & centang tiap hari',
+  },
   {
     id: 'makan',
     label: 'Makan',
@@ -111,7 +128,11 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
     await reload();
   };
   const hapusSemua = async () => {
-    if (!window.confirm('Hapus semua data Olahragaku (profil tubuh & timbangan)? Catatan makan tidak ikut terhapus.'))
+    if (
+      !window.confirm(
+        'Hapus semua data Olahragaku (profil tubuh, timbangan, latihan, kebiasaan)? Catatan makan tidak ikut terhapus.',
+      )
+    )
       return;
     await deleteAllFit();
     say('Data Olahragaku dihapus.');
@@ -227,6 +248,8 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
               go('program');
             }}
           />
+        ) : tab === 'kebiasaan' ? (
+          <KebiasaanView onToast={say} />
         ) : tab === 'latihan' ? (
           <LatihanView data={data} onChanged={reload} onToast={say} onPilihMetode={() => go('metode')} />
         ) : (
@@ -292,7 +315,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
         aria-label="Menu Olahragaku"
         className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+16px)] z-40 flex justify-center px-4 print:hidden"
       >
-        <div className="web-keep flex items-center gap-1 rounded-full bg-slate-950/85 p-1.5 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
+        <div className="web-keep flex items-center gap-0.5 rounded-full bg-slate-950/85 p-1.5 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
           {TABS.map((t) => {
             const active = t.id === tab;
             return (
@@ -305,12 +328,12 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                 className={cn(
                   'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-all',
                   active
-                    ? 'bg-gradient-to-r from-emerald-400 to-lime-300 px-4 text-slate-950'
-                    : 'w-12 text-white/70 hover:bg-white/10',
+                    ? 'bg-gradient-to-r from-emerald-400 to-lime-300 px-3.5 text-slate-950 max-[379px]:w-11 max-[379px]:px-0'
+                    : 'w-11 text-white/70 hover:bg-white/10',
                 )}
               >
                 <t.icon size={20} className="shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                {active && <span className="whitespace-nowrap">{t.label}</span>}
+                {active && <span className="whitespace-nowrap max-[379px]:sr-only">{t.label}</span>}
               </button>
             );
           })}

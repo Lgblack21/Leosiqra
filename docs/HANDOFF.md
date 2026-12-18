@@ -18,7 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.58.0 di branch claude/project-thread-3ec6fp, BELUM deploy, tanpa SQL (Worker berubah 1 baris): Olahragaku = PWA sendiri.**
+- **2026-12-18 — 3.58.0 di branch claude/project-thread-3ec6fp, BELUM deploy. PERLU SQL `cloudflare/migrations/0051_fit_habits.sql` (Kebiasaan). Olahragaku = PWA sendiri + habit tracker.**
+  Kebiasaan: `src/lib/olahraga/kebiasaan.ts` (sanitize, template, statistik bulanan), `KebiasaanView.tsx`, Worker `handleFitHabits` (`/api/member/fit/habits*`, catch sendiri → tanpa tabel: ready:false/503, endpoint fit lain aman). Log = 1 baris per kebiasaan per tanggal (upsert), edit maks 62 hari ke belakang, arsip = soft (`archived_at`). Lanjutan diminta Bos: sinkron langkah dari jam/HP (Health Connect di APK Android; Apple Health butuh app iOS native).
   Rute `/olahragaku` (manifest `public/olahragaku-manifest.json`, id/scope `/olahragaku`, ikon dari logo Bos di `public/images/olahragaku-*`;
   maskable & apple = emblem tanpa tulisan). `OlahragakuShell`: cek sesi, layar Masuk (`/auth/login?next=/olahragaku`), `OlahragaApp variant="mandiri"`
   (tanpa tombol kembali), tautan same-origin di luar `/olahragaku|/auth` ditahan + toast. `olahragaku` ditambah ke `sanitizeNext` (klien) &

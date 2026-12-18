@@ -1,6 +1,7 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { KERJA_DEFAULT, type Evaluasi, type FitKerja, type LatihanItem, type MenuHarian, type Plan } from './program';
 import type { FitProfile, MetodeKey } from './types';
+import type { Habit, HabitLog } from './kebiasaan';
 
 // Olahragaku — data di akun (/api/member/fit, migrasi 0044). Tabel belum ada (ready:false / 503) →
 // profil & timbangan disimpan di perangkat (localStorage) seperti Kanvas & Pajak Center.
@@ -238,3 +239,28 @@ export const tanyaCoach = (requestId: string, pertanyaan: string) =>
     method: 'POST',
     json: { request_id: requestId, pertanyaan },
   });
+
+// ── Kebiasaan (habit tracker, migrasi 0051) ──────────────────────────────────────────────────────────────
+export type HabitData = { ready: boolean; today: string; month: string; habits: Habit[]; logs: HabitLog[] };
+export async function loadHabits(month?: string): Promise<HabitData> {
+  const r = await cloudflareApi<Partial<HabitData>>(
+    `/api/member/fit/habits${month ? `?month=${encodeURIComponent(month)}` : ''}`,
+    { cache: 'no-store' },
+  );
+  const today = r.today ?? todayWib();
+  return {
+    ready: Boolean(r.ready),
+    today,
+    month: r.month ?? month ?? today.slice(0, 7),
+    habits: r.habits ?? [],
+    logs: r.logs ?? [],
+  };
+}
+type HabitInput = Omit<Habit, 'id' | 'sort'>;
+export const createHabit = (id: string, h: HabitInput) =>
+  cloudflareApi('/api/member/fit/habits', { method: 'POST', json: { id, ...h } });
+export const updateHabit = (id: string, h: HabitInput) =>
+  cloudflareApi(`/api/member/fit/habits/${id}`, { method: 'PUT', json: h });
+export const archiveHabit = (id: string) => cloudflareApi(`/api/member/fit/habits/${id}`, { method: 'DELETE' });
+export const logHabit = (id: string, date: string, value: number) =>
+  cloudflareApi(`/api/member/fit/habits/${id}/log`, { method: 'PUT', json: { date, value } });
