@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.53.0 — deploy berjalan)
+Terakhir diperbarui: 2026-12-18 (live: 3.53.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.53.0 deploy (tanpa SQL): hero Ringkasan web ala anime + Leo punya otak sendiri.**
+- **2026-12-18 — 3.53.0 LIVE (deploy main #252, tanpa SQL): hero Ringkasan web ala anime + Leo punya otak sendiri.**
   Latar: tema alam per bulan (`scene/theme.ts` MONTHS) + tema tiap tanggal merah H-7..H+2 (`lib/season.ts` HolidayKey, Wafat
   dipisah dari Paskah; Ramadan = sisa bulan puasa). Ilustrasi di `public/hero/{bulan,hari}/*.webp`, WAJIB didaftarkan di
   `scene/images.ts` HERO_IMAGES (tanpa daftar = tidak dimuat). Ada: bulan 01 Danau Toba & 12 Bromo (AI dari Bos), 04 Wae Rebo +
