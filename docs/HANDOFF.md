@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.49.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.49.0; 3.50.0 menunggu "gas")
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,11 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-18 — 3.50.0 BELUM LIVE (branch claude/project-thread-r4h4a7, tanpa SQL): Sesuaikan saldo di app HP.**
+  /app/wallet: ketuk rekening non-kartu → `AdjustBalanceSheet` (keypad + centang harian + pratinjau), endpoint sama dengan web.
+  Hitungan pratinjau dipindah ke `src/lib/balanceAdjust.ts` (dipakai juga AccountDetail web). Teruji: tsc/lint/build + Playwright
+  dengan API di-mock (payload daily/expected benar, pratinjau 9 hari). Belum teruji: simpan nyata ke D1 / di HP asli.
 
 - **2026-12-18 — 3.49.0 LIVE (deploy main #248, tanpa SQL): Sesuaikan saldo → transaksi harian.**
   POST /api/member/accounts/:id/adjust terima `daily: true` → `adjustAsDailyTransactions`: baris `pemasukan`/`pengeluaran` kategori
