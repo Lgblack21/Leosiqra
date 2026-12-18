@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-18 — 3.49.1 di main, BELUM deploy (tanpa SQL): /mcp dari browser → 301 ke /panduan/mcp.**
+  PR #2 (merge commit). `handleMcp`: GET/HEAD dengan Accept `text/html` (tanpa `text/event-stream`) → 301 + `Vary: Accept` +
+  `no-store`; klien MCP (POST / GET event-stream) tetap seperti dulu. Tujuan: Search Console "4xx lainnya" untuk /mcp. Setelah live:
+  cek `curl -sI -H 'Accept: text/html' https://www.leosiqra.com/mcp` = 301, lalu Validasi perbaikan di Search Console. Teruji: logika
+  di Node (7 kasus), wrangler dry-run, tsc, build. Belum dicek di production. Next 16.4.2 masih kena advisory (build berhenti sekali).
+
 - **2026-12-18 — 3.49.0 LIVE (deploy main #248, tanpa SQL): Sesuaikan saldo → transaksi harian.**
   POST /api/member/accounts/:id/adjust terima `daily: true` → `adjustAsDailyTransactions`: baris `pemasukan`/`pengeluaran` kategori
   "Pemasukan/Pengeluaran tak tercatat", dibagi rata per hari dari H+1 transaksi terakhir rekening (tanggal dibaca WIB:
