@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.56.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.57.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.57.0 BELUM DEPLOY (PR #11, branch claude/project-thread-4elgcy, tanpa SQL): bilah HP + mode malam + logo bercahaya.**
+- **2026-12-18 — 3.57.0 LIVE (deploy main #256, 212cf18, tanpa SQL): bilah HP + mode malam + logo bercahaya.**
   theme-color ungu → warna latar (`src/lib/themeColor.ts`, ThemeProvider `barColors`), 19 rute baru di `WEB_DARK_READY`,
   pendar `.web-dark .wm-logo`, InstallBanner ikut gelap. Teruji: tsc/eslint/build, Playwright mock. Belum: tablet asli; Pajak/Profil/Cerita/Data pasar/Stikerku belum gelap.
 
