@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.57.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.57.1)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.57.1 BELUM DEPLOY (PR berikutnya, branch claude/project-thread-4elgcy, tanpa SQL): rapikan mode malam.**
+- **2026-12-18 — 3.57.1 LIVE (deploy main #257, ea919ff, PR #12, tanpa SQL): rapikan mode malam.**
   LeoGuide tombol flex h-11 w-11 (lingkaran ganda), AiOrb clip-path circle; `.web-dark :is(bg-slate-900/800/950):not(.web-keep *)`
   teks gelap; gradien cerah + text-slate-9xx tetap gelap (globals.css); web-keep di 9 kartu bg-slate-950; logo tile bg-[#fff].
 
