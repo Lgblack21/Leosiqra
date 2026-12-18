@@ -4,7 +4,7 @@
 //   bulan/<slug MONTHS>.webp  → tema bulan, mis. 'bulan/01-danau-toba'
 //   hari/<HolidayKey>.webp     → tema tanggal merah, mis. 'hari/natal'
 // Gambar dilukis lewat skrip canvas: scripts/hero-paint (node scripts/hero-paint/render.js natal ...).
-export const HERO_IMAGES = new Set<string>(['bulan/12-wae-rebo', 'hari/natal', 'hari/tahunbaru']);
+export const HERO_IMAGES = new Set<string>(['bulan/01-danau-toba', 'bulan/12-wae-rebo', 'hari/natal', 'hari/tahunbaru']);
 // Ilustrasi yang memang suasana malam → tidak digelapkan lagi saat malam.
 const NIGHT_ART = new Set<string>(['hari/tahunbaru']);
 
