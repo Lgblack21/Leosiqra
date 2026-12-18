@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.49.0 LIVE (deploy main, tanpa SQL): Sesuaikan saldo → transaksi harian.**
+- **2026-12-18 — 3.49.0 LIVE (deploy main #248, tanpa SQL): Sesuaikan saldo → transaksi harian.**
   POST /api/member/accounts/:id/adjust terima `daily: true` → `adjustAsDailyTransactions`: baris `pemasukan`/`pengeluaran` kategori
   "Pemasukan/Pengeluaran tak tercatat", dibagi rata per hari dari H+1 transaksi terakhir rekening (tanggal dibaca WIB:
   `date(substr(date,1,19),'+7 hours')`) s.d. hari ini, maks 60 hari, IDR/JPY per satuan utuh (sisa di hari terakhir). Satu batch:
