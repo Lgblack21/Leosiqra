@@ -872,6 +872,7 @@ export default function MonthlyDashboard() {
               <LeoBuddy
                 tips={tips}
                 season={season}
+                theme={theme}
                 size={124}
                 mascotClassName="h-auto w-[96px] md:w-[124px]"
                 companion={
