@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.55.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.56.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.56.0 BELUM DEPLOY (branch claude/project-thread-j1klpm, tanpa SQL): header publik + Input Cepat baru.**
+- **2026-12-18 — 3.56.0 LIVE (deploy main #255, a085412, tanpa SQL): header publik + Input Cepat baru.**
   `useSignedInHome()` (`src/lib/useSignedInHome.ts`) cek `/api/auth/me` → Navbar, LandingFooter, hero landing ganti Masuk/Daftar
   jadi "Kembali ke menu utama" (`homePathForDevice()` di `src/lib/device.ts`: HP → /app, tablet/komputer → /membership/dashboard).
   `/input-cepat` didesain ulang (kartu nominal gradien, rekening = kartu geser, dua kolom di md+, tombol kembali). `detectPlatform()`
