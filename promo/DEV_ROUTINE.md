@@ -104,6 +104,11 @@ Temuan audit: `{ "kind": "keamanan"|"bug", "title", "detail", "file",
 - Tower: `kb/leosiqra` (`node promo/tower.mjs kb`), `metrik/ringkas`
   (`node promo/tower.mjs metrik`), `otak/developer` (pelajaran: pola celah
   yang berulang, area rawan, perintah verifikasi yang terbukti — lihat TEAMS.md).
+- **Suara Alkitab** (`suara/alkitab`): baca dokumennya dulu. Kalau `batasBos` ada (angka dari
+  Bos di Tower, atau `"default"`) dan berbeda dari `batas`, jalankan
+  `node promo/tower.mjs suara <batasBos>`; kalau tidak, `node promo/tower.mjs suara`. Tulis
+  hasilnya dengan `merge` (jangan hapus `batasBos` — itu milik Bos). Batas tidak pernah bisa
+  di atas 1.000.000 karakter/bulan (gratis Google Chirp 3 HD); Worker menolaknya.
 - Kembali ke `main` di akhir run (`git checkout main`).
 
 ### 6. Ringkasan

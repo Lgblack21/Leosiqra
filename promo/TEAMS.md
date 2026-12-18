@@ -22,6 +22,7 @@ terlihat di LGBLACK Tower (kantor 3D milik Bos).
 | `konten/<id>` | tiap item dari `node promo/tower.mjs videos 7` (+ field `posting` = ringkasan paket posting Tim Promosi, `caption`) | Konten sesi 3 & sesi 1 |
 | `metrik/ringkas` | `node promo/tower.mjs metrik` | Konten sesi 1 & 3, Developer |
 | `kb/leosiqra` | `node promo/tower.mjs kb` | Developer |
+| `suara/alkitab` | `node promo/tower.mjs suara [batasBos]` — pemakaian Google TTS suara Alkitab; `batasBos` diisi Bos dari panel Tower | Developer |
 | `dev/<id>` | temuan/patch/usulan (format di DEV_ROUTINE.md) | Developer |
 | `dev/antrean-merge` | `node promo/merge-queue.mjs <dump dev>` — item ACC/patch_siap yang branch-nya belum di main | Developer (CEO menempel `text`-nya di Telegram) |
 | `otak/<tim>` | otak tim (format di bawah) — `konten`, `analisis`, `promosi`, `developer`, `ceo` | tim masing-masing |

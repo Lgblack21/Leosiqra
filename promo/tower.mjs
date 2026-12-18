@@ -6,6 +6,8 @@
 //   node tower.mjs videos [n]        → [{id, data}] untuk koleksi konten (n terakhir, default 7)
 //   node tower.mjs status <stage> "<label>" → JSON untuk status/hari-ini (stage 0..4)
 //   node tower.mjs kb                → JSON untuk kb/leosiqra (FEATURES + OFFER)
+//   node tower.mjs suara [batasBos]  → JSON untuk suara/alkitab (pemakaian Google TTS bulan ini + progres).
+//                                      batasBos (angka 0..1000000 / "default") dikirim dulu ke Worker.
 import { promoFetch } from "./api.mjs";
 import { FEATURES, OFFER } from "./content.mjs";
 
@@ -96,10 +98,32 @@ if (process.argv[1] === import.meta.filename) {
     const stage = Number(a);
     if (!Number.isInteger(stage) || stage < -1 || stage > 4) throw new Error("stage harus -1..4");
     out = { date: wibDate(), stage, label: String(b || "").slice(0, 80), updatedAt: Date.now() };
+  } else if (cmd === "suara") {
+    let path = "/api/promo/suara-alkitab";
+    if (a !== undefined) {
+      const batas = a === "default" ? null : Number(a);
+      if (batas !== null && (!Number.isInteger(batas) || batas < 0 || batas > 1_000_000)) throw new Error("batasBos harus 0..1000000 atau default");
+      const res = await promoFetch(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ batas }) });
+      if (!res.ok) throw new Error(`${path} PUT ${res.status}`);
+    }
+    const s = await getJson(path);
+    out = {
+      kind: "suara",
+      aktif: s.aktif,
+      bulan: s.bulan,
+      terpakai: s.terpakai,
+      batas: s.batas,
+      batasCicilan: s.batasCicilan,
+      gratis: s.gratis,
+      persen: s.batas ? Math.round((s.terpakai / s.batas) * 100) : 0,
+      posisi: s.progres?.selesai ? "selesai" : `${s.progres?.kitab ?? "?"} ${s.progres?.c ?? 1}:${s.progres?.v ?? 0}`,
+      selesai: Boolean(s.progres?.selesai),
+      syncAt: Date.now(),
+    };
   } else if (cmd === "kb") {
     out = { features: FEATURES.map((f) => [f.name, f.fact]), offer: OFFER, updatedAt: Date.now() };
   } else {
-    console.error("pakai: node tower.mjs metrik | videos [n] | status <stage> <label> | kb");
+    console.error("pakai: node tower.mjs metrik | videos [n] | status <stage> <label> | kb | suara [batasBos]");
     process.exit(1);
   }
   console.log(JSON.stringify(out, null, 2));

@@ -28,6 +28,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   mematikan suara. Teruji: tsc, lint, build, wrangler dry-run, Playwright (mock: ayat 1–2 audio, ayat 3 kuota → suara HP),
   logika cron/kuota di Node dengan R2 tiruan. Belum teruji: Google TTS asli (nama suara & kualitas id-ID), R2 asli, CPU
   paket Workers Free. Selesai ±4–5 bulan (TB ±4 jt karakter). Bos pakai Google Cloud dengan billing + budget alert.
+  LGBLACK Tower: panel "🔊 Suara Alkitab" di tab Developer (doc `suara/alkitab`). Bos isi batas di Tower (`batasBos`),
+  routine Developer menjalankan `node promo/tower.mjs suara [batasBos]` → `PUT/GET /api/promo/suara-alkitab` (x-promo-secret),
+  Worker simpan di R2 `alkitab-suara/setelan.json` (0..1 jt, 0 = jeda). Berlaku paling lambat run routine berikutnya (harian).
 
 - **2026-12-18 — 3.53.0 LIVE (deploy main #252, tanpa SQL): hero Ringkasan web ala anime + Leo punya otak sendiri.**
   Latar: tema alam per bulan (`scene/theme.ts` MONTHS) + tema tiap tanggal merah H-7..H+2 (`lib/season.ts` HolidayKey, Wafat

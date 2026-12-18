@@ -16107,7 +16107,16 @@ const ttsVoice = (env: Env) =>
   /^[a-z]{2}-[A-Z]{2}-[A-Za-z0-9-]{3,40}$/.test(env.ALKITAB_TTS_VOICE ?? "") ? env.ALKITAB_TTS_VOICE! : TTS_DEFAULT_VOICE;
 const ttsKey = (voice: string, kitab: string, pasal: number, ayat: number) =>
   `alkitab-suara/v1/${voice}/${kitab.toLowerCase()}/${pasal}/${ayat}.mp3`;
-const ttsLimit = (env: Env) => Math.min(Number(env.ALKITAB_TTS_MONTHLY_CHARS) || 900_000, 1_000_000);
+// Batas per bulan: setelan dari LGBLACK Tower (R2 `alkitab-suara/setelan.json`, lewat /api/promo/suara-alkitab)
+// > var ALKITAB_TTS_MONTHLY_CHARS > 900 rb. Selalu dipotong di 1 jt (gratis Google); 0 = jeda.
+const TTS_GRATIS = 1_000_000;
+const TTS_SETELAN_KEY = "alkitab-suara/setelan.json";
+async function ttsLimit(env: Env, bucket: R2Bucket) {
+  const obj = await bucket.get(TTS_SETELAN_KEY);
+  const tower = obj ? Number(((await obj.json()) as { batas?: number }).batas) : NaN;
+  const raw = Number.isFinite(tower) ? tower : Number(env.ALKITAB_TTS_MONTHLY_CHARS) || 900_000;
+  return Math.max(0, Math.min(Math.floor(raw), TTS_GRATIS));
+}
 // Satu ayat → MP3 di R2. "kuota" = batas bulan ini tercapai (tidak memanggil Google sama sekali).
 async function ttsSynth(env: Env, bucket: R2Bucket, voice: string, key: string, rawText: string, limit: number) {
   const text = ttsUcapan(rawText);
@@ -16157,7 +16166,7 @@ async function alkitabSuara(
   }
   const v = (await loadPasal()).ayat.find((x) => x.n === ayat);
   if (!v) return json({ error: "Ayat tidak ditemukan.", code: "tts_none" }, { status: 404 });
-  const r = await ttsSynth(env, bucket, voice, key, v.teks, ttsLimit(env));
+  const r = await ttsSynth(env, bucket, voice, key, v.teks, await ttsLimit(env, bucket));
   if (r === "kuota") return json({ error: "Kuota suara bulan ini habis.", code: "tts_kuota" }, { status: 429 });
   if (r === "lewati") return json({ error: "Ayat ini tidak bisa dibacakan.", code: "tts_long" }, { status: 422 });
   if (r === "gagal") return json({ error: "Suara sedang tidak tersedia.", code: "tts_upstream" }, { status: 503 });
@@ -16176,9 +16185,11 @@ async function pregenerateAlkitabSuara(env: Env) {
   const voice = ttsVoice(env);
   const posKey = `alkitab-suara/v1/${voice}/progres.json`;
   const posObj = await bucket.get(posKey);
-  const pos = posObj ? ((await posObj.json()) as { b: number; c: number; v: number; selesai?: boolean }) : { b: 0, c: 1, v: 0 };
+  const pos: { b: number; c: number; v: number; kitab?: string; selesai?: boolean } = posObj
+    ? await posObj.json()
+    : { b: 0, c: 1, v: 0 };
   if (pos.selesai) return;
-  const limit = ttsLimit(env) - TTS_CADANGAN;
+  const limit = (await ttsLimit(env, bucket)) - TTS_CADANGAN;
   // Jatah bulan ini sudah (hampir) habis → jangan panggil API Indonesia sia-sia.
   const kuota = await bucket.get(`alkitab-suara/kuota/${ttsBulan()}.json`);
   if (kuota && (Number(((await kuota.json()) as { chars?: number }).chars) || 0) >= limit - 200) return;
@@ -16221,7 +16232,42 @@ async function pregenerateAlkitabSuara(env: Env) {
       }
     }
   }
+  pos.kitab = books[pos.b]?.abbr;
   await bucket.put(posKey, JSON.stringify(pos), { httpMetadata: { contentType: "application/json" } });
+}
+// GET /api/promo/suara-alkitab → pemakaian & progres suara Alkitab (untuk LGBLACK Tower, tanpa data user).
+// PUT /api/promo/suara-alkitab { batas } → ubah batas karakter/bulan (0..1.000.000; 0 = jeda; null = kembali ke default).
+async function handlePromoSuaraAlkitab(request: Request, env: Env) {
+  if (!isPromoAuthorized(request, env)) return json({ error: "Unauthorized" }, { status: 401 });
+  const bucket = env.FILES_BUCKET;
+  if (!bucket) return json({ error: "Penyimpanan belum dikonfigurasi." }, { status: 503 });
+  if (request.method === "PUT") {
+    const body = (await request.json().catch(() => null)) as { batas?: unknown } | null;
+    if (body?.batas === null) await bucket.delete(TTS_SETELAN_KEY);
+    else {
+      const n = Number(body?.batas);
+      if (!Number.isInteger(n) || n < 0 || n > TTS_GRATIS) {
+        return json({ error: `batas harus bilangan bulat 0–${TTS_GRATIS}.` }, { status: 400 });
+      }
+      await bucket.put(TTS_SETELAN_KEY, JSON.stringify({ batas: n, at: nowIso() }), { httpMetadata: { contentType: "application/json" } });
+    }
+  }
+  const voice = ttsVoice(env);
+  const bulan = ttsBulan();
+  const [kuota, pos] = await Promise.all([bucket.get(`alkitab-suara/kuota/${bulan}.json`), bucket.get(`alkitab-suara/v1/${voice}/progres.json`)]);
+  const terpakai = kuota ? Number(((await kuota.json()) as { chars?: number }).chars) || 0 : 0;
+  const batas = await ttsLimit(env, bucket);
+  return json({
+    aktif: Boolean(env.GOOGLE_TTS_API_KEY) && env.ALKITAB_TB_OFF !== "1",
+    suara: voice,
+    bulan,
+    terpakai,
+    batas,
+    batasCicilan: Math.max(0, batas - TTS_CADANGAN),
+    gratis: TTS_GRATIS,
+    progres: pos ? await pos.json() : { b: 0, c: 1, v: 0 },
+    at: nowIso(),
+  });
 }
 async function handleApiIndonesia(request: Request, env: Env, url: URL) {
   const authResult = await requireSession(env, request);
@@ -25218,6 +25264,9 @@ const worker = {
       }
       if (url.pathname.startsWith("/api/promo/media/") && url.pathname.endsWith(".mp4") && (request.method === "GET" || request.method === "HEAD")) {
         return await handlePromoMedia(request, env, url, url.pathname.slice("/api/promo/media/".length, -".mp4".length));
+      }
+      if (url.pathname === "/api/promo/suara-alkitab" && (request.method === "GET" || request.method === "PUT")) {
+        return await handlePromoSuaraAlkitab(request, env);
       }
       if (url.pathname === "/api/promo/stats" && request.method === "GET") {
         return await handlePromoStats(request, env);
