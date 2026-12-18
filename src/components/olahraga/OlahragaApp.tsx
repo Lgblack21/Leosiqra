@@ -160,6 +160,8 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
     <div
       className={cn(
         'mx-auto min-h-screen max-w-6xl px-4 pb-32 md:px-8',
+        // /app/olahraga di luar grup tab: latar sendiri supaya mode malam tidak tinggal terang di belakang kartu.
+        app && 'bg-slate-50 dark:bg-slate-950',
         app ? 'pt-[calc(env(safe-area-inset-top)+16px)]' : 'pt-4 md:pt-6',
       )}
     >

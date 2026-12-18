@@ -145,6 +145,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.57.0 | 18 Des 2026 | Bilah HP ikut tema & mode malam lebih rapi |
 | 3.57.1 | 18 Des 2026 | Mode malam: lencana Leo, tombol & logo dirapikan |
 | 3.58.0 | 18 Des 2026 | Olahragaku jadi aplikasi sendiri |
+| 3.58.1 | 18 Des 2026 | Progres Olahragaku lebih rapi di HP |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -158,6 +159,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.58.1 — 2026-12-18 — Progres Olahragaku lebih rapi di HP
+
+- **Grafik berat badan di Progres lebih jelas di HP.** Angka berat, tanggal, dan garis target sekarang terbaca, ada skala kg di samping, dan berat terakhir ditandai.
+- Daftar timbangan tampil 6 catatan terbaru dulu. Sisanya bisa dibuka lewat **Lihat semua**.
+- Mode malam di Olahragaku versi HP tidak lagi menyisakan latar terang di belakang kartu, dan judul halamannya terbaca lagi.
 
 ## 3.58.0 — 2026-12-18 — Olahragaku jadi aplikasi sendiri
 

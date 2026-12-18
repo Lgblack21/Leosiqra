@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Lock, Trash2 } from 'lucide-react';
 import type { Timbangan } from '@/lib/olahraga/api';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,24 @@ const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dar
 const input =
   'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
 
+const tglPendek = (d: string) =>
+  new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+// Lebar SVG = lebar kartu sebenarnya (bukan viewBox tetap) supaya teks & titik tetap terbaca di HP maupun web.
+function useWidth() {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, w] as const;
+}
+
 function Grafik({ data, goal }: { data: Timbangan[]; goal: number | null }) {
+  const [ref, W] = useWidth();
   const pts = [...data].sort((a, b) => (a.date < b.date ? -1 : 1));
   if (pts.length < 2) {
     return (
@@ -21,67 +38,101 @@ function Grafik({ data, goal }: { data: Timbangan[]; goal: number | null }) {
       </p>
     );
   }
-  const W = 600;
-  const H = 200;
-  const pad = 28;
+  const H = W && W < 500 ? 190 : 230;
+  const padL = 34;
+  const padR = 14;
+  const padT = 22;
+  const padB = 26;
   const kgs = pts.map((p) => p.kg).concat(goal ? [goal] : []);
-  const lo = Math.floor(Math.min(...kgs) - 1);
-  const hi = Math.ceil(Math.max(...kgs) + 1);
+  const lo = Math.floor(Math.min(...kgs) - 0.5);
+  const hi = Math.ceil(Math.max(...kgs) + 0.5);
   const t0 = Date.parse(pts[0].date);
   const t1 = Date.parse(pts[pts.length - 1].date);
-  const x = (d: string) => pad + ((Date.parse(d) - t0) / Math.max(1, t1 - t0)) * (W - pad * 2);
-  const y = (kg: number) => pad + ((hi - kg) / Math.max(1, hi - lo)) * (H - pad * 2);
+  const x = (d: string) => padL + ((Date.parse(d) - t0) / Math.max(1, t1 - t0)) * (W - padL - padR);
+  const y = (kg: number) => padT + ((hi - kg) / Math.max(1, hi - lo)) * (H - padT - padB);
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)},${y(p.kg).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(pts[pts.length - 1].date).toFixed(1)},${H - padB} L${padL},${H - padB} Z`;
+  const ticks = [hi, (hi + lo) / 2, lo];
+  const last = pts[pts.length - 1];
+  const r = pts.length > 24 ? 2.5 : 4;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Grafik berat badan">
-      {goal ? (
-        <g>
-          <line
-            x1={pad}
-            x2={W - pad}
-            y1={y(goal)}
-            y2={y(goal)}
-            className="stroke-emerald-400"
-            strokeDasharray="6 6"
-            strokeWidth={2}
+    <div ref={ref} className="mt-3 w-full">
+      {W ? (
+        <svg width={W} height={H} className="block" role="img" aria-label="Grafik berat badan">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="stroke-slate-100 dark:stroke-slate-800" />
+              <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={11} className="fill-slate-400">
+                {fmt(t)}
+              </text>
+            </g>
+          ))}
+          {goal ? (
+            <g>
+              <line
+                x1={padL}
+                x2={W - padR}
+                y1={y(goal)}
+                y2={y(goal)}
+                className="stroke-emerald-400"
+                strokeDasharray="5 5"
+                strokeWidth={1.5}
+              />
+              <text
+                x={padL + 4}
+                y={y(goal) - 6}
+                className="fill-emerald-600 dark:fill-emerald-400"
+                fontSize={11}
+                fontWeight={700}
+              >
+                target {fmt(goal)} kg
+              </text>
+            </g>
+          ) : null}
+          <path d={area} className="fill-slate-900/[0.06] dark:fill-white/[0.06]" />
+          <path
+            d={line}
+            fill="none"
+            className="stroke-slate-900 dark:stroke-white"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
           />
+          {pts.map((p) => (
+            <circle
+              key={p.date}
+              cx={x(p.date)}
+              cy={y(p.kg)}
+              r={p === last ? r + 1.5 : r}
+              className={
+                p === last
+                  ? 'fill-emerald-500 stroke-white dark:stroke-slate-900'
+                  : 'fill-white stroke-slate-900 dark:fill-slate-900 dark:stroke-white'
+              }
+              strokeWidth={2}
+            />
+          ))}
           <text
-            x={W - pad}
-            y={y(goal) - 6}
+            x={Math.min(x(last.date), W - padR)}
+            y={y(last.kg) - 10}
             textAnchor="end"
-            className="fill-emerald-600 dark:fill-emerald-400"
             fontSize={12}
-            fontWeight={700}
+            fontWeight={800}
+            className="fill-slate-900 dark:fill-white"
           >
-            target {fmt(goal)} kg
+            {fmt(last.kg)} kg
           </text>
-        </g>
-      ) : null}
-      <path
-        d={line}
-        fill="none"
-        className="stroke-slate-900 dark:stroke-white"
-        strokeWidth={3}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      {pts.map((p) => (
-        <circle
-          key={p.date}
-          cx={x(p.date)}
-          cy={y(p.kg)}
-          r={4}
-          className="fill-white stroke-slate-900 dark:fill-slate-900 dark:stroke-white"
-          strokeWidth={2}
-        />
-      ))}
-      <text x={pad} y={H - 6} fontSize={11} className="fill-slate-400">
-        {pts[0].date.split('-').reverse().slice(0, 2).join('/')}
-      </text>
-      <text x={W - pad} y={H - 6} textAnchor="end" fontSize={11} className="fill-slate-400">
-        {pts[pts.length - 1].date.split('-').reverse().slice(0, 2).join('/')}
-      </text>
-    </svg>
+          <text x={padL} y={H - 6} fontSize={11} className="fill-slate-400">
+            {tglPendek(pts[0].date)}
+          </text>
+          <text x={W - padR} y={H - 6} textAnchor="end" fontSize={11} className="fill-slate-400">
+            {tglPendek(last.date)}
+          </text>
+        </svg>
+      ) : (
+        <div style={{ height: 190 }} />
+      )}
+    </div>
   );
 }
 
@@ -105,6 +156,7 @@ export function ProgresView({
   const [waist, setWaist] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [semua, setSemua] = useState(false);
   const first = useMemo(() => [...weights].sort((a, b) => (a.date < b.date ? -1 : 1))[0], [weights]);
   const last = weights[0];
 
@@ -136,7 +188,7 @@ export function ProgresView({
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <input
             type="date"
-            className={input}
+            className={cn(input, 'dark:[color-scheme:dark]')}
             value={date}
             max={today}
             onChange={(e) => setDate(e.target.value)}
@@ -194,7 +246,7 @@ export function ProgresView({
 
       {weights.length ? (
         <ul className={cn(card, 'divide-y divide-slate-100 p-0 dark:divide-slate-800')}>
-          {weights.map((w) => (
+          {(semua ? weights : weights.slice(0, 6)).map((w) => (
             <li key={w.date} className="flex items-center justify-between gap-3 px-5 py-3">
               <div>
                 <p className="fs-14 font-bold text-slate-900 dark:text-white">{fmt(w.kg)} kg</p>
@@ -218,6 +270,17 @@ export function ProgresView({
               </button>
             </li>
           ))}
+          {weights.length > 6 ? (
+            <li>
+              <button
+                type="button"
+                onClick={() => setSemua((v) => !v)}
+                className="w-full px-5 py-3 text-center fs-13 font-bold text-emerald-700 dark:text-emerald-400"
+              >
+                {semua ? 'Tampilkan lebih sedikit' : `Lihat semua (${weights.length})`}
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>
