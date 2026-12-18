@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.49.0; 3.49.1 siap deploy)
+Terakhir diperbarui: 2026-12-18 (live: 3.49.0)
 
 ## Siapa sedang kerja
 
@@ -18,11 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.49.1 SIAP DEPLOY (branch claude/project-thread-ervlvi, tanpa SQL, belum live): upgrade Next 16.4.2 → 16.4.6.**
+- **2026-12-18 — 3.49.2 di PR #4, BELUM deploy (tanpa SQL): upgrade Next 16.4.2 → 16.4.6.**
   next + eslint-config-next dikunci 16.4.6 (advisory Next moderate berlaku s.d. ≤16.4.4; `^16.4.6` bebas resolve ke 16.5.3 → sengaja
-  tidak, biar diff lockfile kecil). npm audit: `next` hilang (26 → 25; sisa wrangler/ws/zod/@capacitor/cli dll. belum disentuh).
-  Teruji: tsc, build, smoke test Playwright 6 halaman statis (landing, /membership/versi, /app, /app/versi, panduan) render normal.
-  Belum diuji: alur login & data asli (butuh Worker). Tinggal tunggu "gas".
+  tidak, biar diff lockfile kecil). npm audit: `next` hilang (sisa wrangler/ws/zod/@capacitor/cli dll. belum disentuh).
+  Teruji: tsc, build, smoke test Playwright halaman statis (landing, /membership/versi, /app, /app/versi, panduan). Belum diuji: login & data
+  asli (butuh Worker). Satu deploy "gas" bisa membawa 3.49.1 (/mcp) + 3.49.2 sekaligus.
+
+- **2026-12-18 — 3.49.1 di main, BELUM deploy (tanpa SQL): /mcp dari browser → 301 ke /panduan/mcp.**
+  PR #2 (merge commit). `handleMcp`: GET/HEAD dengan Accept `text/html` (tanpa `text/event-stream`) → 301 + `Vary: Accept` +
+  `no-store`; klien MCP (POST / GET event-stream) tetap seperti dulu. Tujuan: Search Console "4xx lainnya" untuk /mcp. Setelah live:
+  cek `curl -sI -H 'Accept: text/html' https://www.leosiqra.com/mcp` = 301, lalu Validasi perbaikan di Search Console. Teruji: logika
+  di Node (7 kasus), wrangler dry-run, tsc, build. Belum dicek di production. Next 16.4.2 masih kena advisory (build berhenti sekali).
 
 - **2026-12-18 — 3.49.0 LIVE (deploy main #248, tanpa SQL): Sesuaikan saldo → transaksi harian.**
   POST /api/member/accounts/:id/adjust terima `daily: true` → `adjustAsDailyTransactions`: baris `pemasukan`/`pengeluaran` kategori
@@ -43,8 +49,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   password direset paksa + akun di-flag ("cannot authorize a third party application"), push Claude 403 beberapa jam. Bos sudah reset
   password/2FA dan mengonfirmasi akun aman. Dicek setelah pulih: main tidak berubah (dc020d8), tidak ada branch yang mengubah
   .github/, workflow di main = 7 yang dikenal, semua commit 7 hari oleh Claude. Deploy #245 sukses (token Cloudflare masih jalan).
-  **Masih disarankan ke Bos:** cek Audit Logs Cloudflare & rotasi CLOUDFLARE_API_TOKEN/PROMO_SECRET/secret lain (GitHub Actions
-  secrets bisa terbaca penyerang), scan perangkat (GitHub menyebut infostealer). Juga: build-android.yml tidak lagi terpicu oleh
+  Saran rotasi CLOUDFLARE_API_TOKEN/PROMO_SECRET/secret Actions lain + cek Audit Logs Cloudflare + scan perangkat: **ditutup
+  2026-12-18 — Bos menyatakan aman, rotasi TIDAK dilakukan** (secret lama masih dipakai). Jangan tagih lagi kecuali ada tanda baru. Juga: build-android.yml tidak lagi terpicu oleh
   package.json (dulu tiap naik versi → puluhan APK debug).
 - **2026-11-29 — 3.47.3 LIVE (run #245, 643d85a, tanpa SQL): desain Ringkasan + 4 halaman keuangan.**
   SkyScene v2: kota jauh bergeser (.sky-drift), jalan + lampu + mobil (.sky-car/-rev), pesawat (.sky-plane), scrim kiri per periode,
