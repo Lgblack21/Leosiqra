@@ -145,6 +145,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.57.0 | 18 Des 2026 | Bilah HP ikut tema & mode malam lebih rapi |
 | 3.57.1 | 18 Des 2026 | Mode malam: lencana Leo, tombol & logo dirapikan |
 | 3.58.0 | 18 Des 2026 | Olahragaku jadi aplikasi sendiri |
+| 3.58.1 | 18 Des 2026 | PWA selalu ikut versi terbaru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -158,6 +159,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.58.1 — 2026-12-18 — PWA selalu ikut versi terbaru
+
+- **Aplikasi yang terpasang di layar utama sekarang ikut versi terbaru sendiri.** Leosiqra, Input Cepat, Olahragaku, dan aplikasi HP mengecek versi tiap kali dibuka atau kembali dari latar belakang. Kalau ada versi baru, halaman langsung dimuat ulang, jadi kamu tidak lagi melihat desain lama.
+- Kalau kamu sedang mengisi sesuatu waktu versi baru keluar, isianmu tidak dibuang: muncul tombol **Muat ulang** di atas, tinggal ketuk kalau sudah selesai.
+- **Foto profil di app HP dan Input Cepat sekarang sama dengan di web.** Foto atau avatar Leo yang kamu pilih di Pengaturan langsung tampil di sana, tidak lagi foto lama.
+- Sekali ini saja, tutup dulu aplikasinya sampai benar-benar keluar (geser dari daftar aplikasi terbaru), lalu buka lagi. Sesudah itu pembaruan berikutnya masuk sendiri.
 
 ## 3.58.0 — 2026-12-18 — Olahragaku jadi aplikasi sendiri
 

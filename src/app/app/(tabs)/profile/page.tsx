@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import Link from 'next/link';
 import { LogOut, Mail, Moon, Star, Sun, Smartphone } from 'lucide-react';
 import { auth } from '@/lib/cf-client';
@@ -16,6 +15,8 @@ import { lightTap } from '@/lib/haptics';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { APP_VERSION_LABEL } from '@/lib/version';
 import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
+import { UserAvatar } from '@/components/profile/LeoAvatar';
+import { useMyAvatar } from '@/lib/useMyAvatar';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Terang', icon: Sun },
@@ -31,6 +32,7 @@ export default function ProfilePage() {
   const { size: textSize, setSize: setTextSize } = useTextSize();
 
   const user = auth.currentUser;
+  const me = useMyAvatar();
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -51,7 +53,7 @@ export default function ProfilePage() {
     return Number.isFinite(diff) && diff >= 0 ? diff : null;
   })();
 
-  const displayName = user?.displayName || profile?.name || 'Pengguna';
+  const displayName = me?.name || profile?.name || user?.displayName || 'Pengguna';
   const initials = displayName
     .split(' ')
     .map((w) => w[0])
@@ -103,8 +105,15 @@ export default function ProfilePage() {
       <FadeIn className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 p-6 flex flex-col items-center text-center">
         <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-indigo-600 to-blue-500 p-1">
           <div className="w-full h-full rounded-[20px] bg-white dark:bg-slate-900 flex items-center justify-center text-xl font-black text-indigo-600 overflow-hidden relative">
-            {user?.photoURL ? (
-              <Image src={user.photoURL} alt={displayName} fill className="object-cover" sizes="80px" />
+            {/* Foto/avatar Leo dari profil terkini — sama dengan web (Sidebar & Pengaturan). */}
+            {me ? (
+              <UserAvatar
+                avatar={me.avatar}
+                photoURL={me.photoURL}
+                name={displayName}
+                size={72}
+                className="rounded-[20px]"
+              />
             ) : (
               initials || 'U'
             )}

@@ -1,12 +1,13 @@
 {
   "name": "finance-tracker",
-  "version": "3.58.0",
+  "version": "3.58.1",
   "private": true,
   "scripts": {
     "predev": "node scripts/salin-maplibre-worker.mjs",
     "dev": "next dev",
     "prebuild": "node scripts/salin-maplibre-worker.mjs",
     "build": "next build",
+    "postbuild": "node scripts/tulis-versi-json.mjs",
     "start": "next start",
     "lint": "eslint",
     "cf:dev": "wrangler dev cloudflare/src/index.ts",

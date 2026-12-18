@@ -26,6 +26,8 @@ import { onAuthStateChanged } from '@/lib/cf-auth';
 import { CategorySelect } from '@/components/CategorySelect';
 import { subscribeUserProfile, UserProfile } from '@/lib/services/userService';
 import { LogoImage } from '@/components/ui/LogoImage';
+import { UserAvatar } from '@/components/profile/LeoAvatar';
+import { useMyAvatar } from '@/lib/useMyAvatar';
 import { SplashScreen } from '@/components/input-cepat/SplashScreen';
 import { InputCepatInstall } from '@/components/install/InputCepatInstall';
 import { reportAppOpened } from '@/lib/appUsage';
@@ -74,6 +76,7 @@ export default function InputCepatPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const me = useMyAvatar();
 
   const [type, setType] = useState<TxType>('pengeluaran');
   const [amount, setAmount] = useState(''); // digit murni
@@ -366,13 +369,18 @@ export default function InputCepatPage() {
             </Link>
             <Link href="/membership/dashboard?pengaturan=profil" className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-full bg-indigo-600 shrink-0 overflow-hidden ring-2 ring-white shadow-sm">
-                <LogoImage
-                  src={profile?.photoURL}
-                  alt={profile?.name || 'Profil'}
-                  fallbackText={(profile?.name || 'U').slice(0, 1).toUpperCase()}
-                  fallbackIcon={<Wallet size={18} className="text-white" />}
-                  className="w-full h-full object-cover text-white"
-                />
+                {/* Foto/avatar Leo dari profil terkini — sama dengan web & app HP. */}
+                {me ? (
+                  <UserAvatar avatar={me.avatar} photoURL={me.photoURL} name={me.name || profile?.name} size={40} />
+                ) : (
+                  <LogoImage
+                    src={profile?.photoURL}
+                    alt={profile?.name || 'Profil'}
+                    fallbackText={(profile?.name || 'U').slice(0, 1).toUpperCase()}
+                    fallbackIcon={<Wallet size={18} className="text-white" />}
+                    className="w-full h-full object-cover text-white"
+                  />
+                )}
               </div>
               <div className="min-w-0">
                 <h1 className="flex items-center gap-1.5 text-base md:text-lg font-black text-slate-900 leading-tight">
