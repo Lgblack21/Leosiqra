@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  CalendarClock,
   Activity,
   ArrowLeft,
   BookOpen,
@@ -45,6 +46,13 @@ import { useTheme } from '@/context/ThemeContext';
 // Rancangan: docs/rancangan/olahragaku.md. Rilis 1 tanpa AI baru; Makan = Makanku (pindahan dari Sehatku).
 const TABS = [
   { id: 'program', label: 'Program', icon: Dumbbell, title: 'Olahragaku', sub: 'Angka tubuhmu & langkah berikutnya' },
+  {
+    id: 'jadwal',
+    label: 'Jadwal',
+    icon: CalendarClock,
+    title: 'Olahragaku · Jadwal',
+    sub: 'Kapan olahraga & makan apa, sesuai shiftmu',
+  },
   {
     id: 'kebiasaan',
     label: 'Kebiasaan',
@@ -220,15 +228,6 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
           ) : (
             <div className="space-y-4">
               <HariIniHero today={data.today} weights={data.weights} workouts={data.workouts} onGo={go} />
-              <JadwalCard
-                profile={data.profile}
-                kerja={data.kerja}
-                today={data.today}
-                program={data.program}
-                onChanged={reload}
-                onToast={say}
-                onLatihan={() => go('latihan')}
-              />
               <ProgramView
                 profile={data.profile}
                 pro={data.pro}
@@ -270,6 +269,32 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
               go('program');
             }}
           />
+        ) : tab === 'jadwal' ? (
+          data.profile ? (
+            <JadwalCard
+              profile={data.profile}
+              kerja={data.kerja}
+              today={data.today}
+              program={data.program}
+              onChanged={reload}
+              onToast={say}
+              onLatihan={() => go('latihan')}
+            />
+          ) : (
+            <div className="rounded-[24px] bg-white p-6 text-center shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
+              <p className="fs-14 font-bold text-slate-900 dark:text-white">Isi profil dulu, ya</p>
+              <p className="mt-1 fs-12 text-slate-500 dark:text-slate-400">
+                Jadwal olahraga & makan dihitung dari berat, tinggi, dan jam kerjamu.
+              </p>
+              <button
+                type="button"
+                onClick={() => go('program')}
+                className="mt-4 rounded-full bg-slate-950 px-4 py-2 fs-13 font-bold text-white dark:bg-white dark:text-slate-900"
+              >
+                Isi profil
+              </button>
+            </div>
+          )
         ) : tab === 'kebiasaan' ? (
           <KebiasaanView onToast={say} />
         ) : tab === 'latihan' ? (
@@ -350,12 +375,12 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                 className={cn(
                   'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-all',
                   active
-                    ? 'bg-gradient-to-r from-[#1d4ed8] to-[#14b8a6] px-3.5 text-white shadow-[0_8px_20px_-8px_rgba(20,184,166,0.9)] max-[379px]:w-11 max-[379px]:px-0'
+                    ? 'bg-gradient-to-r from-[#1d4ed8] to-[#14b8a6] px-3.5 text-white shadow-[0_8px_20px_-8px_rgba(20,184,166,0.9)] max-[429px]:w-11 max-[429px]:px-0'
                     : 'w-11 text-white/70 hover:bg-white/10',
                 )}
               >
                 <t.icon size={20} className="shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                {active && <span className="whitespace-nowrap max-[379px]:sr-only">{t.label}</span>}
+                {active && <span className="whitespace-nowrap max-[429px]:sr-only">{t.label}</span>}
               </button>
             );
           })}

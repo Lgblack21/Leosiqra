@@ -256,8 +256,7 @@ export function jadwalHari({
 
   add(w.bangun, { jenis: 'bangun', jam: '', judul: 'Bangun', isi: 'Minum 1–2 gelas air putih' });
   if (w.mulai !== null && w.selesai !== null) {
-    add(w.mulai, { jenis: 'kerja', jam: '', judul: 'Mulai kerja', isi: w.label });
-    add(w.selesai, { jenis: 'kerja', jam: '', judul: 'Selesai kerja' });
+    add(w.mulai, { jenis: 'kerja', jam: '', judul: `Kerja sampai ${jam(w.selesai)}` });
   }
   add(w.tidur, {
     jenis: 'tidur',

@@ -18,6 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 3.59.1 SIAP (branch claude/project-thread-3ec6fp, belum deploy, tanpa SQL): Jadwal jadi tab sendiri.** Tab `jadwal` di `OlahragaApp` (keluar dari Program, permintaan user: terlalu panjang), `JadwalCard` ringkas: satu baris per item + ketuk untuk detail, tanda Berikutnya (jam perangkat), item lewat pudar; `jadwal.ts` kerja jadi satu item "Kerja sampai HH.MM". Nav 7 tab: label aktif hanya ≥430px.
 - **2026-12-19 — 3.59.0 LIVE (deploy main #261, 0b4c8f1, tanpa SQL): Jadwal harian Olahragaku.** `src/lib/olahraga/jadwal.ts` `jadwalHari()` (murni, tanpa AI): jam bangun/makan/olahraga/tidur dari shift hari itu (`kerja.hari`, Libur kalau kosong) + pola makan (program aktif `diet_key`/plan, atau pilihan di perangkat `olahragaku-pola`); menu rotasi per tanggal dari daftar makanan gampang dicari (warteg/padang/minimarket/pasar), `geser` = Ganti menu. `JadwalCard` di tab Program setelah HariIniHero; chip shift pakai endpoint lama `PUT /api/member/fit/kerja/hari`. Diverifikasi tsc/eslint/build + Playwright mock (390/360/gelap/web).
 - **2026-12-18 — 3.58.3 LIVE (deploy main #260, 4b4782d, tanpa SQL): PWA Olahragaku terang bawaan.** `ThemeProvider` dapat prop `storageKey`/`fallback`; `OlahragakuShell` pakai `olahragaku-theme` bawaan `light` (tidak ikut `leosiqra-theme`/tema HP), tombol matahari/bulan di header varian mandiri, viewport theme-color `/olahragaku` terang. /app/olahraga tetap ikut tema Leosiqra.
 

@@ -149,6 +149,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.58.2 | 18 Des 2026 | Olahragaku tampil baru |
 | 3.58.3 | 18 Des 2026 | Olahragaku terang sebagai bawaan |
 | 3.59.0 | 19 Des 2026 | Jadwal olahraga & makan sesuai shift |
+| 3.59.1 | 19 Des 2026 | Jadwal jadi menu sendiri, lebih ringkas |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -162,6 +163,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.59.1 — 2026-12-19 — Jadwal jadi menu sendiri, lebih ringkas
+
+- **Jadwal sekarang punya menu sendiri** di bawah (ikon kalender), jadi tab Program kembali pendek.
+- **Lebih ringkas di HP.** Satu baris per jadwal; ketuk barisnya untuk lihat menu lengkap, tempat belinya, atau cara olahraganya. Jadwal yang berikutnya ditandai, yang sudah lewat dibuat pudar.
+- Jam kerja cukup satu baris ("Kerja sampai 06.00"), pilihan shift tinggal Pagi / Siang / Malam / Libur.
 
 ## 3.59.0 — 2026-12-19 — Jadwal olahraga & makan sesuai shift
 
