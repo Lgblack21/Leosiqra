@@ -136,7 +136,7 @@ export function HookSection({
           )}
 
           {made ? (
-            <div className="mt-3 space-y-2.5 rounded-2xl bg-slate-950 p-3 text-white">
+            <div className="web-keep mt-3 space-y-2.5 rounded-2xl bg-slate-950 p-3 text-white">
               <p className="flex items-start gap-1.5 fs-12 font-semibold text-amber-300">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />{' '}
                 <span>
@@ -263,7 +263,7 @@ export function HookSection({
                   </button>
                 ))}
               </div>
-              <pre className="mt-2 max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 fs-11 leading-relaxed text-emerald-200">
+              <pre className="web-keep mt-2 max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 fs-11 leading-relaxed text-emerald-200">
                 {code}
               </pre>
               <button
@@ -301,7 +301,7 @@ export function HookSection({
                 </li>
                 <li>Kirim setiap harga berubah, atau jadwalkan (cron) tiap jam. Maks 120 produk.</li>
               </ul>
-              <pre className="mt-2 max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 fs-11 leading-relaxed text-emerald-200">
+              <pre className="web-keep mt-2 max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 fs-11 leading-relaxed text-emerald-200">
                 {priceCode}
               </pre>
               <button

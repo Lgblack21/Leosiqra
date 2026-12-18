@@ -201,7 +201,7 @@ export function AddAccountPicker({
               return (
                 <li key={a.id} className="rounded-[22px] bg-slate-50 p-3 ring-1 ring-slate-100">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-100">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#fff] ring-1 ring-slate-100">
                       <LogoImage
                         src={a.logoUrl || linkLogo}
                         alt={a.name}

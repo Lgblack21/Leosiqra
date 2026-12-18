@@ -143,6 +143,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.55.0 | 18 Des 2026 | APK ikut GitHub, tablet tampil lebar |
 | 3.56.0 | 18 Des 2026 | Tombol kembali ke menu utama & Input Cepat baru |
 | 3.57.0 | 18 Des 2026 | Bilah HP ikut tema & mode malam lebih rapi |
+| 3.57.1 | 18 Des 2026 | Mode malam: lencana Leo, tombol & logo dirapikan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -156,6 +157,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.57.1 — 2026-12-18 — Mode malam: lencana Leo, tombol & logo dirapikan
+
+- **Lencana Leo di pojok kanan atas** (Olahragaku, Makan, Sehatku, Teduh, dan lainnya) tidak lagi punya lingkaran ganda yang melenceng, dan surainya tidak keluar dari lingkaran.
+- **Tombol yang hilang di mode malam muncul lagi.** Misalnya "Lihat metode diet" di Olahragaku, yang sebelumnya putih di atas putih. Kartu hijau dan oranye sekarang tetap memakai teks gelap supaya mudah dibaca.
+- Kartu gelap di Peta Belanja, Fitur lainnya, Kanvas, Usahaku, dan Olahragaku tidak lagi berubah jadi terang dengan teks putih di mode malam.
+- Logo asuransi di Sehatku dan logo bank di kartu rekening tetap di atas latar putih saat mode malam, jadi logo yang gelap tetap kelihatan.
 
 ## 3.57.0 — 2026-12-18 — Bilah HP ikut tema & mode malam lebih rapi
 

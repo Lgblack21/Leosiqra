@@ -51,7 +51,7 @@ function ProgramAktifCard({
   const plan = program.plan;
   const h = plan ? latihanHariIni(plan, hari) : null;
   return (
-    <div className="space-y-4 rounded-[28px] bg-slate-950 p-5 text-white shadow-sm md:p-6 dark:ring-1 dark:ring-slate-800">
+    <div className="web-keep space-y-4 rounded-[28px] bg-slate-950 p-5 text-white shadow-sm md:p-6 dark:ring-1 dark:ring-slate-800">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="fs-12 font-black uppercase tracking-wider text-lime-300">
@@ -283,7 +283,7 @@ export function ProgramView({
       ) : null}
 
       {program ? null : (
-        <div className="rounded-[28px] bg-gradient-to-br from-emerald-500 to-lime-400 p-6 text-slate-950 shadow-sm">
+        <div className="web-keep rounded-[28px] bg-gradient-to-br from-emerald-500 to-lime-400 p-6 text-slate-950 shadow-sm">
           <p className="fs-12 font-black uppercase tracking-wider opacity-70">Langkah berikutnya</p>
           <p className="mt-1 fsh-22 font-black leading-tight">Pilih metode diet yang cocok untukmu</p>
           <p className="mt-2 max-w-xl fs-14 leading-relaxed">

@@ -363,7 +363,7 @@ export function FinalNode({
   return (
     <div
       data-handle="akhir"
-      className="cursor-grab overflow-hidden rounded-[28px] bg-slate-950 p-5 text-white shadow-[0_24px_50px_-18px_rgba(15,23,42,.6)] ring-1 ring-white/10 active:cursor-grabbing"
+      className="web-keep cursor-grab overflow-hidden rounded-[28px] bg-slate-950 p-5 text-white shadow-[0_24px_50px_-18px_rgba(15,23,42,.6)] ring-1 ring-white/10 active:cursor-grabbing"
     >
       <div className="flex items-center gap-3">
         <span

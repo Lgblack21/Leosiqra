@@ -229,7 +229,7 @@ export function RekapPanel({
       ) : null}
 
       {top ? (
-        <div className="overflow-hidden rounded-[22px] bg-slate-950 p-4 text-white">
+        <div className="web-keep overflow-hidden rounded-[22px] bg-slate-950 p-4 text-white">
           <p className="fs-11 font-black uppercase tracking-[0.18em] text-white/50">Wilayah terboros · {periodLabel}</p>
           <p className="mt-1 fsh-24 font-black leading-tight">
             {LEVEL_NOTE[top.level]} {top.name}

@@ -55,7 +55,8 @@ export function AiOrb({ size = 40, thinking = false }: { size?: number; thinking
         />
       )}
       <span className="absolute inset-0 rounded-full bg-gradient-to-br from-amber-100 to-orange-200 ring-2 ring-white" />
-      <svg viewBox="0 0 120 120" width={size} height={size} className="relative" aria-hidden>
+      {/* clip-path: surai Leo (r 44 + bulatan 15) sedikit melewati lingkaran — dipotong rapi. */}
+      <svg viewBox="0 0 120 120" width={size} height={size} className="relative [clip-path:circle(50%)]" aria-hidden>
         <circle cx="60" cy="62" r="44" fill="#E8590C" />
         {MANE.map((m, i) => (
           <circle key={i} cx={m.cx} cy={m.cy} r="15" fill={m.fill} />

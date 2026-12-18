@@ -64,7 +64,7 @@ export function CardFace({
         className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/20"
       />
       <div className="relative flex items-center gap-2">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/95">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#fff]/95">
           <LogoImage
             src={logoUrl}
             alt={name}

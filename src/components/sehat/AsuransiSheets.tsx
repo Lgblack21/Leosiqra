@@ -73,7 +73,7 @@ export function InsurerTile({ insurer, name, size = 44 }: { insurer: Insurer | n
   if (insurer?.logo)
     return (
       <span
-        className="flex shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70"
+        className="flex shrink-0 items-center justify-center rounded-2xl bg-[#fff] shadow-sm ring-1 ring-slate-200/70"
         style={{ width: size, height: size }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- ikon kecil statis di /public, export statis */}

@@ -349,7 +349,9 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
         onClick={() => setOpen(true)}
         aria-label={`Tanya ${guide.name}`}
         className={cn(
-          'rounded-full ring-2 ring-white transition-transform hover:scale-105 dark:ring-slate-800',
+          // flex + ukuran pasti: tanpa ini tombol inline ikut tinggi baris teks (lebih tinggi dari
+          // lencananya) → lingkaran ganda yang melenceng di bawah wajah Leo.
+          'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105',
           className,
         )}
       >

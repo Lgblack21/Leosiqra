@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-18 — 3.57.1 BELUM DEPLOY (PR berikutnya, branch claude/project-thread-4elgcy, tanpa SQL): rapikan mode malam.**
+  LeoGuide tombol flex h-11 w-11 (lingkaran ganda), AiOrb clip-path circle; `.web-dark :is(bg-slate-900/800/950):not(.web-keep *)`
+  teks gelap; gradien cerah + text-slate-9xx tetap gelap (globals.css); web-keep di 9 kartu bg-slate-950; logo tile bg-[#fff].
+
 - **2026-12-18 — 3.57.0 LIVE (deploy main #256, 212cf18, tanpa SQL): bilah HP + mode malam + logo bercahaya.**
   theme-color ungu → warna latar (`src/lib/themeColor.ts`, ThemeProvider `barColors`), 19 rute baru di `WEB_DARK_READY`,
   pendar `.web-dark .wm-logo`, InstallBanner ikut gelap. Teruji: tsc/eslint/build, Playwright mock. Belum: tablet asli; Pajak/Profil/Cerita/Data pasar/Stikerku belum gelap.
