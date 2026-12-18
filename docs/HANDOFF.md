@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.58.2)
+Terakhir diperbarui: 2026-12-18 (live: 3.58.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.58.3 di branch claude/project-thread-3ec6fp, BELUM deploy, tanpa SQL: PWA Olahragaku terang bawaan.** `ThemeProvider` dapat prop `storageKey`/`fallback`; `OlahragakuShell` pakai `olahragaku-theme` bawaan `light` (tidak ikut `leosiqra-theme`/tema HP), tombol matahari/bulan di header varian mandiri, viewport theme-color `/olahragaku` terang. /app/olahraga tetap ikut tema Leosiqra.
+- **2026-12-18 — 3.58.3 LIVE (deploy main #260, 4b4782d, tanpa SQL): PWA Olahragaku terang bawaan.** `ThemeProvider` dapat prop `storageKey`/`fallback`; `OlahragakuShell` pakai `olahragaku-theme` bawaan `light` (tidak ikut `leosiqra-theme`/tema HP), tombol matahari/bulan di header varian mandiri, viewport theme-color `/olahragaku` terang. /app/olahraga tetap ikut tema Leosiqra.
 
 - **2026-12-18 — 3.58.2 LIVE (deploy main #259, c103127, tanpa SQL; ikut live 3.58.1 PWA versi): Olahragaku tampil baru.** `HariIniHero` (Program: cincin kebiasaan/latihan 7 hari/streak, aksi cepat, 7 lencana dari data klien), warna biru-toska ikut logo (nav, kartu Kebiasaan), `OlahragakuShell` set `overflow-x: clip` + `overscroll-behavior-x: none` di html/body (zoom sudah dikunci NoZoomGuard). Grafik `ProgresView` ukur lebar kartu (ResizeObserver) → teks terbaca, skala kg, titik terakhir; daftar timbangan 6 + Lihat semua; `OlahragaApp` app variant `bg-slate-50 dark:bg-slate-950` (dulu /app/olahraga gelap tapi latar terang, judul tak terbaca).
 
