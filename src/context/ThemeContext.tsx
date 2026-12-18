@@ -16,10 +16,10 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const readStoredTheme = (): ThemeMode => {
-  if (typeof window === 'undefined') return 'system';
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+const readStoredTheme = (key = STORAGE_KEY, fallback: ThemeMode = 'system'): ThemeMode => {
+  if (typeof window === 'undefined') return fallback;
+  const stored = window.localStorage.getItem(key);
+  return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : fallback;
 };
 
 const readSystemPrefersDark = (): boolean =>
@@ -27,8 +27,19 @@ const readSystemPrefersDark = (): boolean =>
 
 // barColors: warna bilah sistem HP (theme-color) untuk tema terang/gelap —
 // disamakan dengan latar halaman supaya tidak ada pita ungu di bawah layar.
-export function ThemeProvider({ children, barColors }: { children: ReactNode; barColors?: BarColors }) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme());
+// storageKey/fallback: aplikasi terpisah (PWA Olahragaku) menyimpan temanya sendiri, bawaan terang.
+export function ThemeProvider({
+  children,
+  barColors,
+  storageKey = STORAGE_KEY,
+  fallback = 'system',
+}: {
+  children: ReactNode;
+  barColors?: BarColors;
+  storageKey?: string;
+  fallback?: ThemeMode;
+}) {
+  const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme(storageKey, fallback));
   const [systemPrefersDark, setSystemPrefersDark] = useState(() => readSystemPrefersDark());
 
   useEffect(() => {
@@ -40,7 +51,7 @@ export function ThemeProvider({ children, barColors }: { children: ReactNode; ba
 
   const setTheme = (next: ThemeMode) => {
     setThemeState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    window.localStorage.setItem(storageKey, next);
   };
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;

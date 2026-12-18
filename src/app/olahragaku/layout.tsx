@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { APP_BAR, themeColorFor } from '@/lib/themeColor';
 
 // Olahragaku bisa dipasang sendiri di layar utama (Android Chrome & iPhone Safari), terpisah dari
 // aplikasi Leosiqra: id & scope /olahragaku, ikon hijau dumbel, judul "Olahragaku". Pola sama dengan
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: themeColorFor(APP_BAR),
+  themeColor: '#f8fafc', // bawaan terang (tema Olahragaku sendiri); mode malam diatur ThemeProvider
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

@@ -13,7 +13,7 @@ import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 // Olahragaku sebagai aplikasi sendiri (/olahragaku, manifest & ikon sendiri). Akun sama dengan Leosiqra
 // (cookie sesi), tapi aplikasinya terkunci di Olahragaku: tidak ada tombol kembali ke menu Leosiqra, dan
 // tautan apa pun ke halaman Leosiqra lain (mis. dari jawaban Leo) ditahan. Tautan luar (YouTube) tetap
-// dibuka di browser. Pengecualian: halaman masuk (/auth/*) saat belum login.
+// dibuka di browser. Tema sendiri (bawaan terang, tombol matahari/bulan di header). Pengecualian: halaman masuk (/auth/*) saat belum login.
 const BOLEH = /^\/(olahragaku|auth)(\/|\?|#|$)/;
 
 export function OlahragakuShell() {
@@ -99,7 +99,7 @@ export function OlahragakuShell() {
   }
 
   return (
-    <ThemeProvider barColors={APP_BAR}>
+    <ThemeProvider barColors={APP_BAR} storageKey="olahragaku-theme" fallback="light">
       <Themed>
         <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950">
           <OlahragaApp variant="mandiri" />

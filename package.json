@@ -1,6 +1,6 @@
 {
   "name": "finance-tracker",
-  "version": "3.58.2",
+  "version": "3.58.3",
   "private": true,
   "scripts": {
     "predev": "node scripts/salin-maplibre-worker.mjs",

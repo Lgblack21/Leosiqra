@@ -147,6 +147,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.58.0 | 18 Des 2026 | Olahragaku jadi aplikasi sendiri |
 | 3.58.1 | 18 Des 2026 | PWA selalu ikut versi terbaru |
 | 3.58.2 | 18 Des 2026 | Olahragaku tampil baru |
+| 3.58.3 | 18 Des 2026 | Olahragaku terang sebagai bawaan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -160,6 +161,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.58.3 — 2026-12-18 — Olahragaku terang sebagai bawaan
+
+- **Aplikasi Olahragaku sekarang terang sebagai bawaan**, walaupun HP atau Leosiqra-mu sedang mode malam. Mau gelap? Ketuk tombol bulan di samping logo; pilihanmu diingat dan tidak mengubah tema Leosiqra.
 
 ## 3.58.2 — 2026-12-18 — Olahragaku tampil baru
 

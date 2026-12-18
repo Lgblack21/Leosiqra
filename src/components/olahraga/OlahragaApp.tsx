@@ -10,7 +10,9 @@ import {
   Dumbbell,
   LineChart,
   ListChecks,
+  Moon,
   Smartphone,
+  Sun,
   UtensilsCrossed,
 } from 'lucide-react';
 import { LeoGuide } from '@/components/ai/LeoGuide';
@@ -36,6 +38,7 @@ import {
   type FitData,
 } from '@/lib/olahraga/api';
 import { cn } from '@/lib/utils';
+import { useTheme } from '@/context/ThemeContext';
 
 // Olahragaku — layar penuh (pola Sehatku): Program · Makan · Metode · Progres. Tab di hash.
 // Rancangan: docs/rancangan/olahragaku.md. Rilis 1 tanpa AI baru; Makan = Makanku (pindahan dari Sehatku).
@@ -168,9 +171,12 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
     >
       <header className="mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:mb-5">
         {mandiri ? (
-          <span className="relative h-11 w-11 overflow-hidden rounded-[14px] shadow-sm" aria-hidden>
-            <Image src="/images/olahragaku-maskable-192.png" alt="" fill sizes="44px" />
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="relative h-11 w-11 overflow-hidden rounded-[14px] shadow-sm" aria-hidden>
+              <Image src="/images/olahragaku-maskable-192.png" alt="" fill sizes="44px" />
+            </span>
+            <TemaToggle />
+          </div>
         ) : (
           <Link
             href={app ? '/app/more' : '/membership/dashboard'}
@@ -346,5 +352,21 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
         </div>
       </nav>
     </div>
+  );
+}
+
+// Tombol tema untuk aplikasi Olahragaku (hanya di varian mandiri, di dalam ThemeProvider milik OlahragakuShell).
+function TemaToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const gelap = resolvedTheme === 'dark';
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(gelap ? 'light' : 'dark')}
+      aria-label={gelap ? 'Pakai tema terang' : 'Pakai tema gelap'}
+      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-slate-800"
+    >
+      {gelap ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
   );
 }
