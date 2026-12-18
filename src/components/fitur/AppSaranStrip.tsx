@@ -16,7 +16,7 @@ const toApp = (h: string) => {
 export function AppSaranStrip({ saran }: { saran: Saran[] }) {
   if (!saran.length) return null;
   return (
-    <div className="relative overflow-hidden rounded-[24px] bg-slate-950 p-4 text-white">
+    <div className="web-keep relative overflow-hidden rounded-[24px] bg-slate-950 p-4 text-white">
       <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-gradient-to-br from-fuchsia-500/40 to-orange-400/30 blur-3xl" />
       <div className="relative flex items-center gap-2.5">
         <LeoBadge topic="investasi" size={38} />

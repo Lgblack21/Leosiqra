@@ -1569,6 +1569,30 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   --color-indigo-950: #1e1b4b;
   --color-emerald-900: #064e3b;
   --color-emerald-950: #022c22;
+  --color-emerald-200: #a7f3d0;
+}
+/* Gradien warna cerah (emerald→lime, amber→orange, …) dengan teks gelap: latar
+   gradiennya tidak ikut dibalik, jadi teks & tombol slate di dalamnya juga harus
+   tetap gelap — kalau tidak, teks jadi putih di atas hijau/kuning dan tombol
+   bg-slate-950 jadi putih-di-atas-putih. */
+.web-dark
+  [class*='bg-gradient-to-']:is(
+    [class*='from-emerald-'],
+    [class*='from-lime-'],
+    [class*='from-green-'],
+    [class*='from-teal-'],
+    [class*='from-amber-'],
+    [class*='from-yellow-'],
+    [class*='from-orange-'],
+    [class*='from-rose-'],
+    [class*='from-pink-'],
+    [class*='from-sky-'],
+    [class*='from-cyan-']
+  ):is(.text-slate-950, .text-slate-900):not([class*='-50 '], [class*='-100 '], [class*='-200 ']) {
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
 }
 /* Kartu .web-keep ber-bg-slate-900: teks tetap putih (aturan .web-dark
    .bg-slate-900 di bawah menggelapkan teks untuk pil yang dibalik jadi terang). */
@@ -1611,8 +1635,8 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
     --tw-gradient-to: rgb(20 26 42 / 0);
   }
   /* Tombol utama bg-slate-900 → terang dengan teks gelap (slate-900 sudah dibalik). */
-  .web-dark .bg-slate-900,
-  .web-dark .bg-slate-800 {
+  /* …kecuali di dalam .web-keep: di sana latarnya tetap gelap, teks tetap putih. */
+  .web-dark :is(.bg-slate-900, .bg-slate-800, .bg-slate-950):not(.web-keep, .web-keep *) {
     color: #0b1020;
   }
   /* Lapisan gelap modal/menu tetap gelap. */

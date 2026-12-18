@@ -24,8 +24,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   maskable & apple = emblem tanpa tulisan). `OlahragakuShell`: cek sesi, layar Masuk (`/auth/login?next=/olahragaku`), `OlahragaApp variant="mandiri"`
   (tanpa tombol kembali), tautan same-origin di luar `/olahragaku|/auth` ditahan + toast. `olahragaku` ditambah ke `sanitizeNext` (klien) &
   `isAppNext` (Worker, login Google). Tombol "Jadikan aplikasi sendiri" di tab Program web & HP → `/olahragaku?install=1`. Notif jendela makan
-  masih menuju `/membership/olahraga#makan` (buka app utama). PR #12 (3.57.1) pending → urutan versi aman. Teruji: tsc/eslint/build + Playwright
+  masih menuju `/membership/olahraga#makan` (buka app utama). Sudah di-merge dengan main (3.57.1). Teruji: tsc/eslint/build + Playwright
   mock (HP terang/gelap, tablet 1280, belum login, klik tautan luar ditahan). Belum teruji: pasang asli di Android/iPhone.
+
+- **2026-12-18 — 3.57.1 sedang deploy (deploy main #257, PR #12, branch claude/project-thread-4elgcy, tanpa SQL): rapikan mode malam.**
+  LeoGuide tombol flex h-11 w-11 (lingkaran ganda), AiOrb clip-path circle; `.web-dark :is(bg-slate-900/800/950):not(.web-keep *)`
+  teks gelap; gradien cerah + text-slate-9xx tetap gelap (globals.css); web-keep di 9 kartu bg-slate-950; logo tile bg-[#fff].
 
 - **2026-12-18 — 3.57.0 LIVE (deploy main #256, 212cf18, tanpa SQL): bilah HP + mode malam + logo bercahaya.**
   theme-color ungu → warna latar (`src/lib/themeColor.ts`, ThemeProvider `barColors`), 19 rute baru di `WEB_DARK_READY`,

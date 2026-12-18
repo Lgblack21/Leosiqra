@@ -174,7 +174,7 @@ export function KasirStyleEditor({
               rows={10}
               spellCheck={false}
               placeholder="<style>…</style> <div id=app></div> <script>Leosiqra.onData(d => …)</script>"
-              className="w-full resize-y rounded-2xl bg-slate-950 px-3 py-2.5 font-mono fs-11 leading-relaxed text-emerald-200 outline-none ring-2 ring-transparent placeholder:text-slate-500 focus:ring-violet-500"
+              className="web-keep w-full resize-y rounded-2xl bg-slate-950 px-3 py-2.5 font-mono fs-11 leading-relaxed text-emerald-200 outline-none ring-2 ring-transparent placeholder:text-slate-500 focus:ring-violet-500"
             />
             <p className="mt-1 text-right fs-10 text-slate-400">
               {st.customHtml.length.toLocaleString('id-ID')} / 60.000 karakter

@@ -424,7 +424,7 @@ export const AccountModal = ({
                       : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50',
                   )}
                 >
-                  <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white">
+                  <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-[#fff]">
                     <LogoImage
                       src={matchIndonesianInstitutionLogo(n, formData.type) ?? undefined}
                       alt={n}

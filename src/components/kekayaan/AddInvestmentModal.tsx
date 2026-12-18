@@ -500,7 +500,7 @@ export function AddInvestmentModal({
         {isAuto ? (
           picked ? (
             <div className="web-keep flex items-center gap-3 rounded-[22px] bg-gradient-to-br from-slate-900 to-indigo-950 p-4 text-white">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#fff]">
                 <LogoImage
                   src={picked.logoUrl}
                   alt={picked.symbol}
