@@ -18,6 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-18 — 3.54.0 di branch claude/project-thread-yrapzu, BELUM deploy (tanpa SQL). PERLU secret `GOOGLE_TTS_API_KEY`.**
+  Suara Alkitab: Google TTS Chirp 3 HD (`id-ID-Chirp3-HD-Charon`, ganti lewat var `ALKITAB_TTS_VOICE`). Endpoint
+  `GET /api/member/teduh/alkitab/suara?kitab=&pasal=&ayat=` → MP3 per ayat, teks diambil server, disimpan permanen di R2
+  `alkitab-suara/v1/<voice>/<kitab>/<pasal>/<ayat>.mp3`. Kuota karakter/bulan di R2 `alkitab-suara/kuota/YYYY-MM.json`
+  (CAS etag, bulan ikut waktu Pasifik), batas 900 rb (`ALKITAB_TTS_MONTHLY_CHARS`, maks 1 jt = gratis Google). Cron menit
+  %10==7 nyicil 10 ayat (PB dulu, lalu PL) sampai 800 rb; 100 rb sisanya untuk pasal yang diputar user. Posisi cicilan:
+  `alkitab-suara/v1/<voice>/progres.json`. Kuota habis/secret kosong → klien kembali ke Web Speech. ALKITAB_TB_OFF ikut
+  mematikan suara. Teruji: tsc, lint, build, wrangler dry-run, Playwright (mock: ayat 1–2 audio, ayat 3 kuota → suara HP),
+  logika cron/kuota di Node dengan R2 tiruan. Belum teruji: Google TTS asli (nama suara & kualitas id-ID), R2 asli, CPU
+  paket Workers Free. Selesai ±4–5 bulan (TB ±4 jt karakter). Bos pakai Google Cloud dengan billing + budget alert.
+
 - **2026-12-18 — 3.53.0 LIVE (deploy main #252, tanpa SQL): hero Ringkasan web ala anime + Leo punya otak sendiri.**
   Latar: tema alam per bulan (`scene/theme.ts` MONTHS) + tema tiap tanggal merah H-7..H+2 (`lib/season.ts` HolidayKey, Wafat
   dipisah dari Paskah; Ramadan = sisa bulan puasa). Ilustrasi di `public/hero/{bulan,hari}/*.webp`, WAJIB didaftarkan di

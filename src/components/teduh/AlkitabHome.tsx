@@ -32,6 +32,7 @@ import {
   type Rujukan,
   type Silang,
 } from '@/lib/teduh/alkitab';
+import { apiUrl } from '@/lib/cloudflare-api';
 import { streak, todayKey } from '@/lib/teduh/quran';
 import { bahanHariIni, catatan } from '@/lib/teduh/renungan';
 import {
@@ -1156,7 +1157,9 @@ function PasalReader({
           </button>
           <p className="min-w-0 flex-1 fs-13 font-bold">
             Membacakan ayat {data?.ayat[tts.index]?.n}
-            <span className="block fs-11 font-normal text-white/60">Suara bawaan perangkatmu</span>
+            <span className="block fs-11 font-normal text-white/60">
+              {tts.rekaman ? 'Suara baca alami' : 'Suara bawaan perangkatmu'}
+            </span>
           </p>
           <button
             type="button"
@@ -1214,25 +1217,64 @@ const pilihSuara = () => {
     (/natural|neural/i.test(v.name) ? 4 : 0) + (/online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
   return id.sort((a, b) => skor(b) - skor(a))[0];
 };
-// Membacakan ayat dengan suara bawaan perangkat (Web Speech API, bahasa Indonesia), ayat demi ayat.
+// Suara rekaman server (Google Chirp 3 HD, disimpan di R2) per ayat. null = tidak ada → pakai suara perangkat.
+// Server menolak saat belum aktif / jatah gratis bulan ini habis; sekali ditolak, sesi ini pakai suara perangkat.
+let suaraServerMati = false;
+const ambilSuara = (abbr: string, pasal: number, ayat: number): Promise<string | null> => {
+  if (suaraServerMati) return Promise.resolve(null);
+  return fetch(
+    apiUrl(`/api/member/teduh/alkitab/suara?kitab=${encodeURIComponent(abbr)}&pasal=${pasal}&ayat=${ayat}`),
+    {
+      credentials: 'include',
+    },
+  )
+    .then(async (r) => {
+      if (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio/'))
+        return URL.createObjectURL(await r.blob());
+      if (r.status === 503 || r.status === 451) suaraServerMati = true;
+      if (r.status === 429) {
+        const code = ((await r.json().catch(() => null)) as { code?: string } | null)?.code;
+        if (code === 'tts_kuota') suaraServerMati = true;
+      }
+      return null;
+    })
+    .catch(() => null);
+};
+// Membacakan ayat demi ayat: suara rekaman server kalau ada, kalau tidak suara bawaan perangkat (Web Speech API).
 function useBacakan(data: Pasal | null, onFocus: (i: number) => void) {
-  const bisa = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const bisaPerangkat = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const bisa = typeof window !== 'undefined' && (bisaPerangkat || typeof Audio !== 'undefined');
   const [aktif, setAktif] = useState(false);
   const [jeda, setJeda] = useState(false);
   const [index, setIndex] = useState(0);
   const [kecepatan, setKecepatan] = useState(1);
+  const [rekaman, setRekaman] = useState(false);
   const run = useRef(0);
   const speedRef = useRef(1);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const pakaiAudio = useRef(false);
+  const muat = useRef(new Map<number, Promise<string | null>>());
   useEffect(() => {
     speedRef.current = kecepatan;
+    if (audio.current) audio.current.playbackRate = kecepatan;
   }, [kecepatan]);
-  useEffect(
-    () => () => {
-      if (bisa) window.speechSynthesis.cancel();
-    },
-    [bisa],
-  );
-  const ucap = (i: number, id: number) => {
+  const bersihkan = () => {
+    audio.current?.pause();
+    if (bisaPerangkat) window.speechSynthesis.cancel();
+    for (const p of muat.current.values()) void p.then((u) => u && URL.revokeObjectURL(u));
+    muat.current.clear();
+  };
+  useEffect(() => () => bersihkan(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const suara = (i: number) => {
+    if (!data) return Promise.resolve(null);
+    let p = muat.current.get(i);
+    if (!p) {
+      p = ambilSuara(data.kitab.abbr, data.pasal, data.ayat[i].n);
+      muat.current.set(i, p);
+    }
+    return p;
+  };
+  const ucap = async (i: number, id: number) => {
     if (!data || id !== run.current) return;
     if (i >= data.ayat.length) {
       setAktif(false);
@@ -1240,12 +1282,41 @@ function useBacakan(data: Pasal | null, onFocus: (i: number) => void) {
     }
     setIndex(i);
     onFocus(i);
+    const src = await suara(i);
+    if (id !== run.current) return;
+    if (i + 1 < data.ayat.length) void suara(i + 1); // muat ayat berikutnya duluan supaya tidak ada jeda
+    if (src) {
+      if (!audio.current) audio.current = new Audio();
+      const a = audio.current;
+      pakaiAudio.current = true;
+      setRekaman(true);
+      a.src = src;
+      a.playbackRate = speedRef.current;
+      a.onended = () => {
+        URL.revokeObjectURL(src);
+        muat.current.delete(i);
+        void ucap(i + 1, id);
+      };
+      a.onerror = () => void ucap(i + 1, id);
+      try {
+        await a.play();
+        return;
+      } catch {
+        // Autoplay ditolak / gagal → lanjut dengan suara perangkat untuk ayat ini.
+      }
+    }
+    pakaiAudio.current = false;
+    setRekaman(false);
+    if (!bisaPerangkat) {
+      void ucap(i + 1, id);
+      return;
+    }
     const u = new SpeechSynthesisUtterance(ucapan(data.ayat[i].teks));
     u.lang = 'id-ID';
     u.rate = speedRef.current * 0.95;
     const v = pilihSuara();
     if (v) u.voice = v;
-    u.onend = () => ucap(i + 1, id);
+    u.onend = () => void ucap(i + 1, id);
     window.speechSynthesis.speak(u);
   };
   return {
@@ -1254,24 +1325,30 @@ function useBacakan(data: Pasal | null, onFocus: (i: number) => void) {
     jeda,
     index,
     kecepatan,
+    rekaman,
     mulai(i: number) {
       if (!bisa) return;
-      window.speechSynthesis.cancel();
+      bersihkan();
       const id = ++run.current;
       setAktif(true);
       setJeda(false);
-      ucap(i, id);
+      void ucap(i, id);
     },
     stop() {
       run.current++;
-      if (bisa) window.speechSynthesis.cancel();
+      bersihkan();
       setAktif(false);
       setJeda(false);
     },
     toggleJeda() {
       if (!bisa) return;
-      if (jeda) window.speechSynthesis.resume();
-      else window.speechSynthesis.pause();
+      if (pakaiAudio.current && audio.current) {
+        if (jeda) void audio.current.play();
+        else audio.current.pause();
+      } else if (bisaPerangkat) {
+        if (jeda) window.speechSynthesis.resume();
+        else window.speechSynthesis.pause();
+      }
       setJeda(!jeda);
     },
     gantiKecepatan() {

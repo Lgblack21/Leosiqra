@@ -12,6 +12,8 @@ const defaultBaseUrl = process.env.NEXT_PUBLIC_CLOUDFLARE_API_URL ?? process.env
 const GET_CACHE_TTL_MS = 20_000;
 const getCache = new Map<string, { at: number; promise: Promise<unknown> }>();
 export const clearApiCache = () => getCache.clear();
+/** URL lengkap endpoint Worker (untuk fetch biner, mis. audio). */
+export const apiUrl = (path: string) => `${defaultBaseUrl}${path}`;
 
 export async function cloudflareApi<T>(path: string, options: CloudflareApiOptions = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();

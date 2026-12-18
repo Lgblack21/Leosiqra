@@ -1,6 +1,7 @@
 import { verifySync } from "otplib";
 import { Composio } from "@composio/core";
 import { DurableObject } from "cloudflare:workers";
+import { Buffer } from "node:buffer";
 import {
   buildPushPayload,
   type PushMessage,
@@ -51,6 +52,12 @@ export interface Env {
   APIINDONESIA_KEY?: string;
   /** "1" = matikan Alkitab TB seketika (takedown tanpa deploy, ubah di dashboard Cloudflare). */
   ALKITAB_TB_OFF?: string;
+  /** Google Cloud Text-to-Speech (suara Alkitab, Chirp 3 HD). Rahasia — `wrangler secret put`. Kosong = suara perangkat. */
+  GOOGLE_TTS_API_KEY?: string;
+  /** Nama suara Chirp 3 HD (default id-ID-Chirp3-HD-Charon). Ganti suara = cache audio baru. */
+  ALKITAB_TTS_VOICE?: string;
+  /** Batas karakter TTS per bulan (default 900000, di bawah gratis 1 juta Chirp 3 HD). */
+  ALKITAB_TTS_MONTHLY_CHARS?: string;
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_API_KEY?: string;
   CLOUDINARY_API_SECRET?: string;
@@ -16057,7 +16064,8 @@ async function handleMemberTeduh(request: Request, env: Env, url: URL) {
 // GET /api/member/teduh/sholat?kota=&tahun=&bulan=       → { items: [{ date, imsak, subuh, … }] } (cache 30 hari)
 // GET /api/member/teduh/alkitab/kitab                    → { items: [{ id, abbr, nama, pasal, perjanjian }] }
 // GET /api/member/teduh/alkitab/pasal?kitab=&pasal=      → { kitab, pasal, ayat: [{ n, judul, teks }] } (cache 7 hari)
-// Alkitab TB: teks © LAI; ALKITAB_TB_OFF="1" mematikannya seketika (takedown).
+// GET /api/member/teduh/alkitab/suara?kitab=&pasal=&ayat= → audio/mpeg (lihat alkitabSuara)
+// Alkitab TB: teks © LAI; ALKITAB_TB_OFF="1" mematikannya seketika (takedown), termasuk suaranya.
 async function apiIndonesia(env: Env, path: string) {
   const res = await fetch(`https://use.apiindonesia.id/api/v1${path}`, {
     headers: { "x-api-key": env.APIINDONESIA_KEY!, accept: "application/json" },
@@ -16065,6 +16073,155 @@ async function apiIndonesia(env: Env, path: string) {
   });
   if (!res.ok) throw new Error(`API Indonesia ${path} ${res.status}`);
   return (await res.json()) as { data?: unknown; meta?: unknown };
+}
+// GET /api/member/teduh/alkitab/suara?kitab=&pasal=&ayat=  → audio/mpeg satu ayat (Google Chirp 3 HD)
+// Teks diambil dari server (bukan dari klien), audio disimpan permanen di R2 → tiap ayat hanya dibayar
+// sekali untuk semua user. Kuota karakter per bulan (R2, compare-and-swap etag) dijaga di bawah gratis
+// 1 juta karakter Google; habis/gagal → 429/503 dan klien kembali ke suara perangkat. Tidak pernah tagihan.
+const TTS_DEFAULT_VOICE = "id-ID-Chirp3-HD-Charon";
+const ttsUcapan = (t: string) =>
+  t
+    .replace(/\bALLAH\b|\bAllah\b/g, "Alah")
+    .replace(/\b([A-Z])([A-Z]{2,})\b/g, (_, a: string, b: string) => a + b.toLowerCase())
+    .replace(/\s+/g, " ")
+    .trim();
+// Bulan tagihan Google ikut waktu Pasifik; geser -8 jam supaya bulan baru di sini tidak mulai lebih dulu.
+const ttsBulan = () => new Date(Date.now() - 8 * 3600_000).toISOString().slice(0, 7);
+async function ttsReserve(bucket: R2Bucket, chars: number, limit: number) {
+  const key = `alkitab-suara/kuota/${ttsBulan()}.json`;
+  for (let i = 0; i < 6; i++) {
+    const obj = await bucket.get(key);
+    const used = obj ? Number(((await obj.json()) as { chars?: number }).chars) || 0 : 0;
+    if (used + chars > limit) return false;
+    const body = JSON.stringify({ chars: used + chars });
+    // Objek bulan baru dibuat tanpa syarat (balapan hanya mungkin di detik pertama bulan; batas 900 rb
+    // menyisakan 100 rb ruang aman dari gratis 1 juta). Setelahnya selalu compare-and-swap via etag.
+    const put = obj
+      ? await bucket.put(key, body, { onlyIf: { etagMatches: obj.etag } })
+      : await bucket.put(key, body, { httpMetadata: { contentType: "application/json" } });
+    if (put) return true;
+  }
+  return false;
+}
+const ttsVoice = (env: Env) =>
+  /^[a-z]{2}-[A-Z]{2}-[A-Za-z0-9-]{3,40}$/.test(env.ALKITAB_TTS_VOICE ?? "") ? env.ALKITAB_TTS_VOICE! : TTS_DEFAULT_VOICE;
+const ttsKey = (voice: string, kitab: string, pasal: number, ayat: number) =>
+  `alkitab-suara/v1/${voice}/${kitab.toLowerCase()}/${pasal}/${ayat}.mp3`;
+const ttsLimit = (env: Env) => Math.min(Number(env.ALKITAB_TTS_MONTHLY_CHARS) || 900_000, 1_000_000);
+// Satu ayat → MP3 di R2. "kuota" = batas bulan ini tercapai (tidak memanggil Google sama sekali).
+async function ttsSynth(env: Env, bucket: R2Bucket, voice: string, key: string, rawText: string, limit: number) {
+  const text = ttsUcapan(rawText);
+  if (!text || text.length > 2000) return "lewati" as const;
+  if (!(await ttsReserve(bucket, text.length, limit))) return "kuota" as const;
+  const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(env.GOOGLE_TTS_API_KEY!)}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      input: { text },
+      voice: { languageCode: voice.slice(0, 5), name: voice },
+      audioConfig: { audioEncoding: "MP3" },
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) {
+    console.error("Google TTS:", res.status, (await res.text()).slice(0, 300));
+    return "gagal" as const;
+  }
+  const out = (await res.json()) as { audioContent?: string };
+  if (!out.audioContent) return "gagal" as const;
+  // Decode native (nodejs_compat) — loop atob per karakter terlalu boros CPU untuk paket Workers Free.
+  const bytes = new Uint8Array(Buffer.from(out.audioContent, "base64"));
+  await bucket.put(key, bytes, { httpMetadata: { contentType: "audio/mpeg" } });
+  return bytes;
+}
+async function alkitabSuara(
+  env: Env,
+  userId: string,
+  kitab: string,
+  pasal: number,
+  ayat: number,
+  loadPasal: () => Promise<{ ayat: { n: number; teks: string }[] }>,
+) {
+  const bucket = env.FILES_BUCKET;
+  if (!env.GOOGLE_TTS_API_KEY || !bucket) return json({ error: "Suara belum aktif.", code: "tts_off" }, { status: 503 });
+  const voice = ttsVoice(env);
+  const key = ttsKey(voice, kitab, pasal, ayat);
+  const audioHeaders = { "content-type": "audio/mpeg", "cache-control": "private, max-age=604800" };
+  const stored = await bucket.get(key);
+  if (stored) return new Response(stored.body, { headers: audioHeaders });
+
+  const limiter = env.MCP_RATE_LIMITER ?? env.AI_PARSE_RATE_LIMITER;
+  if (limiter) {
+    const { success } = await limiter.limit({ key: `tts:user:${userId}` });
+    if (!success) return json({ error: "Terlalu banyak permintaan. Coba lagi sebentar.", code: "tts_rate" }, { status: 429 });
+  }
+  const v = (await loadPasal()).ayat.find((x) => x.n === ayat);
+  if (!v) return json({ error: "Ayat tidak ditemukan.", code: "tts_none" }, { status: 404 });
+  const r = await ttsSynth(env, bucket, voice, key, v.teks, ttsLimit(env));
+  if (r === "kuota") return json({ error: "Kuota suara bulan ini habis.", code: "tts_kuota" }, { status: 429 });
+  if (r === "lewati") return json({ error: "Ayat ini tidak bisa dibacakan.", code: "tts_long" }, { status: 422 });
+  if (r === "gagal") return json({ error: "Suara sedang tidak tersedia.", code: "tts_upstream" }, { status: 503 });
+  return new Response(r, { headers: audioHeaders });
+}
+
+// Cron (tiap 10 menit, menit ke-7): cicil bikin suara seluruh Alkitab ke R2, PB dulu lalu PL,
+// sampai jatah bulan ini (batas bulanan dikurangi cadangan 100 rb untuk pasal yang diputar user
+// sebelum giliran cicilannya). Posisi cicilan disimpan di R2; ayat yang sudah ada dilewati,
+// jadi jalan dobel / tumpang tindih tidak bikin tagihan dobel (paling buang satu panggilan).
+const TTS_BATCH = 10;
+const TTS_CADANGAN = 100_000;
+async function pregenerateAlkitabSuara(env: Env) {
+  const bucket = env.FILES_BUCKET;
+  if (!env.GOOGLE_TTS_API_KEY || !env.APIINDONESIA_KEY || !bucket || env.ALKITAB_TB_OFF === "1") return;
+  const voice = ttsVoice(env);
+  const posKey = `alkitab-suara/v1/${voice}/progres.json`;
+  const posObj = await bucket.get(posKey);
+  const pos = posObj ? ((await posObj.json()) as { b: number; c: number; v: number; selesai?: boolean }) : { b: 0, c: 1, v: 0 };
+  if (pos.selesai) return;
+  const limit = ttsLimit(env) - TTS_CADANGAN;
+  // Jatah bulan ini sudah (hampir) habis → jangan panggil API Indonesia sia-sia.
+  const kuota = await bucket.get(`alkitab-suara/kuota/${ttsBulan()}.json`);
+  if (kuota && (Number(((await kuota.json()) as { chars?: number }).chars) || 0) >= limit - 200) return;
+  const books = (((await apiIndonesia(env, "/alkitab/books")).data as { abbr: string; chapter_count: number; testament: string }[]) ?? [])
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => (a.testament === b.testament ? a.i - b.i : a.testament === "PB" ? -1 : 1));
+  if (!books.length) return;
+  let budget = TTS_BATCH;
+  let ambil = 4; // maks pasal diambil per jalan (jatah subrequest Workers)
+  while (budget > 0 && ambil-- > 0) {
+    const book = books[pos.b];
+    if (!book) {
+      pos.selesai = true;
+      break;
+    }
+    const body = await apiIndonesia(env, `/alkitab/passage/${encodeURIComponent(book.abbr)}/${pos.c}`);
+    const verses = ((body.data as { verses?: { verse_number: number; text: string }[] })?.verses ?? []).filter((x) => x.verse_number > pos.v);
+    let berhenti = false;
+    for (const x of verses) {
+      if (budget <= 0) break;
+      const key = ttsKey(voice, book.abbr, pos.c, x.verse_number);
+      if (!(await bucket.head(key))) {
+        budget--;
+        const r = await ttsSynth(env, bucket, voice, key, String(x.text ?? ""), limit);
+        if (r === "kuota" || r === "gagal") {
+          berhenti = true;
+          break;
+        }
+      }
+      pos.v = x.verse_number;
+    }
+    if (berhenti) break;
+    if (verses.length === 0 || pos.v >= verses[verses.length - 1].verse_number) {
+      // Pasal selesai → pasal/kitab berikutnya.
+      pos.v = 0;
+      if (pos.c < book.chapter_count) pos.c++;
+      else {
+        pos.b++;
+        pos.c = 1;
+      }
+    }
+  }
+  await bucket.put(posKey, JSON.stringify(pos), { httpMetadata: { contentType: "application/json" } });
 }
 async function handleApiIndonesia(request: Request, env: Env, url: URL) {
   const authResult = await requireSession(env, request);
@@ -16140,18 +16297,33 @@ async function handleApiIndonesia(request: Request, env: Env, url: URL) {
         return { items: list.map((b) => ({ id: b.id, abbr: b.abbr, nama: b.name, pasal: b.chapter_count, perjanjian: b.testament === "PB" ? "PB" : "PL" })) };
       });
     }
+    const makePasal = async (kitab: string, pasal: number) => {
+      const body = await apiIndonesia(env, `/alkitab/passage/${encodeURIComponent(kitab)}/${pasal}`);
+      const d = body.data as { book: { id: number; abbr: string; name: string }; chapter: number; verses: { verse_number: number; title: string | null; text: string }[] };
+      return {
+        kitab: { id: d.book.id, abbr: d.book.abbr, nama: d.book.name },
+        pasal: d.chapter,
+        ayat: (d.verses ?? []).map((v) => ({ n: v.verse_number, judul: v.title ? cleanText(v.title, 200) : null, teks: String(v.text ?? "") })),
+      };
+    };
     if (url.pathname === "/api/member/teduh/alkitab/pasal") {
       const kitab = (url.searchParams.get("kitab") ?? "").trim();
       const pasal = int(url.searchParams.get("pasal"), 1, 150);
       if (!/^[1-3]?[A-Za-z]{1,12}$/.test(kitab) || !pasal) return json({ error: "Permintaan tidak valid." }, { status: 400 });
-      return await cached(`alkitab-${kitab.toLowerCase()}-${pasal}`, 7 * 86400, async () => {
-        const body = await apiIndonesia(env, `/alkitab/passage/${encodeURIComponent(kitab)}/${pasal}`);
-        const d = body.data as { book: { id: number; abbr: string; name: string }; chapter: number; verses: { verse_number: number; title: string | null; text: string }[] };
-        return {
-          kitab: { id: d.book.id, abbr: d.book.abbr, nama: d.book.name },
-          pasal: d.chapter,
-          ayat: (d.verses ?? []).map((v) => ({ n: v.verse_number, judul: v.title ? cleanText(v.title, 200) : null, teks: String(v.text ?? "") })),
-        };
+      return await cached(`alkitab-${kitab.toLowerCase()}-${pasal}`, 7 * 86400, () => makePasal(kitab, pasal));
+    }
+    if (url.pathname === "/api/member/teduh/alkitab/suara") {
+      const kitab = (url.searchParams.get("kitab") ?? "").trim();
+      const pasal = int(url.searchParams.get("pasal"), 1, 150);
+      const ayat = int(url.searchParams.get("ayat"), 1, 200);
+      if (!/^[1-3]?[A-Za-z]{1,12}$/.test(kitab) || !pasal || !ayat) return json({ error: "Permintaan tidak valid." }, { status: 400 });
+      return await alkitabSuara(env, userId, kitab, pasal, ayat, async () => {
+        const req = new Request(`https://cache.leosiqra.internal/apiid/alkitab-${kitab.toLowerCase()}-${pasal}`);
+        const hit = await cache.match(req);
+        if (hit) return (await hit.json()) as Awaited<ReturnType<typeof makePasal>>;
+        const data = await makePasal(kitab, pasal);
+        await cache.put(req, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${7 * 86400}` } }));
+        return data;
       });
     }
     return json({ error: "Not found" }, { status: 404 });
@@ -25559,6 +25731,8 @@ const worker = {
       // :25 perbarui harga paling basi, :45 push kalau harga melonjak/anjlok.
       if (minute === 25) ctx.waitUntil(refreshStaleCollectiblePrices(env).catch((error) => console.error("Harga koleksi:", error)));
       if (minute === 45) ctx.waitUntil(sendCollectiblePriceAlerts(env).catch((error) => console.error("Peringatan harga koleksi:", error)));
+      // Tiap 10 menit (menit ke-7): cicil suara Alkitab ke R2 dalam batas gratis bulanan Google TTS.
+      if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
       // 07:00–07:09 WIB: ringkasan tagihan pinjaman (klaim per hari → tetap sekali walau jalan 10×).
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));
       if (event.cron === PROMO_QUEUE_CRON || minute % 10 === 0) {

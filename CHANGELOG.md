@@ -139,6 +139,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.51.0 | 18 Des 2026 | Hapus notifikasi bisa diurungkan |
 | 3.52.0 | 18 Des 2026 | Beranda HP lebih hidup |
 | 3.53.0 | 18 Des 2026 | Hero Ringkasan ala anime + Leo punya otak sendiri |
+| 3.54.0 | 18 Des 2026 | Alkitab dibacakan suara narator |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -152,6 +153,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.54.0 — 2026-12-18 — Suara Alkitab lebih alami
+
+- **Tombol Dengarkan di Alkitab sekarang memakai suara baca yang jauh lebih alami**, bukan lagi suara bawaan HP yang kaku. Intonasinya mengalir seperti orang membaca, sama di semua perangkat, dan ayat berikutnya sudah disiapkan selagi ayat ini dibacakan, jadi hampir tanpa jeda. Jeda, lanjut, dan kecepatan 0,9×/1×/1,2× tetap ada.
+- Suaranya disiapkan bertahap, Perjanjian Baru dulu lalu Perjanjian Lama. Kalau pasal yang kamu buka belum siap, Leosiqra otomatis kembali ke suara bawaan perangkat, jadi tombolnya tetap jalan.
 
 ## 3.53.0 — 2026-12-18 — Ringkasan ala anime + Leo punya otak sendiri
 
