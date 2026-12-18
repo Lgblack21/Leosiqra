@@ -23,6 +23,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Hitungan pratinjau dipindah ke `src/lib/balanceAdjust.ts` (dipakai juga AccountDetail web). Teruji: tsc/lint/build + Playwright
   dengan API di-mock (payload daily/expected benar, pratinjau 9 hari). Belum teruji: simpan nyata ke D1 / di HP asli.
 
+- **2026-12-18 — 3.49.2 di PR #4, BELUM deploy (tanpa SQL): upgrade Next 16.4.2 → 16.4.6.**
+  next + eslint-config-next dikunci 16.4.6 (advisory Next moderate berlaku s.d. ≤16.4.4; `^16.4.6` bebas resolve ke 16.5.3 → sengaja
+  tidak, biar diff lockfile kecil). npm audit: `next` hilang (sisa wrangler/ws/zod/@capacitor/cli dll. belum disentuh).
+  Teruji: tsc, build, smoke test Playwright halaman statis (landing, /membership/versi, /app, /app/versi, panduan). Belum diuji: login & data
+  asli (butuh Worker). Satu deploy "gas" bisa membawa 3.49.1 (/mcp) + 3.49.2 sekaligus.
+
 - **2026-12-18 — 3.49.1 di main, BELUM deploy (tanpa SQL): /mcp dari browser → 301 ke /panduan/mcp.**
   PR #2 (merge commit). `handleMcp`: GET/HEAD dengan Accept `text/html` (tanpa `text/event-stream`) → 301 + `Vary: Accept` +
   `no-store`; klien MCP (POST / GET event-stream) tetap seperti dulu. Tujuan: Search Console "4xx lainnya" untuk /mcp. Setelah live:

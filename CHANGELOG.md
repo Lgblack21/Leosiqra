@@ -134,6 +134,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.48.0 | 3 Des 2026 | Langganan bisa pakai mata uang asing |
 | 3.49.0 | 18 Des 2026 | Sesuaikan saldo bisa jadi catatan harian |
 | 3.49.1 | 18 Des 2026 | Alamat MCP dibuka di browser langsung ke panduan |
+| 3.49.2 | 18 Des 2026 | Pembaruan keamanan Next.js |
 | 3.50.0 | 18 Des 2026 | Sesuaikan saldo di aplikasi HP |
 <!-- peta-baru -->
 
@@ -154,6 +155,10 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Sesuaikan saldo sekarang ada di aplikasi HP.** Buka tab Aset, ketuk rekeningnya, lalu ketik saldo yang tertera di m-banking atau dompetmu. Selisihnya kelihatan dulu sebelum disimpan.
 - **Bisa langsung jadi catatan harian.** Centang "Catat sebagai transaksi harian" kalau lama tidak mencatat: selisihnya dibagi rata per hari sejak transaksi terakhir rekening itu (paling banyak 60 hari), sama seperti di web.
 - Kartu kredit tidak bisa disesuaikan dari sini. Tagihannya tetap dibetulkan lewat edit kartu.
+
+## 3.49.2 — 2026-12-18 — Pembaruan keamanan Next.js
+
+- **Pembaruan keamanan di balik layar.** Fondasi web Leosiqra (Next.js) naik ke versi 16.4.6 yang menutup beberapa celah keamanan yang diumumkan pembuatnya. Tidak ada yang berubah di tampilan atau cara pakai, dan data kamu tidak tersentuh.
 
 ## 3.49.1 — 2026-12-18 — Alamat MCP dibuka di browser langsung ke panduan
 
