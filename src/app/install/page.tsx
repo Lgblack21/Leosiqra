@@ -11,7 +11,7 @@ import { InstallAnimation, APP_INFO, type InstallApp } from '@/components/instal
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isNativeApp, type Platform } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
 
-const APPS: Record<Exclude<InstallApp, 'tim'>, { tagline: string; points: string[]; when: string }> = {
+const APPS: Record<Exclude<InstallApp, 'tim' | 'olahragaku'>, { tagline: string; points: string[]; when: string }> = {
   leosiqra: {
     tagline: 'Aplikasi lengkap',
     points: ['Saldo semua rekening & kartu', 'Tabungan, budget, investasi, hutang', 'Statistik, laporan & asisten AI'],

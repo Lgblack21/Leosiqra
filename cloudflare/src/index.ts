@@ -3069,11 +3069,11 @@ const clearOauthStateCookie = () =>
   `oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
 // Cuma terima redirect target ke tree /app (UI mobile/Capacitor),
-// /input-cepat (PWA Input Cepat), atau /izinkan-ai (layar izin OAuth MCP) —
+// /input-cepat (PWA Input Cepat), /olahragaku (PWA Olahragaku), atau /izinkan-ai (layar izin OAuth MCP) —
 // mencegah open redirect kalau parameter/cookie ini diisi sembarangan. Mirror
 // dari sanitizeNext di src/lib/authNext.ts.
 const isAppNext = (value: string | null | undefined): value is string =>
-  Boolean(value && /^\/(app|input-cepat|izinkan-ai)(\/|\?|$)/.test(value));
+  Boolean(value && /^\/(app|input-cepat|olahragaku|izinkan-ai)(\/|\?|$)/.test(value));
 
 const oauthNextCookie = (next: string) =>
   `oauth_next=${encodeURIComponent(next)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`;

@@ -10,7 +10,7 @@ import { isStandaloneDisplay } from '@/lib/pushNotifications';
 // sendiri saat input difokus (iOS memperbesar input < 16px) dan tidak
 // ter-pinch/double-tap tak sengaja. Versi web biasa di browser tetap bisa
 // di-zoom (aksesibilitas).
-const APP_ROUTES = /^\/(app|input-cepat)(\/|$)/;
+const APP_ROUTES = /^\/(app|input-cepat|olahragaku)(\/|$)/;
 const LOCKED_VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
 
 export function NoZoomGuard() {

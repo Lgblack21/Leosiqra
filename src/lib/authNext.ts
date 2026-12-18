@@ -5,7 +5,7 @@ import { isNativeApp } from '@/lib/pwaInstall';
 // /izinkan-ai (layar izin OAuth MCP) — mencegah open redirect kalau `next`
 // diisi sembarangan (mis. URL eksternal).
 export const sanitizeNext = (value: string | null): string | null =>
-  value && /^\/(app|input-cepat|izinkan-ai)(\/|\?|$)/.test(value) ? value : null;
+  value && /^\/(app|input-cepat|olahragaku|izinkan-ai)(\/|\?|$)/.test(value) ? value : null;
 
 // Tanpa ?next=: PWA terpasang & aplikasi native (Capacitor) tetap ke UI
 // mobile /app, bukan dashboard web.

@@ -61,6 +61,7 @@ function Detail({
   profile,
   pro,
   app,
+  mandiri = false,
   coins,
   aktif,
   onClose,
@@ -71,6 +72,7 @@ function Detail({
   profile: FitProfile | null;
   pro: boolean;
   app: boolean;
+  mandiri?: boolean;
   coins: number | null;
   aktif: ProgramAktif | null;
   onClose: () => void;
@@ -328,7 +330,9 @@ function Detail({
             </div>
             {kurang ? (
               <p className="rounded-2xl bg-amber-50 px-4 py-3 fs-13 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-                Koinmu belum cukup. Top up koin di {app ? 'Profil › Koin' : 'Pengaturan › Koin'}, lalu kembali ke sini.
+                Koinmu belum cukup. Top up koin di{' '}
+                {mandiri ? 'aplikasi Leosiqra (Profil › Koin)' : app ? 'Profil › Koin' : 'Pengaturan › Koin'}, lalu
+                kembali ke sini.
               </p>
             ) : null}
             {aktif ? (
@@ -428,6 +432,7 @@ export function MetodeView({
   profile,
   pro,
   app,
+  mandiri = false,
   coins,
   aktif,
   onStarted,
@@ -435,6 +440,7 @@ export function MetodeView({
   profile: FitProfile | null;
   pro: boolean;
   app: boolean;
+  mandiri?: boolean;
   coins: number | null;
   aktif: ProgramAktif | null;
   onStarted: (p: ProgramAktif) => void;
@@ -511,6 +517,7 @@ export function MetodeView({
           profile={profile}
           pro={pro}
           app={app}
+          mandiri={mandiri}
           coins={coins}
           aktif={aktif}
           onClose={() => setOpen(null)}

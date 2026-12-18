@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Activity, ArrowLeft, BookOpen, Dumbbell, LineChart, UtensilsCrossed } from 'lucide-react';
+import { Activity, ArrowLeft, BookOpen, Dumbbell, LineChart, Smartphone, UtensilsCrossed } from 'lucide-react';
 import { LeoGuide } from '@/components/ai/LeoGuide';
 import { MakanApp } from '@/components/makan/MakanApp';
+import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 import { CoachCard } from '@/components/olahraga/CoachCard';
 import { KerjaCard } from '@/components/olahraga/KerjaCard';
 import { LatihanView } from '@/components/olahraga/LatihanView';
@@ -59,8 +61,10 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-export function OlahragaApp({ variant }: { variant: 'web' | 'app' }) {
-  const app = variant === 'app';
+// variant 'mandiri' = aplikasi Olahragaku terpisah (/olahragaku): tampilan HP, tanpa jalan ke menu Leosiqra.
+export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' }) {
+  const mandiri = variant === 'mandiri';
+  const app = variant !== 'web';
   const [tab, setTab] = useState<TabId>('program');
   const [data, setData] = useState<FitData | null>(null);
   const [editing, setEditing] = useState(false);
@@ -139,16 +143,22 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' }) {
       )}
     >
       <header className="mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:mb-5">
-        <Link
-          href={app ? '/app/more' : '/membership/dashboard'}
-          aria-label={app ? 'Kembali' : 'Kembali ke Ringkasan'}
-          className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
-            <ArrowLeft size={16} />
+        {mandiri ? (
+          <span className="relative h-11 w-11 overflow-hidden rounded-[14px] shadow-sm" aria-hidden>
+            <Image src="/images/olahragaku-maskable-192.png" alt="" fill sizes="44px" />
           </span>
-          <span className="hidden sm:inline">{app ? 'Kembali' : 'Ringkasan'}</span>
-        </Link>
+        ) : (
+          <Link
+            href={app ? '/app/more' : '/membership/dashboard'}
+            aria-label={app ? 'Kembali' : 'Kembali ke Ringkasan'}
+            className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
+              <ArrowLeft size={16} />
+            </span>
+            <span className="hidden sm:inline">{app ? 'Kembali' : 'Ringkasan'}</span>
+          </Link>
+        )}
         <div className="min-w-0 text-center">
           <h1 className="truncate fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-24 dark:text-white">
             {current.title}
@@ -164,7 +174,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' }) {
             {data?.program?.plan ? (
               <MakanBanner plan={data.program.plan} kerja={data.kerja} today={data.today} />
             ) : null}
-            <MakanApp variant={variant} embedded />
+            <MakanApp variant={app ? 'app' : 'web'} embedded />
           </>
         ) : !data ? (
           <div className="flex justify-center py-20">
@@ -208,6 +218,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' }) {
             profile={data.profile}
             pro={data.pro}
             app={app}
+            mandiri={mandiri}
             coins={data.coins}
             aktif={data.program}
             onStarted={async () => {
@@ -251,6 +262,20 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' }) {
               >
                 Hapus semua data Olahragaku
               </button>
+            ) : null}
+            {tab === 'program' && !editing ? (
+              mandiri ? (
+                <div className="mt-2">
+                  <OlahragakuInstall />
+                </div>
+              ) : (
+                <a
+                  href="/olahragaku?install=1"
+                  className="mt-2 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-12 font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800"
+                >
+                  <Smartphone size={15} /> Jadikan aplikasi sendiri di layar utama
+                </a>
+              )
             ) : null}
           </div>
         ) : null}

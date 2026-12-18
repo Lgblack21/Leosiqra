@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-18 — 3.58.0 di branch claude/project-thread-3ec6fp, BELUM deploy, tanpa SQL (Worker berubah 1 baris): Olahragaku = PWA sendiri.**
+  Rute `/olahragaku` (manifest `public/olahragaku-manifest.json`, id/scope `/olahragaku`, ikon dari logo Bos di `public/images/olahragaku-*`;
+  maskable & apple = emblem tanpa tulisan). `OlahragakuShell`: cek sesi, layar Masuk (`/auth/login?next=/olahragaku`), `OlahragaApp variant="mandiri"`
+  (tanpa tombol kembali), tautan same-origin di luar `/olahragaku|/auth` ditahan + toast. `olahragaku` ditambah ke `sanitizeNext` (klien) &
+  `isAppNext` (Worker, login Google). Tombol "Jadikan aplikasi sendiri" di tab Program web & HP → `/olahragaku?install=1`. Notif jendela makan
+  masih menuju `/membership/olahraga#makan` (buka app utama). PR #12 (3.57.1) pending → urutan versi aman. Teruji: tsc/eslint/build + Playwright
+  mock (HP terang/gelap, tablet 1280, belum login, klik tautan luar ditahan). Belum teruji: pasang asli di Android/iPhone.
+
 - **2026-12-18 — 3.57.0 LIVE (deploy main #256, 212cf18, tanpa SQL): bilah HP + mode malam + logo bercahaya.**
   theme-color ungu → warna latar (`src/lib/themeColor.ts`, ThemeProvider `barColors`), 19 rute baru di `WEB_DARK_READY`,
   pendar `.web-dark .wm-logo`, InstallBanner ikut gelap. Teruji: tsc/eslint/build, Playwright mock. Belum: tablet asli; Pajak/Profil/Cerita/Data pasar/Stikerku belum gelap.

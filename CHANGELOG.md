@@ -143,6 +143,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.55.0 | 18 Des 2026 | APK ikut GitHub, tablet tampil lebar |
 | 3.56.0 | 18 Des 2026 | Tombol kembali ke menu utama & Input Cepat baru |
 | 3.57.0 | 18 Des 2026 | Bilah HP ikut tema & mode malam lebih rapi |
+| 3.58.0 | 18 Des 2026 | Olahragaku jadi aplikasi sendiri |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -156,6 +157,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.58.0 — 2026-12-18 — Olahragaku jadi aplikasi sendiri
+
+- **Olahragaku bisa dipasang sebagai aplikasi sendiri.** Buka menu Olahragaku, ketuk **Jadikan aplikasi sendiri di layar utama**, lalu pasang. Ikonnya logo Olahragaku sendiri, jadi tidak tertukar dengan Leosiqra. Bisa di Android maupun iPhone.
+- **Isinya khusus olahraga.** Program, Makan, Latihan, Metode, dan Progres ada semua, tapi tidak ada jalan ke menu keuangan. Akun dan datanya tetap sama dengan Leosiqra, jadi yang kamu catat di satu tempat langsung muncul di tempat lain.
+- Menu Olahragaku di dalam Leosiqra tetap ada seperti biasa.
 
 ## 3.57.0 — 2026-12-18 — Bilah HP ikut tema & mode malam lebih rapi
 

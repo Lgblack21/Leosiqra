@@ -7,12 +7,13 @@ import { Share, MoreVertical, PlusSquare, Download, Lock, RotateCw, Check } from
 import { cn } from '@/lib/utils';
 import type { Platform } from '@/lib/pwaInstall';
 
-export type InstallApp = 'leosiqra' | 'input-cepat' | 'tim';
+export type InstallApp = 'leosiqra' | 'input-cepat' | 'tim' | 'olahragaku';
 
 export const APP_INFO: Record<InstallApp, { name: string; path: string; icon: string }> = {
   leosiqra: { name: 'Leosiqra', path: '/app', icon: '/images/Logo-new.png' },
   'input-cepat': { name: 'Input Cepat', path: '/input-cepat', icon: '/images/input-cepat-192.png' },
   tim: { name: 'Tim', path: '/tim', icon: '/images/tim-192.png' },
+  olahragaku: { name: 'Olahragaku', path: '/olahragaku', icon: '/images/olahragaku-192.png' },
 };
 
 const STEPS: Record<'ios' | 'android', (app: InstallApp) => string[]> = {
@@ -163,6 +164,23 @@ function PageContent({ app }: { app: InstallApp }) {
           <div key={i} className="flex items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-slate-100">
             <span className="h-2 rounded-full bg-slate-200" style={{ width: `${w}%` }} />
             <span className="ml-auto rounded-full bg-emerald-500 px-2 py-0.5 fs-8 font-bold text-white">Terima</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (app === 'olahragaku') {
+    return (
+      <div className="space-y-2 px-3 pt-3">
+        <p className="fs-11 font-black text-slate-800">Olahragaku</p>
+        <div className="rounded-2xl bg-gradient-to-br from-emerald-400 to-lime-300 p-3 text-slate-900">
+          <p className="fs-8 font-bold uppercase tracking-widest opacity-70">Kalori hari ini</p>
+          <p className="text-sm font-black">1.240 / 1.800 kkal</p>
+        </div>
+        {[65, 40].map((w, i) => (
+          <div key={i} className="flex items-center gap-2 rounded-xl bg-slate-50 p-2">
+            <span className="h-6 w-6 rounded-lg bg-emerald-100" />
+            <span className="h-2 rounded-full bg-slate-200" style={{ width: `${w}%` }} />
           </div>
         ))}
       </div>
