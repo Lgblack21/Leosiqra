@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.54.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.55.0)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,14 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-18 — 3.55.0 LIVE (deploy main #254, 556b3d5, tanpa SQL; APK `leosiqra-3.55.0.apk` di Release v3.55.0, Rilis APK Android #6): tablet tampil web + update APK dari GitHub.**
+  `src/lib/device.ts`: tablet = layar sentuh, sisi terpendek ≥ 600dp → /app dialihkan ke /membership (APK, PWA, browser; desktop tanpa
+  pointer coarse tetap /app). Override `?tampilan=hp|web|otomatis` (localStorage `leosiqra_tampilan`). `src/lib/apkUpdate.ts` baca GitHub
+  Releases (aset `leosiqra-X.Y.Z.apk`, cache 6 jam) vs `App.getInfo().version`; `ApkUpdatePrompt` (root layout, maks 1x sehari) +
+  `ApkUpdateCard` di SettingsPanel & /app/profile (badge NEW). deploy-main punya input `apk` (otomatis/ya/tidak): otomatis = dispatch
+  release-android kalau android/, capacitor.config.ts, atau dep @capacitor berubah sejak tag APK terakhir. Teruji: tsc/eslint/build,
+  Playwright (Capacitor & GitHub di-mock). Belum teruji: unduh + pasang timpa di tablet asli.
 
 - **2026-12-18 — 3.54.0 LIVE (deploy main #253, dfbb760, tanpa SQL; secret `GOOGLE_TTS_API_KEY` sudah dipasang Bos): suara Alkitab.**
   Suara Alkitab: Google TTS Chirp 3 HD (`id-ID-Chirp3-HD-Charon`, ganti lewat var `ALKITAB_TTS_VOICE`). Endpoint
