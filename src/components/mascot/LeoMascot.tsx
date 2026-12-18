@@ -407,8 +407,11 @@ export function LeoMascot({
                   }
                 >
                   <ellipse cx={cx} cy="104" rx="7.5" ry={sad ? 7 : 9.5} fill={C.ink} />
-                  <circle cx={cx - 2.4} cy="100" r="2.8" fill="#fff" />
-                  <circle cx={cx + 2.6} cy="108" r="1.3" fill="#fff" />
+                  {/* Iris hangat + kilau ganda ala mata anime */}
+                  <ellipse cx={cx} cy={sad ? 107 : 108} rx="5.2" ry={sad ? 3.4 : 4.6} fill="#9a4a12" opacity="0.6" />
+                  <circle cx={cx - 2.4} cy="100" r="3.1" fill="#fff" />
+                  <circle cx={cx + 2.6} cy="108" r="1.4" fill="#fff" />
+                  <circle cx={cx + 3.2} cy="99.5" r="0.9" fill="#fff" opacity="0.8" />
                 </motion.g>
               ))}
             </g>

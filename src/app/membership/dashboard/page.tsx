@@ -29,7 +29,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useLeoPrefs } from '@/lib/useLeoPrefs';
-import { currentHoliday, SEASON_INFO } from '@/lib/season';
+import { currentHoliday, SEASON_INFO, zodiacFor } from '@/lib/season';
 import { useModal } from '@/context/ModalContext';
 import { openSettings } from '@/lib/settingsPanel';
 import { auth } from '@/lib/cf-client';
@@ -47,6 +47,8 @@ import { WeeklyInsights } from '@/components/WeeklyInsights';
 import { SecurityNudge } from '@/components/SecurityNudge';
 import { LeoBuddy, type LeoTip } from '@/components/dashboard/LeoBuddy';
 import { SkyScene, skyPeriod } from '@/components/dashboard/SkyScene';
+import { dailyPlace, holidayTheme, skyGradient } from '@/components/dashboard/scene/theme';
+import { ZodiacBuddy } from '@/components/dashboard/scene/ZodiacBuddy';
 import { SpendPaceChart, type PacePoint } from '@/components/dashboard/SpendPaceChart';
 import { HealthScoreCard } from '@/components/dashboard/HealthScoreCard';
 import { computeHealthScore } from '@/lib/healthScore';
@@ -661,12 +663,11 @@ export default function MonthlyDashboard() {
   // tidak ikut dibalik mode gelap). Atas gelap → cakrawala terang, teks putih
   // tetap terbaca di bagian atas.
   const period = skyPeriod(now?.getHours() ?? 12);
-  const sky = {
-    morning: 'from-[#075985] via-[#3b82f6] to-[#c4b5fd]',
-    day: 'from-[#3730a3] via-[#6366f1] to-[#c4b5fd]',
-    evening: 'from-[#4c1d95] via-[#be185d] to-[#fb923c]',
-    night: 'from-[#050816] via-[#141a4a] to-[#3b2a7a]',
-  }[period];
+  // Latar ganti tiap hari (tanggal WIB); hari raya tertentu punya pemandangan sendiri
+  // (ikut tombol Tema musiman, sama seperti aksesoris Leo).
+  const place = now ? dailyPlace(now) : 'kota';
+  const theme = holidayTheme(holiday);
+  const sky = skyGradient(period, theme);
 
   const yesterday = now ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : null;
   const dayLabel = (d: Date) =>
@@ -796,8 +797,8 @@ export default function MonthlyDashboard() {
         )}
       >
         {/* Matahari/bulan, awan, kota & hutan — tanpa blur (lihat SkyScene). */}
-        <SkyScene now={now} />
-        {season && (
+        <SkyScene now={now} place={place} theme={theme} />
+        {season && !theme && (
           <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
             {SEASON_INFO[season].deco.map((d, i) => (
               <span
@@ -865,7 +866,17 @@ export default function MonthlyDashboard() {
           </div>
           {leo.showMascot && (
             <>
-              <LeoBuddy tips={tips} season={season} size={124} mascotClassName="h-auto w-[96px] md:w-[124px]" />
+              <LeoBuddy
+                tips={tips}
+                season={season}
+                size={124}
+                mascotClassName="h-auto w-[96px] md:w-[124px]"
+                companion={
+                  theme === 'imlek' && now ? (
+                    <ZodiacBuddy zodiac={zodiacFor(now)} className="sky-float h-auto w-[50px] md:w-[64px]" />
+                  ) : null
+                }
+              />
             </>
           )}
         </div>

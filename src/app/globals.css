@@ -1218,12 +1218,197 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   .sky-drift,
   .sky-car,
   .sky-car-rev,
-  .sky-plane {
+  .sky-plane,
+  .sky-rays,
+  .sky-bulb,
+  .sky-firework,
+  .sky-swing,
+  .sky-glint,
+  .sky-boat,
+  .sky-foam,
+  .sky-beam,
+  .sky-train,
+  .sky-firefly {
     animation: none;
   }
-  .sky-shoot {
+  .sky-shoot,
+  .sky-snow,
+  .sky-petal,
+  .sky-smoke {
     display: none;
   }
+}
+
+/* Latar harian & hari raya kartu sapaan (components/dashboard/scene/*). */
+.sky-rays {
+  animation: sky-spin 120s linear infinite;
+}
+@keyframes sky-petal {
+  from {
+    transform: translate(-30px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(55vw, 40px) rotate(220deg);
+  }
+  to {
+    transform: translate(110vw, 10px) rotate(440deg);
+  }
+}
+.sky-petal {
+  animation: sky-petal 16s linear infinite;
+}
+@keyframes sky-snow {
+  from {
+    transform: translate(0, -10px);
+  }
+  50% {
+    transform: translate(14px, 160px);
+  }
+  to {
+    transform: translate(-6px, 380px);
+  }
+}
+.sky-snow {
+  animation: sky-snow 9s linear infinite;
+}
+@keyframes sky-bulb {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.sky-bulb {
+  animation: sky-bulb 1.6s ease-in-out infinite;
+}
+@keyframes sky-firework {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  8% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12) translateY(6px);
+  }
+}
+.sky-firework {
+  animation: sky-firework 3.6s ease-out infinite;
+}
+@keyframes sky-swing {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+.sky-swing {
+  animation: sky-swing 4.4s ease-in-out infinite;
+}
+@keyframes sky-glint {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+.sky-glint {
+  animation: sky-glint 3s ease-in-out infinite;
+}
+@keyframes sky-boat {
+  from {
+    transform: translateX(-80px);
+  }
+  to {
+    transform: translateX(1280px);
+  }
+}
+.sky-boat {
+  animation: sky-boat 90s linear infinite;
+  animation-delay: -38s;
+}
+@keyframes sky-foam {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 0.5;
+  }
+}
+.sky-foam {
+  animation: sky-foam 4s ease-in-out infinite;
+}
+@keyframes sky-beam {
+  0%,
+  100% {
+    opacity: 0.05;
+  }
+  50% {
+    opacity: 0.24;
+  }
+}
+.sky-beam {
+  animation: sky-beam 5s ease-in-out infinite;
+}
+@keyframes sky-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(40px, -36px) scale(1.8);
+  }
+}
+.sky-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sky-smoke 7s ease-out infinite;
+}
+@keyframes sky-train {
+  from {
+    transform: translateX(-340px);
+  }
+  to {
+    transform: translateX(1240px);
+  }
+}
+.sky-train {
+  animation: sky-train 26s linear infinite;
+  animation-delay: -9s;
+}
+@keyframes sky-firefly {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(6px, -8px);
+  }
+}
+.sky-firefly {
+  animation: sky-firefly 5s ease-in-out infinite;
 }
 
 /* ===== Mode gelap web (bertahap) =====

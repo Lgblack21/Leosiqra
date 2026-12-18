@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, Hand } from 'lucide-react';
@@ -50,12 +50,15 @@ export function LeoBuddy({
   size = 150,
   className,
   mascotClassName,
+  companion,
 }: {
   tips: LeoTip[];
   season: Season | null;
   size?: number;
   className?: string;
   mascotClassName?: string;
+  // Teman yang duduk di samping Leo (mis. hewan shio saat Imlek).
+  companion?: ReactNode;
 }) {
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
@@ -175,6 +178,11 @@ export function LeoBuddy({
           ledge
           className={mascotClassName}
         />
+        {companion && (
+          <span aria-hidden className="pointer-events-none absolute -bottom-3 -left-7 md:-left-9">
+            {companion}
+          </span>
+        )}
       </button>
     </div>
   );

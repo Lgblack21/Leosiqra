@@ -3,8 +3,10 @@
 // - Tanggal tetap (Tahun Baru, Hari Buruh, Pancasila, HUT RI, Natal) & yang
 //   dihitung (Jumat Agung/Paskah/Kenaikan, dari rumus Paskah) selalu tepat.
 // - Hari raya berbasis kalender bulan (hijriah, Imlek, Nyepi, Waisak) dari
-//   tabel LUNAR: 2026 mengikuti SKB 3 Menteri; tahun berikutnya PERKIRAAN —
-//   perbarui saat SKB terbit. Cukup untuk hiasan (rentang tampil beberapa hari).
+//   tabel LUNAR: 2026 & 2027 mengikuti SKB 3 Menteri; tahun berikutnya
+//   PERKIRAAN — perbarui saat SKB terbit. Lewat tabel, Ramadan & Idul Fitri
+//   dihitung dengan kalender hijriah tabular (meleset ±1 hari dari sidang
+//   isbat) dan Imlek dari tabel IMLEK. Cukup untuk hiasan (rentang beberapa hari).
 export type Season =
   | 'tahunbaru'
   | 'islami'
@@ -120,16 +122,17 @@ const LUNAR: [LunarKey, string][] = [
   ['waisak', '2026-05-31'],
   ['hijri', '2026-06-16'],
   ['maulid', '2026-08-25'],
-  // 2027–2029 — perkiraan
+  // 2027 — SKB 3 Menteri
   ['isra', '2027-01-05'],
   ['imlek', '2027-02-06'],
-  ['nyepi', '2027-03-09'],
+  ['nyepi', '2027-03-08'],
   ['fitri', '2027-03-10'],
   ['adha', '2027-05-17'],
   ['waisak', '2027-05-20'],
   ['hijri', '2027-06-06'],
   ['maulid', '2027-08-15'],
   ['isra', '2027-12-26'],
+  // 2028–2029 — perkiraan
   ['imlek', '2028-01-26'],
   ['fitri', '2028-02-27'],
   ['nyepi', '2028-03-26'],
@@ -145,7 +148,37 @@ const LUNAR: [LunarKey, string][] = [
   ['hijri', '2029-05-14'],
   ['waisak', '2029-05-27'],
   ['maulid', '2029-07-24'],
+  // Imlek 2030–2036 (tanggal Tahun Baru Imlek, astronomis — tidak bergantung SKB).
+  ['imlek', '2030-02-03'],
+  ['imlek', '2031-01-23'],
+  ['imlek', '2032-02-11'],
+  ['imlek', '2033-01-31'],
+  ['imlek', '2034-02-19'],
+  ['imlek', '2035-02-08'],
+  ['imlek', '2036-01-28'],
 ];
+
+// Kalender hijriah tabular (aritmetika 30 tahun) → tanggal Masehi "YYYY-MM-DD".
+// Dipakai hanya untuk tahun di luar tabel; Indonesia (isbat/hisab) bisa beda ±1 hari.
+const hijriToYmd = (hy: number, hm: number, hd: number) => {
+  const jdn = hd + Math.ceil(29.5 * (hm - 1)) + (hy - 1) * 354 + Math.floor((3 + 11 * hy) / 30) + 1948439;
+  return new Date((jdn - 2440588) * 86400000).toISOString().slice(0, 10);
+};
+/** Rentang Ramadan (1 Ramadan s.d. H+7 Idul Fitri) & tanggal Idul Fitri yang jatuh di tahun Masehi `y`. */
+const tabularLebaran = (y: number) => {
+  const out: { start: string; fitri: string; end: string }[] = [];
+  const base = Math.floor(((y - 622) * 33) / 32);
+  for (let hy = base - 1; hy <= base + 2; hy++) {
+    const fitri = hijriToYmd(hy, 10, 1);
+    if (fitri.slice(0, 4) === String(y)) out.push({ start: hijriToYmd(hy, 9, 1), fitri, end: addDays(fitri, 7) });
+  }
+  return out;
+};
+const LAST_TABLE_YEAR = 2029;
+const lebaranRanges = (y: number) =>
+  y <= LAST_TABLE_YEAR
+    ? LEBARAN.map(([a, b]) => ({ start: a, end: b, fitri: LUNAR.find(([k, d]) => k === 'fitri' && d.slice(0, 4) === a.slice(0, 4) && d <= b)?.[1] ?? b }))
+    : [y - 1, y, y + 1].flatMap(tabularLebaran);
 const LUNAR_NAME: Record<LunarKey, string> = {
   isra: 'Isra Mikraj',
   imlek: 'Tahun Baru Imlek',
@@ -232,6 +265,11 @@ const eventsFor = (y: number): Event[] => {
       to: addDays(date, after),
     });
   }
+  if (y > LAST_TABLE_YEAR) {
+    for (const r of lebaranRanges(y)) {
+      ev.push({ season: 'lebaran', name: 'Idul Fitri', days: [r.fitri, addDays(r.fitri, 1)], from: addDays(r.fitri, -1), to: addDays(r.fitri, 2) });
+    }
+  }
   for (const yy of [y - 1, y]) {
     const es = easter(yy);
     const gf = addDays(es, -2);
@@ -293,12 +331,48 @@ export function currentHoliday(now = new Date()): Holiday | null {
     .sort((a, b) => a.dist - b.dist)[0];
   if (near) return { season: near.e.season, name: near.e.name, isDay: false };
   // 3) Musim panjang: Ramadan s.d. seminggu setelah Lebaran, lalu bulan Agustus.
-  if (LEBARAN.some(([a, b]) => wib >= a && wib <= b)) {
-    const fitri = LUNAR.find(([k, d]) => k === 'fitri' && d.slice(0, 4) === String(y))?.[1];
-    return { season: 'lebaran', name: fitri && wib >= fitri ? 'Idul Fitri' : 'Ramadan', isDay: false };
-  }
+  const ramadan = lebaranRanges(y).find((r) => wib >= r.start && wib <= r.end);
+  if (ramadan) return { season: 'lebaran', name: wib >= ramadan.fitri ? 'Idul Fitri' : 'Ramadan', isDay: false };
   if (wib.slice(5, 7) === '08') return { season: 'merdeka', name: 'HUT Kemerdekaan RI', isDay: false };
   return null;
+}
+
+// ── Shio (Imlek) ──────────────────────────────────────────────────────────
+export type Zodiac =
+  | 'tikus'
+  | 'kerbau'
+  | 'macan'
+  | 'kelinci'
+  | 'naga'
+  | 'ular'
+  | 'kuda'
+  | 'kambing'
+  | 'monyet'
+  | 'ayam'
+  | 'anjing'
+  | 'babi';
+export const ZODIAC: Zodiac[] = ['tikus', 'kerbau', 'macan', 'kelinci', 'naga', 'ular', 'kuda', 'kambing', 'monyet', 'ayam', 'anjing', 'babi'];
+export const ZODIAC_LABEL: Record<Zodiac, string> = {
+  tikus: 'Tikus',
+  kerbau: 'Kerbau',
+  macan: 'Macan',
+  kelinci: 'Kelinci',
+  naga: 'Naga',
+  ular: 'Ular',
+  kuda: 'Kuda',
+  kambing: 'Kambing',
+  monyet: 'Monyet',
+  ayam: 'Ayam',
+  anjing: 'Anjing',
+  babi: 'Babi',
+};
+/** Shio tahun Imlek yang berlaku pada tanggal itu (pergantian di hari Imlek, bukan 1 Januari). */
+export function zodiacFor(now = new Date()): Zodiac {
+  const wib = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  const y = Number(wib.slice(0, 4));
+  const imlek = LUNAR.find(([k, d]) => k === 'imlek' && d.slice(0, 4) === String(y))?.[1] ?? `${y}-02-05`;
+  const lunarYear = wib >= imlek ? y : y - 1;
+  return ZODIAC[(((lunarYear - 4) % 12) + 12) % 12];
 }
 
 export function currentSeason(now = new Date()): Season | null {
