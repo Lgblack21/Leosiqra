@@ -20855,6 +20855,9 @@ const sendDailyReminders = async (env: Env) => {
 // GET  /api/member/notifications            → { items (50 terbaru), unread }
 // POST /api/member/notifications/read-all   → tandai semua dibaca
 // POST /api/member/notifications/:id/read   → tandai satu dibaca
+// DELETE /api/member/notifications/:id      → sembunyikan (soft delete, deleted_at — migrasi 0050)
+// POST /api/member/notifications/:id/restore → batalkan hapus
+const isMissingNotifDeletedCol = (error: unknown) => /no such column:\s*deleted_at/i.test(error instanceof Error ? error.message : String(error));
 async function handleNotificationRoutes(request: Request, env: Env, pathname: string) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
@@ -20862,10 +20865,15 @@ async function handleNotificationRoutes(request: Request, env: Env, pathname: st
   const sub = pathname.slice("/api/member/notifications".length).replace(/^\//, "");
   try {
     if (!sub && request.method === "GET") {
-      const [list, count] = await env.DB.batch([
-        env.DB.prepare("SELECT id, title, body, url, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50").bind(userId),
-        env.DB.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").bind(userId),
+      const listOf = (live: string) => env.DB.batch([
+        env.DB.prepare(`SELECT id, title, body, url, read_at, created_at FROM notifications WHERE user_id = ?${live} ORDER BY created_at DESC LIMIT 50`).bind(userId),
+        env.DB.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL${live}`).bind(userId),
       ]);
+      // Migrasi 0050 belum dijalankan → tampil seperti dulu (tanpa filter terhapus).
+      const [list, count] = await listOf(" AND deleted_at IS NULL").catch((error) => {
+        if (isMissingNotifDeletedCol(error)) return listOf("");
+        throw error;
+      });
       const items = ((list.results ?? []) as { id: string; title: string; body: string; url: string | null; read_at: string | null; created_at: string }[]).map((r) => ({
         id: r.id, title: r.title, body: r.body, url: r.url, read: !!r.read_at, createdAt: r.created_at,
       }));
@@ -20878,6 +20886,25 @@ async function handleNotificationRoutes(request: Request, env: Env, pathname: st
     const m = /^([A-Za-z0-9_-]{1,64})\/read$/.exec(sub);
     if (m && request.method === "POST") {
       await env.DB.prepare("UPDATE notifications SET read_at = COALESCE(read_at, ?) WHERE id = ? AND user_id = ?").bind(nowIso(), m[1], userId).run();
+      return json({ ok: true });
+    }
+    const idOnly = /^([A-Za-z0-9_-]{1,64})$/.exec(sub);
+    const restore = /^([A-Za-z0-9_-]{1,64})\/restore$/.exec(sub);
+    if ((idOnly && request.method === "DELETE") || (restore && request.method === "POST")) {
+      // Tidak pernah DELETE baris: cukup ditandai, bisa dipulihkan.
+      const id = (idOnly ?? restore)![1];
+      try {
+        await env.DB.prepare(
+          idOnly
+            ? "UPDATE notifications SET deleted_at = COALESCE(deleted_at, ?) WHERE id = ? AND user_id = ?"
+            : "UPDATE notifications SET deleted_at = NULL WHERE id = ? AND user_id = ?"
+        ).bind(...(idOnly ? [nowIso(), id, userId] : [id, userId])).run();
+      } catch (error) {
+        if (isMissingNotifDeletedCol(error)) {
+          return json({ error: "Hapus notifikasi belum aktif. Coba lagi nanti." }, { status: 503 });
+        }
+        throw error;
+      }
       return json({ ok: true });
     }
     return json({ error: "Not found" }, { status: 404 });

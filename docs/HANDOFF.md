@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-18 — 3.51.0 di branch claude/project-thread-ixo0jg, BELUM deploy. PERLU SQL: `cloudflare/migrations/0050_notifications_deleted.sql`.**
+  Hapus notifikasi (soft delete): `DELETE /api/member/notifications/:id` set `deleted_at`, `POST /:id/restore` mengosongkannya; GET & hitungan
+  belum dibaca menyaring `deleted_at IS NULL`. Tanpa migrasi: GET jalan seperti dulu, DELETE → 503 "Hapus notifikasi belum aktif" (UI balikin item).
+  UI di `NotificationList.tsx` (dipakai lonceng web + /app/notifikasi): tombol X (desktop muncul saat hover), geser kiri/kanan, animasi keluar
+  + toast Urungkan 5 detik. Teruji: tsc, build, SQL di sqlite lokal, Playwright /app/notifikasi dengan API di-mock (hapus/urungkan/geser/reload).
+  Belum teruji: D1 asli & di HP asli. Urutan deploy: jalankan SQL 0050 dulu, baru "gas" (urutan sebaliknya juga aman, cuma hapus belum aktif).
+
 - **2026-12-18 — 3.50.0 LIVE (deploy main #249, d18a878, tanpa SQL; ikut live: 3.49.1 /mcp + 3.49.2 Next 16.4.6): Sesuaikan saldo di app HP.**
   /app/wallet: ketuk rekening non-kartu → `AdjustBalanceSheet` (keypad + centang harian + pratinjau), endpoint sama dengan web.
   Hitungan pratinjau dipindah ke `src/lib/balanceAdjust.ts` (dipakai juga AccountDetail web). Teruji: tsc/lint/build + Playwright

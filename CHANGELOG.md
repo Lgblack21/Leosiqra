@@ -136,6 +136,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.49.1 | 18 Des 2026 | Alamat MCP dibuka di browser langsung ke panduan |
 | 3.49.2 | 18 Des 2026 | Pembaruan keamanan Next.js |
 | 3.50.0 | 18 Des 2026 | Sesuaikan saldo di aplikasi HP |
+| 3.51.0 | 18 Des 2026 | Hapus notifikasi bisa diurungkan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -149,6 +150,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.51.0 — 2026-12-18 — Hapus notifikasi bisa diurungkan
+
+- **Notifikasi sekarang bisa dihapus.** Ketuk tanda silang di sebelah kanan notifikasi, atau di HP cukup geser notifikasinya ke kiri atau kanan. Notifikasinya meluncur keluar dan daftarnya merapat dengan halus.
+- **Salah hapus? Tinggal urungkan.** Selama beberapa detik muncul tombol Urungkan di bawah layar, dan notifikasinya kembali ke tempat semula. Hapusnya juga tidak permanen di server: notifikasi cuma disembunyikan, lalu ikut terbuang sendiri seperti biasa setelah 60 hari.
+- Berlaku di lonceng web maupun halaman Notifikasi di aplikasi HP.
 
 ## 3.50.0 — 2026-12-18 — Sesuaikan saldo di aplikasi HP
 
