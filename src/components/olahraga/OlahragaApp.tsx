@@ -17,6 +17,7 @@ import { LeoGuide } from '@/components/ai/LeoGuide';
 import { MakanApp } from '@/components/makan/MakanApp';
 import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 import { CoachCard } from '@/components/olahraga/CoachCard';
+import { HariIniHero } from '@/components/olahraga/HariIniHero';
 import { KebiasaanView } from '@/components/olahraga/KebiasaanView';
 import { KerjaCard } from '@/components/olahraga/KerjaCard';
 import { LatihanView } from '@/components/olahraga/LatihanView';
@@ -210,30 +211,33 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
           !data.profile || editing ? (
             profileForm
           ) : (
-            <ProgramView
-              profile={data.profile}
-              pro={data.pro}
-              program={data.program}
-              today={data.today}
-              onEdit={() => setEditing(true)}
-              onPilihMetode={() => go('metode')}
-              onLatihan={() => go('latihan')}
-              onEnd={async () => {
-                if (!data.program) return;
-                await endProgram(data.program.id).catch(() => undefined);
-                say('Program dihentikan.');
-                await reload();
-              }}
-            >
-              <KerjaCard
-                kerja={data.kerja}
-                plan={data.program?.plan ?? null}
+            <div className="space-y-4">
+              <HariIniHero today={data.today} weights={data.weights} workouts={data.workouts} onGo={go} />
+              <ProgramView
+                profile={data.profile}
+                pro={data.pro}
+                program={data.program}
                 today={data.today}
-                onChanged={reload}
-                onToast={say}
-              />
-              {data.program?.plan && data.pro ? <CoachCard data={data} onChanged={reload} onToast={say} /> : null}
-            </ProgramView>
+                onEdit={() => setEditing(true)}
+                onPilihMetode={() => go('metode')}
+                onLatihan={() => go('latihan')}
+                onEnd={async () => {
+                  if (!data.program) return;
+                  await endProgram(data.program.id).catch(() => undefined);
+                  say('Program dihentikan.');
+                  await reload();
+                }}
+              >
+                <KerjaCard
+                  kerja={data.kerja}
+                  plan={data.program?.plan ?? null}
+                  today={data.today}
+                  onChanged={reload}
+                  onToast={say}
+                />
+                {data.program?.plan && data.pro ? <CoachCard data={data} onChanged={reload} onToast={say} /> : null}
+              </ProgramView>
+            </div>
           )
         ) : null}
         {tab === 'makan' || tab === 'program' || !data ? null : tab === 'metode' ? (
@@ -330,7 +334,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                 className={cn(
                   'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-all',
                   active
-                    ? 'bg-gradient-to-r from-emerald-400 to-lime-300 px-3.5 text-slate-950 max-[379px]:w-11 max-[379px]:px-0'
+                    ? 'bg-gradient-to-r from-[#1d4ed8] to-[#14b8a6] px-3.5 text-white shadow-[0_8px_20px_-8px_rgba(20,184,166,0.9)] max-[379px]:w-11 max-[379px]:px-0'
                     : 'w-11 text-white/70 hover:bg-white/10',
                 )}
               >

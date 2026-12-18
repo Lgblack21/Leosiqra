@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const input =
-  'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
+  'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-teal-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
 const fmt = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const BULAN = [
   'Januari',
@@ -134,7 +134,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
     return (
       <div className="flex justify-center py-20">
         <span
-          className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-500"
+          className="h-8 w-8 animate-spin rounded-full border-4 border-teal-200 border-t-teal-500"
           aria-label="Memuat"
         />
       </div>
@@ -158,13 +158,13 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
   return (
     <div className="space-y-4">
       {/* Ringkasan bulan: padanan SELESAI / TERSISA / TARGET */}
-      <section className="overflow-hidden rounded-[28px] bg-gradient-to-br from-emerald-400 to-lime-300 p-5 text-slate-950 shadow-sm">
+      <section className="web-keep overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0b1f4d] via-[#13429a] to-[#0e9f9a] p-5 text-white shadow-sm">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => gantiBulan(-1)}
             aria-label="Bulan sebelumnya"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/40 hover:bg-white/60"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
           >
             <ChevronLeft size={18} />
           </button>
@@ -174,7 +174,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
             onClick={() => gantiBulan(1)}
             disabled={shown >= today.slice(0, 7)}
             aria-label="Bulan berikutnya"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/40 hover:bg-white/60 disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-30"
           >
             <ChevronRight size={18} />
           </button>
@@ -187,7 +187,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
               ['Tersisa', stats.left],
               ['Target', stats.target],
             ].map(([l, v]) => (
-              <div key={l} className="rounded-2xl bg-white/45 px-2 py-2.5">
+              <div key={l} className="rounded-2xl bg-white/12 px-2 py-2.5 ring-1 ring-white/10">
                 <p className="fsh-20 font-black leading-none">{fmt(v as number)}</p>
                 <p className="mt-1 fs-11 font-bold uppercase tracking-wide opacity-70">{l}</p>
               </div>
@@ -251,7 +251,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                     d === selDay
                       ? 'bg-slate-950 text-white ring-slate-950 dark:bg-white dark:text-slate-900 dark:ring-white'
                       : d === today
-                        ? 'bg-white text-emerald-700 ring-emerald-400 dark:bg-slate-900 dark:text-emerald-400'
+                        ? 'bg-white text-teal-700 ring-teal-400 dark:bg-slate-900 dark:text-teal-400'
                         : 'bg-white text-slate-600 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800',
                   )}
                   aria-label={d === today ? 'Hari ini' : tgl(d)}
@@ -273,7 +273,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
               const pct = h.kind === 'angka' && h.target ? Math.min(100, ((v ?? 0) / h.target) * 100) : 0;
               return (
                 <li key={h.id} className={cn(card, 'flex items-center gap-3 p-4')}>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 fsh-22 dark:bg-emerald-500/10">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-50 fsh-22 dark:bg-teal-500/10">
                     {h.emoji}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -307,7 +307,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                     </p>
                     {h.kind === 'angka' ? (
                       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                        <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-teal-400" style={{ width: `${pct}%` }} />
                       </div>
                     ) : null}
                   </div>
@@ -329,7 +329,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                       className={cn(
                         'flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-2 transition active:scale-95',
                         done
-                          ? 'bg-emerald-500 text-white ring-emerald-500'
+                          ? 'bg-teal-500 text-white ring-teal-500'
                           : 'text-slate-300 ring-slate-200 dark:text-slate-600 dark:ring-slate-700',
                       )}
                     >
@@ -344,7 +344,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
             <button
               type="button"
               onClick={() => setEdit({ habit: null })}
-              className="flex w-full items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-slate-200 py-4 fs-13 font-bold text-slate-500 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-400"
+              className="flex w-full items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-slate-200 py-4 fs-13 font-bold text-slate-500 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:text-slate-400"
             >
               <Plus size={16} /> Tambah kebiasaan
             </button>
@@ -402,13 +402,13 @@ function Donut({ pct }: { pct: number }) {
   return (
     <div className="relative h-[76px] w-[76px] shrink-0">
       <svg viewBox="0 0 76 76" className="h-full w-full -rotate-90">
-        <circle cx="38" cy="38" r={r} fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="9" />
+        <circle cx="38" cy="38" r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="9" />
         <circle
           cx="38"
           cy="38"
           r={r}
           fill="none"
-          stroke="#0f172a"
+          stroke="#5eead4"
           strokeWidth="9"
           strokeLinecap="round"
           strokeDasharray={`${(Math.min(100, pct) / 100) * c} ${c}`}
@@ -452,7 +452,7 @@ function Tabel({
                   key={d}
                   className={cn(
                     'min-w-[30px] px-0.5 py-2 text-center font-bold',
-                    d === today ? 'text-emerald-600' : 'text-slate-400',
+                    d === today ? 'text-teal-600' : 'text-slate-400',
                   )}
                 >
                   <span className="block">{HARI1[weekdayOf(d)]}</span>
@@ -488,9 +488,9 @@ function Tabel({
                           className={cn(
                             'flex h-6 w-6 items-center justify-center rounded-md ring-1 transition',
                             done
-                              ? 'bg-emerald-500 text-white ring-emerald-500'
+                              ? 'bg-teal-500 text-white ring-teal-500'
                               : part
-                                ? 'bg-emerald-100 ring-emerald-300 dark:bg-emerald-500/20'
+                                ? 'bg-teal-100 ring-teal-300 dark:bg-teal-500/20'
                                 : 'ring-slate-200 dark:ring-slate-700',
                             !ok && 'opacity-30',
                           )}
@@ -554,8 +554,8 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
                 </text>
               </g>
             ))}
-            <path d={area} className="fill-emerald-400/25" />
-            <path d={line} fill="none" className="stroke-emerald-500" strokeWidth={3} strokeLinejoin="round" />
+            <path d={area} className="fill-teal-400/25" />
+            <path d={line} fill="none" className="stroke-teal-500" strokeWidth={3} strokeLinejoin="round" />
             <text x={pad} y={H - 4} fontSize={11} className="fill-slate-400">
               1
             </text>
@@ -580,7 +580,7 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
                 </span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-emerald-400" style={{ width: `${w.pct}%` }} />
+                <div className="h-full rounded-full bg-teal-400" style={{ width: `${w.pct}%` }} />
               </div>
             </div>
           ))}
@@ -632,7 +632,7 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
-                    className={cn('h-full rounded-full', s.pct >= 100 ? 'bg-amber-400' : 'bg-emerald-400')}
+                    className={cn('h-full rounded-full', s.pct >= 100 ? 'bg-amber-400' : 'bg-teal-400')}
                     style={{ width: `${s.pct}%` }}
                   />
                 </div>
@@ -697,7 +697,7 @@ function AngkaSheet({
             <button
               type="button"
               onClick={() => setText(String(t))}
-              className="rounded-full bg-emerald-100 px-4 py-2 fs-13 font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+              className="rounded-full bg-teal-100 px-4 py-2 fs-13 font-bold text-teal-800 dark:bg-teal-500/20 dark:text-teal-300"
             >
               Pas target
             </button>
@@ -824,7 +824,7 @@ function HabitSheet({
                   className={cn(
                     'rounded-full px-3 py-2 fs-12 font-bold ring-1 transition',
                     d.name === t.name
-                      ? 'bg-emerald-500 text-white ring-emerald-500'
+                      ? 'bg-teal-500 text-white ring-teal-500'
                       : 'bg-white text-slate-700 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700',
                   )}
                 >

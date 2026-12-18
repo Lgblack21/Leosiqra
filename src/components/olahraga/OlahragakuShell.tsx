@@ -28,6 +28,22 @@ export function OlahragakuShell() {
     [],
   );
 
+  // Tampilan terkunci seperti aplikasi: tidak bisa digeser kiri-kanan (zoom dikunci NoZoomGuard + html.no-zoom).
+  // `clip` (bukan hidden) supaya html/body tidak jadi wadah gulir sendiri — sticky & scroll tetap normal.
+  useEffect(() => {
+    const els = [document.documentElement, document.body];
+    const saved = els.map((el) => [el.style.overflowX, el.style.overscrollBehaviorX] as const);
+    els.forEach((el) => {
+      el.style.overflowX = 'clip';
+      el.style.overscrollBehaviorX = 'none';
+    });
+    return () =>
+      els.forEach((el, i) => {
+        el.style.overflowX = saved[i][0];
+        el.style.overscrollBehaviorX = saved[i][1];
+      });
+  }, []);
+
   // Kunci navigasi: fase capture di document jalan sebelum handler React/Next Link di root.
   useEffect(() => {
     let timer = 0;
@@ -85,7 +101,7 @@ export function OlahragakuShell() {
   return (
     <ThemeProvider barColors={APP_BAR}>
       <Themed>
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+        <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950">
           <OlahragaApp variant="mandiri" />
         </div>
         {blocked ? (
