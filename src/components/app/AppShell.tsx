@@ -12,7 +12,7 @@ import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
 import { BrandSplash } from '@/components/app/BrandSplash';
 import { initNativePush } from '@/lib/nativePush';
-import { isNativeTablet } from '@/lib/device';
+import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
 
 // Native splash (drawable/splash.png) cuma nyala sekilas selama Android/iOS
@@ -82,10 +82,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         hideSplash();
         return;
       }
-      // Tablet (aplikasi native, layar ≥ 600dp): pakai tampilan web lengkap
-      // /membership yang dirancang untuk layar lebar; HP tetap /app.
-      if (isNativeTablet()) {
-        window.location.replace('/membership/dashboard');
+      // Tablet (layar sentuh ≥ 600dp — APK, PWA, atau browser): pakai tampilan
+      // web lengkap /membership yang dirancang untuk layar lebar; HP tetap /app.
+      if (prefersWebLayout()) {
+        window.location.replace(webPathFor(pathname));
         return;
       }
       reportAppOpened('leosiqra');

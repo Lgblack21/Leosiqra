@@ -15,6 +15,7 @@ import { TEXT_SIZES, useTextSize } from '@/lib/textSize';
 import { lightTap } from '@/lib/haptics';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { APP_VERSION_LABEL } from '@/lib/version';
+import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Terang', icon: Sun },
@@ -223,6 +224,10 @@ export default function ProfilePage() {
           AI agent
         </h2>
         <McpConnectCard />
+      </FadeIn>
+
+      <FadeIn delay={0.09}>
+        <ApkUpdateCard />
       </FadeIn>
 
       <FadeIn delay={0.1}>

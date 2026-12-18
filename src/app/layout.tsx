@@ -105,6 +105,7 @@ import { TEXT_SIZE_BOOT } from '@/lib/textSizeBoot';
 import LogoUpdateBanner from '@/components/LogoUpdateBanner';
 import { InstallPromptCatcher } from '@/components/install/InstallPromptCatcher';
 import { InstallBanner } from '@/components/install/InstallBanner';
+import { ApkUpdatePrompt } from '@/components/install/ApkUpdatePrompt';
 import { WebAnalytics } from '@/components/privacy/WebAnalytics';
 import { SignupSourceCatcher } from '@/components/SignupSourceCatcher';
 
@@ -143,6 +144,7 @@ export default function RootLayout({
         <LogoUpdateBanner />
         <MaintenanceGuard>{children}</MaintenanceGuard>
         <InstallBanner />
+        <ApkUpdatePrompt />
         <WebAnalytics />
       </body>
     </html>

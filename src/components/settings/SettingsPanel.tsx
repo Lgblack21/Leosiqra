@@ -64,6 +64,7 @@ import { CoinSection, CoinProfileRows } from '@/components/settings/CoinViews';
 import { AppsSection } from '@/components/settings/ConnectedApps';
 import { UserAvatar, type AvatarConfig } from '@/components/profile/LeoAvatar';
 import { APP_VERSION_LABEL } from '@/lib/version';
+import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
 import { LeoCoin } from '@/components/coin/LeoCoin';
 import { FeaturesView } from '@/components/settings/FeaturesView';
 import { RecurringView } from './RecurringView';
@@ -965,6 +966,8 @@ export function SettingsPanel({
                     <Tile icon={Users} title="Dompet Bersama" onClick={go('/membership/dompet-bersama')} />
                     <Tile icon={LifeBuoy} title="Bantuan" onClick={() => setView('bantuan')} />
                   </div>
+
+                  <ApkUpdateCard />
 
                   <SectionLabel>Akun</SectionLabel>
                   <Group>

@@ -140,6 +140,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.52.0 | 18 Des 2026 | Beranda HP lebih hidup |
 | 3.53.0 | 18 Des 2026 | Hero Ringkasan ala anime + Leo punya otak sendiri |
 | 3.54.0 | 18 Des 2026 | Alkitab dibacakan suara narator |
+| 3.55.0 | 18 Des 2026 | APK ikut GitHub, tablet tampil lebar |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -153,6 +154,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.55.0 — 2026-12-18 — APK ikut GitHub, tablet tampil lebar
+
+- **Di tablet, Leosiqra sekarang tampil seperti versi web**, lengkap dengan menu samping dan Ringkasan lebar. Berlaku di aplikasi Android, aplikasi yang dipasang dari Chrome, maupun browser biasa. Di HP tetap tampilan HP. Mau tetap tampilan HP di tablet? Buka leosiqra.com/app?tampilan=hp sekali, nanti diingat di perangkat itu.
+- **Aplikasi Android bisa dicek update-nya sendiri.** Ada menu Update aplikasi di Pengaturan, dengan tanda NEW kalau versi baru sudah keluar. Ketuk, unduh, lalu pilih Update. Datamu tetap aman. Info update di layar muncul paling banyak sekali sehari.
+- Isi aplikasi (fitur, tampilan, perbaikan) tetap langsung terbaru tanpa pasang ulang. Update APK cuma perlu kalau bagian aplikasinya sendiri berubah.
 
 ## 3.54.0 — 2026-12-18 — Suara Alkitab lebih alami
 

@@ -25,9 +25,15 @@ on:
         description: "Migrasi D1 sebelum deploy, mis. 0010_mcp.sql (pisahkan spasi; kosong = tanpa migrasi). Token GitHub saat ini belum punya izin D1 — jalankan migrasi lewat Console D1 di dashboard."
         required: false
         default: ""
+      apk:
+        description: "APK Android: otomatis = dibuat kalau bagian native (android/, capacitor.config.ts, plugin @capacitor) berubah sejak APK terakhir"
+        type: choice
+        options: [otomatis, ya, tidak]
+        default: otomatis
 
 permissions:
   contents: write # hanya untuk tag & GitHub Release vX.Y.Z setelah deploy sukses
+  actions: write # memicu "Rilis APK Android" (APK ditempel ke Release yang sama)
 
 concurrency:
   group: deploy-main
@@ -54,6 +60,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          fetch-depth: 0 # tag versi lama → cek bagian native berubah sejak APK terakhir
 
       - uses: actions/setup-node@v4
         with:
@@ -108,14 +115,48 @@ jobs:
           gh release create "v$VERSI" --target "$GITHUB_SHA" --title "Leosiqra $VERSI${JUDUL:+ — $JUDUL}" --notes-file notes.md
           echo "status=rilis baru" >> "$GITHUB_OUTPUT"
 
+      # Aplikasi Android memuat www.leosiqra.com langsung, jadi update web tidak butuh APK baru.
+      # APK hanya dibuat kalau bagian native berubah (atau dipilih "ya"); aplikasi lalu menawarkan
+      # "Update aplikasi tersedia" sendiri (src/lib/apkUpdate.ts membaca GitHub Releases).
+      - name: APK Android
+        id: apk
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ inputs.apk || 'otomatis' }}
+        run: |
+          RUN=0
+          case "$APK" in
+            tidak) ;;
+            ya) RUN=1 ;;
+            *)
+              LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(any(.assets[]; .name | test("^leosiqra-.*\\.apk$")))][0].tag_name // ""')
+              if [ -z "$LAST" ] || ! git rev-parse -q --verify "refs/tags/$LAST" >/dev/null; then
+                RUN=1
+              else
+                CHANGED=$(git diff --name-only "$LAST" HEAD -- android capacitor.config.ts)
+                DEPS=$(git diff "$LAST" HEAD -- package.json | grep -E '^[+-] +"@capacitor' || true)
+                echo "APK terakhir: $LAST"; echo "$CHANGED"; echo "$DEPS"
+                [ -n "$CHANGED$DEPS" ] && RUN=1
+              fi
+              ;;
+          esac
+          if [ "$RUN" = 1 ]; then
+            gh workflow run release-android.yml --ref main
+            echo "status=APK baru sedang dibuat" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=APK tidak perlu dibuat ulang" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Kabari Telegram (sukses)
         if: success()
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
           VERSI: ${{ steps.rilis.outputs.versi }}
           STATUS_RILIS: ${{ steps.rilis.outputs.status }}
+          STATUS_APK: ${{ steps.apk.outputs.status }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string "text=✅ Deploy main LIVE: v${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}." "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string "text=✅ Deploy main LIVE: v${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}. ${STATUS_APK:-APK: cek log}." "$API/api/promo/telegram"
 
       - name: Kabari Telegram (gagal)
         if: failure()
