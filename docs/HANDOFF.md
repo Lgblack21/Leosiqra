@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-18 (live: 3.50.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.51.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-18 — 3.51.0 di branch claude/project-thread-ixo0jg, BELUM deploy. PERLU SQL: `cloudflare/migrations/0050_notifications_deleted.sql`.**
+- **2026-12-18 — 3.51.0 LIVE (deploy main #250, 18e0192). SQL 0050 `cloudflare/migrations/0050_notifications_deleted.sql` harus dijalankan Bos di D1 Console (belum dikonfirmasi).**
   Hapus notifikasi (soft delete): `DELETE /api/member/notifications/:id` set `deleted_at`, `POST /:id/restore` mengosongkannya; GET & hitungan
   belum dibaca menyaring `deleted_at IS NULL`. Tanpa migrasi: GET jalan seperti dulu, DELETE → 503 "Hapus notifikasi belum aktif" (UI balikin item).
   UI di `NotificationList.tsx` (dipakai lonceng web + /app/notifikasi): tombol X (desktop muncul saat hover), geser kiri/kanan, animasi keluar
