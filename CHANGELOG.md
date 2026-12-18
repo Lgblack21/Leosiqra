@@ -148,6 +148,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.58.1 | 18 Des 2026 | PWA selalu ikut versi terbaru |
 | 3.58.2 | 18 Des 2026 | Olahragaku tampil baru |
 | 3.58.3 | 18 Des 2026 | Olahragaku terang sebagai bawaan |
+| 3.59.0 | 19 Des 2026 | Jadwal olahraga & makan sesuai shift |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -161,6 +162,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.59.0 — 2026-12-19 — Jadwal olahraga & makan sesuai shift
+
+- **Jadwal harian di Olahragaku.** Di tab Program sekarang ada jadwal hari ini (dan besok): jam bangun, makan, olahraga, sampai tidur, menyesuaikan shift kerjamu. Shift pagi, siang, malam, atau libur tinggal ketuk, jadwalnya langsung ikut berubah.
+- **Olahraganya jelas.** Jalan santai, jalan cepat, kekuatan ringan, atau istirahat aktif, lengkap dengan durasi dan caranya. Jamnya dipilih supaya tidak mepet sesudah makan besar.
+- **Makan apa, belinya di mana.** Menu mengikuti pola makanmu (dari program aktif, atau pilih sendiri) dan memakai makanan yang gampang dicari: warteg, rumah makan padang, gerobak bubur, minimarket, pasar. Bosan? Ketuk "Ganti menu".
 
 ## 3.58.3 — 2026-12-18 — Olahragaku terang sebagai bawaan
 

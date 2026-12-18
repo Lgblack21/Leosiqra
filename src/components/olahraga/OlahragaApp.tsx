@@ -20,6 +20,7 @@ import { MakanApp } from '@/components/makan/MakanApp';
 import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 import { CoachCard } from '@/components/olahraga/CoachCard';
 import { HariIniHero } from '@/components/olahraga/HariIniHero';
+import { JadwalCard } from '@/components/olahraga/JadwalCard';
 import { KebiasaanView } from '@/components/olahraga/KebiasaanView';
 import { KerjaCard } from '@/components/olahraga/KerjaCard';
 import { LatihanView } from '@/components/olahraga/LatihanView';
@@ -219,6 +220,15 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
           ) : (
             <div className="space-y-4">
               <HariIniHero today={data.today} weights={data.weights} workouts={data.workouts} onGo={go} />
+              <JadwalCard
+                profile={data.profile}
+                kerja={data.kerja}
+                today={data.today}
+                program={data.program}
+                onChanged={reload}
+                onToast={say}
+                onLatihan={() => go('latihan')}
+              />
               <ProgramView
                 profile={data.profile}
                 pro={data.pro}
