@@ -132,6 +132,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.47.3 | 29 Nov 2026 | Ringkasan lebih hidup |
 | 3.47.4 | 30 Nov 2026 | Kanvas & Jejak Uang lebih rapi |
 | 3.48.0 | 3 Des 2026 | Langganan bisa pakai mata uang asing |
+| 3.49.0 | 18 Des 2026 | Sesuaikan saldo bisa jadi catatan harian |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -145,6 +146,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.49.0 — 2026-12-18 — Sesuaikan saldo bisa jadi catatan harian
+
+- **Selisih saldo bisa dicatat sebagai transaksi harian.** Di Rekening → Sesuaikan saldo sekarang ada centang "Catat sebagai transaksi harian". Cocok kalau beberapa minggu lupa mencatat: selisihnya dibagi rata per hari, mulai sehari setelah transaksi terakhir di rekening itu sampai hari ini (paling banyak 60 hari terakhir).
+- **Masuk ke Laporan.** Kalau saldo asli lebih kecil, selisihnya tercatat sebagai pengeluaran "Pengeluaran tak tercatat". Kalau lebih besar, jadi pemasukan "Pemasukan tak tercatat". Sebelum disimpan, kelihatan dulu dibagi ke berapa hari dan kira-kira berapa per hari.
+- **Tanpa centang, sama seperti dulu.** Selisih dicatat sebagai penyesuaian netral yang tidak dihitung pemasukan atau pengeluaran, pas untuk membetulkan salah ketik saldo.
 
 ## 3.48.0 — 2026-12-03 — Langganan bisa pakai mata uang asing
 

@@ -5572,16 +5572,22 @@ async function handleAdjustAccountBalance(request: Request, env: Env, accountId:
   return json({ ok: true });
 }
 
-// POST /api/member/accounts/:id/adjust { actual, expected, note?, request_id, date? }
+// POST /api/member/accounts/:id/adjust { actual, expected, note?, request_id, date?, daily? }
 // Koreksi saldo rekening ke saldo sebenarnya. Dicatat sebagai baris netral bertipe
 // "transfer" sisi "Penyesuaian Masuk/Keluar" (bukan pemasukan/pengeluaran, jadi
 // laporan tidak terpengaruh) dan dibalik otomatis saat dihapus (buildReversalStatements).
 // Aman dikirim dua kali (adjustRef) dan gagal kalau saldo berubah sejak dilihat (expected).
+// daily = true: selisih dicatat sebagai PEMASUKAN/PENGELUARAN harian ("… tak tercatat"), dibagi rata
+// per hari sejak sehari setelah transaksi terakhir rekening ini s.d. tanggal penyesuaian (maks 60 hari
+// terakhir; sisa pembulatan di hari terakhir). Semua baris + saldo + total member dalam satu batch;
+// baris ke-2 dst hanya masuk kalau baris pertama (pemegang adjustRef) masuk.
+const ADJUST_DAILY_MAX_DAYS = 60;
 async function handleAdjustAccountToActual(request: Request, env: Env, accountId: string) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
   const userId = authResult.session.user.id;
-  const payload = await parseJson<{ actual?: unknown; expected?: unknown; note?: unknown; request_id?: unknown; date?: unknown }>(request);
+  const payload = await parseJson<{ actual?: unknown; expected?: unknown; note?: unknown; request_id?: unknown; date?: unknown; daily?: unknown }>(request);
+  const daily = payload.daily === true;
   const actual = Math.round(Number(payload.actual) * 100) / 100;
   const expected = Number(payload.expected);
   const ref = String(payload.request_id ?? "").trim();
@@ -5617,6 +5623,7 @@ async function handleAdjustAccountToActual(request: Request, env: Env, accountId
   const currency = account.currency || "IDR";
   const amountIdr = await resolveIdrAmount(currency, amount, undefined);
   const now = nowIso();
+  if (daily) return adjustAsDailyTransactions(env, { userId, accountId, ref, before, actual, delta, amount, amountIdr, currency, date, userNote, now });
   const iso = `${date}T00:00:00.000Z`;
   const displayDate = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
   const note = `Penyesuaian saldo${userNote ? ` · ${userNote}` : ""}`;
@@ -5643,6 +5650,85 @@ async function handleAdjustAccountToActual(request: Request, env: Env, accountId
     return json({ error: "Saldo rekening ini baru saja berubah. Cek lagi angkanya lalu simpan ulang." }, { status: 409 });
   }
   return json({ ok: true, id, delta, balance: actual }, { status: 201 });
+}
+
+async function adjustAsDailyTransactions(
+  env: Env,
+  a: { userId: string; accountId: string; ref: string; before: number; actual: number; delta: number; amount: number; amountIdr: number; currency: string; date: string; userNote: string; now: string }
+) {
+  const { userId, accountId, ref, before, actual, delta, amount, currency, date, now } = a;
+  const DAY = 86400e3;
+  // Transaksi terakhir rekening ini (sisi mana pun) sampai tanggal penyesuaian.
+  const last = await env.DB.prepare(
+    // Tanggal dibaca dalam WIB: baris dari app tersimpan UTC (10 Des 00:00 WIB = "…-09T17:00Z").
+    `SELECT MAX(d) AS d FROM (
+       SELECT date(substr(date, 1, 19), '+7 hours') AS d FROM transactions
+        WHERE user_id = ? AND (account_id = ? OR target_account_id = ?)
+     ) WHERE d <= ?`
+  ).bind(userId, accountId, accountId, date).first<{ d: string | null }>();
+  const endMs = Date.parse(`${date}T00:00:00Z`);
+  let startMs = endMs;
+  if (last?.d && /^\d{4}-\d{2}-\d{2}$/.test(last.d) && last.d < date) startMs = Date.parse(`${last.d}T00:00:00Z`) + DAY;
+  startMs = Math.max(startMs, endMs - (ADJUST_DAILY_MAX_DAYS - 1) * DAY);
+  // Rupiah/Yen dibagi per satuan utuh, mata uang lain per sen.
+  const unit = currency === "IDR" || currency === "JPY" ? 1 : 0.01;
+  const units = Math.round(amount / unit);
+  const days = Math.max(1, Math.min(Math.round((endMs - startMs) / DAY) + 1, units));
+  startMs = endMs - (days - 1) * DAY;
+  const base = Math.floor(units / days);
+  const parts = Array.from({ length: days }, (_, k) => {
+    const u = k === days - 1 ? units - base * (days - 1) : base;
+    return Math.round(u * unit * 100) / 100;
+  });
+  const rate = amount > 0 ? a.amountIdr / amount : 1;
+  const type = delta > 0 ? "pemasukan" : "pengeluaran";
+  const category = delta > 0 ? "Pemasukan tak tercatat" : "Pengeluaran tak tercatat";
+  const note = `Penyesuaian saldo${a.userNote ? ` · ${a.userNote}` : ""}${days > 1 ? " · dibagi per hari" : ""}`;
+  const fmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" });
+  const refTaken = `CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.adjustRef') END = ?`;
+  const balanceOk = "ABS(COALESCE(balance, 0) - ?) < 0.005";
+  const ids = parts.map(() => generateId());
+  const firstExists = "EXISTS (SELECT 1 FROM transactions WHERE id = ? AND user_id = ?)";
+  const insertSql = `INSERT INTO transactions (id, user_id, type, amount, amount_idr, category, sub_category, currency, account_id, target_account_id,
+                                 date, display_date, note, status, payload_json, created_at, updated_at)
+       SELECT ?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?, 'VERIFIED', ?, ?, ?`;
+  const stmts: D1PreparedStatement[] = parts.map((part, k) => {
+    const day = new Date(startMs + k * DAY).toISOString().slice(0, 10);
+    const iso = `${day}T00:00:00.000Z`;
+    const meta = JSON.stringify(
+      k === 0
+        ? { adjustRef: ref, adjustment: true, daily: true, before, after: actual, parts: days }
+        : { adjustGroup: ref, adjustment: true, daily: true }
+    );
+    const values = [ids[k], userId, type, part, Math.round(part * rate * 100) / 100, category, currency, accountId, iso, fmt.format(new Date(iso)), note, meta, now, now];
+    return k === 0
+      ? env.DB.prepare(`${insertSql}
+        WHERE NOT EXISTS (SELECT 1 FROM transactions WHERE user_id = ? AND ${refTaken})
+          AND EXISTS (SELECT 1 FROM accounts WHERE id = ? AND user_id = ? AND ${balanceOk})`).bind(...values, userId, ref, accountId, userId, before)
+      : env.DB.prepare(`${insertSql} WHERE ${firstExists}`).bind(...values, ids[0], userId);
+  });
+  stmts.push(
+    env.DB.prepare(
+      `UPDATE accounts SET balance = ROUND(balance + ?, 2)
+        WHERE id = ? AND user_id = ? AND ${balanceOk} AND ${firstExists}`
+    ).bind(delta, accountId, userId, before, ids[0], userId),
+    // Total member simetris dengan pembalikan saat tiap baris dihapus (buildReversalStatements).
+    env.DB.prepare(
+      type === "pemasukan"
+        ? `UPDATE users SET total_income = COALESCE(total_income, 0) + ?, total_wealth = COALESCE(total_wealth, 0) + ? WHERE id = ? AND ${firstExists}`
+        : `UPDATE users SET total_expenses = COALESCE(total_expenses, 0) + ?, total_wealth = COALESCE(total_wealth, 0) - ? WHERE id = ? AND ${firstExists}`
+    ).bind(amount, amount, userId, ids[0], userId)
+  );
+  const res = await env.DB.batch(stmts);
+  if (!res[0].meta.changes) {
+    const dup = await env.DB.prepare(`SELECT id FROM transactions WHERE user_id = ? AND ${refTaken} LIMIT 1`).bind(userId, ref).first<{ id: string }>();
+    if (dup) return json({ ok: true, duplicate: true, id: dup.id });
+    return json({ error: "Saldo rekening ini baru saja berubah. Cek lagi angkanya lalu simpan ulang." }, { status: 409 });
+  }
+  return json(
+    { ok: true, id: ids[0], delta, balance: actual, daily: true, days, from: new Date(startMs).toISOString().slice(0, 10), to: date },
+    { status: 201 }
+  );
 }
 
 async function handleListBudgets(request: Request, env: Env) {

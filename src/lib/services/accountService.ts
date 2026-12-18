@@ -187,10 +187,11 @@ export const accountService = {
   // Koreksi saldo ke saldo sebenarnya: server mencatat baris "Penyesuaian saldo"
   // (netral, tidak masuk pemasukan/pengeluaran) + mengubah saldo dalam satu batch.
   // expected = saldo yang sedang dilihat user; requestId sama = aman dikirim ulang.
-  async adjustToActual(id: string, input: { actual: number; expected: number; note?: string; requestId: string }) {
-    const r = await cloudflareApi<{ ok: boolean; delta?: number; duplicate?: boolean }>(`/api/member/accounts/${id}/adjust`, {
+  // daily = true: selisih jadi pemasukan/pengeluaran "tak tercatat", dibagi per hari sejak transaksi terakhir.
+  async adjustToActual(id: string, input: { actual: number; expected: number; note?: string; requestId: string; daily?: boolean }) {
+    const r = await cloudflareApi<{ ok: boolean; delta?: number; duplicate?: boolean; days?: number; from?: string; to?: string }>(`/api/member/accounts/${id}/adjust`, {
       method: 'POST',
-      json: { actual: input.actual, expected: input.expected, note: input.note ?? '', request_id: input.requestId },
+      json: { actual: input.actual, expected: input.expected, note: input.note ?? '', request_id: input.requestId, ...(input.daily ? { daily: true } : {}) },
     });
     notifyCollectionChanged('accounts');
     notifyCollectionChanged('transactions');

@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-03 (live: 3.48.0)
+Terakhir diperbarui: 2026-12-18 (live: 3.48.0; 3.49.0 penyesuaian saldo harian siap, belum deploy)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,15 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-18 — 3.49.0 SIAP (branch claude/sesuaikan-saldo-harian-20261218, BELUM deploy, tanpa SQL): Sesuaikan saldo → transaksi harian.**
+  POST /api/member/accounts/:id/adjust terima `daily: true` → `adjustAsDailyTransactions`: baris `pemasukan`/`pengeluaran` kategori
+  "Pemasukan/Pengeluaran tak tercatat", dibagi rata per hari dari H+1 transaksi terakhir rekening (tanggal dibaca WIB:
+  `date(substr(date,1,19),'+7 hours')`) s.d. hari ini, maks 60 hari, IDR/JPY per satuan utuh (sisa di hari terakhir). Satu batch:
+  baris 1 pegang adjustRef (idempoten + guard saldo expected), baris 2..n `WHERE EXISTS(baris 1)`, saldo + users.total_* sekali
+  (simetris dgn buildReversalStatements per baris). Tanpa daily = netral seperti dulu. UI: centang + pratinjau di AccountDetail (web saja,
+  /app tidak punya Sesuaikan saldo). Teruji lokal: -800rb/10 hari = 10×80rb; +100rb/3 hari = 33.333/33.333/33.334; kirim ulang =
+  duplicate; expected salah = 409; hapus 1 baris → saldo & total balik 80rb; tanpa transaksi → 1 baris hari ini; netral tetap jalan.
 
 - **2026-12-03 — 3.48.0 LIVE (deploy main #247, tanpa SQL): Langganan mata uang asing.**
   Kolom `subscriptions.currency` sudah ada sejak 0024 & Worker sudah menerima `currency` — sebelumnya form tidak mengirimnya. SubEditor: pilihan mata uang (SUB_CURRENCIES), input desimal untuk non-IDR/JPY, perkiraan Rp (exchangeRateService), catatan "dipotong dari <rekening> dalam <mata uang rekening>". LanggananView & useFiturStatus: total dikonversi lewat `subAmountIDR` (kurs belum ada → null, tidak dihitung, bukan dianggap Rp). Teruji lokal: web tambah USD 19,99 dari BCA → tersimpan amount 19.99/USD, total Rp 325.837 @16.300; HP edit sheet OK. Catatan: `next build` sempat berhenti sekali dengan peringatan advisory Next 16.4.2 (moderate, fix ≤16.4.4+); jalan ulang lolos. Upgrade Next belum dilakukan — tanya Bos.

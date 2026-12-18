@@ -20,6 +20,9 @@ import { cn, formatMoney, isIncomingTransaction } from '@/lib/utils';
 
 const isIn = (t: Transaction) =>
   isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
+// Tanggal transaksi dalam WIB (sama dengan cara server mencari "transaksi terakhir").
+const wibDay = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+const ADJ_MAX_DAYS = 60;
 const fmtDate = (ymd: string) => {
   const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
@@ -46,24 +49,48 @@ export function AccountDetail({
   const cur = acc?.currency || 'IDR';
   const { toast } = useFeedback();
   // Form "Sesuaikan saldo": isi saldo sebenarnya (cek m-banking/dompet), selisihnya dicatat.
-  const [adjRaw, setAdj] = useState<{ accId: string; actual: string; note: string; rid: string; saving: boolean; error: string } | null>(null);
+  const [adjRaw, setAdj] = useState<{ accId: string; actual: string; note: string; rid: string; saving: boolean; error: string; daily: boolean } | null>(null);
   const adj = adjRaw && adjRaw.accId === acc?.id ? adjRaw : null; // form tidak terbawa ke rekening lain
   const bukaAdj = () =>
-    setAdj({ accId: acc?.id ?? '', actual: '', note: '', rid: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`, saving: false, error: '' });
+    setAdj({ accId: acc?.id ?? '', actual: '', note: '', rid: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`, saving: false, error: '', daily: false });
   const adjActual = adj && adj.actual !== '' ? Number(adj.actual) : null;
   const adjDelta = acc && adjActual !== null && Number.isFinite(adjActual) ? Math.round((adjActual - (acc.balance || 0)) * 100) / 100 : null;
   const simpanAdj = async () => {
     if (!acc?.id || !adj || adjActual === null || adjDelta === null || adjDelta === 0 || adj.saving) return;
     setAdj({ ...adj, saving: true, error: '' });
     try {
-      await accountService.adjustToActual(acc.id, { actual: adjActual, expected: acc.balance || 0, note: adj.note.trim(), requestId: adj.rid });
-      toast.success(`Saldo ${acc.name} disesuaikan ${adjDelta > 0 ? '+' : '−'}${formatMoney(Math.abs(adjDelta), cur)}`);
+      const r = await accountService.adjustToActual(acc.id, { actual: adjActual, expected: acc.balance || 0, note: adj.note.trim(), requestId: adj.rid, daily: adj.daily });
+      const tanda = `${adjDelta > 0 ? '+' : '−'}${formatMoney(Math.abs(adjDelta), cur)}`;
+      toast.success(
+        adj.daily
+          ? `${adjDelta > 0 ? 'Pemasukan' : 'Pengeluaran'} ${tanda} dicatat${r.days && r.days > 1 ? ` dalam ${r.days} hari` : ''} — saldo ${acc.name} sudah pas`
+          : `Saldo ${acc.name} disesuaikan ${tanda}`,
+      );
       setAdj(null);
     } catch (e) {
       setAdj((p) => (p ? { ...p, saving: false, error: e instanceof Error ? e.message : 'Gagal menyimpan. Coba lagi.' } : p));
     }
   };
   const money = (n: number) => (hidden ? '••••••' : formatMoney(n, cur));
+  // Pratinjau "catat harian": sehari setelah transaksi terakhir rekening ini s.d. hari ini (maks 60 hari).
+  const adjPlan = (() => {
+    if (!acc || !adj?.daily || adjDelta === null || adjDelta === 0) return null;
+    const today = wibDay(new Date());
+    const last = transactions
+      .filter((t) => t.accountId === acc.id || t.targetAccountId === acc.id)
+      .map((t) => wibDay(t.date))
+      .filter((d) => d <= today)
+      .sort()
+      .pop();
+    const DAY = 86400e3;
+    const endMs = Date.parse(`${today}T00:00:00Z`);
+    let startMs = last && last < today ? Date.parse(`${last}T00:00:00Z`) + DAY : endMs;
+    startMs = Math.max(startMs, endMs - (ADJ_MAX_DAYS - 1) * DAY);
+    const units = Math.round(Math.abs(adjDelta) / (cur === 'IDR' || cur === 'JPY' ? 1 : 0.01));
+    const days = Math.max(1, Math.min(Math.round((endMs - startMs) / DAY) + 1, units));
+    const from = new Date(endMs - (days - 1) * DAY).toISOString().slice(0, 10);
+    return { days, from, to: today, last, perDay: Math.abs(adjDelta) / days };
+  })();
 
   const own = acc ? transactions.filter((t) => t.accountId === acc.id && t.type !== 'debt') : [];
   const now = new Date();
@@ -132,7 +159,12 @@ export function AccountDetail({
                 <div className="mt-3 space-y-3 rounded-2xl bg-white p-3.5 ring-1 ring-slate-200">
                   <div>
                     <p className="fs-14 font-extrabold text-slate-900">Sesuaikan saldo</p>
-                    <p className="fs-12 text-slate-500">Isi saldo yang benar sesuai m-banking atau dompet. Selisihnya dicatat sebagai penyesuaian — tidak dihitung pemasukan atau pengeluaran.</p>
+                    <p className="fs-12 text-slate-500">
+                      Isi saldo yang benar sesuai m-banking atau dompet.{' '}
+                      {adj.daily
+                        ? 'Selisihnya dicatat sebagai pemasukan/pengeluaran harian.'
+                        : 'Selisihnya dicatat sebagai penyesuaian — tidak dihitung pemasukan atau pengeluaran.'}
+                    </p>
                   </div>
                   <label className="block">
                     <span className="fs-12 font-semibold text-slate-500">Saldo sebenarnya ({cur})</span>
@@ -160,6 +192,34 @@ export function AccountDetail({
                       )}
                     </p>
                   )}
+                  <label
+                    className={cn(
+                      'flex cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2.5 ring-1 transition-colors',
+                      adj.daily ? 'bg-indigo-50 ring-indigo-200' : 'bg-slate-50 ring-slate-200',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={adj.daily}
+                      onChange={(e) => setAdj({ ...adj, daily: e.target.checked, error: '' })}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
+                    />
+                    <span className="min-w-0">
+                      <span className="block fs-13 font-bold text-slate-900">Catat sebagai transaksi harian</span>
+                      <span className="block fs-12 text-slate-500">
+                        Lama tidak mencatat? Selisihnya dibagi rata per hari sejak transaksi terakhir rekening ini, masuk ke
+                        Laporan sebagai {adjDelta !== null && adjDelta > 0 ? 'pemasukan' : 'pengeluaran'} tak tercatat.
+                      </span>
+                      {adjPlan && (
+                        <span className="mt-1.5 block fs-12 font-semibold text-indigo-700">
+                          {adjPlan.days > 1
+                            ? `${adjPlan.days} hari (${fmtDate(adjPlan.from)} – ${fmtDate(adjPlan.to)}) · ±${formatMoney(adjPlan.perDay, cur)}/hari`
+                            : `1 catatan hari ini${adjPlan.last ? ' (transaksi terakhir juga hari ini)' : ''}`}
+                          {adjPlan.days === ADJ_MAX_DAYS ? ' · maks 60 hari terakhir' : ''}
+                        </span>
+                      )}
+                    </span>
+                  </label>
                   <label className="block">
                     <span className="fs-12 font-semibold text-slate-500">Catatan (opsional)</span>
                     <input
