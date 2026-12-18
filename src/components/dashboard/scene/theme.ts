@@ -16,7 +16,7 @@ export const MONTHS: MonthTheme[] = [
   { slug: '01-danau-toba', name: 'Danau Toba', place: 'danau' },
   { slug: '02-raja-ampat', name: 'Raja Ampat', place: 'pantai' },
   { slug: '03-kawah-ijen', name: 'Kawah Ijen', place: 'danau' },
-  { slug: '04-bromo', name: 'Gunung Bromo', place: 'sawah' },
+  { slug: '04-wae-rebo', name: 'Desa Wae Rebo', place: 'sawah' },
   { slug: '05-jatiluwih', name: 'Sawah Jatiluwih', place: 'sawah' },
   { slug: '06-labuan-bajo', name: 'Labuan Bajo', place: 'pantai' },
   { slug: '07-kelimutu', name: 'Danau Kelimutu', place: 'danau' },
@@ -24,7 +24,7 @@ export const MONTHS: MonthTheme[] = [
   { slug: '09-toraja', name: 'Tana Toraja', place: 'sawah' },
   { slug: '10-dieng', name: 'Dataran Tinggi Dieng', place: 'danau' },
   { slug: '11-ngarai-sianok', name: 'Ngarai Sianok', place: 'sawah' },
-  { slug: '12-wae-rebo', name: 'Desa Wae Rebo', place: 'sawah' },
+  { slug: '12-bromo', name: 'Gunung Bromo', place: 'sawah' },
 ];
 
 /** Bulan menurut WIB (0–11). */
