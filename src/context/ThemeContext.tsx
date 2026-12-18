@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { applyBarColor, type BarColors } from '@/lib/themeColor';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -24,7 +25,9 @@ const readStoredTheme = (): ThemeMode => {
 const readSystemPrefersDark = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+// barColors: warna bilah sistem HP (theme-color) untuk tema terang/gelap —
+// disamakan dengan latar halaman supaya tidak ada pita ungu di bawah layar.
+export function ThemeProvider({ children, barColors }: { children: ReactNode; barColors?: BarColors }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme());
   const [systemPrefersDark, setSystemPrefersDark] = useState(() => readSystemPrefersDark());
 
@@ -42,8 +45,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
+  const barColor = barColors ? barColors[resolvedTheme] : null;
+  useEffect(() => {
+    if (!barColor) return;
+    return applyBarColor(barColor);
+  }, [barColor]);
+
   return <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>{children}</ThemeContext.Provider>;
 }
+
+/** Tema yang sedang dipakai, untuk komponen di luar ThemeProvider (mis. banner di root layout). */
+export const readResolvedTheme = (): ResolvedTheme => {
+  const t = readStoredTheme();
+  return t === 'system' ? (readSystemPrefersDark() ? 'dark' : 'light') : t;
+};
 
 export function useTheme() {
   const context = useContext(ThemeContext);

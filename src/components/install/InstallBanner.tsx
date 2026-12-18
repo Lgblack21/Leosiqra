@@ -9,6 +9,7 @@ import { Download, X } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useInstallPrompt, detectPlatform, isNativeApp, isStandaloneDisplay } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
+import { readResolvedTheme } from '@/context/ThemeContext';
 
 // Disembunyikan kalau aplikasi sudah terpasang (standalone, getInstalledRelatedApps, atau dibuka akun ini ≤14 hari);
 // X = sembunyi 30 hari di perangkat ini. Hanya di halaman beranda, paling banyak sekali per sesi browser.
@@ -195,6 +196,11 @@ export function InstallBanner() {
           exit={{ opacity: 0, y: 30, scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           className={cn(
+            // Banner ada di root layout (di luar ThemeProvider) → ikut mode gelap
+            // sendiri di area yang punya mode gelap (/app & /membership).
+            (pathname.startsWith('/app') || pathname.startsWith('/membership')) &&
+              readResolvedTheme() === 'dark' &&
+              'dark',
             'fixed z-[45] mx-auto rounded-[24px] bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-[1.5px] shadow-2xl shadow-indigo-900/25',
             area === 'app'
               ? 'inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] max-w-md'

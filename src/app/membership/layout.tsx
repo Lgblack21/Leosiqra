@@ -17,6 +17,7 @@ import { FeedbackProvider } from '@/components/ui/Feedback';
 import { reportAppOpened } from '@/lib/appUsage';
 import { useCategoryTemplateSync } from '@/lib/categoryTemplateSync';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { WEB_BAR } from '@/lib/themeColor';
 import { isWebDarkReady } from '@/lib/webTheme';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -40,7 +41,7 @@ const FULLSCREEN_PATHS = [
 // Tema (Sistem/Terang/Gelap) disimpan per perangkat, sama dengan aplikasi HP.
 export default function MembershipLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider>
+    <ThemeProvider barColors={WEB_BAR}>
       <MembershipShell>{children}</MembershipShell>
     </ThemeProvider>
   );

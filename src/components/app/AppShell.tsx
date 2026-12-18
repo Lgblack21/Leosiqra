@@ -8,6 +8,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged } from '@/lib/cf-auth';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { APP_BAR } from '@/lib/themeColor';
 import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
 import { BrandSplash } from '@/components/app/BrandSplash';
@@ -108,7 +109,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <BrandSplash ready={!loading} greetingName={userName} />
       {!loading && (
-        <ThemeProvider>
+        <ThemeProvider barColors={APP_BAR}>
           <ThemedShell>{children}</ThemedShell>
         </ThemeProvider>
       )}

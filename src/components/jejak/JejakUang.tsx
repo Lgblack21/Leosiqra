@@ -493,8 +493,8 @@ export function JejakUang() {
                         width={pillW}
                         height={fs1 + fs2 + (narrow ? 13 : 15)}
                         rx={8}
-                        fill="white"
-                        style={{ filter: 'drop-shadow(0 1px 2px rgba(15,23,42,0.08))' }}
+                        // var(--web-surface) hanya ada di mode gelap web (.web-dark); selain itu putih.
+                        style={{ fill: 'var(--web-surface, #fff)', filter: 'drop-shadow(0 1px 2px rgba(15,23,42,0.08))' }}
                       />
                     )}
                     <motion.text
@@ -508,7 +508,7 @@ export function JejakUang() {
                       style={{
                         fontSize: fs1,
                         paintOrder: 'stroke',
-                        stroke: 'white',
+                        stroke: 'var(--web-surface, #fff)',
                         strokeWidth: 4,
                         strokeLinejoin: 'round',
                       }}

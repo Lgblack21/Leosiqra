@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Serif_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { WEB_BAR, themeColorFor } from '@/lib/themeColor';
 
 const serifDisplay = DM_Serif_Display({
   weight: '400',
@@ -76,7 +77,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: themeColorFor(WEB_BAR),
   // Tanpa ini, env(safe-area-inset-*) selalu resolve ke 0 di iOS (dipakai
   // bottom tab bar/FAB/bottom sheet baru di /app supaya tidak ketiban home
   // indicator/notch) — inert untuk halaman lain yang tidak memakainya.

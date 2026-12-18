@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 // Mode aplikasi: kunci zoom sejak render pertama (lihat juga NoZoomGuard).
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: '#f8fafc',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

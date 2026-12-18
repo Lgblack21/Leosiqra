@@ -181,7 +181,7 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
           <button
             type="button"
             onClick={() => setSheet({ k: 'ideas' })}
-            className="relative mt-4 flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 fs-13 font-bold text-slate-900 hover:bg-white/90"
+            className="relative mt-4 flex items-center gap-1.5 rounded-full bg-[#fff] px-4 py-2.5 fs-13 font-bold text-slate-900 hover:bg-white/90"
           >
             <Sparkles size={15} /> Cari ide usaha
           </button>

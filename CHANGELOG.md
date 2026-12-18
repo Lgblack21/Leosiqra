@@ -142,6 +142,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.54.0 | 18 Des 2026 | Alkitab dibacakan suara narator |
 | 3.55.0 | 18 Des 2026 | APK ikut GitHub, tablet tampil lebar |
 | 3.56.0 | 18 Des 2026 | Tombol kembali ke menu utama & Input Cepat baru |
+| 3.57.0 | 18 Des 2026 | Bilah HP ikut tema & mode malam lebih rapi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -155,6 +156,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.57.0 — 2026-12-18 — Bilah HP ikut tema & mode malam lebih rapi
+
+- **Bilah ungu di bawah layar hilang.** Bilah navigasi dan status bar HP/tablet sekarang menyatu dengan latar Leosiqra: terang saat mode terang, gelap saat mode malam, dan ikut pilihan tema di Pengaturan.
+- **Mode malam lebih menyeluruh.** Jejak Uang, Usahaku, Fitur lainnya, Rapor Keuangan, Aplikasi terhubung, Dompet Bersama, Impor, Kanvas, Peta Belanja, Panduan, Saran, Hubungi kami, Riwayat versi, Fokus, Teduh, Makan, Olahraga, dan Sehatku tidak lagi tampil putih terang di samping menu yang sudah gelap.
+- **Logo bercahaya di mode malam.** Logo Leosiqra di menu samping sekarang berpendar lembut, jadi tetap kelihatan di latar gelap.
+- Kartu ajakan "Pasang Leosiqra di HP" ikut gelap saat mode malam.
 
 ## 3.56.0 — 2026-12-18 — Tombol kembali ke menu utama & Input Cepat baru
 

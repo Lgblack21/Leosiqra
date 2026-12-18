@@ -315,7 +315,7 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
         </div>
 
         <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
-          <div className="relative overflow-hidden rounded-[28px] bg-slate-950 p-6 text-white ring-1 ring-white/10">
+          <div className="web-keep relative overflow-hidden rounded-[28px] bg-slate-950 p-6 text-white ring-1 ring-white/10">
             <div className="flex flex-col items-center text-center">
               <Gauge score={r?.score ?? null} />
               <div className="-mt-14 flex items-end gap-2">
