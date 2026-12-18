@@ -34,6 +34,15 @@ export const formatIDR = (num: number): string => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
 };
 
+// Nominal ringkas untuk label sempit (grafik, daftar kategori): "Rp1,07 jt",
+// "Rp439 rb", di bawah seribu penuh. Satu format untuk web & app HP.
+export const formatShortIDR = (n: number): string => {
+  if (!Number.isFinite(n)) return 'Rp 0';
+  if (Math.abs(n) >= 1e6) return `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
+  if (Math.abs(n) >= 1e3) return `Rp${Math.round(n / 1e3)} rb`;
+  return formatIDR(n);
+};
+
 // Format nominal dalam mata uang aslinya (maks 2 desimal). Kode mata uang
 // yang tidak dikenali Intl dilempar RangeError — fallback ke "KODE 1.234".
 export const formatMoney = (amount: number, currency: string = 'IDR'): string => {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
-import { Bell, CheckCheck, RotateCcw, X } from 'lucide-react';
+import { Bell, CheckCheck, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notificationService, type AppNotification } from '@/lib/services/notificationService';
 
@@ -122,6 +122,29 @@ export function useNotifications(pollMs = 0) {
   return { items, unread, load, markRead, readAll, remove, restore, undo, error };
 }
 
+// Notifikasi sejenis yang berulang (mis. "🤝 Tagihan hari ini" tiap pagi) dilipat
+// di bawah yang terbaru. Sejenis = URL tujuan sama + emoji pembuka yang sama
+// (atau judul sama setelah angka dibuang kalau tanpa emoji).
+const groupKey = (n: AppNotification) => {
+  const lead = n.title.match(/^\p{Extended_Pictographic}/u)?.[0];
+  return `${n.url ?? ''}|${lead ?? n.title.replace(/[\d.,]+/g, '#').toLowerCase()}`;
+};
+const groupSimilar = (items: AppNotification[]) => {
+  const groups: { key: string; head: AppNotification; rest: AppNotification[] }[] = [];
+  const byKey = new Map<string, (typeof groups)[number]>();
+  for (const n of items) {
+    const key = groupKey(n);
+    const g = byKey.get(key);
+    if (g) g.rest.push(n);
+    else {
+      const ng = { key, head: n, rest: [] };
+      byKey.set(key, ng);
+      groups.push(ng);
+    }
+  }
+  return groups;
+};
+
 // Geser jauh / cepat ke kiri atau kanan = hapus.
 const SWIPE_PX = 90;
 const SWIPE_VELOCITY = 600;
@@ -138,6 +161,7 @@ export function NotificationItems({
 }) {
   const router = useRouter();
   const { items, markRead } = state;
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
 
   const openItem = (n: AppNotification) => {
     markRead(n);
@@ -171,9 +195,41 @@ export function NotificationItems({
     <>
       <ul className="space-y-1">
         <AnimatePresence initial={false} custom={1}>
-          {items.map((n) => (
-            <NotificationRow key={n.id} n={n} onOpen={() => openItem(n)} onRemove={() => state.remove(n)} />
-          ))}
+          {groupSimilar(items).flatMap(({ key, head, rest }) => {
+            const row = (n: AppNotification) => (
+              <NotificationRow key={n.id} n={n} onOpen={() => openItem(n)} onRemove={() => state.remove(n)} />
+            );
+            if (rest.length === 0) return [row(head)];
+            const expanded = open.has(key);
+            const unreadRest = rest.filter((n) => !n.read).length;
+            return [
+              row(head),
+              ...(expanded ? rest.map(row) : []),
+              <li key={`more-${key}`}>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() =>
+                    setOpen((cur) => {
+                      const next = new Set(cur);
+                      if (next.has(key)) next.delete(key);
+                      else next.add(key);
+                      return next;
+                    })
+                  }
+                  className="ml-8 flex items-center gap-1 rounded-full px-2 py-1 fs-12 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
+                >
+                  <ChevronDown size={14} className={cn('transition-transform', expanded && 'rotate-180')} />
+                  {expanded ? 'Sembunyikan' : `${rest.length} notifikasi serupa sebelumnya`}
+                  {!expanded && unreadRest > 0 && (
+                    <span className="ml-1 rounded-full bg-indigo-500 px-1.5 fs-10 font-bold text-white">
+                      {unreadRest} baru
+                    </span>
+                  )}
+                </button>
+              </li>,
+            ];
+          })}
         </AnimatePresence>
       </ul>
       <UndoToast state={state} />

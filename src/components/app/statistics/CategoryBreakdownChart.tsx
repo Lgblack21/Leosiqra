@@ -2,6 +2,7 @@
 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useTheme } from '@/context/ThemeContext';
+import { formatShortIDR } from '@/lib/utils';
 
 export interface CategorySlice {
   category: string;
@@ -25,12 +26,6 @@ const CATEGORY_COLORS = [
   '#4a3aa7', // violet
   '#e34948', // red (dipakai buat slot "Lainnya" kalau ada)
 ];
-
-const formatCompactIDR = (n: number) => {
-  if (n >= 1_000_000) return `Rp${(n / 1_000_000).toFixed(1)}Jt`;
-  if (n >= 1_000) return `Rp${(n / 1_000).toFixed(0)}Rb`;
-  return `Rp${n}`;
-};
 
 const formatFullIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
@@ -60,7 +55,7 @@ export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 52, bottom: 0, left: 0 }} barCategoryGap={10}>
+      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 64, bottom: 0, left: 0 }} barCategoryGap={10}>
         <XAxis type="number" hide />
         <YAxis
           type="category"
@@ -80,7 +75,7 @@ export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
             fontSize: 11,
             fontWeight: 700,
             fill: isDark ? '#f1f5f9' : '#0b0b0b',
-            formatter: (value: unknown) => formatCompactIDR(Number(value) || 0),
+            formatter: (value: unknown) => formatShortIDR(Number(value) || 0),
           }}
         >
           {data.map((entry, index) => (

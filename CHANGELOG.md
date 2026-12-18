@@ -137,6 +137,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.49.2 | 18 Des 2026 | Pembaruan keamanan Next.js |
 | 3.50.0 | 18 Des 2026 | Sesuaikan saldo di aplikasi HP |
 | 3.51.0 | 18 Des 2026 | Hapus notifikasi bisa diurungkan |
+| 3.52.0 | 18 Des 2026 | Beranda HP lebih hidup |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -150,6 +151,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.52.0 — 2026-12-18 — Beranda HP lebih hidup
+
+- **Kartu saldo di aplikasi HP sekarang punya langit sendiri.** Warnanya ikut jam: biru cerah pagi dan siang, jingga sore, malam berbintang, lengkap dengan kota dan pepohonan seperti di Ringkasan web.
+- **Leo ikut nongol di Beranda.** Dia duduk di sebelah namamu, pakai aksesoris hari raya kalau lagi musimnya, dan menutup mata waktu saldo disembunyikan.
+- **Transaksi di HP pakai emoji kategori.** Daftar di Beranda dan tab Transaksi menampilkan 🍛, 🛵, 💡 dan teman-temannya, sama seperti di web, jadi lebih gampang dibaca sekilas. Rekening di Beranda dan tab Aset juga menampilkan logo bank atau e-wallet-nya.
+- **Notifikasi yang mirip dilipat.** Pengingat yang datang tiap hari, misalnya "Tagihan hari ini", sekarang cukup tampil yang terbaru. Sisanya bisa dibuka lewat "notifikasi serupa sebelumnya". Berlaku di lonceng web dan aplikasi HP.
+- Angka ringkas di Statistik HP sekarang ditulis sama seperti di web (Rp1,07 jt, Rp439 rb), dan panah Pemasukan/Pengeluaran di Beranda HP searah dengan tab lainnya.
 
 ## 3.51.0 — 2026-12-18 — Hapus notifikasi bisa diurungkan
 

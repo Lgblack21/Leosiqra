@@ -1,37 +1,28 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  X,
-  ArrowDownCircle,
-  ArrowUpCircle,
-  ArrowLeftRight,
-  Receipt,
-  Hash,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, X, ArrowLeftRight, Receipt, Hash } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
-import { cn, formatIDR, formatMoney, isIncomingTransaction, toLocalDateString } from '@/lib/utils';
+import { cn, formatIDR, formatShortIDR, formatMoney, isIncomingTransaction, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { TransactionDetailSheet } from '@/components/app/transactions/TransactionDetailSheet';
 import { txKind, txTitle, toIdr } from '@/components/app/transactions/txDisplay';
 import { useTags, tagStyle } from '@/lib/useTags';
+import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
 
 const FILTERS = ['Semua', 'Masuk', 'Keluar', 'Transfer'] as const;
 
 // Ringkasan bulan di kartu sempit: "Rp 15 jt", "Rp 165 rb" — angka penuh
 // tetap tersedia lewat title/tooltip.
-const compactIDR = (n: number) =>
-  `${n < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(Math.abs(n))}`;
+const compactIDR = (n: number) => `${n < 0 ? '−' : ''}${formatShortIDR(Math.abs(n))}`;
 type Filter = (typeof FILTERS)[number];
 
 export default function AppTransactionsPage() {
+  useCategoryStyles(); // gambar ulang begitu emoji/warna kategori kustom dimuat
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth());
   const [year, setYear] = useState(now.getFullYear());
@@ -298,7 +289,6 @@ export default function AppTransactionsPage() {
                   {items.map((t) => {
                     const kind = txKind(t);
                     const incoming = isIncomingTransaction(t);
-                    const Icon = kind === 'in' ? ArrowUpCircle : kind === 'out' ? ArrowDownCircle : ArrowLeftRight;
                     const subtitle =
                       kind === 'transfer'
                         ? `${incoming ? 'Masuk ke' : 'Dari'} ${accountName(t.accountId)}`
@@ -313,18 +303,22 @@ export default function AppTransactionsPage() {
                         }}
                         className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800 transition-colors"
                       >
-                        <span
-                          className={cn(
-                            'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
-                            kind === 'in' &&
-                              'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-                            kind === 'out' && 'bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400',
-                            kind === 'transfer' &&
-                              'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-                          )}
-                        >
-                          <Icon size={18} />
-                        </span>
+                        {kind === 'transfer' ? (
+                          <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                            <ArrowLeftRight size={18} />
+                          </span>
+                        ) : (
+                          // Emoji kategori (sama dengan Beranda & Ringkasan web); arah uang dibaca dari warna & tanda nominal.
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'w-10 h-10 rounded-full flex items-center justify-center shrink-0 fsh-20 dark:bg-slate-800',
+                              categoryVisual(t.category, t.type).tile,
+                            )}
+                          >
+                            {categoryVisual(t.category, t.type).emoji}
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">
                             {txTitle(t)}

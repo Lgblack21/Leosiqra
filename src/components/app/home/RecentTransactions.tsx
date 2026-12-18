@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowDownCircle, ArrowUpCircle, Receipt } from 'lucide-react';
+import { Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isIncomingTransaction } from '@/lib/utils';
 import { Transaction } from '@/lib/services/transactionService';
 import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
+import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
@@ -27,6 +28,7 @@ const formatDate = (d: Date) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+  useCategoryStyles(); // gambar ulang begitu emoji/warna kategori kustom dimuat
   // Catatan Hutang/Piutang (type "debt") bukan arus uang — jangan tampil
   // sebagai uang keluar di sini (sama seperti halaman web).
   const recent = transactions
@@ -51,19 +53,20 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
         <StaggerList className="space-y-2">
           {recent.map((tx) => {
             const incoming = isIncomingTransaction(tx);
+            // Emoji kategori, sama dengan Catatan terbaru di Ringkasan web.
+            const visual = categoryVisual(tx.category, tx.type);
             return (
               <StaggerItem key={tx.id}>
                 <div className="flex items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-3.5">
-                  <div
+                  <span
+                    aria-hidden
                     className={cn(
-                      'w-9 h-9 rounded-xl flex items-center justify-center shrink-0',
-                      incoming
-                        ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400',
+                      'w-10 h-10 rounded-full flex items-center justify-center shrink-0 fsh-20 dark:bg-slate-800',
+                      visual.tile,
                     )}
                   >
-                    {incoming ? <ArrowDownCircle size={16} /> : <ArrowUpCircle size={16} />}
-                  </div>
+                    {visual.emoji}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{tx.category || 'Umum'}</p>
                     <p className="fs-11 font-medium text-slate-400 dark:text-slate-500">

@@ -1,9 +1,9 @@
 'use client';
 
-import { Wallet as WalletIcon } from 'lucide-react';
 import { Account } from '@/lib/services/accountService';
 import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
+import { AccountLogo } from '@/components/app/AccountLogo';
 
 interface WalletListProps {
   accounts: Account[];
@@ -31,9 +31,7 @@ export function WalletList({ accounts }: WalletListProps) {
         {accounts.map((acc) => (
           <StaggerItem key={acc.id} className="shrink-0">
             <div className="w-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm p-4">
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <WalletIcon size={16} />
-              </div>
+              <AccountLogo account={acc} className="h-9 w-9 rounded-xl ring-1 ring-slate-100 dark:ring-slate-700" />
               <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-3 truncate">{acc.name}</p>
               <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 tabular-nums truncate">
                 {hidden ? `${acc.currency} ••••` : formatBalance(acc.balance, acc.currency)}
