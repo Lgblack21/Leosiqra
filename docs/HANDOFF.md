@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 4.3.0, siap: 4.4.0)
+Terakhir diperbarui: 2026-12-19 (live: 4.4.0)
 
 ## Siapa sedang kerja
 
@@ -18,12 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 4.4.0 SIAP, BELUM DEPLOY (branch claude/project-thread-e8ch38, tanpa SQL): Kekayaan baru.** Hanya
+- **2026-12-19 — 4.4.0 LIVE (deploy main #270, 26c6452, PR #26, tanpa SQL): Kekayaan baru.** Hanya
   `src/components/kekayaan/RingkasanKekayaan.tsx` (tab Ringkasan; logika hitung lib/netWorth tidak diubah): hero slate-950 (.web-keep)
   angka + Aset/Kewajiban/Utang-aset + grafik jejak (2 kolom ≥1280px), kartu Komposisi (bar bertumpuk + kartu per kelompok, klik =
   scroll ke `#grup-<id>`), kelompok berwarna + "% dari aset", aside: meteran Kesehatan utang (`Gauge`), Tagihan kartu, Tambah.
   Donat komposisi lama dihapus. Tab lain (Tabungan, Hutang, Barangku, Koleksi) tidak diubah. Teruji: tsc, eslint, build,
-  Playwright mock (1440 terang/gelap, 1024, HP 390, data kosong). Deploy setelah Bos bilang "gas".
+  Playwright mock (1440 terang/gelap, 1024, HP 390, data kosong).
 
 - **2026-12-19 — 4.3.0 LIVE (deploy main #269, c0f8a2e, PR #25, tanpa SQL): Investasiku baru.** Hanya
   `src/components/investasi/TabInvestasiku.tsx` (tampilan; logika hitung tidak diubah): hero + donat alokasi SVG (`Donut`),
