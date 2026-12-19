@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 4.5.0)
+Terakhir diperbarui: 2026-12-19 (live: 4.6.0)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,11 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-19 — 4.6.0 LIVE (deploy main #272, ec49e6e, PR #28, tanpa SQL): Fitur lainnya simpel.** Hanya
+  `src/components/fitur/FiturHub.tsx` (/fitur): tiap kelompok tujuan = kotak putih berisi ikon gradien + nama, 4 per baris,
+  kotak 2 kolom di ≥768px, HP tetap grid. Bos menolak versi ramai (hero gelap, filter, saran, status) — maunya rapi seperti
+  menu aplikasi bank. /app "Lainnya" tidak diubah. Teruji: tsc, eslint, build, Playwright mock (1440 terang/gelap, 1024, HP).
 
 - **2026-12-19 — 4.5.0 LIVE (deploy main #271, 5cf9238, PR #27, tanpa SQL): Fokus tampil baru.** `src/components/fokus/FocusScene.tsx`
   diganti: ilustrasi ruang kerja menghadap Monas per waktu (`public/fokus/{subuh,pagi,siang,senja,malam}.webp`, ±200 KB, slot
