@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 3.61.0 BELUM DEPLOY (branch claude/lsq-topup-transaksi): top up LSQ → transaksi harian.** Form `/membership/contact`
+  tab LSQ: pilih "Dibayar dari rekening" (rekening IDR; default Bank pertama; '' = jangan catat) → `account_id` divalidasi milik
+  sendiri+IDR, disimpan di `package_json.accountId`. Approve (batch yang sama dengan kredit LSQ): INSERT pengeluaran Hiburan›Langganan,
+  amount = coins×1 (bukan nominal ketikan member), tanggal = created_at pembayaran (WIB), `related_type='lsq_topup'`,
+  `related_id=payment.id` + NOT EXISTS (anti dobel) + `quickTxBalanceStatements`. Tanpa SQL. Teruji: tsc, tsc Worker (1 error lama),
+  eslint, build, SQL sqlite (klik ganda/ditolak→disetujui ulang tidak dobel, saldo & total ikut), Playwright mock form.
+
 - **2026-12-19 — 3.60.0 LIVE (deploy main #263, 6a9e496, tanpa SQL; 0052 opsional belum dijalankan): Leosiqra Coin (LSQ).** Koin = mata uang tertutup situs:
   1 LSQ = Rp1 (top up bank), TIDAK bisa dicairkan/dikirim antar akun/naik-turun (Bos setuju, supaya bukan uang elektronik/kripto).
   Worker: lapisan `creditCoins`/`spendCoins`/`spendCoinsStmt`/`refundCoins`/`noCoins` + `LSQ`/`fmtLsq`/`coinPriceList()` (dekat
