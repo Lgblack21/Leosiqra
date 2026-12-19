@@ -155,6 +155,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.62.0 | 19 Des 2026 | Tema warna & Pengaturan baru |
 | 3.63.0 | 19 Des 2026 | Pengaturan dua kolom di tablet & laptop |
 | 4.0.0 | 19 Des 2026 | Tema & Pengaturan baru |
+| 4.1.0 | 19 Des 2026 | Sidebar lebih cantik & diam saat di-scroll |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -168,6 +169,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.1.0 — 2026-12-19 — Sidebar lebih cantik & diam saat di-scroll
+
+- **Menu samping gak loncat lagi.** Di tablet dan HP, waktu halaman di-scroll dan bilah alamat browser mengecil, tombol Catat transaksi dan kartu profil di bawah menu dulu ikut bergeser. Sekarang isi menu diam di tempatnya.
+- Menggeser jari di atas menu samping cuma menggulir menunya, halaman di sebelahnya gak ikut kegulir.
+- **Tampilan menu lebih manis.** Menu yang lagi dibuka disorot dengan warna tema, ada cahaya lembut di bagian atas, dan ikon sedikit bergerak waktu disentuh.
 
 ## 4.0.0 — 2026-12-19 — Tema & Pengaturan baru
 
