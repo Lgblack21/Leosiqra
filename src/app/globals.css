@@ -1668,6 +1668,30 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
 }
 
 /* Fokus bareng Leo — adegan kamar */
+@keyframes focus-scene-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.focus-scene-img {
+  animation: focus-scene-in 1.2s ease-out both;
+}
+@keyframes focus-scene-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+.focus-scene-drift {
+  animation:
+    focus-scene-in 1.2s ease-out both,
+    focus-scene-drift 40s ease-in-out infinite alternate;
+}
 @keyframes focus-twinkle {
   0%,
   100% {

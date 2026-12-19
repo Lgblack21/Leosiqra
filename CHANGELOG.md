@@ -159,6 +159,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.2.0 | 19 Des 2026 | Jejak Uang baru & alamat halaman lebih pendek |
 | 4.3.0 | 19 Des 2026 | Investasiku baru |
 | 4.4.0 | 19 Des 2026 | Kekayaan baru |
+| 4.5.0 | 19 Des 2026 | Fokus tampil baru: ruang kerja menghadap Monas |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -172,6 +173,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.5.0 — 2026-12-19 — Fokus tampil baru: ruang kerja menghadap Monas
+
+- **Fokus sekarang di ruang kerja menghadap Monas.** Latar timer diganti ilustrasi meja kerja dengan jendela ke Monas, dan gambarnya ikut jam: subuh, pagi, siang, senja, malam. Lewat jam 6 sore, Monas di jendela ikut menyala.
+- **Timer lebih gampang dibaca.** Angka besar di langit, ada garis progres sesi dan titik jumlah sesi. Pojok kiri atas menampilkan suasana dan jam sekarang.
+- **Seluruh halaman ikut suasananya.** Latar halaman memakai ilustrasi yang sama versi buram, panel pilihan dan tombol jadi kaca gelap. Leo tetap nemenin di pojok meja, makan dan main bola waktu istirahat.
+- Timer, musik, napas tenang, dan rekap cara kerjanya tidak berubah. Berlaku di web dan aplikasi HP.
 
 ## 4.4.0 — 2026-12-19 — Kekayaan baru
 

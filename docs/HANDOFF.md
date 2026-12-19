@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 4.5.0 SIAP (belum deploy, PR fokus-baru, tanpa SQL): Fokus tampil baru.** `src/components/fokus/FocusScene.tsx`
+  diganti: ilustrasi ruang kerja menghadap Monas per waktu (`public/fokus/{subuh,pagi,siang,senja,malam}.webp`, ±200 KB, slot
+  subuh 4–6, pagi 6–10, siang 10–15, senja 15–18, malam 18–4; `pos` per gambar untuk potong di HP). `FocusTimer.tsx`: overlay timer
+  + panel kontrol jadi kaca gelap (warna arbitrer supaya tidak dibalik .web-dark). `FocusApp.tsx`: latar halaman = gambar sama diburamkan.
+  Logika timer/musik/rekap tidak diubah. Teruji: tsc, eslint, build, Playwright mock (web 1440/1024 terang/gelap, HP, 5 slot, sesi jalan).
+
 - **2026-12-19 — 4.4.0 LIVE (deploy main #270, 26c6452, PR #26, tanpa SQL): Kekayaan baru.** Hanya
   `src/components/kekayaan/RingkasanKekayaan.tsx` (tab Ringkasan; logika hitung lib/netWorth tidak diubah): hero slate-950 (.web-keep)
   angka + Aset/Kewajiban/Utang-aset + grafik jejak (2 kolom ≥1280px), kartu Komposisi (bar bertumpuk + kartu per kelompok, klik =
