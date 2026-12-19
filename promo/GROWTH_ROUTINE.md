@@ -31,6 +31,10 @@ ke Tower lewat `ArtifactData`) lebih dulu.
 # Clone routine sering shallow → git log --since / merge-base / merge-tree diam-diam kosong/gagal.
 if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then git fetch --unshallow origin; fi
 git rev-parse --is-shallow-repository   # wajib "false" sebelum memakai riwayat git
+# Container bisa membawa origin/main BASI dari cache (12-19: reflog origin/main = 89ec507 dari
+# "fetch --depth 50" saat container dibuat, padahal main sudah 56 commit di depan) → selalu fetch:
+git fetch origin main && git log -1 --format='origin/main %h %ad' --date=short origin/main
+# Tanggal di atas jauh lebih tua dari HANDOFF.md "Terakhir diperbarui"? Jangan tulis "main beku".
 export PROMO_API_URL=https://membersite-leosiqra.leowendry.workers.dev
 node promo/tower.mjs metrik        # member, video, posting, views
 node promo/growth.mjs all          # audit 12+ halaman, kata kunci, PageSpeed (kalau API mau)
