@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 4.1.0)
+Terakhir diperbarui: 2026-12-19 (live: 4.2.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 4.2.0 SIAP, BELUM DEPLOY (PR branch claude/project-thread-1k4p86, tanpa SQL): Jejak Uang baru + URL tanpa /membership.**
+- **2026-12-19 — 4.2.0 LIVE (deploy main #268, 88bd133, PR #24, tanpa SQL): Jejak Uang baru + URL tanpa /membership.**
   `src/app/membership` → `src/app/(member)` (route group): URL web member sekarang `/dashboard`, `/jejak-uang`, dst.
   Bentrok dengan halaman publik → `hubungi-kami` jadi `/bantuan`, `panduan` jadi `/panduan-fitur`. Link lama: `public/_redirects`
   (301 `/membership/*` → `/:splat`, diuji di `wrangler dev` lokal + query ikut). Daftar segmen `src/lib/memberRoutes.ts`
@@ -27,7 +27,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   /membership (notifikasi lama di D1 tetap jalan lewat redirect). RSC segmen client-nav diuji 200 semua. Kode RSC compat
   "membership" di Worker dibiarkan (tak berbahaya). Jejak Uang: kartu ringkasan + bar alokasi, Sankey tanpa "Tanpa keterangan",
   daftar kategori + naik/turun vs periode lalu + accordion tempat, sumber pemasukan, catatan. Teruji: tsc, eslint, build,
-  wrangler dry-run, Playwright mock (web terang/gelap, HP). Belum: deploy asli (_redirects di Workers assets produksi).
+  wrangler dry-run, Playwright mock (web terang/gelap, HP). Belum: redirect /membership/* di produksi dicek manual (sesi cloud tidak bisa akses leosiqra.com).
 
 - **2026-12-19 — 4.0.0 + 4.1.0 LIVE (deploy main #267, 4b63c49, PR #23, tanpa SQL).** 4.0.0 = bump versi tema (be6cb5b, tanpa kode).
   4.1.0 Sidebar: `aside` fixed inset-y-0 (latar penuh), isi dibungkus `relative flex h-svh max-h-full flex-col` supaya blok bawah
