@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 3.60.0)
+Terakhir diperbarui: 2026-12-19 (live: 3.61.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 3.61.0 BELUM DEPLOY (branch claude/lsq-topup-transaksi): top up LSQ → transaksi harian.** Form `/membership/contact`
+- **2026-12-19 — 3.61.0 LIVE (deploy main #264, 61178a0, tanpa SQL): top up LSQ → transaksi harian.** Form `/membership/contact`
   tab LSQ: pilih "Dibayar dari rekening" (rekening IDR; default Bank pertama; '' = jangan catat) → `account_id` divalidasi milik
   sendiri+IDR, disimpan di `package_json.accountId`. Approve (batch yang sama dengan kredit LSQ): INSERT pengeluaran Hiburan›Langganan,
   amount = coins×1 (bukan nominal ketikan member), tanggal = created_at pembayaran (WIB), `related_type='lsq_topup'`,
