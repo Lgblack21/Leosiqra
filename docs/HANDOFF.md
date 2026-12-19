@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 3.63.0)
+Terakhir diperbarui: 2026-12-19 (live: 4.1.0)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,12 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-19 — 4.0.0 + 4.1.0 LIVE (deploy main #267, 4b63c49, PR #23, tanpa SQL).** 4.0.0 = bump versi tema (be6cb5b, tanpa kode).
+  4.1.0 Sidebar: `aside` fixed inset-y-0 (latar penuh), isi dibungkus `relative flex h-svh max-h-full flex-col` supaya blok bawah
+  tidak loncat saat bilah alamat browser HP/tablet menyusut; nav `overscroll-contain`; item aktif bergradien indigo (ikut tema), glow atas.
+  Teruji: tsc, eslint, build, Playwright mock 1280/900/390 + tema gelap. Belum: dicek di tablet Samsung asli. Release v4.0.0 tidak dibuat
+  (dideploy bareng 4.1.0) — jalankan *Sinkron Release* kalau perlu.
 
 - **2026-12-19 — 3.63.0 LIVE (deploy main #266, a60b677, PR #22, tanpa SQL): Pengaturan 2 kolom.** SettingsPanel ≥1024px
   (`useWide`): kiri `wideNav` (kartu profil ringkas, cari, 4 grup kategori, Keluar), kanan = riwayat tanpa 'menu' (kosong → Profil);
