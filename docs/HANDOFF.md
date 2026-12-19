@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 3.62.0)
+Terakhir diperbarui: 2026-12-19 (live: 3.63.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 3.63.0 BELUM DEPLOY (branch claude/project-thread-tbxndk, tanpa SQL): Pengaturan 2 kolom.** SettingsPanel ≥1024px
+- **2026-12-19 — 3.63.0 LIVE (deploy main #266, a60b677, PR #22, tanpa SQL): Pengaturan 2 kolom.** SettingsPanel ≥1024px
   (`useWide`): kiri `wideNav` (kartu profil ringkas, cari, 4 grup kategori, Keluar), kanan = riwayat tanpa 'menu' (kosong → Profil);
   pilihan kiri = `nav()` mulai riwayat baru. HP/sempit tidak berubah. Teruji: tsc, eslint, build, Playwright mock 1480/1024/390, gelap.
 
