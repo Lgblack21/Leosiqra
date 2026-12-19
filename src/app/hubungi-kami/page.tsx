@@ -45,8 +45,11 @@ const FAQ: Array<{ q: string; a: React.ReactNode }> = [
     q: 'Bagaimana menghapus data saya?',
     a: (
       <>
-        Seluruh data keuangan bisa Anda hapus sendiri lewat <strong>Profil → Danger Zone</strong>. Untuk menghapus akun
-        sepenuhnya, hubungi kami lewat kontak di atas.
+        Seluruh data keuangan bisa Anda hapus sendiri lewat <strong>Pengaturan → Input Cepat &amp; reset data</strong>.
+        Akun bisa Anda hapus sendiri di <strong>Pengaturan → Privasi &amp; keamanan → Hapus akun</strong> (web) atau
+        tab <strong>Profil → Hapus akun</strong> (aplikasi) —
+        langkahnya ada di <Link href="/privacy#hapus-akun">Kebijakan Privasi</Link>. Tidak bisa masuk lagi? Hubungi kami
+        lewat kontak di atas dari alamat email akun Anda.
       </>
     ),
   },

@@ -987,7 +987,7 @@ export function SettingsPanel({
     {
       title: 'Privasi & keamanan',
       desc: 'Kata sandi, 2 langkah, perangkat',
-      keys: 'privasi keamanan kata sandi password 2fa dua langkah perangkat sesi',
+      keys: 'privasi keamanan kata sandi password 2fa dua langkah perangkat sesi hapus akun delete account',
       icon: ShieldCheck,
       tint: 'bg-emerald-100 text-emerald-600',
       run: () => nav('privasi'),

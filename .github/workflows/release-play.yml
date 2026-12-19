@@ -1,0 +1,192 @@
+# Rilis Android ke Google Play (AAB bertanda tangan → Play Console).
+# Jalankan manual: Actions → "Rilis Google Play" → Run workflow.
+#
+# Isi aplikasi dimuat live dari www.leosiqra.com/app (capacitor.config.ts →
+# server.url), jadi perubahan web TIDAK perlu rilis ini — cukup Deploy main.
+# Rilis Play hanya perlu kalau bagian native berubah (plugin baru, ikon, izin,
+# android/**), atau untuk naik versi di halaman Play.
+#
+# Secret (Settings → Secrets → Actions):
+#   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS /
+#   ANDROID_KEY_PASSWORD   kunci yang sama dengan rilis APK GitHub; di Play
+#                          dipakai sebagai KUNCI UPLOAD (Play App Signing).
+#   PLAY_SERVICE_ACCOUNT_JSON  isi file JSON service account Google Cloud yang
+#                          diberi akses "Release manager" di Play Console.
+#                          Kosong → AAB tetap dibuat (unduh dari Artifacts),
+#                          upload pertama memang wajib manual di Play Console.
+#
+# Build ini menandai user agent "LeosiqraStore/play" (LEOSIQRA_STORE=play):
+# cek update APK GitHub mati & top up LSQ disembunyikan (aturan Play).
+#
+# Push ke branch claude/** yang mengubah workflow ini → hanya uji build
+# (AAB tanpa tanda tangan, tanpa upload).
+name: Rilis Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Jalur Play: internal (tes internal), alpha (tes tertutup), production"
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      status:
+        description: "draft = disimpan dulu di Play Console (wajib selama aplikasi belum pernah dirilis), completed = langsung rilis"
+        type: choice
+        options: [draft, completed]
+        default: draft
+      ulang:
+        description: "Build ulang versi yang sama? Isi 1–9 (Play menolak nomor build yang sama). Biasanya 0."
+        default: "0"
+        required: true
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/release-play.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-play
+  cancel-in-progress: false
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UJI: ${{ github.event_name != 'workflow_dispatch' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - name: Validasi secret
+        if: env.UJI == 'false'
+        env:
+          S1: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          S2: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          S3: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          S4: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          missing=""
+          [ "$S1" = "true" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ "$S2" = "true" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ "$S3" = "true" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ "$S4" = "true" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          [ -z "$missing" ] || { echo "::error::Secret kosong / belum ada:$missing"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Tentukan versi
+        env:
+          ULANG: ${{ inputs.ulang || '0' }}
+        run: |
+          VERSI="$(node -p "require('./package.json').version")"
+          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versi package.json harus 1.2.3 (sekarang: $VERSI)"; exit 1; }
+          [[ "$ULANG" =~ ^[0-9]$ ]] || { echo "::error::ulang harus satu angka 0–9"; exit 1; }
+          # Nomor build = versi (4.6.0 → 4006000) ×10 + ulang → selalu naik tiap versi,
+          # sama dengan rilis APK GitHub (release-android.yml).
+          IFS=. read -r MA MI PA <<< "$VERSI"
+          CODE=$(( (MA * 1000000 + MI * 1000 + PA) * 10 + ULANG ))
+          echo "VERSI=$VERSI" >> "$GITHUB_ENV"
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Versi $VERSI, versionCode $CODE"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+
+      - name: Capacitor sync (penanda Play)
+        env:
+          LEOSIQRA_STORE: play
+        run: |
+          mkdir -p out
+          [ -f out/index.html ] || echo '<!doctype html><title>Leosiqra</title>' > out/index.html
+          npx cap sync android
+          grep -q 'LeosiqraStore/play' android/app/src/main/assets/capacitor.config.json || { echo "::error::Penanda Play tidak masuk ke capacitor.config.json"; exit 1; }
+          test -f android/app/google-services.json || { echo "::error::android/app/google-services.json tidak ada — push tidak akan jalan"; exit 1; }
+
+      - name: Siapkan kunci upload
+        if: env.UJI == 'false'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/leosiqra.jks"
+          printf '%s' "$KS_B64" | base64 -d > "$KS"
+          {
+            echo "storeFile=$KS"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASS"
+          } > "$RUNNER_TEMP/keystore.properties"
+          echo "LEOSIQRA_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+
+      - name: Build AAB
+        working-directory: android
+        env:
+          LEOSIQRA_VERSION_NAME: ${{ env.VERSI }}
+          LEOSIQRA_VERSION_CODE: ${{ env.CODE }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -f "$AAB" || { echo "::error::AAB tidak ada"; exit 1; }
+          if [ "$UJI" = "false" ]; then
+            jarsigner -verify "$AAB" > /dev/null || { echo "::error::AAB tidak bertanda tangan"; exit 1; }
+          fi
+          cp "$AAB" "$GITHUB_WORKSPACE/leosiqra-$VERSI.aab"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leosiqra-${{ env.VERSI }}-aab
+          path: leosiqra-${{ env.VERSI }}.aab
+          retention-days: 30
+
+      - name: Catatan rilis dari CHANGELOG
+        if: env.UJI == 'false'
+        run: |
+          mkdir -p whatsnew
+          # Butir pertama-tama entri versi ini, tanpa markdown, maks 500 karakter (batas Play).
+          awk -v v="## $VERSI " 'index($0, v) == 1 {on=1; next} /^## / && on {exit} on' CHANGELOG.md \
+            | grep '^- ' | sed -e 's/^- //' -e 's/\*\*//g' -e 's/`//g' | head -c 480 > whatsnew/whatsnew-id-ID
+          [ -s whatsnew/whatsnew-id-ID ] || echo "Perbaikan dan peningkatan." > whatsnew/whatsnew-id-ID
+          cat whatsnew/whatsnew-id-ID
+
+      - name: Upload ke Google Play
+        if: env.UJI == 'false' && env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.leosiqra.app
+          releaseFiles: leosiqra-${{ env.VERSI }}.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          whatsNewDirectory: whatsnew
+
+      - name: Ringkasan
+        env:
+          TRACK: ${{ inputs.track }}
+        run: |
+          {
+            echo "### Leosiqra $VERSI (versionCode $CODE)"
+            if [ "$UJI" = "true" ]; then
+              echo "Uji build saja (tanpa tanda tangan, tanpa upload)."
+            elif [ "$HAS_PLAY" = "true" ]; then
+              echo "AAB terkirim ke Play jalur **$TRACK**. Cek di Play Console → Rilis."
+            else
+              echo "PLAY_SERVICE_ACCOUNT_JSON belum ada → unduh AAB dari Artifacts lalu upload manual di Play Console."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
