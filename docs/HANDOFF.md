@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 3.59.1)
+Terakhir diperbarui: 2026-12-19 (live: 3.60.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 3.60.0 BELUM DEPLOY (branch claude/project-thread-yr2ic4): Leosiqra Coin (LSQ).** Koin = mata uang tertutup situs:
+- **2026-12-19 — 3.60.0 LIVE (deploy main #263, 6a9e496, tanpa SQL; 0052 opsional belum dijalankan): Leosiqra Coin (LSQ).** Koin = mata uang tertutup situs:
   1 LSQ = Rp1 (top up bank), TIDAK bisa dicairkan/dikirim antar akun/naik-turun (Bos setuju, supaya bukan uang elektronik/kripto).
   Worker: lapisan `creditCoins`/`spendCoins`/`spendCoinsStmt`/`refundCoins`/`noCoins` + `LSQ`/`fmtLsq`/`coinPriceList()` (dekat
   COIN_RULES); semua potongan (redeem_pro, app_activation, fit_*, meal_ai, story_ai) lewat situ, akun NONAKTIF tak bisa belanja.
