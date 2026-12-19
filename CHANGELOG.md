@@ -154,6 +154,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.61.0 | 19 Des 2026 | Top up LSQ masuk transaksi |
 | 3.62.0 | 19 Des 2026 | Tema warna & Pengaturan baru |
 | 3.63.0 | 19 Des 2026 | Pengaturan dua kolom di tablet & laptop |
+| 4.0.0 | 19 Des 2026 | Tema & Pengaturan baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -167,6 +168,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.0.0 — 2026-12-19 — Tema & Pengaturan baru
+
+Leosiqra 4 dimulai dari sini: sekarang kamu bisa mengganti tampilan seluruh aplikasi sesuai seleramu.
+
+- **Pasang tema.** Ada 6 tema: Leosiqra, Pink Imut, Ninja, Samudra, Batik Emas, dan Angkasa. Tiap tema mengganti warna dan motif latar di semua halaman, web maupun aplikasi HP, terang maupun gelap. Hijau untuk pemasukan dan merah untuk pengeluaran tetap sama.
+- **Pengaturan baru.** Di tablet dan laptop, Pengaturan jadi halaman lebar dua kolom: semua kategori kelihatan di kiri, isinya terbuka di kanan. Di HP, kartu profil ikut warna tema dan tema bisa dipilih langsung dari menu utama.
+- **Cari pengaturan.** Ketik "kata sandi", "CSV", atau "tema", langsung ketemu menunya.
 
 ## 3.63.0 — 2026-12-19 — Pengaturan dua kolom di tablet & laptop
 
