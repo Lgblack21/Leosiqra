@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 4.2.0)
+Terakhir diperbarui: 2026-12-19 (live: 4.3.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 4.3.0 BELUM DEPLOY (branch claude/project-thread-x8flv0, tanpa SQL): Investasiku baru.** Hanya
+- **2026-12-19 — 4.3.0 LIVE (deploy main #269, c0f8a2e, PR #25, tanpa SQL): Investasiku baru.** Hanya
   `src/components/investasi/TabInvestasiku.tsx` (tampilan; logika hitung tidak diubah): hero + donat alokasi SVG (`Donut`),
   baris Modal/Untung/Aset, tombol tambah di hero; 4 kartu kategori = filter; baris aset dengan bar porsi + pil untung;
   simulasi 2 kolom (isian kiri, hasil + grafik kanan); ikon di judul kartu samping. /app (HP) tidak punya halaman ini.
