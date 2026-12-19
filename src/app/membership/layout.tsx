@@ -41,7 +41,7 @@ const FULLSCREEN_PATHS = [
 // Tema (Sistem/Terang/Gelap) disimpan per perangkat, sama dengan aplikasi HP.
 export default function MembershipLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider barColors={WEB_BAR}>
+    <ThemeProvider barColors={WEB_BAR} withTema>
       <MembershipShell>{children}</MembershipShell>
     </ThemeProvider>
   );

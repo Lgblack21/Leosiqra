@@ -152,6 +152,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.59.1 | 19 Des 2026 | Jadwal jadi menu sendiri, lebih ringkas |
 | 3.60.0 | 19 Des 2026 | Leosiqra Coin (LSQ) |
 | 3.61.0 | 19 Des 2026 | Top up LSQ masuk transaksi |
+| 3.62.0 | 19 Des 2026 | Tema warna & Pengaturan baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -165,6 +166,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.62.0 — 2026-12-19 — Tema warna & Pengaturan baru
+
+- **Pasang tema.** Ada 6 tema: Leosiqra, Pink Imut, Ninja, Samudra, Batik Emas, dan Angkasa. Tiap tema mengganti warna dan motif latar di semua halaman, di web maupun aplikasi HP, termasuk saat mode gelap.
+- Warna hijau untuk pemasukan dan merah untuk pengeluaran tetap sama di semua tema, jadi angka uangmu tetap gampang dibaca.
+- **Pengaturan tampil baru.** Kartu profil di atas sekarang ikut warna tema, lengkap dengan Paket, Referral, dan saldo LSQ. Tema bisa langsung dipilih dari menu utama Pengaturan.
+- **Cari pengaturan.** Ketik "kata sandi", "CSV", atau "tema" di kotak cari, langsung ketemu menunya.
+- Di aplikasi HP, pilih tema dari Profil › Tampilan. Tema disimpan per perangkat, sama seperti mode gelap.
 
 ## 3.61.0 — 2026-12-19 — Top up LSQ otomatis masuk transaksi
 

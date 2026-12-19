@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { applyBarColor, type BarColors } from '@/lib/themeColor';
+import { TemaApplier, useTema } from '@/lib/tema';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -28,17 +29,22 @@ const readSystemPrefersDark = (): boolean =>
 // barColors: warna bilah sistem HP (theme-color) untuk tema terang/gelap —
 // disamakan dengan latar halaman supaya tidak ada pita ungu di bawah layar.
 // storageKey/fallback: aplikasi terpisah (PWA Olahragaku) menyimpan temanya sendiri, bawaan terang.
+// withTema: kerangka member (/membership, /app) memasang Tema warna (lib/tema.ts) —
+// latar & bilah sistem HP ikut warna latar tema.
 export function ThemeProvider({
   children,
   barColors,
   storageKey = STORAGE_KEY,
   fallback = 'system',
+  withTema = false,
 }: {
   children: ReactNode;
   barColors?: BarColors;
   storageKey?: string;
   fallback?: ThemeMode;
+  withTema?: boolean;
 }) {
+  const { tema, info: temaInfo } = useTema();
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme(storageKey, fallback));
   const [systemPrefersDark, setSystemPrefersDark] = useState(() => readSystemPrefersDark());
 
@@ -56,13 +62,19 @@ export function ThemeProvider({
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
-  const barColor = barColors ? barColors[resolvedTheme] : null;
+  const themedBar = withTema && tema !== 'bawaan' ? temaInfo.bar : barColors;
+  const barColor = themedBar ? themedBar[resolvedTheme] : null;
   useEffect(() => {
     if (!barColor) return;
     return applyBarColor(barColor);
   }, [barColor]);
 
-  return <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
+      {withTema && <TemaApplier />}
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 /** Tema yang sedang dipakai, untuk komponen di luar ThemeProvider (mis. banner di root layout). */

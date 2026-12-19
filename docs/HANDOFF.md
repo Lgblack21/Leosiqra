@@ -18,6 +18,15 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 3.62.0 BELUM DEPLOY (branch claude/project-thread-tbxndk, tanpa SQL): Tema warna + Pengaturan baru.**
+  `src/lib/tema.ts` (6 tema: bawaan/imut/ninja/samudra/batik/angkasa, `useTema`, `TemaApplier`) + `temaBoot.ts` (skrip <head>, hanya
+  /membership & /app). globals.css blok "Tema warna": `html[data-tema=x]` memetakan ulang skala indigo (utama) & violet/purple (kedua),
+  latar `.web-page`/`.app-page` bermotif SVG orisinal; `.web-dark` membaca `--tema-*` (gelap ikut tema). Emerald/rose TIDAK diubah.
+  ThemeProvider `withTema` → bilah HP ikut latar tema. SettingsPanel menu: hero bertema + stat, kotak cari, strip tema; ikon baris berwarna.
+  AppearanceView: kisi tema (`TemaPicker.tsx`, kartu pakai `data-tema-pratinjau`). /app/profile didesain ulang + strip tema.
+  Teruji: tsc, eslint, build, Playwright mock (web terang/gelap, HP terang/gelap, landing tidak ikut tema, cari, ganti tema langsung).
+  Belum: grafik dengan warna hex tetap (mis. Laporan) belum ikut tema; halaman /app selain tab tidak dapat motif latar.
+
 - **2026-12-19 — 3.61.0 LIVE (deploy main #264, 61178a0, tanpa SQL): top up LSQ → transaksi harian.** Form `/membership/contact`
   tab LSQ: pilih "Dibayar dari rekening" (rekening IDR; default Bank pertama; '' = jangan catat) → `account_id` divalidasi milik
   sendiri+IDR, disimpan di `package_json.accountId`. Approve (batch yang sama dengan kredit LSQ): INSERT pengeluaran Hiburan›Langganan,

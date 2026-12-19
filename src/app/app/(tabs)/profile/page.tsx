@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { LogOut, Mail, Moon, Star, Sun, Smartphone } from 'lucide-react';
+import { Coins, History, LogOut, Mail, Moon, Palette, Star, Sun, Smartphone } from 'lucide-react';
 import { auth } from '@/lib/cf-client';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeUserProfile, UserProfile } from '@/lib/services/userService';
@@ -17,6 +17,8 @@ import { APP_VERSION_LABEL } from '@/lib/version';
 import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
 import { UserAvatar } from '@/components/profile/LeoAvatar';
 import { useMyAvatar } from '@/lib/useMyAvatar';
+import { useTema } from '@/lib/tema';
+import { TemaStrip } from '@/components/settings/TemaPicker';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Terang', icon: Sun },
@@ -30,6 +32,7 @@ export default function ProfilePage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const { theme, setTheme } = useTheme();
   const { size: textSize, setSize: setTextSize } = useTextSize();
+  const { info: temaInfo } = useTema();
 
   const user = auth.currentUser;
   const me = useMyAvatar();
@@ -102,8 +105,17 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 pb-8 space-y-6">
-      <FadeIn className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 p-6 flex flex-col items-center text-center">
-        <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-indigo-600 to-blue-500 p-1">
+      <FadeIn className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 p-6 text-center text-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.6)]">
+        <span aria-hidden className="tema-pola-overlay pointer-events-none absolute inset-0 opacity-90" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-white/10"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -bottom-16 -left-8 h-36 w-36 rounded-full bg-white/10"
+        />
+        <div className="relative mx-auto w-20 h-20 rounded-3xl bg-white/25 p-1 ring-2 ring-white/30">
           <div className="w-full h-full rounded-[20px] bg-white dark:bg-slate-900 flex items-center justify-center text-xl font-black text-indigo-600 overflow-hidden relative">
             {/* Foto/avatar Leo dari profil terkini — sama dengan web (Sidebar & Pengaturan). */}
             {me ? (
@@ -119,28 +131,68 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
-        <h1 className="text-lg font-black text-slate-900 dark:text-white mt-3">{displayName}</h1>
-        <p className="text-xs font-medium text-slate-400 dark:text-slate-500">{user?.email}</p>
-        {profile?.plan && (
-          <div className="flex items-center gap-1.5 bg-amber-50 text-amber-600 rounded-full px-3 py-1.5 fs-11 font-black mt-3">
-            <Star size={12} fill="currentColor" /> {profile.plan === 'PRO' ? 'Premium' : 'Free'}
-          </div>
-        )}
+        <h1 className="relative text-lg font-black mt-3">{displayName}</h1>
+        <p className="relative text-xs font-medium text-white/75">{user?.email}</p>
+        <div className="relative mt-3 flex flex-wrap items-center justify-center gap-2">
+          {profile?.plan && (
+            <span className="flex items-center gap-1.5 bg-amber-300 text-amber-950 rounded-full px-3 py-1.5 fs-11 font-black">
+              <Star size={12} fill="currentColor" /> {profile.plan === 'PRO' ? 'Premium' : 'Free'}
+            </span>
+          )}
+          <span className="rounded-full bg-white/15 px-3 py-1.5 fs-11 font-bold text-white/90">
+            {temaInfo.emoji} Tema {temaInfo.nama}
+          </span>
+        </div>
         {remainingDays !== null && (
-          <p
-            className={`mt-2 fs-12 font-bold ${remainingDays <= 3 ? 'text-rose-500' : 'text-slate-400 dark:text-slate-500'}`}
-          >
+          <p className={`relative mt-2 fs-12 font-bold ${remainingDays <= 3 ? 'text-rose-200' : 'text-white/75'}`}>
             {remainingDays === 0 ? 'Masa aktif berakhir hari ini' : `Masa aktif sisa ${remainingDays} hari`}
           </p>
         )}
       </FadeIn>
 
+      <FadeIn delay={0.03} className="grid grid-cols-2 gap-3">
+        <Link
+          href="/app/koin"
+          className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-3.5 active:scale-[0.98] transition-transform"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+            <Coins size={18} />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">Koin LSQ</span>
+            <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">Saldo & top up</span>
+          </span>
+        </Link>
+        <Link
+          href="/app/versi"
+          className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-3.5 active:scale-[0.98] transition-transform"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+            <History size={18} />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">Yang baru</span>
+            <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{APP_VERSION_LABEL}</span>
+          </span>
+        </Link>
+      </FadeIn>
+
       <FadeIn delay={0.05}>
         <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1 mb-2">
-          Preferensi
+          Tampilan
         </h2>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-3">
-          <span className="text-sm font-bold text-slate-700 dark:text-slate-300">Tema</span>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
+              <Palette size={15} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">Tema</span>
+              <span className="block fs-11 text-slate-400 dark:text-slate-500">Warna & motif di semua halaman</span>
+            </span>
+          </div>
+          <TemaStrip />
+          <span className="block pt-1 text-sm font-bold text-slate-700 dark:text-slate-300">Mode</span>
           <div className="grid grid-cols-3 gap-2">
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
               const active = theme === value;

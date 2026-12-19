@@ -26,7 +26,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-28">
+    <div className="app-page min-h-screen bg-slate-50 dark:bg-slate-950 pb-28">
       {children}
       <Fab onClick={() => setIsAddOpen(true)} isOpen={isAddOpen} />
       <DevNoticeBanner variant="app" saranHref="/app/saran" />

@@ -4,8 +4,10 @@ import { Monitor, Sun, Moon, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTheme, type ThemeMode } from '@/context/ThemeContext';
 import { TEXT_SIZES, useTextSize } from '@/lib/textSize';
+import { useTema } from '@/lib/tema';
+import { TemaGrid } from './TemaPicker';
 
-// Pengaturan → Mode gelap. Disimpan per perangkat (localStorage, sama dengan
+// Pengaturan → Tampilan: Tema warna, Mode gelap, Ukuran teks. Disimpan per perangkat (localStorage, sama dengan
 // aplikasi HP). Web masih bertahap — lihat lib/webTheme.ts.
 const MODES: { id: ThemeMode; label: string; desc: string; icon: React.ElementType; preview: string }[] = [
   {
@@ -30,9 +32,21 @@ export const THEME_LABEL: Record<ThemeMode, string> = { system: 'Ikuti perangkat
 export function AppearanceView() {
   const { theme, setTheme } = useTheme();
   const { size, setSize } = useTextSize();
+  const { info } = useTema();
   return (
     <div className="space-y-4">
-      <p className="px-1 fs-12 font-bold uppercase tracking-wider text-slate-400">Mode gelap</p>
+      <div className="flex items-end justify-between px-1">
+        <p className="fs-12 font-bold uppercase tracking-wider text-slate-400">Tema</p>
+        <p className="fs-12 font-semibold text-indigo-600">
+          {info.emoji} {info.nama}
+        </p>
+      </div>
+      <TemaGrid />
+      <p className="px-1 fs-12.5 leading-snug text-slate-500">
+        Tema mengganti warna & motif latar di semua halaman, web maupun aplikasi HP. Warna hijau (pemasukan) dan merah
+        (pengeluaran) tetap sama supaya angka uangmu tidak membingungkan.
+      </p>
+      <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">Mode gelap</p>
       <div className="grid grid-cols-3 gap-2">
         {MODES.map((m) => {
           const on = theme === m.id;
@@ -92,8 +106,8 @@ export function AppearanceView() {
       </div>
       <p className="px-1 fs-13 leading-snug text-slate-500">{TEXT_SIZES.find((t) => t.id === size)?.desc}</p>
       <div className="rounded-2xl bg-slate-50 p-3 fs-12 leading-relaxed text-slate-500 ring-1 ring-slate-200">
-        Mode gelap web masih bertahap: menu samping, panel Pengaturan & halaman Ringkasan sudah gelap; halaman lain
-        menyusul. Aplikasi HP sudah gelap sepenuhnya. Pilihan disimpan di perangkat ini.
+        Tema, mode gelap & ukuran teks disimpan di perangkat ini. Mode gelap web masih bertahap (beberapa halaman
+        menyusul); aplikasi HP sudah gelap sepenuhnya.
       </div>
     </div>
   );

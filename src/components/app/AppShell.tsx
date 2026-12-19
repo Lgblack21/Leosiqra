@@ -109,7 +109,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <BrandSplash ready={!loading} greetingName={userName} />
       {!loading && (
-        <ThemeProvider barColors={APP_BAR}>
+        <ThemeProvider barColors={APP_BAR} withTema>
           <ThemedShell>{children}</ThemedShell>
         </ThemeProvider>
       )}
