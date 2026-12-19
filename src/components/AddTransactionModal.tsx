@@ -358,7 +358,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
                 <p className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 fs-12.5 text-slate-500">
                   Belum ada rekening.{' '}
                   <Link
-                    href="/membership/rekening"
+                    href="/rekening"
                     onClick={onClose}
                     className="font-semibold text-slate-900 underline"
                   >

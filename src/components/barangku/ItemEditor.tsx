@@ -581,7 +581,7 @@ export function ItemEditor({
             {item.status === 'aktif' ? (
               <>
                 <Link
-                  href={`${pathname.startsWith('/app') ? '/app/ladang' : '/membership/ladang'}?item=${item.id}`}
+                  href={`${pathname.startsWith('/app') ? '/app/ladang' : '/ladang'}?item=${item.id}`}
                   className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 fs-12 font-bold text-white hover:bg-emerald-700"
                 >
                   <Sprout size={13} /> Jual di Ladangku

@@ -13,10 +13,10 @@ import { cn } from '@/lib/utils';
 // simulasi "bagaimana kalau", dan rencana perbaikan berurutan. Semua dari catatan user sendiri.
 
 const APP: Record<string, string> = {
-  '/membership/kekayaan': '/app/wallet',
-  '/membership/recurring': '/app/recurring',
-  '/membership/investment': '/app/investments',
-  '/membership/transactions/input': '/app/transactions',
+  '/kekayaan': '/app/wallet',
+  '/recurring': '/app/recurring',
+  '/investment': '/app/investments',
+  '/transactions/input': '/app/transactions',
 };
 const GRADE_CLS = {
   emerald: {

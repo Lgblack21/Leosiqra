@@ -12,7 +12,7 @@ import { useFitHeight } from '@/lib/useFitHeight';
 import { cn } from '@/lib/utils';
 
 // Cerita Hari Ini — layar penuh seperti Fokus/Ladangku: bar atas (kembali · judul · Leo AI)
-// + menu melayang (Tulis · Setahun · Kumpulan). Dipakai web (/membership/cerita) & app (/app/cerita).
+// + menu melayang (Tulis · Setahun · Kumpulan). Dipakai web (/cerita) & app (/app/cerita).
 type Tab = 'tulis' | 'kalender' | 'kumpulan';
 const TABS: { id: Tab; label: string; icon: typeof PenLine; title: string; sub: string }[] = [
   { id: 'tulis', label: 'Tulis', icon: PenLine, title: 'Cerita Hari Ini', sub: 'Satu halaman untuk hari ini' },
@@ -71,7 +71,7 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     <div className="mx-auto max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+16px)] md:px-8 md:pt-6">
       <header className="mb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:mb-4">
         <Link
-          href={variant === 'app' ? '/app/more' : '/membership/dashboard'}
+          href={variant === 'app' ? '/app/more' : '/dashboard'}
           aria-label={variant === 'app' ? 'Kembali' : 'Kembali ke Ringkasan'}
           className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
         >
@@ -144,7 +144,7 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             );
           })}
           <Link
-            href={variant === 'app' ? '/app/stiker' : '/membership/stiker'}
+            href={variant === 'app' ? '/app/stiker' : '/stiker'}
             aria-label="Stikerku — bagikan angka hari ini"
             title="Stikerku"
             className="flex h-12 w-12 items-center justify-center rounded-full text-white/70 hover:bg-white/10"

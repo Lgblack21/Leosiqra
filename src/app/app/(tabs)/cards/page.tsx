@@ -159,7 +159,7 @@ export default function AppCardsPage() {
                 </div>
               ) : (
                 <a
-                  href="/membership/rekening"
+                  href="/rekening"
                   className="flex items-center justify-between rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 px-4 py-3 text-xs text-slate-500"
                 >
                   Atur tanggal cetak & jatuh tempo supaya tagihan dihitung otomatis

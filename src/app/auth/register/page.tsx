@@ -116,7 +116,7 @@ export default function RegisterPage() {
         },
       });
       setDone(true);
-      setTimeout(() => router.push(next ?? '/membership/dashboard'), reduce ? 0 : 1400);
+      setTimeout(() => router.push(next ?? '/dashboard'), reduce ? 0 : 1400);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Gagal mendaftar. Silakan periksa kembali data Anda.');
       shake();

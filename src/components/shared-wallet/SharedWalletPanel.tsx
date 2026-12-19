@@ -89,7 +89,7 @@ const extractToken = (value: string) => {
   return (m ? m[1] : value).trim();
 };
 
-// Dompet Bersama — dipakai web (/membership/dompet-bersama) dan aplikasi HP
+// Dompet Bersama — dipakai web (/dompet-bersama) dan aplikasi HP
 // (/app/dompet-bersama) dengan kode yang sama (keputusan Bos #4).
 export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
   const [items, setItems] = useState<SharedWalletSummary[] | null>(null);
@@ -750,7 +750,7 @@ function MembersSection({
   const createInvite = () =>
     run(async () => {
       const r = await sharedWalletService.createInvite(wallet.id, inviteRole, 1);
-      const path = platform === 'app' ? '/app/dompet-bersama' : '/membership/dompet-bersama';
+      const path = platform === 'app' ? '/app/dompet-bersama' : '/dompet-bersama';
       setLink(`${window.location.origin}${path}#gabung=${r.token}`);
       setCopied(false);
     });

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { HeaderSlot } from '@/components/Header';
 import { FITUR, GOALS, TONE, isNew, type Fitur, type GoalId } from '@/lib/fiturCatalog';
 
-const SIDEBAR_KEUANGAN = [...keuanganNav.map((n) => n.href), '/membership/transactions/input'];
+const SIDEBAR_KEUANGAN = [...keuanganNav.map((n) => n.href), '/transactions/input'];
 
 // Bagi kelompok ke n kolom: tiap kelompok (urutan GOALS) masuk ke kolom yang paling pendek, supaya kolom seimbang
 // walau isi berkurang (fitur yang sudah di menu samping disembunyikan).

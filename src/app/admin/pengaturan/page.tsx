@@ -206,7 +206,7 @@ export default function AdminPengaturanPage() {
     try {
       const res = await cloudflareApi<{ sent: number; total: number }>('/api/admin/debug/broadcast-notification', {
         method: 'POST',
-        json: { title: broadcastTitle.trim(), body: broadcastBody.trim(), url: '/membership/rekening' },
+        json: { title: broadcastTitle.trim(), body: broadcastBody.trim(), url: '/rekening' },
       });
       setBroadcastResult(`Terkirim ke ${res.sent} dari ${res.total} perangkat yang subscribe.`);
     } catch (error) {

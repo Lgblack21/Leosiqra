@@ -20,7 +20,7 @@ const listeners = new Set<(n: number) => void>();
 export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const pathname = usePathname();
   const [count, setCount] = useState(lastCount);
-  const href = variant === 'app' ? '/app/inbox' : '/membership/kotak-masuk';
+  const href = variant === 'app' ? '/app/inbox' : '/kotak-masuk';
   const active = pathname?.startsWith(href);
 
   useEffect(() => {

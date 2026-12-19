@@ -96,7 +96,7 @@ export function PajakKesehatan({ year }: { year: number }) {
               </div>
             ))}
           </div>
-          <Link href="/membership/sehat#asuransi" className="mt-3 inline-block fs-12 font-bold text-indigo-600">
+          <Link href="/sehat#asuransi" className="mt-3 inline-block fs-12 font-bold text-indigo-600">
             Kelola di Sehatku ›
           </Link>
         </div>

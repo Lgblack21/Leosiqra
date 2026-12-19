@@ -637,7 +637,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
           {[10, 25, 50, 100].map((k) => (
             <a
               key={k}
-              href={`/membership/contact?package=koin-${k}`}
+              href={`/contact?package=koin-${k}`}
               className="rounded-2xl bg-white px-3 py-3 text-center ring-1 ring-slate-200 transition-shadow hover:shadow-md"
             >
               <span className="flex items-center justify-center gap-1 fs-16 font-bold text-slate-900">

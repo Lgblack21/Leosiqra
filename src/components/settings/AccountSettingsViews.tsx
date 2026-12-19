@@ -791,7 +791,7 @@ function LainnyaView() {
       // Muat ulang penuh supaya cache data di klien ikut bersih.
       setTimeout(() => {
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = '/membership/dashboard';
+        window.location.href = '/dashboard';
       }, 2000);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal mereset data. Coba lagi.');

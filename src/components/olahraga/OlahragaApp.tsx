@@ -188,7 +188,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
           </div>
         ) : (
           <Link
-            href={app ? '/app/more' : '/membership/dashboard'}
+            href={app ? '/app/more' : '/dashboard'}
             aria-label={app ? 'Kembali' : 'Kembali ke Ringkasan'}
             className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
           >

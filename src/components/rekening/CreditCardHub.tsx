@@ -770,7 +770,7 @@ export function CreditCardHub({
                           Belanja {sel.cycle ? 'siklus ini' : '30 hari terakhir'}
                         </h3>
                         <Link
-                          href={`/membership/transactions/daily?rekening=${encodeURIComponent(sel.acc.id ?? '')}&periode=semua`}
+                          href={`/transactions/daily?rekening=${encodeURIComponent(sel.acc.id ?? '')}&periode=semua`}
                           className="flex items-center gap-0.5 fs-12 font-bold text-indigo-600 hover:underline"
                         >
                           Semua <ChevronRight size={14} />

@@ -18,7 +18,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         if (result.user?.role === 'admin') {
           setAuthorized(true);
         } else if (result.user) {
-          router.push('/membership/dashboard');
+          router.push('/dashboard');
         } else {
           router.push('/auth/login');
         }

@@ -136,7 +136,7 @@ function indicators(
       history: hist((r) => (r.income ? lin(r.expense / r.income, 1.1, 0.8) : 0)),
       why: 'Kalau pengeluaran melebihi pemasukan, selisihnya pasti ditutup dari tabungan atau utang.',
       fix: 'Lihat kategori terbesar di Jejak Uang dan pangkas yang paling mudah dikurangi.',
-      href: '/membership/jejak-uang',
+      href: '/jejak-uang',
       linkLabel: 'Buka Jejak Uang',
     });
     out.push({
@@ -149,7 +149,7 @@ function indicators(
       history: hist((r) => (r.income ? lin((r.income - r.expense) / r.income, 0, 0.2) : 0)),
       why: 'Menyisihkan dari awal membuat tujuan jangka panjang (rumah, pensiun) benar-benar terkumpul.',
       fix: 'Jadwalkan setoran tabungan otomatis tepat setelah gajian.',
-      href: '/membership/recurring',
+      href: '/recurring',
       linkLabel: 'Atur transaksi rutin',
     });
     out.push({
@@ -163,7 +163,7 @@ function indicators(
       score: expense ? lin(m.liquid / expense, 0, 6) : null,
       why: 'Bantalan saat kehilangan penghasilan atau sakit, tanpa harus berutang.',
       fix: 'Mulai papan Dana Darurat di Kanvas untuk menghitung target & setoran bulanan.',
-      href: '/membership/kanvas?baru=darurat',
+      href: '/kanvas?baru=darurat',
       linkLabel: 'Rencanakan di Kanvas',
     });
     out.push({
@@ -176,7 +176,7 @@ function indicators(
       history: hist((r) => (r.income ? lin(r.cicilan / r.income, 0.45, 0.15) : 0)),
       why: 'Cicilan yang terlalu besar membuat ruang menabung dan bertahan saat darurat menyempit.',
       fix: 'Tahan cicilan baru sampai porsinya di bawah 30% pemasukan.',
-      href: '/membership/kanvas?baru=lunas-utang',
+      href: '/kanvas?baru=lunas-utang',
       linkLabel: 'Rencana Lunas Utang',
     });
   }
@@ -189,7 +189,7 @@ function indicators(
     score: !m.ready ? null : m.assets ? lin(m.liabilities / m.assets, 0.7, 0.2) : m.liabilities ? 0 : 100,
     why: 'Utang yang melebihi separuh aset membuat keuangan rapuh saat ada guncangan.',
     fix: 'Lunasi utang berbunga tinggi lebih dulu dan tahan utang konsumtif baru.',
-    href: '/membership/kekayaan',
+    href: '/kekayaan',
     linkLabel: 'Buka Kekayaan',
   });
   const netBase = Math.max(m.net, 0);
@@ -202,7 +202,7 @@ function indicators(
     score: !m.ready ? null : netBase ? lin(m.investments / netBase, 0, 0.5) : m.net < 0 ? 0 : null,
     why: 'Harta yang diinvestasikan bisa tumbuh mengalahkan inflasi; uang diam nilainya turun pelan-pelan.',
     fix: 'Setelah dana darurat cukup, sisihkan sebagian untuk investasi dari lembaga berizin OJK.',
-    href: '/membership/investment',
+    href: '/investment',
     linkLabel: 'Buka Investasiku',
   });
   out.push({
@@ -214,7 +214,7 @@ function indicators(
     score: lin(daysLogged, 0, 20),
     why: 'Nilai rapor hanya seakurat catatanmu. Catatan yang bolong membuat angka di atas meleset.',
     fix: 'Catat setiap hari — tekan N di web atau pakai Input Cepat di HP.',
-    href: '/membership/transactions/input',
+    href: '/transactions/input',
     linkLabel: 'Catat transaksi',
   });
   return out;

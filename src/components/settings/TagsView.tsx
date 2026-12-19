@@ -229,7 +229,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                     {n > 0 && (
                       <button
                         type="button"
-                        onClick={() => openHref(`/membership/transactions/daily?tag=${encodeURIComponent(t.name)}`)}
+                        onClick={() => openHref(`/transactions/daily?tag=${encodeURIComponent(t.name)}`)}
                         className="flex items-center gap-1 rounded-full px-2.5 py-1.5 fs-12 font-semibold text-indigo-600 hover:bg-indigo-50"
                       >
                         Lihat <ArrowRight size={13} />

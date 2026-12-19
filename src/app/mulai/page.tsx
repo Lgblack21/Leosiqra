@@ -115,7 +115,7 @@ export default function MulaiPage() {
     setNow(new Date());
     cloudflareApi<{ user?: unknown }>('/api/auth/me')
       .then((r) => {
-        if (r.user) router.replace(resolveNext(n) ?? '/membership/dashboard');
+        if (r.user) router.replace(resolveNext(n) ?? '/dashboard');
       })
       .catch(() => {});
   }, [router]);

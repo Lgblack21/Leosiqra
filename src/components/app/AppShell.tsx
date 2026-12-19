@@ -84,7 +84,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         return;
       }
       // Tablet (layar sentuh ≥ 600dp — APK, PWA, atau browser): pakai tampilan
-      // web lengkap /membership yang dirancang untuk layar lebar; HP tetap /app.
+      // web lengkap web member yang dirancang untuk layar lebar; HP tetap /app.
       if (prefersWebLayout()) {
         window.location.replace(webPathFor(pathname));
         return;
@@ -118,7 +118,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 // Kelas .dark diterapkan di div pembungkus ini, bukan <html> root — supaya
-// dark mode terisolasi penuh dari /membership/* yang berbagi root layout,
+// dark mode terisolasi penuh dari /* yang berbagi root layout,
 // tanpa perlu menyentuh file itu sama sekali.
 function ThemedShell({ children }: { children: React.ReactNode }) {
   const { resolvedTheme } = useTheme();

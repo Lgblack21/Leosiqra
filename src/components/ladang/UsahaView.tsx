@@ -55,7 +55,7 @@ const STAGES = ['Rencana', 'Katalog', 'Online', 'Jualan'] as const;
 const PRODUCTS_MAX = 120; // = SHOP_PRODUCTS_MAX di Worker
 // Toko dibuka di layar Usahaku (Beranda · Kasir · Stok · Laporan); #kasir langsung ke kasir.
 export const usahakuHref = (variant: 'web' | 'app', id: string, tab?: 'kasir' | 'laporan' | 'stok') =>
-  `${variant === 'app' ? '/app' : '/membership'}/usahaku?id=${encodeURIComponent(id)}${tab ? `#${tab}` : ''}`;
+  `${variant === 'app' ? '/app' : ''}/usahaku?id=${encodeURIComponent(id)}${tab ? `#${tab}` : ''}`;
 export const kasirHref = (variant: 'web' | 'app', id: string) => usahakuHref(variant, id, 'kasir');
 export const monthKey = (d: Date | string) => toLocalDateString(new Date(d)).slice(0, 7);
 export const amt = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;

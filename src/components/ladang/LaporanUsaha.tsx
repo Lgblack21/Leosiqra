@@ -117,7 +117,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
   };
   const theme = KASIR_THEME[data?.shop.theme ?? 'ungu'] ?? KASIR_THEME.ungu;
   const c = theme.swatch;
-  const back = `${variant === 'app' ? '/app' : '/membership'}/usahaku${id ? `?id=${encodeURIComponent(id)}` : ''}`;
+  const back = `${variant === 'app' ? '/app' : ''}/usahaku${id ? `?id=${encodeURIComponent(id)}` : ''}`;
 
   const downloadXlsx = async () => {
     if (!data || !sum) return;
@@ -439,7 +439,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                 <p className="fs-13 leading-relaxed text-slate-600">
                   <b className="text-slate-900">Laba kotor & bersih dengan modal barang (HPP)</b> dan laba per produk ada di paket PRO.
                   Isi harga modal sekali, tiap penjualan langsung ketahuan untungnya.{' '}
-                  <Link href={variant === 'app' ? '/app/profile' : '/membership/profile'} className="font-bold underline" style={{ color: c }}>
+                  <Link href={variant === 'app' ? '/app/profile' : '/profile'} className="font-bold underline" style={{ color: c }}>
                     Lihat paket PRO
                   </Link>
                 </p>

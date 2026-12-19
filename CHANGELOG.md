@@ -1,6 +1,6 @@
 # Catatan Rilis Leosiqra
 
-Satu nomor versi untuk seluruh produk (web `/membership`, app HP `/app`, Worker, APK).
+Satu nomor versi untuk seluruh produk (web `/dashboard` dkk., app HP `/app`, Worker, APK).
 Sumbernya cuma satu: `"version"` di `package.json`. Angka itu otomatis tampil di
 Pengaturan (web) dan Profil (app HP) sebagai `v3.1.0 · build 147`.
 
@@ -156,6 +156,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.63.0 | 19 Des 2026 | Pengaturan dua kolom di tablet & laptop |
 | 4.0.0 | 19 Des 2026 | Tema & Pengaturan baru |
 | 4.1.0 | 19 Des 2026 | Sidebar lebih cantik & diam saat di-scroll |
+| 4.2.0 | 19 Des 2026 | Jejak Uang baru & alamat halaman lebih pendek |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -169,6 +170,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.2.0 — 2026-12-19 — Jejak Uang baru & alamat halaman lebih pendek
+
+- **Jejak Uang tampil baru.** Di atas ada satu kalimat yang langsung bilang berapa uang masuk, berapa yang sudah keluar, dan berapa persen yang masih tersisa, plus bar warna yang menunjukkan ke mana tiap rupiah pergi.
+- Di bawah diagram ada daftar **Ke mana perginya**: tiap kategori lengkap dengan persen, jumlah transaksi, dan naik/turunnya dibanding bulan (atau tahun) sebelumnya. Ketuk kategorinya untuk melihat uangnya habis di mana saja.
+- Ada juga **Dari mana datangnya** (sumber pemasukan) dan beberapa catatan singkat dari jejakmu, misalnya kategori paling boros atau total keluar yang naik.
+- Kolom "Tanpa keterangan" yang dulu berulang di diagram sudah dibuang. Kolom tempat cuma muncul kalau transaksinya memang punya catatan.
+- **Alamat halaman lebih pendek.** `leosiqra.com/membership/dashboard` sekarang cukup `leosiqra.com/dashboard`, begitu juga halaman lain (`/jejak-uang`, `/laporan`, `/tabungan`, …). Tautan lama, bookmark, dan notifikasi lama tetap jalan dan otomatis dibawa ke alamat baru. Dua halaman ganti nama: Hubungi Kami di dalam akun jadi `/bantuan`, Panduan fitur jadi `/panduan-fitur`.
 
 ## 4.1.0 — 2026-12-19 — Sidebar lebih cantik & diam saat di-scroll
 

@@ -152,7 +152,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
             <Users size={15} /> Patungan
           </button>
           <Link
-            href={isApp ? '/app/debts' : '/membership/kekayaan#hutang'}
+            href={isApp ? '/app/debts' : '/kekayaan#hutang'}
             className="flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2.5 fs-13 font-bold text-white hover:bg-white/20"
           >
             <Plus size={15} /> Catat piutang

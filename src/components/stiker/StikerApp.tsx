@@ -597,7 +597,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     <div className="fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#F8F7F4] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] dark:bg-slate-950">
       <header className="grid shrink-0 grid-cols-[auto_1fr_auto] items-center gap-3 px-4 pb-2 pt-3 md:px-8 md:pt-5">
         <Link
-          href={variant === 'app' ? '/app/more' : '/membership/dashboard'}
+          href={variant === 'app' ? '/app/more' : '/dashboard'}
           aria-label={variant === 'app' ? 'Kembali' : 'Kembali ke Ringkasan'}
           className="group flex h-10 items-center gap-1.5 rounded-full bg-slate-950 pl-1.5 pr-1.5 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
         >

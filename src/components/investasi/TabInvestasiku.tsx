@@ -26,18 +26,18 @@ const KIND: Record<
   Kind,
   { label: string; color: string; href: string; modal: 'saham' | 'deposito' | 'investasi_lain'; emoji: string }
 > = {
-  Saham: { label: 'Saham', color: '#6366f1', href: '/membership/investasi/saham', modal: 'saham', emoji: '📈' },
+  Saham: { label: 'Saham', color: '#6366f1', href: '/investasi/saham', modal: 'saham', emoji: '📈' },
   Deposito: {
     label: 'Deposito',
     color: '#10b981',
-    href: '/membership/investasi/deposito',
+    href: '/investasi/deposito',
     modal: 'deposito',
     emoji: '🏦',
   },
   Lainnya: {
     label: 'Lainnya',
     color: '#f59e0b',
-    href: '/membership/investasi/lainnya',
+    href: '/investasi/lainnya',
     modal: 'investasi_lain',
     emoji: '🪙',
   },

@@ -18,6 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 4.2.0 SIAP, BELUM DEPLOY (PR branch claude/project-thread-1k4p86, tanpa SQL): Jejak Uang baru + URL tanpa /membership.**
+  `src/app/membership` → `src/app/(member)` (route group): URL web member sekarang `/dashboard`, `/jejak-uang`, dst.
+  Bentrok dengan halaman publik → `hubungi-kami` jadi `/bantuan`, `panduan` jadi `/panduan-fitur`. Link lama: `public/_redirects`
+  (301 `/membership/*` → `/:splat`, diuji di `wrangler dev` lokal + query ikut). Daftar segmen `src/lib/memberRoutes.ts`
+  (`MEMBER_SEGMENTS`, `isMemberPath`, `stripLegacyMemberPrefix`) dipakai temaBoot, InstallBanner, robots, appUrl; dicek di prebuild
+  (`scripts/cek-rute-member.mjs`) — folder baru di (member)/ WAJIB ditambah ke daftar. Worker: semua URL push/email jadi tanpa
+  /membership (notifikasi lama di D1 tetap jalan lewat redirect). RSC segmen client-nav diuji 200 semua. Kode RSC compat
+  "membership" di Worker dibiarkan (tak berbahaya). Jejak Uang: kartu ringkasan + bar alokasi, Sankey tanpa "Tanpa keterangan",
+  daftar kategori + naik/turun vs periode lalu + accordion tempat, sumber pemasukan, catatan. Teruji: tsc, eslint, build,
+  wrangler dry-run, Playwright mock (web terang/gelap, HP). Belum: deploy asli (_redirects di Workers assets produksi).
+
 - **2026-12-19 — 4.0.0 + 4.1.0 LIVE (deploy main #267, 4b63c49, PR #23, tanpa SQL).** 4.0.0 = bump versi tema (be6cb5b, tanpa kode).
   4.1.0 Sidebar: `aside` fixed inset-y-0 (latar penuh), isi dibungkus `relative flex h-svh max-h-full flex-col` supaya blok bawah
   tidak loncat saat bilah alamat browser HP/tablet menyusut; nav `overscroll-contain`; item aktif bergradien indigo (ikut tema), glow atas.

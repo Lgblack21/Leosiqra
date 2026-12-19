@@ -66,7 +66,7 @@ const LOAN_VIEW_OF: Partial<Record<TabId, PinjamanTab>> = { beranda: 'ringkasan'
 
 export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   const app = variant === 'app';
-  const base = app ? '/app' : '/membership';
+  const base = app ? '/app' : '';
   const router = useRouter();
   // ?id dibaca lewat useSearchParams supaya pindah usaha (Link di daftar) langsung terbaca tanpa muat ulang.
   const params = useSearchParams();
@@ -187,7 +187,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
       <div className={cn(wrap, 'pb-32')}>
         <header className="mb-6 md:mb-8">
           <Link
-            href={app ? '/app/more' : '/membership/dashboard'}
+            href={app ? '/app/more' : '/dashboard'}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 fs-13 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <ArrowLeft size={15} /> {app ? 'Kembali' : 'Ringkasan'}

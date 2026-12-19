@@ -73,7 +73,7 @@ export function TeduhShell<T extends string>({
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
-  const back = variant === 'app' ? '/app/more' : '/membership/dashboard';
+  const back = variant === 'app' ? '/app/more' : '/dashboard';
   return (
     <div className={cn(variant === 'app' && 'min-h-dvh bg-[#f6f7fb] dark:bg-slate-950')}>
       <div

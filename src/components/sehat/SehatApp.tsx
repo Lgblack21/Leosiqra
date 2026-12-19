@@ -50,7 +50,7 @@ export function SehatApp({ variant }: { variant: 'web' | 'app' }) {
     const read = () => {
       const h = window.location.hash.slice(1);
       if (h === 'makan') {
-        router.replace(variant === 'app' ? '/app/olahraga#makan' : '/membership/olahraga#makan');
+        router.replace(variant === 'app' ? '/app/olahraga#makan' : '/olahraga#makan');
         return;
       }
       if (TABS.some((t) => t.id === h)) setTab(h as TabId);
@@ -85,7 +85,7 @@ export function SehatApp({ variant }: { variant: 'web' | 'app' }) {
     >
       <header className="mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:mb-5">
         <Link
-          href={app ? '/app/more' : '/membership/dashboard'}
+          href={app ? '/app/more' : '/dashboard'}
           aria-label={app ? 'Kembali' : 'Kembali ke Ringkasan'}
           className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
         >

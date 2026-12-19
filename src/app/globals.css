@@ -2,7 +2,7 @@
 
 /* Class-based dark mode buat /app/* — .dark diterapkan di wrapper div
    internal (src/app/app/layout.tsx), bukan <html> root, supaya gak
-   memengaruhi /membership/* yang berbagi root layout. */
+   memengaruhi /* yang berbagi root layout. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 html {
@@ -1910,7 +1910,7 @@ a:hover > .wm-logo {
 }
 
 /* ===== Tema warna (Pengaturan → Tampilan → Tema; src/lib/tema.ts) =====
-   data-tema di <html> hanya terpasang di halaman member (/membership, /app).
+   data-tema di <html> hanya terpasang di halaman member (/dashboard dkk. dan /app).
    Warna utama (skala indigo) & kedua (violet/purple) Tailwind v4 dipetakan ulang,
    jadi semua halaman ikut tanpa diubah satu per satu. Hijau (pemasukan) & merah
    (pengeluaran) sengaja TIDAK diubah — artinya harus tetap sama di semua tema.

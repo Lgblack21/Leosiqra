@@ -75,7 +75,7 @@ export function KasirView({
 }) {
   const app = variant === 'app';
   const router = useRouter();
-  const back = `${app ? '/app' : '/membership'}/usahaku`;
+  const back = `${app ? '/app' : ''}/usahaku`;
   const [id, setId] = useState<string | null>(null);
   const [shops, setShops] = useState<Shop[] | null>(null);
   const [tx, setTx] = useState<Transaction[]>([]);

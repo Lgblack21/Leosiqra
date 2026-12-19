@@ -29,7 +29,7 @@ const readSystemPrefersDark = (): boolean =>
 // barColors: warna bilah sistem HP (theme-color) untuk tema terang/gelap —
 // disamakan dengan latar halaman supaya tidak ada pita ungu di bawah layar.
 // storageKey/fallback: aplikasi terpisah (PWA Olahragaku) menyimpan temanya sendiri, bawaan terang.
-// withTema: kerangka member (/membership, /app) memasang Tema warna (lib/tema.ts) —
+// withTema: kerangka member (web member, /app) memasang Tema warna (lib/tema.ts) —
 // latar & bilah sistem HP ikut warna latar tema.
 export function ThemeProvider({
   children,

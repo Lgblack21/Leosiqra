@@ -28,7 +28,7 @@ import { KoleksiView } from '@/components/koleksi/KoleksiView';
 import { useFeedback } from '@/components/ui/Feedback';
 import { cn } from '@/lib/utils';
 
-// Tab di hash URL (#tabungan, #hutang, #barangku) supaya tautan lama (/membership/tabungan, /transactions/debt)
+// Tab di hash URL (#tabungan, #hutang, #barangku) supaya tautan lama (/tabungan, /transactions/debt)
 // bisa diarahkan ke sini.
 
 export type KekayaanTab = 'ringkasan' | 'tabungan' | 'hutang' | 'barangku' | 'koleksi';

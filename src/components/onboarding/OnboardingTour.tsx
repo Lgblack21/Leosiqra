@@ -45,7 +45,7 @@ interface TourStop {
 // satu per satu sambil membaca penjelasan singkatnya.
 const STOPS: TourStop[] = [
   {
-    path: '/membership/dashboard',
+    path: '/dashboard',
     icon: LayoutDashboard,
     title: 'Dashboard — Beranda kamu',
     content:
@@ -58,7 +58,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/transactions/input',
+    path: '/transactions/input',
     icon: PlusCircle,
     title: 'Input Transaksi',
     content:
@@ -71,7 +71,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/rekening',
+    path: '/rekening',
     icon: Building2,
     title: 'Rekening',
     content:
@@ -84,7 +84,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/investment',
+    path: '/investment',
     icon: TrendingUp,
     title: 'Investasi',
     content:
@@ -97,7 +97,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/kekayaan',
+    path: '/kekayaan',
     icon: PiggyBank,
     title: 'Kekayaan & Tabungan',
     content: 'Lihat kekayaan bersihmu (aset − utang) di satu tempat, buat target tabungan, dan catat hutang & piutang.',
@@ -109,7 +109,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/pajak-center',
+    path: '/pajak-center',
     icon: Calculator,
     title: 'Pajak Center',
     content:
@@ -122,7 +122,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/ai-leosiqra',
+    path: '/ai-leosiqra',
     icon: Sparkles,
     title: 'AI Leosiqra',
     content:
@@ -135,7 +135,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/fitur',
+    path: '/fitur',
     icon: Tags,
     title: 'Semua Fitur & Kategori',
     content:
@@ -148,7 +148,7 @@ const STOPS: TourStop[] = [
     ],
   },
   {
-    path: '/membership/dashboard',
+    path: '/dashboard',
     icon: UserCircle,
     title: 'Profil & Pengaturan — Selesai! 🎉',
     content:

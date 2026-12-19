@@ -118,7 +118,7 @@ type AppUser = {
   // ini" di Ganti Password / Reset Data, karena memang tidak pernah ada.
   hasPassword?: boolean;
   // true kalau onboarding awal selesai; membership layout memaksa user baru ke
-  // /membership/onboarding. Disimpan di kolom currency_initialized (tanpa migrasi baru — drift schema).
+  // /onboarding. Disimpan di kolom currency_initialized (tanpa migrasi baru — drift schema).
   onboarded?: boolean;
   expiredAt?: string | null;
   memberSince?: string | null;
@@ -2983,7 +2983,7 @@ async function handleLogin(request: Request, env: Env) {
       user.id,
       "Login Baru Terdeteksi",
       `${deviceLabel} · ${when} WIB`,
-      "/membership/profile"
+      "/profile"
     );
   } catch (error) {
     console.error("Gagal kirim notifikasi login baru:", error);
@@ -3273,7 +3273,7 @@ async function handleGoogleCallback(request: Request, env: Env) {
   const cookieNext = getCookieValue(request, "oauth_next");
 
   if (user.two_factor_secret) {
-    const next = user.role === "admin" ? "/admin" : isAppNext(cookieNext) ? cookieNext : "/membership/dashboard";
+    const next = user.role === "admin" ? "/admin" : isAppNext(cookieNext) ? cookieNext : "/dashboard";
     const headers = new Headers({ location: `${url.origin}/auth/login?google2fa=1` });
     headers.append("set-cookie", clearOauthStateCookie());
     headers.append("set-cookie", clearOauthNextCookie());
@@ -3298,7 +3298,7 @@ async function handleGoogleCallback(request: Request, env: Env) {
       ? "/admin"
       : isAppNext(cookieNext)
       ? cookieNext
-      : "/membership/dashboard";
+      : "/dashboard";
   const headers = new Headers({ location: `${url.origin}${destination}` });
   headers.append("set-cookie", clearOauthStateCookie());
   headers.append("set-cookie", clearOauthNextCookie());
@@ -3341,7 +3341,7 @@ async function handleGoogle2fa(request: Request, env: Env) {
     },
     { permanent: payload.isPwa === true }
   );
-  const destination = user.role === "admin" ? "/admin" : isAppNext(pending.next) ? pending.next : "/membership/dashboard";
+  const destination = user.role === "admin" ? "/admin" : isAppNext(pending.next) ? pending.next : "/dashboard";
   return jsonWithCookies(
     { ok: true, destination, user: { role: user.role } },
     [clearGoogle2faCookie(), sessionCookie(env, session.token, session.maxAgeSeconds), roleCookie(env, user.role, session.maxAgeSeconds)]
@@ -3674,7 +3674,7 @@ async function handleCreateTransaction(request: Request, env: Env) {
   return json({ ok: true, id, balance_applied: balanceApplied }, { status: 201 });
 }
 
-// ── Impor mutasi (/membership/impor) ───────────────────────────────────────
+// ── Impor mutasi (/impor) ───────────────────────────────────────
 // Baris impor = riwayat: TIDAK mengubah saldo rekening maupun total member
 // (saldo di Leosiqra biasanya sudah benar; mutasi bank = yang sudah terjadi).
 // Satu impor = satu batch: related_type 'import', related_id = id batch,
@@ -15487,7 +15487,7 @@ const remindAppActivationExpiry = async (env: Env) => {
       if (u.reminded === u.until) continue;
       if (u.plan === "PRO" && (!u.expired_at || u.expired_at > now)) continue;
       try {
-        await sendWebPushToUser(env, u.id, `${cfg.name} segera nonaktif`, `Aktivasi habis 3 hari lagi. Perpanjang ${cfg.days} hari dengan ${cfg.price} LSQ.`, `/membership/aplikasi?app=${toolkit}`);
+        await sendWebPushToUser(env, u.id, `${cfg.name} segera nonaktif`, `Aktivasi habis 3 hari lagi. Perpanjang ${cfg.days} hari dengan ${cfg.price} LSQ.`, `/aplikasi?app=${toolkit}`);
         await env.DB.prepare(`UPDATE users SET metadata_json = json_set(metadata_json, ?, ?) WHERE id = ? AND json_valid(metadata_json)`)
           .bind(`$.appRemind.${toolkit}`, u.until, u.id)
           .run();
@@ -17170,7 +17170,7 @@ const sendFitWindowReminders = async (env: Env) => {
         env, row.user_id,
         hit.stage === "buka" ? "🍽️ Jendela makanmu sudah buka" : "⏳ Jendela makan tutup 1 jam lagi",
         hit.stage === "buka" ? `Waktunya makan sampai ${hit.tutup}. Mulai dengan protein & sayur supaya kenyang lebih lama.` : `Tutup jam ${hit.tutup}. Kalau masih lapar, makan sekarang — setelah itu cukup air putih.`,
-        "/membership/olahraga#makan"
+        "/olahraga#makan"
       );
     } catch (error) {
       console.error(`Pengingat jendela ${row.user_id} gagal:`, error);
@@ -18457,7 +18457,7 @@ const sendCheckReminders = async (env: Env) => {
         env, userId,
         `🩺 Sudah hampir setahun sejak cek terakhirmu`,
         `${keys.length} cek kesehatan rutin jatuh tempo dalam seminggu ini. Ingat, ada Cek Kesehatan Gratis setahun sekali di puskesmas.`,
-        "/membership/sehat#cek"
+        "/sehat#cek"
       );
     } catch (error) {
       console.error(`Pengingat cek ${userId} gagal:`, error);
@@ -18500,7 +18500,7 @@ const sendClaimFollowups = async (env: Env) => {
         env, userId,
         titles.length === 1 ? `📋 Klaim "${titles[0].slice(0, 40)}" belum ada kabar` : `📋 ${titles.length} klaim asuransi belum ada kabar`,
         "Sudah 14 hari sejak diajukan. Coba hubungi call center asuransimu, lalu perbarui statusnya di Sehatku.",
-        "/membership/sehat#asuransi"
+        "/sehat#asuransi"
       );
     } catch (error) {
       console.error(`Pengingat klaim ${userId} gagal:`, error);
@@ -18551,7 +18551,7 @@ const sendPremiumReminders = async (env: Env) => {
           list.length === 1
             ? `${r.product ? `${r.product}. ` : ""}Bayar tepat waktu supaya perlindunganmu tetap aktif. Catat di Sehatku › Asuransi.`
             : `${list.map((x) => x.insurer_name).join(", ").slice(0, 120)}. Bayar tepat waktu supaya perlindunganmu tetap aktif.`,
-          "/membership/sehat#asuransi"
+          "/sehat#asuransi"
         );
       } catch (error) {
         console.error(`Pengingat premi ${userId} gagal:`, error);
@@ -18836,7 +18836,7 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
 }
 
 // GET    /api/member/apps                    → status koneksi tiap toolkit
-// POST   /api/member/apps/:toolkit/connect   → { redirectUrl } halaman login aplikasi (balik ke /membership/aplikasi?app=…)
+// POST   /api/member/apps/:toolkit/connect   → { redirectUrl } halaman login aplikasi (balik ke /aplikasi?app=…)
 // POST   /api/member/apps/:toolkit/check     → panggilan baca-saja, ringkasan + logId
 // POST   /api/member/apps/:toolkit/activate  → aktifkan/perpanjang 30 hari pakai koin
 // GET    /api/member/apps/googlecalendar/sync → status sinkron tagihan
@@ -18879,7 +18879,7 @@ async function handleMemberApps(request: Request, env: Env, pathname: string) {
     if (action === "connect" && request.method === "POST") {
       const origin = new URL(request.url).origin;
       const connection = await session.authorize(toolkit, {
-        callbackUrl: `${origin}/membership/aplikasi?app=${toolkit}`,
+        callbackUrl: `${origin}/aplikasi?app=${toolkit}`,
       });
       if (!connection.redirectUrl) return json({ error: "Tautan masuk aplikasi tidak tersedia. Coba lagi." }, { status: 502 });
       return json({ redirectUrl: connection.redirectUrl });
@@ -19788,7 +19788,7 @@ async function handleListInsights(request: Request, env: Env) {
 // konsistensi menabung per blok 7 hari. Sama seperti insight bulanan:
 // rule-based, on-demand, tanpa tabel baru dan tanpa LLM (tidak ada data
 // keuangan yang dikirim ke pihak ketiga). Tiap kartu membawa CTA ke halaman
-// web (/membership) dan aplikasi HP (/app) yang relevan.
+// web (web member) dan aplikasi HP (/app) yang relevan.
 
 type WeeklyInsight = {
   id: string;
@@ -19864,7 +19864,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
       tone: "warning",
       title: `Pengeluaran ${spike.category} naik ${pct}% minggu ini`,
       body: `7 hari terakhir ${formatRupiahForPush(spike.now)}, minggu sebelumnya ${formatRupiahForPush(spike.prev)}.`,
-      cta: { label: "Atur budget", web: "/membership/budget", app: "/app/budget" },
+      cta: { label: "Atur budget", web: "/budget", app: "/app/budget" },
     });
   }
 
@@ -19876,7 +19876,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
       tone: "positive",
       title: `Pengeluaran turun ${pct}% minggu ini`,
       body: `7 hari terakhir ${formatRupiahForPush(totalNow)}, minggu sebelumnya ${formatRupiahForPush(totalPrev)}. Pertahankan!`,
-      cta: { label: "Lihat statistik", web: "/membership/dashboard", app: "/app/statistics" },
+      cta: { label: "Lihat statistik", web: "/dashboard", app: "/app/statistics" },
     });
   }
 
@@ -19904,7 +19904,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
       body: thisWeekSaved
         ? `Setoran bersih minggu ini ${formatRupiahForPush(netByBlock[0])}.`
         : "Belum ada setoran tabungan dalam 7 hari terakhir.",
-      cta: { label: thisWeekSaved ? "Lihat tabungan" : "Setor tabungan", web: "/membership/tabungan", app: "/app/savings" },
+      cta: { label: thisWeekSaved ? "Lihat tabungan" : "Setor tabungan", web: "/tabungan", app: "/app/savings" },
     });
   }
 
@@ -19918,7 +19918,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
         tone: "info",
         title: `Minggu ini keluar ${formatRupiahForPush(totalNow)} dari ${countNow} transaksi`,
         body: `Terbesar: ${top.category} (${formatRupiahForPush(top.now)}).`,
-        cta: { label: "Lihat detail", web: "/membership/transactions/daily", app: "/app/transactions" },
+        cta: { label: "Lihat detail", web: "/transactions/daily", app: "/app/transactions" },
       });
     } else if (items.length === 0) {
       items.push({
@@ -19926,7 +19926,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
         tone: "info",
         title: "Belum ada pengeluaran tercatat 7 hari terakhir",
         body: "Catat pengeluaranmu supaya AI Leosiqra bisa memberi insight mingguan yang akurat.",
-        cta: { label: "Catat transaksi", web: "/membership/transactions/daily", app: "/app/transactions" },
+        cta: { label: "Catat transaksi", web: "/transactions/daily", app: "/app/transactions" },
       });
     }
   }
@@ -20468,7 +20468,7 @@ const sendDailySummaryNotifications = async (env: Env) => {
       if (totals.pemasukan > 0) {
         body += `, Pemasukan ${formatRupiahForPush(totals.pemasukan)}`;
       }
-      await sendWebPushToUser(env, userId, "Ringkasan Kemarin", body, "/membership/transactions/daily");
+      await sendWebPushToUser(env, userId, "Ringkasan Kemarin", body, "/transactions/daily");
     } catch (error) {
       console.error(`Gagal mengirim ringkasan harian ke user ${userId}:`, error);
     }
@@ -20628,14 +20628,14 @@ const sendMonthlyReportEmail = async (env: Env, user: { id: string; email: strin
     <table style="width:100%;border-collapse:collapse">${topHtml}</table>
     ${budgetHtml ? `<h2 style="margin:24px 0 4px;font-size:15px">Status budget</h2><table style="width:100%;border-collapse:collapse">${budgetHtml}</table>` : ""}
     <div style="margin:24px 0;padding:16px;background:#eef2ff;border-radius:12px;font-size:14px;line-height:1.6"><b>💡 Tips bulan ini</b><br>${escapeHtml(tip)}</div>
-    <p style="margin:0 0 24px"><a href="${origin}/membership/dashboard" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">Buka Leosiqra</a></p>
+    <p style="margin:0 0 24px"><a href="${origin}/dashboard" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">Buka Leosiqra</a></p>
     <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6">Kamu menerima email ini karena menyalakan "Laporan bulanan via email" di Profil Leosiqra. <a href="${unsubscribeUrl}" style="color:#64748b">Berhenti berlangganan</a>.</p>
   </div></body></html>`;
   const textBody =
     `Laporan Keuangan ${label}\n\n` +
     `Pemasukan: ${rp(r.income)}\nPengeluaran: ${rp(r.expense)}\nSelisih: ${net < 0 ? "-" : ""}${rp(Math.abs(net))}\n` +
     (r.topCategories.length ? `\nPengeluaran terbesar:\n${r.topCategories.map((c, i) => `${i + 1}. ${c.category}: ${rp(c.total)}`).join("\n")}\n` : "") +
-    `\nTips: ${tip}\n\nBuka Leosiqra: ${origin}/membership/dashboard\nBerhenti berlangganan: ${unsubscribeUrl}`;
+    `\nTips: ${tip}\n\nBuka Leosiqra: ${origin}/dashboard\nBerhenti berlangganan: ${unsubscribeUrl}`;
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -21502,7 +21502,7 @@ const sendDueReminders = async (env: Env) => {
       const body = amount ? `${formatRupiahForPush(amount)} — ketuk untuk mencatat.` : "Ketuk untuk melihat pengingatmu.";
       const url = amount
         ? `/input-cepat?teks=${encodeURIComponent(`${r.title} ${Math.round(amount)}`)}`
-        : "/membership/dashboard?pengaturan=pengingat";
+        : "/dashboard?pengaturan=pengingat";
       await sendWebPushToUser(env, r.user_id, `⏰ ${r.title}`, body, url);
     } catch (error) {
       console.error(`Gagal mengirim pengingat ${r.id}:`, error);
@@ -21547,7 +21547,7 @@ const sendPlanExpiryReminders = async (env: Env) => {
         pro
           ? "Perpanjang atau tukar Leosiqra Coin (LSQ) supaya fitur PRO tetap jalan."
           : "Lanjutkan ke PRO atau tukar Leosiqra Coin (LSQ) supaya catatanmu tetap lengkap.",
-        "/membership/dashboard?pengaturan=paket"
+        "/dashboard?pengaturan=paket"
       );
     } catch (error) {
       console.error(`Pengingat masa aktif ${u.id} gagal:`, error);
@@ -21634,7 +21634,7 @@ const sendBudgetAlerts = async (env: Env) => {
         top.level === 100
           ? `Terpakai ${formatRupiahForPush(top.used)} dari ${formatRupiahForPush(top.limit)} (${pctText}).${others}`
           : `Sisa ${formatRupiahForPush(Math.max(0, top.limit - top.used))} sampai ${period.last.split("-").reverse().slice(0, 2).join("/")}.${others}`;
-      await sendWebPushToUser(env, userId, title, body, "/membership/budget");
+      await sendWebPushToUser(env, userId, title, body, "/budget");
     } catch (error) {
       console.error(`Peringatan anggaran ${userId} gagal:`, error);
     }
@@ -21679,7 +21679,7 @@ const sendBillReminders = async (env: Env) => {
         r.user_id,
         `📅 ${r.name} ${amount} — 3 hari lagi (${dueLabel})`,
         `${saving ? "Setoran tabungan" : "Tagihan"} ini tercatat otomatis${r.account_name ? ` dari ${r.account_name}` : ""}. Pastikan saldonya cukup.`,
-        "/membership/recurring"
+        "/recurring"
       );
     } catch (error) {
       console.error(`Pengingat tagihan ${r.id} gagal:`, error);
@@ -21779,7 +21779,7 @@ const sendDebtDueReminders = async (env: Env) => {
         piutang
           ? `Sisa ${amount} — waktunya ditagih (${dateLabel}).`
           : `Sisa ${amount}, jatuh tempo ${dateLabel}. Siapkan pembayarannya, lalu catat di Hutang & Piutang.`,
-        "/membership/kekayaan#hutang"
+        "/kekayaan#hutang"
       );
     } catch (error) {
       console.error(`Pengingat jatuh tempo hutang ${r.id} gagal:`, error);
@@ -21852,7 +21852,7 @@ const sendShopLoanDigest = async (env: Env) => {
       const body = a.jadwal
         ? `${a.nunggak ? `${a.nunggak} orang nunggak (${formatRupiahForPush(a.nunggakRp)}). ` : "Semua lancar. "}Buka Tagihan hari ini di ${where}.`
         : `Hari ini libur atau memang tidak ada jadwal. Tunggakan ${formatRupiahForPush(a.total)} masih bisa ditagih di ${where}.`;
-      await sendWebPushToUser(env, ownerId, title, body, `/membership/usahaku?id=${encodeURIComponent(top[0])}#tagihan`);
+      await sendWebPushToUser(env, ownerId, title, body, `/usahaku?id=${encodeURIComponent(top[0])}#tagihan`);
     } catch (error) {
       console.error(`Ringkasan tagihan pinjaman ${ownerId} gagal:`, error);
     }
@@ -21900,7 +21900,7 @@ const sendShopUtangReminders = async (env: Env) => {
         r.owner_id,
         `🧾 Utang ke ${who} jatuh tempo ${stage === "h1" ? "besok" : "3 hari lagi"}`,
         `Sisa ${formatRupiahForPush(sisa)}, jatuh tempo ${r.due_date.split("-").reverse().slice(0, 2).join("/")}. Bayar & catat di Usahaku.`,
-        `/membership/usahaku?id=${encodeURIComponent(r.shop_id)}`
+        `/usahaku?id=${encodeURIComponent(r.shop_id)}`
       );
     } catch (error) {
       console.error(`Pengingat utang supplier ${r.id} gagal:`, error);
@@ -21952,7 +21952,7 @@ const sendWarrantyReminders = async (env: Env) => {
         r.user_id,
         `🛡️ Garansi ${label} habis ${stage === "h30" ? "30 hari" : "7 hari"} lagi`,
         `Berlaku sampai ${dateLabel}. Ada yang rusak atau perlu servis? Klaim sebelum lewat.`,
-        "/membership/kekayaan#barangku"
+        "/kekayaan#barangku"
       );
     } catch (error) {
       console.error(`Pengingat garansi ${r.id} gagal:`, error);
@@ -22067,7 +22067,7 @@ const sendCollectiblePriceAlerts = async (env: Env) => {
       const title = up === claimed.length ? "📈 Harga koleksimu melonjak" : up === 0 ? "📉 Harga koleksimu turun" : "📊 Harga koleksimu bergerak";
       const fmt = (c: (typeof claimed)[number]) => `${c.name.slice(0, 40)} ${c.pct > 0 ? "+" : "−"}${Math.round(Math.abs(c.pct) * 100)}% (${c.idr > 0 ? "+" : "−"}Rp${Math.round(Math.abs(c.idr)).toLocaleString("id-ID")})`;
       const body = claimed.slice(0, 3).map(fmt).join(", ") + (claimed.length > 3 ? `, dan ${claimed.length - 3} lainnya.` : ".");
-      await sendWebPushToUser(env, userId, title, body, "/membership/kekayaan#koleksi");
+      await sendWebPushToUser(env, userId, title, body, "/kekayaan#koleksi");
     } catch (error) {
       console.error(`Peringatan harga koleksi ${userId} gagal:`, error);
     }
@@ -22127,9 +22127,9 @@ const sendSubscriptionReminders = async (env: Env) => {
       if (!claim.meta.changes) continue;
       const amount = !r.currency || r.currency === "IDR" ? formatRupiahForPush(r.amount) : `${r.currency} ${r.amount}`;
       if (r.kind === "trial") {
-        await sendWebPushToUser(env, r.user_id, `⏳ Masa coba ${r.name} habis lusa`, `Setelah itu mulai ditagih ${amount}. Batalkan sekarang kalau tidak mau lanjut.`, "/membership/langganan");
+        await sendWebPushToUser(env, r.user_id, `⏳ Masa coba ${r.name} habis lusa`, `Setelah itu mulai ditagih ${amount}. Batalkan sekarang kalau tidak mau lanjut.`, "/langganan");
       } else {
-        await sendWebPushToUser(env, r.user_id, `💳 ${r.name} ${amount} ditagih besok`, `${r.account_name ? `Dari ${r.account_name}. ` : ""}Masih dipakai? Kalau tidak, batalkan sebelum tanggal tagih.`, "/membership/langganan");
+        await sendWebPushToUser(env, r.user_id, `💳 ${r.name} ${amount} ditagih besok`, `${r.account_name ? `Dari ${r.account_name}. ` : ""}Masih dipakai? Kalau tidak, batalkan sebelum tanggal tagih.`, "/langganan");
       }
     } catch (error) {
       console.error(`Pengingat langganan ${r.id} gagal:`, error);
@@ -22206,7 +22206,7 @@ const sendInsightPushes = async (env: Env) => {
         await sendWebPushToUser(
           env, userId, `🗓️ Rekap ${monthName}`,
           stiker ? `${body} Ketuk untuk jadikan stiker.` : body,
-          stiker ? "/membership/stiker?periode=bulan-lalu" : "/membership/laporan"
+          stiker ? "/stiker?periode=bulan-lalu" : "/laporan"
         );
       } catch (error) {
         console.error(`Gagal mengirim wawasan bulanan ke ${userId}:`, error);
@@ -22317,7 +22317,7 @@ const sendCreditCardDueReminders = async (env: Env) => {
         card.user_id,
         `Tagihan ${card.name} jatuh tempo ${when}`,
         `Tagihan ${formatMoneyForPush(cycle.amountDue, currency)} · minimum ${formatMoneyForPush(cycle.minPayment, currency)} · jatuh tempo ${dueText}.`,
-        "/membership/rekening"
+        "/rekening"
       );
     } catch (error) {
       console.error("Gagal memproses pengingat kartu kredit", card.id, error);
@@ -22328,7 +22328,7 @@ const sendCreditCardDueReminders = async (env: Env) => {
 const sendTaxDeadlineReminders = async (env: Env) => {
   const body = TAX_DEADLINE_REMINDERS[todayWIB().slice(5)];
   if (!body) return;
-  await sendWebPushToAllUsers(env, "Pengingat SPT Tahunan", body, "/membership/pajak-center");
+  await sendWebPushToAllUsers(env, "Pengingat SPT Tahunan", body, "/pajak-center");
 };
 
 // ===== Job 2: eksekusi recurring yang jatuh tempo hari ini, jam 10:00 WIB =====
@@ -22444,7 +22444,7 @@ const processDueRecurringTransactions = async (env: Env) => {
             row.user_id,
             "Jadwal Berulang Terlewat",
             `${row.name}: ${skipped} jadwal yang sudah lewat tidak dicatat otomatis supaya saldo tidak dobel. Cek & catat manual kalau perlu. Jadwal berikutnya ${target.slice(0, 10)}.`,
-            "/membership/recurring"
+            "/recurring"
           );
         } catch (error) {
           console.error(`Notifikasi lompat recurring ${row.id} gagal:`, error);
@@ -22533,7 +22533,7 @@ const executeRecurringOccurrence = async (env: Env, row: RecurringRow, occurrenc
     }
     pushTitle = "Setoran Tabungan Otomatis";
     pushBody = `${row.name} (${row.category}) - ${formatCurrencyForPush(row.amount, currency)} berhasil disetor otomatis ke tabungan.`;
-    pushUrl = "/membership/tabungan";
+    pushUrl = "/tabungan";
   } else {
     const txType = normalizedType;
     statements.push(
@@ -22556,7 +22556,7 @@ const executeRecurringOccurrence = async (env: Env, row: RecurringRow, occurrenc
     }
     pushTitle = "Transaksi Berulang Tercatat";
     pushBody = `${row.name} (${row.category}) - ${formatCurrencyForPush(row.amount, currency)} sudah tercatat otomatis.`;
-    pushUrl = "/membership/recurring";
+    pushUrl = "/recurring";
   }
 
   const batchResults = await env.DB.batch(statements);
@@ -25863,7 +25863,7 @@ const worker = {
         const payload = await parseJson<{ title?: string; body?: string; url?: string }>(request);
         const title = typeof payload.title === "string" ? payload.title.trim() : "";
         const body = typeof payload.body === "string" ? payload.body.trim() : "";
-        const targetUrl = typeof payload.url === "string" && payload.url.trim() ? payload.url.trim() : "/membership/rekening";
+        const targetUrl = typeof payload.url === "string" && payload.url.trim() ? payload.url.trim() : "/rekening";
         if (!title || !body) {
           return json({ error: "title dan body wajib diisi." }, { status: 400 });
         }

@@ -485,7 +485,7 @@ export function KategoriListView({
       </p>
       {isOut && (
         <a
-          href="/membership/budget"
+          href="/budget"
           className="flex items-center justify-between rounded-[18px] bg-indigo-50 px-4 py-3 fs-13 font-semibold text-indigo-700 hover:bg-indigo-100"
         >
           Lihat halaman Anggaran — sisa, laju belanja & ubah semua sekaligus <span aria-hidden>→</span>

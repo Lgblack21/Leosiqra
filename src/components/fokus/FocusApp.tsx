@@ -47,7 +47,7 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   }, []);
 
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
-  const backHref = variant === 'app' ? '/app/more' : '/membership/dashboard';
+  const backHref = variant === 'app' ? '/app/more' : '/dashboard';
   const fit = height !== null;
 
   return (

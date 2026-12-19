@@ -640,7 +640,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
       <div className="sticky bottom-0 -mx-6 mt-4 flex justify-center bg-gradient-to-t from-white via-white to-white/0 px-6 pb-1 pt-6">
         {pro && !isPro ? (
           <Link
-            href="/membership/contact"
+            href="/contact"
             onClick={onClose}
             className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 fs-16 font-bold text-white shadow-[0_12px_24px_-12px_rgba(79,70,229,0.8)]"
           >
@@ -648,7 +648,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
           </Link>
         ) : pro && isPro ? (
           <Link
-            href="/membership/contact"
+            href="/contact"
             onClick={onClose}
             className="rounded-full bg-slate-900 px-8 py-3.5 fs-16 font-bold text-white"
           >
@@ -1026,7 +1026,7 @@ export function SettingsPanel({
       keys: 'gmail slack google notion claude chatgpt mcp sheets calendar',
       icon: Bot,
       tint: 'bg-violet-100 text-violet-600',
-      run: go('/membership/aplikasi'),
+      run: go('/aplikasi'),
     },
     {
       title: 'Bantuan',
@@ -1047,7 +1047,7 @@ export function SettingsPanel({
       keys: 'versi update baru changelog',
       icon: History,
       tint: 'bg-indigo-100 text-indigo-600',
-      run: go('/membership/versi'),
+      run: go('/versi'),
     },
   ];
   const q = query.trim().toLowerCase();
@@ -1092,13 +1092,13 @@ export function SettingsPanel({
         { v: 'impor', icon: UploadCloud, tint: 'bg-sky-100 text-sky-600', t: 'Impor' },
         { v: 'lainnya', icon: Zap, tint: 'bg-amber-100 text-amber-600', t: 'Input Cepat' },
         {
-          href: '/membership/kotak-masuk',
+          href: '/kotak-masuk',
           icon: Inbox,
           tint: 'bg-rose-100 text-rose-600',
           t: 'Kotak Masuk',
           badge: inboxCount,
         },
-        { href: '/membership/aplikasi', icon: Bot, tint: 'bg-violet-100 text-violet-600', t: 'Aplikasi terhubung' },
+        { href: '/aplikasi', icon: Bot, tint: 'bg-violet-100 text-violet-600', t: 'Aplikasi terhubung' },
       ],
     },
     {
@@ -1108,7 +1108,7 @@ export function SettingsPanel({
         { v: 'privasi', icon: ShieldCheck, tint: 'bg-emerald-100 text-emerald-600', t: 'Privasi & keamanan' },
         { v: 'bantuan', icon: LifeBuoy, tint: 'bg-sky-100 text-sky-600', t: 'Bantuan' },
         { v: 'legal', icon: FileText, tint: 'bg-slate-200 text-slate-600', t: 'Ketentuan & kebijakan' },
-        { href: '/membership/versi', icon: History, tint: 'bg-indigo-100 text-indigo-600', t: 'Riwayat versi' },
+        { href: '/versi', icon: History, tint: 'bg-indigo-100 text-indigo-600', t: 'Riwayat versi' },
       ],
     },
   ];
@@ -1381,7 +1381,7 @@ export function SettingsPanel({
                   lead={<AppStack />}
                   title="Aplikasi terhubung"
                   desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
-                  onClick={go('/membership/aplikasi')}
+                  onClick={go('/aplikasi')}
                 />
                 <Row
                   icon={UploadCloud}
@@ -1397,7 +1397,7 @@ export function SettingsPanel({
                   title="Kotak Masuk"
                   desc={inboxCount ? `${inboxCount} usulan menunggu ditinjau` : 'Usulan transaksi dari email & Slack'}
                   badge={inboxCount}
-                  onClick={go('/membership/kotak-masuk')}
+                  onClick={go('/kotak-masuk')}
                 />
                 <Row
                   icon={Zap}
@@ -1434,7 +1434,7 @@ export function SettingsPanel({
                   tint="bg-violet-100 text-violet-600"
                   title="Dompet Bersama"
                   desc="Catat bareng"
-                  onClick={go('/membership/dompet-bersama')}
+                  onClick={go('/dompet-bersama')}
                 />
                 <Tile
                   icon={LifeBuoy}
@@ -1478,7 +1478,7 @@ export function SettingsPanel({
                   tint="bg-indigo-100 text-indigo-600"
                   title="Riwayat versi"
                   desc={`Leosiqra ${APP_VERSION_LABEL} · apa yang baru`}
-                  onClick={go('/membership/versi')}
+                  onClick={go('/versi')}
                 />
               </Group>
 
@@ -1493,7 +1493,7 @@ export function SettingsPanel({
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={go('/membership/versi')}
+                  onClick={go('/versi')}
                   className="rounded-full bg-indigo-50 px-3 py-1 fs-12 font-semibold text-indigo-700 hover:bg-indigo-100"
                 >
                   Leosiqra {APP_VERSION_LABEL}
@@ -1573,19 +1573,19 @@ export function SettingsPanel({
             icon={BookOpen}
             tint="bg-sky-100 text-sky-600"
             title="Panduan & artikel"
-            onClick={go('/membership/panduan')}
+            onClick={go('/panduan-fitur')}
           />
           <Row
             icon={Mail}
             tint="bg-rose-100 text-rose-600"
             title="Hubungi kami"
-            onClick={go('/membership/hubungi-kami')}
+            onClick={go('/bantuan')}
           />
           <Row
             icon={Lightbulb}
             tint="bg-amber-100 text-amber-600"
             title="Usulkan fitur"
-            onClick={go('/membership/saran')}
+            onClick={go('/saran')}
           />
         </Group>
       )}
@@ -1681,7 +1681,7 @@ export function SettingsPanel({
               tint="bg-violet-100 text-violet-600"
               title="Aplikasi terhubung"
               desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
-              onClick={go('/membership/aplikasi')}
+              onClick={go('/aplikasi')}
             />
           </Group>
           <p className="px-1 pt-2 fs-14 text-slate-500">Impor & ekspor</p>

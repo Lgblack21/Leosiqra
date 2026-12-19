@@ -367,7 +367,7 @@ export default function InputCepatPage() {
             >
               <ArrowLeft size={18} />
             </Link>
-            <Link href="/membership/dashboard?pengaturan=profil" className="flex items-center gap-3 min-w-0 flex-1">
+            <Link href="/dashboard?pengaturan=profil" className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-full bg-indigo-600 shrink-0 overflow-hidden ring-2 ring-white shadow-sm">
                 {/* Foto/avatar Leo dari profil terkini — sama dengan web & app HP. */}
                 {me ? (
@@ -638,7 +638,7 @@ export default function InputCepatPage() {
                   {accounts.length === 0 ? (
                     <p className="text-xs font-medium text-slate-400">
                       Belum ada rekening.{' '}
-                      <Link href="/membership/rekening" className="text-indigo-600 font-bold underline">
+                      <Link href="/rekening" className="text-indigo-600 font-bold underline">
                         Buat dulu
                       </Link>
                       .
@@ -709,7 +709,7 @@ export default function InputCepatPage() {
                     showBadge={false}
                   />
                   <Link
-                    href="/membership/dashboard?pengaturan=kategori"
+                    href="/dashboard?pengaturan=kategori"
                     className="inline-flex items-center gap-1 fs-10 font-bold text-indigo-600 mt-2 pl-1"
                   >
                     Kelola kategori <ExternalLink size={10} />

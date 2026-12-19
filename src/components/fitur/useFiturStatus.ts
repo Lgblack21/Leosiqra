@@ -110,7 +110,7 @@ export function useFiturStatus() {
           key: 'catat',
           title: 'Catat hari ini',
           text: 'Belum ada catatan hari ini. Catat sekarang selagi ingat.',
-          href: '/membership/transactions/input',
+          href: '/transactions/input',
           tone: 'info',
         });
       if (m.months && m.emergencyMonths !== null && m.emergencyMonths < 3)
@@ -118,7 +118,7 @@ export function useFiturStatus() {
           key: 'cek',
           title: 'Dana darurat masih tipis',
           text: `Cukup untuk ±${m.emergencyMonths.toLocaleString('id-ID', { maximumFractionDigits: 1 })} bulan pengeluaran. Pedomannya minimal 3×.`,
-          href: '/membership/cek-keuangan',
+          href: '/cek-keuangan',
           tone: 'warn',
         });
       if (m.months && m.leftAvg < 0)
@@ -126,7 +126,7 @@ export function useFiturStatus() {
           key: 'jejak',
           title: 'Pengeluaran melebihi pemasukan',
           text: 'Lihat ke mana saja uangmu pergi bulan-bulan ini.',
-          href: '/membership/jejak-uang',
+          href: '/jejak-uang',
           tone: 'warn',
         });
     }
@@ -139,7 +139,7 @@ export function useFiturStatus() {
           key: 'kanvas',
           title: `Lanjutkan ${canvases[0].title}`,
           text: 'Rencanamu tersimpan, tinggal lanjut dari bab terakhir.',
-          href: `/membership/kanvas?id=${canvases[0].id}`,
+          href: `/kanvas?id=${canvases[0].id}`,
           tone: 'info',
         });
     }
@@ -179,7 +179,7 @@ export function useFiturStatus() {
         key: 'cek',
         title: 'Cek kesehatan keuanganmu',
         text: 'Lima pemeriksaan sederhana dari catatanmu sendiri.',
-        href: '/membership/cek-keuangan',
+        href: '/cek-keuangan',
         tone: 'good',
       });
     return { status: st, saran: saran.slice(0, 3), loading: !fin };

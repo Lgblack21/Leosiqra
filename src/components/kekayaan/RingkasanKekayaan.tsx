@@ -360,7 +360,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
             total={money(t.cash)}
             count={nw.cash.length}
             action={
-              <Link href="/membership/rekening" className="fs-12 font-bold text-slate-500 hover:text-slate-900">
+              <Link href="/rekening" className="fs-12 font-bold text-slate-500 hover:text-slate-900">
                 Rekening
               </Link>
             }
@@ -371,7 +371,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               nw.cash.map(({ account, value }) => (
                 <Row
                   key={account.id}
-                  href="/membership/rekening"
+                  href="/rekening"
                   icon={
                     <LogoImage
                       src={account.logoUrl}
@@ -470,7 +470,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               total={money(t.investments)}
               count={nw.investments.length}
               action={
-                <Link href="/membership/investment" className="fs-12 font-bold text-slate-500 hover:text-slate-900">
+                <Link href="/investment" className="fs-12 font-bold text-slate-500 hover:text-slate-900">
                   Investasiku
                 </Link>
               }
@@ -487,7 +487,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                     return (
                       <Row
                         key={inv.id}
-                        href="/membership/investment"
+                        href="/investment"
                         icon={
                           <span aria-hidden className="fs-18">
                             {INV_EMOJI[inv.type] ?? '🪙'}
@@ -660,7 +660,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   .map(({ account, used, cycle }) => (
                     <Row
                       key={account.id}
-                      href="/membership/rekening"
+                      href="/rekening"
                       icon={<CreditCard size={18} className="text-rose-500" />}
                       title={account.name}
                       sub={
@@ -783,7 +783,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
             <section className="rounded-[26px] bg-white p-5 ring-1 ring-slate-100">
               <div className="flex items-center justify-between">
                 <h3 className="fs-16 font-bold text-slate-900">Tagihan kartu</h3>
-                <Link href="/membership/rekening" className="fs-12 font-bold text-slate-500 hover:text-slate-900">
+                <Link href="/rekening" className="fs-12 font-bold text-slate-500 hover:text-slate-900">
                   Semua
                 </Link>
               </div>

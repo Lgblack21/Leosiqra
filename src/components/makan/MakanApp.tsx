@@ -227,7 +227,7 @@ export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web
       {embedded ? null : (
         <header className="mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-3">
           <Link
-            href={variant === 'app' ? '/app/more' : '/membership/dashboard'}
+            href={variant === 'app' ? '/app/more' : '/dashboard'}
             aria-label="Kembali"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800"
           >

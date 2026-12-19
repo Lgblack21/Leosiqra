@@ -23,7 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-// Satu sumber data navigasi /membership — dipakai Sidebar (menu), Header
+// Satu sumber data navigasi web member — dipakai Sidebar (menu), Header
 // (judul halaman), dan halaman Panduan (tur yang menyorot grup sidebar lewat
 // data-tour="sidebar-group-<id>"). URL sengaja TIDAK diubah dari struktur
 // lama supaya bookmark user & OnboardingTour (navigasi per path) tetap jalan;
@@ -45,21 +45,21 @@ export interface NavGroup {
 // Menu samping dibagi dua: "Keuangan" (4 halaman inti, selalu tampil) dan
 // "Fitur" (pintasan ke fitur yang paling sering dipakai + "Semua fitur").
 // navGroups di bawah tetap jadi daftar lengkap semua fitur — dipakai halaman
-// /membership/fitur, judul Header, dan halaman Panduan.
+// /fitur, judul Header, dan halaman Panduan.
 export const keuanganNav: NavItem[] = [
-  { label: 'Ringkasan', href: '/membership/dashboard', icon: LayoutDashboard },
-  { label: 'Transaksi', href: '/membership/transactions/daily', icon: ListOrdered },
-  { label: 'Laporan', href: '/membership/laporan', icon: BarChart3 },
-  { label: 'Rekening', href: '/membership/rekening', icon: Building2 },
+  { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'Transaksi', href: '/transactions/daily', icon: ListOrdered },
+  { label: 'Laporan', href: '/laporan', icon: BarChart3 },
+  { label: 'Rekening', href: '/rekening', icon: Building2 },
 ];
 
 export const fiturNav: NavItem[] = [
-  { label: 'AI Leo', href: '/membership/ai-leosiqra', icon: Bot },
-  { label: 'Investasiku', href: '/membership/investment', icon: TrendingUp },
-  { label: 'Kekayaan', href: '/membership/kekayaan', icon: PieChart },
+  { label: 'AI Leo', href: '/ai-leosiqra', icon: Bot },
+  { label: 'Investasiku', href: '/investment', icon: TrendingUp },
+  { label: 'Kekayaan', href: '/kekayaan', icon: PieChart },
 ];
 
-export const SEMUA_FITUR_HREF = '/membership/fitur';
+export const SEMUA_FITUR_HREF = '/fitur';
 
 // Kompatibilitas: dulu dipakai Sidebar sebagai menu paling atas.
 export const primaryNav: NavItem[] = [keuanganNav[0], fiturNav[0]];
@@ -70,10 +70,10 @@ export const navGroups: NavGroup[] = [
     label: 'Transaksi',
     icon: ListOrdered,
     items: [
-      { label: 'Catat Transaksi', href: '/membership/transactions/input', icon: PlusCircle },
-      { label: 'Riwayat Transaksi', href: '/membership/transactions/daily', icon: ListOrdered },
-      { label: 'Transaksi Rutin', href: '/membership/recurring', icon: Repeat },
-      { label: 'Langgananku', href: '/membership/langganan', icon: Radar },
+      { label: 'Catat Transaksi', href: '/transactions/input', icon: PlusCircle },
+      { label: 'Riwayat Transaksi', href: '/transactions/daily', icon: ListOrdered },
+      { label: 'Transaksi Rutin', href: '/recurring', icon: Repeat },
+      { label: 'Langgananku', href: '/langganan', icon: Radar },
     ],
   },
   {
@@ -81,9 +81,9 @@ export const navGroups: NavGroup[] = [
     label: 'Rekening & Aset',
     icon: Building2,
     items: [
-      { label: 'Rekening', href: '/membership/rekening', icon: Building2 },
-      { label: 'Kekayaan', href: '/membership/kekayaan', icon: PieChart },
-      { label: 'Ladangku', href: '/membership/ladang', icon: Sprout },
+      { label: 'Rekening', href: '/rekening', icon: Building2 },
+      { label: 'Kekayaan', href: '/kekayaan', icon: PieChart },
+      { label: 'Ladangku', href: '/ladang', icon: Sprout },
     ],
   },
   {
@@ -91,10 +91,10 @@ export const navGroups: NavGroup[] = [
     label: 'Investasi',
     icon: TrendingUp,
     items: [
-      { label: 'Investasiku', href: '/membership/investment', icon: TrendingUp },
-      { label: 'Saham', href: '/membership/investasi/saham', icon: Briefcase },
-      { label: 'Deposito', href: '/membership/investasi/deposito', icon: Landmark },
-      { label: 'Investasi Lainnya', href: '/membership/investasi/lainnya', icon: Coins },
+      { label: 'Investasiku', href: '/investment', icon: TrendingUp },
+      { label: 'Saham', href: '/investasi/saham', icon: Briefcase },
+      { label: 'Deposito', href: '/investasi/deposito', icon: Landmark },
+      { label: 'Investasi Lainnya', href: '/investasi/lainnya', icon: Coins },
     ],
   },
   {
@@ -102,8 +102,8 @@ export const navGroups: NavGroup[] = [
     label: 'Perencanaan & Laporan',
     icon: Target,
     items: [
-      { label: 'Jejak Uang', href: '/membership/jejak-uang', icon: Footprints },
-      { label: 'Pajak Center', href: '/membership/pajak-center', icon: ShieldCheck },
+      { label: 'Jejak Uang', href: '/jejak-uang', icon: Footprints },
+      { label: 'Pajak Center', href: '/pajak-center', icon: ShieldCheck },
     ],
   },
   {
@@ -111,26 +111,26 @@ export const navGroups: NavGroup[] = [
     label: 'Akun & Bantuan',
     icon: User,
     items: [
-      { label: 'Panduan', href: '/membership/panduan', icon: Compass },
-      { label: 'Saran & Kritik', href: '/membership/saran', icon: MessageSquareHeart },
-      { label: 'Hubungi Kami', href: '/membership/hubungi-kami', icon: Headphones },
+      { label: 'Panduan', href: '/panduan-fitur', icon: Compass },
+      { label: 'Saran & Kritik', href: '/saran', icon: MessageSquareHeart },
+      { label: 'Hubungi Kami', href: '/bantuan', icon: Headphones },
     ],
   },
 ];
 
 // Halaman yang tidak ada di menu tapi tetap butuh judul di Header.
 const extraTitles: Record<string, string> = {
-  '/membership/contact': 'Upgrade ke PRO',
-  '/membership/onboarding': 'Setup Awal',
-  '/membership/fitur': 'Fitur lainnya',
-  '/membership/aplikasi': 'Aplikasi terhubung',
-  '/membership/kotak-masuk': 'Kotak Masuk',
-  '/membership/dompet-bersama': 'Dompet Bersama',
-  '/membership/impor': 'Impor',
-  '/membership/laporan': 'Laporan',
-  '/membership/budget': 'Kategori & Anggaran',
-  '/membership/nama-akun': 'Kategori & Anggaran',
-  '/membership/profile': 'Pengaturan',
+  '/contact': 'Upgrade ke PRO',
+  '/onboarding': 'Setup Awal',
+  '/fitur': 'Fitur lainnya',
+  '/aplikasi': 'Aplikasi terhubung',
+  '/kotak-masuk': 'Kotak Masuk',
+  '/dompet-bersama': 'Dompet Bersama',
+  '/impor': 'Impor',
+  '/laporan': 'Laporan',
+  '/budget': 'Kategori & Anggaran',
+  '/nama-akun': 'Kategori & Anggaran',
+  '/profile': 'Pengaturan',
 };
 
 export function findNavContext(pathname: string): { title: string; group?: string } {

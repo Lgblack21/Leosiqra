@@ -6,11 +6,11 @@ import { TEMA_KEY, TEMA_IDS, type TemaId } from '@/lib/temaBoot';
 export { TEMA_KEY, type TemaId };
 
 // Tema warna (Pengaturan → Tampilan → Tema). Berlaku di semua halaman member
-// web (/membership) dan aplikasi HP (/app): warna utama (skala indigo/violet
+// web (web member) dan aplikasi HP (/app): warna utama (skala indigo/violet
 // Tailwind) dipetakan ulang + latar bermotif — lihat blok "Tema warna" di
 // globals.css. Disimpan per perangkat, sama dengan Mode gelap & Ukuran teks.
 // Diterapkan sebagai data-tema di <html> oleh skrip <head> (temaBoot.ts) dan
-// <TemaApplier/> di kerangka /membership & /app; halaman publik tidak ikut.
+// <TemaApplier/> di kerangka web member & /app; halaman publik tidak ikut.
 //
 // Semua tema orisinal (nama, warna, motif digambar sendiri) — sengaja tidak
 // memakai karakter/nama/logo berhak cipta.
@@ -126,7 +126,7 @@ export function useTema() {
 }
 
 /**
- * Pasang data-tema selama kerangka member (/membership, /app) terpasang, lepas
+ * Pasang data-tema selama kerangka member (web member, /app) terpasang, lepas
  * lagi saat pindah ke halaman publik (landing, login) di sisi klien.
  */
 export function TemaApplier() {

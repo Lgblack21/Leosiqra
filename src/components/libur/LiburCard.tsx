@@ -74,7 +74,7 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
               <li>
                 🧳 {next.hari} hari libur —{' '}
                 <Link
-                  href={variant === 'app' ? '/app/budget' : '/membership/budget'}
+                  href={variant === 'app' ? '/app/budget' : '/budget'}
                   className="font-bold text-indigo-600"
                 >
                   siapkan anggaran liburan

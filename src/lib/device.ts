@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 
 // Pilihan tampilan manual lewat ?tampilan=hp|web|otomatis (tersimpan di perangkat):
-// 'hp' = selalu /app, 'web' = selalu /membership, kosong = otomatis per layar.
+// 'hp' = selalu /app, 'web' = selalu web member, kosong = otomatis per layar.
 export const LAYOUT_PREF_KEY = 'leosiqra_tampilan';
 export type LayoutPref = 'hp' | 'web' | 'otomatis';
 
@@ -34,7 +34,7 @@ export function isTabletScreen(): boolean {
   return Boolean(touch);
 }
 
-// /app di perangkat ini sebaiknya dialihkan ke tampilan web /membership?
+// /app di perangkat ini sebaiknya dialihkan ke tampilan web member?
 // Berlaku untuk APK, aplikasi PWA yang dipasang dari Chrome, dan browser biasa.
 export function prefersWebLayout(): boolean {
   const pref = readLayoutPref();
@@ -43,7 +43,7 @@ export function prefersWebLayout(): boolean {
   return isTabletScreen();
 }
 
-// Halaman /app/x yang punya padanan /membership/x — sisanya ke Ringkasan.
+// Halaman /app/x yang punya padanan /x — sisanya ke Ringkasan.
 const SAME_PATH = [
   'teduh',
   'sehat',
@@ -77,20 +77,20 @@ const MAPPED: Record<string, string> = {
 
 export function webPathFor(appPath: string): string {
   const seg = appPath.replace(/^\/app\/?/, '').split('/')[0] ?? '';
-  if (SAME_PATH.includes(seg)) return `/membership/${seg}`;
-  if (MAPPED[seg]) return `/membership/${MAPPED[seg]}`;
-  return '/membership/dashboard';
+  if (SAME_PATH.includes(seg)) return `/${seg}`;
+  if (MAPPED[seg]) return `/${MAPPED[seg]}`;
+  return '/dashboard';
 }
 
 // Menu utama untuk user yang sudah masuk, sesuai perangkat: HP → /app,
-// tablet & komputer → /membership/dashboard (sama dengan pengalihan di AppShell).
+// tablet & komputer → /dashboard (sama dengan pengalihan di AppShell).
 export function homePathForDevice(): string {
-  if (typeof window === 'undefined') return '/membership/dashboard';
+  if (typeof window === 'undefined') return '/dashboard';
   const pref = readLayoutPref();
   if (pref === 'hp') return '/app';
-  if (pref === 'web') return '/membership/dashboard';
-  if (isTabletScreen()) return '/membership/dashboard';
+  if (pref === 'web') return '/dashboard';
+  if (isTabletScreen()) return '/dashboard';
   if (Capacitor.isNativePlatform()) return '/app';
   const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-  return coarse ? '/app' : '/membership/dashboard';
+  return coarse ? '/app' : '/dashboard';
 }

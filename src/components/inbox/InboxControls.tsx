@@ -140,7 +140,7 @@ export function InboxControls({
   onChecked,
   showLink,
   only,
-  kotakMasukHref = '/membership/kotak-masuk',
+  kotakMasukHref = '/kotak-masuk',
 }: {
   inbox: ReturnType<typeof useInbox>;
   onChecked?: () => void;
@@ -175,7 +175,7 @@ export function InboxControls({
           Belum ada sumber. Hubungkan Gmail atau Slack supaya usulan transaksi masuk ke sini.
         </span>
         <a
-          href="/membership/aplikasi"
+          href="/aplikasi"
           className="shrink-0 rounded-full bg-slate-900 px-4 py-2 fs-13 font-bold text-white dark:bg-white dark:text-slate-900"
         >
           Hubungkan

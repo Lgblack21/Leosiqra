@@ -20,7 +20,7 @@ import { usePrimaryAdd } from '@/lib/useRecordingPrefs';
 import { UserAvatar, type AvatarConfig } from '@/components/profile/LeoAvatar';
 import { PROFILE_UPDATED_EVENT } from '@/components/settings/ProfileEditView';
 
-// Menu samping /membership. Tiga ukuran:
+// Menu samping web member. Tiga ukuran:
 // - HP (< md): laci yang dibuka dari tombol menu di Header.
 // - Tablet (md–lg): rel ikon ramping (label disembunyikan, title jadi tooltip).
 // - Laptop (≥ lg): menu penuh.
@@ -51,10 +51,10 @@ const fullOnly = 'md:max-lg:hidden';
 
 // Warna ubin ikon untuk 4 halaman inti (fitur memakai `tint` dari features.ts).
 const KEUANGAN_TINT: Record<string, string> = {
-  '/membership/dashboard': 'from-sky-50 to-indigo-100 text-indigo-600',
-  '/membership/transactions/daily': 'from-orange-50 to-rose-100 text-orange-600',
-  '/membership/laporan': 'from-violet-50 to-violet-100 text-violet-600',
-  '/membership/rekening': 'from-emerald-50 to-teal-100 text-emerald-700',
+  '/dashboard': 'from-sky-50 to-indigo-100 text-indigo-600',
+  '/transactions/daily': 'from-orange-50 to-rose-100 text-orange-600',
+  '/laporan': 'from-violet-50 to-violet-100 text-violet-600',
+  '/rekening': 'from-emerald-50 to-teal-100 text-emerald-700',
 };
 const MORE_TINT = 'from-slate-100 to-slate-200 text-slate-600';
 
@@ -235,7 +235,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
       <div className="relative flex h-svh max-h-full flex-col">
         <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5 md:max-lg:justify-center md:max-lg:px-0">
           <Link
-            href="/membership/dashboard"
+            href="/dashboard"
             onClick={closeOnMobile}
             className="flex select-none items-center gap-2.5"
             title="Ringkasan"
@@ -285,7 +285,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             </kbd>
           </button>
           <Link
-            href="/membership/ai-leosiqra"
+            href="/ai-leosiqra"
             onClick={closeOnMobile}
             title="Tanya Leo"
             aria-label="Tanya Leo"
@@ -343,7 +343,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                     </div>
                   )}
                   <Link
-                    href="/membership/contact"
+                    href="/contact"
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-indigo-200 bg-white py-3 fs-14 font-bold text-indigo-600 hover:bg-indigo-50"
                   >
                     Bayar / upgrade ke PRO <ChevronRight size={15} />
@@ -373,7 +373,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                     renderItem({ label: f.label, href: f.href, icon: f.icon }, f.tint, proBadge(f.href)),
                   )}
                   {renderItem(
-                    { label: 'Fitur lainnya', href: '/membership/fitur', icon: LayoutGrid },
+                    { label: 'Fitur lainnya', href: '/fitur', icon: LayoutGrid },
                     MORE_TINT,
                     sidebarFeatures.more ? `+${sidebarFeatures.more}` : undefined,
                   )}

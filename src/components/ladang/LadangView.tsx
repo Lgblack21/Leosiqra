@@ -30,7 +30,7 @@ type TabId = (typeof TABS)[number]['id'];
 export function LadangView({ variant, toast }: { variant: 'web' | 'app'; toast?: (m: string) => void }) {
   const [tab, setTab] = useState<TabId>('ringkas');
   const [flash, setFlash] = useState('');
-  const usahaku = `${variant === 'app' ? '/app' : '/membership'}/usahaku`;
+  const usahaku = `${variant === 'app' ? '/app' : ''}/usahaku`;
   const router = useRouter();
   useEffect(() => {
     const read = () => {
@@ -79,14 +79,14 @@ export function LadangView({ variant, toast }: { variant: 'web' | 'app'; toast?:
   );
 
   // Web: layar penuh seperti Investasiku (tanpa sidebar — FULLSCREEN_PATHS di
-  // app/membership/layout.tsx): bar atas + dock melayang di bawah.
+  // app/layout.tsx): bar atas + dock melayang di bawah.
   if (variant === 'web') {
     const current = TABS.find((t) => t.id === tab) ?? TABS[0];
     return (
       <div className="mx-auto min-h-screen max-w-6xl px-4 pb-32 pt-4 md:px-8 md:pt-6">
         <header className="mb-5 grid grid-cols-[auto_1fr_auto] items-center gap-3">
           <Link
-            href="/membership/dashboard"
+            href="/dashboard"
             aria-label="Kembali ke Ringkasan"
             className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-4 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800"
           >

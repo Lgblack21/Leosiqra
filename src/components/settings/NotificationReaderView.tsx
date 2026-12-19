@@ -85,7 +85,7 @@ export function NotificationReaderView({
       ok: true,
       desc: 'Hubungkan Gmail: email transaksi masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.',
       cta: 'Hubungkan Gmail',
-      onClick: () => openHref('/membership/aplikasi'),
+      onClick: () => openHref('/aplikasi'),
     },
   ];
 

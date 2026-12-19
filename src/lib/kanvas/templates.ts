@@ -76,13 +76,13 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 // ── Tautan ke fitur lain ───────────────────────────────────────────────────
 const L = {
-  kekayaan: { href: '/membership/kekayaan', label: 'Buka Kekayaan' },
-  cek: { href: '/membership/cek-keuangan', label: 'Buka Rapor Keuangan' },
-  sehat: { href: '/membership/sehat', label: 'Buka Sehatku' },
-  rutin: { href: '/membership/recurring', label: 'Atur transaksi rutin' },
-  bersama: { href: '/membership/dompet-bersama', label: 'Buka Dompet Bersama' },
-  pajak: { href: '/membership/pajak-center', label: 'Buka Pajak Center' },
-  transaksi: { href: '/membership/transactions', label: 'Lihat transaksi' },
+  kekayaan: { href: '/kekayaan', label: 'Buka Kekayaan' },
+  cek: { href: '/cek-keuangan', label: 'Buka Rapor Keuangan' },
+  sehat: { href: '/sehat', label: 'Buka Sehatku' },
+  rutin: { href: '/recurring', label: 'Atur transaksi rutin' },
+  bersama: { href: '/dompet-bersama', label: 'Buka Dompet Bersama' },
+  pajak: { href: '/pajak-center', label: 'Buka Pajak Center' },
+  transaksi: { href: '/transactions', label: 'Lihat transaksi' },
 } satisfies Record<string, Link>;
 
 // ── Kartu bersama ──────────────────────────────────────────────────────────
@@ -434,12 +434,12 @@ export const TEMPLATES: Template[] = [
       if (ans(c, 'nk-bantu') === 'Ada')
         s.push({ text: 'Masukkan bantuan keluarga sebagai biaya rutin', href: L.rutin.href });
       if (ans(c, 'nk-tinggal') === 'Mau beli rumah')
-        s.push({ text: 'Hitung kemampuan KPR di papan Beli Rumah', href: '/membership/kanvas?baru=rumah' });
+        s.push({ text: 'Hitung kemampuan KPR di papan Beli Rumah', href: '/kanvas?baru=rumah' });
       if (!c.done['nk-bpjs']) s.push({ text: 'Cek BPJS Kesehatan kalian berdua', card: 'nk-bpjs' });
       if (ans(c, 'nk-pajak') === 'Ada')
         s.push({ text: 'Sisihkan pajak tahunan sedikit tiap bulan', href: L.rutin.href });
       if (ans(c, 'nk-lunasi') === 'Ada')
-        s.push({ text: 'Buat rencana melunasi utang sebelum menikah', href: '/membership/kanvas?baru=lunas-utang' });
+        s.push({ text: 'Buat rencana melunasi utang sebelum menikah', href: '/kanvas?baru=lunas-utang' });
       if (ans(c, 'nk-pinjol') === 'Ada')
         s.push({ text: 'Pastikan pinjaman online terdaftar di OJK', card: 'nk-pinjol' });
       const d = CEK.darurat.calc(c.m);
@@ -1167,7 +1167,7 @@ export const TEMPLATES: Template[] = [
             id: 'us-catat',
             label: 'Catat penjualan harian di Ladangku',
             why: 'Catatan harian membuat titik impas bisa dipantau.',
-            link: { href: '/membership/ladang', label: 'Buka Ladangku' },
+            link: { href: '/ladang', label: 'Buka Ladangku' },
           },
           {
             kind: 'info',

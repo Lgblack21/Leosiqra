@@ -349,7 +349,7 @@ export function AccountDetail({
               </ul>
             )}
             <Link
-              href={`/membership/transactions/daily?rekening=${encodeURIComponent(acc.id ?? '')}&periode=semua`}
+              href={`/transactions/daily?rekening=${encodeURIComponent(acc.id ?? '')}&periode=semua`}
               className="mt-2 flex items-center justify-center gap-1 rounded-full bg-slate-100 py-2.5 fs-14 font-bold text-slate-700 hover:bg-slate-200"
             >
               Semua transaksi {acc.name} <ChevronRight size={16} />

@@ -845,19 +845,19 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 desc="Foto struk atau ucapkan transaksinya — AI yang mengisi"
               />
               <OtherWay
-                href="/membership/aplikasi?app=gmail"
+                href="/aplikasi?app=gmail"
                 icon={Mail}
                 title="Gmail"
                 desc="Email pembayaran jadi usulan di Kotak Masuk"
               />
               <OtherWay
-                href="/membership/aplikasi?app=slack"
+                href="/aplikasi?app=slack"
                 icon={Hash}
                 title="Slack"
                 desc="Ketik pengeluaran di channel, jadi usulan transaksi"
               />
               <OtherWay
-                href="/membership/dashboard?pengaturan=shortcut"
+                href="/dashboard?pengaturan=shortcut"
                 icon={Smartphone}
                 title="Shortcut iPhone"
                 desc="Suara, tangkapan layar & SMS bank"

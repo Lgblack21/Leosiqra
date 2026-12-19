@@ -110,7 +110,7 @@ export function FeaturesView({ editing, open }: { editing: boolean; open: (href:
       <div className="space-y-5">
         <button
           type="button"
-          onClick={() => open('/membership/fitur')}
+          onClick={() => open('/fitur')}
           className="web-keep flex w-full items-center gap-3 rounded-[20px] bg-slate-950 p-4 text-left text-white"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-orange-400 fs-18">

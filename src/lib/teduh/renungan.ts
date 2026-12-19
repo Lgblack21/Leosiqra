@@ -17,7 +17,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
     ],
     [
       { teks: 'Catat pemasukan hari ini, sekecil apa pun.', href: '/input-cepat?teks=Pemasukan' },
-      { teks: 'Lihat ke mana uangmu mengalir bulan ini.', href: '/membership/laporan', app: '/app/statistics' },
+      { teks: 'Lihat ke mana uangmu mengalir bulan ini.', href: '/laporan', app: '/app/statistics' },
     ],
   ),
   syukur: B(
@@ -35,7 +35,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Apa yang membuatmu ragu untuk memberi — dan apakah keraguan itu beralasan?',
     ],
     [
-      { teks: 'Sisihkan pos sedekah di anggaran bulan ini.', href: '/membership/budget', app: '/app/budget' },
+      { teks: 'Sisihkan pos sedekah di anggaran bulan ini.', href: '/budget', app: '/app/budget' },
       { teks: 'Catat sedekah yang sudah kamu berikan.', href: '/input-cepat?teks=Sedekah' },
     ],
   ),
@@ -46,7 +46,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Bagaimana memberi dengan sukacita bisa mengubah caramu memandang uang?',
     ],
     [
-      { teks: 'Sisihkan pos persembahan di anggaran bulan ini.', href: '/membership/budget', app: '/app/budget' },
+      { teks: 'Sisihkan pos persembahan di anggaran bulan ini.', href: '/budget', app: '/app/budget' },
       { teks: 'Catat persembahan yang sudah kamu berikan.', href: '/input-cepat?teks=Persembahan' },
     ],
   ),
@@ -57,7 +57,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Kebiasaan apa yang paling sering membuatmu berutang — dan apa satu langkah untuk menguranginya?',
     ],
     [
-      { teks: 'Tinjau daftar utang & piutangmu.', href: '/membership/kekayaan', app: '/app/debts' },
+      { teks: 'Tinjau daftar utang & piutangmu.', href: '/kekayaan', app: '/app/debts' },
       { teks: 'Tulis tanggal jatuh tempo terdekat agar tidak terlewat.' },
     ],
   ),
@@ -68,7 +68,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Bagaimana hidup sederhana bisa memberi ruang untuk hal yang lebih penting?',
     ],
     [
-      { teks: 'Cek sisa anggaran per kategori bulan ini.', href: '/membership/budget', app: '/app/budget' },
+      { teks: 'Cek sisa anggaran per kategori bulan ini.', href: '/budget', app: '/app/budget' },
       { teks: 'Tunda satu pembelian keinginan selama 24 jam.' },
     ],
   ),
@@ -79,7 +79,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Apa satu hal yang bisa kamu lepaskan supaya hati lebih ringan?',
     ],
     [
-      { teks: 'Cek sisa anggaran per kategori bulan ini.', href: '/membership/budget', app: '/app/budget' },
+      { teks: 'Cek sisa anggaran per kategori bulan ini.', href: '/budget', app: '/app/budget' },
       { teks: 'Tunda satu pembelian keinginan selama 24 jam.' },
     ],
   ),
@@ -90,7 +90,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Nasihat siapa yang perlu kamu dengar sebelum mengambil keputusan besar?',
     ],
     [
-      { teks: 'Tambahkan atau cek target tabunganmu.', href: '/membership/tabungan', app: '/app/savings' },
+      { teks: 'Tambahkan atau cek target tabunganmu.', href: '/tabungan', app: '/app/savings' },
       { teks: 'Tulis satu tujuan keuangan untuk 3 bulan ke depan.' },
     ],
   ),
@@ -104,7 +104,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       { teks: 'Ambil jeda napas satu menit di bawah.' },
       {
         teks: 'Lihat dana darurat & tabunganmu — mungkin kamu lebih siap dari yang kamu kira.',
-        href: '/membership/tabungan',
+        href: '/tabungan',
         app: '/app/savings',
       },
     ],
@@ -123,7 +123,7 @@ export const BAHAN: Record<string, BahanRenungan> = {
       'Bagaimana kamu ingin hartamu diingat: dikumpulkan, atau dipakai untuk kebaikan?',
       'Adakah cara mendapat atau memakai uang yang perlu kamu tinjau ulang?',
     ],
-    [{ teks: 'Lihat ringkasan kekayaan bersihmu.', href: '/membership/kekayaan', app: '/app/wallet' }],
+    [{ teks: 'Lihat ringkasan kekayaan bersihmu.', href: '/kekayaan', app: '/app/wallet' }],
   ),
 };
 const UMUM: BahanRenungan = B(

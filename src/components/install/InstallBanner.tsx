@@ -10,6 +10,7 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useInstallPrompt, detectPlatform, isNativeApp, isStandaloneDisplay } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
 import { readResolvedTheme } from '@/context/ThemeContext';
+import { isMemberPath } from '@/lib/memberRoutes';
 
 // Disembunyikan kalau aplikasi sudah terpasang (standalone, getInstalledRelatedApps, atau dibuka akun ini ≤14 hari);
 // X = sembunyi 30 hari di perangkat ini. Hanya di halaman beranda, paling banyak sekali per sesi browser.
@@ -22,7 +23,7 @@ const dismissKey = (v: Variant) => `leosiqra:install-ad-dismissed:${v}`;
 const PUBLIC_PREFIXES = ['/panduan', '/catatan-keuangan', '/hubungi-kami', '/privacy', '/terms'];
 
 type Area = 'public' | 'member' | 'app';
-const MEMBER_HOMES = new Set(['/membership', '/membership/dashboard', '/app']);
+const MEMBER_HOMES = new Set(['/dashboard', '/app']);
 function areaFor(rawPath: string): Area | null {
   const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
   if (path === '/') return 'public';
@@ -197,15 +198,15 @@ export function InstallBanner() {
           transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           className={cn(
             // Banner ada di root layout (di luar ThemeProvider) → ikut mode gelap
-            // sendiri di area yang punya mode gelap (/app & /membership).
-            (pathname.startsWith('/app') || pathname.startsWith('/membership')) &&
+            // sendiri di area yang punya mode gelap (/app & halaman member web).
+            (pathname.startsWith('/app') || isMemberPath(pathname)) &&
               readResolvedTheme() === 'dark' &&
               'dark',
             'fixed z-[45] mx-auto rounded-[24px] bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-[1.5px] shadow-2xl shadow-indigo-900/25',
             area === 'app'
               ? 'inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] max-w-md'
-              : pathname.startsWith('/membership')
-                ? // HP di /membership punya tab bawah (MobileTabBar) — banner naik di atasnya.
+              : isMemberPath(pathname)
+                ? // HP di halaman member web punya tab bawah (MobileTabBar) — banner naik di atasnya.
                   'inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] max-w-md sm:inset-x-auto sm:right-6 sm:w-[380px] md:bottom-6'
                 : 'inset-x-3 bottom-3 max-w-md sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[380px]',
           )}

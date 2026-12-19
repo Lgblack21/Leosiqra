@@ -91,7 +91,7 @@ export default function LoginPage() {
   // Admin tidak pernah diarahkan ke /app — tidak ada UI admin di sana.
   const resolveDestination = (role?: 'admin' | 'user') => {
     if (role === 'admin') return '/admin';
-    return next ?? '/membership/dashboard';
+    return next ?? '/dashboard';
   };
 
   const googleHref = googleAuthHref(next, signupSource);

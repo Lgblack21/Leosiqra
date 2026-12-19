@@ -38,14 +38,14 @@ import { cn } from '@/lib/utils';
 
 // Rute halaman web → halaman app HP (Capacitor). Yang tidak ada di app tetap memakai halaman web.
 const APP_ROUTES: Record<string, string> = {
-  '/membership/kekayaan': '/app/wallet',
-  '/membership/cek-keuangan': '/app/cek-keuangan',
-  '/membership/sehat': '/app/sehat',
-  '/membership/olahraga': '/app/olahraga',
-  '/membership/recurring': '/app/recurring',
-  '/membership/dompet-bersama': '/app/dompet-bersama',
-  '/membership/transactions': '/app/transactions',
-  '/membership/ladang': '/app/ladang',
+  '/kekayaan': '/app/wallet',
+  '/cek-keuangan': '/app/cek-keuangan',
+  '/sehat': '/app/sehat',
+  '/olahraga': '/app/olahraga',
+  '/recurring': '/app/recurring',
+  '/dompet-bersama': '/app/dompet-bersama',
+  '/transactions': '/app/transactions',
+  '/ladang': '/app/ladang',
 };
 
 const EMPTY_METRICS = computeMetrics([], null);

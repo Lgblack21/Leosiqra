@@ -12,7 +12,7 @@ import { InboxControls, useInbox } from '@/components/inbox/InboxControls';
 import { InboxItemCard } from '@/components/inbox/InboxItemCard';
 
 // Kotak Masuk versi HP: usulan transaksi dari email pembayaran & pesan
-// Slack — sama dengan /membership/kotak-masuk (data & endpoint yang sama).
+// Slack — sama dengan /kotak-masuk (data & endpoint yang sama).
 // Layout /app tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 function AppInbox() {
   const inbox = useInbox();

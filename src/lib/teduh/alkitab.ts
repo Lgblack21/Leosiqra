@@ -52,7 +52,7 @@ export const TEMA_ALKITAB: TemaAlkitab[] = [
     id: 'utang',
     judul: 'Utang',
     emoji: '🤝',
-    ajak: { label: 'Buka Hutang & Piutang', href: '/membership/kekayaan', app: '/app/debts' },
+    ajak: { label: 'Buka Hutang & Piutang', href: '/kekayaan', app: '/app/debts' },
     ayat: [r(20, 22, 7), r(45, 13, 8), r(19, 37, 21)],
   },
   {
@@ -65,7 +65,7 @@ export const TEMA_ALKITAB: TemaAlkitab[] = [
     id: 'rencana',
     judul: 'Rencana & menabung',
     emoji: '📒',
-    ajak: { label: 'Cek anggaranmu', href: '/membership/budget', app: '/app/budget' },
+    ajak: { label: 'Cek anggaranmu', href: '/budget', app: '/app/budget' },
     ayat: [r(20, 21, 5), r(42, 14, 28), r(20, 6, 6), r(20, 13, 11)],
   },
   { id: 'tenang', judul: 'Jangan kuatir', emoji: '🌤️', ayat: [r(40, 6, 33), r(40, 6, 34), r(50, 4, 6), r(60, 5, 7)] },

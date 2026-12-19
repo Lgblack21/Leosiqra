@@ -28,7 +28,7 @@ replace reading the code.
   after the user says "gas", fast-forward push to `main`, then dispatch that
   workflow with input `konfirmasi: gas`. D1 migrations are applied by the user
   in the D1 Console (the GitHub token has no D1 permission).
-- **Two frontends, one backend**: the full web app under `src/app/membership/*`
+- **Two frontends, one backend**: the full web app under `src/app/(member)/*` (route group — URLs are `/dashboard`, `/jejak-uang`, …; old `/membership/*` links 301 via `public/_redirects`)
   (desktop + PWA), and a separate, deliberately leaner mobile UI under `src/app/app/*`
   for the Capacitor-wrapped Android/iOS app (`capacitor.config.ts`, `android/`, `ios/`).
   They share the same Cloudflare Worker API and D1 data — don't assume a change to one
@@ -116,7 +116,7 @@ Treat this as a live app with real users. Before a deploy:
   `src/lib/version.ts`, never hardcoded). Before asking for "gas", bump it with
   `npm run versi -- patch|minor|major "…"` and fill the entry in `CHANGELOG.md`
   (rules + history v1→v3 are at the top of that file). Deploy main tags the release.
-  The release notes are also rendered in-app (`/membership/versi`, `/app/versi`, parsed
+  The release notes are also rendered in-app (`/versi`, `/app/versi`, parsed
   from CHANGELOG.md at build time) — write them for users, keep the `## X.Y.Z — date — title` format.
 
 ## How to think (Bos's mental models)

@@ -676,7 +676,7 @@ function ActivationCard({
           {access.price.toLocaleString('id-ID')} LSQ
         </button>
         <a
-          href="/membership/dashboard?pengaturan=koin"
+          href="/dashboard?pengaturan=koin"
           className="inline-flex items-center rounded-full bg-white px-4 py-2.5 fs-14 font-semibold text-slate-700 ring-1 ring-amber-200"
         >
           Lihat saldo LSQ
@@ -1099,7 +1099,7 @@ export function SlackInboxCard() {
       </div>
       {state.channelId && (
         <a
-          href="/membership/kotak-masuk"
+          href="/kotak-masuk"
           className="flex items-center justify-center gap-1.5 fs-13 font-semibold text-indigo-600"
         >
           Buka Kotak Masuk <ChevronRight size={13} />

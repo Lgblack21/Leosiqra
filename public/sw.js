@@ -14,7 +14,7 @@ self.addEventListener("push", (event) => {
     body: data.body || "",
     icon: "/images/Logo-new.png",
     badge: "/images/Logo-new.png",
-    data: { url: data.url || "/membership/dashboard" },
+    data: { url: data.url || "/dashboard" },
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -22,7 +22,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/membership/dashboard";
+  const url = (event.notification.data && event.notification.data.url) || "/dashboard";
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {

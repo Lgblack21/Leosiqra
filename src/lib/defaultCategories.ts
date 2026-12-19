@@ -1,4 +1,4 @@
-// Template kategori Leosiqra (v1): dipakai setup awal (/membership/onboarding),
+// Template kategori Leosiqra (v1): dipakai setup awal (/onboarding),
 // /mulai, saran "Kategori baru", dan sinkronisasi user lama (Worker:
 // CATEGORY_TEMPLATE — isinya WAJIB sama). Nama grup lama sengaja tidak diubah:
 // transaksi menyimpan nama kategori sebagai teks, jadi mengganti nama =

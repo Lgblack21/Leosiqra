@@ -15,7 +15,7 @@ import { FadeIn } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { NilaiOtomatis } from '@/components/investasi/NilaiOtomatis';
 
-// Rumus ringkasan SAMA dengan halaman web Investasi (/membership/investment):
+// Rumus ringkasan SAMA dengan halaman web Investasi (/investment):
 // semua posisi (kecuali proyeksi "Planned", sudah difilter service) dijumlah
 // dalam IDR via amountIDR/currentValueIDR.
 const idrInvested = (i: Investment) => Number(i.amountIDR) || Number(i.amountInvested) || 0;

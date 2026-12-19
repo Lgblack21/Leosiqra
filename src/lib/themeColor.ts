@@ -8,7 +8,7 @@ import type { Viewport } from 'next';
 
 export type BarColors = { light: string; dark: string };
 
-/** Latar web /membership (bg-[#f6f7fb]) & versi gelapnya (--web-bg). */
+/** Latar web web member (bg-[#f6f7fb]) & versi gelapnya (--web-bg). */
 export const WEB_BAR: BarColors = { light: '#f6f7fb', dark: '#0b1020' };
 /** Latar /app (bg-slate-50 / dark:bg-slate-950). */
 export const APP_BAR: BarColors = { light: '#f8fafc', dark: '#020617' };

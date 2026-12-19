@@ -496,7 +496,7 @@ export function DayReview({
               {allDone || dayTx.length === 0 ? (
                 <div className="flex gap-2">
                   <Link
-                    href={`/membership/transactions/daily?tanggal=${key}`}
+                    href={`/transactions/daily?tanggal=${key}`}
                     className="flex flex-1 items-center justify-center rounded-full bg-slate-100 py-3 fs-14 font-bold text-slate-700 hover:bg-slate-200"
                   >
                     Buka di Transaksi
