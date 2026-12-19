@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 4.3.0 BELUM DEPLOY (branch claude/project-thread-x8flv0, tanpa SQL): Investasiku baru.** Hanya
+  `src/components/investasi/TabInvestasiku.tsx` (tampilan; logika hitung tidak diubah): hero + donat alokasi SVG (`Donut`),
+  baris Modal/Untung/Aset, tombol tambah di hero; 4 kartu kategori = filter; baris aset dengan bar porsi + pil untung;
+  simulasi 2 kolom (isian kiri, hasil + grafik kanan); ikon di judul kartu samping. /app (HP) tidak punya halaman ini.
+  Teruji: tsc, eslint, build, Playwright mock (web terang/gelap/tema Samudra, HP, kosong).
+
 - **2026-12-19 — 4.2.0 LIVE (deploy main #268, 88bd133, PR #24, tanpa SQL): Jejak Uang baru + URL tanpa /membership.**
   `src/app/membership` → `src/app/(member)` (route group): URL web member sekarang `/dashboard`, `/jejak-uang`, dst.
   Bentrok dengan halaman publik → `hubungi-kami` jadi `/bantuan`, `panduan` jadi `/panduan-fitur`. Link lama: `public/_redirects`

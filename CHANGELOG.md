@@ -157,6 +157,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.0.0 | 19 Des 2026 | Tema & Pengaturan baru |
 | 4.1.0 | 19 Des 2026 | Sidebar lebih cantik & diam saat di-scroll |
 | 4.2.0 | 19 Des 2026 | Jejak Uang baru & alamat halaman lebih pendek |
+| 4.3.0 | 19 Des 2026 | Investasiku baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -170,6 +171,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.3.0 — 2026-12-19 — Investasiku baru
+
+- **Halaman Investasiku tampil baru.** Kartu atas sekarang punya donat alokasi, jadi kelihatan sekilas berapa persen uangmu di saham, deposito, dan lainnya. Modal, untung/rugi, dan jumlah aset ada di satu baris, tombol tambah saham/deposito/lainnya langsung di kartu itu.
+- **Portofolio lebih gampang dibaca.** Empat kartu kategori (Semua, Saham, Deposito, Lainnya) menampilkan nilai dan untung/ruginya masing-masing, sekaligus jadi penyaring. Tiap aset punya bar kecil yang menunjukkan porsinya di portofolio.
+- **Simulasi hasil dirapikan.** Isian di kiri, hasil dan grafiknya di kanan (di HP bertumpuk). Pilihan produk tidak perlu digeser lagi, semuanya kelihatan.
 
 ## 4.2.0 — 2026-12-19 — Jejak Uang baru & alamat halaman lebih pendek
 
