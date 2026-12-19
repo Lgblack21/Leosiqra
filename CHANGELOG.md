@@ -160,6 +160,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.3.0 | 19 Des 2026 | Investasiku baru |
 | 4.4.0 | 19 Des 2026 | Kekayaan baru |
 | 4.5.0 | 19 Des 2026 | Fokus tampil baru: ruang kerja menghadap Monas |
+| 4.6.0 | 19 Des 2026 | Fitur lainnya tampil baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -173,6 +174,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.6.0 — 2026-12-19 — Fitur lainnya tampil baru
+
+- **Halaman Fitur lainnya tampil baru.** Bagian atasnya sekarang kartu gelap berisi kotak cari, tombol saring per tujuan (Catat & pantau, Tumbuhkan harta, Sehat & tenang, dan lainnya), plus saran "Untukmu hari ini" dari Leo.
+- **Tiap fitur jadi kartu sendiri.** Ikon berwarna, keterangan singkat, dan kalau ada datanya langsung kelihatan statusnya, misalnya nilai Rapor Keuangan lengkap dengan bar, atau transaksi rutin berikutnya.
+- **Cari tanpa pindah halaman.** Ketik di kotak cari untuk menyaring fitur di halaman ini, atau tekan Cari semua (Ctrl + K) untuk mencari semua fitur termasuk yang sudah ada di menu samping.
+- Di bagian bawah ada pintasan untuk memasang fitur favorit di menu samping. Di HP, daftarnya jadi baris ringkas supaya gampang di-scroll.
 
 ## 4.5.0 — 2026-12-19 — Fokus tampil baru: ruang kerja menghadap Monas
 
