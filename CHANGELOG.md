@@ -177,10 +177,8 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 ## 4.6.0 — 2026-12-19 — Fitur lainnya tampil baru
 
-- **Halaman Fitur lainnya tampil baru.** Bagian atasnya sekarang kartu gelap berisi kotak cari, tombol saring per tujuan (Catat & pantau, Tumbuhkan harta, Sehat & tenang, dan lainnya), plus saran "Untukmu hari ini" dari Leo.
-- **Tiap fitur jadi kartu sendiri.** Ikon berwarna, keterangan singkat, dan kalau ada datanya langsung kelihatan statusnya, misalnya nilai Rapor Keuangan lengkap dengan bar, atau transaksi rutin berikutnya.
-- **Cari tanpa pindah halaman.** Ketik di kotak cari untuk menyaring fitur di halaman ini, atau tekan Cari semua (Ctrl + K) untuk mencari semua fitur termasuk yang sudah ada di menu samping.
-- Di bagian bawah ada pintasan untuk memasang fitur favorit di menu samping. Di HP, daftarnya jadi baris ringkas supaya gampang di-scroll.
+- **Halaman Fitur lainnya lebih rapi.** Sekarang mirip menu aplikasi bank: tiap kelompok (Catat & pantau, Rencanakan, Sehat & tenang, dan lainnya) jadi satu kotak berisi ikon dan nama fitur, empat per baris. Tinggal ketuk ikonnya.
+- Di layar lebar kotaknya berjajar dua kolom, jadi semua fitur kelihatan tanpa banyak scroll. Di HP tetap grid ikon, bukan daftar panjang.
 
 ## 4.5.0 — 2026-12-19 — Fokus tampil baru: ruang kerja menghadap Monas
 
