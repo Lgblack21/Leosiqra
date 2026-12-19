@@ -70,6 +70,10 @@ export default function PembayaranPage() {
     null,
   );
   const [balance, setBalance] = useState<number | null>(null);
+  // Top up LSQ: rekening asal bayar → dicatat otomatis sebagai pengeluaran saat admin menyetujui.
+  // '' = tidak dicatat. Hanya rekening IDR (harga paket dalam rupiah).
+  const [accounts, setAccounts] = useState<{ id: string; name: string; type: string }[]>([]);
+  const [payFrom, setPayFrom] = useState('');
   const [history, setHistory] = useState<MyPayment[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -89,6 +93,18 @@ export default function PembayaranPage() {
       .catch(() => undefined);
     cloudflareApi<{ balance?: number }>('/api/member/coins')
       .then((r) => setBalance(r.balance ?? 0))
+      .catch(() => undefined);
+    cloudflareApi<{ items?: { id?: unknown; name?: unknown; type?: unknown; currency?: unknown }[] }>(
+      '/api/member/accounts',
+    )
+      .then((r) => {
+        const idr = (r.items ?? [])
+          .filter((a) => !a.currency || a.currency === 'IDR')
+          .map((a) => ({ id: String(a.id ?? ''), name: String(a.name ?? ''), type: String(a.type ?? '') }))
+          .filter((a) => a.id);
+        setAccounts(idr);
+        setPayFrom((idr.find((a) => a.type === 'Bank') ?? idr[0])?.id ?? '');
+      })
       .catch(() => undefined);
     void loadHistory();
   }, []);
@@ -168,6 +184,7 @@ export default function PembayaranPage() {
           ref: ref.trim() || null,
           note: note.trim() || null,
           proof_image_url: proofUrl,
+          ...(isCoin(pkg) && payFrom ? { account_id: payFrom } : {}),
         },
       });
       setDone(pkg.name);
@@ -386,7 +403,7 @@ export default function PembayaranPage() {
               <p className="fs-12 text-white/70">Total bayar</p>
               <p className="fsh-28 font-black leading-tight tracking-tight">{pkg ? rp(pkg.price) : '—'}</p>
               <p className="truncate fs-12 text-white/80">
-                {pkg ? (isCoin(pkg) ? `${nf(pkg.coins ?? pkg.price)} koin` : pkg.name) : 'Pilih paket'}
+                {pkg ? (isCoin(pkg) ? `${nf(pkg.coins ?? pkg.price)} LSQ` : pkg.name) : 'Pilih paket'}
               </p>
             </div>
             {pkg && (
@@ -516,6 +533,30 @@ export default function PembayaranPage() {
                 <CheckCircle2 size={20} className="text-emerald-500" />
               ) : null}
             </button>
+            {tab === 'koin' && accounts.length > 0 && (
+              <label className="block space-y-1.5">
+                <span className="block px-1 fs-13 font-semibold text-slate-600 dark:text-slate-300">
+                  Dibayar dari rekening
+                </span>
+                <select
+                  value={payFrom}
+                  onChange={(e) => setPayFrom(e.target.value)}
+                  className="w-full rounded-2xl bg-slate-50 px-4 py-3 fs-14 outline-none ring-1 ring-slate-100 focus:bg-white focus:ring-indigo-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
+                >
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                  <option value="">Jangan catat ke transaksi</option>
+                </select>
+                <span className="block px-1 fs-12 text-slate-500">
+                  {payFrom
+                    ? 'Setelah admin menyetujui, top up ini otomatis masuk transaksi harian sebagai pengeluaran (Hiburan › Langganan) dan saldo rekeningnya ikut berkurang.'
+                    : 'Top up ini tidak akan dicatat di transaksi harianmu.'}
+                </span>
+              </label>
+            )}
             <input
               value={ref}
               onChange={(e) => setRef(e.target.value.slice(0, 80))}

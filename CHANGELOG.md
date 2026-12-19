@@ -151,6 +151,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.59.0 | 19 Des 2026 | Jadwal olahraga & makan sesuai shift |
 | 3.59.1 | 19 Des 2026 | Jadwal jadi menu sendiri, lebih ringkas |
 | 3.60.0 | 19 Des 2026 | Leosiqra Coin (LSQ) |
+| 3.61.0 | 19 Des 2026 | Top up LSQ masuk transaksi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -164,6 +165,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.61.0 — 2026-12-19 — Top up LSQ otomatis masuk transaksi
+
+- **Beli Leosiqra Coin langsung tercatat.** Waktu top up LSQ, pilih rekening yang kamu pakai buat bayar. Setelah admin menyetujui, pembeliannya otomatis masuk transaksi harian sebagai pengeluaran (Hiburan › Langganan) di tanggal kamu bayar, dan saldo rekeningnya ikut berkurang.
+- Gak mau dicatat? Pilih "Jangan catat ke transaksi" di formulirnya.
+- Tercatat sekali per pembelian, walaupun tombol setujunya diklik dua kali.
 
 ## 3.60.0 — 2026-12-19 — Koin sekarang bernama Leosiqra Coin (LSQ)
 

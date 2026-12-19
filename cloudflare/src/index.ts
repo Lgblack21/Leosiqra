@@ -8027,11 +8027,25 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
   const userName = user?.name || authResult.session.user.name || "-";
   const userEmail = user?.email || authResult.session.user.email;
 
+  // Top up LSQ boleh menyebut rekening asal bayar → saat disetujui admin, dicatat otomatis
+  // sebagai pengeluaran di transaksi harian (lihat approve). Hanya rekening milik sendiri
+  // ber-mata uang IDR (harga paket rupiah, tanpa konversi diam-diam).
+  let payFromAccountId: string | null = null;
+  const payFromRaw = payload.account_id;
+  if (coinPkg && typeof payFromRaw === "string" && payFromRaw.trim()) {
+    const acc = await env.DB.prepare("SELECT currency FROM accounts WHERE id = ? AND user_id = ?")
+      .bind(payFromRaw.trim(), userId)
+      .first<{ currency: string | null }>();
+    if (!acc) return json({ error: "Rekening tidak ditemukan. Pilih lagi rekening asal bayar." }, { status: 400 });
+    if ((acc.currency || "IDR") !== "IDR") return json({ error: "Pilih rekening rupiah (IDR) untuk top up LSQ." }, { status: 400 });
+    payFromAccountId = payFromRaw.trim();
+  }
+
   const packageJson = JSON.stringify({
     id: packageId,
     name: packageName,
     durationMonths,
-    ...(coinPkg ? { kind: "coin", coins: coinPkg.coins } : {}),
+    ...(coinPkg ? { kind: "coin", coins: coinPkg.coins, ...(payFromAccountId ? { accountId: payFromAccountId } : {}) } : {}),
     expectedPrice,
     method: String(payload.method ?? "Bank Transfer").slice(0, 40),
     ref: payload.ref ? String(payload.ref).slice(0, 80) : null,
@@ -9089,7 +9103,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
   }
 
   const payment = await env.DB.prepare(
-    `SELECT id, user_id, user_email, user_name, package_json, amount, status
+    `SELECT id, user_id, user_email, user_name, package_json, amount, status, created_at
        FROM payments
       WHERE id = ?`
   )
@@ -9102,6 +9116,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
       package_json: string | null;
       amount: number | null;
       status: string | null;
+      created_at: string | null;
     }>();
 
   if (!payment) {
@@ -9110,7 +9125,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
 
   if (nextStatus === "DISETUJUI") {
     // Bersyarat belum disetujui → klik ganda / dua admin tidak menambah PRO/koin dua kali.
-    let pkgInfo: { kind?: string; coins?: number } = {};
+    let pkgInfo: { kind?: string; coins?: number; accountId?: string } = {};
     try { pkgInfo = JSON.parse(payment.package_json ?? "{}"); } catch { pkgInfo = {}; }
     const approveStmt = env.DB.prepare("UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI'")
       .bind(nextStatus, nowIso(), paymentId);
@@ -9122,14 +9137,54 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
       if (!Number.isSafeInteger(coins) || coins <= 0 || coins > LSQ.maxPerEntry) {
         return json({ error: "Jumlah LSQ di tiket ini tidak valid. Tolak tiketnya dan minta member mengajukan ulang." }, { status: 400 });
       }
+      // Rupiah yang keluar = harga paket (1 LSQ = Rp1), bukan nominal ketikan member.
+      const rupiah = coins * LSQ.idrPerCoin;
+      const txStatements: D1PreparedStatement[] = [];
+      const txId = generateId();
+      if (typeof pkgInfo.accountId === "string" && pkgInfo.accountId) {
+        // Pengeluaran otomatis di rekening asal bayar, tanggal = hari member membayar (WIB).
+        // Bersyarat: pembayaran benar-benar baru DISETUJUI di batch ini, rekening masih milik
+        // member & IDR, dan belum ada transaksi untuk tiket ini (related_id) → tidak dobel
+        // walau admin menyetujui ulang tiket yang pernah ditolak.
+        const paidMs = Date.parse(payment.created_at ?? "");
+        const paidDate = Number.isFinite(paidMs) ? new Date(paidMs + 7 * 3600_000).toISOString().slice(0, 10) : todayWIB();
+        txStatements.push(
+          env.DB.prepare(
+            `INSERT INTO transactions (
+               id, user_id, type, amount, amount_idr, category, sub_category, currency,
+               account_id, date, display_date, note, status, related_id, related_type, created_at, updated_at
+             )
+             SELECT ?, ?, 'pengeluaran', ?, ?, 'Hiburan', 'Langganan', 'IDR', ?, ?, ?, ?, 'VERIFIED', ?, 'lsq_topup', ?, ?
+              WHERE EXISTS (SELECT 1 FROM payments WHERE id = ? AND status = 'DISETUJUI')
+                AND EXISTS (SELECT 1 FROM accounts WHERE id = ? AND user_id = ? AND COALESCE(currency, 'IDR') = 'IDR')
+                AND NOT EXISTS (SELECT 1 FROM transactions WHERE user_id = ? AND related_type = 'lsq_topup' AND related_id = ?)`
+          ).bind(
+            txId, payment.user_id, rupiah, rupiah, pkgInfo.accountId, paidDate, paidDate, `Top up ${fmtLsq(coins)} (Leosiqra Coin)`,
+            payment.id, nowIso(), nowIso(), payment.id, pkgInfo.accountId, payment.user_id, payment.user_id, payment.id
+          ),
+          ...quickTxBalanceStatements(env, payment.user_id, txId, pkgInfo.accountId, "pengeluaran", rupiah)
+        );
+      }
       const [approved] = await env.DB.batch([
         approveStmt,
         env.DB.prepare(
           `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
            SELECT ?, ?, ?, 'topup', 0, ?, ?, ? WHERE EXISTS (SELECT 1 FROM payments WHERE id = ? AND status = 'DISETUJUI')`
         ).bind(generateId(), payment.user_id, coins, `topup:${payment.id}`, `Top up ${fmtLsq(coins)}`, nowIso(), payment.id),
+        ...txStatements,
       ]);
       if (!approved.meta.changes) return json({ ok: true, already: true });
+      if (txStatements.length) {
+        try {
+          const durableId = env.REALTIME_ROOM.idFromName(`member:${payment.user_id}`);
+          await env.REALTIME_ROOM.get(durableId).fetch("https://realtime.internal/publish", {
+            method: "POST",
+            body: JSON.stringify({ event: "transaction.created", payload: { id: txId, userId: payment.user_id } }),
+          });
+        } catch (error) {
+          console.error("Realtime publish top up LSQ gagal (transaksi tetap tercatat):", error);
+        }
+      }
       await insertAdminLog(env, authResult.session.user.email, "APPROVE_PAYMENT", payment.user_email, `Menyetujui top up ${fmtLsq(coins)} (tiket ${payment.id})`, "emerald");
       return json({ ok: true });
     }
