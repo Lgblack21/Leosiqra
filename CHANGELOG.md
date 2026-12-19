@@ -158,6 +158,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.1.0 | 19 Des 2026 | Sidebar lebih cantik & diam saat di-scroll |
 | 4.2.0 | 19 Des 2026 | Jejak Uang baru & alamat halaman lebih pendek |
 | 4.3.0 | 19 Des 2026 | Investasiku baru |
+| 4.4.0 | 19 Des 2026 | Kekayaan baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -171,6 +172,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.4.0 — 2026-12-19 — Kekayaan baru
+
+- **Halaman Kekayaan tampil baru.** Kartu atas sekarang menampilkan kekayaan bersih, aset, kewajiban, dan rasio utang dalam satu baris, dengan grafik jejak kekayaan di sebelahnya (di HP bertumpuk).
+- **Komposisi kelihatan sekilas.** Satu bar warna menunjukkan porsi kas, tabungan, investasi, piutang, barang, dan koleksi. Kartu tiap kelompok menampilkan nilainya, dan kalau diketuk langsung lompat ke rinciannya.
+- **Kesehatan utang pakai meteran.** Hijau kalau utang masih di bawah 30% aset, kuning sampai 50%, merah di atasnya, lengkap dengan saran singkat.
+- **Daftar per kelompok dirapikan.** Tiap kelompok punya warna sendiri, porsi dari total aset, dan tombol Kelola di bawahnya. Cara hitung angkanya tidak berubah.
 
 ## 4.3.0 — 2026-12-19 — Investasiku baru
 
