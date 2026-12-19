@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 4.4.0)
+Terakhir diperbarui: 2026-12-19 (live: 4.5.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 4.5.0 SIAP (belum deploy, PR fokus-baru, tanpa SQL): Fokus tampil baru.** `src/components/fokus/FocusScene.tsx`
+- **2026-12-19 — 4.5.0 LIVE (deploy main #271, 5cf9238, PR #27, tanpa SQL): Fokus tampil baru.** `src/components/fokus/FocusScene.tsx`
   diganti: ilustrasi ruang kerja menghadap Monas per waktu (`public/fokus/{subuh,pagi,siang,senja,malam}.webp`, ±200 KB, slot
   subuh 4–6, pagi 6–10, siang 10–15, senja 15–18, malam 18–4). Gambar = kotak "cover" dihitung manual (cqw/cqh) supaya Leo
   bisa duduk tepat di kursi (koordinat `chair`/`desk`/`laptop` per gambar di `SLOT`, Leo dipotong clip-path di tepi meja & layar laptop). `FocusTimer.tsx`: overlay timer
