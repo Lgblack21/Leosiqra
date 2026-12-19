@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-20 — PR #29 (4.7.0, BELUM live, tunggu "gas", tanpa SQL): Play Store & App Store.** Hapus akun sendiri
+  (`POST /api/member/account/delete`, `deleteUserCompletely` dipakai juga oleh hapus user admin; tombol di Pengaturan →
+  Privasi & keamanan dan Profil /app; `/privacy#hapus-akun` = URL hapus akun untuk Play). Penanda UA build toko
+  (`src/lib/storeBuild.ts`, `capacitor.config.ts` appendUserAgent): Play → cek update APK mati; toko → top up LSQ
+  disembunyikan; iOS → daftar Google disembunyikan. Workflow baru `release-play.yml` (AAB → Play) & `release-ios.yml`
+  (macOS → TestFlight), versionCode = versi×10 (APK GitHub ikut). Uji build tanpa tanda tangan di Actions lulus (AAB + iOS
+  Xcode 26.3). Belum: rilis bertanda tangan (Bos belum punya akun Play Console / Apple Developer + secret).
+
 - **2026-12-19 — 4.6.0 LIVE (deploy main #272, ec49e6e, PR #28, tanpa SQL): Fitur lainnya simpel.** Hanya
   `src/components/fitur/FiturHub.tsx` (/fitur): tiap kelompok tujuan = kotak putih berisi ikon gradien + nama, 4 per baris,
   kotak 2 kolom di ≥768px, HP tetap grid. Bos menolak versi ramai (hero gelap, filter, saran, status) — maunya rapi seperti
