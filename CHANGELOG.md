@@ -153,6 +153,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.60.0 | 19 Des 2026 | Leosiqra Coin (LSQ) |
 | 3.61.0 | 19 Des 2026 | Top up LSQ masuk transaksi |
 | 3.62.0 | 19 Des 2026 | Tema warna & Pengaturan baru |
+| 3.63.0 | 19 Des 2026 | Pengaturan dua kolom di tablet & laptop |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -166,6 +167,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.63.0 — 2026-12-19 — Pengaturan dua kolom di tablet & laptop
+
+- **Pengaturan jadi halaman lebar di tablet dan laptop.** Semua kategori kelihatan sekaligus di kolom kiri: Akun, Tampilan & uang, Catat otomatis, dan Lainnya. Isinya langsung terbuka di kolom kanan, gak perlu bolak-balik dan gulir panjang lagi.
+- Kategori yang lagi dibuka ditandai jelas, dan kotak cari ada di atas daftar.
+- Di HP tampilannya tetap seperti biasa.
 
 ## 3.62.0 — 2026-12-19 — Tema warna & Pengaturan baru
 

@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 3.63.0 BELUM DEPLOY (branch claude/project-thread-tbxndk, tanpa SQL): Pengaturan 2 kolom.** SettingsPanel ≥1024px
+  (`useWide`): kiri `wideNav` (kartu profil ringkas, cari, 4 grup kategori, Keluar), kanan = riwayat tanpa 'menu' (kosong → Profil);
+  pilihan kiri = `nav()` mulai riwayat baru. HP/sempit tidak berubah. Teruji: tsc, eslint, build, Playwright mock 1480/1024/390, gelap.
+
 - **2026-12-19 — 3.62.0 LIVE (deploy main #265, 0a5f295, PR #21, tanpa SQL): Tema warna + Pengaturan baru.**
   `src/lib/tema.ts` (6 tema: bawaan/imut/ninja/samudra/batik/angkasa, `useTema`, `TemaApplier`) + `temaBoot.ts` (skrip <head>, hanya
   /membership & /app). globals.css blok "Tema warna": `html[data-tema=x]` memetakan ulang skala indigo (utama) & violet/purple (kedua),

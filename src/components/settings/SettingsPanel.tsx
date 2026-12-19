@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -185,6 +185,20 @@ const PARENT: Partial<Record<View, View>> = {
   'app-gcal': 'ai',
 };
 
+// Layar lebar (tablet mendatar, laptop): panel jadi dua kolom — menu kiri, isi kanan.
+const WIDE_QUERY = '(min-width: 1024px)';
+const subscribeWide = (cb: () => void) => {
+  const mql = window.matchMedia(WIDE_QUERY);
+  mql.addEventListener('change', cb);
+  return () => mql.removeEventListener('change', cb);
+};
+const useWide = () =>
+  useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false,
+  );
+
 const STATUS_LABEL: Record<PanelUser['status'], string> = {
   AKTIF: 'Aktif',
   PENDING: 'Menunggu verifikasi',
@@ -226,7 +240,9 @@ const Row = ({
   tint,
   badge,
   lead,
+  active,
 }: {
+  active?: boolean;
   icon?: React.ElementType;
   title: string;
   desc?: string;
@@ -263,7 +279,10 @@ const Row = ({
       {(href || onClick) && <ChevronRight size={18} className="shrink-0 text-slate-400" />}
     </>
   );
-  const cls = 'flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-slate-100/70';
+  const cls = cn(
+    'flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors',
+    active ? 'bg-indigo-50 shadow-[inset_3px_0_0_var(--color-indigo-500)]' : 'hover:bg-slate-100/70',
+  );
   if (href)
     return (
       <Link href={href} className={cls}>
@@ -341,7 +360,9 @@ const Tile = ({
   href,
   onClick,
   tint = 'bg-white text-slate-600 ring-1 ring-slate-200/80',
+  active,
 }: {
+  active?: boolean;
   icon: React.ElementType;
   title: string;
   desc?: string;
@@ -360,8 +381,10 @@ const Tile = ({
       </span>
     </>
   );
-  const cls =
-    'flex items-center gap-3 rounded-[22px] bg-slate-50 px-3.5 py-3.5 text-left ring-1 ring-slate-200/50 transition hover:bg-slate-100 active:scale-[0.98]';
+  const cls = cn(
+    'flex items-center gap-3 rounded-[22px] px-3.5 py-3.5 text-left transition active:scale-[0.98]',
+    active ? 'bg-indigo-50 ring-2 ring-indigo-400' : 'bg-slate-50 ring-1 ring-slate-200/50 hover:bg-slate-100',
+  );
   return href ? (
     <Link href={href} className={cls}>
       {inner}
@@ -677,6 +700,18 @@ export function SettingsPanel({
     delete scrollPos.current[view];
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : [PARENT[s[0]] ?? 'menu']));
   };
+  // Dua kolom: menu selalu di kiri; kolom kanan = riwayat tanpa 'menu'
+  // (kosong → Profil). Pilihan dari menu kiri memulai riwayat baru.
+  const wide = useWide();
+  const rightStack = stack.filter((v) => v !== 'menu');
+  const shown: View = rightStack.length ? rightStack[rightStack.length - 1] : 'profil';
+  const rightTop: View = rightStack[0] ?? 'profil';
+  const nav = (next: View) => {
+    if (!wide) return setView(next);
+    scrollPos.current = {};
+    setStack(['menu', next]);
+  };
+  const act = (v: View) => wide && rightTop === v;
   useEffect(() => {
     if (!open) return;
     const el = scrollRef.current;
@@ -685,7 +720,7 @@ export function SettingsPanel({
     // Isi tampilan bisa muncul sedikit belakangan (data dimuat) — ulangi
     // sekali setelah render berikutnya supaya posisinya tetap tepat.
     if (top) requestAnimationFrame(() => el?.scrollTo({ top }));
-  }, [open, view]);
+  }, [open, view, wide]);
   const [user, setUser] = useState<PanelUser | null>(null);
 
   const features = useFeatures();
@@ -808,7 +843,7 @@ export function SettingsPanel({
       keys: 'tema warna motif pink ninja samudra batik angkasa gelap dark terang teks huruf font',
       icon: Palette,
       tint: 'bg-indigo-100 text-indigo-600',
-      run: () => setView('tema'),
+      run: () => nav('tema'),
     },
     {
       title: 'Profil',
@@ -816,7 +851,7 @@ export function SettingsPanel({
       keys: 'akun nama foto avatar email',
       icon: PenLine,
       tint: 'bg-sky-100 text-sky-600',
-      run: () => setView('profil'),
+      run: () => nav('profil'),
     },
     {
       title: 'Paket',
@@ -824,7 +859,7 @@ export function SettingsPanel({
       keys: 'pro langganan upgrade bayar harga premium',
       icon: Sparkles,
       tint: 'bg-violet-100 text-violet-600',
-      run: () => setView('paket'),
+      run: () => nav('paket'),
     },
     {
       title: 'Leosiqra Coin',
@@ -832,7 +867,7 @@ export function SettingsPanel({
       keys: 'koin coin lsq top up saldo',
       icon: Coins,
       tint: 'bg-amber-100 text-amber-600',
-      run: () => setView('koin'),
+      run: () => nav('koin'),
     },
     {
       title: 'Referral',
@@ -840,14 +875,14 @@ export function SettingsPanel({
       keys: 'ajak teman undang kode',
       icon: Gift,
       tint: 'bg-emerald-100 text-emerald-600',
-      run: () => setView('referral'),
+      run: () => nav('referral'),
     },
     {
       title: 'Kategori & Anggaran',
       keys: 'kategori budget anggaran',
       icon: Tags,
       tint: 'bg-emerald-100 text-emerald-600',
-      run: () => setView('kategori'),
+      run: () => nav('kategori'),
     },
     {
       title: 'Target',
@@ -855,99 +890,99 @@ export function SettingsPanel({
       keys: 'target tabungan tujuan',
       icon: Target,
       tint: 'bg-rose-100 text-rose-600',
-      run: () => setView('target'),
+      run: () => nav('target'),
     },
     {
       title: 'Transaksi rutin',
       keys: 'rutin berulang gaji langganan cicilan otomatis',
       icon: Repeat,
       tint: 'bg-sky-100 text-sky-600',
-      run: () => setView('rutin'),
+      run: () => nav('rutin'),
     },
     {
       title: 'Mata uang',
       keys: 'mata uang kurs usd idr valas',
       icon: Coins,
       tint: 'bg-amber-100 text-amber-600',
-      run: () => setView('mata-uang'),
+      run: () => nav('mata-uang'),
     },
     {
       title: 'Awal periode anggaran',
       keys: 'periode tanggal gajian awal bulan',
       icon: CalendarRange,
       tint: 'bg-violet-100 text-violet-600',
-      run: () => setView('periode'),
+      run: () => nav('periode'),
     },
-    { title: 'Tag', keys: 'tag label', icon: Hash, tint: 'bg-slate-200 text-slate-700', run: () => setView('tag') },
+    { title: 'Tag', keys: 'tag label', icon: Hash, tint: 'bg-slate-200 text-slate-700', run: () => nav('tag') },
     {
       title: 'Cara catat utama',
       keys: 'ketik suara foto struk input catat',
       icon: PlusCircle,
       tint: 'bg-indigo-100 text-indigo-600',
-      run: () => setView('cara-catat'),
+      run: () => nav('cara-catat'),
     },
     {
       title: 'Keyboard nominal',
       keys: 'keyboard kalkulator angka nominal',
       icon: Calculator,
       tint: 'bg-slate-200 text-slate-700',
-      run: () => setView('keyboard'),
+      run: () => nav('keyboard'),
     },
     {
       title: 'Input Cepat & reset data',
       keys: 'input cepat widget layar utama reset hapus data atur ulang',
       icon: Zap,
       tint: 'bg-amber-100 text-amber-600',
-      run: () => setView('lainnya'),
+      run: () => nav('lainnya'),
     },
     {
       title: 'Shortcut iPhone',
       keys: 'shortcut iphone ios siri',
       icon: Smartphone,
       tint: 'bg-slate-200 text-slate-700',
-      run: () => setView('shortcut'),
+      run: () => nav('shortcut'),
     },
     {
       title: 'Pembaca Notifikasi',
       keys: 'notifikasi sms email baca otomatis',
       icon: BellRing,
       tint: 'bg-rose-100 text-rose-600',
-      run: () => setView('notif-reader'),
+      run: () => nav('notif-reader'),
     },
     {
       title: 'Impor mutasi',
       keys: 'impor mutasi bank pdf excel tangkapan layar screenshot',
       icon: UploadCloud,
       tint: 'bg-sky-100 text-sky-600',
-      run: () => setView('impor'),
+      run: () => nav('impor'),
     },
     {
       title: 'Impor / ekspor CSV',
       keys: 'csv ekspor unduh export download excel',
       icon: FileSpreadsheet,
       tint: 'bg-emerald-100 text-emerald-600',
-      run: () => setView('csv'),
+      run: () => nav('csv'),
     },
     {
       title: 'Kartu e-money',
       keys: 'emoney e-money nfc flazz brizzi tapcash',
       icon: Nfc,
       tint: 'bg-sky-100 text-sky-600',
-      run: () => setView('emoney'),
+      run: () => nav('emoney'),
     },
     {
       title: 'Pengingat',
       keys: 'pengingat tagihan lupa alarm',
       icon: AlarmClock,
       tint: 'bg-amber-100 text-amber-600',
-      run: () => setView('pengingat'),
+      run: () => nav('pengingat'),
     },
     {
       title: 'Notifikasi',
       keys: 'notifikasi push email ringkasan',
       icon: Bell,
       tint: 'bg-rose-100 text-rose-600',
-      run: () => setView('notifikasi'),
+      run: () => nav('notifikasi'),
     },
     {
       title: 'Privasi & keamanan',
@@ -955,21 +990,21 @@ export function SettingsPanel({
       keys: 'privasi keamanan kata sandi password 2fa dua langkah perangkat sesi',
       icon: ShieldCheck,
       tint: 'bg-emerald-100 text-emerald-600',
-      run: () => setView('privasi'),
+      run: () => nav('privasi'),
     },
     {
       title: 'Izin',
       keys: 'izin kamera mikrofon',
       icon: Mic,
       tint: 'bg-slate-200 text-slate-700',
-      run: () => setView('izin'),
+      run: () => nav('izin'),
     },
     {
       title: 'Ingatan asisten',
       keys: 'ingatan memori asisten ai leo',
       icon: Brain,
       tint: 'bg-violet-100 text-violet-600',
-      run: () => setView('ingatan'),
+      run: () => nav('ingatan'),
     },
     {
       title: 'Kontak',
@@ -977,14 +1012,14 @@ export function SettingsPanel({
       keys: 'kontak hp telepon alamat',
       icon: Mail,
       tint: 'bg-sky-100 text-sky-600',
-      run: () => setView('kontak'),
+      run: () => nav('kontak'),
     },
     {
       title: 'Fitur',
       keys: 'fitur menu aktifkan sembunyikan',
       icon: LayoutGrid,
       tint: 'bg-indigo-100 text-indigo-600',
-      run: () => setView('fitur'),
+      run: () => nav('fitur'),
     },
     {
       title: 'Aplikasi terhubung',
@@ -998,7 +1033,7 @@ export function SettingsPanel({
       keys: 'bantuan panduan hubungi kami saran usul',
       icon: LifeBuoy,
       tint: 'bg-sky-100 text-sky-600',
-      run: () => setView('bantuan'),
+      run: () => nav('bantuan'),
     },
     {
       title: 'Pasang di ponsel',
@@ -1022,6 +1057,832 @@ export function SettingsPanel({
       )
     : [];
 
+  // Menu kiri di layar lebar: semua kategori kelihatan sekaligus, tanpa gulir panjang.
+  const NAV: {
+    label: string;
+    items: { v?: View; href?: string; icon: React.ElementType; tint: string; t: string; badge?: number }[];
+  }[] = [
+    {
+      label: 'Akun',
+      items: [
+        { v: 'profil', icon: PenLine, tint: 'bg-sky-100 text-sky-600', t: 'Profil & akun' },
+        { v: 'paket', icon: Sparkles, tint: 'bg-violet-100 text-violet-600', t: 'Paket' },
+        { v: 'koin', icon: Coins, tint: 'bg-amber-100 text-amber-600', t: 'Leosiqra Coin' },
+        { v: 'referral', icon: Gift, tint: 'bg-emerald-100 text-emerald-600', t: 'Referral' },
+      ],
+    },
+    {
+      label: 'Tampilan & uang',
+      items: [
+        {
+          v: 'tema',
+          icon: Palette,
+          tint: 'bg-gradient-to-br from-indigo-500 to-violet-500 text-white',
+          t: 'Tema & tampilan',
+        },
+        { v: 'umum', icon: Settings, tint: 'bg-slate-200 text-slate-700', t: 'Preferensi' },
+        { v: 'kategori', icon: Tags, tint: 'bg-emerald-100 text-emerald-600', t: 'Kategori & anggaran' },
+        { v: 'pengingat', icon: AlarmClock, tint: 'bg-amber-100 text-amber-600', t: 'Pengingat' },
+        { v: 'notifikasi', icon: Bell, tint: 'bg-rose-100 text-rose-600', t: 'Notifikasi' },
+      ],
+    },
+    {
+      label: 'Catat otomatis',
+      items: [
+        { v: 'impor', icon: UploadCloud, tint: 'bg-sky-100 text-sky-600', t: 'Impor' },
+        { v: 'lainnya', icon: Zap, tint: 'bg-amber-100 text-amber-600', t: 'Input Cepat' },
+        {
+          href: '/membership/kotak-masuk',
+          icon: Inbox,
+          tint: 'bg-rose-100 text-rose-600',
+          t: 'Kotak Masuk',
+          badge: inboxCount,
+        },
+        { href: '/membership/aplikasi', icon: Bot, tint: 'bg-violet-100 text-violet-600', t: 'Aplikasi terhubung' },
+      ],
+    },
+    {
+      label: 'Lainnya',
+      items: [
+        { v: 'fitur', icon: LayoutGrid, tint: 'bg-indigo-100 text-indigo-600', t: 'Fitur' },
+        { v: 'privasi', icon: ShieldCheck, tint: 'bg-emerald-100 text-emerald-600', t: 'Privasi & keamanan' },
+        { v: 'bantuan', icon: LifeBuoy, tint: 'bg-sky-100 text-sky-600', t: 'Bantuan' },
+        { v: 'legal', icon: FileText, tint: 'bg-slate-200 text-slate-600', t: 'Ketentuan & kebijakan' },
+        { href: '/membership/versi', icon: History, tint: 'bg-indigo-100 text-indigo-600', t: 'Riwayat versi' },
+      ],
+    },
+  ];
+  const navItem = (it: (typeof NAV)[number]['items'][number]) => {
+    const on = !!it.v && act(it.v);
+    return (
+      <button
+        key={it.t}
+        type="button"
+        onClick={() => {
+          if (it.v === 'fitur') setEditingFeatures(false);
+          if (it.v) nav(it.v);
+          else if (it.href) go(it.href)();
+        }}
+        aria-current={on ? 'page' : undefined}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left transition-colors',
+          on ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-white/70',
+        )}
+      >
+        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', it.tint)}>
+          <it.icon size={16} strokeWidth={2} />
+        </span>
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate fs-14.5',
+            on ? 'font-bold text-slate-900' : 'font-medium text-slate-700',
+          )}
+        >
+          {it.t}
+        </span>
+        {it.badge ? (
+          <span className="shrink-0 rounded-full bg-rose-500 px-1.5 py-0.5 fs-11 font-bold text-white">
+            {it.badge > 99 ? '99+' : it.badge}
+          </span>
+        ) : null}
+      </button>
+    );
+  };
+  const wideNav = (
+    <div className="space-y-4">
+      <button
+        type="button"
+        onClick={() => nav('profil')}
+        className="relative flex w-full items-center gap-3 overflow-hidden rounded-[20px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 px-4 py-3.5 text-left text-white shadow-[0_14px_30px_-18px_rgba(15,23,42,0.6)]"
+      >
+        <span aria-hidden className="tema-pola-overlay pointer-events-none absolute inset-0 opacity-90" />
+        <span className="relative flex shrink-0 rounded-full bg-white/25 p-0.5">
+          <Avatar user={user} size={44} />
+        </span>
+        <span className="relative min-w-0 flex-1">
+          <span className="block truncate fs-16 font-bold">{user?.name ?? 'Memuat…'}</span>
+          <span className="block truncate fs-12 text-white/75">
+            {temaInfo.emoji} {temaInfo.nama} · {coins === null ? '—' : `${coins.toLocaleString('id-ID')} LSQ`}
+          </span>
+        </span>
+        <span
+          className={cn(
+            'relative shrink-0 rounded-full px-2.5 py-0.5 fs-11 font-bold',
+            isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
+          )}
+        >
+          {isPro ? 'PRO' : 'Gratis'}
+        </span>
+      </button>
+      <label className="flex items-center gap-2.5 rounded-[14px] bg-white px-3 py-2.5 ring-1 ring-slate-200 transition focus-within:ring-indigo-300">
+        <Search size={16} className="shrink-0 text-slate-400" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari pengaturan…"
+          className="min-w-0 flex-1 bg-transparent fs-14 text-slate-900 outline-none placeholder:text-slate-400"
+          aria-label="Cari pengaturan"
+        />
+        {query && (
+          <button type="button" onClick={() => setQuery('')} aria-label="Hapus pencarian" className="text-slate-400">
+            <X size={15} />
+          </button>
+        )}
+      </label>
+      {q ? (
+        searchResults.length ? (
+          <div className="space-y-0.5">
+            {searchResults.map((it) => (
+              <button
+                key={it.title}
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  it.run();
+                }}
+                className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left hover:bg-white/70"
+              >
+                <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', it.tint)}>
+                  <it.icon size={16} strokeWidth={2} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate fs-14.5 font-medium text-slate-800">{it.title}</span>
+                  {it.desc && <span className="block truncate fs-12 text-slate-500">{it.desc}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="px-2 py-4 fs-13 text-slate-500">Tidak ketemu “{query.trim()}”.</p>
+        )
+      ) : (
+        NAV.map((g) => (
+          <div key={g.label}>
+            <p className="px-2.5 pb-1 fs-11 font-bold uppercase tracking-wider text-slate-400">{g.label}</p>
+            <div className="space-y-0.5">{g.items.map((it) => navItem(it))}</div>
+          </div>
+        ))
+      )}
+      <button
+        type="button"
+        onClick={logout}
+        className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left fs-14.5 font-semibold text-rose-600 hover:bg-rose-50"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose-100">
+          <LogOut size={16} />
+        </span>
+        Keluar
+      </button>
+    </div>
+  );
+
+  const renderBody = (view: View) => (
+    <>
+      {view === 'menu' && (
+        <div className="space-y-4">
+          {/* Kartu profil — warna & motif ikut Tema aktif. */}
+          <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.6)]">
+            <span aria-hidden className="tema-pola-overlay pointer-events-none absolute inset-0 opacity-90" />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-white/10"
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -bottom-16 -left-8 h-36 w-36 rounded-full bg-white/10"
+            />
+            <button
+              type="button"
+              onClick={() => nav('profil')}
+              className="relative flex w-full items-center gap-4 px-5 pb-4 pt-5 text-left"
+            >
+              <span className="flex shrink-0 items-center justify-center rounded-full bg-white/25 p-1 ring-2 ring-white/30">
+                <Avatar user={user} size={60} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate fs-19 font-bold">{user?.name ?? 'Memuat…'}</span>
+                <span className="block truncate fs-13 text-white/75">
+                  {days ? `Bersama Leosiqra ${days} hari` : (user?.email ?? '')}
+                </span>
+                <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 fs-11 font-semibold text-white/90">
+                  {temaInfo.emoji} Tema {temaInfo.nama}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 rounded-full px-3 py-1 fs-12 font-bold',
+                  isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
+                )}
+              >
+                {isPro ? 'PRO' : 'Gratis'}
+              </span>
+            </button>
+            <div className="relative grid grid-cols-3 gap-2 px-3 pb-3">
+              {[
+                {
+                  k: 'paket',
+                  art: <Sparkles size={17} />,
+                  t: 'Paket',
+                  v: isPro ? 'PRO' : 'Gratis',
+                  on: () => nav('paket'),
+                },
+                {
+                  k: 'referral',
+                  art: <Gift size={17} />,
+                  t: 'Referral',
+                  v: 'Ajak teman',
+                  on: () => nav('referral'),
+                },
+                {
+                  k: 'koin',
+                  art: <LeoCoin size={20} />,
+                  t: 'Leosiqra Coin',
+                  v: coins === null ? '—' : `${coins.toLocaleString('id-ID')} LSQ`,
+                  on: () => nav('koin'),
+                },
+              ].map((s) => (
+                <button
+                  key={s.k}
+                  type="button"
+                  onClick={s.on}
+                  className="flex min-w-0 flex-col items-start gap-1 rounded-[16px] bg-white/15 px-3 py-2.5 text-left backdrop-blur-sm transition hover:bg-white/25"
+                >
+                  <span className="flex h-7 items-center text-white">{s.art}</span>
+                  <span className="block w-full truncate fs-11 text-white/75">{s.t}</span>
+                  <span className="block w-full truncate fs-14 font-bold">{s.v}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Cari pengaturan */}
+          <label className="flex items-center gap-3 rounded-[18px] bg-slate-100 px-4 py-3 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-indigo-300">
+            <Search size={18} className="shrink-0 text-slate-400" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari pengaturan… (mis. tema, kata sandi, CSV)"
+              className="min-w-0 flex-1 bg-transparent fs-15 text-slate-900 outline-none placeholder:text-slate-400"
+              aria-label="Cari pengaturan"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Hapus pencarian"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300/70 text-white"
+              >
+                <X size={13} strokeWidth={3} />
+              </button>
+            )}
+          </label>
+
+          {query.trim() ? (
+            searchResults.length ? (
+              <Group>
+                {searchResults.map((it) => (
+                  <Row key={it.title} icon={it.icon} tint={it.tint} title={it.title} desc={it.desc} onClick={it.run} />
+                ))}
+              </Group>
+            ) : (
+              <div className="rounded-[22px] bg-slate-50 px-5 py-8 text-center">
+                <p className="fs-15 font-semibold text-slate-700">Tidak ketemu “{query.trim()}”</p>
+                <p className="mt-1 fs-13 text-slate-500">Coba kata lain, atau tanya lewat Bantuan.</p>
+              </div>
+            )
+          ) : (
+            <>
+              {/* Tema — langsung bisa dipilih dari sini. */}
+              <div className="rounded-[22px] bg-slate-50 px-4 pb-3 pt-3.5 ring-1 ring-slate-200/50">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
+                      <Palette size={17} />
+                    </span>
+                    <span>
+                      <span className="block fs-15 font-bold text-slate-900">Tema</span>
+                      <span className="block fs-12 text-slate-500">Berlaku di semua halaman</span>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => nav('tema')}
+                    className="rounded-full bg-white px-3 py-1.5 fs-12.5 font-semibold text-indigo-600 ring-1 ring-slate-200 hover:bg-indigo-50"
+                  >
+                    Tampilan
+                  </button>
+                </div>
+                <TemaStrip className="mt-3" />
+              </div>
+
+              <SectionLabel>Catat otomatis</SectionLabel>
+              <Group>
+                <Row
+                  lead={<AppStack />}
+                  title="Aplikasi terhubung"
+                  desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
+                  onClick={go('/membership/aplikasi')}
+                />
+                <Row
+                  icon={UploadCloud}
+                  tint="bg-sky-100 text-sky-600"
+                  title="Impor"
+                  desc="PDF, Excel, CSV, dan tangkapan layar"
+                  active={act('impor')}
+                  onClick={() => nav('impor')}
+                />
+                <Row
+                  icon={Inbox}
+                  tint="bg-rose-100 text-rose-600"
+                  title="Kotak Masuk"
+                  desc={inboxCount ? `${inboxCount} usulan menunggu ditinjau` : 'Usulan transaksi dari email & Slack'}
+                  badge={inboxCount}
+                  onClick={go('/membership/kotak-masuk')}
+                />
+                <Row
+                  icon={Zap}
+                  tint="bg-amber-100 text-amber-600"
+                  title="Input Cepat"
+                  desc="Catat dari layar utama HP, suara & foto struk"
+                  active={act('lainnya')}
+                  onClick={() => nav('lainnya')}
+                />
+              </Group>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Tile
+                  icon={LayoutGrid}
+                  tint="bg-indigo-100 text-indigo-600"
+                  title="Fitur"
+                  desc={`${features.active.length} aktif`}
+                  active={act('fitur')}
+                  onClick={() => {
+                    setEditingFeatures(false);
+                    nav('fitur');
+                  }}
+                />
+                <Tile
+                  icon={Tags}
+                  tint="bg-emerald-100 text-emerald-600"
+                  title="Kategori"
+                  desc="& anggaran"
+                  active={act('kategori')}
+                  onClick={() => nav('kategori')}
+                />
+                <Tile
+                  icon={Users}
+                  tint="bg-violet-100 text-violet-600"
+                  title="Dompet Bersama"
+                  desc="Catat bareng"
+                  onClick={go('/membership/dompet-bersama')}
+                />
+                <Tile
+                  icon={LifeBuoy}
+                  tint="bg-sky-100 text-sky-600"
+                  title="Bantuan"
+                  desc="Panduan & kontak"
+                  active={act('bantuan')}
+                  onClick={() => nav('bantuan')}
+                />
+              </div>
+
+              <ApkUpdateCard />
+
+              <SectionLabel>Akun</SectionLabel>
+              <Group>
+                <Row
+                  icon={Settings}
+                  tint="bg-slate-200 text-slate-700"
+                  title="Preferensi"
+                  desc="Uang, cara mencatat, tampilan, pengingat"
+                  active={act('umum')}
+                  onClick={() => nav('umum')}
+                />
+                <Row
+                  icon={ShieldCheck}
+                  tint="bg-emerald-100 text-emerald-600"
+                  title="Privasi & keamanan"
+                  desc="Kata sandi, verifikasi 2 langkah, perangkat"
+                  active={act('privasi')}
+                  onClick={() => nav('privasi')}
+                />
+                <Row
+                  icon={FileText}
+                  tint="bg-slate-200 text-slate-600"
+                  title="Ketentuan & kebijakan"
+                  active={act('legal')}
+                  onClick={() => nav('legal')}
+                />
+                <Row
+                  icon={History}
+                  tint="bg-indigo-100 text-indigo-600"
+                  title="Riwayat versi"
+                  desc={`Leosiqra ${APP_VERSION_LABEL} · apa yang baru`}
+                  onClick={go('/membership/versi')}
+                />
+              </Group>
+
+              <button
+                type="button"
+                onClick={logout}
+                className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
+              >
+                <LogOut size={17} /> Keluar
+              </button>
+
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={go('/membership/versi')}
+                  className="rounded-full bg-indigo-50 px-3 py-1 fs-12 font-semibold text-indigo-700 hover:bg-indigo-100"
+                >
+                  Leosiqra {APP_VERSION_LABEL}
+                </button>
+                <span className="rounded-full bg-emerald-50 px-3 py-1 fs-12 font-medium text-emerald-700">
+                  Tersinkron ke akunmu
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {view === 'profil' && (
+        <div className="space-y-4">
+          <p className="px-1 fs-14 text-slate-500">Profil kamu</p>
+          <Group>
+            <div className="flex items-center gap-4 px-5 py-4">
+              <Avatar user={user} size={60} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate fs-18 font-semibold text-slate-900">{user?.name ?? '—'}</span>
+                <span className="block truncate fs-14 text-slate-500">{user?.email ?? ''}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setView('ubah-profil')}
+                className="shrink-0 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100"
+              >
+                Ubah profil
+              </button>
+            </div>
+          </Group>
+          <Group>
+            <Row title="Status akun" value={user ? STATUS_LABEL[user.status] : '—'} />
+            <Row title="Status langganan" value={isPro ? 'PRO' : 'Gratis'} />
+            {isPro && dateLong(user?.expiredAt) && <Row title="Aktif sampai" value={dateLong(user?.expiredAt)!} />}
+            <Row title="Memakai Leosiqra sejak" value={monthYear(user?.memberSince)} />
+            <Row title="Kelola langganan" onClick={() => setView('paket')} />
+          </Group>
+          <CoinProfileRows go={setView} />
+          <p className="px-1 pt-2 fs-14 text-slate-500">Akun</p>
+          <Group>
+            <Row title="Kontak (HP & alamat)" onClick={() => setView('kontak')} />
+            <Row title="Kata sandi & 2 langkah" onClick={() => setView('privasi')} />
+            <Row title="Input Cepat & reset data" onClick={() => setView('lainnya')} />
+          </Group>
+          <div className="pt-2">
+            <CloudSyncSection />
+          </div>
+          <div className="pt-2">
+            <AttachmentPrefSection />
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
+          >
+            <LogOut size={17} /> Keluar
+          </button>
+          {!isPro && (
+            <div className="sticky bottom-0 -mx-6 bg-gradient-to-t from-white via-white to-white/0 px-6 pt-4">
+              <button
+                type="button"
+                onClick={() => setView('paket')}
+                className="w-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-16 font-bold text-white"
+              >
+                Upgrade ke PRO
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === 'bantuan' && (
+        <Group>
+          <Row
+            icon={BookOpen}
+            tint="bg-sky-100 text-sky-600"
+            title="Panduan & artikel"
+            onClick={go('/membership/panduan')}
+          />
+          <Row
+            icon={Mail}
+            tint="bg-rose-100 text-rose-600"
+            title="Hubungi kami"
+            onClick={go('/membership/hubungi-kami')}
+          />
+          <Row
+            icon={Lightbulb}
+            tint="bg-amber-100 text-amber-600"
+            title="Usulkan fitur"
+            onClick={go('/membership/saran')}
+          />
+        </Group>
+      )}
+
+      {view === 'umum' && (
+        <div className="space-y-4">
+          <p className="px-1 fs-14 text-slate-500">Uang</p>
+          <Group>
+            <Row
+              icon={Tags}
+              tint="bg-emerald-100 text-emerald-600"
+              title="Kategori & Anggaran"
+              onClick={() => setView('kategori')}
+            />
+            <Row
+              icon={Target}
+              tint="bg-rose-100 text-rose-600"
+              title="Target"
+              desc="Tabung otomatis untuk tujuanmu"
+              onClick={() => setView('target')}
+            />
+            <Row
+              icon={Repeat}
+              tint="bg-sky-100 text-sky-600"
+              title="Transaksi rutin"
+              desc="Gaji, langganan, cicilan — dicatat otomatis"
+              onClick={() => setView('rutin')}
+            />
+            <Row
+              icon={Coins}
+              tint="bg-amber-100 text-amber-600"
+              title="Mata uang"
+              value="IDR"
+              onClick={() => setView('mata-uang')}
+            />
+            <Row
+              icon={CalendarRange}
+              tint="bg-violet-100 text-violet-600"
+              title="Awal periode anggaran"
+              value={`Tanggal ${budgetStartDay}`}
+              onClick={() => setView('periode')}
+            />
+            <Row
+              icon={Hash}
+              tint="bg-slate-200 text-slate-700"
+              title="Tag"
+              value={tagsPref.enabled ? `${tagsPref.list.length} tag` : 'Mati'}
+              onClick={() => setView('tag')}
+            />
+          </Group>
+          <p className="px-1 pt-2 fs-14 text-slate-500">Mencatat</p>
+          <Group>
+            <Row
+              icon={PlusCircle}
+              tint="bg-indigo-100 text-indigo-600"
+              title="Cara catat utama"
+              value={{ ketik: 'Ketik', suara: 'Ucapkan', foto: 'Foto struk' }[recording.inputMode]}
+              onClick={() => setView('cara-catat')}
+            />
+            <Row
+              icon={Calculator}
+              tint="bg-slate-200 text-slate-700"
+              title="Keyboard nominal"
+              value={recording.amountKeypad === 'kalkulator' ? 'Kalkulator' : 'Standar'}
+              onClick={() => setView('keyboard')}
+            />
+            <Row
+              icon={Zap}
+              tint="bg-amber-100 text-amber-600"
+              title="Input Cepat"
+              desc="Pasang di layar utama HP"
+              onClick={() => setView('lainnya')}
+            />
+            <Row
+              icon={Smartphone}
+              tint="bg-slate-200 text-slate-700"
+              title="Shortcut iPhone"
+              value="Suara, layar, SMS & notif"
+              onClick={() => {
+                setShortcutFocus(null);
+                setView('shortcut');
+              }}
+            />
+            <Row
+              icon={BellRing}
+              tint="bg-rose-100 text-rose-600"
+              title="Pembaca Notifikasi"
+              value="Notifikasi, SMS & email"
+              onClick={() => setView('notif-reader')}
+            />
+            <Row
+              icon={Bot}
+              tint="bg-violet-100 text-violet-600"
+              title="Aplikasi terhubung"
+              desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
+              onClick={go('/membership/aplikasi')}
+            />
+          </Group>
+          <p className="px-1 pt-2 fs-14 text-slate-500">Impor & ekspor</p>
+          <Group>
+            <Row
+              icon={UploadCloud}
+              tint="bg-sky-100 text-sky-600"
+              title="Impor mutasi bank/e-wallet"
+              desc="PDF, Excel, CSV, dan tangkapan layar"
+              onClick={() => setView('impor')}
+            />
+            <Row
+              icon={Nfc}
+              tint="bg-sky-100 text-sky-600"
+              title="Kartu e-money"
+              value="NFC"
+              onClick={() => setView('emoney')}
+            />
+            <Row
+              icon={FileSpreadsheet}
+              tint="bg-emerald-100 text-emerald-600"
+              title="Impor / ekspor CSV"
+              desc="Unduh per rentang tanggal, template impor"
+              onClick={() => setView('csv')}
+            />
+          </Group>
+          <p className="px-1 pt-2 fs-14 text-slate-500">Tampilan</p>
+          <Group>
+            <Row
+              icon={Palette}
+              tint="bg-gradient-to-br from-indigo-500 to-violet-500 text-white"
+              title="Tema & tampilan"
+              desc={`${temaInfo.emoji} ${temaInfo.nama} · ${THEME_LABEL[theme]} · Teks ${TEXT_SIZE_LABEL[textSize]}`}
+              onClick={() => setView('tema')}
+            />
+            <ToggleRow
+              icon={PawPrint}
+              title="Tampilkan Leo"
+              desc="Singa Leosiqra di kartu Ringkasan & Profil."
+              on={leo.showMascot}
+              onChange={(v) => void leo.save({ showMascot: v })}
+            />
+            <ToggleRow
+              icon={Sparkles}
+              title="Tema musiman"
+              desc={
+                season
+                  ? `Sekarang: ${SEASON_INFO[season].desc}`
+                  : 'Leo berganti gaya di hari raya & tanggal merah Indonesia: Imlek, Nyepi, Lebaran, Paskah, Waisak, Idul Adha, 17 Agustus, Natal, Tahun Baru, dan lainnya.'
+              }
+              on={leo.seasonal}
+              onChange={(v) => void leo.save({ seasonal: v })}
+            />
+          </Group>
+          <p className="px-1 pt-2 fs-14 text-slate-500">Perangkat lain</p>
+          <Group>
+            <Row
+              icon={Smartphone}
+              tint="bg-slate-200 text-slate-700"
+              title="Pasang di ponsel"
+              value="iPhone · Android"
+              onClick={go('/install')}
+            />
+          </Group>
+          <p className="px-1 pt-2 fs-14 text-slate-500">Pengingat & notifikasi</p>
+          <Group>
+            <Row
+              icon={AlarmClock}
+              tint="bg-amber-100 text-amber-600"
+              title="Pengingat"
+              desc="Tagihan & hal yang sering lupa, bisa berulang"
+              onClick={() => setView('pengingat')}
+            />
+            <Row
+              icon={Bell}
+              tint="bg-rose-100 text-rose-600"
+              title="Notifikasi"
+              desc="Push, tutup hari, ringkasan & wawasan, email"
+              onClick={() => setView('notifikasi')}
+            />
+          </Group>
+        </div>
+      )}
+
+      {view === 'privasi' && (
+        <div className="space-y-4">
+          <Group>
+            <Row
+              icon={Mic}
+              tint="bg-slate-200 text-slate-700"
+              title="Izin"
+              desc="Kamera, mikrofon & notifikasi di perangkat ini"
+              onClick={() => setView('izin')}
+            />
+            <Row
+              icon={Brain}
+              tint="bg-violet-100 text-violet-600"
+              title="Ingatan asisten"
+              desc="Catatan yang dibaca Tanya Leo"
+              onClick={() => setView('ingatan')}
+            />
+            <ToggleRow
+              icon={Activity}
+              title="Statistik pemakaian"
+              desc="Hitungan kunjungan halaman tanpa cookie (Cloudflare) untuk memperbaiki Leosiqra. Tidak pernah berisi data keuanganmu. Berlaku di perangkat ini."
+              on={analyticsOn}
+              onChange={(v) => {
+                setAnalyticsEnabled(v);
+                setAnalyticsOn(v);
+              }}
+            />
+          </Group>
+          <AccountSection view="keamanan" />
+          <button
+            type="button"
+            onClick={() => setView('lainnya')}
+            className="flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-5 fs-15 font-medium text-rose-600 hover:text-rose-700"
+          >
+            <RotateCcw size={16} /> Atur ulang data
+          </button>
+        </div>
+      )}
+
+      {view === 'target' && <TargetView />}
+      {view === 'rutin' && <RecurringView openTarget={() => setView('target')} />}
+      {view === 'periode' && <BudgetPeriodView />}
+      {view === 'tag' && <TagsView openHref={(h) => go(h)()} />}
+      {view === 'cara-catat' && <CaraCatatView />}
+      {view === 'keyboard' && <KeyboardNominalView />}
+      {view === 'shortcut' && <ShortcutsView initialOpen={shortcutFocus} />}
+      {view === 'impor' && <ImportMutasi inPanel />}
+      {view === 'emoney' && <EmoneyScanner />}
+      {view === 'csv' && <CsvView openImport={() => setView('impor')} />}
+      {view === 'tema' && <AppearanceView />}
+      {view === 'izin' && <PermissionsView openNotifications={() => setView('notifikasi')} />}
+      {view === 'ingatan' && <AssistantMemoryView />}
+      {view === 'pengingat' && <RemindersView openNotifications={() => setView('notifikasi')} />}
+      {view === 'notif-reader' && (
+        <NotificationReaderView
+          openShortcut={(id) => {
+            setShortcutFocus(id);
+            setView('shortcut');
+          }}
+          openHref={(h) => go(h)()}
+        />
+      )}
+      {view === 'fitur' && <FeaturesView editing={editingFeatures} open={(href) => go(href)()} />}
+
+      {view === 'legal' && (
+        <Group>
+          <Row
+            icon={ShieldCheck}
+            tint="bg-emerald-100 text-emerald-600"
+            title="Kebijakan Privasi"
+            onClick={go('/privacy')}
+          />
+          <Row icon={FileText} tint="bg-slate-200 text-slate-600" title="Ketentuan Penggunaan" onClick={go('/terms')} />
+        </Group>
+      )}
+
+      {(view === 'kategori' || view === 'kategori-detail' || view === 'kategori-baru') && (
+        <KategoriSection view={view} go={setView} />
+      )}
+
+      {view === 'ubah-profil' && user && (
+        <ProfileEditView
+          initialName={user.name}
+          initialPhoto={user.photoURL ?? null}
+          initialAvatar={user.avatar ?? null}
+          onSaved={() => {
+            cloudflareApi<{ user?: PanelUser | null }>('/api/auth/me')
+              .then((r) => setUser(r.user ?? null))
+              .catch(() => undefined);
+            setView('profil');
+          }}
+        />
+      )}
+
+      {view === 'mata-uang' && (
+        <MataUangView
+          onAdd={() => {
+            onClose();
+            openModal('currency');
+          }}
+        />
+      )}
+
+      {view === 'paket' && <PaketView user={user} onClose={onClose} />}
+      {(view === 'kontak' || view === 'notifikasi' || view === 'lainnya') && <AccountSection view={view} />}
+      {(view === 'ai' ||
+        view === 'app-mcp' ||
+        view === 'app-sheets' ||
+        view === 'app-calendar' ||
+        view === 'app-gmail' ||
+        view === 'app-gcal') && <AppsSection view={view} go={setView} />}
+      {(view === 'referral' || view === 'koin' || view === 'koin-riwayat' || view === 'kawanan') && (
+        <CoinSection view={view} go={setView} openPaket={() => setView('paket')} />
+      )}
+    </>
+  );
+
   return (
     <AnimatePresence>
       {open && (
@@ -1035,702 +1896,111 @@ export function SettingsPanel({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={title}
-            className="settings-compact flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:max-w-lg sm:rounded-[24px]"
+            aria-label={wide ? 'Pengaturan' : title}
+            className={cn(
+              'settings-compact flex w-full overflow-hidden bg-white shadow-2xl',
+              wide
+                ? 'h-[min(88vh,880px)] max-w-[1120px] flex-row rounded-[28px]'
+                : 'max-h-[92vh] flex-col rounded-t-[24px] sm:max-w-lg sm:rounded-[24px]',
+            )}
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 380, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 px-6 pb-2 pt-5">
-              {view !== 'menu' && (
-                <button
-                  type="button"
-                  onClick={back}
-                  aria-label="Kembali"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-              )}
-              <h2 className="flex-1 fsh-20 font-bold text-slate-900">{title}</h2>
-              {view === 'fitur' && (
-                <button
-                  type="button"
-                  onClick={() => setEditingFeatures((v) => !v)}
-                  className={cn(
-                    'rounded-full px-4 py-2 fs-14 font-semibold transition-colors',
-                    editingFeatures ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-                  )}
-                >
-                  {editingFeatures ? 'Selesai' : 'Ubah'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Tutup"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
-              >
-                <X size={19} />
-              </button>
-            </div>
-
-            <div ref={scrollRef} className="overflow-y-auto px-6 pb-6 pt-2">
-              {view === 'menu' && (
-                <div className="space-y-4">
-                  {/* Kartu profil — warna & motif ikut Tema aktif. */}
-                  <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.6)]">
-                    <span aria-hidden className="tema-pola-overlay pointer-events-none absolute inset-0 opacity-90" />
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-white/10"
-                    />
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute -bottom-16 -left-8 h-36 w-36 rounded-full bg-white/10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setView('profil')}
-                      className="relative flex w-full items-center gap-4 px-5 pb-4 pt-5 text-left"
-                    >
-                      <span className="flex shrink-0 items-center justify-center rounded-full bg-white/25 p-1 ring-2 ring-white/30">
-                        <Avatar user={user} size={60} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate fs-19 font-bold">{user?.name ?? 'Memuat…'}</span>
-                        <span className="block truncate fs-13 text-white/75">
-                          {days ? `Bersama Leosiqra ${days} hari` : (user?.email ?? '')}
-                        </span>
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 fs-11 font-semibold text-white/90">
-                          {temaInfo.emoji} Tema {temaInfo.nama}
-                        </span>
-                      </span>
-                      <span
+            {wide ? (
+              <>
+                {/* Layar lebar (tablet/laptop): menu tetap di kiri, isi di kanan. */}
+                <aside className="flex w-[320px] shrink-0 flex-col border-r border-slate-100 bg-slate-50/60">
+                  <div className="px-6 pb-2 pt-5">
+                    <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">Pengaturan</h2>
+                  </div>
+                  <div className="flex-1 overflow-y-auto px-4 pb-5 pt-1">{wideNav}</div>
+                </aside>
+                <section className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-center gap-3 border-b border-slate-100 px-8 pb-4 pt-5">
+                    {(wide ? rightStack.length > 1 : view !== 'menu') && (
+                      <button
+                        type="button"
+                        onClick={back}
+                        aria-label="Kembali"
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      >
+                        <ChevronLeft size={20} />
+                      </button>
+                    )}
+                    <h2 className="flex-1 fsh-20 font-bold text-slate-900">{wide ? TITLES[shown] : title}</h2>
+                    {shown === 'fitur' && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingFeatures((v) => !v)}
                         className={cn(
-                          'shrink-0 rounded-full px-3 py-1 fs-12 font-bold',
-                          isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
+                          'rounded-full px-4 py-2 fs-14 font-semibold transition-colors',
+                          editingFeatures
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
                         )}
                       >
-                        {isPro ? 'PRO' : 'Gratis'}
-                      </span>
+                        {editingFeatures ? 'Selesai' : 'Ubah'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label="Tutup"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    >
+                      <X size={19} />
                     </button>
-                    <div className="relative grid grid-cols-3 gap-2 px-3 pb-3">
-                      {[
-                        {
-                          k: 'paket',
-                          art: <Sparkles size={17} />,
-                          t: 'Paket',
-                          v: isPro ? 'PRO' : 'Gratis',
-                          on: () => setView('paket'),
-                        },
-                        {
-                          k: 'referral',
-                          art: <Gift size={17} />,
-                          t: 'Referral',
-                          v: 'Ajak teman',
-                          on: () => setView('referral'),
-                        },
-                        {
-                          k: 'koin',
-                          art: <LeoCoin size={20} />,
-                          t: 'Leosiqra Coin',
-                          v: coins === null ? '—' : `${coins.toLocaleString('id-ID')} LSQ`,
-                          on: () => setView('koin'),
-                        },
-                      ].map((s) => (
-                        <button
-                          key={s.k}
-                          type="button"
-                          onClick={s.on}
-                          className="flex min-w-0 flex-col items-start gap-1 rounded-[16px] bg-white/15 px-3 py-2.5 text-left backdrop-blur-sm transition hover:bg-white/25"
-                        >
-                          <span className="flex h-7 items-center text-white">{s.art}</span>
-                          <span className="block w-full truncate fs-11 text-white/75">{s.t}</span>
-                          <span className="block w-full truncate fs-14 font-bold">{s.v}</span>
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
-                  {/* Cari pengaturan */}
-                  <label className="flex items-center gap-3 rounded-[18px] bg-slate-100 px-4 py-3 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-indigo-300">
-                    <Search size={18} className="shrink-0 text-slate-400" />
-                    <input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Cari pengaturan… (mis. tema, kata sandi, CSV)"
-                      className="min-w-0 flex-1 bg-transparent fs-15 text-slate-900 outline-none placeholder:text-slate-400"
-                      aria-label="Cari pengaturan"
-                    />
-                    {query && (
-                      <button
-                        type="button"
-                        onClick={() => setQuery('')}
-                        aria-label="Hapus pencarian"
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300/70 text-white"
-                      >
-                        <X size={13} strokeWidth={3} />
-                      </button>
-                    )}
-                  </label>
-
-                  {query.trim() ? (
-                    searchResults.length ? (
-                      <Group>
-                        {searchResults.map((it) => (
-                          <Row
-                            key={it.title}
-                            icon={it.icon}
-                            tint={it.tint}
-                            title={it.title}
-                            desc={it.desc}
-                            onClick={it.run}
-                          />
-                        ))}
-                      </Group>
-                    ) : (
-                      <div className="rounded-[22px] bg-slate-50 px-5 py-8 text-center">
-                        <p className="fs-15 font-semibold text-slate-700">Tidak ketemu “{query.trim()}”</p>
-                        <p className="mt-1 fs-13 text-slate-500">Coba kata lain, atau tanya lewat Bantuan.</p>
-                      </div>
-                    )
-                  ) : (
-                    <>
-                      {/* Tema — langsung bisa dipilih dari sini. */}
-                      <div className="rounded-[22px] bg-slate-50 px-4 pb-3 pt-3.5 ring-1 ring-slate-200/50">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="flex items-center gap-2.5">
-                            <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
-                              <Palette size={17} />
-                            </span>
-                            <span>
-                              <span className="block fs-15 font-bold text-slate-900">Tema</span>
-                              <span className="block fs-12 text-slate-500">Berlaku di semua halaman</span>
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setView('tema')}
-                            className="rounded-full bg-white px-3 py-1.5 fs-12.5 font-semibold text-indigo-600 ring-1 ring-slate-200 hover:bg-indigo-50"
-                          >
-                            Tampilan
-                          </button>
-                        </div>
-                        <TemaStrip className="mt-3" />
-                      </div>
-
-                      <SectionLabel>Catat otomatis</SectionLabel>
-                      <Group>
-                        <Row
-                          lead={<AppStack />}
-                          title="Aplikasi terhubung"
-                          desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
-                          onClick={go('/membership/aplikasi')}
-                        />
-                        <Row
-                          icon={UploadCloud}
-                          tint="bg-sky-100 text-sky-600"
-                          title="Impor"
-                          desc="PDF, Excel, CSV, dan tangkapan layar"
-                          onClick={() => setView('impor')}
-                        />
-                        <Row
-                          icon={Inbox}
-                          tint="bg-rose-100 text-rose-600"
-                          title="Kotak Masuk"
-                          desc={
-                            inboxCount
-                              ? `${inboxCount} usulan menunggu ditinjau`
-                              : 'Usulan transaksi dari email & Slack'
-                          }
-                          badge={inboxCount}
-                          onClick={go('/membership/kotak-masuk')}
-                        />
-                        <Row
-                          icon={Zap}
-                          tint="bg-amber-100 text-amber-600"
-                          title="Input Cepat"
-                          desc="Catat dari layar utama HP, suara & foto struk"
-                          onClick={() => setView('lainnya')}
-                        />
-                      </Group>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <Tile
-                          icon={LayoutGrid}
-                          tint="bg-indigo-100 text-indigo-600"
-                          title="Fitur"
-                          desc={`${features.active.length} aktif`}
-                          onClick={() => {
-                            setEditingFeatures(false);
-                            setView('fitur');
-                          }}
-                        />
-                        <Tile
-                          icon={Tags}
-                          tint="bg-emerald-100 text-emerald-600"
-                          title="Kategori"
-                          desc="& anggaran"
-                          onClick={() => setView('kategori')}
-                        />
-                        <Tile
-                          icon={Users}
-                          tint="bg-violet-100 text-violet-600"
-                          title="Dompet Bersama"
-                          desc="Catat bareng"
-                          onClick={go('/membership/dompet-bersama')}
-                        />
-                        <Tile
-                          icon={LifeBuoy}
-                          tint="bg-sky-100 text-sky-600"
-                          title="Bantuan"
-                          desc="Panduan & kontak"
-                          onClick={() => setView('bantuan')}
-                        />
-                      </div>
-
-                      <ApkUpdateCard />
-
-                      <SectionLabel>Akun</SectionLabel>
-                      <Group>
-                        <Row
-                          icon={Settings}
-                          tint="bg-slate-200 text-slate-700"
-                          title="Preferensi"
-                          desc="Uang, cara mencatat, tampilan, pengingat"
-                          onClick={() => setView('umum')}
-                        />
-                        <Row
-                          icon={ShieldCheck}
-                          tint="bg-emerald-100 text-emerald-600"
-                          title="Privasi & keamanan"
-                          desc="Kata sandi, verifikasi 2 langkah, perangkat"
-                          onClick={() => setView('privasi')}
-                        />
-                        <Row
-                          icon={FileText}
-                          tint="bg-slate-200 text-slate-600"
-                          title="Ketentuan & kebijakan"
-                          onClick={() => setView('legal')}
-                        />
-                        <Row
-                          icon={History}
-                          tint="bg-indigo-100 text-indigo-600"
-                          title="Riwayat versi"
-                          desc={`Leosiqra ${APP_VERSION_LABEL} · apa yang baru`}
-                          onClick={go('/membership/versi')}
-                        />
-                      </Group>
-
-                      <button
-                        type="button"
-                        onClick={logout}
-                        className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
-                      >
-                        <LogOut size={17} /> Keluar
-                      </button>
-
-                      <div className="flex flex-wrap justify-center gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={go('/membership/versi')}
-                          className="rounded-full bg-indigo-50 px-3 py-1 fs-12 font-semibold text-indigo-700 hover:bg-indigo-100"
-                        >
-                          Leosiqra {APP_VERSION_LABEL}
-                        </button>
-                        <span className="rounded-full bg-emerald-50 px-3 py-1 fs-12 font-medium text-emerald-700">
-                          Tersinkron ke akunmu
-                        </span>
-                      </div>
-                    </>
+                  <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 pb-8 pt-5">
+                    <div className="mx-auto max-w-[620px]">{renderBody(shown)}</div>
+                  </div>
+                </section>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 px-6 pb-2 pt-5">
+                  {(wide ? rightStack.length > 1 : view !== 'menu') && (
+                    <button
+                      type="button"
+                      onClick={back}
+                      aria-label="Kembali"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
                   )}
-                </div>
-              )}
-
-              {view === 'profil' && (
-                <div className="space-y-4">
-                  <p className="px-1 fs-14 text-slate-500">Profil kamu</p>
-                  <Group>
-                    <div className="flex items-center gap-4 px-5 py-4">
-                      <Avatar user={user} size={60} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate fs-18 font-semibold text-slate-900">{user?.name ?? '—'}</span>
-                        <span className="block truncate fs-14 text-slate-500">{user?.email ?? ''}</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setView('ubah-profil')}
-                        className="shrink-0 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100"
-                      >
-                        Ubah profil
-                      </button>
-                    </div>
-                  </Group>
-                  <Group>
-                    <Row title="Status akun" value={user ? STATUS_LABEL[user.status] : '—'} />
-                    <Row title="Status langganan" value={isPro ? 'PRO' : 'Gratis'} />
-                    {isPro && dateLong(user?.expiredAt) && (
-                      <Row title="Aktif sampai" value={dateLong(user?.expiredAt)!} />
-                    )}
-                    <Row title="Memakai Leosiqra sejak" value={monthYear(user?.memberSince)} />
-                    <Row title="Kelola langganan" onClick={() => setView('paket')} />
-                  </Group>
-                  <CoinProfileRows go={setView} />
-                  <p className="px-1 pt-2 fs-14 text-slate-500">Akun</p>
-                  <Group>
-                    <Row title="Kontak (HP & alamat)" onClick={() => setView('kontak')} />
-                    <Row title="Kata sandi & 2 langkah" onClick={() => setView('privasi')} />
-                    <Row title="Input Cepat & reset data" onClick={() => setView('lainnya')} />
-                  </Group>
-                  <div className="pt-2">
-                    <CloudSyncSection />
-                  </div>
-                  <div className="pt-2">
-                    <AttachmentPrefSection />
-                  </div>
+                  <h2 className="flex-1 fsh-20 font-bold text-slate-900">{wide ? TITLES[shown] : title}</h2>
+                  {shown === 'fitur' && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingFeatures((v) => !v)}
+                      className={cn(
+                        'rounded-full px-4 py-2 fs-14 font-semibold transition-colors',
+                        editingFeatures ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                      )}
+                    >
+                      {editingFeatures ? 'Selesai' : 'Ubah'}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={logout}
-                    className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
+                    onClick={onClose}
+                    aria-label="Tutup"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
-                    <LogOut size={17} /> Keluar
-                  </button>
-                  {!isPro && (
-                    <div className="sticky bottom-0 -mx-6 bg-gradient-to-t from-white via-white to-white/0 px-6 pt-4">
-                      <button
-                        type="button"
-                        onClick={() => setView('paket')}
-                        className="w-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-16 font-bold text-white"
-                      >
-                        Upgrade ke PRO
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {view === 'bantuan' && (
-                <Group>
-                  <Row
-                    icon={BookOpen}
-                    tint="bg-sky-100 text-sky-600"
-                    title="Panduan & artikel"
-                    onClick={go('/membership/panduan')}
-                  />
-                  <Row
-                    icon={Mail}
-                    tint="bg-rose-100 text-rose-600"
-                    title="Hubungi kami"
-                    onClick={go('/membership/hubungi-kami')}
-                  />
-                  <Row
-                    icon={Lightbulb}
-                    tint="bg-amber-100 text-amber-600"
-                    title="Usulkan fitur"
-                    onClick={go('/membership/saran')}
-                  />
-                </Group>
-              )}
-
-              {view === 'umum' && (
-                <div className="space-y-4">
-                  <p className="px-1 fs-14 text-slate-500">Uang</p>
-                  <Group>
-                    <Row
-                      icon={Tags}
-                      tint="bg-emerald-100 text-emerald-600"
-                      title="Kategori & Anggaran"
-                      onClick={() => setView('kategori')}
-                    />
-                    <Row
-                      icon={Target}
-                      tint="bg-rose-100 text-rose-600"
-                      title="Target"
-                      desc="Tabung otomatis untuk tujuanmu"
-                      onClick={() => setView('target')}
-                    />
-                    <Row
-                      icon={Repeat}
-                      tint="bg-sky-100 text-sky-600"
-                      title="Transaksi rutin"
-                      desc="Gaji, langganan, cicilan — dicatat otomatis"
-                      onClick={() => setView('rutin')}
-                    />
-                    <Row
-                      icon={Coins}
-                      tint="bg-amber-100 text-amber-600"
-                      title="Mata uang"
-                      value="IDR"
-                      onClick={() => setView('mata-uang')}
-                    />
-                    <Row
-                      icon={CalendarRange}
-                      tint="bg-violet-100 text-violet-600"
-                      title="Awal periode anggaran"
-                      value={`Tanggal ${budgetStartDay}`}
-                      onClick={() => setView('periode')}
-                    />
-                    <Row
-                      icon={Hash}
-                      tint="bg-slate-200 text-slate-700"
-                      title="Tag"
-                      value={tagsPref.enabled ? `${tagsPref.list.length} tag` : 'Mati'}
-                      onClick={() => setView('tag')}
-                    />
-                  </Group>
-                  <p className="px-1 pt-2 fs-14 text-slate-500">Mencatat</p>
-                  <Group>
-                    <Row
-                      icon={PlusCircle}
-                      tint="bg-indigo-100 text-indigo-600"
-                      title="Cara catat utama"
-                      value={{ ketik: 'Ketik', suara: 'Ucapkan', foto: 'Foto struk' }[recording.inputMode]}
-                      onClick={() => setView('cara-catat')}
-                    />
-                    <Row
-                      icon={Calculator}
-                      tint="bg-slate-200 text-slate-700"
-                      title="Keyboard nominal"
-                      value={recording.amountKeypad === 'kalkulator' ? 'Kalkulator' : 'Standar'}
-                      onClick={() => setView('keyboard')}
-                    />
-                    <Row
-                      icon={Zap}
-                      tint="bg-amber-100 text-amber-600"
-                      title="Input Cepat"
-                      desc="Pasang di layar utama HP"
-                      onClick={() => setView('lainnya')}
-                    />
-                    <Row
-                      icon={Smartphone}
-                      tint="bg-slate-200 text-slate-700"
-                      title="Shortcut iPhone"
-                      value="Suara, layar, SMS & notif"
-                      onClick={() => {
-                        setShortcutFocus(null);
-                        setView('shortcut');
-                      }}
-                    />
-                    <Row
-                      icon={BellRing}
-                      tint="bg-rose-100 text-rose-600"
-                      title="Pembaca Notifikasi"
-                      value="Notifikasi, SMS & email"
-                      onClick={() => setView('notif-reader')}
-                    />
-                    <Row
-                      icon={Bot}
-                      tint="bg-violet-100 text-violet-600"
-                      title="Aplikasi terhubung"
-                      desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
-                      onClick={go('/membership/aplikasi')}
-                    />
-                  </Group>
-                  <p className="px-1 pt-2 fs-14 text-slate-500">Impor & ekspor</p>
-                  <Group>
-                    <Row
-                      icon={UploadCloud}
-                      tint="bg-sky-100 text-sky-600"
-                      title="Impor mutasi bank/e-wallet"
-                      desc="PDF, Excel, CSV, dan tangkapan layar"
-                      onClick={() => setView('impor')}
-                    />
-                    <Row
-                      icon={Nfc}
-                      tint="bg-sky-100 text-sky-600"
-                      title="Kartu e-money"
-                      value="NFC"
-                      onClick={() => setView('emoney')}
-                    />
-                    <Row
-                      icon={FileSpreadsheet}
-                      tint="bg-emerald-100 text-emerald-600"
-                      title="Impor / ekspor CSV"
-                      desc="Unduh per rentang tanggal, template impor"
-                      onClick={() => setView('csv')}
-                    />
-                  </Group>
-                  <p className="px-1 pt-2 fs-14 text-slate-500">Tampilan</p>
-                  <Group>
-                    <Row
-                      icon={Palette}
-                      tint="bg-gradient-to-br from-indigo-500 to-violet-500 text-white"
-                      title="Tema & tampilan"
-                      desc={`${temaInfo.emoji} ${temaInfo.nama} · ${THEME_LABEL[theme]} · Teks ${TEXT_SIZE_LABEL[textSize]}`}
-                      onClick={() => setView('tema')}
-                    />
-                    <ToggleRow
-                      icon={PawPrint}
-                      title="Tampilkan Leo"
-                      desc="Singa Leosiqra di kartu Ringkasan & Profil."
-                      on={leo.showMascot}
-                      onChange={(v) => void leo.save({ showMascot: v })}
-                    />
-                    <ToggleRow
-                      icon={Sparkles}
-                      title="Tema musiman"
-                      desc={
-                        season
-                          ? `Sekarang: ${SEASON_INFO[season].desc}`
-                          : 'Leo berganti gaya di hari raya & tanggal merah Indonesia: Imlek, Nyepi, Lebaran, Paskah, Waisak, Idul Adha, 17 Agustus, Natal, Tahun Baru, dan lainnya.'
-                      }
-                      on={leo.seasonal}
-                      onChange={(v) => void leo.save({ seasonal: v })}
-                    />
-                  </Group>
-                  <p className="px-1 pt-2 fs-14 text-slate-500">Perangkat lain</p>
-                  <Group>
-                    <Row
-                      icon={Smartphone}
-                      tint="bg-slate-200 text-slate-700"
-                      title="Pasang di ponsel"
-                      value="iPhone · Android"
-                      onClick={go('/install')}
-                    />
-                  </Group>
-                  <p className="px-1 pt-2 fs-14 text-slate-500">Pengingat & notifikasi</p>
-                  <Group>
-                    <Row
-                      icon={AlarmClock}
-                      tint="bg-amber-100 text-amber-600"
-                      title="Pengingat"
-                      desc="Tagihan & hal yang sering lupa, bisa berulang"
-                      onClick={() => setView('pengingat')}
-                    />
-                    <Row
-                      icon={Bell}
-                      tint="bg-rose-100 text-rose-600"
-                      title="Notifikasi"
-                      desc="Push, tutup hari, ringkasan & wawasan, email"
-                      onClick={() => setView('notifikasi')}
-                    />
-                  </Group>
-                </div>
-              )}
-
-              {view === 'privasi' && (
-                <div className="space-y-4">
-                  <Group>
-                    <Row
-                      icon={Mic}
-                      tint="bg-slate-200 text-slate-700"
-                      title="Izin"
-                      desc="Kamera, mikrofon & notifikasi di perangkat ini"
-                      onClick={() => setView('izin')}
-                    />
-                    <Row
-                      icon={Brain}
-                      tint="bg-violet-100 text-violet-600"
-                      title="Ingatan asisten"
-                      desc="Catatan yang dibaca Tanya Leo"
-                      onClick={() => setView('ingatan')}
-                    />
-                    <ToggleRow
-                      icon={Activity}
-                      title="Statistik pemakaian"
-                      desc="Hitungan kunjungan halaman tanpa cookie (Cloudflare) untuk memperbaiki Leosiqra. Tidak pernah berisi data keuanganmu. Berlaku di perangkat ini."
-                      on={analyticsOn}
-                      onChange={(v) => {
-                        setAnalyticsEnabled(v);
-                        setAnalyticsOn(v);
-                      }}
-                    />
-                  </Group>
-                  <AccountSection view="keamanan" />
-                  <button
-                    type="button"
-                    onClick={() => setView('lainnya')}
-                    className="flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-5 fs-15 font-medium text-rose-600 hover:text-rose-700"
-                  >
-                    <RotateCcw size={16} /> Atur ulang data
+                    <X size={19} />
                   </button>
                 </div>
-              )}
 
-              {view === 'target' && <TargetView />}
-              {view === 'rutin' && <RecurringView openTarget={() => setView('target')} />}
-              {view === 'periode' && <BudgetPeriodView />}
-              {view === 'tag' && <TagsView openHref={(h) => go(h)()} />}
-              {view === 'cara-catat' && <CaraCatatView />}
-              {view === 'keyboard' && <KeyboardNominalView />}
-              {view === 'shortcut' && <ShortcutsView initialOpen={shortcutFocus} />}
-              {view === 'impor' && <ImportMutasi inPanel />}
-              {view === 'emoney' && <EmoneyScanner />}
-              {view === 'csv' && <CsvView openImport={() => setView('impor')} />}
-              {view === 'tema' && <AppearanceView />}
-              {view === 'izin' && <PermissionsView openNotifications={() => setView('notifikasi')} />}
-              {view === 'ingatan' && <AssistantMemoryView />}
-              {view === 'pengingat' && <RemindersView openNotifications={() => setView('notifikasi')} />}
-              {view === 'notif-reader' && (
-                <NotificationReaderView
-                  openShortcut={(id) => {
-                    setShortcutFocus(id);
-                    setView('shortcut');
-                  }}
-                  openHref={(h) => go(h)()}
-                />
-              )}
-              {view === 'fitur' && <FeaturesView editing={editingFeatures} open={(href) => go(href)()} />}
-
-              {view === 'legal' && (
-                <Group>
-                  <Row
-                    icon={ShieldCheck}
-                    tint="bg-emerald-100 text-emerald-600"
-                    title="Kebijakan Privasi"
-                    onClick={go('/privacy')}
-                  />
-                  <Row
-                    icon={FileText}
-                    tint="bg-slate-200 text-slate-600"
-                    title="Ketentuan Penggunaan"
-                    onClick={go('/terms')}
-                  />
-                </Group>
-              )}
-
-              {(view === 'kategori' || view === 'kategori-detail' || view === 'kategori-baru') && (
-                <KategoriSection view={view} go={setView} />
-              )}
-
-              {view === 'ubah-profil' && user && (
-                <ProfileEditView
-                  initialName={user.name}
-                  initialPhoto={user.photoURL ?? null}
-                  initialAvatar={user.avatar ?? null}
-                  onSaved={() => {
-                    cloudflareApi<{ user?: PanelUser | null }>('/api/auth/me')
-                      .then((r) => setUser(r.user ?? null))
-                      .catch(() => undefined);
-                    setView('profil');
-                  }}
-                />
-              )}
-
-              {view === 'mata-uang' && (
-                <MataUangView
-                  onAdd={() => {
-                    onClose();
-                    openModal('currency');
-                  }}
-                />
-              )}
-
-              {view === 'paket' && <PaketView user={user} onClose={onClose} />}
-              {(view === 'kontak' || view === 'notifikasi' || view === 'lainnya') && <AccountSection view={view} />}
-              {(view === 'ai' ||
-                view === 'app-mcp' ||
-                view === 'app-sheets' ||
-                view === 'app-calendar' ||
-                view === 'app-gmail' ||
-                view === 'app-gcal') && <AppsSection view={view} go={setView} />}
-              {(view === 'referral' || view === 'koin' || view === 'koin-riwayat' || view === 'kawanan') && (
-                <CoinSection view={view} go={setView} openPaket={() => setView('paket')} />
-              )}
-            </div>
+                <div ref={scrollRef} className="overflow-y-auto px-6 pb-6 pt-2">
+                  {renderBody(view)}
+                </div>
+              </>
+            )}
           </motion.div>
         </motion.div>
       )}
