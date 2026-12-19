@@ -618,7 +618,7 @@ export function FocusTimer({
           </div>
         </div>
 
-        <div className="absolute bottom-3 left-3 flex max-w-[calc(100%-min(34cqh,30cqw,220px)-2rem)] flex-wrap items-center gap-2 md:bottom-4 md:left-4">
+        <div className="absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 md:bottom-4 md:left-4">
           {/* Tanpa AnimatePresence "wait": ganti teks cepat (fase habis + rayakan) bisa membuatnya macet. */}
           <motion.span
             key={status}

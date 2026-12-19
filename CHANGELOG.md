@@ -178,7 +178,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 - **Fokus sekarang di ruang kerja menghadap Monas.** Latar timer diganti ilustrasi meja kerja dengan jendela ke Monas, dan gambarnya ikut jam: subuh, pagi, siang, senja, malam. Lewat jam 6 sore, Monas di jendela ikut menyala.
 - **Timer lebih gampang dibaca.** Angka besar di langit, ada garis progres sesi dan titik jumlah sesi. Pojok kiri atas menampilkan suasana dan jam sekarang.
-- **Seluruh halaman ikut suasananya.** Latar halaman memakai ilustrasi yang sama versi buram, panel pilihan dan tombol jadi kaca gelap. Leo tetap nemenin di pojok meja, makan dan main bola waktu istirahat.
+- **Seluruh halaman ikut suasananya.** Latar halaman memakai ilustrasi yang sama versi buram, panel pilihan dan tombol jadi kaca gelap. Leo duduk di kursi gaming di balik meja: pas fokus dia goyang pelan sambil lirik ke sana-sini, pas istirahat dia ngemil atau main bola.
 - Timer, musik, napas tenang, dan rekap cara kerjanya tidak berubah. Berlaku di web dan aplikasi HP.
 
 ## 4.4.0 — 2026-12-19 — Kekayaan baru

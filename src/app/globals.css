@@ -1692,6 +1692,18 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
     focus-scene-in 1.2s ease-out both,
     focus-scene-drift 40s ease-in-out infinite alternate;
 }
+@keyframes focus-leo-type {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1.5%);
+  }
+}
+.focus-leo-type {
+  animation: focus-leo-type 0.9s ease-in-out infinite;
+}
 @keyframes focus-twinkle {
   0%,
   100% {

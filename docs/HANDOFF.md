@@ -20,7 +20,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 - **2026-12-19 — 4.5.0 SIAP (belum deploy, PR fokus-baru, tanpa SQL): Fokus tampil baru.** `src/components/fokus/FocusScene.tsx`
   diganti: ilustrasi ruang kerja menghadap Monas per waktu (`public/fokus/{subuh,pagi,siang,senja,malam}.webp`, ±200 KB, slot
-  subuh 4–6, pagi 6–10, siang 10–15, senja 15–18, malam 18–4; `pos` per gambar untuk potong di HP). `FocusTimer.tsx`: overlay timer
+  subuh 4–6, pagi 6–10, siang 10–15, senja 15–18, malam 18–4). Gambar = kotak "cover" dihitung manual (cqw/cqh) supaya Leo
+  bisa duduk tepat di kursi (koordinat `chair`/`desk`/`laptop` per gambar di `SLOT`, Leo dipotong clip-path di tepi meja & layar laptop). `FocusTimer.tsx`: overlay timer
   + panel kontrol jadi kaca gelap (warna arbitrer supaya tidak dibalik .web-dark). `FocusApp.tsx`: latar halaman = gambar sama diburamkan.
   Logika timer/musik/rekap tidak diubah. Teruji: tsc, eslint, build, Playwright mock (web 1440/1024 terang/gelap, HP, 5 slot, sesi jalan).
 
