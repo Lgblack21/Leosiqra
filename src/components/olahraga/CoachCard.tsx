@@ -92,7 +92,7 @@ export function CoachCard({
               className={cn(btn, 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200')}
             >
               <RefreshCw size={15} />{' '}
-              {busy === 'ulang' ? 'Menyusun…' : `Susun ulang (${rp(data.prices.menu_ulang)} koin)`}
+              {busy === 'ulang' ? 'Menyusun…' : `Susun ulang (${rp(data.prices.menu_ulang)} LSQ)`}
             </button>
           </div>
         ) : (
@@ -165,7 +165,7 @@ export function CoachCard({
             onClick={() => run('eval', () => mintaEvaluasi(evalId), 'Evaluasi minggu ini siap.')}
             className={cn(btn, 'mt-3 bg-slate-950 text-white dark:bg-white dark:text-slate-900')}
           >
-            {busy === 'eval' ? 'Leo menilai…' : `Evaluasi minggu ini (${rp(data.prices.eval)} koin)`}
+            {busy === 'eval' ? 'Leo menilai…' : `Evaluasi minggu ini (${rp(data.prices.eval)} LSQ)`}
           </button>
         ) : null}
       </div>
@@ -175,7 +175,7 @@ export function CoachCard({
           <MessageCircle size={18} className="text-sky-600" />
           <p className="fs-15 font-black text-slate-900 dark:text-white">Tanya coach</p>
           <span className="ml-auto fs-12 text-slate-500 dark:text-slate-400">
-            {sisaGratis ? `${sisaGratis} gratis lagi hari ini` : `${rp(data.prices.ask)} koin / pertanyaan`}
+            {sisaGratis ? `${sisaGratis} gratis lagi hari ini` : `${rp(data.prices.ask)} LSQ / pertanyaan`}
           </span>
         </div>
         {asks.length ? (

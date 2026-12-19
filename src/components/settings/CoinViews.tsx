@@ -20,8 +20,9 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useFeedback } from '@/components/ui/Feedback';
 import { PROFILE_UPDATED_EVENT } from '@/components/settings/ProfileEditView';
 import { LeoCoin } from '@/components/coin/LeoCoin';
+import { LSQ_NAME, LSQ_RULE, LSQ_SYMBOL, formatLsq } from '@/lib/lsq';
 
-// Koin Leosiqra & referral (panel Pengaturan). Semua angka & aturan datang
+// Leosiqra Coin (LSQ) & referral (panel Pengaturan). Semua angka & aturan datang
 // dari server (/api/member/coins → rules) — halaman ini tidak menghitung
 // saldo sendiri, hanya menampilkan & mengirim permintaan.
 
@@ -62,6 +63,8 @@ export type CoinData = {
   history: LedgerRow[];
   withdrawals: Withdrawal[];
   rules: CoinRules;
+  // Worker baru; opsional supaya tetap jalan dengan Worker lama saat deploy bergulir.
+  prices?: { key: string; label: string; price: number; per: string }[];
 };
 
 const nf = (n: number) => n.toLocaleString('id-ID');
@@ -81,7 +84,42 @@ const KIND: Record<string, { label: string; icon: React.ElementType }> = {
   app_activation: { label: 'Aktifkan aplikasi', icon: Sparkles },
   meal_ai: { label: 'Analisis makanan', icon: Sparkles },
   meal_ai_refund: { label: 'Analisis makanan dikembalikan', icon: Undo2 },
+  topup: { label: 'Top up LSQ', icon: ArrowDownLeft },
+  story_ai: { label: 'Ilustrasi AI Cerita', icon: Sparkles },
+  story_ai_refund: { label: 'Ilustrasi AI dikembalikan', icon: Undo2 },
+  fit_program: { label: 'Program Olahragaku', icon: Sparkles },
+  fit_program_refund: { label: 'Program Olahragaku dikembalikan', icon: Undo2 },
+  admin_adjust: { label: 'Penyesuaian admin', icon: Sparkles },
 };
+
+// Kartu dompet ala aset kripto (ikon koin + ticker), tapi nilainya tetap: 1 LSQ = Rp1.
+// Sengaja tanpa grafik harga / persen naik-turun — LSQ bukan investasi.
+export function LsqWalletCard({ balance, action }: { balance: number; action?: React.ReactNode }) {
+  return (
+    <div className="web-keep relative overflow-hidden rounded-[26px] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-900 p-5 text-white shadow-lg shadow-indigo-950/20">
+      <div className="pointer-events-none absolute -right-10 -top-10 opacity-25">
+        <LeoCoin size={150} />
+      </div>
+      <div className="relative flex items-center gap-3">
+        <LeoCoin size={40} />
+        <span className="min-w-0 flex-1">
+          <span className="block fs-15 font-bold">{LSQ_NAME}</span>
+          <span className="block fs-12 text-indigo-200/80">Mata uang Leosiqra</span>
+        </span>
+        <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono fs-12 font-bold tracking-widest text-indigo-100 ring-1 ring-white/15">
+          {LSQ_SYMBOL}
+        </span>
+      </div>
+      <p className="relative mt-5 fs-13 text-indigo-200/80">Saldo</p>
+      <p className="relative mt-1 flex items-baseline gap-2 font-bold leading-none tracking-tight">
+        <span className="fsh-40">{nf(balance)}</span>
+        <span className="font-mono fs-16 text-indigo-200">{LSQ_SYMBOL}</span>
+      </p>
+      <p className="relative mt-2 fs-12 text-indigo-200/70">{LSQ_RULE}</p>
+      {action && <div className="relative mt-4">{action}</div>}
+    </div>
+  );
+}
 
 export function CoinIcon({ size = 20 }: { size?: number }) {
   return <LeoCoin size={size} />;
@@ -96,7 +134,7 @@ export function useCoins() {
       setData(await cloudflareApi<CoinData>('/api/member/coins'));
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat koin.');
+      setError(e instanceof Error ? e.message : 'Gagal memuat saldo LSQ.');
     }
   }, []);
   useEffect(() => {
@@ -116,11 +154,11 @@ const Label = ({ children }: { children: React.ReactNode }) => (
 );
 
 function HistoryList({ rows }: { rows: LedgerRow[] }) {
-  if (!rows.length) return <p className="px-5 py-4 fs-14 text-slate-500">Belum ada riwayat koin.</p>;
+  if (!rows.length) return <p className="px-5 py-4 fs-14 text-slate-500">Belum ada riwayat LSQ.</p>;
   return (
     <>
       {rows.map((r) => {
-        const k = KIND[r.kind] ?? { label: r.note || 'Koin', icon: ArrowDownLeft };
+        const k = KIND[r.kind] ?? { label: r.note || LSQ_SYMBOL, icon: ArrowDownLeft };
         const Icon = k.icon;
         return (
           <div key={r.id} className="flex items-center gap-4 px-5 py-3.5">
@@ -137,7 +175,7 @@ function HistoryList({ rows }: { rows: LedgerRow[] }) {
                 r.amount > 0 ? 'text-emerald-600' : 'text-slate-700',
               )}
             >
-              {r.amount > 0 ? '+' : '−'} <CoinIcon size={16} /> {nf(Math.abs(r.amount))}
+              {r.amount > 0 ? '+' : '−'}{nf(Math.abs(r.amount))} <span className="font-mono fs-12 opacity-70">{LSQ_SYMBOL}</span>
             </span>
           </div>
         );
@@ -253,7 +291,7 @@ function ReferralView({
 
   const share = async () => {
     const link = `${window.location.origin}/auth/register?ref=${data.code}`;
-    const text = `Yuk catat keuangan bareng Leosiqra! Daftar lewat link ini & pakai kode ${data.code} biar dapat bonus koin.`;
+    const text = `Yuk catat keuangan bareng Leosiqra! Daftar lewat link ini & pakai kode ${data.code} biar dapat bonus Leosiqra Coin (LSQ).`;
     try {
       if (navigator.share) await navigator.share({ title: 'Leosiqra', text, url: link });
       else {
@@ -267,19 +305,18 @@ function ReferralView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col items-center gap-3 pb-1 pt-2">
-        <p className="fs-15 text-slate-500">Saldo koin</p>
-        <p className="flex items-center gap-3 fsh-52 font-bold leading-none tracking-tight text-slate-900">
-          {nf(data.balance)} <CoinIcon size={46} />
-        </p>
-        <button
-          type="button"
-          onClick={openPaket}
-          className="flex items-center gap-1 rounded-full bg-slate-100 px-4 py-1.5 fs-14 text-slate-600 hover:bg-slate-200"
-        >
-          Lihat paket <ChevronRight size={15} />
-        </button>
-      </div>
+      <LsqWalletCard
+        balance={data.balance}
+        action={
+          <button
+            type="button"
+            onClick={openPaket}
+            className="flex items-center gap-1 rounded-full bg-white/10 px-4 py-1.5 fs-14 text-white ring-1 ring-white/15 hover:bg-white/20"
+          >
+            Lihat paket <ChevronRight size={15} />
+          </button>
+        }
+      />
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
@@ -293,7 +330,7 @@ function ReferralView({
           onClick={() => go('koin')}
           className="rounded-full bg-slate-100 py-3.5 fs-15 font-bold text-slate-800 hover:bg-slate-200"
         >
-          Kelola koin
+          Kelola LSQ
         </button>
       </div>
       <div className="flex items-center justify-between rounded-[22px] bg-indigo-50 px-5 py-3.5">
@@ -311,17 +348,17 @@ function ReferralView({
         </div>
         <div className="grid grid-cols-2 divide-x divide-slate-200/60 py-4 text-center">
           <div>
-            <p className="fs-13 text-slate-500">Koin didapat</p>
+            <p className="fs-13 text-slate-500">LSQ didapat</p>
             <p className="mt-1 fsh-24 font-bold text-slate-900">{nf(data.earned)}</p>
           </div>
           <div>
             <p className="fs-13 text-slate-500">Dari referral</p>
-            <p className="mt-1 fsh-24 font-bold text-slate-900">{rp(data.fromReferralIdr)}</p>
+            <p className="mt-1 fsh-24 font-bold text-slate-900">{formatLsq(data.fromReferralIdr)}</p>
           </div>
         </div>
       </Group>
 
-      <Label>Cara dapat koin</Label>
+      <Label>Cara dapat LSQ</Label>
       <Group>
         {[
           [
@@ -338,13 +375,13 @@ function ReferralView({
               <span className="block fs-13 leading-snug text-slate-500">{d}</span>
             </span>
             <span className="flex items-center gap-1.5 fs-15 font-semibold text-emerald-600">
-              {v} <CoinIcon size={16} />
+              {v} <span className="font-mono fs-12 opacity-70">{LSQ_SYMBOL}</span>
             </span>
           </div>
         ))}
       </Group>
 
-      <Label>Riwayat koin</Label>
+      <Label>Riwayat LSQ</Label>
       <Group>
         <HistoryList rows={data.history.slice(0, 3)} />
         {data.history.length > 3 && (
@@ -531,7 +568,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
 
   const redeem = async () => {
     const ok = await confirm({
-      title: `Tukar ${nf(cost)} koin?`,
+      title: `Tukar ${formatLsq(cost)}?`,
       message: `PRO ${months} bulan langsung aktif (ditambahkan ke masa aktif sekarang).`,
       confirmLabel: 'Tukar',
     });
@@ -543,7 +580,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       await reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menukar koin.');
+      toast.error(e instanceof Error ? e.message : 'Gagal menukar LSQ.');
     } finally {
       setBusy(false);
     }
@@ -557,21 +594,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[22px] bg-slate-50 p-4">
-          <p className="fs-13 text-slate-500">Saldo koin</p>
-          <p className="mt-1 flex items-center gap-2 fsh-24 font-bold text-slate-900">
-            {nf(data.balance)} <CoinIcon size={20} />
-          </p>
-        </div>
-        <div className="rounded-[22px] bg-slate-50 p-4">
-          <p className="fs-13 text-slate-500">Tukar PRO</p>
-          <p className="mt-1 flex items-center gap-1.5 fsh-24 font-bold text-slate-900">
-            {nf(r.proMonthCost)} <CoinIcon size={18} />
-            <span className="fs-13 font-semibold text-slate-400">/bln</span>
-          </p>
-        </div>
-      </div>
+      <LsqWalletCard balance={data.balance} />
 
       <Label>Tukar ke PRO</Label>
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
@@ -588,7 +611,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
             >
               <span className="block fs-15 font-bold text-slate-900">{m} bulan</span>
               <span className="mt-0.5 flex items-center justify-center gap-1 fs-13 text-slate-500">
-                {nf(r.proMonthCost * m)} <CoinIcon size={13} />
+                {formatLsq(r.proMonthCost * m)}
               </span>
             </button>
           ))}
@@ -600,15 +623,15 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
           className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-15 font-bold text-white disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Crown size={16} />}
-          {data.balance < cost ? `Kurang ${nf(cost - data.balance)} koin` : `Tukar jadi PRO ${months} bulan`}
+          {data.balance < cost ? `Kurang ${formatLsq(cost - data.balance)}` : `Tukar jadi PRO ${months} bulan`}
         </button>
       </div>
 
-      <Label>Top up koin</Label>
+      <Label>Top up LSQ</Label>
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
         <p className="fs-13 leading-snug text-slate-500">
-          1 koin = Rp1. Koin dipakai untuk ilustrasi AI di Cerita Hari Ini (1.000 koin) dan tukar PRO (
-          {nf(r.proMonthCost)} koin/bulan). Koin tidak bisa dicairkan jadi uang.
+          Kurs tetap 1 LSQ = Rp1. LSQ hanya dipakai di dalam Leosiqra, tidak bisa dicairkan jadi uang dan tidak bisa
+          dikirim ke akun lain.
         </p>
         <div className="grid grid-cols-2 gap-2">
           {[10, 25, 50, 100].map((k) => (
@@ -618,20 +641,36 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
               className="rounded-2xl bg-white px-3 py-3 text-center ring-1 ring-slate-200 transition-shadow hover:shadow-md"
             >
               <span className="flex items-center justify-center gap-1 fs-16 font-bold text-slate-900">
-                {nf(k * 1000)} <CoinIcon size={15} />
+                {nf(k * 1000)} <span className="font-mono fs-12 text-slate-500">{LSQ_SYMBOL}</span>
               </span>
               <span className="mt-0.5 block fs-13 text-slate-500">{rp(k * 1000)}</span>
             </a>
           ))}
         </div>
-        <p className="fs-12 text-slate-400">Bayar lewat transfer / QRIS, koin masuk setelah admin memverifikasi.</p>
+        <p className="fs-12 text-slate-400">Bayar lewat transfer bank / QRIS, LSQ masuk setelah admin memverifikasi.</p>
       </div>
+
+      {data.prices && data.prices.length > 0 && (
+        <>
+          <Label>Dipakai untuk</Label>
+          <Group>
+            {data.prices.map((p) => (
+              <div key={p.key} className="flex items-center gap-4 px-5 py-3">
+                <span className="min-w-0 flex-1 fs-14 text-slate-700">{p.label}</span>
+                <span className="shrink-0 fs-14 font-semibold text-slate-900">
+                  {formatLsq(p.price)} <span className="font-normal text-slate-400">/ {p.per}</span>
+                </span>
+              </div>
+            ))}
+          </Group>
+        </>
+      )}
 
       {data.withdrawals.length > 0 && (
         <>
           <Label>Riwayat tarik tunai (lama)</Label>
           <p className="-mt-1 px-1 fs-12 text-slate-400">
-            Penarikan koin sudah ditutup; pengajuan lama tetap diproses admin.
+            Penarikan sudah ditutup; pengajuan lama tetap diproses admin.
           </p>
           <Group>
             {data.withdrawals.map((w) => (
@@ -699,11 +738,11 @@ export function CoinProfileRows({ go }: { go: (v: CoinView) => void }) {
         className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-slate-100/70"
       >
         <span className="min-w-0 flex-1">
-          <span className="block fs-16 text-slate-900">Koin Leosiqra</span>
-          <span className="block fs-13 text-slate-500">Tukar jadi PRO atau tarik tunai</span>
+          <span className="block fs-16 text-slate-900">{LSQ_NAME}</span>
+          <span className="block fs-13 text-slate-500">Top up, tukar jadi PRO, bayar fitur AI</span>
         </span>
         <span className="flex items-center gap-1.5 fs-16 font-semibold text-slate-900">
-          <CoinIcon size={18} /> {data ? nf(data.balance) : '—'}
+          <CoinIcon size={18} /> {data ? formatLsq(data.balance) : '—'}
         </span>
         <ChevronRight size={18} className="text-slate-400" />
       </button>

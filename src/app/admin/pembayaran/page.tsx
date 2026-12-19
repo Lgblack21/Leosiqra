@@ -115,16 +115,16 @@ function AdminPembayaranContent() {
     const info = packageInfo(row);
     const who = row.user_name || row.user_email || 'pengguna';
     const ok = await confirm({
-      title: info.isCoin ? `Tambahkan ${num(info.coins)} koin?` : `Aktifkan ${info.name}?`,
+      title: info.isCoin ? `Tambahkan ${num(info.coins)} LSQ?` : `Aktifkan ${info.name}?`,
       message: `${who} · transfer ${rp(row.amount || 0)}${info.mismatch ? ` (harga paket ${rp(info.expected)} — cek dulu!)` : ''}. Setujui hanya kalau uangnya sudah masuk rekening.`,
-      confirmLabel: info.isCoin ? 'Tambahkan koin' : 'Aktifkan PRO',
+      confirmLabel: info.isCoin ? 'Tambahkan LSQ' : 'Aktifkan PRO',
     });
     if (!ok) return;
     setBusy(row.id);
     try {
       await cloudflareApi(`/api/admin/payments/${row.id}`, { method: 'PATCH', json: { status: 'DISETUJUI' } });
       setStatus(row.id, 'DISETUJUI');
-      toast.success(info.isCoin ? `${num(info.coins)} koin masuk ke ${who}.` : `PRO ${who} aktif.`);
+      toast.success(info.isCoin ? `${num(info.coins)} LSQ masuk ke ${who}.` : `PRO ${who} aktif.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal memproses pembayaran.');
     } finally {
@@ -191,7 +191,7 @@ function AdminPembayaranContent() {
       <div className="mx-auto max-w-[1400px] space-y-6 pb-16">
         <AdminPageHeader
           title="Verifikasi Pembayaran"
-          description="Cek bukti transfer, lalu aktifkan PRO atau tambahkan koin member."
+          description="Cek bukti transfer, lalu aktifkan PRO atau tambahkan LSQ member."
         />
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -212,7 +212,7 @@ function AdminPembayaranContent() {
             bg="bg-indigo-50"
           />
           <AdminStatCard
-            label="Pendapatan koin"
+            label="Pendapatan LSQ"
             value={rp(stats.coinRevenue)}
             note="Top up disetujui"
             icon={Coins}
@@ -265,7 +265,7 @@ function AdminPembayaranContent() {
                 [
                   { id: 'semua', label: 'Semua jenis' },
                   { id: 'pro', label: 'PRO' },
-                  { id: 'koin', label: 'Koin' },
+                  { id: 'koin', label: 'LSQ' },
                 ] as { id: TypeFilter; label: string }[]
               ).map((t) => (
                 <button
@@ -349,7 +349,7 @@ function AdminPembayaranContent() {
                           )}
                         >
                           {info.isCoin ? <Coins size={11} /> : <Crown size={11} />}
-                          {info.isCoin ? 'Koin' : 'PRO'}
+                          {info.isCoin ? 'LSQ' : 'PRO'}
                         </span>
                         <span
                           className={cn(
@@ -371,7 +371,7 @@ function AdminPembayaranContent() {
                         <p className="text-lg font-black tabular-nums text-slate-900">{rp(row.amount || 0)}</p>
                         <p className="text-xs font-bold text-slate-500">
                           {info.isCoin
-                            ? `${num(info.coins)} koin`
+                            ? `${num(info.coins)} LSQ`
                             : `${info.name}${info.months ? ` · ${info.months} bln` : ''}`}
                         </p>
                       </div>
@@ -401,7 +401,7 @@ function AdminPembayaranContent() {
                               onClick={() => void approve(row)}
                               className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-black text-white transition hover:bg-emerald-600 disabled:opacity-60"
                             >
-                              {info.isCoin ? 'Tambahkan koin' : 'Aktifkan PRO'}
+                              {info.isCoin ? 'Tambahkan LSQ' : 'Aktifkan PRO'}
                             </button>
                             <button
                               type="button"

@@ -391,12 +391,12 @@ export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web
                 <Sparkles size={13} className="text-amber-500" />
                 {aiLeft > 0 ? (
                   <span>
-                    Gratis {aiLeft}× lagi hari ini · berikutnya {num(ai.price)} koin
+                    Gratis {aiLeft}× lagi hari ini · berikutnya {num(ai.price)} LSQ
                   </span>
                 ) : (
-                  <span>Jatah gratis hari ini habis · {num(ai.price)} koin per analisis</span>
+                  <span>Jatah gratis hari ini habis · {num(ai.price)} LSQ per analisis</span>
                 )}
-                <span className="font-semibold text-slate-600 dark:text-slate-300">· saldo {num(ai.coins)} koin</span>
+                <span className="font-semibold text-slate-600 dark:text-slate-300">· saldo {num(ai.coins)} LSQ</span>
                 {!ai.pro ? <span>· PRO gratis {ai.proLimit}×/hari</span> : null}
               </p>
             ) : null}

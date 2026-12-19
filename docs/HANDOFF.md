@@ -18,6 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-19 — 3.60.0 BELUM DEPLOY (branch claude/project-thread-yr2ic4): Leosiqra Coin (LSQ).** Koin = mata uang tertutup situs:
+  1 LSQ = Rp1 (top up bank), TIDAK bisa dicairkan/dikirim antar akun/naik-turun (Bos setuju, supaya bukan uang elektronik/kripto).
+  Worker: lapisan `creditCoins`/`spendCoins`/`spendCoinsStmt`/`refundCoins`/`noCoins` + `LSQ`/`fmtLsq`/`coinPriceList()` (dekat
+  COIN_RULES); semua potongan (redeem_pro, app_activation, fit_*, meal_ai, story_ai) lewat situ, akun NONAKTIF tak bisa belanja.
+  Approve top up = 1 batch (status + kredit) — dulu bisa DISETUJUI tanpa kredit. `handleCoinWithdraw` (mati, 410) dihapus.
+  `/api/member/coins` + `currency`, `prices`. Ringkasan admin: jenis baru/`*_refund` tidak hilang (`coinKindGroup`).
+  UI: `src/lib/lsq.ts`, `LsqWalletCard` di CoinViews, rute HP baru `/app/koin` (menu Lainnya), semua teks "koin" fitur → LSQ.
+  SQL opsional `0052_lsq_guard.sql` (trigger anti-saldo-minus + ledger append-only; Worker aman tanpa itu) — belum dijalankan.
+  Teruji: tsc, tsc Worker (1 error lama baris ~9312, sama dengan main), eslint, build, wrangler dry-run, SQL logika di sqlite
+  (idem ganda, saldo kurang, NONAKTIF, trigger), Playwright mock (web panel, /app/koin terang/gelap). Belum: wrangler dev --remote.
+
 - **2026-12-19 — 3.59.1 LIVE (deploy main #262, b371e0c, tanpa SQL): Jadwal jadi tab sendiri.** Tab `jadwal` di `OlahragaApp` (keluar dari Program, permintaan user: terlalu panjang), `JadwalCard` ringkas: satu baris per item + ketuk untuk detail, tanda Berikutnya (jam perangkat), item lewat pudar; `jadwal.ts` kerja jadi satu item "Kerja sampai HH.MM". Nav 7 tab: label aktif hanya ≥430px.
 - **2026-12-19 — 3.59.0 LIVE (deploy main #261, 0b4c8f1, tanpa SQL): Jadwal harian Olahragaku.** `src/lib/olahraga/jadwal.ts` `jadwalHari()` (murni, tanpa AI): jam bangun/makan/olahraga/tidur dari shift hari itu (`kerja.hari`, Libur kalau kosong) + pola makan (program aktif `diet_key`/plan, atau pilihan di perangkat `olahragaku-pola`); menu rotasi per tanggal dari daftar makanan gampang dicari (warteg/padang/minimarket/pasar), `geser` = Ganti menu. `JadwalCard` di tab Program setelah HariIniHero; chip shift pakai endpoint lama `PUT /api/member/fit/kerja/hari`. Diverifikasi tsc/eslint/build + Playwright mock (390/360/gelap/web).
 - **2026-12-18 — 3.58.3 LIVE (deploy main #260, 4b4782d, tanpa SQL): PWA Olahragaku terang bawaan.** `ThemeProvider` dapat prop `storageKey`/`fallback`; `OlahragakuShell` pakai `olahragaku-theme` bawaan `light` (tidak ikut `leosiqra-theme`/tema HP), tombol matahari/bulan di header varian mandiri, viewport theme-color `/olahragaku` terang. /app/olahraga tetap ikut tema Leosiqra.

@@ -213,7 +213,7 @@ export function TulisView({
   // AI: ada foto → foto diubah jadi ilustrasi; tanpa foto → dari tulisan (minimal 8 huruf).
   const canAi = Boolean(s?.has_photo) || text.trim().length >= 8;
   const ai = day?.ai;
-  const aiCost = !ai ? '' : ai.freeLeft > 0 ? 'gratis' : `${ai.price.toLocaleString('id-ID')} koin`;
+  const aiCost = !ai ? '' : ai.freeLeft > 0 ? 'gratis' : `${ai.price.toLocaleString('id-ID')} LSQ`;
   const aiLabel = `${s?.has_photo ? 'Jadikan ilustrasi' : 'Ilustrasi AI'}${aiCost ? ` · ${aiCost}` : ''}`;
 
   return (

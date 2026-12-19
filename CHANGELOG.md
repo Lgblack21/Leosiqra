@@ -150,6 +150,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 3.58.3 | 18 Des 2026 | Olahragaku terang sebagai bawaan |
 | 3.59.0 | 19 Des 2026 | Jadwal olahraga & makan sesuai shift |
 | 3.59.1 | 19 Des 2026 | Jadwal jadi menu sendiri, lebih ringkas |
+| 3.60.0 | 19 Des 2026 | Leosiqra Coin (LSQ) |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -163,6 +164,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 3.60.0 — 2026-12-19 — Koin sekarang bernama Leosiqra Coin (LSQ)
+
+- **Koin Leo sekarang Leosiqra Coin, disingkat LSQ.** Satu mata uang untuk semua yang berbayar di Leosiqra: tukar PRO, ilustrasi AI, analisis makanan, program Olahragaku, sampai aktivasi aplikasi terhubung.
+- **Kartu dompet baru.** Saldo tampil di kartu ala dompet koin, lengkap dengan ticker LSQ dan daftar harga tiap fitur di bawahnya.
+- **Ada juga di aplikasi HP.** Buka menu Lainnya › Leosiqra Coin untuk lihat saldo, top up, tukar PRO, dan kode referralmu.
+- Kursnya tetap: 1 LSQ = Rp1 saat top up lewat transfer bank. Saldo lama tidak berubah sama sekali.
+- LSQ hanya berlaku di dalam Leosiqra. Tidak bisa dicairkan jadi uang dan tidak bisa dikirim ke akun lain, dan nilainya tidak naik-turun.
+- Pengaman saldo diperketat: top up yang disetujui admin sekarang pasti masuk (tidak bisa "nyangkut" kalau koneksi putus), dan potongan saldo dari semua fitur lewat satu jalur yang sama.
 
 ## 3.59.1 — 2026-12-19 — Jadwal jadi menu sendiri, lebih ringkas
 

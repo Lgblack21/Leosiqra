@@ -310,7 +310,7 @@ export function MealSheet({
               )}
             >
               {analysis.charged === 'coin'
-                ? `−${analysis.price ?? 200} koin dipakai untuk analisis ini`
+                ? `−${analysis.price ?? 200} LSQ dipakai untuk analisis ini`
                 : 'Pakai jatah analisis gratis hari ini'}
             </p>
           ) : null}

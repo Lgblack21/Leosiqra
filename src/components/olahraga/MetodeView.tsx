@@ -151,7 +151,7 @@ function Detail({
           >
             {busy
               ? 'Leo menyusun programmu… (±30 detik)'
-              : `Bayar ${PROGRAM_PRICE.toLocaleString('id-ID')} koin & mulai`}
+              : `Bayar ${PROGRAM_PRICE.toLocaleString('id-ID')} LSQ & mulai`}
           </button>
         ) : pro ? (
           <button
@@ -159,7 +159,7 @@ function Detail({
             onClick={() => setStep('mulai')}
             className="h-12 w-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 fs-15 font-black text-slate-950"
           >
-            Ikuti program ini — {PROGRAM_PRICE.toLocaleString('id-ID')} koin
+            Ikuti program ini — {PROGRAM_PRICE.toLocaleString('id-ID')} LSQ
           </button>
         ) : (
           <button
@@ -321,17 +321,17 @@ function Detail({
             <div className="rounded-2xl bg-slate-50 p-4 fs-14 dark:bg-slate-800/60">
               <p className="flex justify-between font-bold text-slate-900 dark:text-white">
                 <span>Biaya program</span>
-                <span>{PROGRAM_PRICE.toLocaleString('id-ID')} koin</span>
+                <span>{PROGRAM_PRICE.toLocaleString('id-ID')} LSQ</span>
               </p>
               <p className="mt-1 flex justify-between text-slate-600 dark:text-slate-300">
-                <span>Saldo koinmu</span>
-                <span>{coins === null ? '–' : coins.toLocaleString('id-ID')} koin</span>
+                <span>Saldo LSQ-mu</span>
+                <span>{coins === null ? '–' : coins.toLocaleString('id-ID')} LSQ</span>
               </p>
             </div>
             {kurang ? (
               <p className="rounded-2xl bg-amber-50 px-4 py-3 fs-13 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-                Koinmu belum cukup. Top up koin di{' '}
-                {mandiri ? 'aplikasi Leosiqra (Profil › Koin)' : app ? 'Profil › Koin' : 'Pengaturan › Koin'}, lalu
+                Saldo LSQ-mu belum cukup. Top up di{' '}
+                {mandiri ? 'aplikasi Leosiqra (Profil › Leosiqra Coin)' : app ? 'Profil › Leosiqra Coin' : 'Pengaturan › Leosiqra Coin'}, lalu
                 kembali ke sini.
               </p>
             ) : null}
@@ -342,7 +342,7 @@ function Detail({
               </p>
             ) : null}
             <p className="fs-12 text-slate-500 dark:text-slate-400">
-              Kalau Leo gagal menyusun program, koinmu dikembalikan otomatis. Program bukan pengganti saran dokter.
+              Kalau Leo gagal menyusun program, LSQ-mu dikembalikan otomatis. Program bukan pengganti saran dokter.
             </p>
             {err ? (
               <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
@@ -418,7 +418,7 @@ function Detail({
             {hasil.hasil !== 'belum' && !pro ? (
               <p className="fs-13 leading-relaxed text-slate-500 dark:text-slate-400">
                 Untuk mengikuti metode ini, Leo menyusun program 4 minggu sesuai tubuhmu (menu & latihan harian). Khusus
-                PRO, {PROGRAM_PRICE.toLocaleString('id-ID')} koin per program.
+                PRO, {PROGRAM_PRICE.toLocaleString('id-ID')} LSQ per program.
               </p>
             ) : null}
           </div>

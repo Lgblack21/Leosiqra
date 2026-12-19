@@ -780,8 +780,8 @@ export function SettingsPanel({
     ai: 'Aplikasi terhubung',
     lainnya: 'Input Cepat & reset data',
     referral: 'Referral',
-    koin: 'Kelola koin',
-    'koin-riwayat': 'Riwayat koin',
+    koin: 'Leosiqra Coin',
+    'koin-riwayat': 'Riwayat LSQ',
     kawanan: 'Kawananmu',
     fitur: 'Fitur',
     target: 'Target',
@@ -912,8 +912,8 @@ export function SettingsPanel({
                     />
                     <StatTile
                       art={<LeoCoin size={36} />}
-                      title="Koin Leo"
-                      value={coins === null ? '—' : coins.toLocaleString('id-ID')}
+                      title="Leosiqra Coin"
+                      value={coins === null ? '—' : `${coins.toLocaleString('id-ID')} LSQ`}
                       onClick={() => setView('koin')}
                     />
                   </div>

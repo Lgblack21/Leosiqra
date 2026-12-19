@@ -27,7 +27,7 @@ export const AdminHeader = ({ onMenuClick }: AdminHeaderProps) => {
               '/admin/dashboard': 'Admin Dashboard Overview',
               '/admin/user': 'User Management',
               '/admin/pembayaran': 'Pembayaran',
-              '/admin/koin': 'Koin',
+              '/admin/koin': 'Leosiqra Coin',
               '/admin/olahraga': 'Olahragaku',
               '/admin/laporan': 'Executive Reports',
               '/admin/saran': 'Saran & Kritik',

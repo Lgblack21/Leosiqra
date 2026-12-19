@@ -34,7 +34,7 @@ const adminMenuGroups = [
       { icon: LayoutDashboard, label: 'Dashboard', href: '/admin/dashboard' },
       { icon: Users, label: 'User', href: '/admin/user' },
       { icon: CreditCard, label: 'Pembayaran', href: '/admin/pembayaran' },
-      { icon: Coins, label: 'Koin', href: '/admin/koin' },
+      { icon: Coins, label: 'Leosiqra Coin', href: '/admin/koin' },
       { icon: Dumbbell, label: 'Olahragaku', href: '/admin/olahraga' },
       { icon: FileText, label: 'Laporan', href: '/admin/laporan' },
       { icon: MessageSquareHeart, label: 'Saran & Kritik', href: '/admin/saran' },

@@ -624,7 +624,7 @@ function ActivationCard({
         <ShieldCheck size={18} className="shrink-0 text-indigo-600" />
         {access.reason === 'pro'
           ? 'Gratis untuk member PRO.'
-          : `Gratis selama beta. Nanti ${access.price.toLocaleString('id-ID')} koin / ${access.days} hari.`}
+          : `Gratis selama beta. Nanti ${access.price.toLocaleString('id-ID')} LSQ / ${access.days} hari.`}
       </div>
     );
   }
@@ -632,7 +632,7 @@ function ActivationCard({
   const activate = async () => {
     const ok = await confirm({
       title: `${access.active ? 'Perpanjang' : 'Aktifkan'} ${name}?`,
-      message: `${access.price.toLocaleString('id-ID')} koin untuk ${access.days} hari${access.active && until ? ` (ditambahkan setelah ${until})` : ''}. Koin tidak dipotong otomatis — kamu akan diingatkan 3 hari sebelum habis.`,
+      message: `${access.price.toLocaleString('id-ID')} LSQ untuk ${access.days} hari${access.active && until ? ` (ditambahkan setelah ${until})` : ''}. Koin tidak dipotong otomatis — kamu akan diingatkan 3 hari sebelum habis.`,
       confirmLabel: access.active ? 'Perpanjang' : 'Aktifkan',
     });
     if (!ok) return;
@@ -659,7 +659,7 @@ function ActivationCard({
           <>
             {name} butuh aktivasi:{' '}
             <b>
-              {access.price.toLocaleString('id-ID')} koin / {access.days} hari
+              {access.price.toLocaleString('id-ID')} LSQ / {access.days} hari
             </b>
             . Gratis untuk member PRO.
           </>
@@ -673,13 +673,13 @@ function ActivationCard({
           className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 fs-14 font-bold text-white disabled:opacity-60"
         >
           {busy && <Loader2 size={15} className="animate-spin" />} {access.active ? 'Perpanjang' : 'Aktifkan'} ·{' '}
-          {access.price.toLocaleString('id-ID')} koin
+          {access.price.toLocaleString('id-ID')} LSQ
         </button>
         <a
           href="/membership/dashboard?pengaturan=koin"
           className="inline-flex items-center rounded-full bg-white px-4 py-2.5 fs-14 font-semibold text-slate-700 ring-1 ring-amber-200"
         >
-          Lihat koin
+          Lihat saldo LSQ
         </a>
       </div>
     </div>

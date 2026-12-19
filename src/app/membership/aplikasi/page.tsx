@@ -262,7 +262,7 @@ const priceLabel = (a?: AppAccess) => {
   if (a.reason === 'beta') return 'Gratis selama beta';
   if (a.reason === 'coins' && a.until)
     return `Aktif sampai ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(a.until))}`;
-  return `${a.price.toLocaleString('id-ID')} koin / ${a.days} hari · gratis untuk PRO`;
+  return `${a.price.toLocaleString('id-ID')} LSQ / ${a.days} hari · gratis untuk PRO`;
 };
 
 function Hub({ open }: { open: (id: AppId) => void }) {

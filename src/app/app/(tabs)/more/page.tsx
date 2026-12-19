@@ -11,6 +11,7 @@ import {
   AlarmClock,
   BarChart3,
   ChevronRight,
+  Coins,
   CreditCard,
   ExternalLink,
   Globe,
@@ -57,6 +58,13 @@ interface MenuItem {
 }
 
 const IN_APP: MenuItem[] = [
+  {
+    label: 'Leosiqra Coin',
+    desc: 'Saldo LSQ, top up & tukar PRO',
+    href: '/app/koin',
+    icon: Coins,
+    color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
+  },
   {
     label: 'Statistik',
     href: '/app/statistics',

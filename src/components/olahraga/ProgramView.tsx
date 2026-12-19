@@ -126,7 +126,7 @@ function ProgramAktifCard({
           type="button"
           disabled={busy}
           onClick={async () => {
-            if (!window.confirm('Hentikan program ini? Koin tidak dikembalikan, catatanmu tetap tersimpan.')) return;
+            if (!window.confirm('Hentikan program ini? LSQ tidak dikembalikan, catatanmu tetap tersimpan.')) return;
             setBusy(true);
             try {
               await onEnd();
@@ -291,7 +291,7 @@ export function ProgramView({
             Leo bilang cocok atau tidak.{' '}
             {pro
               ? 'Setelah cocok, Leo menyusun program 4 minggu (menu & latihan harian) untuk tubuhmu.'
-              : 'Mengikuti program butuh PRO + koin; membaca semua metode gratis.'}
+              : 'Mengikuti program butuh PRO + Leosiqra Coin (LSQ); membaca semua metode gratis.'}
           </p>
           <button
             type="button"

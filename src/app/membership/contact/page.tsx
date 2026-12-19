@@ -192,7 +192,7 @@ export default function PembayaranPage() {
             Upgrade & Top up
           </h1>
           <p className="fs-14 text-slate-500">
-            Langganan PRO atau isi koin — bayar transfer / QRIS, admin verifikasi maks. 1×24 jam.
+            Langganan PRO atau top up Leosiqra Coin (LSQ) — bayar transfer / QRIS, admin verifikasi maks. 1×24 jam.
           </p>
         </div>
         <div className="flex gap-2">
@@ -211,7 +211,7 @@ export default function PembayaranPage() {
           </span>
           {balance !== null && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-2 fs-13 font-bold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-              <Coins size={15} /> {nf(balance)} koin
+              <Coins size={15} /> {nf(balance)} LSQ
             </span>
           )}
         </div>
@@ -257,7 +257,7 @@ export default function PembayaranPage() {
             {(
               [
                 ['pro', 'Langganan PRO', Crown],
-                ['koin', 'Top up koin', Coins],
+                ['koin', 'Top up LSQ', Coins],
               ] as const
             ).map(([k, label, Icon]) => (
               <button
@@ -283,7 +283,7 @@ export default function PembayaranPage() {
             </div>
           ) : !list.length ? (
             <p className={cn(card, 'p-6 text-center fs-14 text-slate-500')}>
-              {tab === 'pro' ? 'Paket PRO belum diatur admin.' : 'Paket koin belum tersedia.'}
+              {tab === 'pro' ? 'Paket PRO belum diatur admin.' : 'Paket LSQ belum tersedia.'}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-3">
@@ -321,7 +321,7 @@ export default function PembayaranPage() {
                       {tab === 'pro' ? <Crown size={18} /> : <Coins size={18} />}
                     </span>
                     <span className="mt-3 fs-15 font-bold leading-tight">
-                      {tab === 'pro' ? p.name : `${nf(p.coins ?? p.price)} koin`}
+                      {tab === 'pro' ? p.name : `${nf(p.coins ?? p.price)} LSQ`}
                     </span>
                     <span className="mt-1 fsh-22 font-black tracking-tight">{rp(p.price)}</span>
                     <span className={cn('fs-12', on ? 'text-white/70 dark:text-slate-500' : 'text-slate-500')}>
@@ -329,7 +329,7 @@ export default function PembayaranPage() {
                         ? months > 1
                           ? `${rp(p.price / months)}/bulan · ${months} bulan`
                           : '1 bulan'
-                        : '1 koin = Rp1'}
+                        : '1 LSQ = Rp1'}
                     </span>
                     {on && (
                       <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400 text-slate-900">
@@ -365,15 +365,15 @@ export default function PembayaranPage() {
             ) : (
               <>
                 <p className="flex items-center gap-2 fs-14 font-bold text-slate-900 dark:text-white">
-                  <Coins size={16} className="text-amber-500" /> Koin dipakai untuk
+                  <Coins size={16} className="text-amber-500" /> LSQ dipakai untuk
                 </p>
                 <ul className="mt-3 space-y-2 fs-13 text-slate-600 dark:text-slate-300">
-                  <li>✨ Ilustrasi AI Cerita Hari Ini — 1.000 koin / gambar</li>
-                  <li>👑 Tukar PRO — 15.000 koin / bulan</li>
+                  <li>✨ Ilustrasi AI Cerita Hari Ini — 1.000 LSQ / gambar</li>
+                  <li>👑 Tukar PRO — 15.000 LSQ / bulan</li>
                   <li>🔌 Aktivasi aplikasi terhubung</li>
                 </ul>
                 <p className="mt-3 fs-12 text-slate-400">
-                  Koin tidak bisa dicairkan jadi uang & tidak bisa dipindah ke akun lain.
+                  Kurs tetap 1 LSQ = Rp1. LSQ tidak bisa dicairkan jadi uang & tidak bisa dipindah ke akun lain.
                 </p>
               </>
             )}

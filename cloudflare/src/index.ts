@@ -7969,7 +7969,7 @@ async function handleDeleteSaving(request: Request, env: Env, savingId: string) 
 type ProPackageRow = { id?: unknown; name?: unknown; durationMonths?: unknown; price?: unknown };
 // Top up koin (1 koin = Rp1, TANPA bonus — bonus membuat tukar PRO lebih murah dari langganan).
 // Lewat jalur pembayaran manual yang sama dengan PRO; admin menyetujui → koin masuk (sekali).
-const COIN_PACKAGES = [10_000, 25_000, 50_000, 100_000].map((n) => ({ id: `koin-${n / 1000}`, name: `Top up ${n.toLocaleString("id-ID")} koin`, price: n, coins: n, durationMonths: 0, kind: "coin" as const }));
+const COIN_PACKAGES = [10_000, 25_000, 50_000, 100_000].map((n) => ({ id: `koin-${n / 1000}`, name: `Top up ${n.toLocaleString("id-ID")} LSQ`, price: n, coins: n, durationMonths: 0, kind: "coin" as const }));
 
 async function handleCreateMemberPayment(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
@@ -8377,12 +8377,83 @@ const COIN_RULES = {
 const REFERRAL_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const coinTableMissing = (error: unknown) => error instanceof Error && /no such table: (coin_|referral_)/.test(error.message);
 
-const grantCoins = (env: Env, userId: string, amount: number, kind: string, idemKey: string, note: string | null, cashable = 0) =>
+// ── Leosiqra Coin (LSQ) — satu-satunya mata uang di dalam aplikasi ─────────
+// Koin TERTUTUP: dibeli lewat transfer bank (1 LSQ = Rp1, kurs tetap), dipakai
+// untuk fitur di Leosiqra. Sengaja TIDAK ada: cairkan ke rupiah, kirim ke akun
+// lain, atau harga naik-turun — itu yang membuatnya jadi uang elektronik/aset
+// kripto (butuh izin BI/OJK). Jangan tambahkan jalur seperti itu.
+//
+// Semua mutasi saldo lewat helper di bawah, jangan INSERT coin_ledger manual:
+//   creditCoins  → tambah (hadiah, top up, refund) — idempoten per idem_key
+//   spendCoins   → potong atomik: satu INSERT…SELECT bersyarat saldo cukup
+//   spendCoinsStmt → sama, untuk dipakai di dalam env.DB.batch bersama efeknya
+//   refundCoins  → kembalikan potongan yang gagal (sekali per potongan)
+// Fitur baru yang dibayar LSQ: tambahkan harganya ke coinPriceList().
+const LSQ = { name: "Leosiqra Coin", symbol: "LSQ", idrPerCoin: 1, maxPerEntry: 10_000_000 } as const;
+const fmtLsq = (n: number) => `${Math.round(n).toLocaleString("id-ID")} LSQ`;
+
+class CoinAmountError extends Error {}
+// Jumlah koin selalu bilangan bulat positif dalam batas wajar — pecahan/NaN/negatif
+// di sini berarti bug pemanggil, jadi dilempar (bukan diam-diam dibulatkan).
+const coinAmount = (amount: number) => {
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > LSQ.maxPerEntry) {
+    throw new CoinAmountError(`Jumlah LSQ tidak valid: ${amount}`);
+  }
+  return amount;
+};
+
+const creditCoins = (env: Env, userId: string, amount: number, kind: string, idemKey: string, note: string | null, cashable = 0) =>
   env.DB.prepare(
     "INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
   )
-    .bind(generateId(), userId, amount, kind, cashable, idemKey, note, nowIso())
+    .bind(generateId(), userId, coinAmount(amount), kind, cashable, idemKey, note, nowIso())
     .run();
+// Nama lama — dipakai di banyak tempat untuk hadiah.
+const grantCoins = creditCoins;
+
+type CoinSpend = { userId: string; amount: number; kind: string; idemKey: string; note: string | null };
+// Potong saldo dalam SATU statement: baris ledger negatif hanya tertulis kalau
+// SUM(amount) saat itu >= biaya. D1 menjalankan tulis berurutan, jadi dua request
+// paralel tidak bisa sama-sama lolos cek saldo. Akun yang dinonaktifkan admin
+// tidak bisa belanja. OR IGNORE: idem_key yang sama
+// (klik ganda dengan request_id sama) tidak memotong dua kali.
+const spendCoinsStmt = (env: Env, s: CoinSpend) => {
+  const amount = coinAmount(s.amount);
+  return env.DB.prepare(
+    `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
+     SELECT ?, ?, ?, ?, 0, ?, ?, ?
+      WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?
+        AND EXISTS (SELECT 1 FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF')`
+  ).bind(generateId(), s.userId, -amount, s.kind, s.idemKey, s.note, nowIso(), s.userId, amount, s.userId);
+};
+// "ok" = terpotong, "dup" = idem_key sudah tercatat (klik ganda), "kurang" = saldo tidak cukup.
+const spendCoins = async (env: Env, s: CoinSpend): Promise<"ok" | "dup" | "kurang"> => {
+  const r = await spendCoinsStmt(env, s).run();
+  if (r.meta.changes) return "ok";
+  return (await env.DB.prepare("SELECT 1 AS x FROM coin_ledger WHERE idem_key = ?").bind(s.idemKey).first()) ? "dup" : "kurang";
+};
+const refundCoins = (env: Env, userId: string, amount: number, kind: string, chargeIdem: string, note: string) =>
+  creditCoins(env, userId, amount, `${kind}_refund`, `refund:${chargeIdem}`, note);
+// Daftar harga semua fitur yang dibayar LSQ — satu tempat untuk dilihat member & admin.
+// Fungsi (bukan konstanta) karena sebagian harga dideklarasikan lebih bawah di file ini.
+const coinPriceList = () => [
+  { key: "redeem_pro", label: "Tukar PRO", price: COIN_RULES.proMonthCost, per: "bulan" },
+  { key: "story_ai", label: "Ilustrasi AI Cerita Hari Ini", price: STORY_AI_PRICE, per: "gambar" },
+  { key: "meal_ai", label: "Analisis makanan (setelah jatah gratis)", price: MEAL_AI_PRICE, per: "analisis" },
+  { key: "fit_program", label: "Program Olahragaku", price: PROGRAM_PRICE, per: "program" },
+  { key: "fit_eval", label: "Evaluasi mingguan coach", price: FIT_EVAL_PRICE, per: "minggu" },
+  { key: "fit_ask", label: "Tanya coach (setelah jatah gratis)", price: FIT_ASK_PRICE, per: "pertanyaan" },
+  { key: "fit_menu", label: "Susun ulang menu harian", price: FIT_MENU_ULANG_PRICE, per: "menu" },
+  ...Object.values(APP_ACTIVATION)
+    .filter((a): a is NonNullable<typeof a> => Boolean(a && !a.beta))
+    .map((a) => ({ key: `app:${a.name}`, label: `Aktifkan ${a.name}`, price: a.price, per: `${a.days} hari` })),
+];
+
+// Jawaban seragam "saldo kurang" (402 + code no_coins) supaya klien bisa menawarkan top up.
+const noCoins = async (env: Env, userId: string, price: number) => {
+  const bal = await coinBalances(env, userId).catch(() => ({ balance: 0 }));
+  return json({ error: `Saldo LSQ-mu belum cukup (butuh ${fmtLsq(price)}). Top up di Profil › Leosiqra Coin.`, code: "no_coins", price, balance: bal.balance }, { status: 402 });
+};
 
 const coinBalances = async (env: Env, userId: string) => {
   const row = await env.DB.prepare(
@@ -8529,6 +8600,8 @@ async function handleMemberCoins(request: Request, env: Env) {
     history: history.results ?? [],
     withdrawals: withdrawals.results ?? [],
     rules: COIN_RULES,
+    currency: { name: LSQ.name, symbol: LSQ.symbol, idrPerCoin: LSQ.idrPerCoin },
+    prices: coinPriceList(),
   });
 }
 
@@ -8622,12 +8695,7 @@ async function handleRedeemCoinsForPro(request: Request, env: Env) {
   const key = `redeem_pro:${generateId()}`;
   const now = nowIso();
   const [debit] = await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-       SELECT ?, ?, ?, 'redeem_pro', 0, ?, ?, ?
-        WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?
-          AND EXISTS (SELECT 1 FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF')`
-    ).bind(generateId(), userId, -cost, key, `Tukar PRO ${months} bulan`, now, userId, cost, userId),
+    spendCoinsStmt(env, { userId, amount: cost, kind: "redeem_pro", idemKey: key, note: `Tukar PRO ${months} bulan` }),
     // Perpanjang dari tanggal habis kalau masih aktif, dihitung di SQL supaya
     // dua penukaran bersamaan tetap menambah dua kali.
     env.DB.prepare(
@@ -8639,57 +8707,14 @@ async function handleRedeemCoinsForPro(request: Request, env: Env) {
         WHERE id = ? AND EXISTS (SELECT 1 FROM coin_ledger WHERE idem_key = ?)`
     ).bind(`+${months} months`, userId, key),
   ]);
-  if (!debit.meta.changes) return json({ error: `Koin belum cukup — butuh ${cost.toLocaleString("id-ID")} koin.` }, { status: 409 });
+  if (!debit.meta.changes) return json({ error: `Saldo LSQ belum cukup — butuh ${fmtLsq(cost)}.` }, { status: 409 });
   const after = await env.DB.prepare("SELECT expired_at FROM users WHERE id = ?").bind(userId).first<{ expired_at: string | null }>();
   return json({ ok: true, expiredAt: after?.expired_at ?? null, ...(await coinBalances(env, userId)) });
 }
 
-async function handleCoinWithdraw(request: Request, env: Env) {
-  const authResult = await requireSession(env, request);
-  if (authResult.error) return authResult.error;
-  const userId = authResult.session.user.id;
-  const payload = await parseJson<{ coins?: unknown; method?: unknown; accountName?: unknown; accountNumber?: unknown }>(request);
-  const coins = Math.floor(Number(payload.coins));
-  const method = String(payload.method ?? "").trim().slice(0, 40);
-  const accountName = String(payload.accountName ?? "").trim().slice(0, 80);
-  const accountNumber = String(payload.accountNumber ?? "").replace(/[\s-]/g, "").slice(0, 32);
-  if (!Number.isInteger(coins) || coins < COIN_RULES.withdrawMin || coins > 100_000_000) {
-    return json({ error: `Minimal tarik ${COIN_RULES.withdrawMin.toLocaleString("id-ID")} koin.` }, { status: 400 });
-  }
-  if (!method || !accountName) return json({ error: "Isi bank/e-wallet dan nama pemilik rekening." }, { status: 400 });
-  if (!/^\d{5,32}$/.test(accountNumber)) return json({ error: "Nomor rekening/e-wallet hanya angka (min. 5 digit)." }, { status: 400 });
-
-  const id = generateId();
-  const key = `withdraw:${id}`;
-  const now = nowIso();
-  const amountIdr = coins * COIN_RULES.idrPerCoin;
-  const [debit] = await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-       SELECT ?, ?, ?, 'withdraw', 1, ?, 'Tarik tunai (menunggu)', ?
-        WHERE (SELECT MIN(COALESCE(SUM(amount), 0), COALESCE(SUM(CASE WHEN cashable = 1 THEN amount ELSE 0 END), 0))
-                 FROM coin_ledger WHERE user_id = ?) >= ?
-          AND NOT EXISTS (SELECT 1 FROM coin_withdrawals WHERE user_id = ? AND status = 'MENUNGGU')`
-    ).bind(generateId(), userId, -coins, key, now, userId, coins, userId),
-    env.DB.prepare(
-      `INSERT INTO coin_withdrawals (id, user_id, coins, amount_idr, method, account_name, account_number, status, created_at)
-       SELECT ?, ?, ?, ?, ?, ?, ?, 'MENUNGGU', ?
-        WHERE EXISTS (SELECT 1 FROM coin_ledger WHERE idem_key = ?)`
-    ).bind(id, userId, coins, amountIdr, method, accountName, accountNumber, now, key),
-  ]);
-  if (!debit.meta.changes) {
-    const open = await env.DB.prepare("SELECT 1 AS x FROM coin_withdrawals WHERE user_id = ? AND status = 'MENUNGGU'").bind(userId).first();
-    return json(
-      { error: open ? "Masih ada penarikan yang menunggu diproses." : "Koin yang bisa ditarik belum cukup." },
-      { status: 409 }
-    );
-  }
-  await sendTelegramNotification(
-    env,
-    `🪙 <b>Tarik Tunai Koin</b>\nEmail: ${escapeHtml(authResult.session.user.email)}\nJumlah: Rp ${amountIdr.toLocaleString("id-ID")} (${coins.toLocaleString("id-ID")} koin)\nTujuan: ${escapeHtml(method)}\nCek di Admin → Koin.`
-  ).catch(() => undefined);
-  return json({ ok: true, id });
-}
+// Tarik tunai koin DITUTUP permanen (POST /api/member/coins/withdraw → 410). LSQ
+// tidak bisa dicairkan ke rupiah — itu yang menjaga LSQ tetap koin tertutup, bukan
+// uang elektronik. Yang tersisa hanya pemrosesan pengajuan lama oleh admin.
 
 async function handleAdminCoinWithdrawals(request: Request, env: Env) {
   const authResult = await requireSession(env, request, "admin");
@@ -8753,10 +8778,15 @@ async function handleAdminCoinWithdrawalById(request: Request, env: Env, id: str
 const COIN_KIND_GROUP: Record<string, "beli" | "hadiah" | "pakai" | "tarik" | "admin"> = {
   topup: "beli",
   signup: "hadiah", ref_active: "hadiah", ref_active_referee: "hadiah", ref_pro: "hadiah", streak: "hadiah",
-  redeem_pro: "pakai", story_ai: "pakai", story_ai_refund: "pakai", meal_ai: "pakai", meal_ai_refund: "pakai", app_activation: "pakai",
+  redeem_pro: "pakai", story_ai: "pakai", meal_ai: "pakai", app_activation: "pakai",
+  fit_program: "pakai", fit_menu: "pakai", fit_eval: "pakai", fit_ask: "pakai",
   withdraw: "tarik", withdraw_refund: "tarik",
   admin_adjust: "admin",
 };
+// Jenis baru tidak boleh hilang dari ringkasan: *_refund ikut grup jenis asalnya,
+// jenis tak dikenal dihitung "pakai" kalau negatif (belanja), "hadiah" kalau positif.
+const coinKindGroup = (kind: string, total: number) =>
+  COIN_KIND_GROUP[kind] ?? (kind.endsWith("_refund") ? (COIN_KIND_GROUP[kind.slice(0, -7)] ?? "pakai") : undefined) ?? (total < 0 ? "pakai" : "hadiah");
 async function handleAdminCoins(request: Request, env: Env, pathname: string, url: URL) {
   const auth = await requireSession(env, request, "admin");
   if (auth.error) return auth.error;
@@ -8765,7 +8795,7 @@ async function handleAdminCoins(request: Request, env: Env, pathname: string, ur
     const holders = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT user_id FROM coin_ledger GROUP BY user_id HAVING SUM(amount) > 0)").first<{ n: number }>();
     const month = todayWIB().slice(0, 7);
     const monthKind = (await env.DB.prepare("SELECT kind, COALESCE(SUM(amount), 0) AS total FROM coin_ledger WHERE substr(created_at, 1, 7) = ? GROUP BY kind").bind(month).all<{ kind: string; total: number }>()).results ?? [];
-    const sumGroup = (rows: { kind: string; total: number }[], g: string) => rows.filter((r) => COIN_KIND_GROUP[r.kind] === g).reduce((a, r) => a + Number(r.total || 0), 0);
+    const sumGroup = (rows: { kind: string; total: number }[], g: string) => rows.filter((r) => coinKindGroup(r.kind, Number(r.total || 0)) === g).reduce((a, r) => a + Number(r.total || 0), 0);
     const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM coin_withdrawals WHERE status = 'MENUNGGU'").first<{ n: number }>().catch(() => ({ n: 0 }));
     const pendingTopup = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS s FROM payments WHERE status = 'MENUNGGU' AND json_valid(package_json) AND json_extract(package_json, '$.kind') = 'coin'").first<{ n: number; s: number }>().catch(() => ({ n: 0, s: 0 }));
     return json({
@@ -8822,7 +8852,7 @@ async function handleAdminCoins(request: Request, env: Env, pathname: string, ur
     const amount = Number.isInteger(raw.amount) ? (raw.amount as number) : NaN;
     const note = typeof raw.note === "string" ? raw.note.trim().slice(0, 120) : "";
     const requestId = typeof raw.request_id === "string" && /^[0-9a-f-]{36}$/i.test(raw.request_id) ? raw.request_id : null;
-    if (!userId || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 10_000_000) return json({ error: "Isi jumlah koin (bukan 0, maks 10 juta)." }, { status: 400 });
+    if (!userId || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 10_000_000) return json({ error: "Isi jumlah LSQ (bukan 0, maks 10 juta)." }, { status: 400 });
     if (note.length < 3) return json({ error: "Tulis alasannya (mis. kompensasi gangguan, koreksi top up)." }, { status: 400 });
     if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
     const target = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
@@ -8833,7 +8863,7 @@ async function handleAdminCoins(request: Request, env: Env, pathname: string, ur
        SELECT ?, ?, ?, 'admin_adjust', 0, ?, ?, ? WHERE ? > 0 OR (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) + ? >= 0`
     ).bind(generateId(), userId, amount, `admin_adjust:${requestId}`, `Admin: ${note}`, nowIso(), amount, userId, amount).run();
     if (!res.meta.changes) return json({ error: amount < 0 ? "Saldo pengguna tidak cukup untuk dikurangi sebanyak itu." : "Penyesuaian ini sudah tercatat." }, { status: 409 });
-    await insertAdminLog(env, auth.session.user.email, "COIN_ADJUST", target.email, `${amount > 0 ? "+" : ""}${amount} koin — ${note}`, amount > 0 ? "emerald" : "rose");
+    await insertAdminLog(env, auth.session.user.email, "COIN_ADJUST", target.email, `${amount > 0 ? "+" : ""}${amount} LSQ — ${note}`, amount > 0 ? "emerald" : "rose");
     return json({ ok: true, balance: (await coinBalances(env, userId)).balance }, { status: 201 });
   }
   return json({ error: "Not found" }, { status: 404 });
@@ -8850,7 +8880,7 @@ async function handleCoinRoutes(request: Request, env: Env, pathname: string) {
     if (pathname === "/api/member/coins/apply-code" && method === "POST") return await handleApplyReferralCode(request, env);
     if (pathname === "/api/member/coins/redeem-pro" && method === "POST") return await handleRedeemCoinsForPro(request, env);
     // Penarikan koin ditutup (koin kini bisa dibeli; hadiah bukan uang).
-    if (pathname === "/api/member/coins/withdraw" && method === "POST") return json({ error: "Penarikan koin sudah ditutup. Koin bisa dipakai untuk PRO & fitur AI." }, { status: 410 });
+    if (pathname === "/api/member/coins/withdraw" && method === "POST") return json({ error: "Leosiqra Coin (LSQ) tidak bisa dicairkan. LSQ bisa dipakai untuk PRO & fitur AI." }, { status: 410 });
     if (pathname === "/api/admin/coin-withdrawals" && method === "GET") return await handleAdminCoinWithdrawals(request, env);
     if (pathname.startsWith("/api/admin/coin-withdrawals/") && method === "PATCH") {
       return await handleAdminCoinWithdrawalById(request, env, pathname.slice("/api/admin/coin-withdrawals/".length));
@@ -8859,7 +8889,7 @@ async function handleCoinRoutes(request: Request, env: Env, pathname: string) {
   } catch (error) {
     if (coinTableMissing(error)) {
       console.error("Koin: tabel coin_/referral_ belum ada (migrasi 0017 belum diterapkan)");
-      return json({ error: "Fitur koin & referral belum aktif. Coba lagi nanti." }, { status: 503 });
+      return json({ error: "Leosiqra Coin & referral belum aktif. Coba lagi nanti." }, { status: 503 });
     }
     if (error instanceof Error && error.message === "Payload JSON tidak valid.") {
       return json({ error: "Payload JSON tidak valid." }, { status: 400 });
@@ -9080,19 +9110,31 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
 
   if (nextStatus === "DISETUJUI") {
     // Bersyarat belum disetujui → klik ganda / dua admin tidak menambah PRO/koin dua kali.
-    const approved = await env.DB.prepare("UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI'")
-      .bind(nextStatus, nowIso(), paymentId)
-      .run();
-    if (!approved.meta.changes) return json({ ok: true, already: true });
-
     let pkgInfo: { kind?: string; coins?: number } = {};
     try { pkgInfo = JSON.parse(payment.package_json ?? "{}"); } catch { pkgInfo = {}; }
+    const approveStmt = env.DB.prepare("UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI'")
+      .bind(nextStatus, nowIso(), paymentId);
     if (pkgInfo.kind === "coin") {
-      const coins = Math.max(0, Math.min(10_000_000, Math.round(Number(pkgInfo.coins) || 0)));
-      await grantCoins(env, payment.user_id, coins, "topup", `topup:${payment.id}`, `Top up ${coins.toLocaleString("id-ID")} koin`);
-      await insertAdminLog(env, authResult.session.user.email, "APPROVE_PAYMENT", payment.user_email, `Menyetujui top up ${coins} koin (tiket ${payment.id})`, "emerald");
+      // Top up LSQ: jumlah dari package_json yang dibuat server (paket COIN_PACKAGES), 1 LSQ = Rp1.
+      // Setuju + kredit dalam SATU batch: dulu status bisa sudah DISETUJUI tapi kredit gagal
+      // (Worker terputus) → klik ulang dijawab "already" dan LSQ tidak pernah masuk.
+      const coins = Math.round(Number(pkgInfo.coins) || 0);
+      if (!Number.isSafeInteger(coins) || coins <= 0 || coins > LSQ.maxPerEntry) {
+        return json({ error: "Jumlah LSQ di tiket ini tidak valid. Tolak tiketnya dan minta member mengajukan ulang." }, { status: 400 });
+      }
+      const [approved] = await env.DB.batch([
+        approveStmt,
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
+           SELECT ?, ?, ?, 'topup', 0, ?, ?, ? WHERE EXISTS (SELECT 1 FROM payments WHERE id = ? AND status = 'DISETUJUI')`
+        ).bind(generateId(), payment.user_id, coins, `topup:${payment.id}`, `Top up ${fmtLsq(coins)}`, nowIso(), payment.id),
+      ]);
+      if (!approved.meta.changes) return json({ ok: true, already: true });
+      await insertAdminLog(env, authResult.session.user.email, "APPROVE_PAYMENT", payment.user_email, `Menyetujui top up ${fmtLsq(coins)} (tiket ${payment.id})`, "emerald");
       return json({ ok: true });
     }
+    const approved = await approveStmt.run();
+    if (!approved.meta.changes) return json({ ok: true, already: true });
 
     const currentUser = await env.DB.prepare("SELECT expired_at FROM users WHERE id = ?")
       .bind(payment.user_id)
@@ -15352,15 +15394,11 @@ const activateApp = async (env: Env, userId: string, toolkit: ComposioToolkit) =
   const cfg = APP_ACTIVATION[toolkit];
   if (!cfg) return json({ error: "Aplikasi ini tidak perlu diaktifkan." }, { status: 400 });
   const access = await readAppAccess(env, userId, toolkit);
-  if (access.reason === "beta" || access.reason === "pro") return json({ error: "Sudah aktif tanpa koin." }, { status: 400 });
+  if (access.reason === "beta" || access.reason === "pro") return json({ error: "Sudah aktif tanpa LSQ." }, { status: 400 });
   const key = `app:${toolkit}:${generateId()}`;
   const path = `$.appActive.${toolkit}`;
   const [debit] = await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-       SELECT ?, ?, ?, 'app_activation', 0, ?, ?, ?
-        WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?`
-    ).bind(generateId(), userId, -cfg.price, key, `Aktifkan ${cfg.name} ${cfg.days} hari`, nowIso(), userId, cfg.price),
+    spendCoinsStmt(env, { userId, amount: cfg.price, kind: "app_activation", idemKey: key, note: `Aktifkan ${cfg.name} ${cfg.days} hari` }),
     env.DB.prepare(
       `UPDATE users
           SET metadata_json = json_remove(json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, ?,
@@ -15371,7 +15409,7 @@ const activateApp = async (env: Env, userId: string, toolkit: ComposioToolkit) =
         WHERE id = ? AND EXISTS (SELECT 1 FROM coin_ledger WHERE idem_key = ?)`
     ).bind(path, path, path, `+${cfg.days} days`, `$.appRemind.${toolkit}`, userId, key),
   ]);
-  if (!debit.meta.changes) return json({ error: `Koin belum cukup — butuh ${cfg.price.toLocaleString("id-ID")} koin.` }, { status: 409 });
+  if (!debit.meta.changes) return json({ error: `Saldo LSQ belum cukup — butuh ${fmtLsq(cfg.price)}.` }, { status: 409 });
   return json({ ok: true, access: await readAppAccess(env, userId, toolkit) });
 };
 
@@ -15394,7 +15432,7 @@ const remindAppActivationExpiry = async (env: Env) => {
       if (u.reminded === u.until) continue;
       if (u.plan === "PRO" && (!u.expired_at || u.expired_at > now)) continue;
       try {
-        await sendWebPushToUser(env, u.id, `${cfg.name} segera nonaktif`, `Aktivasi habis 3 hari lagi. Perpanjang ${cfg.days} hari dengan ${cfg.price} koin.`, `/membership/aplikasi?app=${toolkit}`);
+        await sendWebPushToUser(env, u.id, `${cfg.name} segera nonaktif`, `Aktivasi habis 3 hari lagi. Perpanjang ${cfg.days} hari dengan ${cfg.price} LSQ.`, `/membership/aplikasi?app=${toolkit}`);
         await env.DB.prepare(`UPDATE users SET metadata_json = json_set(metadata_json, ?, ?) WHERE id = ? AND json_valid(metadata_json)`)
           .bind(`$.appRemind.${toolkit}`, u.until, u.id)
           .run();
@@ -16662,26 +16700,19 @@ async function handleFitProgramStart(request: Request, env: Env, userId: string,
   }
   if (!(await checkAiParseRateLimit(env, userId))) return json({ error: "Terlalu sering. Coba lagi sebentar lagi." }, { status: 429 });
   const openRouter = await getOpenRouterKey(env);
-  if (!openRouter) return json({ error: "AI belum aktif. Koinmu tidak dipotong.", code: "ai_unavailable" }, { status: 503 });
+  if (!openRouter) return json({ error: "AI belum aktif. LSQ-mu tidak dipotong.", code: "ai_unavailable" }, { status: 503 });
 
   const chargeKey = `fit_program:${userId}:${requestId}`;
-  let debit: D1Result;
+  let spent: "ok" | "dup" | "kurang";
   try {
-    debit = await env.DB.prepare(
-      `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-       SELECT ?, ?, ?, 'fit_program', 0, ?, ?, ? WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?`
-    ).bind(generateId(), userId, -PROGRAM_PRICE, chargeKey, `Program Olahragaku · ${m.nama}`, nowIso(), userId, PROGRAM_PRICE).run();
+    spent = await spendCoins(env, { userId, amount: PROGRAM_PRICE, kind: "fit_program", idemKey: chargeKey, note: `Program Olahragaku · ${m.nama}` });
   } catch (e) {
-    if (coinTableMissing(e)) return json({ error: "Koin belum aktif.", code: "no_coins", price: PROGRAM_PRICE }, { status: 402 });
+    if (coinTableMissing(e)) return json({ error: "Leosiqra Coin belum aktif.", code: "no_coins", price: PROGRAM_PRICE }, { status: 402 });
     throw e;
   }
-  if (!debit.meta.changes) {
-    const dup = await env.DB.prepare("SELECT 1 FROM coin_ledger WHERE idem_key = ?").bind(chargeKey).first();
-    if (dup) return json({ error: "Programmu sedang disusun. Tunggu sebentar lalu muat ulang.", code: "in_progress" }, { status: 409 });
-    const bal = await coinBalances(env, userId).catch(() => ({ balance: 0 }));
-    return json({ error: `Koinmu belum cukup (butuh ${PROGRAM_PRICE.toLocaleString("id-ID")} koin). Top up koin di Profil › Koin.`, code: "no_coins", price: PROGRAM_PRICE, balance: bal.balance }, { status: 402 });
-  }
-  const refund = () => grantCoins(env, userId, PROGRAM_PRICE, "fit_program_refund", `refund:${chargeKey}`, "Pengembalian program Olahragaku").catch((e) => console.error("Refund program gagal:", e));
+  if (spent === "dup") return json({ error: "Programmu sedang disusun. Tunggu sebentar lalu muat ulang.", code: "in_progress" }, { status: 409 });
+  if (spent === "kurang") return noCoins(env, userId, PROGRAM_PRICE);
+  const refund = () => refundCoins(env, userId, PROGRAM_PRICE, "fit_program", chargeKey, "Pengembalian program Olahragaku").catch((e) => console.error("Refund program gagal:", e));
 
   const h = hitungFit(p, new Date(Date.now() + 7 * 3600_000));
   const allowed = gerakanAman(GERAKAN, p);
@@ -16717,14 +16748,14 @@ async function handleFitProgramStart(request: Request, env: Env, userId: string,
     await refund();
     if (isAiQuotaError(error)) {
       await notifyAiQuotaOnce(env);
-      return json({ error: `${AI_QUOTA_MESSAGE} Koinmu sudah dikembalikan.`, code: "ai_quota" }, { status: 503 });
+      return json({ error: `${AI_QUOTA_MESSAGE} LSQ-mu sudah dikembalikan.`, code: "ai_quota" }, { status: 503 });
     }
     console.error("Olahragaku: AI gagal", error instanceof Error ? error.message : error);
-    return json({ error: "AI sedang gangguan. Koinmu sudah dikembalikan — coba lagi sebentar lagi.", code: "ai_unavailable" }, { status: 503 });
+    return json({ error: "AI sedang gangguan. LSQ-mu sudah dikembalikan — coba lagi sebentar lagi.", code: "ai_unavailable" }, { status: 503 });
   }
   if (!plan) {
     await refund();
-    return json({ error: "Leo belum berhasil menyusun programmu. Koinmu sudah dikembalikan — coba lagi.", code: "ai_invalid" }, { status: 502 });
+    return json({ error: "Leo belum berhasil menyusun programmu. LSQ-mu sudah dikembalikan — coba lagi.", code: "ai_invalid" }, { status: 502 });
   }
   const now = nowIso();
   try {
@@ -16780,23 +16811,14 @@ const fitCharge = async (env: Env, userId: string, amount: number, kind: string,
     const refunds = await env.DB.prepare("SELECT COUNT(*) AS n FROM coin_ledger WHERE user_id = ? AND substr(idem_key, 1, ?) = ?")
       .bind(userId, prefix.length, prefix).first<{ n: number }>();
     if (refunds?.n) idem = `${baseIdem}#${refunds.n}`;
-    const r = await env.DB.prepare(
-      `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-       SELECT ?, ?, ?, ?, 0, ?, ?, ? WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?`
-    ).bind(generateId(), userId, -amount, kind, idem, note, nowIso(), userId, amount).run();
-    if (r.meta.changes) return { c: "ok", idem };
+    return { c: await spendCoins(env, { userId, amount, kind, idemKey: idem, note }), idem };
   } catch (e) {
     if (coinTableMissing(e)) return { c: "kurang", idem };
     throw e;
   }
-  return { c: (await env.DB.prepare("SELECT 1 FROM coin_ledger WHERE idem_key = ?").bind(idem).first()) ? "dup" : "kurang", idem };
 };
 const fitRefund = (env: Env, userId: string, amount: number, kind: string, idem: string, note: string) =>
-  grantCoins(env, userId, amount, `${kind}_refund`, `refund:${idem}`, note).catch((e) => console.error("Refund Olahragaku gagal:", e));
-const noCoins = async (env: Env, userId: string, price: number) => {
-  const bal = await coinBalances(env, userId).catch(() => ({ balance: 0 }));
-  return json({ error: `Koinmu belum cukup (butuh ${price.toLocaleString("id-ID")} koin). Top up koin di Profil › Koin.`, code: "no_coins", price, balance: bal.balance }, { status: 402 });
-};
+  refundCoins(env, userId, amount, kind, idem, note).catch((e) => console.error("Refund Olahragaku gagal:", e));
 // Panggil model → JSON. Melempar Error untuk gangguan provider (dibedakan dari jawaban tak terbaca = null).
 const fitAiJson = async (env: Env, prompt: string, maxTokens: number): Promise<unknown | null> => {
   const openRouter = await getOpenRouterKey(env);
@@ -16814,7 +16836,7 @@ const fitAiJson = async (env: Env, prompt: string, maxTokens: number): Promise<u
 const fitAiError = async (env: Env, error: unknown, refunded: boolean) => {
   if (isAiQuotaError(error)) await notifyAiQuotaOnce(env);
   console.error("Olahragaku: AI gagal", error instanceof Error ? error.message : error);
-  return json({ error: `AI sedang gangguan.${refunded ? " Koinmu sudah dikembalikan." : ""} Coba lagi sebentar lagi.`, code: "ai_unavailable" }, { status: 503 });
+  return json({ error: `AI sedang gangguan.${refunded ? " LSQ-mu sudah dikembalikan." : ""} Coba lagi sebentar lagi.`, code: "ai_unavailable" }, { status: 503 });
 };
 const fitProfilRingkas = (p: FitProfile, h: ReturnType<typeof hitungFit>) => {
   const kondisi = KONDISI.filter((k) => p.conditions.includes(k.key)).map((k) => k.label);
@@ -16884,7 +16906,7 @@ Balas HANYA JSON: {"pesan": string (≤ 200 karakter, santai, pakai "kamu"), "ma
   // Input menu hanya angka/pilihan + nama makanan milik user sendiri; gagal susun → tidak dihitung terpakai.
   if (!menu) {
     if (ulang) await fitRefund(env, userId, FIT_MENU_ULANG_PRICE, "fit_menu", idem, "Pengembalian menu harian");
-    return json({ error: `Leo belum berhasil menyusun menu.${ulang ? " Koinmu sudah dikembalikan." : ""} Coba lagi.`, code: "ai_invalid" }, { status: 502 });
+    return json({ error: `Leo belum berhasil menyusun menu.${ulang ? " LSQ-mu sudah dikembalikan." : ""} Coba lagi.`, code: "ai_invalid" }, { status: 502 });
   }
   const id = ulang ? `menu:${requestId}` : freeId;
   const now = nowIso();
@@ -16942,7 +16964,7 @@ Balas HANYA JSON: {"skor": 1-10, "bagus": [string, 2–3], "perbaiki": [string, 
   }
   if (!ev) {
     await fitRefund(env, userId, FIT_EVAL_PRICE, "fit_eval", idem, "Pengembalian evaluasi mingguan");
-    return json({ error: "Leo belum berhasil menyusun evaluasi. Koinmu sudah dikembalikan — coba lagi.", code: "ai_invalid" }, { status: 502 });
+    return json({ error: "Leo belum berhasil menyusun evaluasi. LSQ-mu sudah dikembalikan — coba lagi.", code: "ai_invalid" }, { status: 502 });
   }
   const now = nowIso();
   try {
@@ -17592,24 +17614,20 @@ const withMealCharge = async (request: Request, env: Env, run: () => Promise<Res
   const chargeKey = `meal_ai:${userId}:${generateId()}`;
   if (!charged) {
     try {
-      const debit = await env.DB.prepare(
-        `INSERT INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-         SELECT ?, ?, ?, 'meal_ai', 0, ?, 'Analisis makanan', ? WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?`
-      ).bind(generateId(), userId, -MEAL_AI_PRICE, chargeKey, nowIso(), userId, MEAL_AI_PRICE).run();
-      if (debit.meta.changes) charged = "coin";
+      if ((await spendCoins(env, { userId, amount: MEAL_AI_PRICE, kind: "meal_ai", idemKey: chargeKey, note: "Analisis makanan" })) === "ok") charged = "coin";
     } catch (e) {
       if (!coinTableMissing(e)) throw e;
     }
   }
   if (!charged) {
     return json({
-      error: `Jatah gratis hari ini (${q.limit}×) habis. Analisis berikutnya ${MEAL_AI_PRICE} koin — koinmu belum cukup. Top up koin di Profil › Koin.`,
+      error: `Jatah gratis hari ini (${q.limit}×) habis. Analisis berikutnya ${fmtLsq(MEAL_AI_PRICE)} — saldo LSQ-mu belum cukup. Top up di Profil › Leosiqra Coin.`,
       code: "no_coins", price: MEAL_AI_PRICE, limit: q.limit, pro: q.pro,
     }, { status: 402 });
   }
   const refund = async () => {
     if (charged === "free") await releaseAiQuota(env, userId, "meal");
-    else await grantCoins(env, userId, MEAL_AI_PRICE, "meal_ai_refund", `refund:${chargeKey}`, "Pengembalian analisis makanan").catch(() => undefined);
+    else await refundCoins(env, userId, MEAL_AI_PRICE, "meal_ai", chargeKey, "Pengembalian analisis makanan").catch(() => undefined);
   };
   let res: Response;
   try {
@@ -18623,16 +18641,12 @@ async function handleMemberStories(request: Request, env: Env, url: URL) {
       }
       if (!charged) {
         try {
-          const debit = await env.DB.prepare(
-            `INSERT INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
-             SELECT ?, ?, ?, 'story_ai', 0, ?, ?, ? WHERE (SELECT COALESCE(SUM(amount), 0) FROM coin_ledger WHERE user_id = ?) >= ?`
-          ).bind(generateId(), userId, -STORY_AI_PRICE, chargeKey, `Ilustrasi Cerita ${date}`, nowIso(), userId, STORY_AI_PRICE).run();
-          if (debit.meta.changes) charged = "coin";
+          if ((await spendCoins(env, { userId, amount: STORY_AI_PRICE, kind: "story_ai", idemKey: chargeKey, note: `Ilustrasi Cerita ${date}` })) === "ok") charged = "coin";
         } catch (e) {
           if (!coinTableMissing(e)) throw e;
         }
       }
-      if (!charged) return json({ error: `${free > 0 ? "Jatah gratis bulan ini habis. " : ""}Ilustrasi ${STORY_AI_PRICE.toLocaleString("id-ID")} koin — koinmu belum cukup. Top up koin di Profil › Koin.`, code: "no_coins" }, { status: 402 });
+      if (!charged) return json({ error: `${free > 0 ? "Jatah gratis bulan ini habis. " : ""}Ilustrasi ${fmtLsq(STORY_AI_PRICE)} — saldo LSQ-mu belum cukup. Top up di Profil › Leosiqra Coin.`, code: "no_coins" }, { status: 402 });
       // 2) Buat gambar. Gagal → kembalikan jatah/koin.
       try {
         const img = await generateStoryImage(env, storyImagePrompt(text, row?.mood ?? null, style, Boolean(photo)), photo);
@@ -18646,7 +18660,7 @@ async function handleMemberStories(request: Request, env: Env, url: URL) {
             "UPDATE users SET metadata_json = json_set(metadata_json, '$.storyAi.n', MAX(0, COALESCE(json_extract(metadata_json, '$.storyAi.n'), 1) - 1)) WHERE id = ? AND json_valid(metadata_json) AND json_extract(metadata_json, '$.storyAi.day') = ?"
           ).bind(userId, today).run().catch(() => undefined);
         } else {
-          await grantCoins(env, userId, STORY_AI_PRICE, "story_ai_refund", `refund:${chargeKey}`, `Pengembalian ilustrasi ${date}`).catch(() => undefined);
+          await refundCoins(env, userId, STORY_AI_PRICE, "story_ai", chargeKey, `Pengembalian ilustrasi ${date}`).catch(() => undefined);
         }
         if (!(e instanceof StoryAiError)) console.error("Ilustrasi Cerita gagal:", e instanceof Error ? e.message : String(e));
         return json({ error: e instanceof StoryAiError ? e.message : "Gagal membuat ilustrasi. Coba lagi sebentar lagi." }, { status: 502 });
@@ -21476,8 +21490,8 @@ const sendPlanExpiryReminders = async (env: Env) => {
         u.id,
         pro ? `⏳ PRO kamu habis ${when}` : `⏳ Masa coba gratis habis ${when}`,
         pro
-          ? "Perpanjang atau tukar Koin Leo supaya fitur PRO tetap jalan."
-          : "Lanjutkan ke PRO atau tukar Koin Leo supaya catatanmu tetap lengkap.",
+          ? "Perpanjang atau tukar Leosiqra Coin (LSQ) supaya fitur PRO tetap jalan."
+          : "Lanjutkan ke PRO atau tukar Leosiqra Coin (LSQ) supaya catatanmu tetap lengkap.",
         "/membership/dashboard?pengaturan=paket"
       );
     } catch (error) {
@@ -25852,6 +25866,8 @@ const worker = {
       return text("Not found", { status: 404 });
     } catch (error) {
       console.error("Unhandled worker error", error);
+      // Pagar trigger D1 (migrasi 0052) — artinya ada jalur yang lolos dari spendCoins; saldo tetap aman.
+      if (error instanceof Error && /lsq_overdraft/.test(error.message)) return json({ error: "Saldo LSQ tidak cukup." }, { status: 409 });
       return json({ error: "Terjadi kesalahan pada server." }, { status: 500 });
     }
   },
