@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 3.61.0)
+Terakhir diperbarui: 2026-12-19 (live: 3.62.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-19 — 3.62.0 BELUM DEPLOY (branch claude/project-thread-tbxndk, tanpa SQL): Tema warna + Pengaturan baru.**
+- **2026-12-19 — 3.62.0 LIVE (deploy main #265, 0a5f295, PR #21, tanpa SQL): Tema warna + Pengaturan baru.**
   `src/lib/tema.ts` (6 tema: bawaan/imut/ninja/samudra/batik/angkasa, `useTema`, `TemaApplier`) + `temaBoot.ts` (skrip <head>, hanya
   /membership & /app). globals.css blok "Tema warna": `html[data-tema=x]` memetakan ulang skala indigo (utama) & violet/purple (kedua),
   latar `.web-page`/`.app-page` bermotif SVG orisinal; `.web-dark` membaca `--tema-*` (gelap ikut tema). Emerald/rose TIDAK diubah.
