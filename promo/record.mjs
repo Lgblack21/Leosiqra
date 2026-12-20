@@ -21,6 +21,20 @@ const SCALE = 2;
 // Shot yang bisa direkam → apa yang dilakukan "jari" di layar. Hanya fitur yang
 // ada di content.mjs FEATURES. Scan struk & suara butuh kamera/mikrofon asli,
 // jadi tetap ilustrasi (scene "phone").
+// Persiapan sebelum klip mulai (tidak ikut terekam di potongan video).
+const PREP = {
+  // Chip saran AI hanya tampil kalau riwayat chat kosong — riwayat akun demo tersimpan
+  // di server dan bertambah tiap rekaman. Kosongkan dulu lewat tombol "Obrolan baru".
+  async ai(page) {
+    const reset = page.getByLabel("Obrolan baru");
+    if (await reset.isVisible().catch(() => false)) {
+      page.once("dialog", (d) => d.accept().catch(() => {}));
+      await reset.click();
+    }
+    await page.getByText("Aku boros di mana?", { exact: false }).first().waitFor({ state: "visible", timeout: 10000 });
+  },
+};
+
 export const SHOTS = {
   quick: { feature: "quick", path: "/input-cepat" },
   home: { feature: "stats", path: "/app" },
@@ -44,6 +58,9 @@ const INIT = `
 (() => {
   try {
     localStorage.setItem("leosiqra_app_tour_done", "1");
+    // Viewport perekam (780x1688 + layar sentuh) terbaca "tablet" oleh src/lib/device.ts
+    // → /app/* dialihkan ke web member. Paksa tampilan HP (kesalahan rekam-tablet-redirect-membership).
+    localStorage.setItem("leosiqra_tampilan", "hp");
     for (const v of ["leosiqra", "input-cepat"]) localStorage.setItem("leosiqra:install-ad-dismissed:" + v, String(Date.now()));
   } catch {}
   const css = document.createElement("style");
@@ -184,7 +201,7 @@ const ACTIONS = {
     await pause(page, 800);
   },
   async ai(page) {
-    await pause(page, 1000);
+    await pause(page, 600);
     await tapText(page, "Aku boros di mana?", { exact: false });
     // Tunggu jawaban AI mengalir (pakai data akun demo).
     await pause(page, 9000);
@@ -299,8 +316,14 @@ export const recordClips = async (planPath, out, log = console.log) => {
       try {
         await gotoSettled(page, `${base}${SHOTS[scene.shot].path}`);
         if (!pub && /\/auth\/login|\/onboarding/.test(page.url())) throw new Error(`diarahkan ke ${page.url()}`);
+        // Shot /app yang berakhir di luar /app (mis. dialihkan ke web member karena dianggap
+        // tablet) = rekaman salah layout — gagalkan, jangan diam-diam lolos QA.
+        if (SHOTS[scene.shot].path.startsWith("/app") && !/^\/app(\/|$)/.test(new URL(page.url()).pathname)) {
+          throw new Error(`/app dialihkan ke ${new URL(page.url()).pathname}`);
+        }
         // Klip mulai setelah splash "Memuat Leosiqra" hilang.
         await page.getByLabel("Memuat Leosiqra").waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+        await PREP[scene.shot]?.(page);
         await pause(page, 250);
         const start = (Date.now() - t0) / 1000;
         await ACTIONS[scene.shot](page, job);
