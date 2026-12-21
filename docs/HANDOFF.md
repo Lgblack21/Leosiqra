@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.6.4 PR #33 (belum merge, tanpa SQL, native berubah → APK otomatis): keamanan data untuk store.** Worker
+  `applySecurityHeaders` (no-store + X-Frame-Options untuk /api,/oauth,/mcp; nosniff + Referrer-Policy semua respons, hanya isi yang
+  belum diset), `_headers` + Permissions-Policy/CSP base-uri/object-src, webhook usaha `constantTimeEqual`, Android `allowBackup=false`
+  + data_extraction_rules, iOS `PrivacyInfo.xcprivacy` + arm64. Isian Data safety/App Privacy: `docs/keamanan-store.md`.
+  Kalau PR #29 (4.7.0) live duluan → ganti versi jadi 4.7.1. `npm audit fix` sengaja TIDAK dijalankan (lockfile berubah ±1.200
+  baris, ikut naikkan wrangler) — kerjakan di branch terpisah.
+
 - **2026-12-21 — 4.6.3 LIVE (deploy main #275, 5871e3f, PR #32, tanpa SQL, apk=tidak): APK update "tidak terpasang".** APK rilis 3.47.3/3.55.0 konsisten
   (kunci sama, versionCode 105/106). Penyebab kuat: APK uji dari *Build APK Android* (paket sama, kunci debug acak, versi 1.0.0)
   tidak bisa ditimpa APK rilis. Sekarang APK uji = kunci rilis + nama "Leosiqra Uji" + versi `X.Y.Z-uji.N`; info update
