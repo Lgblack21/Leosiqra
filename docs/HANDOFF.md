@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: web 4.13.1, deploy main #284; 4.14.0 menunggu gas)
+Terakhir diperbarui: 2026-12-21 (live: web 4.13.1, deploy main #284; 4.14.0 + 4.15.0 menunggu gas)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,15 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.15.0 SIAP, BELUM LIVE (branch claude/project-thread-6riflf, tanpa SQL, native tidak berubah): tambah kategori di HP + lebih cepat.**
+  /app belum punya cara menambah kategori sama sekali. Sekarang: tile "+ Baru" di CategoryGrid (sheet Catat) membuka
+  `TambahKategoriSheet` (portal ke body, KategoriBaruView dalam `WebViewFrame` = FeedbackProvider + .web-dark), dan
+  halaman `/app/kategori` (KategoriSection) di Lainnya › Catat & pantau. Lambat karena: satu POST per subkategori
+  berurutan (+ refetch tiap POST) dan daftar menunggu /transactions?limit=2000. Worker POST /api/member/categories
+  terima `subCategories: string[]` (1–30, ≤60 huruf, satu D1 batch, balas `ids`); format lama (subCategory) tetap jalan.
+  Jenis+ikon satu PUT preferensi (`setCategoryKindAndStyle`; PUT preferensi baca-lalu-tulis, jangan dua PUT paralel).
+  CategoryGrid cache localStorage `leosiqra:kategori:<uid>`. BottomSheet tidak lagi membuka kunci scroll sheet di bawahnya.
+  Teruji Playwright (mock API, terang & gelap). BELUM dicek di HP asli.
 - **2026-12-21 — 4.14.0 SIAP, BELUM LIVE (branch claude/project-thread-cjuozo, tanpa SQL, native tidak berubah): Input Cepat ikut tema + tema sinkron ke akun.**
   Tema sekarang juga disimpan di akun (`$.prefs.tema` di users.metadata_json, PUT/GET /api/member/preferences,
   daftar `PREF_TEMAS` di Worker = `TEMA_IDS` di temaBoot.ts — tambah tema baru di dua tempat). `setTema` kirim ke akun;

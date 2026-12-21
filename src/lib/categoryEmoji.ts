@@ -213,6 +213,27 @@ export async function setCategoryKind(name: string, kind: CategoryKind) {
   }
 }
 
+// Jenis + ikon kategori baru dalam SATU PUT preferensi. Worker membaca-lalu-menulis
+// metadata akun, jadi dua PUT yang jalan bareng bisa saling menimpa. Optimis.
+export async function setCategoryKindAndStyle(name: string, kind: CategoryKind, style: CategoryStyle | null) {
+  const prevKinds = kinds;
+  const prevStyles = styles;
+  kinds = { ...kinds, [name]: kind };
+  if (style) styles = { ...styles, [name]: style };
+  emit();
+  try {
+    await cloudflareApi('/api/member/preferences', {
+      method: 'PUT',
+      json: { categoryKind: { name, kind }, ...(style ? { categoryStyle: { name, ...style } } : {}) },
+    });
+  } catch (e) {
+    kinds = prevKinds;
+    styles = prevStyles;
+    emit();
+    throw e;
+  }
+}
+
 export function useCategoryStyles() {
   return useSyncExternalStore(
     (cb) => {

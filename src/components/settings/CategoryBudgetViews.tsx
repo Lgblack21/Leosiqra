@@ -25,8 +25,8 @@ import {
   categoryVisual,
   useCategoryStyles,
   useCategoryKinds,
-  setCategoryKind,
   setCategoryStyle,
+  setCategoryKindAndStyle,
   CATEGORY_COLORS,
   CATEGORY_ICONS,
   type CategoryStyle,
@@ -88,7 +88,11 @@ export function useCategoryData() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [catsReady, setCatsReady] = useState(false);
+  const [budgetsReady, setBudgetsReady] = useState(false);
+  // Daftar tampil begitu kategori & anggaran ada. Transaksi (sampai 2000 baris,
+  // paling berat) hanya mengisi angka "terpakai" — tidak ditunggu lagi.
+  const loading = !catsReady || !budgetsReady;
   const kinds = useCategoryKinds();
   const { day: startDay } = useBudgetStartDay();
 
@@ -98,20 +102,26 @@ export function useCategoryData() {
       categoryService
         .getUserCategories(uid())
         .then((c) => active && setCategories(c))
-        .catch(console.error);
+        .catch(console.error)
+        .finally(() => active && setCatsReady(true));
     const loadBudgets = () =>
       budgetService
         .getUserBudgets('session')
         .then((b) => active && setBudgets(b))
-        .catch(console.error);
+        .catch(console.error)
+        .finally(() => active && setBudgetsReady(true));
     const loadTrx = () =>
       transactionService
         .getUserTransactions('session')
         .then((t) => active && setTransactions(t))
         .catch(console.error);
-    Promise.all([loadBudgets(), loadTrx()]).finally(() => active && setLoading(false));
+    void loadBudgets();
+    void loadTrx();
+    // Sesi sudah dikenal (biasanya) → langsung muat, jangan tunggu /api/auth/me dulu.
+    if (auth.currentUser) void loadCats();
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       if (u) void loadCats();
+      else if (active) setCatsReady(true);
     });
     const unsubs = [
       subscribeToCollectionChanges('categories', loadCats),
@@ -422,7 +432,17 @@ export function KategoriListView({
       </div>
 
       {loading ? (
-        <p className="py-8 text-center fs-14 text-slate-400">Memuat…</p>
+        <ul className="grid gap-2.5" aria-label="Memuat kategori">
+          {[0, 1, 2, 3].map((i) => (
+            <li key={i} className="flex items-center gap-3 rounded-[20px] bg-slate-50 p-3.5">
+              <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-slate-200/70" />
+              <span className="flex-1 space-y-2">
+                <span className="block h-3 w-1/3 animate-pulse rounded-full bg-slate-200/70" />
+                <span className="block h-2.5 w-1/2 animate-pulse rounded-full bg-slate-200/50" />
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : list.length === 0 ? (
         <p className="rounded-[22px] bg-slate-50 py-8 text-center fs-14 text-slate-500">Belum ada kategori {tab}.</p>
       ) : (
@@ -844,24 +864,27 @@ export function KategoriBaruView({
     const finalSubs = subList.length ? subList : (preset?.subs ?? ['Umum']);
     setBusy(true);
     try {
-      for (const subCategory of finalSubs)
-        await categoryService.createCategory({ userId: uid(), category: trimmed, subCategory, status: 'VERIFIED' });
       const value = Number(amount.replace(/[^\d]/g, ''));
-      if (value > 0)
-        await budgetService.createBudget({
-          userId: uid(),
-          type: kind,
-          category: trimmed,
-          amount: value,
-          period: 'monthly',
-        });
-      await setCategoryKind(trimmed, kind).catch(() => undefined);
       const templ = CATEGORY_TEMPLATE.find((t) => t.category.toLowerCase() === trimmed.toLowerCase());
       const style = picked ?? (templ ? { emoji: templ.emoji, color: templ.color } : null);
-      if (style)
-        await setCategoryStyle(trimmed, style).catch(() =>
-          toast.error('Kategori tersimpan, tapi ikonnya gagal disimpan.'),
-        );
+      // Kategori + semua subkategori: satu request (dulu satu request per subkategori,
+      // berurutan — itu yang bikin "Tambah kategori" lama). Sesudah kategori pasti
+      // tersimpan, anggaran dan jenis+ikon (satu PUT preferensi) jalan bareng.
+      await categoryService.createCategoryGroup(trimmed, finalSubs);
+      const [budget, prefs] = await Promise.allSettled([
+        value > 0
+          ? budgetService.createBudget({
+              userId: uid(),
+              type: kind,
+              category: trimmed,
+              amount: value,
+              period: 'monthly',
+            })
+          : Promise.resolve(null),
+        setCategoryKindAndStyle(trimmed, kind, style),
+      ]);
+      if (budget.status === 'rejected') toast.error('Kategori tersimpan, tapi anggarannya gagal disimpan.');
+      if (prefs.status === 'rejected' && style) toast.error('Kategori tersimpan, tapi ikonnya gagal disimpan.');
       toast.success(`Kategori ${trimmed} ditambahkan.`);
       onDone(trimmed);
     } catch (e) {
@@ -954,9 +977,10 @@ export function KategoriBaruView({
         type="button"
         onClick={save}
         disabled={busy || !name.trim() || exists}
-        className="w-full rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white disabled:bg-slate-100 disabled:text-slate-400"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white disabled:bg-slate-100 disabled:text-slate-400"
       >
-        Tambah kategori
+        {busy && <Loader2 size={17} className="animate-spin" />}
+        {busy ? 'Menyimpan…' : 'Tambah kategori'}
       </button>
     </div>
   );

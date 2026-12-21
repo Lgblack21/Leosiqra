@@ -7404,34 +7404,46 @@ async function handleCreateCategory(request: Request, env: Env) {
   if (authResult.error) return authResult.error;
 
   const payload = await parseJson<Record<string, unknown>>(request);
-  const id = generateId();
-  const category = String(payload.category ?? "Lainnya");
+  const userId = authResult.session.user.id;
+  const category = String(payload.category ?? "Lainnya").trim() || "Lainnya";
+  if (category.length > 60) return json({ error: "Nama kategori terlalu panjang (maks 60 huruf)." }, { status: 400 });
+
+  // Banyak subkategori sekaligus (form "Tambah kategori"): satu request, satu
+  // batch D1 — dulu satu request per subkategori, terasa lama di HP.
+  let subs: string[];
+  if (payload.subCategories !== undefined) {
+    const raw = payload.subCategories;
+    if (!Array.isArray(raw) || raw.length < 1 || raw.length > 30 || raw.some((s) => typeof s !== "string")) {
+      return json({ error: "Daftar subkategori tidak valid (1–30 nama)." }, { status: 400 });
+    }
+    subs = [...new Set((raw as string[]).map((s) => s.trim()).filter(Boolean))];
+    if (subs.length === 0) subs = ["Umum"];
+    if (subs.some((s) => s.length > 60)) return json({ error: "Nama subkategori terlalu panjang (maks 60 huruf)." }, { status: 400 });
+  } else {
+    subs = [String(pickPayloadValue(payload, "sub_category", "subCategory") ?? "General")];
+  }
 
   // Subkategori baru selalu masuk paling akhir di grup kategorinya —
   // ambil sort_order tertinggi yang ada lalu +1.
   const maxRow = await env.DB.prepare(
     `SELECT MAX(sort_order) as maxOrder FROM categories WHERE user_id = ? AND category = ?`
   )
-    .bind(authResult.session.user.id, category)
+    .bind(userId, category)
     .first<{ maxOrder: number | null }>();
-  const nextOrder = (maxRow?.maxOrder ?? -1) + 1;
+  const firstOrder = (maxRow?.maxOrder ?? -1) + 1;
+  const status = String(payload.status ?? "ACTIVE");
+  const now = nowIso();
+  const ids = subs.map(() => generateId());
 
-  await env.DB.prepare(
-    "INSERT INTO categories (id, user_id, category, sub_category, status, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-  )
-    .bind(
-      id,
-      authResult.session.user.id,
-      category,
-      String(pickPayloadValue(payload, "sub_category", "subCategory") ?? "General"),
-      String(payload.status ?? "ACTIVE"),
-      nextOrder,
-      nowIso(),
-      nowIso()
+  await env.DB.batch(
+    subs.map((sub, i) =>
+      env.DB.prepare(
+        "INSERT INTO categories (id, user_id, category, sub_category, status, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(ids[i], userId, category, sub, status, firstOrder + i, now, now)
     )
-    .run();
+  );
 
-  return json({ ok: true, id }, { status: 201 });
+  return json({ ok: true, id: ids[0], ids }, { status: 201 });
 }
 
 async function handleUpdateCategory(request: Request, env: Env, categoryId: string) {

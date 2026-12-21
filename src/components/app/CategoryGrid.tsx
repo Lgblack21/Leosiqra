@@ -6,6 +6,7 @@ import { db, auth } from '@/lib/cf-client';
 import { categoryVisual, useCategoryKinds, useCategoryStyles } from '@/lib/categoryEmoji';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
+import { TambahKategoriSheet } from '@/components/app/TambahKategoriSheet';
 
 type CategoryRow = { id: string; category: string; subCategory: string };
 
@@ -28,6 +29,20 @@ interface CategoryGridProps {
 
 const COLLAPSED = 7; // 2 baris × 4, petak ke-8 = "Lainnya"
 
+// Salinan terakhir daftar kategori di perangkat: sheet langsung menampilkan
+// kategori tanpa menunggu jaringan ("Memuat kategori…"), lalu diperbarui diam-diam.
+const cacheKey = (uid: string) => `leosiqra:kategori:${uid}`;
+const readCache = (): CategoryRow[] => {
+  const uid = auth.currentUser?.uid;
+  if (!uid || typeof window === 'undefined') return [];
+  try {
+    const v = JSON.parse(localStorage.getItem(cacheKey(uid)) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+
 // Pemilih kategori satu ketukan untuk sheet Tambah Transaksi di app HP: petak
 // ikon, yang paling sering dipakai di depan. Data & aturan jenis sama dengan
 // CategorySelect (nama kategori sebagai nilai, jenis berlawanan disembunyikan).
@@ -42,7 +57,10 @@ export function CategoryGrid({
   expanded: expandedProp,
   onExpandedChange,
 }: CategoryGridProps) {
-  const [rows, setRows] = useState<CategoryRow[]>([]);
+  const [rows, setRows] = useState<CategoryRow[]>(readCache);
+  const [loaded, setLoaded] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
   const [innerExpanded, setInnerExpanded] = useState(false);
   const expanded = expandedProp ?? innerExpanded;
   const setExpanded = (next: boolean | ((v: boolean) => boolean)) => {
@@ -62,8 +80,20 @@ export function CategoryGrid({
     const q = query(collection(db, 'categories'), where('userId', '==', user.uid));
     return onSnapshot(
       q,
-      (snap) => setRows(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CategoryRow)),
-      () => undefined,
+      (snap) => {
+        const next = snap.docs.map((d) => {
+          const x = d.data() as Partial<CategoryRow>;
+          return { id: d.id, category: String(x.category ?? ''), subCategory: String(x.subCategory ?? '') };
+        });
+        setRows(next);
+        setLoaded(true);
+        try {
+          localStorage.setItem(cacheKey(user.uid), JSON.stringify(next));
+        } catch {
+          /* penyimpanan penuh/diblokir — abaikan */
+        }
+      },
+      () => setLoaded(true),
     );
   }, []);
 
@@ -77,6 +107,18 @@ export function CategoryGrid({
           .filter(Boolean),
       ),
     );
+
+  // Kategori yang baru dibuat dari sheet: satu subkategori → langsung terpilih,
+  // lebih dari satu → tampilkan pilihannya.
+  useEffect(() => {
+    if (!justAdded) return;
+    const subs = subOptions(justAdded);
+    if (subs.length === 0) return; // daftar belum termuat ulang
+    setJustAdded(null);
+    if (subs.length === 1) onChange(justAdded, subs[0]);
+    else setSubFor(justAdded);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, justAdded]);
 
   const names = useMemo(() => {
     const unique = Array.from(new Set(rows.map((r) => r.category).filter(Boolean)));
@@ -119,14 +161,52 @@ export function CategoryGrid({
     onChange(name, subs[0] ?? '');
   };
 
-  if (rows.length === 0) {
-    return <p className="py-6 text-center text-xs font-medium text-slate-400 dark:text-slate-500">Memuat kategori…</p>;
+  const allNames = Array.from(new Set(rows.map((r) => r.category).filter(Boolean)));
+  const addSheet = (
+    <TambahKategoriSheet
+      open={adding}
+      onClose={() => setAdding(false)}
+      kind={type}
+      existing={allNames}
+      onCreated={(name) => {
+        setExpanded(false);
+        onChange(name, '');
+        setJustAdded(name); // subkategori dipilih begitu daftar termuat ulang (lihat efek di atas)
+      }}
+    />
+  );
+  const openAdd = () => {
+    lightTap();
+    setAdding(true);
+  };
+
+  if (rows.length === 0 && !loaded) {
+    return (
+      <div className="flex gap-3 overflow-hidden px-4 pt-2 pb-1" aria-label="Memuat kategori">
+        {Array.from({ length: 5 }, (_, i) => (
+          <span key={i} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5">
+            <span className="h-[50px] w-[50px] animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
+            <span className="h-2.5 w-10 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
+          </span>
+        ))}
+      </div>
+    );
   }
   if (names.length === 0) {
     return (
-      <p className="py-6 text-center text-xs font-medium text-slate-400 dark:text-slate-500">
-        Belum ada kategori {type === 'pemasukan' ? 'pemasukan' : 'pengeluaran'}.
-      </p>
+      <div className="flex flex-col items-center gap-2 py-5">
+        <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
+          Belum ada kategori {type === 'pemasukan' ? 'pemasukan' : 'pengeluaran'}.
+        </p>
+        <button
+          type="button"
+          onClick={openAdd}
+          className="rounded-full bg-slate-900 px-4 py-2 fs-12 font-bold text-white active:scale-95 dark:bg-white dark:text-slate-900"
+        >
+          + Tambah kategori
+        </button>
+        {addSheet}
+      </div>
     );
   }
 
@@ -224,20 +304,38 @@ export function CategoryGrid({
         </span>
       </button>
     );
+    const addBtn = (
+      <button
+        type="button"
+        onClick={openAdd}
+        className={cn(
+          'flex flex-col items-center gap-1.5 active:scale-95 transition-transform',
+          expanded ? 'py-1' : 'w-[68px] shrink-0 snap-start',
+        )}
+      >
+        <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-xl font-black text-slate-400 dark:border-slate-600 dark:text-slate-500">
+          +
+        </span>
+        <span className="fs-11.5 font-semibold text-slate-500 dark:text-slate-400">Baru</span>
+      </button>
+    );
     return (
       <div className="space-y-2">
         {expanded ? (
           <div className="grid grid-cols-4 gap-x-1 gap-y-3 px-3 pt-1">
             {list.map(tileBtn)}
+            {addBtn}
             {moreBtn}
           </div>
         ) : (
           <div ref={rowRef} className="relative flex gap-1 overflow-x-auto no-scrollbar snap-x px-3 pt-2 pb-1">
             {list.map(tileBtn)}
             {moreBtn}
+            {addBtn}
           </div>
         )}
         {subPills}
+        {addSheet}
       </div>
     );
   }
@@ -279,6 +377,16 @@ export function CategoryGrid({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={openAdd}
+          className="flex flex-col items-center gap-1 rounded-2xl py-1.5 active:scale-95 transition-transform"
+        >
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 text-lg font-black text-slate-400 dark:border-slate-600 dark:text-slate-500">
+            +
+          </span>
+          <span className="fs-11 font-semibold text-slate-500 dark:text-slate-400">Baru</span>
+        </button>
         {hasMore && (
           <button
             type="button"
@@ -322,6 +430,7 @@ export function CategoryGrid({
           ))}
         </div>
       )}
+      {addSheet}
       {value && subValue && !subFor && (
         <p className="text-center fs-11 font-bold text-indigo-600 dark:text-indigo-400">
           {value} › {subValue}

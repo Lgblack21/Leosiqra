@@ -34,6 +34,7 @@ import {
   Sprout,
   Store,
   Sticker,
+  Tags,
   Waypoints,
   Gauge,
   Map as MapIcon,
@@ -74,6 +75,7 @@ const GROUPS: { id: GroupId; label: string; sub: string; order: string[] }[] = [
     sub: 'Uang masuk, keluar, dan tagihan',
     order: [
       'Statistik',
+      'Kategori',
       'Budget',
       'Rutin',
       'Pengingat',
@@ -247,6 +249,13 @@ const IN_APP: MenuItem[] = [
     href: '/app/cards',
     icon: CreditCard,
     color: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  },
+  {
+    label: 'Kategori',
+    desc: 'Tambah & atur kategori, ikon, anggaran',
+    href: '/app/kategori',
+    icon: Tags,
+    color: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400',
   },
   {
     label: 'Budget',

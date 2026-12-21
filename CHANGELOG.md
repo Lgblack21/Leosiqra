@@ -186,6 +186,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.13.0 | 21 Des 2026 | Versi web & aplikasi dipisah |
 | 4.13.1 | 21 Des 2026 | Notifikasi push nyala otomatis kalau izin sudah diberi |
 | 4.14.0 | 21 Des 2026 | Input Cepat ikut tema Leosiqra & tema nyambung di semua aplikasi |
+| 4.15.0 | 21 Des 2026 | Tambah kategori langsung dari HP, dan lebih cepat |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -199,6 +200,20 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.15.0 — 2026-12-21 — Tambah kategori langsung dari HP, dan lebih cepat
+
+Dulu kategori cuma bisa ditambah dari Pengaturan versi web. Sekarang bisa dari HP, dan nunggunya jauh lebih sebentar.
+
+- **Tombol "+ Baru" di sheet Catat.** Lagi mencatat dan kategorinya belum ada? Geser baris kategori sampai ujung
+  (atau buka "Lainnya"), ketuk **+ Baru**, isi nama, selesai. Catatanmu gak hilang, dan kategori barunya langsung
+  terpilih.
+- **Halaman Kategori di HP.** Ada di **Lainnya › Catat & pantau › Kategori**: tambah, ganti nama, ubah ikon,
+  atur subkategori dan anggaran, sama persis dengan Pengaturan di web.
+- **Simpan kategori lebih cepat.** Kategori dengan beberapa subkategori sekarang tersimpan dalam sekali kirim,
+  bukan satu per satu. Tombolnya juga kasih tanda "Menyimpan…" supaya kelihatan lagi jalan.
+- **Daftar kategori muncul lebih cepat.** Daftar gak lagi nunggu semua transaksi termuat; angka pemakaiannya
+  menyusul. Di sheet Catat, kategori terakhir disimpan di HP jadi langsung tampil tanpa "Memuat kategori…".
 
 ## 4.14.0 — 2026-12-21 — Input Cepat ikut tema Leosiqra & tema nyambung di semua aplikasi
 
