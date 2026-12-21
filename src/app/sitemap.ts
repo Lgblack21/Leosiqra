@@ -7,6 +7,7 @@ const BASE_URL = 'https://www.leosiqra.com';
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     '',
+    '/auth/login',
     '/catatan-keuangan-pribadi',
     '/catatan-keuangan-harian',
     '/panduan',
@@ -39,6 +40,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${BASE_URL}${route}`,
     lastModified: new Date(),
     changeFrequency: route === '' ? 'weekly' : 'monthly',
-    priority: route === '' ? 1 : route.startsWith('/catatan-keuangan') ? 0.9 : route.startsWith('/panduan') ? 0.8 : 0.6,
+    priority: route === '' ? 1 : route === '/auth/login' ? 0.9 : route.startsWith('/catatan-keuangan') ? 0.9 : route.startsWith('/panduan') ? 0.8 : 0.6,
   }));
 }

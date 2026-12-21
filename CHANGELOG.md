@@ -161,6 +161,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.4.0 | 19 Des 2026 | Kekayaan baru |
 | 4.5.0 | 19 Des 2026 | Fokus tampil baru: ruang kerja menghadap Monas |
 | 4.6.0 | 19 Des 2026 | Fitur lainnya tampil baru |
+| 4.6.1 | 21 Des 2026 | Login muncul di Google |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -174,6 +175,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.6.1 — 2026-12-21 — Login muncul di Google
+
+- **Halaman Masuk sekarang dikenali Google.** Dulu judulnya sama persis dengan beranda, jadi Google menganggapnya halaman kembar dan tidak pernah menampilkannya. Sekarang punya judul sendiri, "Masuk (Login)", dan didaftarkan ke peta situs supaya bisa muncul sebagai tautan di bawah hasil pencarian Leosiqra.
+- Halaman Daftar juga dapat judul sendiri.
 
 ## 4.6.0 — 2026-12-19 — Fitur lainnya tampil baru
 
