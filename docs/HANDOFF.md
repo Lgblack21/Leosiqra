@@ -18,7 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-20 — PR #29 (4.7.0, BELUM live, tunggu "gas", tanpa SQL): Play Store & App Store.** Hapus akun sendiri
+- **2026-12-21 — 4.7.1 PR #33 (deploy bareng PR #29, tanpa SQL, native berubah → APK otomatis): keamanan data untuk store.** Worker
+  `applySecurityHeaders` (no-store + X-Frame-Options untuk /api,/oauth,/mcp; nosniff + Referrer-Policy semua respons, hanya isi yang
+  belum diset), `_headers` + Permissions-Policy/CSP base-uri/object-src, webhook usaha `constantTimeEqual`, Android `allowBackup=false`
+  + data_extraction_rules, iOS `PrivacyInfo.xcprivacy` + arm64. Isian Data safety/App Privacy: `docs/keamanan-store.md`.
+  `npm audit fix` sengaja TIDAK dijalankan (lockfile berubah ±1.200
+  baris, ikut naikkan wrangler) — kerjakan di branch terpisah.
+
+- **2026-12-20 — PR #29 (4.7.0, di-deploy bareng PR #33 setelah "gas" 21 Des, tanpa SQL): Play Store & App Store.** Hapus akun sendiri
   (`POST /api/member/account/delete`, `deleteUserCompletely` dipakai juga oleh hapus user admin; tombol di Pengaturan →
   Privasi & keamanan dan Profil /app; `/privacy#hapus-akun` = URL hapus akun untuk Play). Penanda UA build toko
   (`src/lib/storeBuild.ts`, `capacitor.config.ts` appendUserAgent): Play → cek update APK mati; toko → top up LSQ

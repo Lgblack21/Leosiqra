@@ -165,6 +165,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.6.2 | 21 Des 2026 | Rapikan laporan Google |
 | 4.6.3 | 21 Des 2026 | APK Android: update tidak gagal terpasang |
 | 4.7.0 | 21 Des 2026 | Siap Play Store & App Store: hapus akun sendiri |
+| 4.7.1 | 21 Des 2026 | Keamanan data diperketat |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -178,6 +179,17 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.7.1 — 2026-12-21 — Keamanan data diperketat
+
+- Data keuanganmu tidak lagi disimpan di cache browser atau aplikasi. Setelah keluar, orang lain yang memakai
+  HP atau komputer yang sama tidak bisa melihat sisa datamu dari cache.
+- Aplikasi Android tidak lagi ikut menyalin sesi login ke cadangan Google Drive atau ke HP baru. Di HP baru
+  cukup masuk lagi, dan datamu tetap aman di server.
+- Perlindungan tambahan di semua halaman: Leosiqra tidak bisa ditampilkan di dalam situs lain, alamat halaman
+  tidak bocor ke situs luar, dan kamera, mikrofon serta lokasi hanya bisa dipakai oleh Leosiqra sendiri.
+- Persiapan App Store: aplikasi iPhone sekarang punya label privasi resmi Apple. Isinya: Leosiqra tidak melacakmu
+  dan tidak memasang iklan.
 
 ## 4.7.0 — 2026-12-21 — Hapus akun sendiri, persiapan Play Store & App Store
 
