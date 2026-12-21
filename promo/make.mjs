@@ -21,7 +21,7 @@ import { buildPlan, SHOT_TO_SCREEN } from "./plan.mjs";
 import { promoFetch } from "./api.mjs";
 import { renderMusic } from "./music.mjs";
 import { synthesizeVoice } from "./voice.mjs";
-import { recordClips } from "./record.mjs";
+import { recordClips, PUB_LEAK } from "./record.mjs";
 import { buildLessons, fetchPlaybook } from "./lessons.mjs";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
@@ -318,6 +318,10 @@ const main = async () => {
   ].join(";");
   run(FFMPEG, ["-y", "-hide_banner", "-loglevel", "error", ...inputs, "-filter_complex", filter, "-map", "[out]", "-ar", "44100", audioPath]);
 
+  // Gerbang merek: data layar ilustrasi di stage.html tidak boleh memuat merek/ticker lain
+  // (kesalahan phone-market-merek-lain: "Saham BBCA" lolos ke video 2× sebelum ditambal lokal).
+  cekMerekStage(readFileSync(join(DIR, "stage.html"), "utf8"));
+
   // 4) Render frame (Chromium headless) → ffmpeg.
   const browser = await launchChromium();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -427,3 +431,10 @@ main().catch(async (error) => {
   }
   process.exit(1);
 });
+
+export function cekMerekStage(html) {
+  const hits = html.split("\n").map((l, i) => [i + 1, l.match(PUB_LEAK)]).filter(([, m]) => m);
+  if (hits.length) {
+    throw new Error(`stage.html memuat merek lain (${hits.map(([n, m]) => `baris ${n}: "${m[0]}"`).join(", ")}) — ganti dengan nama generik dulu; video TIDAK dirender.`);
+  }
+}
