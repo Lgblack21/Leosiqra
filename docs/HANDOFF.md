@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.6.1)
+Terakhir diperbarui: 2026-12-21 (live: 4.6.2)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,9 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-21 — 4.6.2 LIVE (deploy main #274, df24f0d, PR #31, tanpa SQL): rapikan Search Console.** robots.txt `Disallow: /api/`, `/mcp`;
+  `_headers` X-Robots-Tag noindex untuk manifest PWA & `/_next/static/media/*` (diuji wrangler dev lokal). `/_next/` sengaja tidak diblokir.
 
 - **2026-12-21 — 4.6.1 LIVE (deploy main #273, 881dc3d, PR #30, tanpa SQL): Login untuk sitelink Google.** `/auth/login` & `/auth/register`
   dapat layout metadata sendiri (dulu judulnya sama dengan beranda → dianggap duplikat), `/auth/login` masuk sitemap (0.9).
