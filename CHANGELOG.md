@@ -172,6 +172,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.11.0 | 21 Des 2026 | Tema Singa, Kucing, Anjing, Astronot |
 | 4.11.1 | 21 Des 2026 | Area jam iPhone ikut warna pita |
 | 4.12.0 | 21 Des 2026 | Kepala halaman diam saat di-scroll |
+| 4.12.1 | 21 Des 2026 | Tablet APK gak full layar lagi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -185,6 +186,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.12.1 — 2026-12-21 — Tablet APK gak full layar lagi
+
+- Di aplikasi Android versi tablet, tampilan web gak lagi menimpa jam di atas dan bilah navigasi di bawah. Halaman
+  sekarang mulai di bawah bilah status dan berhenti di atas bilah navigasi, jadi gak ada yang ketutup.
 
 ## 4.12.0 — 2026-12-21 — Kepala halaman diam saat di-scroll
 

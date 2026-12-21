@@ -78,10 +78,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: themeColorFor(WEB_BAR),
-  // Tanpa ini, env(safe-area-inset-*) selalu resolve ke 0 di iOS (dipakai
-  // bottom tab bar/FAB/bottom sheet baru di /app supaya tidak ketiban home
-  // indicator/notch) — inert untuk halaman lain yang tidak memakainya.
-  viewportFit: 'cover',
+  // Sengaja TANPA viewport-fit=cover: halaman web (dashboard dkk.) tidak memberi jarak
+  // safe-area, jadi di APK (Capacitor SystemBars) dan PWA mereka harus tetap di dalam
+  // bilah status & navigasi, bukan full layar. Layout yang memang menangani env(safe-area-*)
+  // memasang cover sendiri: /app, /masuk, /tim, /olahragaku, /input-cepat.
 };
 
 const softwareAppJsonLd = {
