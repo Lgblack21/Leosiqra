@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.7.1)
+Terakhir diperbarui: 2026-12-21 (live: 4.11.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.11.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): tema baru + /app lebih mulus.**
+- **2026-12-21 — 4.11.0 LIVE (deploy main #280; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): tema baru + /app lebih mulus.**
   Tema `singa`/`kucing`/`anjing`/`astronot` (tema.ts + temaBoot TEMA_IDS + blok CSS di globals, motif SVG digambar sendiri;
   palet Tailwind yellow/orange, teal/rose, sky/amber, blue/cyan). `bawaan` tampil sebagai "Default". Tiap tema punya `pita`
   (hex lembut) → warna pita kepala + bilah bawah (inline style) DAN bilah status lewat `setBarOverride` di ThemeContext
