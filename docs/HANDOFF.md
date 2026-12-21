@@ -27,6 +27,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Jenis+ikon satu PUT preferensi (`setCategoryKindAndStyle`; PUT preferensi baca-lalu-tulis, jangan dua PUT paralel).
   CategoryGrid cache localStorage `leosiqra:kategori:<uid>`. BottomSheet tidak lagi membuka kunci scroll sheet di bawahnya.
   Teruji Playwright (mock API, terang & gelap). BELUM dicek di HP asli.
+  Juga di 4.15.0: HP tidak lempar ke web. `useAppLinkGuard` (AppShell + Input Cepat di HP) membelokkan klik <a> ke
+  rute web member → padanan /app lewat `appHrefFor`/`APP_EQUIVALENT` (lib/appUrl, juga dipakai notifikasi).
+  Halaman baru /app/keamanan (AccountSection keamanan), Profil › Akun & data, CreditCardForm di /app/cards,
+  Input Cepat "Kelola kategori" = `KelolaKategoriSheet`. `WebViewFrame` (components/app) = Feedback + .web-dark untuk
+  tampilan Pengaturan web di HP. Sengaja masih ke web (belum ada versi HP): Pajak Center, Data Pasar, /aplikasi, /contact.
 - **2026-12-21 — 4.14.0 LIVE (deploy main #285, PR #43, tanpa SQL, native tidak berubah): Input Cepat ikut tema + tema sinkron ke akun.**
   Tema sekarang juga disimpan di akun (`$.prefs.tema` di users.metadata_json, PUT/GET /api/member/preferences,
   daftar `PREF_TEMAS` di Worker = `TEMA_IDS` di temaBoot.ts — tambah tema baru di dua tempat). `setTema` kirim ke akun;

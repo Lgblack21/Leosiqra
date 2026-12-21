@@ -4,7 +4,20 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Coins, History, LogOut, Mail, Moon, Palette, Star, Sun, Smartphone } from 'lucide-react';
+import {
+  ChevronRight,
+  Coins,
+  History,
+  LogOut,
+  Mail,
+  Moon,
+  Palette,
+  ShieldCheck,
+  Star,
+  Sun,
+  Smartphone,
+  Tags,
+} from 'lucide-react';
 import { auth } from '@/lib/cf-client';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeUserProfile, UserProfile } from '@/lib/services/userService';
@@ -280,6 +293,47 @@ export default function ProfilePage() {
             {reportError && <p className="fs-11 font-bold text-rose-500 mt-2">{reportError}</p>}
           </div>
         )}
+      </FadeIn>
+
+      <FadeIn delay={0.075}>
+        <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1 mb-2">
+          Akun & data
+        </h2>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+          {(
+            [
+              [
+                '/app/keamanan',
+                ShieldCheck,
+                'Keamanan akun',
+                'Kata sandi, verifikasi 2 langkah, sesi login',
+                'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+              ],
+              [
+                '/app/kategori',
+                Tags,
+                'Kategori',
+                'Tambah & atur kategori, ikon, anggaran',
+                'bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-500/15 dark:text-fuchsia-400',
+              ],
+            ] as const
+          ).map(([href, Icon, t, d, tint]) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
+            >
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tint}`}>
+                <Icon size={17} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{t}</span>
+                <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{d}</span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-slate-300 dark:text-slate-600" />
+            </Link>
+          ))}
+        </div>
       </FadeIn>
 
       <FadeIn delay={0.08}>

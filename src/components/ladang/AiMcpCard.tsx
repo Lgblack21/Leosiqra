@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AlertTriangle, Bot, Check, CheckCircle2, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import { notifyCollectionChanged } from '@/lib/cf-firestore';
 import { openSettings } from '@/lib/settingsPanel';
@@ -29,6 +29,7 @@ export function AiMcpCard({
   const app = (usePathname() ?? '').startsWith('/app');
   const [copied, setCopied] = useState(false);
   const mcp = useMcpStatus();
+  const router = useRouter();
   const copy = () =>
     navigator.clipboard.writeText(prompt).then(
       () => {
@@ -40,7 +41,9 @@ export function AiMcpCard({
     );
   const connect = () => {
     onLeave?.();
-    window.setTimeout(() => openSettings('app-mcp'), 150);
+    // App HP tidak punya panel Pengaturan web — sambungkan AI agent ada di Profil.
+    if (app) window.setTimeout(() => router.push('/app/profile'), 150);
+    else window.setTimeout(() => openSettings('app-mcp'), 150);
   };
   const step =
     'flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-600 fs-11 font-extrabold text-white';

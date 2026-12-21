@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { KategoriSection } from '@/components/settings/CategoryBudgetViews';
-import { WebViewFrame } from '@/components/app/TambahKategoriSheet';
+import { WebViewFrame } from '@/components/app/WebViewFrame';
 
 // Kategori & anggaran versi HP — komponen sama dengan Pengaturan › Kategori di web,
 // jadi tambah/ubah/hapus kategori, subkategori, ikon & anggaran selalu sama di kedua UI.

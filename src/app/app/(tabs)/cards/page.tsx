@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, CreditCard, CalendarClock, AlertTriangle, ExternalLink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CreditCard, CalendarClock, AlertTriangle } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
@@ -14,6 +14,8 @@ import { cn, formatMoney } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { PayCardSheet } from '@/components/app/cards/PayCardSheet';
+import { CreditCardForm } from '@/components/rekening/CreditCardForm';
+import { WebViewFrame } from '@/components/app/WebViewFrame';
 
 const fmtDate = (d: string | Date) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
@@ -26,6 +28,7 @@ export default function AppCardsPage() {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Account | null>(null);
 
   useEffect(() => {
     const uid = auth.currentUser?.uid ?? '';
@@ -158,13 +161,17 @@ export default function AppCardsPage() {
                   </p>
                 </div>
               ) : (
-                <a
-                  href="/rekening"
-                  className="flex items-center justify-between rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 px-4 py-3 text-xs text-slate-500"
+                <button
+                  type="button"
+                  onClick={() => {
+                    lightTap();
+                    setEditing(card);
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-xs text-slate-500"
                 >
                   Atur tanggal cetak & jatuh tempo supaya tagihan dihitung otomatis
-                  <ExternalLink size={13} className="shrink-0 text-slate-300" />
-                </a>
+                  <ChevronRight size={14} className="shrink-0 text-slate-300" />
+                </button>
               )}
 
               <button
@@ -217,6 +224,13 @@ export default function AppCardsPage() {
         sources={sources}
         onClose={() => setPayingId(null)}
       />
+
+      {/* Form kartu kredit yang sama dengan web — dibuka di sini, tidak pindah ke versi web. */}
+      {editing && auth.currentUser && (
+        <WebViewFrame>
+          <CreditCardForm isOpen onClose={() => setEditing(null)} userId={auth.currentUser.uid} initialData={editing} />
+        </WebViewFrame>
+      )}
     </div>
   );
 }

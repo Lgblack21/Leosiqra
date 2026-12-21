@@ -212,6 +212,13 @@ Dulu kategori cuma bisa ditambah dari Pengaturan versi web. Sekarang bisa dari H
   atur subkategori dan anggaran, sama persis dengan Pengaturan di web.
 - **Simpan kategori lebih cepat.** Kategori dengan beberapa subkategori sekarang tersimpan dalam sekali kirim,
   bukan satu per satu. Tombolnya juga kasih tanda "Menyimpan…" supaya kelihatan lagi jalan.
+- **HP gak lempar ke versi web lagi.** Tautan di aplikasi HP yang dulu membuka versi web (mis. "Kelola kategori" di
+  Input Cepat, "Lihat halaman Anggaran", "Aktifkan" verifikasi 2 langkah, foto profil di Input Cepat) sekarang
+  membuka halaman versi HP. "Kelola kategori" di Input Cepat terbuka langsung di Input Cepat.
+- **Keamanan akun di Profil HP.** Ganti kata sandi, verifikasi 2 langkah, dan perangkat yang masuk ada di
+  **Profil › Akun & data**, bareng pintasan ke Kategori.
+- **Tanggal cetak kartu kredit diatur dari HP.** Di halaman Kartu Kredit, "Atur tanggal cetak & jatuh tempo"
+  membuka formnya di situ, gak pindah ke web.
 - **Daftar kategori muncul lebih cepat.** Daftar gak lagi nunggu semua transaksi termuat; angka pemakaiannya
   menyusul. Di sheet Catat, kategori terakhir disimpan di HP jadi langsung tampil tanpa "Memuat kategori…".
 

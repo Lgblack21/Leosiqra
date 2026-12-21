@@ -18,6 +18,7 @@ import { initNativePush } from '@/lib/nativePush';
 import { syncPushSubscription } from '@/lib/pushNotifications';
 import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
+import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
 
 // Native splash (drawable/splash.png) cuma nyala sekilas selama Android/iOS
 // nyiapin Activity — begitu WebView aktif dia langsung ilang, dan APK ini
@@ -61,6 +62,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Tautan ke halaman web member di komponen bersama → versi /app-nya.
+  useAppLinkGuard(true);
 
   // Layar pembuka web (BrandSplash, terang + logo) sudah tampil begitu halaman
   // ini ter-render, jadi splash native (yang versi dark-mode-nya gelap) cukup
