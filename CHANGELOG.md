@@ -182,6 +182,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.11.0 | 21 Des 2026 | Tema Singa, Kucing, Anjing, Astronot |
 | 4.11.1 | 21 Des 2026 | Area jam iPhone ikut warna pita |
 | 4.12.0 | 21 Des 2026 | Kepala halaman diam saat di-scroll |
+| 4.12.1 | 21 Des 2026 | Tablet APK gak full layar lagi |
 | 4.13.0 | 21 Des 2026 | Versi web & aplikasi dipisah |
 <!-- peta-baru -->
 
@@ -207,6 +208,11 @@ Leosiqra sekarang punya dua nomor versi: **versi Web** (situs dan PWA) yang lanj
   tab Aplikasi langsung terbuka.
 - Pengguna APK lama (4.10.0) akan ditawari update ke **Android 1.0.0**. Angkanya memang mulai
   dari awal, tapi isinya lebih baru dan tinggal ditimpa seperti biasa.
+
+## 4.12.1 — 2026-12-21 — Tablet APK gak full layar lagi
+
+- Di aplikasi Android versi tablet, tampilan web gak lagi menimpa jam di atas dan bilah navigasi di bawah. Halaman
+  sekarang mulai di bawah bilah status dan berhenti di atas bilah navigasi, jadi gak ada yang ketutup.
 
 ## 4.12.0 — 2026-12-21 — Kepala halaman diam saat di-scroll
 

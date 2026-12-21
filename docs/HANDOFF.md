@@ -26,6 +26,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   belum ada → deploy pertama sesudah merge otomatis merilis app-v1.0.0. /versi punya tab Web & PWA / Android & iOS.
   BELUM dicek di HP asli: update 4.10.0 → Android 1.0.0 (harus menimpa tanpa hapus, kunci sama).
 
+- **2026-12-21 — 4.12.1 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): tablet APK tidak full layar.**
+  Penyebab: root layout memasang `viewport-fit=cover` untuk SEMUA halaman → Capacitor 8 SystemBars (WebView ≥140)
+  meneruskan inset ke web (edge-to-edge), padahal halaman web (dashboard dkk.) tidak memberi jarak safe-area. Root
+  sekarang tanpa cover; NoZoomGuard hanya memasang cover di /app, /masuk, /tim, /olahragaku, /input-cepat. Capacitor
+  membaca meta saat onPageCommitVisible (tablet pindah ke web lewat location.replace = muat penuh) → WebView diberi
+  padding native. Belum dicek di tablet asli. PR 40 (4.13.0, skema versi) bisa bentrok nomor versi.
 - **2026-12-21 — 4.12.0 LIVE (deploy main #282; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): kepala tab /app diam (sticky).**
   `AppTopBand` dapat prop `diam` ('judul' = cuma baris judul sticky, dipakai Beranda; 'semua' = seluruh pita sticky +
   lengkungan lembar ikut diam, dipakai Rekening/Lainnya/Transaksi) dan `bawah` (baris ikut diam di atas lembar: filter
