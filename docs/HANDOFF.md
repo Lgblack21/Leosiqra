@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.12.0)
+Terakhir diperbarui: 2026-12-21 (live: 4.12.0; PR 4.13.0 versi dipisah menunggu "gas")
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,14 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-21 — 4.13.0 BELUM LIVE (branch claude/project-thread-ix16zh, tanpa SQL): versi Web & Aplikasi dipisah.**
+  Web (`version`, CHANGELOG.md, tag `web-vX`, lanjut 4.13.0) dipakai situs + PWA; Aplikasi (`appVersion`, CHANGELOG-APP.md,
+  tag `app-vX`, mulai 1.0.0) dipakai APK/Play/iOS. Label per platform lewat `useVersiPlatform` (Web/PWA/Android/iOS + "isi
+  4.13.0" di native). APK baru: `leosiqra-android-X.Y.Z.apk`, versionCode 100000000 + versi×10 (> APK lama 40100000);
+  `apkUpdate.ts` anggap jalur app selalu lebih baru dari APK lama. Deploy main bikin APK kalau Release `app-v<appVersion>`
+  belum ada → deploy pertama sesudah merge otomatis merilis app-v1.0.0. /versi punya tab Web & PWA / Android & iOS.
+  BELUM dicek di HP asli: update 4.10.0 → Android 1.0.0 (harus menimpa tanpa hapus, kunci sama).
 
 - **2026-12-21 — 4.12.0 LIVE (deploy main #282; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): kepala tab /app diam (sticky).**
   `AppTopBand` dapat prop `diam` ('judul' = cuma baris judul sticky, dipakai Beranda; 'semua' = seluruh pita sticky +

@@ -112,10 +112,14 @@ Treat this as a live app with real users. Before a deploy:
   feature, mass migrations) always need explicit confirmation first — stop and ask.
 - **Deploys need explicit confirmation.** State that a deploy is ready and wait —
   the user confirms with "gas". Don't deploy proactively just because a build succeeded.
-- **Versioning**: one product version in `package.json` (shown in-app via
-  `src/lib/version.ts`, never hardcoded). Before asking for "gas", bump it with
-  `npm run versi -- patch|minor|major "…"` and fill the entry in `CHANGELOG.md`
-  (rules + history v1→v3 are at the top of that file). Deploy main tags the release.
+- **Versioning** (two tracks since 4.13.0, never hardcoded, see `src/lib/version.ts`):
+  **Web** = `"version"` in `package.json` (site + PWA + `/app` content), notes in `CHANGELOG.md`,
+  tag `web-vX.Y.Z`; **Aplikasi** = `"appVersion"` (native shell: APK/Play/App Store), notes in
+  `CHANGELOG-APP.md`, tag `app-vX.Y.Z`, APK asset `leosiqra-android-X.Y.Z.apk`, versionCode =
+  100000000 + version×10. In-app label follows how it's opened (Web/PWA/Android/iOS,
+  `useVersiPlatform`). Before asking for "gas", bump web with `npm run versi -- patch|minor|major "…"`;
+  if native files changed (android/, ios/, capacitor.config.ts, @capacitor deps) ALSO bump
+  `npm run versi -- app patch|minor|major "…"` — Deploy main builds the APK only when `app-v<appVersion>` doesn't exist yet.
   The release notes are also rendered in-app (`/versi`, `/app/versi`, parsed
   from CHANGELOG.md at build time) — write them for users, keep the `## X.Y.Z — date — title` format.
 

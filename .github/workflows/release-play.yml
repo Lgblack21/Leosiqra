@@ -82,13 +82,15 @@ jobs:
         env:
           ULANG: ${{ inputs.ulang || '0' }}
         run: |
-          VERSI="$(node -p "require('./package.json').version")"
-          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versi package.json harus 1.2.3 (sekarang: $VERSI)"; exit 1; }
+          # Versi Aplikasi ("appVersion", CHANGELOG-APP.md), terpisah dari versi Web.
+          VERSI="$(node -p "require('./package.json').appVersion")"
+          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::appVersion package.json harus 1.2.3 (sekarang: $VERSI)"; exit 1; }
           [[ "$ULANG" =~ ^[0-9]$ ]] || { echo "::error::ulang harus satu angka 0–9"; exit 1; }
-          # Nomor build = versi (4.6.0 → 4006000) ×10 + ulang → selalu naik tiap versi,
+          # Nomor build = 100.000.000 + versi×10 + ulang (Aplikasi 1.0.0 → 110000000) → selalu naik
+          # dan selalu di atas nomor lama yang masih ikut versi web (4.10.0 → 40100000),
           # sama dengan rilis APK GitHub (release-android.yml).
           IFS=. read -r MA MI PA <<< "$VERSI"
-          CODE=$(( (MA * 1000000 + MI * 1000 + PA) * 10 + ULANG ))
+          CODE=$(( 100000000 + (MA * 1000000 + MI * 1000 + PA) * 10 + ULANG ))
           echo "VERSI=$VERSI" >> "$GITHUB_ENV"
           echo "CODE=$CODE" >> "$GITHUB_ENV"
           echo "Versi $VERSI, versionCode $CODE"
@@ -160,7 +162,7 @@ jobs:
         run: |
           mkdir -p whatsnew
           # Butir pertama-tama entri versi ini, tanpa markdown, maks 500 karakter (batas Play).
-          awk -v v="## $VERSI " 'index($0, v) == 1 {on=1; next} /^## / && on {exit} on' CHANGELOG.md \
+          awk -v v="## $VERSI " 'index($0, v) == 1 {on=1; next} /^## / && on {exit} on' CHANGELOG-APP.md \
             | grep '^- ' | sed -e 's/^- //' -e 's/\*\*//g' -e 's/`//g' | head -c 480 > whatsnew/whatsnew-id-ID
           [ -s whatsnew/whatsnew-id-ID ] || echo "Perbaikan dan peningkatan." > whatsnew/whatsnew-id-ID
           cat whatsnew/whatsnew-id-ID

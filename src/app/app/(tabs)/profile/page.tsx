@@ -13,7 +13,7 @@ import { useTheme, ThemeMode } from '@/context/ThemeContext';
 import { TEXT_SIZES, useTextSize } from '@/lib/textSize';
 import { lightTap } from '@/lib/haptics';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
-import { APP_VERSION_LABEL } from '@/lib/version';
+import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
 import { HapusAkunButton } from '@/components/settings/HapusAkun';
 import { UserAvatar } from '@/components/profile/LeoAvatar';
@@ -29,6 +29,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
 
 export default function ProfilePage() {
   const router = useRouter();
+  const versi = useVersiPlatform();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -173,7 +174,7 @@ export default function ProfilePage() {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">Yang baru</span>
-            <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{APP_VERSION_LABEL}</span>
+            <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{versi.label}</span>
           </span>
         </Link>
       </FadeIn>
@@ -307,7 +308,9 @@ export default function ProfilePage() {
         <HapusAkunButton className="py-3.5 fs-14 dark:border-rose-500/20 dark:bg-slate-900" afterPath="/masuk" />
       </FadeIn>
       <Link href="/app/versi" className="block pb-2 text-center fs-11 font-bold text-slate-400 dark:text-slate-500">
-        Leosiqra {APP_VERSION_LABEL} · <span className="text-indigo-500 dark:text-indigo-400">Riwayat versi</span>
+        Leosiqra {versi.label}
+        {versi.isi ? ` · isi ${versi.isi}` : ''} ·{' '}
+        <span className="text-indigo-500 dark:text-indigo-400">Riwayat versi</span>
       </Link>
     </div>
   );

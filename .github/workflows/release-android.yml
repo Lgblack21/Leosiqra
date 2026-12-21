@@ -1,6 +1,8 @@
 # Rilis APK Android ke GitHub Releases (halaman Releases repo, seperti developer lain).
-# Jalankan manual: Actions → "Rilis APK Android" → Run workflow. Versi otomatis dari
-# package.json (lihat CHANGELOG.md); APK ditempel ke Release vX.Y.Z yang dibuat Deploy main.
+# Biasanya dipicu Deploy main saat versi Aplikasi naik; bisa juga manual: Actions →
+# "Rilis APK Android" → Run workflow. Versi = "appVersion" di package.json (versi Aplikasi,
+# terpisah dari versi Web — lihat CHANGELOG-APP.md). Hasilnya Release app-vX.Y.Z berisi
+# leosiqra-android-X.Y.Z.apk, dengan catatan dari CHANGELOG-APP.md.
 #
 # APK ditandatangani SATU kunci tetap (secret repo), jadi update tinggal ditimpa
 # tanpa hapus aplikasi. Secret yang dibutuhkan (Settings → Secrets → Actions):
@@ -15,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       versi:
-        description: "Kosongkan = versi dari package.json (disarankan). Isi 1.2.3 hanya kalau sengaja beda."
+        description: "Kosongkan = appVersion dari package.json (disarankan). Isi 1.2.3 hanya kalau sengaja beda."
         required: false
         default: ""
       catatan:
@@ -58,7 +60,7 @@ jobs:
         env:
           INPUT_VERSI: ${{ inputs.versi }}
         run: |
-          VERSI="${INPUT_VERSI:-$(node -p "require('./package.json').version")}"
+          VERSI="${INPUT_VERSI:-$(node -p "require('./package.json').appVersion")}"
           [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versi harus format 1.2.3 (sekarang: $VERSI)"; exit 1; }
           echo "VERSI=$VERSI" >> "$GITHUB_ENV"
           echo "Versi APK: $VERSI"
@@ -105,11 +107,12 @@ jobs:
         env:
           LEOSIQRA_VERSION_NAME: ${{ env.VERSI }}
         run: |
-          # Nomor build dari versi (4.6.0 → 40060000), sama dengan rilis Google Play
-          # (release-play.yml). Selalu lebih besar dari skema lama (100 + nomor run),
-          # jadi APK lama tetap bisa ditimpa.
+          # Nomor build = 100.000.000 + versi×10 (Aplikasi 1.0.0 → 110000000), sama dengan
+          # rilis Google Play (release-play.yml). APK lama memakai versi web ×10 (4.10.0 →
+          # 40100000), jadi APK jalur Aplikasi selalu lebih besar dan bisa menimpanya.
           IFS=. read -r MA MI PA <<< "$LEOSIQRA_VERSION_NAME"
-          export LEOSIQRA_VERSION_CODE=$(( (MA * 1000000 + MI * 1000 + PA) * 10 ))
+          export LEOSIQRA_VERSION_CODE=$(( 100000000 + (MA * 1000000 + MI * 1000 + PA) * 10 ))
+          echo "versionName $LEOSIQRA_VERSION_NAME, versionCode $LEOSIQRA_VERSION_CODE"
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 
@@ -124,17 +127,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CATATAN: ${{ inputs.catatan }}
         run: |
-          OUT="leosiqra-$VERSI.apk"
+          # Nama file dibaca src/lib/apkUpdate.ts (pola leosiqra-android-X.Y.Z.apk) — jangan diganti.
+          OUT="leosiqra-android-$VERSI.apk"
+          TAG="app-v$VERSI"
           cp android/app/build/outputs/apk/release/app-release.apk "$OUT"
           {
             [ -n "$CATATAN" ] && { echo "$CATATAN"; echo; }
+            awk -v v="$VERSI" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG-APP.md
+            echo
             echo "**Cara pasang:** unduh \`$OUT\` di HP → buka → izinkan pasang dari sumber ini → Pasang."
             echo "Update berikutnya tinggal ditimpa (kunci tanda tangan sama)."
           } > notes.md
-          if gh release view "v$VERSI" >/dev/null 2>&1; then
-            # Release dibuat Deploy main (catatan dari CHANGELOG.md) → cukup tempel APK.
-            gh release upload "v$VERSI" "$OUT" --clobber
+          JUDUL=$(grep -m1 "^## $VERSI " CHANGELOG-APP.md | sed -E 's/^## [^ ]+ — [0-9-]+( — )?//' || true)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Build ulang versi yang sama ("ya" di Deploy main) → APK ditimpa.
+            gh release upload "$TAG" "$OUT" --clobber
           else
-            gh release create "v$VERSI" "$OUT" --target "$GITHUB_SHA" --title "Leosiqra $VERSI" --notes-file notes.md --generate-notes
+            gh release create "$TAG" "$OUT" --target "$GITHUB_SHA" --title "Leosiqra Android $VERSI${JUDUL:+ — $JUDUL}" --notes-file notes.md --latest
           fi
-          echo "### Rilis v$VERSI siap: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSI" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Rilis $TAG siap: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

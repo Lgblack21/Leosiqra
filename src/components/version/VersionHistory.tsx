@@ -2,9 +2,10 @@
 
 import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ChevronDown, Flag, History, Rocket, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Flag, Globe, History, Rocket, Smartphone, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { APP_BUILD, APP_VERSION } from '@/lib/version';
+import { APP_BUILD, APP_VERSION, NATIVE_VERSION } from '@/lib/version';
+import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import type { ChangelogEntry } from '@/lib/changelog';
 
 const ERA: Record<number, { name: string; desc: string; dot: string; chip: string }> = {
@@ -27,9 +28,9 @@ const ERA: Record<number, { name: string; desc: string; dot: string; chip: strin
     chip: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   },
 };
-const eraOf = (major: number) =>
-  ERA[major] ?? {
-    name: `Leosiqra ${major}`,
+const eraOf = (major: number, jalur: Jalur = 'web') =>
+  (jalur === 'web' ? ERA[major] : undefined) ?? {
+    name: jalur === 'app' ? `Aplikasi ${major}` : `Leosiqra ${major}`,
     desc: '',
     dot: 'bg-violet-500',
     chip: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
@@ -68,18 +69,51 @@ function Inline({ text }: { text: string }) {
 
 const isMilestone = (v: string) => /\.0\.0$/.test(v);
 
-export function VersionHistory({ entries, variant }: { entries: ChangelogEntry[]; variant: 'web' | 'app' }) {
+// Dua jalur versi: Web (situs + PWA, CHANGELOG.md) dan Aplikasi (Android + iOS, CHANGELOG-APP.md).
+type Jalur = 'web' | 'app';
+
+export function VersionHistory({
+  entries: webEntries,
+  appEntries,
+  variant,
+}: {
+  entries: ChangelogEntry[];
+  appEntries: ChangelogEntry[];
+  variant: 'web' | 'app';
+}) {
+  const versi = useVersiPlatform();
+  const native = versi.platform === 'android' || versi.platform === 'ios';
+  // Belum memilih tab → di aplikasi Android/iOS langsung riwayat versi Aplikasi, selain itu Web.
+  const [pilihan, setPilihan] = useState<Jalur | null>(null);
+  const jalur: Jalur = pilihan ?? (native ? 'app' : 'web');
+  const entries = jalur === 'app' ? appEntries : webEntries;
   const majors = useMemo(() => [...new Set(entries.map((e) => e.major))], [entries]);
   const [era, setEra] = useState<number | 'all'>('all');
-  const [open, setOpen] = useState<Set<string>>(() => new Set(entries.slice(0, 3).map((e) => e.version)));
-  const current = entries.find((e) => e.version === APP_VERSION) ?? entries[0];
+  // Kunci "jalur:versi" — nomor versi Web dan Aplikasi bisa sama (mis. 1.0.0).
+  const [open, setOpen] = useState<Set<string>>(
+    () =>
+      new Set([
+        ...webEntries.slice(0, 3).map((e) => `web:${e.version}`),
+        ...appEntries.slice(0, 3).map((e) => `app:${e.version}`),
+      ]),
+  );
+  const pilihJalur = (j: Jalur) => {
+    setPilihan(j);
+    setEra('all');
+  };
+  // "Versi kamu" hanya di jalur yang sedang dipakai: Web/PWA → versi web; aplikasi → versi native terpasang.
+  const versiKamu = jalur === 'web' ? (native ? '' : APP_VERSION) : native && !versi.lama ? versi.versi : '';
+  const current = entries.find((e) => e.version === versiKamu);
+  const heroVersi = jalur === 'web' ? APP_VERSION : versiKamu || NATIVE_VERSION;
+  const heroNama = jalur === 'web' ? (native ? 'Web' : versi.nama) : native ? versi.nama : 'Aplikasi';
   const first = entries[entries.length - 1];
   const shown = era === 'all' ? entries : entries.filter((e) => e.major === era);
   const toggle = (v: string) =>
     setOpen((s) => {
       const n = new Set(s);
-      if (n.has(v)) n.delete(v);
-      else n.add(v);
+      const k = `${jalur}:${v}`;
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
       return n;
     });
   const app = variant === 'app';
@@ -109,15 +143,26 @@ export function VersionHistory({ entries, variant }: { entries: ChangelogEntry[]
           </div>
           <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1">
             <h1 className={cn('font-black tracking-tight', app ? 'text-4xl' : 'text-4xl md:text-5xl')}>
-              v{APP_VERSION}
+              <span className="mr-2 align-middle text-[0.55em] font-bold text-indigo-100">{heroNama}</span>
+              {heroVersi}
             </h1>
-            {APP_BUILD ? (
+            {jalur === 'web' && APP_BUILD ? (
               <span className="mb-1 rounded-full bg-white/15 px-2.5 py-0.5 fs-12 font-semibold">build {APP_BUILD}</span>
             ) : null}
           </div>
           {current ? (
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-indigo-100">
               Versi kamu sekarang · {current.title} · {tgl(current.date)}
+            </p>
+          ) : jalur === 'app' ? (
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-indigo-100">
+              {versi.lama
+                ? `Yang terpasang masih versi lama (${versi.versi}) · update ke Android ${NATIVE_VERSION} dari Pengaturan.`
+                : 'Versi terbaru aplikasi Android & iOS. Isi tampilannya ikut versi web, jadi fitur baru tetap datang tanpa pasang ulang.'}
+            </p>
+          ) : native ? (
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-indigo-100">
+              Isi tampilan aplikasimu sekarang · versi web {versi.isi}
             </p>
           ) : null}
           {first ? (
@@ -137,6 +182,36 @@ export function VersionHistory({ entries, variant }: { entries: ChangelogEntry[]
         </div>
       </div>
 
+      <div
+        className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900"
+        role="tablist"
+        aria-label="Pilih jenis versi"
+      >
+        {(
+          [
+            { j: 'web', label: 'Web & PWA', Icon: Globe },
+            { j: 'app', label: 'Android & iOS', Icon: Smartphone },
+          ] as const
+        ).map(({ j, label, Icon }) => (
+          <button
+            key={j}
+            type="button"
+            role="tab"
+            aria-selected={jalur === j}
+            onClick={() => pilihJalur(j)}
+            className={cn(
+              'flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 fs-13 font-semibold transition-colors',
+              jalur === j
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
+            )}
+          >
+            <Icon size={15} className="shrink-0" />
+            <span className="truncate">{label}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Pilih generasi">
         {(['all', ...majors] as const).map((m) => (
           <button
@@ -152,7 +227,7 @@ export function VersionHistory({ entries, variant }: { entries: ChangelogEntry[]
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800',
             )}
           >
-            {m === 'all' ? 'Semua' : eraOf(m).name}
+            {m === 'all' ? 'Semua' : eraOf(m, jalur).name}
           </button>
         ))}
       </div>
@@ -165,9 +240,9 @@ export function VersionHistory({ entries, variant }: { entries: ChangelogEntry[]
 
       <ol className="relative">
         {shown.map((e, i) => {
-          const meta = eraOf(e.major);
+          const meta = eraOf(e.major, jalur);
           const eraStart = i === 0 || shown[i - 1].major !== e.major;
-          const expanded = open.has(e.version);
+          const expanded = open.has(`${jalur}:${e.version}`);
           const isCurrent = e.version === current?.version;
           const milestone = isMilestone(e.version);
           const last = i === shown.length - 1;

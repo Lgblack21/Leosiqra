@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Riwayat versi untuk halaman Riwayat versi (web & app HP). Dibaca dari CHANGELOG.md saat build
-// (static export), jadi catatan rilis cukup ditulis sekali di file itu.
+// Riwayat versi untuk halaman Riwayat versi (web & app HP). Dibaca saat build (static export):
+// - CHANGELOG.md     = versi Web (situs + PWA)
+// - CHANGELOG-APP.md = versi Aplikasi (APK Android + iOS)
 
 export type ChangelogEntry = {
   version: string;
@@ -42,9 +43,9 @@ export function parseChangelog(md: string): ChangelogEntry[] {
   return out;
 }
 
-export function readChangelog(): ChangelogEntry[] {
+export function readChangelog(file: 'CHANGELOG.md' | 'CHANGELOG-APP.md' = 'CHANGELOG.md'): ChangelogEntry[] {
   try {
-    return parseChangelog(readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8'));
+    return parseChangelog(readFileSync(path.join(process.cwd(), file), 'utf8'));
   } catch {
     return [];
   }

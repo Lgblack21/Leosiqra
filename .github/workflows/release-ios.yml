@@ -75,11 +75,12 @@ jobs:
         env:
           ULANG: ${{ inputs.ulang || '0' }}
         run: |
-          VERSI="$(node -p "require('./package.json').version")"
-          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versi package.json harus 1.2.3 (sekarang: $VERSI)"; exit 1; }
+          # Versi Aplikasi ("appVersion", CHANGELOG-APP.md), terpisah dari versi Web.
+          VERSI="$(node -p "require('./package.json').appVersion")"
+          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::appVersion package.json harus 1.2.3 (sekarang: $VERSI)"; exit 1; }
           [[ "$ULANG" =~ ^[0-9]$ ]] || { echo "::error::ulang harus satu angka 0–9"; exit 1; }
           IFS=. read -r MA MI PA <<< "$VERSI"
-          CODE=$(( (MA * 1000000 + MI * 1000 + PA) * 10 + ULANG ))
+          CODE=$(( 100000000 + (MA * 1000000 + MI * 1000 + PA) * 10 + ULANG ))
           echo "VERSI=$VERSI" >> "$GITHUB_ENV"
           echo "CODE=$CODE" >> "$GITHUB_ENV"
           echo "Versi $VERSI, build $CODE"

@@ -1,7 +1,9 @@
 # Sinkron Release — membuat GitHub Release untuk versi di CHANGELOG.md yang belum punya
 # Release (versi lama 1.0.0–3.1.0, commit-nya di .github/release-targets.txt), dan
 # memperbarui catatan Release yang sudah ada kalau teks CHANGELOG-nya berubah.
-# Release lama tidak dijadikan "Latest" — Latest tetap versi tertinggi.
+# Tag versi Web: vX.Y.Z sampai 4.12.0, web-vX.Y.Z sesudahnya. Release Aplikasi (app-vX.Y.Z,
+# CHANGELOG-APP.md) hanya diperbarui catatannya — dibuat oleh "Rilis APK Android".
+# Release lama tidak dijadikan "Latest".
 name: Sinkron Release
 
 on:
@@ -46,15 +48,17 @@ jobs:
           for V in $HAPUS; do
             if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "lewati '$V' (bukan nomor versi)"; continue; fi
             if grep -qE "^## $V " CHANGELOG.md; then echo "v$V masih ada di CHANGELOG.md — tidak dihapus"; continue; fi
-            if gh release view "v$V" >/dev/null 2>&1; then
-              gh release delete "v$V" --cleanup-tag --yes
-              echo "v$V: Release + tag dihapus"
-            elif git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null 2>&1; then
-              git push origin ":refs/tags/v$V"
-              echo "v$V: tag dihapus"
-            else
-              echo "v$V: tidak ada"
-            fi
+            for T in "v$V" "web-v$V"; do
+              if gh release view "$T" >/dev/null 2>&1; then
+                gh release delete "$T" --cleanup-tag --yes
+                echo "$T: Release + tag dihapus"
+              elif git ls-remote --exit-code --tags origin "refs/tags/$T" >/dev/null 2>&1; then
+                git push origin ":refs/tags/$T"
+                echo "$T: tag dihapus"
+              else
+                echo "$T: tidak ada"
+              fi
+            done
           done
 
       - name: Sinkronkan
@@ -66,12 +70,16 @@ jobs:
               | sed -e '/^<!--/d' > notes.md
             JUDUL=$(grep -m1 "^## $V " CHANGELOG.md | sed -E 's/^## [^ ]+ — [0-9-]+( — )?//')
             NAMA="Leosiqra $V${JUDUL:+ — $JUDUL}"
-            if gh release view "v$V" >/dev/null 2>&1; then
+            TAG=""
+            if gh release view "v$V" >/dev/null 2>&1; then TAG="v$V"
+            elif gh release view "web-v$V" >/dev/null 2>&1; then TAG="web-v$V"; NAMA="Leosiqra Web $V${JUDUL:+ — $JUDUL}"
+            fi
+            if [ -n "$TAG" ]; then
               if [ "$PERBARUI" = "ya" ]; then
-                gh release edit "v$V" --title "$NAMA" --notes-file notes.md >/dev/null
-                echo "v$V: catatan diperbarui"
+                gh release edit "$TAG" --title "$NAMA" --notes-file notes.md >/dev/null
+                echo "$TAG: catatan diperbarui"
               else
-                echo "v$V: sudah ada"
+                echo "$TAG: sudah ada"
               fi
               continue
             fi
@@ -86,4 +94,21 @@ jobs:
             printf '\n\n_Disusun ulang dari riwayat git pada 7 Nov 2026 (versi lama tidak dirilis per deploy)._\n' >> notes.md
             gh release create "v$V" --target "$SHA" --title "$NAMA" --notes-file notes.md --latest=$LATEST >/dev/null
             echo "v$V: Release dibuat di ${SHA:0:7}"
+          done
+
+      - name: Sinkronkan catatan Aplikasi (app-v)
+        if: ${{ inputs.perbarui_catatan == 'ya' }}
+        run: |
+          set -euo pipefail
+          grep -oE '^## [0-9]+\.[0-9]+\.[0-9]+ ' CHANGELOG-APP.md | awk '{print $2}' | while read -r V; do
+            gh release view "app-v$V" >/dev/null 2>&1 || { echo "app-v$V: belum dirilis — dilewati"; continue; }
+            {
+              awk -v v="$V" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG-APP.md | sed -e '/^<!--/d'
+              echo
+              echo "**Cara pasang:** unduh \`leosiqra-android-$V.apk\` di HP → buka → izinkan pasang dari sumber ini → Pasang."
+              echo "Update berikutnya tinggal ditimpa (kunci tanda tangan sama)."
+            } > notes.md
+            JUDUL=$(grep -m1 "^## $V " CHANGELOG-APP.md | sed -E 's/^## [^ ]+ — [0-9-]+( — )?//')
+            gh release edit "app-v$V" --title "Leosiqra Android $V${JUDUL:+ — $JUDUL}" --notes-file notes.md >/dev/null
+            echo "app-v$V: catatan diperbarui"
           done

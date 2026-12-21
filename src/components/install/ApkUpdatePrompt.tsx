@@ -81,7 +81,9 @@ export function ApkUpdatePrompt() {
           <p className="mt-0.5 text-[13px] leading-snug text-slate-500">
             {update.trial
               ? `Yang terpasang versi uji coba, jadi versi resmi ${update.latest} tidak bisa langsung menimpanya.`
-              : `Versi ${update.latest} sudah ada (terpasang ${update.installed}). Unduh, buka filenya, lalu pilih Update. Data kamu tetap aman. Bisa juga nanti dari Pengaturan.`}
+              : update.lama
+                ? `Aplikasi Android ${update.latest} sudah ada. Nomor versi aplikasi sekarang terpisah dari web, jadi mulai lagi dari 1.0.0, tapi ini lebih baru dari ${update.installed} yang terpasang. Unduh, buka filenya, lalu pilih Update. Data kamu tetap aman.`
+                : `Versi ${update.latest} sudah ada (terpasang ${update.installed}). Unduh, buka filenya, lalu pilih Update. Data kamu tetap aman. Bisa juga nanti dari Pengaturan.`}
           </p>
         </div>
       </div>
@@ -200,10 +202,12 @@ export function ApkUpdateCard({ className = '' }: { className?: string }) {
             {update
               ? update.trial
                 ? `Versi resmi ${update.latest} tersedia · yang terpasang versi uji coba. Ketuk untuk unduh.`
-                : `Versi ${update.latest} tersedia · terpasang ${update.installed}. Ketuk untuk unduh.`
+                : update.lama
+                  ? `Android ${update.latest} tersedia · terpasang versi lama (${update.installed}). Ketuk untuk unduh.`
+                  : `Android ${update.latest} tersedia · terpasang ${update.installed}. Ketuk untuk unduh.`
               : checking
                 ? 'Mengecek…'
-                : `Aplikasi ${installed ? `v${installed} ` : ''}sudah terbaru${checkedNow ? '' : ' · ketuk untuk cek'}`}
+                : `Android ${installed ? `${installed} ` : ''}sudah terbaru${checkedNow ? '' : ' · ketuk untuk cek'}`}
           </span>
         </span>
       </button>

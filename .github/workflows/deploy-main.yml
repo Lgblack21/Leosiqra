@@ -26,13 +26,13 @@ on:
         required: false
         default: ""
       apk:
-        description: "APK Android: otomatis = dibuat kalau bagian native (android/, capacitor.config.ts, plugin @capacitor) berubah sejak APK terakhir"
+        description: "APK Android: otomatis = dibuat kalau versi Aplikasi (appVersion) dinaikkan dan Release app-vX.Y.Z belum ada; ya = paksa build ulang; tidak = lewati"
         type: choice
         options: [otomatis, ya, tidak]
         default: otomatis
 
 permissions:
-  contents: write # hanya untuk tag & GitHub Release vX.Y.Z setelah deploy sukses
+  contents: write # hanya untuk tag & GitHub Release web-vX.Y.Z setelah deploy sukses
   actions: write # memicu "Rilis APK Android" (APK ditempel ke Release yang sama)
 
 concurrency:
@@ -60,7 +60,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-          fetch-depth: 0 # tag versi lama → cek bagian native berubah sejak APK terakhir
+          fetch-depth: 0 # tag app-vX.Y.Z → cek bagian native berubah sejak APK terakhir
 
       - uses: actions/setup-node@v4
         with:
@@ -95,9 +95,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy cloudflare/src/index.ts
 
-      # Versi dari package.json (lihat CHANGELOG.md). Rilis dibuat sekali per versi;
-      # deploy ulang versi yang sama hanya menaikkan nomor build.
-      - name: Tag & Release versi
+      # Versi Web dari "version" di package.json (lihat CHANGELOG.md). Rilis web-vX.Y.Z dibuat
+      # sekali per versi; deploy ulang versi yang sama hanya menaikkan nomor build. Versi sampai
+      # 4.12.0 memakai tag lama vX.Y.Z — dianggap sudah dirilis juga.
+      # --latest=false: label "Latest" di GitHub tetap di Release APK (app-v…), yang memang diunduh orang.
+      - name: Tag & Release versi Web
         id: rilis
         continue-on-error: true
         env:
@@ -105,19 +107,21 @@ jobs:
         run: |
           VERSI=$(node -p "require('./package.json').version")
           echo "versi=$VERSI" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSI" >/dev/null 2>&1; then
-            echo "status=sudah ada (versi belum dinaikkan)" >> "$GITHUB_OUTPUT"
+          if gh release view "web-v$VERSI" >/dev/null 2>&1 || gh release view "v$VERSI" >/dev/null 2>&1; then
+            echo "status=sudah ada (versi web belum dinaikkan)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           awk -v v="$VERSI" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Catatan rilis belum ditulis di CHANGELOG.md." > notes.md
           JUDUL=$(grep -m1 "^## $VERSI " CHANGELOG.md | sed -E 's/^## [^ ]+ — [0-9-]+( — )?//' || true)
-          gh release create "v$VERSI" --target "$GITHUB_SHA" --title "Leosiqra $VERSI${JUDUL:+ — $JUDUL}" --notes-file notes.md
-          echo "status=rilis baru" >> "$GITHUB_OUTPUT"
+          gh release create "web-v$VERSI" --target "$GITHUB_SHA" --title "Leosiqra Web $VERSI${JUDUL:+ — $JUDUL}" --notes-file notes.md --latest=false
+          echo "status=rilis web-v$VERSI" >> "$GITHUB_OUTPUT"
 
-      # Aplikasi Android memuat www.leosiqra.com langsung, jadi update web tidak butuh APK baru.
-      # APK hanya dibuat kalau bagian native berubah (atau dipilih "ya"); aplikasi lalu menawarkan
-      # "Update aplikasi tersedia" sendiri (src/lib/apkUpdate.ts membaca GitHub Releases).
+      # Versi Aplikasi ("appVersion", CHANGELOG-APP.md) terpisah dari versi Web. Aplikasi memuat
+      # www.leosiqra.com/app langsung, jadi update web tidak butuh APK baru. APK dibuat kalau
+      # appVersion dinaikkan (Release app-vX.Y.Z belum ada) atau dipilih "ya". Kalau bagian native
+      # berubah tapi appVersion lupa dinaikkan → tidak dibuat, Telegram mengingatkan.
+      # Aplikasi lalu menawarkan update sendiri (src/lib/apkUpdate.ts membaca GitHub Releases).
       - name: APK Android
         id: apk
         continue-on-error: true
@@ -125,28 +129,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ inputs.apk || 'otomatis' }}
         run: |
+          APPVER=$(node -p "require('./package.json').appVersion")
           RUN=0
+          STATUS=""
           case "$APK" in
-            tidak) ;;
+            tidak) STATUS="APK dilewati (dipilih tidak)" ;;
             ya) RUN=1 ;;
             *)
-              LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(any(.assets[]; .name | test("^leosiqra-.*\\.apk$")))][0].tag_name // ""')
-              if [ -z "$LAST" ] || ! git rev-parse -q --verify "refs/tags/$LAST" >/dev/null; then
+              if ! gh release view "app-v$APPVER" >/dev/null 2>&1; then
                 RUN=1
               else
-                CHANGED=$(git diff --name-only "$LAST" HEAD -- android capacitor.config.ts)
-                DEPS=$(git diff "$LAST" HEAD -- package.json | grep -E '^[+-] +"@capacitor' || true)
-                echo "APK terakhir: $LAST"; echo "$CHANGED"; echo "$DEPS"
-                [ -n "$CHANGED$DEPS" ] && RUN=1
+                CHANGED=$(git diff --name-only "app-v$APPVER" HEAD -- android ios capacitor.config.ts || true)
+                DEPS=$(git diff "app-v$APPVER" HEAD -- package.json | grep -E '^[+-] +"@capacitor' || true)
+                echo "APK terakhir: app-v$APPVER"; echo "$CHANGED"; echo "$DEPS"
+                if [ -n "$CHANGED$DEPS" ]; then
+                  STATUS="⚠️ bagian native berubah sejak Aplikasi $APPVER tapi appVersion belum dinaikkan (npm run versi -- app …) — APK tidak dibuat"
+                else
+                  STATUS="Aplikasi $APPVER: APK tidak perlu dibuat ulang"
+                fi
               fi
               ;;
           esac
           if [ "$RUN" = 1 ]; then
             gh workflow run release-android.yml --ref main
-            echo "status=APK baru sedang dibuat" >> "$GITHUB_OUTPUT"
-          else
-            echo "status=APK tidak perlu dibuat ulang" >> "$GITHUB_OUTPUT"
+            STATUS="APK Aplikasi $APPVER sedang dibuat"
           fi
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
 
       - name: Kabari Telegram (sukses)
         if: success()
@@ -156,7 +164,7 @@ jobs:
           STATUS_RILIS: ${{ steps.rilis.outputs.status }}
           STATUS_APK: ${{ steps.apk.outputs.status }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string "text=✅ Deploy main LIVE: v${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}. ${STATUS_APK:-APK: cek log}." "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string "text=✅ Deploy main LIVE: Web ${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}. ${STATUS_APK:-APK: cek log}." "$API/api/promo/telegram"
 
       - name: Kabari Telegram (gagal)
         if: failure()

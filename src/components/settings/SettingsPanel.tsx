@@ -63,7 +63,7 @@ import { AccountSection, CloudSyncSection, AttachmentPrefSection } from '@/compo
 import { CoinSection, CoinProfileRows } from '@/components/settings/CoinViews';
 import { AppsSection } from '@/components/settings/ConnectedApps';
 import { UserAvatar, type AvatarConfig } from '@/components/profile/LeoAvatar';
-import { APP_VERSION_LABEL } from '@/lib/version';
+import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
 import { LeoCoin } from '@/components/coin/LeoCoin';
 import { FeaturesView } from '@/components/settings/FeaturesView';
@@ -678,6 +678,7 @@ export function SettingsPanel({
   initialView?: View;
 }) {
   const router = useRouter();
+  const versi = useVersiPlatform();
   // Riwayat tampilan: "Kembali" membuka tampilan sebelumnya (bukan induk
   // tetap). Pindah ke tampilan yang sudah ada di riwayat (mis. sesudah
   // simpan) memotong riwayat sampai sana, supaya tidak berputar.
@@ -1477,7 +1478,7 @@ export function SettingsPanel({
                   icon={History}
                   tint="bg-indigo-100 text-indigo-600"
                   title="Riwayat versi"
-                  desc={`Leosiqra ${APP_VERSION_LABEL} · apa yang baru`}
+                  desc={`Leosiqra ${versi.label} · apa yang baru`}
                   onClick={go('/versi')}
                 />
               </Group>
@@ -1496,8 +1497,13 @@ export function SettingsPanel({
                   onClick={go('/versi')}
                   className="rounded-full bg-indigo-50 px-3 py-1 fs-12 font-semibold text-indigo-700 hover:bg-indigo-100"
                 >
-                  Leosiqra {APP_VERSION_LABEL}
+                  Leosiqra {versi.label}
                 </button>
+                {versi.isi ? (
+                  <span className="rounded-full bg-slate-100 px-3 py-1 fs-12 font-medium text-slate-600">
+                    Isi aplikasi {versi.isi}
+                  </span>
+                ) : null}
                 <span className="rounded-full bg-emerald-50 px-3 py-1 fs-12 font-medium text-emerald-700">
                   Tersinkron ke akunmu
                 </span>

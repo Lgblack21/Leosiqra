@@ -1,8 +1,17 @@
 # Catatan Rilis Leosiqra
 
-Satu nomor versi untuk seluruh produk (web `/dashboard` dkk., app HP `/app`, Worker, APK).
-Sumbernya cuma satu: `"version"` di `package.json`. Angka itu otomatis tampil di
-Pengaturan (web) dan Profil (app HP) sebagai `v3.1.0 · build 147`.
+Sejak 4.13.0 ada **dua jalur nomor versi**:
+
+| Jalur | Dipakai | Sumber | Catatan rilis | Tag GitHub |
+|---|---|---|---|---|
+| **Web** | situs (`/dashboard` dkk.), PWA, app HP `/app`, Worker | `"version"` di `package.json` | file ini | `web-vX.Y.Z` (sampai 4.12.0: `vX.Y.Z`) |
+| **Aplikasi** | APK Android, Google Play, App Store (bungkus native) | `"appVersion"` di `package.json` | `CHANGELOG-APP.md` | `app-vX.Y.Z` |
+
+Labelnya mengikuti cara user membuka Leosiqra: **Web 4.13.0 · build 283**, **PWA 4.13.0 · build 283**,
+**Android 1.0.0**, **iOS 1.0.0** (di aplikasi native juga tertulis "isi 4.13.0", karena tampilannya
+dimuat dari web). Logikanya di `src/lib/useVersiPlatform.ts`. Versi Aplikasi hanya naik kalau
+bagian native berubah — aturannya di bagian atas `CHANGELOG-APP.md`. Bagian di bawah ini tentang
+versi Web.
 
 ## Arti angka `X.Y.Z`
 
@@ -23,14 +32,15 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
    dan kerangka catatan di file ini ikut berubah. Lengkapi catatannya (bahasa user, bukan
    bahasa kode), commit. Beberapa branch yang di-deploy bersamaan cukup satu kenaikan versi.
 3. Bos bilang "gas" → merge ke `main` → workflow *Deploy main*.
-4. Setelah live, workflow otomatis membuat tag & GitHub Release `vX.Y.Z` (isi = catatan
+4. Setelah live, workflow otomatis membuat tag & GitHub Release `web-vX.Y.Z` (isi = catatan
    versi itu dari file ini) dan mengabari Telegram dengan versi + build. Kalau versinya
    sudah pernah dirilis (tidak dinaikkan), tag tidak dibuat ulang — Telegram menyebutnya.
 5. Versi lama / catatan yang diubah: jalankan workflow *Sinkron Release* — membuat Release yang belum
    ada (commit versi lama di `.github/release-targets.txt`) dan memperbarui catatan Release yang sudah ada.
-6. APK Android (*Rilis APK Android*) memakai versi yang sama dari `package.json`; APK
-   ditempel ke Release `vX.Y.Z` yang sudah ada. APK hanya perlu dibuat ulang kalau bagian
-   native berubah (isi app HP ikut web, update sendiri tanpa APK baru).
+6. APK Android (*Rilis APK Android*) memakai **versi Aplikasi** (`appVersion`), bukan versi web,
+   dan dirilis sebagai Release `app-vX.Y.Z` berisi `leosiqra-android-X.Y.Z.apk`. Deploy main
+   memicunya otomatis kalau `appVersion` dinaikkan (`npm run versi -- app patch|minor|major "…"`).
+   Isi app HP ikut web, jadi update web tidak butuh APK baru.
 
 ## Peta versi
 
@@ -172,6 +182,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.11.0 | 21 Des 2026 | Tema Singa, Kucing, Anjing, Astronot |
 | 4.11.1 | 21 Des 2026 | Area jam iPhone ikut warna pita |
 | 4.12.0 | 21 Des 2026 | Kepala halaman diam saat di-scroll |
+| 4.13.0 | 21 Des 2026 | Versi web & aplikasi dipisah |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -185,6 +196,17 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.13.0 — 2026-12-21 — Versi web & aplikasi dipisah
+
+Leosiqra sekarang punya dua nomor versi: **versi Web** (situs dan PWA) yang lanjut dari 4.13.0, dan **versi Aplikasi** (Android dan iOS) yang mulai dari 1.0.0. Yang muncul di layarmu sesuai cara kamu membuka Leosiqra.
+
+- Nomor versi di Pengaturan dan Profil sekarang menyebut asalnya: **Web**, **PWA**, **Android**,
+  atau **iOS**. Di aplikasi Android/iOS juga tertulis versi isi tampilan yang sedang dimuat.
+- Halaman **Riwayat versi** punya dua tab: **Web & PWA** dan **Android & iOS**. Di aplikasi,
+  tab Aplikasi langsung terbuka.
+- Pengguna APK lama (4.10.0) akan ditawari update ke **Android 1.0.0**. Angkanya memang mulai
+  dari awal, tapi isinya lebih baru dan tinggal ditimpa seperti biasa.
 
 ## 4.12.0 — 2026-12-21 — Kepala halaman diam saat di-scroll
 
