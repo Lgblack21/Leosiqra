@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.9.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): /app gaya aplikasi bank (referensi myBCA dari Bos).**
+- **2026-12-21 — 4.9.0 LIVE (deploy main #278, 29d8297, PR #35, tanpa SQL, native tidak berubah): /app gaya aplikasi bank (referensi myBCA dari Bos).**
   `AppTopBand`/`AppSheet` (`src/components/app/AppTopBand.tsx`): pita kepala bg-indigo-700 (ikut tema) + lembar `.app-lembar`;
   pita memasang `<meta theme-color>` = warna pita (canvas → hex), dipulihkan ke `barColor` ThemeContext saat dilepas
   (ThemeContext sekarang mengekspos `barColor`). Bilah bawah penuh + Fab belah ketupat. Beranda: BalanceCard baru,
