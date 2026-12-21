@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: web 4.14.0, deploy main #285; 4.15.0 menunggu gas)
+Terakhir diperbarui: 2026-12-21 (live: web 4.15.0, deploy main #286)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.15.0 SIAP, BELUM LIVE (branch claude/project-thread-6riflf, tanpa SQL, native tidak berubah): tambah kategori di HP + lebih cepat.**
+- **2026-12-21 — 4.15.0 LIVE (deploy main #286, PR #44, tanpa SQL, native tidak berubah): tambah kategori di HP + lebih cepat.**
   /app belum punya cara menambah kategori sama sekali. Sekarang: tile "+ Baru" di CategoryGrid (sheet Catat) membuka
   `TambahKategoriSheet` (portal ke body, KategoriBaruView dalam `WebViewFrame` = FeedbackProvider + .web-dark), dan
   halaman `/app/kategori` (KategoriSection) di Lainnya › Catat & pantau. Lambat karena: satu POST per subkategori
