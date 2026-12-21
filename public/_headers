@@ -24,9 +24,18 @@
   Cache-Control: no-store
 /manifest.json
   Cache-Control: no-cache
+  X-Robots-Tag: noindex
 /input-cepat-manifest.json
   Cache-Control: no-cache
+  X-Robots-Tag: noindex
 /olahragaku-manifest.json
   Cache-Control: no-cache
+  X-Robots-Tag: noindex
 /tim-manifest.json
   Cache-Control: no-cache
+  X-Robots-Tag: noindex
+
+# Font & file pendukung lain: boleh diambil Google untuk merender, tapi bukan
+# halaman — jangan masuk daftar "Di-crawl, tidak diindeks" di Search Console.
+/_next/static/media/*
+  X-Robots-Tag: noindex

@@ -162,6 +162,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.5.0 | 19 Des 2026 | Fokus tampil baru: ruang kerja menghadap Monas |
 | 4.6.0 | 19 Des 2026 | Fitur lainnya tampil baru |
 | 4.6.1 | 21 Des 2026 | Login muncul di Google |
+| 4.6.2 | 21 Des 2026 | Rapikan laporan Google |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -175,6 +176,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.6.2 — 2026-12-21 — Rapikan laporan Google
+
+- **Google tidak lagi diarahkan ke file teknis.** Alamat server untuk asisten AI dan tombol masuk Google sekarang dilewati Google, dan file pendukung aplikasi (manifest, font) ditandai bukan halaman. Laporan pengindeksan di Search Console jadi lebih bersih, dan perhatian Google tertuju ke halaman yang memang penting.
 
 ## 4.6.1 — 2026-12-21 — Login muncul di Google
 
