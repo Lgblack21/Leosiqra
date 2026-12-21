@@ -19,6 +19,7 @@ import { syncPushSubscription } from '@/lib/pushNotifications';
 import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
 import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
+import { isAppMode } from '@/lib/authNext';
 
 // Native splash (drawable/splash.png) cuma nyala sekilas selama Android/iOS
 // nyiapin Activity — begitu WebView aktif dia langsung ilang, dan APK ini
@@ -40,7 +41,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   // Sekali per pemasangan AppShell: daftar ulang token push walau user sama
-  // (logout → /mulai → login lagi = sesi baru).
+  // (logout → /masuk → login lagi = sesi baru).
   const pushBoundRef = useRef(false);
   pathnameRef.current = pathname;
 
@@ -86,7 +87,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const unsub = onAuthStateChanged(auth, (user) => {
       clearTimeout(safetyTimer);
       if (!user) {
-        router.replace(`${Capacitor.isNativePlatform() ? '/masuk' : '/mulai'}?next=${encodeURIComponent(pathname)}`);
+        // Dibuka sebagai aplikasi (APK atau PWA terpasang) → layar masuk aplikasi;
+        // /app di browser biasa tetap ke perkenalan /mulai.
+        router.replace(`${isAppMode() ? '/masuk' : '/mulai'}?next=${encodeURIComponent(pathname)}`);
         hideSplash();
         return;
       }

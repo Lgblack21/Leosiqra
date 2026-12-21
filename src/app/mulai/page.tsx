@@ -27,7 +27,7 @@ import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { BalanceChip, BudgetChip, ScanChip, TxChip, VoiceChip } from '@/components/auth/FinanceChips';
 import { Aurora } from '@/components/auth/AuthLayout';
 import { cloudflareApi } from '@/lib/cloudflare-api';
-import { resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
+import { isAppMode, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { parseQuickText } from '@/lib/quick/parse';
 import { DEFAULT_CATEGORY_GROUPS, GUEST_CATEGORY_HINTS } from '@/lib/defaultCategories';
 import {
@@ -104,6 +104,11 @@ export default function MulaiPage() {
   // Pulihkan pilihan sebelumnya; yang sudah login tidak perlu lewat sini.
   useEffect(() => {
     const n = sanitizeNext(new URLSearchParams(window.location.search).get('next'));
+    // Dibuka sebagai aplikasi (PWA/APK) → tanpa perkenalan website, langsung layar masuk aplikasi.
+    if (isAppMode()) {
+      window.location.replace(n ? `/masuk?next=${encodeURIComponent(n)}` : '/masuk');
+      return;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pulihkan isian dari localStorage setelah hydrate (static export)
     setNext(n);
     const saved = loadGuest();

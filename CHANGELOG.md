@@ -187,6 +187,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.13.1 | 21 Des 2026 | Notifikasi push nyala otomatis kalau izin sudah diberi |
 | 4.14.0 | 21 Des 2026 | Input Cepat ikut tema Leosiqra & tema nyambung di semua aplikasi |
 | 4.15.0 | 21 Des 2026 | Tambah kategori langsung dari HP, dan lebih cepat |
+| 4.16.0 | 22 Des 2026 | Layar pembuka & masuk khusus aplikasi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -200,6 +201,20 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.16.0 — 2026-12-22 — Layar pembuka & masuk khusus aplikasi
+
+Aplikasi di HP (PWA yang dipasang di layar utama dan APK Android) sekarang punya pintu masuk sendiri,
+terpisah dari website.
+
+- **Layar pembuka baru.** Begitu aplikasi dibuka: latar biru muda yang tenang, logo Leosiqra di tengah,
+  dan keterangan kecil di bawah. Gak ada lagi animasi titik-titik.
+- **Masuk, daftar, dan lupa sandi versi aplikasi.** Logo di atas, form di lembar putih di bawahnya,
+  langsung lanjut dari layar pembuka. Halaman perkenalan dan halaman login website gak muncul lagi
+  di aplikasi. Kalau ada tautan lama yang masih mengarah ke sana, aplikasi otomatis membuka versinya sendiri.
+- **Masuk dengan Google tetap ada di PWA.** Di APK tetap pakai email dan sandi seperti sebelumnya.
+- Keluar dari Profil sekarang balik ke layar masuk aplikasi, bukan halaman login website.
+- Website di browser gak berubah.
 
 ## 4.15.0 — 2026-12-21 — Tambah kategori langsung dari HP, dan lebih cepat
 

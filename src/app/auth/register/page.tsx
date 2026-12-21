@@ -15,7 +15,7 @@ import {
 } from '@/components/auth/AuthLayout';
 import type { LeoMood } from '@/components/mascot/LeoMascot';
 import { cloudflareApi } from '@/lib/cloudflare-api';
-import { resolveNext, withNext } from '@/lib/authNext';
+import { isAppMode, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
 import { storeBuild } from '@/lib/storeBuild';
 
@@ -45,6 +45,14 @@ export default function RegisterPage() {
   // /app kembali ke sana, bukan ke dashboard web — mirror dari auth/login.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    // Dibuka sebagai aplikasi (PWA/APK) → layar daftar aplikasi, bukan halaman website.
+    if (isAppMode()) {
+      const q = new URLSearchParams();
+      const n = sanitizeNext(params.get('next'));
+      if (n) q.set('next', n);
+      window.location.replace(q.size ? `/masuk/daftar?${q}` : '/masuk/daftar');
+      return;
+    }
     const oauthError = params.get('error');
     if (oauthError) {
       setError(oauthError);

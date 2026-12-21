@@ -15,3 +15,7 @@ export const resolveNext = (raw: string | null): string | null =>
 // Bawa `next` saat pindah antara halaman masuk ↔ daftar.
 export const withNext = (path: string, next: string | null) =>
   next ? `${path}?next=${encodeURIComponent(next)}` : path;
+
+// Dibuka sebagai aplikasi (PWA terpasang atau APK/iOS) → pakai layar masuk
+// aplikasi (/masuk), bukan halaman login/perkenalan website.
+export const isAppMode = () => isStandaloneDisplay() || isNativeApp();

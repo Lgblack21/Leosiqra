@@ -1,18 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MailCheck, ArrowLeft, Mail } from 'lucide-react';
 import { Button } from '@/components/Button';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { authInput, authInputWrap, authLabel, authPrimaryBtn } from '@/components/auth/AuthLayout';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { isAppMode } from '@/lib/authNext';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sentMessage, setSentMessage] = useState('');
+  // Dibuka sebagai aplikasi (PWA/APK) → versi aplikasi.
+  useEffect(() => {
+    if (isAppMode()) window.location.replace('/masuk/lupa-sandi');
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

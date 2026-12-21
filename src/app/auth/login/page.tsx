@@ -19,7 +19,7 @@ import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { isNativeApp } from '@/lib/pwaInstall';
-import { resolveNext, withNext } from '@/lib/authNext';
+import { isAppMode, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
 
 export default function LoginPage() {
@@ -73,6 +73,17 @@ export default function LoginPage() {
   // ke sana setelah login, bukan ke dashboard web.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    // Dibuka sebagai aplikasi (PWA/APK) → layar masuk aplikasi, bukan login website.
+    // Kecuali langkah 2FA sesudah Google: modalnya hanya ada di sini.
+    if (isAppMode() && params.get('google2fa') !== '1') {
+      const q = new URLSearchParams();
+      const n = sanitizeNext(params.get('next'));
+      if (n) q.set('next', n);
+      const err = params.get('error');
+      if (err) q.set('error', err);
+      window.location.replace(q.size ? `/masuk?${q}` : '/masuk');
+      return;
+    }
     if (params.get('google2fa') === '1') {
       setGoogle2fa(true);
       setShow2FA(true);

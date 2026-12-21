@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { isAppMode } from '@/lib/authNext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -112,7 +112,7 @@ export default function ProfilePage() {
     setLoggingOut(true);
     try {
       await cloudflareApi('/api/auth/logout', { method: 'POST' });
-      router.push(Capacitor.isNativePlatform() ? '/masuk' : '/auth/login');
+      router.replace(isAppMode() ? '/masuk' : '/auth/login');
     } catch {
       setLoggingOut(false);
     }

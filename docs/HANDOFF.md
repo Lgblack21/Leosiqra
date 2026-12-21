@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: web 4.15.0, deploy main #286)
+Terakhir diperbarui: 2026-12-22 (live: web 4.15.0, deploy main #286; 4.16.0 menunggu gas)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.16.0 MENUNGGU "gas" (PR branch claude/project-thread-p6jip7, tanpa SQL, native tidak berubah): pintu masuk khusus aplikasi.**
+  BrandSplash diganti gaya aplikasi bank (latar biru muda bergelombang + emblem + LEOSIQRA + catatan "bukan bank"),
+  bahan bersama di `components/app/AppEntrance.tsx`. `/masuk` didesain ulang (`AppAuthLayout`), baru `/masuk/daftar` &
+  `/masuk/lupa-sandi`. `isAppMode()` (lib/authNext = standalone PWA atau native): AppShell tanpa sesi → /masuk (dulu PWA
+  → /mulai), logout Profil → /masuk, dan /mulai, /auth/login (kecuali google2fa=1), /auth/register, /auth/forgot-password
+  langsung pindah ke versi /masuk. Google hanya di PWA (bukan native). LogoUpdateBanner disembunyikan di /masuk.
+  Teruji Playwright (standalone di-mock). BELUM dicek di HP asli.
 - **2026-12-21 — 4.15.0 LIVE (deploy main #286, PR #44, tanpa SQL, native tidak berubah): tambah kategori di HP + lebih cepat.**
   /app belum punya cara menambah kategori sama sekali. Sekarang: tile "+ Baru" di CategoryGrid (sheet Catat) membuka
   `TambahKategoriSheet` (portal ke body, KategoriBaruView dalam `WebViewFrame` = FeedbackProvider + .web-dark), dan

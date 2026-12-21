@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { looksLikeStaffUsername, staffService } from '@/lib/services/staffService';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Capacitor } from '@capacitor/core';
@@ -13,11 +12,17 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isNativeApp } from '@/lib/pwaInstall';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { sanitizeNext, withNext } from '@/lib/authNext';
+import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
+import { GoogleIcon } from '@/components/auth/AuthLayout';
+import { googleAuthHref, readSignupSource } from '@/lib/signupSource';
 
-// Halaman masuk aplikasi HP/tablet (Capacitor): sederhana seperti aplikasi lain —
-// logo, email, sandi, tombol Masuk, tautan kecil Lupa sandi & Daftar. Web tetap
-// memakai /auth/login (dengan panel Leo & Google). Logika login sama persis
-// (POST /api/auth/login, 2FA lewat TwoFactorModal).
+const noSubscribe = () => () => {};
+
+// Halaman masuk KHUSUS aplikasi (APK/iOS + PWA terpasang): latar sama dengan layar
+// pembuka, logo di atas, lembar putih berisi email + sandi. Daftar & lupa sandi
+// juga punya versi aplikasi (/masuk/daftar, /masuk/lupa-sandi) — aplikasi tidak
+// lagi membuka halaman login/perkenalan website. Web di browser tetap /auth/login.
+// Logika login sama persis (POST /api/auth/login, 2FA lewat TwoFactorModal).
 export default function AppLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -30,14 +35,23 @@ export default function AppLoginPage() {
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) void SplashScreen.hide();
-    setNext(sanitizeNext(new URLSearchParams(window.location.search).get('next')) ?? '/app');
+    const params = new URLSearchParams(window.location.search);
+    const tujuan = sanitizeNext(params.get('next')) ?? '/app';
+    setNext(tujuan);
+    // Pesan gagal dari alur Google (diteruskan dari /auth/login).
+    const oauthError = params.get('error');
+    if (oauthError) setError(oauthError.slice(0, 200));
     // Sudah masuk (mis. tombol back) → langsung ke aplikasi.
     cloudflareApi<{ user?: { id?: string } | null }>('/api/auth/me')
       .then((r) => {
-        if (r.user?.id) router.replace('/app');
+        if (r.user?.id) router.replace(tujuan);
       })
       .catch(() => undefined);
   }, [router]);
+
+  // Google hanya di PWA: WebView APK diblokir Google, iOS wajib Sign in with Apple.
+  const googleOk = useSyncExternalStore(noSubscribe, () => !Capacitor.isNativePlatform(), () => false);
+  const googleHref = googleAuthHref(next, typeof window === 'undefined' ? null : readSignupSource());
 
   const go = (role?: string) => router.replace(role === 'admin' ? '/admin' : next);
 
@@ -80,93 +94,86 @@ export default function AppLoginPage() {
     return true;
   };
 
-  const field =
-    'flex items-center gap-3 rounded-2xl bg-slate-100 px-4 ring-2 ring-transparent transition-shadow focus-within:bg-white focus-within:ring-indigo-500';
-  const input =
-    'min-w-0 flex-1 bg-transparent py-4 fs-15 font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400';
-
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-white px-6 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col">
-        <div className="flex flex-col items-center text-center">
-          <Image
-            src="/images/Logo-new.png"
-            alt="Leosiqra"
-            width={72}
-            height={72}
-            priority
-            className="rounded-[22px] shadow-lg shadow-indigo-200/60"
-          />
-          <h1 className="mt-6 fsh-26 font-extrabold tracking-tight text-slate-900">Masuk ke Leosiqra</h1>
-          <p className="mt-1.5 fs-14 font-medium text-slate-500">Catat uangmu, lanjut dari mana saja.</p>
-        </div>
-
-        <form onSubmit={submit} className="mt-10 space-y-3">
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600"
-            >
-              <AlertCircle size={16} className="mt-px shrink-0" /> {error}
-            </div>
-          )}
-          <label className={field}>
-            <Mail size={18} className="shrink-0 text-slate-400" />
-            <input
-              type="text"
-              inputMode="email"
-              autoCapitalize="none"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              aria-label="Email"
-              className={input}
-            />
-          </label>
-          <label className={field}>
-            <Lock size={18} className="shrink-0 text-slate-400" />
-            <input
-              type={show ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Sandi"
-              aria-label="Sandi"
-              className={input}
-            />
-            <button
-              type="button"
-              onClick={() => setShow((v) => !v)}
-              aria-label={show ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
-              className="shrink-0 p-1 text-slate-400"
-            >
-              {show ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </label>
-          <div className="flex justify-end">
-            <Link href="/auth/forgot-password" className="py-1 fs-13 font-bold text-indigo-600">
-              Lupa sandi?
-            </Link>
-          </div>
-          <button
-            type="submit"
-            disabled={loading || !email.trim() || !password}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 fs-16 font-extrabold text-white shadow-lg shadow-indigo-200 transition-all active:scale-[0.98] disabled:opacity-50 disabled:shadow-none"
-          >
-            {loading ? <Loader2 size={20} className="animate-spin" /> : 'Masuk'}
-          </button>
-        </form>
-
-        <p className="mt-auto pt-10 text-center fs-14 font-medium text-slate-500">
+    <AppAuthLayout
+      title="Selamat datang"
+      subtitle="Masuk untuk lanjut mencatat keuanganmu."
+      bottom={
+        <>
           Belum punya akun?{' '}
-          <Link href={withNext('/auth/register', next)} className="font-extrabold text-indigo-600">
+          <Link href={withNext('/masuk/daftar', next)} className={appLink}>
             Daftar
           </Link>
-        </p>
-      </div>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="space-y-3">
+        {error && (
+          <div role="alert" className="flex items-start gap-2 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600">
+            <AlertCircle size={16} className="mt-px shrink-0" /> {error}
+          </div>
+        )}
+        <label className={appField}>
+          <Mail size={18} className="shrink-0 text-slate-400" />
+          <input
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email"
+            aria-label="Email"
+            className={appInput}
+          />
+        </label>
+        <label className={appField}>
+          <Lock size={18} className="shrink-0 text-slate-400" />
+          <input
+            type={show ? 'text' : 'password'}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Sandi"
+            aria-label="Sandi"
+            className={appInput}
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-label={show ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
+            className="shrink-0 p-1 text-slate-400"
+          >
+            {show ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </label>
+        <div className="flex justify-end">
+          <Link href={withNext('/masuk/lupa-sandi', next)} className={`py-1 fs-13 ${appLink}`}>
+            Lupa sandi?
+          </Link>
+        </div>
+        <button type="submit" disabled={loading || !email.trim() || !password} className={appPrimaryBtn}>
+          {loading ? <Loader2 size={20} className="animate-spin" /> : 'Masuk'}
+        </button>
+      </form>
+
+      {googleOk && (
+        <>
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-100" />
+            <span className="fs-12 font-medium text-slate-400">atau</span>
+            <span className="h-px flex-1 bg-slate-100" />
+          </div>
+          <a
+            href={googleHref}
+            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white fs-15 font-bold text-slate-700 active:scale-[0.99]"
+          >
+            <GoogleIcon size={19} /> Masuk dengan Google
+          </a>
+        </>
+      )}
 
       <TwoFactorModal
         isOpen={show2FA}
@@ -176,6 +183,6 @@ export default function AppLoginPage() {
         secret=""
         onVerify={verify2FA}
       />
-    </main>
+    </AppAuthLayout>
   );
 }
