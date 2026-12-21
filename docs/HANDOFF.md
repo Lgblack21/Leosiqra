@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: web 4.13.1, deploy main #284)
+Terakhir diperbarui: 2026-12-21 (live: web 4.13.1, deploy main #284; 4.14.0 menunggu gas)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.14.0 SIAP, BELUM LIVE (branch claude/project-thread-cjuozo, tanpa SQL, native tidak berubah): Input Cepat ikut tema + tema sinkron ke akun.**
+  Tema sekarang juga disimpan di akun (`$.prefs.tema` di users.metadata_json, PUT/GET /api/member/preferences,
+  daftar `PREF_TEMAS` di Worker = `TEMA_IDS` di temaBoot.ts — tambah tema baru di dua tempat). `setTema` kirim ke akun;
+  `TemaApplier` (member layout, AppShell, Input Cepat) ambil tema akun saat dibuka & tiap aplikasi aktif lagi (jeda 15 dtk),
+  akun menang; akun yang belum punya tema diisi dari perangkat pertama yang buka. Mode gelap TETAP per perangkat.
+  /input-cepat: `InputCepatShell` (ThemeProvider withTema + `.web-dark` untuk gelap, StatusBarShield), `AppTopBand`
+  (prop baru `wadah`) + `.app-lembar`, temaBoot ikut /input-cepat, status bar iOS black-translucent. Teruji Playwright
+  (mock API): 10 tema terang/gelap HP + 1024, sinkron akun→perangkat & perangkat→akun. BELUM dicek di HP asli.
 - **2026-12-21 — 4.13.1 LIVE (deploy main #284, PR #42, tanpa SQL, native tidak berubah): push nyala otomatis.**
   Banner "Notifikasi push belum aktif" tetap muncul walau izin diberi: web/PWA cuma subscribe saat banner diketuk, dan
   tablet APK (tampilan web) cek web push yang tidak ada di WebView. `syncPushSubscription()` (pushNotifications.ts)

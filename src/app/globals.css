@@ -2629,6 +2629,32 @@ html[data-tema] .dark .app-lembar {
   stroke: var(--color-indigo-400);
   stroke-opacity: 0.18;
 }
+/* PWA Input Cepat: mode gelapnya memakai scope .web-dark (lihat InputCepatShell),
+   jadi lembar & pita ikut gelap di sini juga. */
+html .web-dark .app-lembar {
+  background-color: var(--tema-bg-dark, #0b1020);
+  background-image: var(--tema-pola-dark, none);
+}
+.web-dark .app-pita::before {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tema-mix-a, #6366f1) 40%, transparent), transparent);
+}
+/* Tombol Simpan yang menempel di bawah layar HP: pudar ke warna lembar. */
+.qc-bawah {
+  --qc-bg: #f8fafc;
+  background: linear-gradient(to top, var(--qc-bg) 55%, transparent);
+}
+html[data-tema] .qc-bawah {
+  --qc-bg: var(--tema-bg);
+}
+html .web-dark .qc-bawah {
+  --qc-bg: var(--tema-bg-dark, #0b1020);
+}
+@media (min-width: 768px) {
+  .qc-bawah {
+    background: none;
+  }
+}
+
 /* Kerangka muat: kilau berjalan (bukan kotak abu-abu diam), ukuran sama dengan isi aslinya. */
 .app-kerangka {
   background: linear-gradient(

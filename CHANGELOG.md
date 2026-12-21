@@ -185,6 +185,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.12.1 | 21 Des 2026 | Tablet APK gak full layar lagi |
 | 4.13.0 | 21 Des 2026 | Versi web & aplikasi dipisah |
 | 4.13.1 | 21 Des 2026 | Notifikasi push nyala otomatis kalau izin sudah diberi |
+| 4.14.0 | 21 Des 2026 | Input Cepat ikut tema Leosiqra & tema nyambung di semua aplikasi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -198,6 +199,19 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.14.0 — 2026-12-21 — Input Cepat ikut tema Leosiqra & tema nyambung di semua aplikasi
+
+Input Cepat sekarang pakai baju yang sama dengan aplikasi utama, dan tema yang kamu pilih ikut ke mana-mana.
+
+- **Input Cepat ikut tema kamu.** Pink Imut, Ninja, Samudra, Singa, Kucing, dan teman-temannya sekarang juga
+  tampil di Input Cepat: pita warna di atas, motif di latar, tombol dan pilihan rekening ikut warnanya. Mode gelap
+  juga ikut.
+- **Pita atas gaya aplikasi HP.** Total keluar dan masuk hari ini pindah ke pita atas, dua-duanya kelihatan
+  sekaligus. Ketuk salah satunya untuk lihat rinciannya.
+- **Tema tersimpan di akun.** Ganti tema sekali di web, PWA, atau aplikasi Android, nanti tempat lain ikut
+  berubah saat dibuka atau saat kamu kembali ke aplikasinya. Tidak perlu pilih ulang di tiap HP.
+- Warna hijau untuk pemasukan dan merah untuk pengeluaran tetap sama di semua tema.
 
 ## 4.13.1 — 2026-12-21 — Notifikasi push nyala otomatis kalau izin sudah diberi
 

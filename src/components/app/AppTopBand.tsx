@@ -24,6 +24,7 @@ export function AppTopBand({
   className,
   diam,
   bawah,
+  wadah = 'max-w-md px-5',
 }: {
   title?: ReactNode;
   actions?: ReactNode;
@@ -37,6 +38,8 @@ export function AppTopBand({
   diam?: 'judul' | 'semua';
   /** Baris tambahan di bawah pita yang ikut diam (mis. filter Transaksi). Hanya untuk diam='semua'. */
   bawah?: ReactNode;
+  /** Lebar & jarak tepi isi pita (bawaan selebar HP; Input Cepat melebar di tablet). */
+  wadah?: string;
 }) {
   const color = usePitaColor();
   const { setBarOverride } = useTheme();
@@ -61,14 +64,14 @@ export function AppTopBand({
           style={{ backgroundColor: color }}
           className="sticky top-0 z-20 pt-[calc(env(safe-area-inset-top)+18px)] pb-3 text-white"
         >
-          <div className="mx-auto max-w-md px-5">{titleRow}</div>
+          <div className={cn('mx-auto', wadah)}>{titleRow}</div>
         </div>
         <header
           style={{ backgroundColor: color }}
           className={cn('app-pita relative -mt-3 overflow-hidden pb-12 text-white', className)}
         >
           <GarisPita />
-          <div className="relative mx-auto max-w-md px-5">{children}</div>
+          <div className={cn('relative mx-auto', wadah)}>{children}</div>
         </header>
       </>
     );
@@ -84,7 +87,7 @@ export function AppTopBand({
       )}
     >
       <GarisPita />
-      <div className="relative mx-auto max-w-md px-5">
+      <div className={cn('relative mx-auto', wadah)}>
         {titleRow}
         {children}
       </div>
@@ -101,7 +104,7 @@ export function AppTopBand({
         {pita}
         {bawah ? (
           <div className="app-lembar">
-            <div className="mx-auto max-w-md px-5 pb-3">{bawah}</div>
+            <div className={cn('mx-auto pb-3', wadah)}>{bawah}</div>
           </div>
         ) : null}
       </header>
@@ -171,5 +174,21 @@ export function AppSheet({ children, className }: { children: ReactNode; classNa
       </svg>
       <div className={cn('relative mx-auto max-w-md px-5 pt-6', className)}>{children}</div>
     </div>
+  );
+}
+
+/**
+ * Latar area jam iPhone. PWA iOS dipasang dengan status bar "black-translucent" (lihat
+ * app/app/layout.tsx; Input Cepat sama): halaman tembus sampai ke belakang jam dan teks jam selalu putih,
+ * jadi area itu kita isi warna pita tema sendiri. Tingginya env(safe-area-inset-top), yang
+ * bernilai 0 di Android/APK/tab browser biasa — di sana elemen ini praktis tidak ada.
+ */
+export function StatusBarShield({ color, className }: { color: string; className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none fixed inset-x-0 top-0 h-[env(safe-area-inset-top)] ${className ?? 'z-[80]'}`}
+      style={{ backgroundColor: color }}
+    />
   );
 }

@@ -44,6 +44,7 @@ import type { QuickDraft } from '@/lib/quick/parse';
 import { SmartBar, type DraftSource } from '@/components/quick/SmartBar';
 import { homePathForDevice } from '@/lib/device';
 import { UndoToast, type UndoItem } from '@/components/quick/UndoToast';
+import { AppTopBand } from '@/components/app/AppTopBand';
 
 type AuthState = 'loading' | 'ok' | 'unauth';
 type TxType = 'pengeluaran' | 'pemasukan';
@@ -321,7 +322,7 @@ export default function InputCepatPage() {
     return (
       <>
         <SplashScreen ready userName={profile?.name} userPhoto={profile?.photoURL} />
-        <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-slate-50 px-6 text-center">
+        <div className="app-page app-lembar min-h-screen flex flex-col items-center justify-center gap-6 px-6 text-center">
           <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-200">
             <Wallet size={28} />
           </div>
@@ -346,97 +347,79 @@ export default function InputCepatPage() {
   return (
     <>
       <SplashScreen ready userName={profile?.name} userPhoto={profile?.photoURL} />
-      <div className="relative min-h-screen flex flex-col bg-slate-50">
-        {/* Latar lembut mengikuti jenis transaksi. */}
-        <div
-          aria-hidden
-          className={cn(
-            'pointer-events-none absolute inset-x-0 top-0 h-80 transition-colors duration-500',
-            type === 'pengeluaran'
-              ? 'bg-gradient-to-b from-rose-100/70 via-rose-50/40 to-transparent'
-              : 'bg-gradient-to-b from-emerald-100/70 via-emerald-50/40 to-transparent',
-          )}
-        />
-        <div className="stagger-in relative w-full max-w-md md:max-w-5xl mx-auto px-5 md:px-8 pt-[calc(env(safe-area-inset-top)+16px)] md:pt-[calc(env(safe-area-inset-top)+32px)] pb-36 md:pb-12 flex-1">
-          {/* Header: kembali, profil, ringkasan hari ini */}
-          <div className="flex items-center gap-3">
-            <Link
-              href={homeHref}
-              aria-label="Kembali ke menu utama"
-              className="w-10 h-10 shrink-0 rounded-full bg-white/80 backdrop-blur border border-white shadow-sm flex items-center justify-center text-slate-600 active:scale-95 transition-transform"
-            >
-              <ArrowLeft size={18} />
-            </Link>
-            <Link href="/dashboard?pengaturan=profil" className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-full bg-indigo-600 shrink-0 overflow-hidden ring-2 ring-white shadow-sm">
-                {/* Foto/avatar Leo dari profil terkini — sama dengan web & app HP. */}
-                {me ? (
-                  <UserAvatar avatar={me.avatar} photoURL={me.photoURL} name={me.name || profile?.name} size={40} />
-                ) : (
-                  <LogoImage
-                    src={profile?.photoURL}
-                    alt={profile?.name || 'Profil'}
-                    fallbackText={(profile?.name || 'U').slice(0, 1).toUpperCase()}
-                    fallbackIcon={<Wallet size={18} className="text-white" />}
-                    className="w-full h-full object-cover text-white"
-                  />
-                )}
-              </div>
-              <div className="min-w-0">
-                <h1 className="flex items-center gap-1.5 text-base md:text-lg font-black text-slate-900 leading-tight">
-                  <Zap size={15} className="text-indigo-600 fill-indigo-600" /> Input Cepat
-                </h1>
-                <p className="fs-11 font-bold text-slate-500 truncate">
-                  {profile?.name ? `Halo, ${profile.name.split(' ')[0]}` : 'Leosiqra'}
-                </p>
-              </div>
-            </Link>
-            <div className="hidden sm:flex items-center gap-2">
-              {(
-                [
-                  ['pengeluaran', 'Keluar', todayTotals.pengeluaran, 'text-rose-600', 'text-rose-400'],
-                  ['pemasukan', 'Masuk', todayTotals.pemasukan, 'text-emerald-700', 'text-emerald-500'],
-                ] as const
-              ).map(([value, label, total, strong, soft]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    setType(value);
-                    setShowTodayList(true);
-                  }}
-                  className="text-right rounded-2xl bg-white/80 backdrop-blur border border-white shadow-sm px-3.5 py-1.5 active:scale-95 transition-transform"
-                >
-                  <span className={cn('block fs-9 font-black uppercase tracking-wider', soft)}>{label} hari ini</span>
-                  <span className={cn('block text-sm font-black tabular-nums', strong)}>{formatRp(total)}</span>
-                </button>
-              ))}
+      <div className="app-page relative min-h-screen flex flex-col">
+        {/* Pita kepala berwarna tema — gaya yang sama dengan aplikasi HP (/app). */}
+        <AppTopBand
+          wadah="max-w-md md:max-w-5xl px-5 md:px-8"
+          className="md:pb-14"
+          title={
+            <div className="flex items-center gap-3 min-w-0">
+              <Link
+                href={homeHref}
+                aria-label="Kembali ke menu utama"
+                className="w-10 h-10 shrink-0 rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center active:scale-95 transition-transform"
+              >
+                <ArrowLeft size={18} />
+              </Link>
+              <Link href="/dashboard?pengaturan=profil" className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-white/20 shrink-0 overflow-hidden ring-2 ring-white/40">
+                  {/* Foto/avatar Leo dari profil terkini — sama dengan web & app HP. */}
+                  {me ? (
+                    <UserAvatar avatar={me.avatar} photoURL={me.photoURL} name={me.name || profile?.name} size={40} />
+                  ) : (
+                    <LogoImage
+                      src={profile?.photoURL}
+                      alt={profile?.name || 'Profil'}
+                      fallbackText={(profile?.name || 'U').slice(0, 1).toUpperCase()}
+                      fallbackIcon={<Wallet size={18} className="text-white" />}
+                      className="w-full h-full object-cover text-white"
+                    />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h1 className="flex items-center gap-1.5 text-lg font-extrabold leading-tight">
+                    <Zap size={15} className="fill-current" /> Input Cepat
+                  </h1>
+                  <p className="fs-11 font-bold text-white/75 truncate">
+                    {profile?.name ? `Halo, ${profile.name.split(' ')[0]}` : 'Leosiqra'}
+                  </p>
+                </div>
+              </Link>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowTodayList(true)}
-              className="sm:hidden shrink-0 text-right rounded-2xl bg-white/80 backdrop-blur border border-white shadow-sm px-3 py-1.5 active:scale-95 transition-transform"
-            >
-              <span
+          }
+        >
+          {/* Ringkasan hari ini di atas pita (ketuk = rinciannya). */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 md:max-w-md md:ml-auto">
+            {(
+              [
+                ['pengeluaran', 'Keluar hari ini', todayTotals.pengeluaran, ArrowDownCircle],
+                ['pemasukan', 'Masuk hari ini', todayTotals.pemasukan, ArrowUpCircle],
+              ] as const
+            ).map(([value, label, total, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  setType(value);
+                  setShowTodayList(true);
+                }}
                 className={cn(
-                  'block fs-9 font-black uppercase tracking-wider',
-                  type === 'pengeluaran' ? 'text-rose-400' : 'text-emerald-500',
+                  'rounded-2xl px-3.5 py-2.5 text-left ring-1 transition-colors active:scale-[0.98]',
+                  type === value ? 'bg-white/25 ring-white/50' : 'bg-white/10 ring-white/20',
                 )}
               >
-                {type === 'pengeluaran' ? 'Keluar' : 'Masuk'} hari ini
-              </span>
-              <span
-                className={cn(
-                  'block text-sm font-black tabular-nums',
-                  type === 'pengeluaran' ? 'text-rose-600' : 'text-emerald-700',
-                )}
-              >
-                {formatRp(type === 'pengeluaran' ? todayTotals.pengeluaran : todayTotals.pemasukan)}
-              </span>
-            </button>
+                <span className="flex items-center gap-1.5 fs-10 font-black uppercase tracking-wider text-white/75">
+                  <Icon size={12} /> {label}
+                </span>
+                <span className="mt-0.5 block text-base font-black tabular-nums truncate">{formatRp(total)}</span>
+              </button>
+            ))}
           </div>
+        </AppTopBand>
 
-          <div className="mt-5 md:mt-8 grid gap-4 md:gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:items-start">
+        <div className="app-lembar relative -mt-7 flex-1 rounded-t-[28px]">
+        <div className="stagger-in relative w-full max-w-md md:max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-8 pb-36 md:pb-12">
+          <div className="grid gap-4 md:gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:items-start">
             {/* Kolom kiri: ketik pintar + nominal */}
             <div className="space-y-4 min-w-0">
               <div>
@@ -455,7 +438,7 @@ export default function InputCepatPage() {
 
               <div
                 className={cn(
-                  'relative overflow-hidden rounded-[28px] p-4 md:p-5 text-white shadow-xl transition-colors duration-500',
+                  'app-hero rounded-[28px] p-4 md:p-5 text-white shadow-xl transition-colors duration-500',
                   type === 'pengeluaran'
                     ? 'bg-gradient-to-br from-rose-500 via-rose-500 to-orange-400 shadow-rose-300/40'
                     : 'bg-gradient-to-br from-emerald-500 via-emerald-500 to-teal-400 shadow-emerald-300/40',
@@ -572,7 +555,7 @@ export default function InputCepatPage() {
               </div>
 
               {/* Catatan terakhir hari ini — sumber data sama dengan total di header. */}
-              <div className="hidden md:block bg-white/80 rounded-3xl border border-white shadow-sm p-4">
+              <div className="hidden md:block bg-white rounded-3xl border border-slate-100 shadow-sm p-4">
                 {(() => {
                   const list = (
                     type === 'pengeluaran' ? todayTransactions.pengeluaran : todayTransactions.pemasukan
@@ -730,7 +713,7 @@ export default function InputCepatPage() {
               </div>
 
               {/* Simpan: menempel di bawah layar HP, menyatu di kolom kanan di tablet/komputer. */}
-              <div className="fixed md:static bottom-0 inset-x-0 z-30 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent md:bg-none pt-6 md:pt-0 pb-[calc(env(safe-area-inset-bottom)+20px)] md:pb-0 px-5 md:px-0">
+              <div className="qc-bawah fixed md:static bottom-0 inset-x-0 z-30 pt-6 md:pt-0 pb-[calc(env(safe-area-inset-bottom)+20px)] md:pb-0 px-5 md:px-0">
                 <div className="max-w-md md:max-w-none mx-auto">
                   <button
                     onClick={handleSubmit}
@@ -764,6 +747,7 @@ export default function InputCepatPage() {
               <InputCepatInstall />
             </div>
           </div>
+        </div>
         </div>
 
         <UndoToast item={undoItem} onUndo={(item) => quickTxService.undo(item.id)} onDone={() => setUndoItem(null)} />

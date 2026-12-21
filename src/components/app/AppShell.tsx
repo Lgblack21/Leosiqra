@@ -9,7 +9,7 @@ import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged } from '@/lib/cf-auth';
 import { ThemeProvider, readResolvedTheme, useTheme } from '@/context/ThemeContext';
 import { useTema } from '@/lib/tema';
-import { usePitaColor } from '@/components/app/AppTopBand';
+import { StatusBarShield, usePitaColor } from '@/components/app/AppTopBand';
 import { APP_BAR } from '@/lib/themeColor';
 import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
@@ -135,22 +135,6 @@ function ThemedShell({ children }: { children: React.ReactNode }) {
       {children}
       <AppTour />
     </div>
-  );
-}
-
-/**
- * Latar area jam iPhone. PWA iOS dipasang dengan status bar "black-translucent" (lihat
- * app/app/layout.tsx): halaman tembus sampai ke belakang jam dan teks jam selalu putih,
- * jadi area itu kita isi warna pita tema sendiri. Tingginya env(safe-area-inset-top), yang
- * bernilai 0 di Android/APK/tab browser biasa — di sana elemen ini praktis tidak ada.
- */
-function StatusBarShield({ color, className }: { color: string; className?: string }) {
-  return (
-    <div
-      aria-hidden
-      className={`pointer-events-none fixed inset-x-0 top-0 h-[env(safe-area-inset-top)] ${className ?? 'z-[80]'}`}
-      style={{ backgroundColor: color }}
-    />
   );
 }
 

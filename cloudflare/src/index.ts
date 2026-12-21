@@ -20875,7 +20875,12 @@ type UserPrefs = {
   aiMemory: AiMemory;
   // Ladangku: target cuan sampingan per bulan (Rupiah; 0 = belum diatur).
   cuanTarget: number;
+  // Tema warna (Pengaturan → Tampilan → Tema) — disimpan di akun supaya web, PWA,
+  // APK & Input Cepat memakai tema yang sama. null = belum pernah dipilih di akun ini.
+  tema: string | null;
 };
+// Sama dengan TEMA_IDS di src/lib/temaBoot.ts — tambah tema baru di dua tempat.
+const PREF_TEMAS = ["bawaan", "imut", "ninja", "samudra", "batik", "angkasa", "singa", "kucing", "anjing", "astronot"] as const;
 const AI_MEMORY_KEYS = ["style", "learned", "about"] as const;
 const AI_MEMORY_MAX = 600;
 type AiMemory = Record<(typeof AI_MEMORY_KEYS)[number], string>;
@@ -20891,7 +20896,7 @@ const sanitizeNotify = (raw: unknown): NotifyPrefs => {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return Object.fromEntries(NOTIFY_KEYS.map((k) => [k, r[k] !== false])) as NotifyPrefs;
 };
-const DEFAULT_PREFS: UserPrefs = { goals: [], inputMode: null, reminder: { on: false, time: "20:00" }, categoryStyles: {}, avatar: null, saveAttachments: true, features: null, categoryKinds: {}, budgetStartDay: 1, tags: { enabled: false, list: [] }, amountKeypad: "standar", notify: sanitizeNotify(null), showMascot: true, seasonal: true, aiMemory: sanitizeAiMemory(null), cuanTarget: 0 };
+const DEFAULT_PREFS: UserPrefs = { goals: [], inputMode: null, reminder: { on: false, time: "20:00" }, categoryStyles: {}, avatar: null, saveAttachments: true, features: null, categoryKinds: {}, budgetStartDay: 1, tags: { enabled: false, list: [] }, amountKeypad: "standar", notify: sanitizeNotify(null), showMascot: true, seasonal: true, aiMemory: sanitizeAiMemory(null), cuanTarget: 0, tema: null };
 const TAGS_MAX = 40;
 const sanitizeTagsPref = (raw: unknown): UserPrefs["tags"] => {
   const r = raw && typeof raw === "object" ? (raw as { enabled?: unknown; list?: unknown }) : {};
@@ -20972,6 +20977,7 @@ const readUserPrefs = async (env: Env, userId: string): Promise<UserPrefs> => {
     seasonal: raw.seasonal !== false,
     aiMemory: sanitizeAiMemory(raw.aiMemory),
     cuanTarget: sanitizeCuanTarget(raw.cuanTarget),
+    tema: (PREF_TEMAS as readonly unknown[]).includes(raw.tema) ? (raw.tema as string) : null,
   };
 };
 
@@ -20980,7 +20986,8 @@ const readUserPrefs = async (env: Env, userId: string): Promise<UserPrefs> => {
 //        categoryStyle?: { name, emoji, color } | { name, remove: true },
 //        avatar?: { mode: "leo"|"photo", fur, acc, bg }, saveAttachments?: boolean,
 //        features?: string[] (urutan menu), categoryKind?: { name, kind } | { name, remove: true },
-//        categoryKindsMerge?: { [name]: kind } (hanya mengisi yang belum ada), budgetStartDay?: 1–28 } — field yang dikirim saja yang diubah
+//        categoryKindsMerge?: { [name]: kind } (hanya mengisi yang belum ada), budgetStartDay?: 1–28,
+//        tema?: id tema (PREF_TEMAS) } — field yang dikirim saja yang diubah
 async function handleUserPreferences(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
@@ -20988,7 +20995,7 @@ async function handleUserPreferences(request: Request, env: Env) {
   const current = await readUserPrefs(env, userId);
   if (request.method === "GET") return json({ item: current });
 
-  const payload = await parseJson<{ goals?: unknown; inputMode?: unknown; reminder?: unknown; categoryStyle?: unknown; avatar?: unknown; saveAttachments?: unknown; features?: unknown; categoryKind?: unknown; categoryKindsMerge?: unknown; budgetStartDay?: unknown; tags?: unknown; amountKeypad?: unknown; notify?: unknown; showMascot?: unknown; seasonal?: unknown; aiMemory?: unknown; cuanTarget?: unknown }>(request);
+  const payload = await parseJson<{ goals?: unknown; inputMode?: unknown; reminder?: unknown; categoryStyle?: unknown; avatar?: unknown; saveAttachments?: unknown; features?: unknown; categoryKind?: unknown; categoryKindsMerge?: unknown; budgetStartDay?: unknown; tags?: unknown; amountKeypad?: unknown; notify?: unknown; showMascot?: unknown; seasonal?: unknown; aiMemory?: unknown; cuanTarget?: unknown; tema?: unknown }>(request);
   const next: UserPrefs = { ...current, reminder: { ...current.reminder }, categoryStyles: { ...current.categoryStyles }, categoryKinds: { ...current.categoryKinds } };
   if (payload.goals !== undefined) {
     if (!Array.isArray(payload.goals) || payload.goals.length > PREF_GOALS.length || payload.goals.some((g) => !(PREF_GOALS as readonly unknown[]).includes(g))) {
@@ -21077,6 +21084,10 @@ async function handleUserPreferences(request: Request, env: Env) {
     if (!Number.isInteger(payload.cuanTarget) || (payload.cuanTarget as number) < 0 || (payload.cuanTarget as number) > 1e11) return json({ error: "Target cuan tidak valid." }, { status: 400 });
     next.cuanTarget = payload.cuanTarget as number;
   }
+  if (payload.tema !== undefined) {
+    if (!(PREF_TEMAS as readonly unknown[]).includes(payload.tema)) return json({ error: "Pilihan tema tidak valid." }, { status: 400 });
+    next.tema = payload.tema as string;
+  }
   if (payload.amountKeypad !== undefined) {
     if (payload.amountKeypad !== "standar" && payload.amountKeypad !== "kalkulator") return json({ error: "Pilihan keyboard nominal tidak valid." }, { status: 400 });
     next.amountKeypad = payload.amountKeypad;
@@ -21105,10 +21116,10 @@ async function handleUserPreferences(request: Request, env: Env) {
         SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END,
               '$.prefs.goals', json(?), '$.prefs.inputMode', ?, '$.prefs.reminder', json(?), '$.prefs.categoryStyles', json(?),
               '$.prefs.avatar', json(?), '$.prefs.saveAttachments', json(?), '$.prefs.features', json(?), '$.prefs.categoryKinds', json(?),
-              '$.prefs.budgetStartDay', ?, '$.prefs.tags', json(?), '$.prefs.amountKeypad', ?, '$.prefs.notify', json(?), '$.prefs.showMascot', json(?), '$.prefs.seasonal', json(?), '$.prefs.aiMemory', json(?), '$.prefs.cuanTarget', ?)
+              '$.prefs.budgetStartDay', ?, '$.prefs.tags', json(?), '$.prefs.amountKeypad', ?, '$.prefs.notify', json(?), '$.prefs.showMascot', json(?), '$.prefs.seasonal', json(?), '$.prefs.aiMemory', json(?), '$.prefs.cuanTarget', ?, '$.prefs.tema', ?)
       WHERE id = ?`
   )
-    .bind(JSON.stringify(next.goals), next.inputMode, JSON.stringify(next.reminder), JSON.stringify(next.categoryStyles), JSON.stringify(next.avatar), JSON.stringify(next.saveAttachments), JSON.stringify(next.features), JSON.stringify(next.categoryKinds), next.budgetStartDay, JSON.stringify(next.tags), next.amountKeypad, JSON.stringify(next.notify), JSON.stringify(next.showMascot), JSON.stringify(next.seasonal), JSON.stringify(next.aiMemory), next.cuanTarget, userId)
+    .bind(JSON.stringify(next.goals), next.inputMode, JSON.stringify(next.reminder), JSON.stringify(next.categoryStyles), JSON.stringify(next.avatar), JSON.stringify(next.saveAttachments), JSON.stringify(next.features), JSON.stringify(next.categoryKinds), next.budgetStartDay, JSON.stringify(next.tags), next.amountKeypad, JSON.stringify(next.notify), JSON.stringify(next.showMascot), JSON.stringify(next.seasonal), JSON.stringify(next.aiMemory), next.cuanTarget, next.tema, userId)
     .run();
   return json({ ok: true, item: next });
 }
