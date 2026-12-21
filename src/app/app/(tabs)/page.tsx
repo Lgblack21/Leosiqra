@@ -113,7 +113,7 @@ export default function AppHomePage() {
     // Kerangka dengan bentuk yang sama persis dengan isi aslinya (kartu saldo, menu, banner).
     return (
       <div aria-busy="true">
-        <AppTopBand title={bandTitle} actions={bandActions}>
+        <AppTopBand title={bandTitle} actions={bandActions} diam="judul">
           {greet}
           <div className="mt-3 overflow-hidden rounded-3xl bg-white/10 ring-1 ring-white/15">
             <div className="app-kerangka h-[164px]" />
@@ -145,7 +145,7 @@ export default function AppHomePage() {
 
   return (
     <div>
-      <AppTopBand title={bandTitle} actions={bandActions}>
+      <AppTopBand title={bandTitle} actions={bandActions} diam="judul">
         {greet}
         <FadeIn className="mt-3">
           <BalanceCard accounts={accounts} transactions={transactions} />

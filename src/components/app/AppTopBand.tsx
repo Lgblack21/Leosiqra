@@ -22,11 +22,21 @@ export function AppTopBand({
   actions,
   children,
   className,
+  diam,
+  bawah,
 }: {
   title?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
   className?: string;
+  /**
+   * Bagian yang tetap di atas saat halaman di-scroll (seperti aplikasi bank):
+   * - 'judul': hanya baris judul + tombol kanan (Beranda).
+   * - 'semua': seluruh pita + `bawah` (Rekening, Lainnya, Transaksi); isi lembar saja yang bergulir.
+   */
+  diam?: 'judul' | 'semua';
+  /** Baris tambahan di bawah pita yang ikut diam (mis. filter Transaksi). Hanya untuk diam='semua'. */
+  bawah?: ReactNode;
 }) {
   const color = usePitaColor();
   const { setBarOverride } = useTheme();
@@ -36,8 +46,36 @@ export function AppTopBand({
     return () => setBarOverride(null);
   }, [color, setBarOverride]);
 
-  return (
-    <header
+  const titleRow =
+    title || actions ? (
+      <div className="flex min-h-10 items-center justify-between gap-3">
+        {typeof title === 'string' ? <h1 className="truncate text-lg font-extrabold">{title}</h1> : title}
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      </div>
+    ) : null;
+
+  if (diam === 'judul') {
+    return (
+      <>
+        <div
+          style={{ backgroundColor: color }}
+          className="sticky top-0 z-20 pt-[calc(env(safe-area-inset-top)+18px)] pb-3 text-white"
+        >
+          <div className="mx-auto max-w-md px-5">{titleRow}</div>
+        </div>
+        <header
+          style={{ backgroundColor: color }}
+          className={cn('app-pita relative -mt-3 overflow-hidden pb-12 text-white', className)}
+        >
+          <GarisPita />
+          <div className="relative mx-auto max-w-md px-5">{children}</div>
+        </header>
+      </>
+    );
+  }
+
+  const pita = (
+    <div
       style={{ backgroundColor: color }}
       className={cn(
         'app-pita relative overflow-hidden text-white',
@@ -45,48 +83,68 @@ export function AppTopBand({
         className,
       )}
     >
-      {/* Garis lengkung tipis — sedikit saja, supaya pita terasa hidup tanpa ramai. */}
-      <svg
-        aria-hidden
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 400 300"
-        preserveAspectRatio="none"
-        fill="none"
-      >
-        <path
-          d="M-20 150 C 90 90, 210 210, 420 110"
-          stroke="white"
-          strokeOpacity="0.16"
-          strokeWidth="1.2"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d="M-20 205 C 120 150, 250 260, 420 175"
-          stroke="white"
-          strokeOpacity="0.09"
-          strokeWidth="1"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d="M200 -10 C 260 60, 330 70, 420 40"
-          stroke="white"
-          strokeOpacity="0.12"
-          strokeWidth="1"
-          strokeDasharray="2 6"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <GarisPita />
       <div className="relative mx-auto max-w-md px-5">
-        {(title || actions) && (
-          <div className="flex min-h-10 items-center justify-between gap-3">
-            {typeof title === 'string' ? <h1 className="truncate text-lg font-extrabold">{title}</h1> : title}
-            {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
-          </div>
-        )}
+        {titleRow}
         {children}
       </div>
-    </header>
+      {diam === 'semua' && (
+        // Sudut atas lembar ikut diam, jadi isi bergulir "masuk" ke bawah lengkungan.
+        <div aria-hidden className="app-lembar absolute inset-x-0 bottom-0 h-7 rounded-t-[28px]" />
+      )}
+    </div>
+  );
+
+  if (diam === 'semua') {
+    return (
+      <header className="app-diam sticky top-0 z-20">
+        {pita}
+        {bawah ? (
+          <div className="app-lembar">
+            <div className="mx-auto max-w-md px-5 pb-3">{bawah}</div>
+          </div>
+        ) : null}
+      </header>
+    );
+  }
+
+  return <header>{pita}</header>;
+}
+
+/** Garis lengkung tipis — sedikit saja, supaya pita terasa hidup tanpa ramai. */
+function GarisPita() {
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox="0 0 400 300"
+      preserveAspectRatio="none"
+      fill="none"
+    >
+      <path
+        d="M-20 150 C 90 90, 210 210, 420 110"
+        stroke="white"
+        strokeOpacity="0.16"
+        strokeWidth="1.2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M-20 205 C 120 150, 250 260, 420 175"
+        stroke="white"
+        strokeOpacity="0.09"
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M200 -10 C 260 60, 330 70, 420 40"
+        stroke="white"
+        strokeOpacity="0.12"
+        strokeWidth="1"
+        strokeDasharray="2 6"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 

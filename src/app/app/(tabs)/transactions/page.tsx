@@ -134,6 +134,68 @@ export default function AppTransactionsPage() {
   return (
     <div>
       <AppTopBand
+        diam="semua"
+        bawah={
+          <div className="space-y-3">
+            {searchOpen && (
+              <input
+                autoFocus
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari catatan, kategori, rekening..."
+                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+              />
+            )}
+
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
+              {FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => {
+                    lightTap();
+                    setFilter(f);
+                  }}
+                  className={cn(
+                    'shrink-0 px-4 py-2 rounded-full text-xs font-black border transition-colors',
+                    filter === f
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent'
+                      : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800',
+                  )}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            {tagPref.enabled && tagPref.list.length > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5" aria-label="Filter tag">
+                {tagPref.list.map((tg) => {
+                  const on = tagFilter?.toLowerCase() === tg.name.toLowerCase();
+                  return (
+                    <button
+                      key={tg.name}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        lightTap();
+                        setTagFilter(on ? null : tg.name);
+                      }}
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 fs-11 font-bold ring-1 transition-colors',
+                        on
+                          ? tagStyle(tg.color).chip
+                          : 'bg-white text-slate-400 ring-slate-200 dark:bg-slate-900 dark:text-slate-500 dark:ring-slate-800',
+                      )}
+                    >
+                      <Hash size={10} strokeWidth={3} /> {tg.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        }
         title="Transaksi"
         actions={
           <button
@@ -192,65 +254,6 @@ export default function AppTransactionsPage() {
       </AppTopBand>
 
       <AppSheet className="space-y-5">
-        {searchOpen && (
-          <input
-            autoFocus
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari catatan, kategori, rekening..."
-            className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
-          />
-        )}
-
-        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => {
-                lightTap();
-                setFilter(f);
-              }}
-              className={cn(
-                'shrink-0 px-4 py-2 rounded-full text-xs font-black border transition-colors',
-                filter === f
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent'
-                  : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800',
-              )}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-
-        {tagPref.enabled && tagPref.list.length > 0 && (
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5 -mt-2" aria-label="Filter tag">
-            {tagPref.list.map((tg) => {
-              const on = tagFilter?.toLowerCase() === tg.name.toLowerCase();
-              return (
-                <button
-                  key={tg.name}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    lightTap();
-                    setTagFilter(on ? null : tg.name);
-                  }}
-                  className={cn(
-                    'inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 fs-11 font-bold ring-1 transition-colors',
-                    on
-                      ? tagStyle(tg.color).chip
-                      : 'bg-white text-slate-400 ring-slate-200 dark:bg-slate-900 dark:text-slate-500 dark:ring-slate-800',
-                  )}
-                >
-                  <Hash size={10} strokeWidth={3} /> {tg.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         {transactions === null ? (
           <div className="space-y-3 animate-pulse">
             {[1, 2, 3, 4].map((i) => (

@@ -2603,6 +2603,12 @@ html .tema-pola-overlay[data-tema-pratinjau] {
 .app-lembar {
   background-color: #f8fafc;
 }
+/* Pita yang diam (sticky) sudah membawa lengkungan atas lembar sendiri. */
+.app-diam + .app-lembar {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 .dark .app-lembar {
   background-color: #020617;
 }

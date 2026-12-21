@@ -87,6 +87,7 @@ export default function WalletPage() {
   return (
     <div>
       <AppTopBand
+        diam="semua"
         title="Rekening"
         actions={
           <button

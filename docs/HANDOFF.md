@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.12.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): kepala tab /app diam (sticky).**
+  `AppTopBand` dapat prop `diam` ('judul' = cuma baris judul sticky, dipakai Beranda; 'semua' = seluruh pita sticky +
+  lengkungan lembar ikut diam, dipakai Rekening/Lainnya/Transaksi) dan `bawah` (baris ikut diam di atas lembar: filter
+  + tag + kolom cari Transaksi). `.app-diam + .app-lembar` menghapus -mt/radius lembar. Statistik sengaja belum diubah.
 - **2026-12-21 — 4.11.1 LIVE (deploy main #281; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): area jam iPhone PWA.**
   iOS PWA terpasang gak ikut `theme-color` → area jam tetap terang. Sekarang /app layout pakai
   `apple-mobile-web-app-status-bar-style=black-translucent`, AppShell menaruh `StatusBarShield` (fixed, tinggi

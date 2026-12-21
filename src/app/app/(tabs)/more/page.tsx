@@ -357,7 +357,7 @@ export default function AppMorePage() {
 
   return (
     <div>
-      <AppTopBand title="Lainnya">
+      <AppTopBand title="Lainnya" diam="semua">
         <p className="-mt-1 fs-12 font-medium text-white/75">Semua fitur Leosiqra di satu tempat</p>
         <div className="relative mt-4">
           <Search

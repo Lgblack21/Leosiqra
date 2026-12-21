@@ -171,6 +171,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.10.0 | 21 Des 2026 | Beranda HP makin hidup |
 | 4.11.0 | 21 Des 2026 | Tema Singa, Kucing, Anjing, Astronot |
 | 4.11.1 | 21 Des 2026 | Area jam iPhone ikut warna pita |
+| 4.12.0 | 21 Des 2026 | Kepala halaman diam saat di-scroll |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -184,6 +185,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.12.0 — 2026-12-21 — Kepala halaman diam saat di-scroll
+
+- Di aplikasi HP, bagian atas halaman sekarang diam waktu kamu scroll, jadi rasanya lebih kayak aplikasi beneran.
+- Beranda: baris Leosiqra, level, pesan, dan notifikasi tetap di atas.
+- Transaksi: pita atas sampai baris filter (Semua, Masuk, Keluar, Transfer) diam, yang bergulir cuma daftar transaksinya.
+- Rekening: kartu Total saldo tetap kelihatan. Lainnya: kolom Cari fitur tetap di atas.
 
 ## 4.11.1 — 2026-12-21 — Area jam iPhone ikut warna pita
 
