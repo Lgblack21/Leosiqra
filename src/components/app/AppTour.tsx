@@ -60,12 +60,12 @@ const STEPS: Step[] = [
     how: ['Ketuk ikon mikrofon di form catat', 'Ucapkan: “makan siang 35 ribu”', 'Cek hasilnya, lalu simpan'],
   },
   {
-    title: 'Aset',
+    title: 'Rekening',
     content: 'Semua rekening bank, e-wallet, tunai, dan kartu kredit dengan saldonya masing-masing.',
     demo: 'rekening',
     how: [
-      'Buka tab Aset di bawah',
-      'Ketuk + untuk menambah rekening',
+      'Buka tab Rekening di bawah',
+      'Ketuk + Rekening untuk menambah rekening',
       'Rekening dikelompokkan per jenis: tunai, bank, e-wallet',
     ],
   },

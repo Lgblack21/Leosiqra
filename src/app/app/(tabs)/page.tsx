@@ -12,6 +12,7 @@ import { RecentTransactions } from '@/components/app/home/RecentTransactions';
 import { MainMenu } from '@/components/app/home/MainMenu';
 import { CashflowCard } from '@/components/app/home/CashflowCard';
 import { KursCard } from '@/components/app/home/KursCard';
+import { PromoBanners } from '@/components/app/home/Promo';
 import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { AppHealthScore } from '@/components/app/home/AppHealthScore';
 import { LevelBadge } from '@/components/app/home/LevelBadge';
@@ -19,7 +20,6 @@ import { NotificationButton } from '@/components/app/home/NotificationButton';
 import { WeeklyInsights } from '@/components/WeeklyInsights';
 import { SecurityNudge } from '@/components/SecurityNudge';
 import { InboxButton } from '@/components/InboxButton';
-import { LiburCard } from '@/components/libur/LiburCard';
 import { FadeIn, StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { useLeoPrefs } from '@/lib/useLeoPrefs';
@@ -85,12 +85,55 @@ export default function AppHomePage() {
   // Skeleton ringan selagi accounts dimuat — layout.tsx auth-guard di atas
   // sudah render `null` selama cek sesi, jadi di sini butuh sesuatu yang
   // kelihatan (bukan blank lagi) supaya tidak terasa dobel-kosong di HP.
+  const name = auth.currentUser?.displayName || 'Pengguna';
+  // Judul & tombol pita sama di kerangka muat dan halaman jadi → tidak ada lompatan saat data tiba.
+  const bandTitle = (
+    <div className="flex min-w-0 items-center gap-2">
+      {leo.showMascot && (
+        // Saldo disembunyikan → Leo ikut tutup mata.
+        <LeoMascot size={34} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
+      )}
+      <span className="truncate text-lg font-extrabold tracking-tight">Leosiqra</span>
+    </div>
+  );
+  const bandActions = (
+    <>
+      <LevelBadge />
+      <InboxButton variant="app" />
+      <NotificationButton />
+    </>
+  );
+  const greet = (
+    <p className="mt-4 truncate text-[13px] font-semibold text-white/80">
+      {greeting} <span className="font-black uppercase tracking-wide text-white">{name}</span>
+    </p>
+  );
+
   if (accounts === null) {
+    // Kerangka dengan bentuk yang sama persis dengan isi aslinya (kartu saldo, menu, banner).
     return (
-      <div className="max-w-md mx-auto px-5 pt-8 space-y-4 animate-pulse">
-        <div className="h-40 rounded-3xl bg-slate-100 dark:bg-slate-800" />
-        <div className="h-24 rounded-2xl bg-slate-100 dark:bg-slate-800" />
-        <div className="h-24 rounded-2xl bg-slate-100 dark:bg-slate-800" />
+      <div aria-busy="true">
+        <AppTopBand title={bandTitle} actions={bandActions}>
+          {greet}
+          <div className="mt-3 overflow-hidden rounded-3xl bg-white/10 ring-1 ring-white/15">
+            <div className="app-kerangka h-[164px]" />
+            <div className="h-[112px] bg-white dark:bg-slate-900" />
+          </div>
+        </AppTopBand>
+        <AppSheet className="space-y-6">
+          <div>
+            <div className="app-kerangka mb-3 h-4 w-28 rounded-full" />
+            <div className="grid grid-cols-4 gap-y-4 rounded-3xl bg-white px-2 py-4 dark:bg-slate-900">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} className="flex flex-col items-center gap-2">
+                  <div className="app-kerangka h-[52px] w-[52px] rounded-[18px]" />
+                  <div className="app-kerangka h-2.5 w-12 rounded-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="app-kerangka h-[140px] rounded-3xl" />
+        </AppSheet>
       </div>
     );
   }
@@ -100,30 +143,10 @@ export default function AppHomePage() {
     return null;
   }
 
-  const name = auth.currentUser?.displayName || 'Pengguna';
   return (
     <div>
-      <AppTopBand
-        title={
-          <div className="flex min-w-0 items-center gap-2">
-            {leo.showMascot && (
-              // Saldo disembunyikan → Leo ikut tutup mata.
-              <LeoMascot size={40} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
-            )}
-            <span className="truncate text-[22px] font-black italic tracking-tight">Leosiqra</span>
-          </div>
-        }
-        actions={
-          <>
-            <LevelBadge />
-            <InboxButton variant="app" />
-            <NotificationButton />
-          </>
-        }
-      >
-        <p className="mt-4 truncate text-[13px] font-semibold text-white/80">
-          {greeting} <span className="font-black uppercase tracking-wide text-white">{name}</span>
-        </p>
+      <AppTopBand title={bandTitle} actions={bandActions}>
+        {greet}
         <FadeIn className="mt-3">
           <BalanceCard accounts={accounts} transactions={transactions} />
         </FadeIn>
@@ -134,12 +157,12 @@ export default function AppHomePage() {
           <StaggerItem>
             <MainMenu />
           </StaggerItem>
+          <StaggerItem>
+            <PromoBanners />
+          </StaggerItem>
           {/* empty:hidden — kartu tidak tampil (belum ada insight) tidak menyisakan jarak kosong */}
           <StaggerItem className="empty:hidden">
             <SecurityNudge />
-          </StaggerItem>
-          <StaggerItem>
-            <LiburCard variant="app" />
           </StaggerItem>
           <StaggerItem>
             <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">Catatan keuangan</h2>

@@ -22,7 +22,7 @@ const LEFT: TabItem[] = [
   { key: 'transactions', label: 'Transaksi', icon: ListOrdered, href: '/app/transactions' },
 ];
 const RIGHT: TabItem[] = [
-  { key: 'assets', label: 'Aset', icon: Wallet, href: '/app/wallet' },
+  { key: 'assets', label: 'Rekening', icon: Wallet, href: '/app/wallet' },
   {
     key: 'more',
     label: 'Lainnya',

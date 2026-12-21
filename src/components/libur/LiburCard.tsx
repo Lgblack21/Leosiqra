@@ -16,6 +16,10 @@ import {
 } from '@/lib/hariLibur';
 import { muatHariLibur } from '@/lib/hariLiburApi';
 import { cn } from '@/lib/utils';
+import { FadeImg } from '@/components/ui/FadeImg';
+import { currentHoliday } from '@/lib/season';
+import { heroImage } from '@/components/dashboard/scene/images';
+import { monthTheme } from '@/components/dashboard/scene/theme';
 
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
   d.toLocaleDateString('id-ID', o);
@@ -30,13 +34,19 @@ const dayDiff = (a: Date, b: Date) => Math.round((parseYmd(ymd(b)).getTime() - p
 
 // Kartu "Libur berikutnya" (Ringkasan web & Beranda HP): tanggal merah terdekat, libur panjang,
 // saran keuangan (bayar sebelum bank libur, siapkan anggaran liburan), dan daftar setahun.
-export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
-  const [open, setOpen] = useState(false);
-  const now = new Date();
+/** Libur terdekat (null = belum termuat / tidak ada); memuat data hari libur sekali. */
+export function useLiburBerikutnya() {
   const next = useSyncExternalStore(liburStore.subscribe, snapshot, () => null);
   useEffect(() => {
     void muatHariLibur();
   }, []);
+  return next;
+}
+
+export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const [open, setOpen] = useState(false);
+  const now = new Date();
+  const next = useLiburBerikutnya();
   if (!next) return null;
   const n = dayDiff(now, next.mulai);
   const sedang = n <= 0;
@@ -44,14 +54,52 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const panjang = next.hari >= 3;
   const bayar = hariKerjaSebelum(next.mulai);
   const nama = next.libur.map((l) => l.nama).join(' · ');
+  if (variant === 'app') {
+    // HP (PWA & APK): kartu bergambar — ilustrasi hari raya itu (public/hero/hari), kalau belum ada
+    // pakai ilustrasi bulannya, kalau belum ada juga gradien + emoji.
+    const key = currentHoliday(next.mulai)?.key;
+    const img = (key && heroImage(`hari/${key}`)) || heroImage(`bulan/${monthTheme(next.mulai).slug}`);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Libur berikutnya: ${nama}, ${kapan}. Lihat semua tanggal merah`}
+          className="relative block h-[140px] w-full overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-orange-400 to-amber-300 text-left text-white shadow-[0_14px_30px_-18px_rgba(15,23,42,0.6)]"
+        >
+          {img ? (
+            <FadeImg
+              src={img.src}
+              alt=""
+              decoding="async"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover object-[70%_60%]"
+            />
+          ) : (
+            <span aria-hidden className="absolute -right-2 -top-3 text-[96px] leading-none opacity-90">
+              🎉
+            </span>
+          )}
+          <span className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 fs-11 font-black text-rose-600 shadow-sm">
+            {kapan}
+          </span>
+          <span className="absolute inset-x-4 bottom-3.5">
+            <span className="block truncate fs-16 font-black [text-shadow:0_1px_8px_rgba(0,0,0,.4)]">{nama}</span>
+            <span className="mt-0.5 flex items-center gap-1 fs-12 font-semibold text-white/85">
+              {fmt(next.mulai)}
+              {next.hari > 1 ? ` – ${fmt(next.selesai)}` : ''} · {next.hari} hari{panjang ? ' 🎉' : ''}
+              <ChevronRight size={14} className="ml-auto" />
+            </span>
+          </span>
+        </button>
+        {open ? <KalenderLibur onClose={() => setOpen(false)} /> : null}
+      </>
+    );
+  }
   return (
     <>
-      <section
-        className={cn(
-          'overflow-hidden rounded-[24px] bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800',
-          variant === 'app' ? 'p-4' : 'p-5',
-        )}
-      >
+      <section className="overflow-hidden rounded-[24px] bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <div className="flex items-start gap-3">
           <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
             <span className="fs-10 font-black uppercase leading-none">{fmt(next.mulai, { month: 'short' })}</span>
@@ -73,10 +121,7 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             {panjang && n <= 45 ? (
               <li>
                 🧳 {next.hari} hari libur —{' '}
-                <Link
-                  href={variant === 'app' ? '/app/budget' : '/budget'}
-                  className="font-bold text-indigo-600"
-                >
+                <Link href="/budget" className="font-bold text-indigo-600">
                   siapkan anggaran liburan
                 </Link>{' '}
                 biar tidak kebablasan.

@@ -30,7 +30,7 @@ export function WalletList({ accounts }: WalletListProps) {
       <div className="mb-3 flex items-center justify-between px-1">
         <h2 className="text-sm font-black text-slate-900 dark:text-white">Rekening Saya</h2>
         <Link href="/app/wallet" className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
-          Semua aset
+          Lihat semua
         </Link>
       </div>
       <StaggerList className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 pt-0.5 [scrollbar-width:none]">

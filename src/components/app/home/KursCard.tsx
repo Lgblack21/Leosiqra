@@ -44,7 +44,7 @@ export function KursCard() {
         {rates === null ? (
           <div className="space-y-2 py-2">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-6 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+              <div key={i} className="app-kerangka h-6 rounded-lg" />
             ))}
           </div>
         ) : (

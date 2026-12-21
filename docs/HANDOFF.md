@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.10.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, NATIVE BERUBAH → APK dibuat otomatis): masukan Bos untuk /app.**
+  BalanceCard = SkyScene web (heroImage bulan/hari + skyGradient). `PromoBanners` (`home/Promo.tsx`): carousel libur bergambar
+  (`LiburCard variant="app"` sekarang kartu gambar) + promo PRO/LSQ/ajak teman, toko → hanya libur+ajak (hideDigitalPurchases).
+  Popup promo SENGAJA tidak dibuat (Bos: "bukan itu", maunya banner geser). Tab Aset → Rekening. Garis tipis di pita & lembar.
+  Kerangka `.app-kerangka` + `FadeImg` (gambar fade-in, juga di SkyScene web). Plugin Android lokal `BilahSistemPlugin`
+  (warnai DecorView/status bar + ikon terang/gelap) dipanggil dari `applyBarColor` lewat `lib/bilahSistem.ts`; APK lama diam saja.
+  Teruji: tsc, eslint, build, Playwright mock. Belum: plugin native belum diuji di HP (tidak bisa build Android di sesi ini).
+
 - **2026-12-21 — 4.9.0 LIVE (deploy main #278, 29d8297, PR #35, tanpa SQL, native tidak berubah): /app gaya aplikasi bank (referensi myBCA dari Bos).**
   `AppTopBand`/`AppSheet` (`src/components/app/AppTopBand.tsx`): pita kepala bg-indigo-700 (ikut tema) + lembar `.app-lembar`;
   pita memasang `<meta theme-color>` = warna pita (canvas → hex), dipulihkan ke `barColor` ThemeContext saat dilepas

@@ -5,6 +5,7 @@
 // ThemeProvider aktif, warnanya ikut pilihan tema di Pengaturan (bisa beda
 // dari tema HP).
 import type { Viewport } from 'next';
+import { setNativeBarColor } from '@/lib/bilahSistem';
 
 export type BarColors = { light: string; dark: string };
 
@@ -24,6 +25,8 @@ export const themeColorFor = (c: BarColors): Viewport['themeColor'] => [
  * mis. pindah ke halaman publik yang tidak punya mode gelap sendiri).
  */
 export function applyBarColor(color: string): () => void {
+  // APK Android: warnai juga area bilah status native (meta theme-color tidak berlaku di WebView).
+  setNativeBarColor(color);
   const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
   const saved = metas.map((m) => [m, m.content] as const);
   if (metas.length === 0) {
@@ -34,5 +37,8 @@ export function applyBarColor(color: string): () => void {
     return () => m.remove();
   }
   metas.forEach((m) => (m.content = color));
-  return () => saved.forEach(([m, c]) => (m.content = c));
+  return () => {
+    saved.forEach(([m, c]) => (m.content = c));
+    if (saved[0]) setNativeBarColor(saved[0][1]);
+  };
 }

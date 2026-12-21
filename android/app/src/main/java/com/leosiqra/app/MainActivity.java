@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugin lokal (bukan dari npm) harus didaftarkan sebelum super.onCreate.
         registerPlugin(EmoneyPlugin.class);
+        registerPlugin(BilahSistemPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

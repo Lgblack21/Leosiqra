@@ -1,5 +1,6 @@
 'use client';
 
+import { FadeImg } from '@/components/ui/FadeImg';
 import { scenePalette, type ScenePalette } from './scene/palette';
 import { FarLayer, NearLayer } from './scene/Landscapes';
 import { HolidayFront, HolidayGround, HolidaySky } from './scene/HolidayLayer';
@@ -89,8 +90,7 @@ export function SkyScene({
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {image && (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static export, tanpa next/image loader */}
-          <img src={image.src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[70%_100%]" />
+          <FadeImg src={image.src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[70%_100%]" />
           {/* Ilustrasinya siang: sore diberi rona jingga, malam digelapkan (bintang & bulan di atasnya). */}
           {!image.nightArt && period === 'evening' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(76,29,149,0.45),rgba(251,146,60,0.25))]" />}
           {!image.nightArt && night && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,24,0.82),rgba(20,26,74,0.6))]" />}

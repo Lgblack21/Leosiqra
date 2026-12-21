@@ -168,6 +168,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.7.1 | 21 Des 2026 | Keamanan data diperketat |
 | 4.8.0 | 21 Des 2026 | Tampilan HP baru |
 | 4.9.0 | 21 Des 2026 | Tampilan HP gaya aplikasi bank |
+| 4.10.0 | 21 Des 2026 | Beranda HP makin hidup |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -181,6 +182,19 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.10.0 — 2026-12-21 — Beranda HP makin hidup
+
+- Kartu Total saldo di HP sekarang memakai ilustrasi yang sama dengan web: tema bulan atau hari raya
+  (misalnya Natal), langit yang ikut jam, dan matahari atau bulan yang bergerak.
+- Banner baru di Beranda yang bisa digeser ke kiri dan ke kanan: info libur terdekat bergambar, lalu promo
+  Leosiqra Coin, PRO, dan ajak teman. Banner pindah sendiri tiap 5 detik. Di versi Play Store atau App Store
+  hanya banner libur dan ajak teman yang muncul.
+- Tab Aset sekarang bernama Rekening. Judul di bagian atas dibuat biasa dan sedikit lebih kecil.
+- Garis lengkung tipis di pita atas dan di latar halaman, warnanya ikut tema.
+- Saat aplikasi dibuka, kerangka berkilau dengan bentuk yang sama dengan isinya tampil lebih dulu, lalu
+  gambar muncul pelan. Tidak ada lagi kotak kosong yang tiba-tiba terisi.
+- Aplikasi Android: area di dekat jam sekarang ikut warna pita atas. Perlu update APK ke versi ini.
 
 ## 4.9.0 — 2026-12-21 — Tampilan HP gaya aplikasi bank
 
