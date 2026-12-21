@@ -47,20 +47,16 @@ export function BrandSplash({ ready, badge, greetingName }: BrandSplashProps) {
           style={{ colorScheme: 'light' }}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.4, ease: 'easeInOut' }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
           aria-label="Memuat Leosiqra"
           role="status"
         >
           <EntranceBackdrop />
 
           <div className="relative flex h-full flex-col items-center justify-center px-6 text-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Wordmark size={84} />
-            </motion.div>
+            {/* Diam sejak gambar pertama (tidak fade-in) — sama persis dengan gambar pembuka iPhone
+                (public/splash/*) dan splash Android, jadi peralihannya tidak berkedip. */}
+            <Wordmark size={84} />
 
             {badge && (
               <motion.span
@@ -89,14 +85,9 @@ export function BrandSplash({ ready, badge, greetingName }: BrandSplashProps) {
             </AnimatePresence>
           </div>
 
-          <motion.div
-            className="absolute inset-x-0 bottom-0 px-6 pb-[calc(env(safe-area-inset-bottom)+20px)]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-          >
+          <div className="absolute inset-x-0 bottom-0 px-6 pb-[calc(env(safe-area-inset-bottom)+20px)]">
             <EntranceFooter />
-          </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

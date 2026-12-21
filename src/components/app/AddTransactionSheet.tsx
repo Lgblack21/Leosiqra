@@ -181,8 +181,8 @@ const yesterdayISO = () => {
 };
 
 export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransactionSheetProps) {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
+  const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const [hint, setHint] = useState<{ source: DraftSource; text?: string } | null>(null);
   // Foto struk dari scan AI (disimpan server) — ditautkan setelah transaksi tersimpan.
   const [attachmentId, setAttachmentId] = useState<string | undefined>();

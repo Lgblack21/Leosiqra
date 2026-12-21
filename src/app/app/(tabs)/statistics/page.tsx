@@ -22,7 +22,7 @@ const monthLabel = (d: Date) => new Intl.DateTimeFormat('id-ID', { month: 'long'
 const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
 export default function StatisticsPage() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()));
   const [type, setType] = useState<TxType>('pengeluaran');
 

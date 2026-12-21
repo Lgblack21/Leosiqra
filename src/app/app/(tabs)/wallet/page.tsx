@@ -42,7 +42,7 @@ const formatIDR = (n: number) =>
 const canAdjust = (a: Account) => Boolean(a.id) && !isCreditAccountType(a.type);
 
 export default function WalletPage() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [hidden, toggleHidden] = useBalanceVisibility();

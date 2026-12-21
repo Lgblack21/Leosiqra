@@ -28,8 +28,8 @@ import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 
 export default function AppHomePage() {
   const router = useRouter();
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [accounts, setAccounts] = useState<Account[] | null>(() => accountService.cachedUserAccounts() ?? null);
+  const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const leo = useLeoPrefs();
   const [hidden] = useBalanceVisibility();
   // Aksesoris hari raya Leo (topi Natal dst.) — dihitung di klien saja.

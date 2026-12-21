@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (live: web 4.16.0, deploy main #287)
+Terakhir diperbarui: 2026-12-22 (live: web 4.16.0, deploy main #287; 4.17.0 menunggu gas)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.17.0 (web) + app 1.0.1 — BELUM DEPLOY, PR claude/project-thread-zmd4tf, tanpa SQL, native BERUBAH (splash).**
+  Aplikasi HP lebih halus: tab utama (/app, transactions, wallet, more) tanpa fade (template.tsx); `lib/lastData.ts`
+  = cache memori hasil fetch terakhir per uid, dipakai `cachedUserTransactions/cachedUserAccounts` sebagai isi awal
+  (stale-while-revalidate) di Beranda, Transaksi, Statistik, Rekening, sheet Catat. AnimatedNumber tidak hitung dari 0
+  (langsung angka; animasi hanya saat nominal berubah, dari 0 = loncat). FadeIn/StaggerList animasi hanya kunjungan
+  pertama per path. StatusBarShield z-[80] → z-[45] (di bawah BottomSheet z-50, jadi blur sampai area jam).
+  Menu utama: Kategori ganti Hutang & Piutang. BrandSplash: logo & footer diam (tanpa fade) supaya sama dengan gambar
+  pembuka: `public/splash/*.png` (apple-touch-startup-image, `lib/iosStartupImages.ts`, root + /app layout) dan
+  drawable splash Android (semua density, port/land, night = sama terang) — dibuat dari HTML /app tanpa JS via Playwright.
+  iPhone perlu tambah ulang ikon ke layar utama supaya gambar pembuka terpakai. Deploy main build APK 1.0.1.
+  Teruji Playwright (mock API). BELUM dicek di HP asli.
 - **2026-12-22 — 4.16.0 LIVE (deploy main #287, PR #45, tanpa SQL, native tidak berubah): pintu masuk khusus aplikasi.**
   BrandSplash diganti gaya aplikasi bank (latar biru muda bergelombang + emblem + LEOSIQRA + catatan "bukan bank"),
   bahan bersama di `components/app/AppEntrance.tsx`. `/masuk` didesain ulang (`AppAuthLayout`), baru `/masuk/daftar` &

@@ -31,6 +31,13 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.0.1 — 2026-12-22 — Layar pembuka Android baru
+
+- Layar pembuka Android sekarang sama persis dengan layar pembuka di dalam aplikasi (latar biru muda,
+  logo Leosiqra), jadi gak ada lagi lompatan dari logo lama ke logo baru saat aplikasi dibuka.
+- Perbaikan tampilan lain (pindah tab lebih halus, saldo gak hitung dari nol, Kategori di Menu utama)
+  ikut versi Web 4.17.0 dan langsung terasa tanpa pasang ulang.
+
 ## 1.0.0 — 2026-12-21 — Versi aplikasi sendiri
 
 Mulai sekarang aplikasi Android & iOS punya nomor versi sendiri, terpisah dari versi web. Angkanya mulai lagi dari 1.0.0, tapi isinya sama dengan APK terakhir (4.10.0) dan lebih baru.

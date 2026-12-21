@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { IOS_STARTUP_IMAGES } from '@/lib/iosStartupImages';
 import { DM_Serif_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { WEB_BAR, themeColorFor } from '@/lib/themeColor';
@@ -58,6 +59,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: 'default',
     title: 'Leosiqra',
+    startupImage: IOS_STARTUP_IMAGES,
   },
   openGraph: {
     title: SITE_TITLE,

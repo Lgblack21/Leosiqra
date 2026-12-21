@@ -1,5 +1,6 @@
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
+import { peekLast, rememberLast } from '../lastData';
 
 export interface Account {
   id?: string;
@@ -109,7 +110,7 @@ export const accountService = {
   async getUserAccounts(_userId: string) {
     void _userId;
     const result = await cloudflareApi<{ items: Record<string, unknown>[] }>('/api/member/accounts');
-    return result.items.map((data) => {
+    const items = result.items.map((data) => {
       const extra = parseAccountPayload(data.payload_json);
       return {
         ...data,
@@ -124,6 +125,12 @@ export const accountService = {
         createdAt: data.created_at ? new Date(String(data.created_at)) : new Date(),
       } as Account;
     });
+    return rememberLast('accounts', items);
+  },
+
+  /** Daftar rekening dari fetch terakhir sesi ini (untuk isi awal layar HP), atau undefined. */
+  cachedUserAccounts() {
+    return peekLast<Account[]>('accounts');
   },
 
   async updateAccount(id: string, data: Partial<Omit<Account, 'id' | 'createdAt'>>) {

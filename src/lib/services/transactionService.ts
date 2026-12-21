@@ -1,6 +1,7 @@
 import { dueFromPayload, type DebtDue } from '@/lib/debtDue';
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
+import { peekLast, rememberLast } from '../lastData';
 
 export type TransactionType = 'pemasukan' | 'pengeluaran' | 'transfer' | 'topup' | 'debt' | 'investasi' | 'tabungan';
 
@@ -94,7 +95,7 @@ export const transactionService = {
     void _userId;
     // limit tinggi agar laporan bulanan/tahunan tidak kehilangan transaksi lama.
     const result = await cloudflareApi<{ items: Record<string, unknown>[] }>('/api/member/transactions?limit=2000');
-    return result.items.map((data) => {
+    const items = result.items.map((data) => {
       return {
         ...data,
         id: String(data.id ?? ''),
@@ -127,6 +128,12 @@ export const transactionService = {
         createdAt: data.created_at ? new Date(String(data.created_at)) : new Date(),
       } as Transaction;
     });
+    return rememberLast('transactions', items);
+  },
+
+  /** Daftar transaksi dari fetch terakhir sesi ini (untuk isi awal layar HP), atau undefined. */
+  cachedUserTransactions() {
+    return peekLast<Transaction[]>('transactions');
   },
 
   async getTransactionsByType(userId: string, type: string) {

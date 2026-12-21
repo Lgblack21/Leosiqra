@@ -187,7 +187,7 @@ export function StatusBarShield({ color, className }: { color: string; className
   return (
     <div
       aria-hidden
-      className={`pointer-events-none fixed inset-x-0 top-0 h-[env(safe-area-inset-top)] ${className ?? 'z-[80]'}`}
+      className={`pointer-events-none fixed inset-x-0 top-0 h-[env(safe-area-inset-top)] ${className ?? 'z-[45]'}`}
       style={{ backgroundColor: color }}
     />
   );

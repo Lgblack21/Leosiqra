@@ -188,6 +188,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.14.0 | 21 Des 2026 | Input Cepat ikut tema Leosiqra & tema nyambung di semua aplikasi |
 | 4.15.0 | 21 Des 2026 | Tambah kategori langsung dari HP, dan lebih cepat |
 | 4.16.0 | 22 Des 2026 | Layar pembuka & masuk khusus aplikasi |
+| 4.17.0 | 22 Des 2026 | Aplikasi HP lebih halus, tanpa glitch |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -201,6 +202,24 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.17.0 — 2026-12-22 — Aplikasi HP lebih halus, tanpa glitch
+
+Aplikasi di HP (PWA dan APK) sekarang terasa lebih seperti aplikasi beneran: gak ada lagi kedipan
+dan angka yang loncat-loncat.
+
+- **Pindah tab langsung jadi.** Beranda, Transaksi, Rekening, dan Lainnya tampil seketika, gak
+  berkedip pucat dulu. Data yang sudah pernah dimuat langsung muncul, yang terbaru menyusul diam-diam.
+- **Saldo gak lagi menghitung dari nol** tiap kali Beranda dibuka. Angka cuma bergerak singkat kalau
+  nominalnya memang berubah, misalnya habis catat transaksi.
+- **Kartu gak muncul ulang bergeser** setiap balik ke halaman yang sama.
+- **Saat catat transaksi, latar ikut buram sampai area jam** di atas layar iPhone, gak ada lagi strip
+  biru yang tertinggal.
+- **Kategori masuk Menu utama Beranda**, menggantikan Hutang & Piutang. Hutang & Piutang tetap ada di
+  Lainnya.
+- **Gak ada lagi layar putih saat aplikasi dibuka di iPhone.** Begitu ikon diketuk, langsung tampil
+  layar pembuka Leosiqra. Supaya ini aktif, hapus ikon Leosiqra di layar utama lalu tambahkan lagi
+  dari Safari (sekali saja).
 
 ## 4.16.0 — 2026-12-22 — Layar pembuka & masuk khusus aplikasi
 

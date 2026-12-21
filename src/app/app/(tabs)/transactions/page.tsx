@@ -31,8 +31,8 @@ export default function AppTransactionsPage() {
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const { tags: tagPref, colorOf } = useTags();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [transactions, setTransactions] = useState<Transaction[] | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[] | null>(() => transactionService.cachedUserTransactions() ?? null);
+  const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
   const [selected, setSelected] = useState<Transaction | null>(null);
 
   useEffect(() => {

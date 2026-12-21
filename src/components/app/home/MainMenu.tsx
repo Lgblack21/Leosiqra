@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { BarChart3, HandCoins, LayoutGrid, MessageCircle, PiggyBank, ScanLine, Target, TrendingUp } from 'lucide-react';
+import { BarChart3, LayoutGrid, MessageCircle, PiggyBank, ScanLine, Tags, Target, TrendingUp } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
 
 // Menu utama Beranda (8 pintasan, 4 per baris) — ikon berbingkai .app-ikon, warna per fitur.
@@ -43,10 +43,11 @@ const ITEMS = [
     color: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400',
   },
   {
-    icon: HandCoins,
-    label: 'Hutang & Piutang',
-    href: '/app/debts',
-    color: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400',
+    // Hutang & Piutang tetap ada di Semua fitur (Lainnya).
+    icon: Tags,
+    label: 'Kategori',
+    href: '/app/kategori',
+    color: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400',
   },
   {
     icon: LayoutGrid,
