@@ -163,6 +163,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.6.0 | 19 Des 2026 | Fitur lainnya tampil baru |
 | 4.6.1 | 21 Des 2026 | Login muncul di Google |
 | 4.6.2 | 21 Des 2026 | Rapikan laporan Google |
+| 4.6.3 | 21 Des 2026 | APK Android: update tidak gagal terpasang |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -176,6 +177,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.6.3 — 2026-12-21 — APK Android: update tidak gagal terpasang
+
+- Kalau di HP terpasang Leosiqra versi uji coba, info update sekarang bilang terus terang: versi uji coba harus
+  dihapus dulu sebelum versi resmi bisa dipasang (data tetap aman di server, tinggal masuk lagi).
+- Info update dan menu Update aplikasi punya panduan "Gagal terpasang?", termasuk cara melewati Auto Blocker di HP Samsung.
+- APK uji coba berikutnya bernama "Leosiqra Uji" dan memakai kunci yang sama dengan versi resmi, jadi versi resmi
+  bisa langsung menimpanya tanpa "Aplikasi tidak terpasang".
 
 ## 4.6.2 — 2026-12-21 — Rapikan laporan Google
 

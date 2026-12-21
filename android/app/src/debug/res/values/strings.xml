@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- APK uji coba (Build APK Android) tampil sebagai "Leosiqra Uji" di HP. -->
+<resources>
+    <string name="app_name">Leosiqra Uji</string>
+    <string name="title_activity_main">Leosiqra Uji</string>
+</resources>

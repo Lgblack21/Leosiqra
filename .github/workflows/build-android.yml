@@ -2,11 +2,10 @@
 # (Termux, tanpa PC/Android Studio). Jalankan manual dari tab Actions →
 # "Build APK Android" → Run workflow, lalu unduh APK dari bagian Artifacts.
 #
-# APK debug ditandatangani kunci debug sementara (bukan kunci upload Play
-# Store): cocok untuk tes di HP sendiri. Kalau di HP sudah terpasang versi
-# Play Store / bertanda tangan lain, hapus dulu (tanda tangan berbeda = tidak
-# bisa menimpa). Rilis Play Store butuh kunci upload lama (lihat
-# android/app/build.gradle → keystore.properties) — belum di workflow ini.
+# APK uji (debug, nama "Leosiqra Uji") ditandatangani kunci rilis yang sama
+# dengan "Rilis APK Android" kalau secret-nya ada, jadi APK resmi bisa
+# menimpanya. APK uji TIDAK bisa menimpa APK resmi (versionCode 1 lebih
+# rendah) — hapus dulu yang resmi kalau mau mencoba APK uji.
 #
 # App memuat /app dari server (capacitor.config.ts server.url), jadi isi web
 # tidak perlu di-build di sini; cukup kerangka native + plugin.
@@ -71,9 +70,35 @@ jobs:
         run: |
           test -f android/app/google-services.json || { echo "::error::android/app/google-services.json tidak ada — push tidak akan jalan"; exit 1; }
 
+      # Kunci rilis yang sama dengan "Rilis APK Android" → APK resmi bisa
+      # menimpa APK uji ini tanpa "Aplikasi tidak terpasang". Tanpa secret
+      # (fork) tetap jalan dengan kunci debug.
+      - name: Siapkan kunci tanda tangan (opsional)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::warning::Secret kunci rilis tidak ada — APK uji pakai kunci debug"; exit 0; fi
+          KS="$RUNNER_TEMP/leosiqra.jks"
+          printf '%s' "$KS_B64" | base64 -d > "$KS"
+          {
+            echo "storeFile=$KS"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASS"
+          } > "$RUNNER_TEMP/keystore.properties"
+          echo "LEOSIQRA_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+
+      # versionCode tetap 1 (APK rilis mana pun bisa menimpanya); versionName
+      # "X.Y.Z-uji.N" → aplikasi tidak menawari update otomatis di APK uji.
       - name: Build APK debug
         working-directory: android
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
+          export LEOSIQRA_VERSION_NAME="$(node -p "require('../package.json').version")-uji.$RUN_NUMBER"
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 

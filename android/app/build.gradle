@@ -38,6 +38,15 @@ android {
         }
     }
     buildTypes {
+        // APK uji coba (build-android.yml) ikut kunci rilis kalau tersedia: dulu
+        // memakai kunci debug acak per build, sehingga APK rilis tidak bisa
+        // menimpanya ("Aplikasi tidak terpasang"). Namanya "Leosiqra Uji"
+        // (src/debug/res) supaya tidak tertukar dengan aplikasi resmi.
+        debug {
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
         release {
             if (keystorePropsFile.exists()) {
                 signingConfig signingConfigs.release

@@ -10,7 +10,12 @@ const APK_NAME = /^leosiqra-(\d+\.\d+\.\d+)\.apk$/;
 const CACHE_KEY = 'leosiqra:apk-update-cache';
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000; // batas API GitHub tanpa login: 60/jam per IP
 
-export type ApkUpdate = { installed: string; latest: string; url: string; page: string };
+// trial = yang terpasang APK uji coba lama (dari Artifacts "Build APK Android",
+// versinya selalu 1.0.0 dan kuncinya beda dengan APK rilis). APK rilis tidak
+// bisa menimpanya — Android menolak ("Aplikasi tidak terpasang"); harus dihapus dulu.
+export type ApkUpdate = { installed: string; latest: string; url: string; page: string; trial: boolean };
+
+const TRIAL_VERSION = '1.0.0';
 
 type Release = {
   draft?: boolean;
@@ -72,9 +77,10 @@ export async function checkApkUpdate(force = false): Promise<ApkUpdate | null> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return null;
   try {
     const [{ version: installed }, latest] = await Promise.all([CapacitorApp.getInfo(), fetchLatest(force)]);
+    // APK uji coba baru bernama "X.Y.Z-uji.N" → tidak cocok pola → tidak ditawari update.
     if (!latest || !/^\d+\.\d+\.\d+$/.test(installed)) return null;
     if (compareVersion(latest.version, installed) <= 0) return null;
-    return { installed, latest: latest.version, url: latest.url, page: latest.page };
+    return { installed, latest: latest.version, url: latest.url, page: latest.page, trial: installed === TRIAL_VERSION };
   } catch {
     return null;
   }

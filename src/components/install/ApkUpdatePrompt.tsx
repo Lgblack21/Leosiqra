@@ -78,11 +78,13 @@ export function ApkUpdatePrompt() {
             Update aplikasi tersedia <NewBadge />
           </p>
           <p className="mt-0.5 text-[13px] leading-snug text-slate-500">
-            Versi {update.latest} sudah ada (terpasang {update.installed}). Unduh, buka filenya, lalu pilih Update. Data
-            kamu tetap aman. Bisa juga nanti dari Pengaturan.
+            {update.trial
+              ? `Yang terpasang versi uji coba, jadi versi resmi ${update.latest} tidak bisa langsung menimpanya.`
+              : `Versi ${update.latest} sudah ada (terpasang ${update.installed}). Unduh, buka filenya, lalu pilih Update. Data kamu tetap aman. Bisa juga nanti dari Pengaturan.`}
           </p>
         </div>
       </div>
+      <InstallHelp trial={update.trial} onWhite />
       <div className="mt-3 flex gap-2">
         <button
           type="button"
@@ -100,6 +102,37 @@ export function ApkUpdatePrompt() {
         </button>
       </div>
     </div>
+  );
+}
+
+// Kenapa update bisa gagal ("Aplikasi tidak terpasang") dan cara mengatasinya.
+// Nama aplikasi yang sama dengan aplikasi lain tidak masalah; yang ditolak Android
+// hanya kunci tanda tangan beda (APK uji coba) atau diblokir Auto Blocker Samsung.
+// onWhite: kartu pop-up selalu putih (tanpa mode gelap) → jangan pakai warna dark:.
+function InstallHelp({ trial, onWhite = false }: { trial: boolean; onWhite?: boolean }) {
+  const steps = trial
+    ? [
+        'Hapus dulu aplikasi Leosiqra ini (tahan ikonnya → Copot pemasangan). Data kamu tersimpan di server, aman.',
+        'Buka file APK yang diunduh → Pasang, lalu masuk lagi dengan akun yang sama.',
+      ]
+    : [
+        'Muncul "Aplikasi tidak terpasang"? Hapus dulu Leosiqra yang lama, lalu buka lagi file APK-nya. Data tersimpan di server, tinggal masuk lagi.',
+        'HP Samsung: matikan sebentar Auto Blocker (Pengaturan → Keamanan dan privasi → Auto Blocker), pasang, lalu nyalakan lagi.',
+      ];
+  return (
+    <details
+      open={trial}
+      className={`mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-snug text-slate-600 ${onWhite ? '' : 'dark:bg-slate-800/60 dark:text-slate-300'}`}
+    >
+      <summary className={`cursor-pointer font-semibold text-slate-700 ${onWhite ? '' : 'dark:text-slate-200'}`}>
+        {trial ? 'Cara pasang versi resmi' : 'Gagal terpasang?'}
+      </summary>
+      <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+        {steps.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -143,31 +176,36 @@ export function ApkUpdateCard({ className = '' }: { className?: string }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={() => (update ? openApkDownload(update.url) : void recheck())}
-      disabled={checking}
-      className={`flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-left disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900 ${className}`}
-    >
-      <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
-          update ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15'
-        }`}
+    <div className={className}>
+      <button
+        type="button"
+        onClick={() => (update ? openApkDownload(update.url) : void recheck())}
+        disabled={checking}
+        className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-left disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900"
       >
-        {update ? <Download size={19} /> : <RefreshCw size={18} className={checking ? 'animate-spin' : ''} />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-          Update aplikasi {update && <NewBadge />}
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
+            update ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15'
+          }`}
+        >
+          {update ? <Download size={19} /> : <RefreshCw size={18} className={checking ? 'animate-spin' : ''} />}
         </span>
-        <span className="block text-[13px] text-slate-500 dark:text-slate-400">
-          {update
-            ? `Versi ${update.latest} tersedia · terpasang ${update.installed}. Ketuk untuk unduh.`
-            : checking
-              ? 'Mengecek…'
-              : `Aplikasi ${installed ? `v${installed} ` : ''}sudah terbaru${checkedNow ? '' : ' · ketuk untuk cek'}`}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+            Update aplikasi {update && <NewBadge />}
+          </span>
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400">
+            {update
+              ? update.trial
+                ? `Versi resmi ${update.latest} tersedia · yang terpasang versi uji coba. Ketuk untuk unduh.`
+                : `Versi ${update.latest} tersedia · terpasang ${update.installed}. Ketuk untuk unduh.`
+              : checking
+                ? 'Mengecek…'
+                : `Aplikasi ${installed ? `v${installed} ` : ''}sudah terbaru${checkedNow ? '' : ' · ketuk untuk cek'}`}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      {update && <InstallHelp trial={update.trial} />}
+    </div>
   );
 }
