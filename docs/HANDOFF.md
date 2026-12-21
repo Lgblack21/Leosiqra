@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.11.1 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): area jam iPhone PWA.**
+  iOS PWA terpasang gak ikut `theme-color` → area jam tetap terang. Sekarang /app layout pakai
+  `apple-mobile-web-app-status-bar-style=black-translucent`, AppShell menaruh `StatusBarShield` (fixed, tinggi
+  `env(safe-area-inset-top)`, warna pita; juga di atas splash), dan `.app-page:not(:has(.app-pita))` diberi padding atas
+  env (Budget, Profil, dll.). Onboarding/voice/scan diberi `pt-[env(safe-area-inset-top)]`. Di Android/APK env top = 0,
+  jadi tidak berubah. Diverifikasi lewat Chromium `Emulation.setSafeAreaInsetsOverride` (top 59); BELUM dicek di iPhone
+  asli. iOS bisa menyimpan gaya status bar saat ikon dipasang → kalau masih putih, pasang ulang ikon.
 - **2026-12-21 — 4.11.0 LIVE (deploy main #280; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): tema baru + /app lebih mulus.**
   Tema `singa`/`kucing`/`anjing`/`astronot` (tema.ts + temaBoot TEMA_IDS + blok CSS di globals, motif SVG digambar sendiri;
   palet Tailwind yellow/orange, teal/rose, sky/amber, blue/cyan). `bawaan` tampil sebagai "Default". Tiap tema punya `pita`

@@ -1,4 +1,4 @@
-import type { Viewport } from 'next';
+import type { Metadata, Viewport } from 'next';
 import AppShell from '@/components/app/AppShell';
 import { APP_BAR, themeColorFor } from '@/lib/themeColor';
 
@@ -11,6 +11,13 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
+};
+
+// iPhone (PWA dari layar utama): status bar tembus supaya warna pita tema sampai ke area jam.
+// iOS tidak mengikuti theme-color untuk PWA terpasang, jadi area itu diisi sendiri
+// (StatusBarShield di AppShell) dan halaman yang tidak punya pita diberi jarak atas (globals.css).
+export const metadata: Metadata = {
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Leosiqra' },
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

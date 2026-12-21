@@ -170,6 +170,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.9.0 | 21 Des 2026 | Tampilan HP gaya aplikasi bank |
 | 4.10.0 | 21 Des 2026 | Beranda HP makin hidup |
 | 4.11.0 | 21 Des 2026 | Tema Singa, Kucing, Anjing, Astronot |
+| 4.11.1 | 21 Des 2026 | Area jam iPhone ikut warna pita |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -183,6 +184,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.11.1 — 2026-12-21 — Area jam iPhone ikut warna pita
+
+- Di iPhone (Leosiqra yang dipasang dari Safari ke layar utama), area jam sekarang ikut warna pita tema, gak lagi
+  putih terpisah. Kalau setelah dibuka ulang masih putih, hapus ikon Leosiqra dari layar utama lalu pasang lagi
+  lewat Safari → Bagikan → Tambah ke Layar Utama. Data kamu tetap aman karena tersimpan di akun.
+- Halaman tanpa pita (Budget, Profil, Chat AI, dan lainnya) otomatis mulai di bawah jam, jadi gak ada yang ketutup.
 
 ## 4.11.0 — 2026-12-21 — Tema Singa, Kucing, Anjing, Astronot
 

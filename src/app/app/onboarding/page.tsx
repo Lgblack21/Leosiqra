@@ -17,7 +17,7 @@ export default function OnboardingPage() {
   const toApp = () => router.replace('/app');
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] dark:bg-slate-950 pb-10">
+    <div className="min-h-screen bg-[#f5f5f7] dark:bg-slate-950 pb-10 pt-[env(safe-area-inset-top)]">
       {step === 'welcome' && <WelcomeStep onNext={() => setStep('wallet')} />}
       {step === 'wallet' && <FirstWalletStep onDone={() => (loadGuest() ? setStep('carry') : toApp())} />}
       {step === 'carry' && (

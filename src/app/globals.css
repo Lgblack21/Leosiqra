@@ -2570,6 +2570,11 @@ html .tema-pola-overlay[data-tema-pratinjau] {
 
 /* ── Pita kepala + lembar isi (/app, 4.9.0) ─────────────────────────────── */
 /* Lengkung cahaya di pita; bagian paling atas tetap polos supaya menyatu dengan bilah status. */
+/* iPhone PWA: halaman tab tanpa pita kepala mulai di bawah jam (env = 0 di tempat lain). */
+.app-page:not(:has(.app-pita)) {
+  padding-top: env(safe-area-inset-top);
+}
+
 .app-pita::before,
 .app-pita::after {
   content: '';
