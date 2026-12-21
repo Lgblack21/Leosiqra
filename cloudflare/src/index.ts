@@ -7274,6 +7274,56 @@ const RESET_DATA_TABLES = [
   "uploads",
 ] as const;
 
+// POST /api/member/account/delete — pengguna menghapus akunnya sendiri
+// (wajib di Play Store & App Store). Gerbang: sesi aktif + frasa "HAPUS AKUN"
+// + sandi saat ini (akun Google tanpa sandi cukup sesi + frasa, sama seperti
+// reset data). Permanen: semua data ikut terhapus, sesi dihapus, cookie dibersihkan.
+const DELETE_ACCOUNT_PHRASE = "HAPUS AKUN";
+
+async function handleDeleteOwnAccount(request: Request, env: Env) {
+  const authResult = await requireSession(env, request);
+  if (authResult.error) return authResult.error;
+  const me = authResult.session.user;
+
+  if (!(await checkRateLimit(env, [`delete-account:${me.id}`]))) {
+    return json({ error: "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi." }, { status: 429 });
+  }
+
+  const payload = await parseJson<{ currentPassword?: string; confirm?: string }>(request);
+  if (String(payload.confirm ?? "").trim().toUpperCase() !== DELETE_ACCOUNT_PHRASE) {
+    return json({ error: `Ketik persis "${DELETE_ACCOUNT_PHRASE}" untuk konfirmasi.` }, { status: 400 });
+  }
+
+  const user = await env.DB.prepare("SELECT id, email, role, password_hash FROM users WHERE id = ?")
+    .bind(me.id)
+    .first<{ id: string; email: string; role: string; password_hash: string }>();
+  if (!user) return json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
+  if (user.role === "admin") {
+    return json({ error: "Akun admin tidak bisa dihapus dari sini." }, { status: 403 });
+  }
+  if (!user.password_hash.startsWith("oauth$")) {
+    if (!payload.currentPassword) return json({ error: "Kata sandi saat ini wajib diisi." }, { status: 400 });
+    const verification = await verifyPassword(env, payload.currentPassword, user.password_hash);
+    if (!verification.ok) return json({ error: "Kata sandi saat ini tidak sesuai." }, { status: 401 });
+  }
+
+  if (await ownsSharedWallet(env, user.id)) {
+    return json(
+      { error: "Kamu masih pemilik dompet bersama. Serahkan kepemilikan atau hapus dompetnya dulu, lalu coba lagi." },
+      { status: 409 }
+    );
+  }
+
+  try {
+    await deleteUserCompletely(env, user.id);
+  } catch (error) {
+    console.error("Hapus akun sendiri gagal:", error instanceof Error ? error.message : error);
+    return json({ error: "Akun belum bisa dihapus karena gangguan server. Coba lagi nanti atau hubungi kami." }, { status: 500 });
+  }
+  await insertAdminLog(env, user.email, "DELETE_OWN_ACCOUNT", user.email, "Pengguna menghapus akunnya sendiri", "rose").catch(() => undefined);
+  return jsonWithCookies({ ok: true }, [clearSessionCookie(env), clearRoleCookie(env)]);
+}
+
 async function handleResetMemberData(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
   if (authResult.error) {
@@ -8928,6 +8978,35 @@ async function insertAdminLog(
     .run();
 }
 
+// Pemilik dompet bersama tidak bisa dihapus sebelum kepemilikan diserahkan
+// (FK sw_wallets.owner_id RESTRICT). Sebelum migrasi 0009 diterapkan tabelnya
+// belum ada → anggap tidak punya.
+async function ownsSharedWallet(env: Env, userId: string) {
+  const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ?")
+    .bind(userId)
+    .first<{ n: number }>()
+    .catch(() => null);
+  return (owned?.n ?? 0) > 0;
+}
+
+// Hapus akun beserta semua datanya. Sebagian besar tabel ikut terhapus lewat
+// FK ON DELETE CASCADE dari users; yang di bawah ini punya file R2 / tabel
+// tanpa FK, jadi dibersihkan manual dulu. Dipakai admin (hapus user) dan
+// pengguna sendiri (Pengaturan → Hapus akun, wajib untuk Play Store/App Store).
+async function deleteUserCompletely(env: Env, userId: string) {
+  await deleteAllAttachmentsForUser(env, userId);
+  await deleteAllItemsForUser(env, userId); // foto R2 tidak ikut FK cascade
+  await deleteAllCollectiblesForUser(env, userId);
+  await env.DB.prepare("DELETE FROM shops WHERE user_id = ?").bind(userId).run().catch(() => undefined);
+  await deleteShopExtrasForUser(env, userId);
+  await env.DB.prepare("DELETE FROM focus_sessions WHERE user_id = ?").bind(userId).run().catch(() => undefined);
+  await deleteFitForUser(env, userId);
+  await deleteAllStoriesForUser(env, userId);
+  await deleteAllListingsForUser(env, userId);
+  await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run().catch(() => undefined);
+  await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
+}
+
 async function handleAdminUserById(request: Request, env: Env, userId: string) {
   const authResult = await requireSession(env, request, "admin");
   if (authResult.error) {
@@ -8959,29 +9038,14 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
       return json({ error: "Admin tidak bisa menghapus akun sendiri." }, { status: 400 });
     }
 
-    // Pemilik dompet bersama tidak bisa dihapus sebelum kepemilikan diserahkan
-    // (FK sw_wallets.owner_id RESTRICT). Sebelum migrasi 0009
-    // diterapkan tabelnya belum ada → lewati cek.
-    const ownedWallets = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ?")
-      .bind(userId)
-      .first<{ n: number }>()
-      .catch(() => null);
-    if ((ownedWallets?.n ?? 0) > 0) {
+    if (await ownsSharedWallet(env, userId)) {
       return json(
         { error: "User ini masih pemilik dompet bersama. Minta user menyerahkan kepemilikan atau menghapus dompetnya dulu." },
         { status: 409 }
       );
     }
 
-    await deleteAllItemsForUser(env, userId); // foto R2 tidak ikut FK cascade
-    await deleteAllCollectiblesForUser(env, userId);
-    await env.DB.prepare("DELETE FROM shops WHERE user_id = ?").bind(userId).run().catch(() => undefined);
-    await deleteShopExtrasForUser(env, userId);
-    await env.DB.prepare("DELETE FROM focus_sessions WHERE user_id = ?").bind(userId).run().catch(() => undefined);
-    await deleteFitForUser(env, userId);
-    await deleteAllStoriesForUser(env, userId);
-    await deleteAllListingsForUser(env, userId);
-    await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
+    await deleteUserCompletely(env, userId);
     await insertAdminLog(
       env,
       authResult.session.user.email,
@@ -25538,6 +25602,10 @@ const worker = {
 
       if (url.pathname === "/api/member/reset-data" && request.method === "POST") {
         return await handleResetMemberData(request, env);
+      }
+
+      if (url.pathname === "/api/member/account/delete" && request.method === "POST") {
+        return await handleDeleteOwnAccount(request, env);
       }
 
       if (url.pathname === "/api/member/categories/template" && request.method === "POST") {

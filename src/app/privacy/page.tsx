@@ -147,9 +147,37 @@ const sections: LegalSection[] = [
     content: (
       <p>
         Anda berhak mengakses, memperbaiki, atau meminta penghapusan data pribadi Anda kapan saja. Seluruh data keuangan
-        dapat Anda hapus sendiri lewat <strong>Profil → Danger Zone</strong>. Untuk menghapus akun sepenuhnya atau
-        permintaan lain, hubungi kami lewat halaman <Link href="/hubungi-kami">Hubungi Kami</Link>.
+        dapat Anda hapus sendiri lewat <strong>Pengaturan → Input Cepat &amp; reset data</strong>, dan akun bisa Anda
+        hapus sendiri (lihat <a href="#hapus-akun">Hapus akun</a>). Untuk permintaan lain, hubungi kami lewat halaman{' '}
+        <Link href="/hubungi-kami">Hubungi Kami</Link>.
       </p>
+    ),
+  },
+  {
+    id: 'hapus-akun',
+    title: 'Hapus akun',
+    content: (
+      <>
+        <p>Anda bisa menghapus akun Leosiqra kapan saja, dari web maupun aplikasi Android/iOS:</p>
+        <ul>
+          <li>
+            <strong>Web:</strong> masuk → <strong>Pengaturan → Privasi &amp; keamanan → Hapus akun</strong>.
+          </li>
+          <li>
+            <strong>Aplikasi:</strong> masuk → tab <strong>Profil</strong> → <strong>Hapus akun</strong> (paling bawah).
+          </li>
+          <li>
+            Ketik kata sandi saat ini (akun Google cukup sesi yang aktif) dan frasa <strong>HAPUS AKUN</strong>.
+          </li>
+        </ul>
+        <p>
+          Yang dihapus: akun login, profil, semua data keuangan dan catatan, lampiran & foto, saldo Leosiqra Coin (LSQ),
+          dan masa PRO. Penghapusan langsung berlaku dan tidak bisa dibatalkan. Yang tetap disimpan: catatan bahwa
+          alamat email Anda menghapus akun pada tanggal tertentu (log keamanan), serta salinan cadangan sistem yang
+          terhapus otomatis paling lambat 30 hari. Tidak bisa masuk lagi? Minta penghapusan lewat{' '}
+          <Link href="/hubungi-kami">Hubungi Kami</Link> dari alamat email akun Anda.
+        </p>
+      </>
     ),
   },
   {
@@ -189,7 +217,7 @@ export default function PrivacyPolicyPage() {
     <LegalLayout
       eyebrow="Privasi"
       title="Kebijakan Privasi"
-      updated="26 Oktober 2026"
+      updated="19 Desember 2026"
       intro={
         <p>
           Leosiqra (&quot;kami&quot;) menghargai privasi Anda. Halaman ini menjelaskan data apa yang kami kumpulkan saat

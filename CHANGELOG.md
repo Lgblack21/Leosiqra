@@ -164,6 +164,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.6.1 | 21 Des 2026 | Login muncul di Google |
 | 4.6.2 | 21 Des 2026 | Rapikan laporan Google |
 | 4.6.3 | 21 Des 2026 | APK Android: update tidak gagal terpasang |
+| 4.7.0 | 21 Des 2026 | Siap Play Store & App Store: hapus akun sendiri |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -177,6 +178,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.7.0 — 2026-12-21 — Hapus akun sendiri, persiapan Play Store & App Store
+
+- **Akun sekarang bisa kamu hapus sendiri.** Di web: Pengaturan → Privasi & keamanan → Hapus akun. Di aplikasi HP: tab Profil, paling bawah. Cukup ketik kata sandi dan frasa HAPUS AKUN. Akun dan semua datanya, termasuk saldo LSQ dan masa PRO, hilang permanen, jadi pikirkan dulu sebelum menekan tombolnya.
+- Kebijakan Privasi punya bagian baru, *Hapus akun*, yang menjelaskan langkahnya dan apa saja yang ikut terhapus.
+- Persiapan aplikasi di Google Play dan App Store. Versi dari toko memperbarui dirinya lewat toko, dan top up LSQ dilakukan di web. Saldo LSQ yang sudah ada tetap bisa dipakai di aplikasi.
 
 ## 4.6.3 — 2026-12-21 — APK Android: update tidak gagal terpasang
 

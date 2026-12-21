@@ -104,10 +104,12 @@ jobs:
         working-directory: android
         env:
           LEOSIQRA_VERSION_NAME: ${{ env.VERSI }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          # Naik setiap rilis (APK debug lama = 1) → Android mau menimpa versi sebelumnya.
-          export LEOSIQRA_VERSION_CODE=$((100 + RUN_NUMBER))
+          # Nomor build dari versi (4.6.0 → 40060000), sama dengan rilis Google Play
+          # (release-play.yml). Selalu lebih besar dari skema lama (100 + nomor run),
+          # jadi APK lama tetap bisa ditimpa.
+          IFS=. read -r MA MI PA <<< "$LEOSIQRA_VERSION_NAME"
+          export LEOSIQRA_VERSION_CODE=$(( (MA * 1000000 + MI * 1000 + PA) * 10 ))
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 

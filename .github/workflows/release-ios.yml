@@ -1,0 +1,184 @@
+# Rilis iOS ke App Store Connect / TestFlight — dibangun di runner macOS
+# GitHub, jadi tidak perlu Mac sendiri. Jalankan manual: Actions →
+# "Rilis iOS (TestFlight)" → Run workflow.
+#
+# Isi aplikasi dimuat live dari www.leosiqra.com/app (capacitor.config.ts →
+# server.url), jadi perubahan web TIDAK perlu rilis ini — cukup Deploy main.
+# Rilis iOS hanya perlu kalau bagian native berubah (plugin, ikon, izin, ios/**).
+#
+# Tanda tangan otomatis lewat App Store Connect API key (Xcode membuat
+# sertifikat & profil sendiri). Secret (Settings → Secrets → Actions):
+#   APPLE_TEAM_ID             Team ID 10 karakter (developer.apple.com → Membership)
+#   ASC_KEY_ID                Key ID API key App Store Connect (peran Admin)
+#   ASC_ISSUER_ID             Issuer ID (Users and Access → Integrations → App Store Connect API)
+#   ASC_KEY_P8_BASE64         isi file AuthKey_XXXX.p8 di-base64
+# Aplikasi com.leosiqra.app harus sudah dibuat dulu di App Store Connect.
+# Setelah terunggah, build muncul di TestFlight ±15–30 menit kemudian; kirim
+# ke review dari App Store Connect.
+#
+# Push ke branch claude/** yang mengubah ios/** atau workflow ini → hanya uji
+# kompilasi (tanpa tanda tangan, tanpa upload).
+name: Rilis iOS (TestFlight)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ulang:
+        description: "Build ulang versi yang sama? Isi 1–9 (App Store menolak nomor build yang sama). Biasanya 0."
+        default: "0"
+        required: true
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/release-ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-ios
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      UJI: ${{ github.event_name != 'workflow_dispatch' }}
+    steps:
+      - name: Validasi secret
+        if: env.UJI == 'false'
+        env:
+          S1: ${{ secrets.APPLE_TEAM_ID != '' }}
+          S2: ${{ secrets.ASC_KEY_ID != '' }}
+          S3: ${{ secrets.ASC_ISSUER_ID != '' }}
+          S4: ${{ secrets.ASC_KEY_P8_BASE64 != '' }}
+        run: |
+          missing=""
+          [ "$S1" = "true" ] || missing="$missing APPLE_TEAM_ID"
+          [ "$S2" = "true" ] || missing="$missing ASC_KEY_ID"
+          [ "$S3" = "true" ] || missing="$missing ASC_ISSUER_ID"
+          [ "$S4" = "true" ] || missing="$missing ASC_KEY_P8_BASE64"
+          [ -z "$missing" ] || { echo "::error::Secret kosong / belum ada:$missing"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # App Store mewajibkan SDK iOS terbaru → pakai Xcode stabil terbaru di runner.
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Tentukan versi
+        env:
+          ULANG: ${{ inputs.ulang || '0' }}
+        run: |
+          VERSI="$(node -p "require('./package.json').version")"
+          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versi package.json harus 1.2.3 (sekarang: $VERSI)"; exit 1; }
+          [[ "$ULANG" =~ ^[0-9]$ ]] || { echo "::error::ulang harus satu angka 0–9"; exit 1; }
+          IFS=. read -r MA MI PA <<< "$VERSI"
+          CODE=$(( (MA * 1000000 + MI * 1000 + PA) * 10 + ULANG ))
+          echo "VERSI=$VERSI" >> "$GITHUB_ENV"
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Versi $VERSI, build $CODE"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Capacitor sync
+        run: |
+          mkdir -p out
+          [ -f out/index.html ] || echo '<!doctype html><title>Leosiqra</title>' > out/index.html
+          npx cap sync ios
+
+      - name: Uji kompilasi (tanpa tanda tangan)
+        if: env.UJI == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            MARKETING_VERSION="$VERSI" CURRENT_PROJECT_VERSION="$CODE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO | tail -40
+
+      - name: Siapkan API key
+        if: env.UJI == 'false'
+        env:
+          P8_B64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s' "$P8_B64" | base64 --decode > "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+
+      - name: Archive
+        if: env.UJI == 'false'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$VERSI" CURRENT_PROJECT_VERSION="$CODE" | tail -60
+
+      - name: Export & upload ke App Store Connect
+        if: env.UJI == 'false'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" | tail -40
+
+      - name: Bersihkan kunci
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+
+      - name: Ringkasan
+        run: |
+          {
+            echo "### Leosiqra iOS $VERSI (build $CODE)"
+            if [ "$UJI" = "true" ]; then
+              echo "Uji kompilasi saja (tanpa tanda tangan, tanpa upload)."
+            else
+              echo "Terunggah ke App Store Connect. Build muncul di TestFlight setelah diproses Apple (±15–30 menit)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -18,6 +18,15 @@ const config: CapacitorConfig = {
     // "Login with Google" OAuth redirect flow.
     allowNavigation: ["accounts.google.com", "*.googleusercontent.com"],
   },
+  // Penanda build toko di user agent (dibaca src/lib/storeBuild.ts). Diisi
+  // saat `cap sync` oleh workflow release-play.yml (LEOSIQRA_STORE=play);
+  // APK GitHub tidak memberi penanda. iOS hanya lewat App Store → selalu.
+  android: {
+    appendUserAgent: process.env.LEOSIQRA_STORE === "play" ? "LeosiqraStore/play" : undefined,
+  },
+  ios: {
+    appendUserAgent: "LeosiqraStore/appstore",
+  },
   plugins: {
     // Android tidak menampilkan notifikasi FCM saat aplikasi sedang dibuka;
     // "alert" membuat plugin tetap menampilkannya sebagai notifikasi sistem.

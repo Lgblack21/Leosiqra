@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Download, RefreshCw, X } from 'lucide-react';
 import { checkApkUpdate, openApkDownload, type ApkUpdate } from '@/lib/apkUpdate';
+import { storeBuild } from '@/lib/storeBuild';
 
 // Update APK Android dari GitHub Releases:
 // - ApkUpdatePrompt: kartu info di layar, paling banyak SEKALI sehari.
@@ -155,7 +156,8 @@ export function ApkUpdateCard({ className = '' }: { className?: string }) {
   // Server/prerender = false, klien = cek Capacitor (hindari beda hasil saat hidrasi).
   const native = useSyncExternalStore(
     noopSubscribe,
-    () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android',
+    // Versi Play Store diperbarui lewat Play → kartu update APK tidak ditampilkan.
+    () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && storeBuild() !== 'play',
     () => false,
   );
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ChevronRight,
   Gift,
@@ -21,6 +21,9 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { PROFILE_UPDATED_EVENT } from '@/components/settings/ProfileEditView';
 import { LeoCoin } from '@/components/coin/LeoCoin';
 import { LSQ_NAME, LSQ_RULE, LSQ_SYMBOL, formatLsq } from '@/lib/lsq';
+import { hideDigitalPurchases } from '@/lib/storeBuild';
+
+const noopSubscribe = () => () => {};
 
 // Leosiqra Coin (LSQ) & referral (panel Pengaturan). Semua angka & aturan datang
 // dari server (/api/member/coins → rules) — halaman ini tidak menghitung
@@ -557,6 +560,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
   const { data, error, reload } = coins;
   const [months, setMonths] = useState(1);
   const [busy, setBusy] = useState(false);
+  const noPurchase = useSyncExternalStore(noopSubscribe, hideDigitalPurchases, () => false);
   if (!data)
     return error ? (
       <Unavailable error={error} onRetry={reload} />
@@ -627,6 +631,14 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         </button>
       </div>
 
+      {/* Build Play Store / App Store: pembelian barang digital wajib lewat billing toko → top up
+          hanya di web. LSQ yang sudah dimiliki tetap bisa dipakai (lihat src/lib/storeBuild.ts). */}
+      {noPurchase ? (
+        <p className="rounded-[22px] bg-slate-50 p-4 fs-13 leading-snug text-slate-500">
+          Saldo LSQ bisa dipakai di aplikasi ini. Top up LSQ tidak tersedia di aplikasi.
+        </p>
+      ) : (
+      <>
       <Label>Top up LSQ</Label>
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
         <p className="fs-13 leading-snug text-slate-500">
@@ -649,6 +661,8 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         </div>
         <p className="fs-12 text-slate-400">Bayar lewat transfer bank / QRIS, LSQ masuk setelah admin memverifikasi.</p>
       </div>
+      </>
+      )}
 
       {data.prices && data.prices.length > 0 && (
         <>

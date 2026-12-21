@@ -43,6 +43,7 @@ import { ChangePasswordModal } from '@/components/modals/ChangePasswordModal';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { Modal } from '@/components/ui/Modal';
+import { HapusAkunButton } from '@/components/settings/HapusAkun';
 import { useFeedback } from '@/components/ui/Feedback';
 import {
   isPushSupported,
@@ -414,6 +415,14 @@ function KeamananView() {
           ))
         )}
       </Group>
+
+      <Label>Hapus akun</Label>
+      <div className="space-y-3 rounded-[22px] bg-rose-50 p-4">
+        <p className="fs-13 leading-relaxed text-rose-700/90">
+          Menghapus akun beserta semua data, saldo LSQ, dan masa PRO secara permanen. Tidak bisa dibatalkan.
+        </p>
+        <HapusAkunButton />
+      </div>
 
       <ChangePasswordModal
         isOpen={showPassword}
@@ -837,6 +846,9 @@ function LainnyaView() {
         >
           <Trash2 size={16} /> Reset semua data
         </button>
+        <p className="pt-1 fs-12 leading-relaxed text-rose-700/80">
+          Mau hapus akun sekalian? Ada di <strong>Privasi &amp; keamanan → Hapus akun</strong>.
+        </p>
       </div>
 
       <Modal

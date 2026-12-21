@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-20 — PR #29 (4.7.0, BELUM live, tunggu "gas", tanpa SQL): Play Store & App Store.** Hapus akun sendiri
+  (`POST /api/member/account/delete`, `deleteUserCompletely` dipakai juga oleh hapus user admin; tombol di Pengaturan →
+  Privasi & keamanan dan Profil /app; `/privacy#hapus-akun` = URL hapus akun untuk Play). Penanda UA build toko
+  (`src/lib/storeBuild.ts`, `capacitor.config.ts` appendUserAgent): Play → cek update APK mati; toko → top up LSQ
+  disembunyikan; iOS → daftar Google disembunyikan. Workflow baru `release-play.yml` (AAB → Play) & `release-ios.yml`
+  (macOS → TestFlight), versionCode = versi×10 (APK GitHub ikut). Uji build tanpa tanda tangan di Actions lulus (AAB + iOS
+  Xcode 26.3). Belum: rilis bertanda tangan (Bos belum punya akun Play Console / Apple Developer + secret).
 - **2026-12-21 — 4.6.3 LIVE (deploy main #275, 5871e3f, PR #32, tanpa SQL, apk=tidak): APK update "tidak terpasang".** APK rilis 3.47.3/3.55.0 konsisten
   (kunci sama, versionCode 105/106). Penyebab kuat: APK uji dari *Build APK Android* (paket sama, kunci debug acak, versi 1.0.0)
   tidak bisa ditimpa APK rilis. Sekarang APK uji = kunci rilis + nama "Leosiqra Uji" + versi `X.Y.Z-uji.N`; info update

@@ -15,6 +15,7 @@ import { lightTap } from '@/lib/haptics';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { APP_VERSION_LABEL } from '@/lib/version';
 import { ApkUpdateCard } from '@/components/install/ApkUpdatePrompt';
+import { HapusAkunButton } from '@/components/settings/HapusAkun';
 import { UserAvatar } from '@/components/profile/LeoAvatar';
 import { useMyAvatar } from '@/lib/useMyAvatar';
 import { useTema } from '@/lib/tema';
@@ -301,6 +302,9 @@ export default function ProfilePage() {
           <LogOut size={16} />
           {loggingOut ? 'Keluar...' : 'Keluar'}
         </button>
+      </FadeIn>
+      <FadeIn delay={0.11}>
+        <HapusAkunButton className="py-3.5 fs-14 dark:border-rose-500/20 dark:bg-slate-900" afterPath="/masuk" />
       </FadeIn>
       <Link href="/app/versi" className="block pb-2 text-center fs-11 font-bold text-slate-400 dark:text-slate-500">
         Leosiqra {APP_VERSION_LABEL} · <span className="text-indigo-500 dark:text-indigo-400">Riwayat versi</span>

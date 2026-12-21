@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
@@ -17,6 +17,9 @@ import type { LeoMood } from '@/components/mascot/LeoMascot';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { resolveNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
+import { storeBuild } from '@/lib/storeBuild';
+
+const noopSubscribe = () => () => {};
 
 // Daftar dibuat seringan mungkin: nama, email, password. WhatsApp opsional
 // (bisa diisi nanti di Profil) dan verifikasi 2 langkah tidak lagi dipaksa di
@@ -52,6 +55,7 @@ export default function RegisterPage() {
   }, []);
 
   const googleHref = googleAuthHref(next, signupSource);
+  const noGoogle = useSyncExternalStore(noopSubscribe, () => storeBuild() === 'appstore', () => false);
 
   const reduce = useReducedMotion();
   const card = useAnimationControls();
@@ -185,19 +189,26 @@ export default function RegisterPage() {
                 </motion.div>
               )}
 
-              <a
-                href={googleHref}
-                className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-3.5 fs-15 font-bold text-slate-700 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md active:scale-[0.99]"
-              >
-                <GoogleIcon size={19} />
-                Daftar dengan Google
-              </a>
+              {/* App Store: login Google wajib didampingi "Sign in with Apple" (Pedoman 4.8) → di
+                  aplikasi iOS cukup daftar pakai email. Akun Google dari web tetap bisa masuk setelah
+                  membuat sandi lewat "Lupa sandi". */}
+              {!noGoogle && (
+                <>
+                <a
+                  href={googleHref}
+                  className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-3.5 fs-15 font-bold text-slate-700 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md active:scale-[0.99]"
+                >
+                  <GoogleIcon size={19} />
+                  Daftar dengan Google
+                </a>
 
-              <div className="my-5 flex items-center gap-3">
-                <span className="h-px flex-1 bg-slate-100" />
-                <span className="text-xs font-medium text-slate-400">atau pakai email</span>
-                <span className="h-px flex-1 bg-slate-100" />
-              </div>
+                <div className="my-5 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-slate-100" />
+                  <span className="text-xs font-medium text-slate-400">atau pakai email</span>
+                  <span className="h-px flex-1 bg-slate-100" />
+                </div>
+                </>
+              )}
 
               <form onSubmit={handleRegister} className="space-y-4">
                 <label className="block">

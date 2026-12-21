@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
+import { storeBuild } from '@/lib/storeBuild';
 
 // Cek update APK Android dari GitHub Releases (repo publik). Release yang
 // punya file leosiqra-X.Y.Z.apk = APK baru (dibuat workflow "Rilis APK
@@ -75,6 +76,8 @@ async function fetchLatest(force: boolean): Promise<Latest | null> {
 // Hanya di APK Android. null = sudah terbaru / tidak bisa dicek (offline, dll.).
 export async function checkApkUpdate(force = false): Promise<ApkUpdate | null> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return null;
+  // Versi Play Store diperbarui lewat Play (kebijakan Play melarang update sendiri).
+  if (storeBuild() === 'play') return null;
   try {
     const [{ version: installed }, latest] = await Promise.all([CapacitorApp.getInfo(), fetchLatest(force)]);
     // APK uji coba baru bernama "X.Y.Z-uji.N" → tidak cocok pola → tidak ditawari update.
