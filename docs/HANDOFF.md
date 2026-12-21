@@ -25,7 +25,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   akun menang; akun yang belum punya tema diisi dari perangkat pertama yang buka. Mode gelap TETAP per perangkat.
   /input-cepat: `InputCepatShell` (ThemeProvider withTema + `.web-dark` untuk gelap, StatusBarShield), `AppTopBand`
   (prop baru `wadah`) + `.app-lembar`, temaBoot ikut /input-cepat, status bar iOS black-translucent. Teruji Playwright
-  (mock API): 10 tema terang/gelap HP + 1024, sinkron akun→perangkat & perangkat→akun. BELUM dicek di HP asli.
+  (mock API): Default, Pink Imut, Ninja gelap, Samudra 1024, Kucing, sinkron akun→perangkat & perangkat→akun. BELUM dicek di HP asli.
 - **2026-12-21 — 4.13.1 LIVE (deploy main #284, PR #42, tanpa SQL, native tidak berubah): push nyala otomatis.**
   Banner "Notifikasi push belum aktif" tetap muncul walau izin diberi: web/PWA cuma subscribe saat banner diketuk, dan
   tablet APK (tampilan web) cek web push yang tidak ada di WebView. `syncPushSubscription()` (pushNotifications.ts)
