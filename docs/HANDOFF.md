@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.12.0; PR 4.13.0 versi dipisah menunggu "gas")
+Terakhir diperbarui: 2026-12-21 (live: Web 4.13.0, Aplikasi 1.0.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.13.0 BELUM LIVE (branch claude/project-thread-ix16zh, tanpa SQL): versi Web & Aplikasi dipisah.**
+- **2026-12-21 — 4.13.0 LIVE (deploy main #283 bareng 4.12.1; Release web-v4.13.0 + app-v1.0.0 dengan leosiqra-android-1.0.0.apk, Latest = app-v1.0.0; tanpa SQL): versi Web & Aplikasi dipisah.**
   Web (`version`, CHANGELOG.md, tag `web-vX`, lanjut 4.13.0) dipakai situs + PWA; Aplikasi (`appVersion`, CHANGELOG-APP.md,
   tag `app-vX`, mulai 1.0.0) dipakai APK/Play/iOS. Label per platform lewat `useVersiPlatform` (Web/PWA/Android/iOS + "isi
   4.13.0" di native). APK baru: `leosiqra-android-X.Y.Z.apk`, versionCode 100000000 + versi×10 (> APK lama 40100000);
@@ -26,7 +26,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   belum ada → deploy pertama sesudah merge otomatis merilis app-v1.0.0. /versi punya tab Web & PWA / Android & iOS.
   BELUM dicek di HP asli: update 4.10.0 → Android 1.0.0 (harus menimpa tanpa hapus, kunci sama).
 
-- **2026-12-21 — 4.12.1 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): tablet APK tidak full layar.**
+- **2026-12-21 — 4.12.1 LIVE (deploy main #283 bareng 4.13.0, tanpa Release sendiri; tanpa SQL, native tidak berubah): tablet APK tidak full layar.**
   Penyebab: root layout memasang `viewport-fit=cover` untuk SEMUA halaman → Capacitor 8 SystemBars (WebView ≥140)
   meneruskan inset ke web (edge-to-edge), padahal halaman web (dashboard dkk.) tidak memberi jarak safe-area. Root
   sekarang tanpa cover; NoZoomGuard hanya memasang cover di /app, /masuk, /tim, /olahragaku, /input-cepat. Capacitor
