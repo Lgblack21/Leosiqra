@@ -71,6 +71,56 @@ export const subscribeToPush = async (): Promise<void> => {
       keys: json.keys,
     },
   });
+  setPushOptOut(false);
+  // Status sinkron ikut jadi "aktif" (tanpa kirim ulang di pemanggil berikutnya).
+  synced = { userId: synced?.userId ?? '', run: Promise.resolve<PushState>('aktif') };
+};
+
+// User mematikan push sendiri di Pengaturan → jangan dinyalakan otomatis lagi
+// walau izin browser masih "granted".
+const OPT_OUT_KEY = 'leosiqra:push-mati';
+const setPushOptOut = (off: boolean) => {
+  try {
+    if (off) localStorage.setItem(OPT_OUT_KEY, '1');
+    else localStorage.removeItem(OPT_OUT_KEY);
+  } catch {
+    /* mode privat: abaikan */
+  }
+};
+const pushOptedOut = () => {
+  try {
+    return localStorage.getItem(OPT_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export type PushState = 'aktif' | 'perlu-ketuk' | 'diblokir' | 'pasang-dulu' | 'tidak-didukung';
+
+// Izin notifikasi sudah "granted" tapi belum ada langganan (mis. izin diberi
+// dari pengaturan browser, atau langganan hilang setelah SW/browser update)
+// → pasang langganan diam-diam, tanpa user perlu mengetuk apa-apa. Langganan
+// yang sudah ada juga dikirim ulang (upsert di Worker) supaya pasti terikat ke
+// akun yang sedang login. Sekali per user per buka halaman.
+let synced: { userId: string; run: Promise<PushState> } | null = null;
+export const syncPushSubscription = (userId = ''): Promise<PushState> => {
+  if (synced && (!userId || synced.userId === userId)) return synced.run;
+  const run = (async (): Promise<PushState> => {
+    if (!isPushSupported()) return 'tidak-didukung';
+    if (isIosNeedsInstall()) return 'pasang-dulu';
+    if (Notification.permission === 'denied') return 'diblokir';
+    if (Notification.permission !== 'granted' || pushOptedOut()) {
+      return (await getExistingSubscription()) ? 'aktif' : 'perlu-ketuk';
+    }
+    await subscribeToPush();
+    return 'aktif';
+  })().catch((error): PushState => {
+    synced = null; // coba lagi di pemanggilan berikutnya
+    console.warn('Langganan push gagal disinkronkan:', error);
+    return 'perlu-ketuk';
+  });
+  synced = { userId, run };
+  return run;
 };
 
 export const unsubscribeFromPush = async (): Promise<void> => {
@@ -83,5 +133,7 @@ export const unsubscribeFromPush = async (): Promise<void> => {
     });
   } finally {
     await subscription.unsubscribe();
+    setPushOptOut(true);
+    synced = null;
   }
 };

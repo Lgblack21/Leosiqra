@@ -184,6 +184,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.12.0 | 21 Des 2026 | Kepala halaman diam saat di-scroll |
 | 4.12.1 | 21 Des 2026 | Tablet APK gak full layar lagi |
 | 4.13.0 | 21 Des 2026 | Versi web & aplikasi dipisah |
+| 4.13.1 | 21 Des 2026 | Notifikasi push nyala otomatis kalau izin sudah diberi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -197,6 +198,18 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.13.1 — 2026-12-21 — Notifikasi push nyala otomatis kalau izin sudah diberi
+
+Banner "Notifikasi push belum aktif" kadang tetap muncul walau notifikasi sudah kamu izinkan. Sekarang beres.
+
+- Kalau izin notifikasi sudah diberi, push langsung nyala sendiri tiap kamu buka Leosiqra (web, PWA,
+  iPhone dari Home Screen). Gak perlu ketuk banner lagi. Kalau kamu sengaja mematikannya di
+  Pengaturan, tetap mati.
+- Kalau notifikasi diblokir di browser, banner sekarang menjelaskan cara mengizinkannya, bukan cuma
+  "ketuk untuk menyalakan" yang tidak berbuat apa-apa.
+- Di aplikasi Android versi tablet, layar Pengingat dan Pengaturan → Notifikasi sekarang membaca izin
+  notifikasi aplikasi, bukan notifikasi browser yang memang tidak ada di aplikasi.
 
 ## 4.13.0 — 2026-12-21 — Versi web & aplikasi dipisah
 

@@ -48,10 +48,12 @@ import { useFeedback } from '@/components/ui/Feedback';
 import {
   isPushSupported,
   isIosNeedsInstall,
-  getExistingSubscription,
+  syncPushSubscription,
   subscribeToPush,
   unsubscribeFromPush,
 } from '@/lib/pushNotifications';
+import { isNativeApp } from '@/lib/pwaInstall';
+import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
 
 // Bagian akun di panel Pengaturan: Kontak, Keamanan (password, 2FA, perangkat),
 // Notifikasi, Aplikasi terhubung (MCP), dan Input Cepat & reset data.
@@ -478,6 +480,9 @@ function NotifikasiView() {
   const [pushOn, setPushOn] = useState(false);
   const [pushLoading, setPushLoading] = useState(false);
   const [pushError, setPushError] = useState('');
+  const [blocked, setBlocked] = useState(false);
+  // Aplikasi native (tablet pakai tampilan ini): push lewat FCM, bukan web push.
+  const [native, setNative] = useState<Awaited<ReturnType<typeof nativePushStatus>> | null>(null);
   const [reminder, setReminder] = useState<{ on: boolean; time: string } | null>(null);
   const [reminderSaving, setReminderSaving] = useState(false);
   const [reminderError, setReminderError] = useState('');
@@ -493,9 +498,18 @@ function NotifikasiView() {
   useEffect(() => {
     setSupported(isPushSupported());
     setIosNeedsInstall(isIosNeedsInstall());
-    getExistingSubscription()
-      .then((sub) => setPushOn(Boolean(sub)))
-      .catch(() => setPushOn(false));
+    if (isNativeApp()) {
+      void nativePushStatus().then((s) => {
+        setNative(s);
+        setPushOn(s === 'granted');
+      });
+    } else {
+      // Izin sudah "granted" → langganan dipasang otomatis di sini.
+      void syncPushSubscription().then((s) => {
+        setPushOn(s === 'aktif');
+        setBlocked(s === 'diblokir');
+      });
+    }
     cloudflareApi<{ item: { reminder: { on: boolean; time: string }; notify?: Record<NotifyKey, boolean> } }>(
       '/api/member/preferences',
     )
@@ -529,7 +543,11 @@ function NotifikasiView() {
     setPushError('');
     setPushLoading(true);
     try {
-      if (pushOn) {
+      if (native) {
+        const s = await requestNativePush();
+        setNative(s);
+        setPushOn(s === 'granted');
+      } else if (pushOn) {
         await unsubscribeFromPush();
         setPushOn(false);
       } else {
@@ -537,6 +555,7 @@ function NotifikasiView() {
         setPushOn(true);
       }
     } catch (e) {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setBlocked(true);
       setPushError(e instanceof Error ? e.message : 'Gagal mengubah notifikasi.');
     } finally {
       setPushLoading(false);
@@ -601,7 +620,15 @@ function NotifikasiView() {
           title="Notifikasi push"
           desc="Pengingat & ringkasan ke HP atau browser ini."
           action={
-            iosNeedsInstall ? (
+            native ? (
+              native === 'granted' ? (
+                <span className="fs-12 font-semibold text-emerald-600">Aktif</span>
+              ) : native === 'prompt' ? (
+                <Toggle on={false} onClick={togglePush} label="Notifikasi push" disabled={pushLoading} />
+              ) : (
+                <span className="fs-12 text-slate-400">{native === 'denied' ? 'Diblokir' : 'Tidak didukung'}</span>
+              )
+            ) : iosNeedsInstall ? (
               <span className="fs-12 font-semibold text-amber-600">Pasang dulu</span>
             ) : !supported ? (
               <span className="fs-12 text-slate-400">Tidak didukung</span>
@@ -616,7 +643,18 @@ function NotifikasiView() {
               buka dari ikon itu.
             </p>
           )}
-          {pushError && <p className="fs-12 text-rose-600">{pushError}</p>}
+          {native === 'denied' && (
+            <p className="fs-12 text-slate-500">
+              Izinkan di Pengaturan HP → Aplikasi → Leosiqra → Notifikasi, lalu buka halaman ini lagi.
+            </p>
+          )}
+          {!native && blocked && (
+            <p className="fs-12 text-slate-500">
+              Notifikasi diblokir di browser ini. Buka ikon gembok/pengaturan situs di samping alamat → Notifikasi →
+              Izinkan, lalu buka halaman ini lagi; push langsung aktif sendiri.
+            </p>
+          )}
+          {pushError && !blocked && <p className="fs-12 text-rose-600">{pushError}</p>}
         </Row>
         {reminder && (
           <Row

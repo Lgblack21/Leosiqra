@@ -1824,7 +1824,7 @@ export function SettingsPanel({
       {view === 'tema' && <AppearanceView />}
       {view === 'izin' && <PermissionsView openNotifications={() => setView('notifikasi')} />}
       {view === 'ingatan' && <AssistantMemoryView />}
-      {view === 'pengingat' && <RemindersView openNotifications={() => setView('notifikasi')} />}
+      {view === 'pengingat' && <RemindersView />}
       {view === 'notif-reader' && (
         <NotificationReaderView
           openShortcut={(id) => {

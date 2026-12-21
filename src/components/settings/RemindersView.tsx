@@ -1,20 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AlarmClock, Plus, Trash2, Repeat, Loader2, BellOff, BellRing, X, Check } from 'lucide-react';
 import { cn, formatMoney } from '@/lib/utils';
 import { reminderService, type Reminder, type ReminderRepeat } from '@/lib/services/reminderService';
-import { getExistingSubscription, isPushSupported, subscribeToPush } from '@/lib/pushNotifications';
+import { subscribeToPush, syncPushSubscription, type PushState } from '@/lib/pushNotifications';
 import { isNativeApp } from '@/lib/pwaInstall';
-import { nativePushStatus } from '@/lib/nativePush';
+import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
+import { Capacitor } from '@capacitor/core';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { useFeedback } from '@/components/ui/Feedback';
 
 // Pengaturan → Pengingat. Dikirim sebagai notifikasi push oleh cron Worker
 // (±10 menit dari waktunya). Kalau ada nominal, mengetuk notifikasi membuka
 // Input Cepat yang sudah terisi — tetap dicek & disimpan user sendiri.
-// Dipakai juga di /app/notifikasi (tanpa openNotifications): varian dark: hanya
-// aktif di /app; di aplikasi native (tanpa web push) pengingat tampil di Notifikasi.
+// Dipakai juga di /app/notifikasi: varian dark: hanya aktif di /app. Aplikasi
+// native (HP & tablet) tidak punya web push → status izin push FCM yang dipakai.
+// Web/PWA: izin sudah diberi → langganan dipasang otomatis (syncPushSubscription),
+// banner cuma muncul kalau memang butuh ketukan / izin diblokir.
 
 const REPEATS: { id: ReminderRepeat; label: string }[] = [
   { id: 'none', label: 'Sekali' },
@@ -181,13 +184,13 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
   );
 }
 
-export function RemindersView({ openNotifications }: { openNotifications?: () => void }) {
+export function RemindersView() {
   const { confirm } = useFeedback();
   const [items, setItems] = useState<Reminder[] | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState('');
-  const [pushOn, setPushOn] = useState<boolean | null>(null);
+  const [push, setPush] = useState<PushState | null>(null);
   // Aplikasi native: status izin push FCM (null = bukan native / belum dicek).
   const [native, setNative] = useState<Awaited<ReturnType<typeof nativePushStatus>> | null>(null);
   const [enabling, setEnabling] = useState(false);
@@ -207,11 +210,7 @@ export function RemindersView({ openNotifications }: { openNotifications?: () =>
   useEffect(() => {
     load();
     if (isNativeApp()) void nativePushStatus().then(setNative);
-    if (!isPushSupported()) setPushOn(false);
-    else
-      getExistingSubscription()
-        .then((s) => setPushOn(Boolean(s)))
-        .catch(() => setPushOn(false));
+    else void syncPushSubscription().then(setPush);
   }, [load]);
 
   const toggle = async (r: Reminder) => {
@@ -242,15 +241,18 @@ export function RemindersView({ openNotifications }: { openNotifications?: () =>
     }
   };
 
-  // Tanpa openNotifications (/app): nyalakan push langsung di sini.
   const enablePush = async () => {
-    if (openNotifications) return openNotifications();
     setEnabling(true);
     try {
-      await subscribeToPush();
-      setPushOn(true);
+      if (native) {
+        setNative(await requestNativePush());
+      } else {
+        await subscribeToPush();
+        setPush('aktif');
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menyalakan notifikasi.');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setPush('diblokir');
+      else setError(e instanceof Error ? e.message : 'Gagal menyalakan notifikasi.');
     } finally {
       setEnabling(false);
     }
@@ -262,38 +264,41 @@ export function RemindersView({ openNotifications }: { openNotifications?: () =>
 
   return (
     <div className="space-y-4">
-      {native && !openNotifications ? (
-        native === 'granted' ? null : (
+      {native ? (
+        native === 'granted' ? null : native === 'prompt' ? (
+          <PushBanner onTap={enablePush} busy={enabling}>
+            <b>Pop-up notifikasi belum diizinkan.</b> Ketuk untuk mengizinkan Leosiqra mengirim notifikasi ke HP ini.
+          </PushBanner>
+        ) : (
           <div className="flex items-start gap-3 rounded-2xl bg-indigo-50 p-3 ring-1 ring-indigo-100 dark:bg-indigo-500/10 dark:ring-indigo-500/20">
             <BellRing size={18} className="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
             <span className="fs-13 leading-snug text-indigo-900 dark:text-indigo-200">
               Saat waktunya, pengingat muncul di tab <b>Notifikasi</b> (lonceng di Beranda).{' '}
-              {native === 'unavailable'
-                ? 'Pop-up di HP butuh versi aplikasi terbaru.'
-                : 'Supaya juga muncul sebagai pop-up, izinkan notifikasi Leosiqra di Pengaturan HP.'}
+              {native === 'denied'
+                ? 'Supaya juga muncul sebagai pop-up, izinkan notifikasi Leosiqra di Pengaturan HP → Aplikasi → Leosiqra → Notifikasi.'
+                : Capacitor.getPlatform() === 'ios'
+                  ? 'Pop-up di aplikasi iPhone belum tersedia.'
+                  : 'Pop-up di HP butuh versi aplikasi terbaru.'}
             </span>
           </div>
         )
-      ) : (
-        pushOn === false && (
-          <button
-            type="button"
-            onClick={() => void enablePush()}
-            disabled={enabling}
-            className="flex w-full items-start gap-3 rounded-2xl bg-amber-50 p-3 text-left ring-1 ring-amber-200 disabled:opacity-60 dark:bg-amber-500/10 dark:ring-amber-500/30"
-          >
-            {enabling ? (
-              <Loader2 size={18} className="mt-0.5 shrink-0 animate-spin text-amber-600" />
-            ) : (
-              <BellOff size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-            )}
-            <span className="fs-13 leading-snug text-amber-900 dark:text-amber-200">
-              <b>Notifikasi push belum aktif di perangkat ini.</b> Pengingat tetap tersimpan &amp; muncul di Notifikasi,
-              tapi tidak muncul sebagai pop-up. Ketuk untuk menyalakan.
-            </span>
-          </button>
-        )
-      )}
+      ) : push === 'perlu-ketuk' ? (
+        <PushBanner onTap={enablePush} busy={enabling}>
+          <b>Notifikasi push belum aktif di perangkat ini.</b> Pengingat tetap tersimpan &amp; muncul di Notifikasi,
+          tapi tidak muncul sebagai pop-up. Ketuk sekali untuk menyalakan, setelah itu aktif otomatis.
+        </PushBanner>
+      ) : push === 'diblokir' ? (
+        <PushBanner>
+          <b>Notifikasi diblokir untuk Leosiqra di browser ini.</b> Buka ikon gembok/pengaturan situs di samping
+          alamat (atau info aplikasi untuk PWA) → Notifikasi → Izinkan. Setelah itu buka halaman ini lagi, push
+          langsung aktif sendiri.
+        </PushBanner>
+      ) : push === 'pasang-dulu' ? (
+        <PushBanner>
+          <b>Di iPhone, pop-up butuh Leosiqra di Home Screen.</b> Safari → Share → &quot;Add to Home Screen&quot;, lalu
+          buka dari ikon itu.
+        </PushBanner>
+      ) : null}
 
       {next && !adding && (
         <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white">
@@ -401,5 +406,27 @@ export function RemindersView({ openNotifications }: { openNotifications?: () =>
         )
       )}
     </div>
+  );
+}
+
+function PushBanner({ onTap, busy, children }: { onTap?: () => void; busy?: boolean; children: ReactNode }) {
+  const body = (
+    <>
+      {busy ? (
+        <Loader2 size={18} className="mt-0.5 shrink-0 animate-spin text-amber-600" />
+      ) : (
+        <BellOff size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+      )}
+      <span className="fs-13 leading-snug text-amber-900 dark:text-amber-200">{children}</span>
+    </>
+  );
+  const cls =
+    'flex w-full items-start gap-3 rounded-2xl bg-amber-50 p-3 text-left ring-1 ring-amber-200 disabled:opacity-60 dark:bg-amber-500/10 dark:ring-amber-500/30';
+  return onTap ? (
+    <button type="button" onClick={() => void onTap()} disabled={busy} className={cls}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }

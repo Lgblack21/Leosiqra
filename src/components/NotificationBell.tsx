@@ -7,7 +7,6 @@ import { Bell, X, AlarmClock, BellRing } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNotifications, NotificationItems, ReadAllButton } from '@/components/notifications/NotificationList';
 import { RemindersView } from '@/components/settings/RemindersView';
-import { openSettings } from '@/lib/settingsPanel';
 import { useTheme } from '@/context/ThemeContext';
 
 // Lonceng di header: riwayat notifikasi (semua push dari server ikut tercatat)
@@ -114,12 +113,7 @@ export function NotificationBell() {
 
                   <div className="min-h-[240px] flex-1 overflow-y-auto px-4 pb-4 pt-2">
                     {tab === 'pengingat' ? (
-                      <RemindersView
-                        openNotifications={() => {
-                          setOpen(false);
-                          openSettings('notifikasi');
-                        }}
-                      />
+                      <RemindersView />
                     ) : (
                       <NotificationItems state={notif} onNavigate={() => setOpen(false)} />
                     )}

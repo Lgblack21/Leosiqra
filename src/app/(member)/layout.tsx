@@ -22,6 +22,7 @@ import { isWebDarkReady } from '@/lib/webTheme';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { initNativePush } from '@/lib/nativePush';
+import { syncPushSubscription } from '@/lib/pushNotifications';
 import { CommandPalette } from '@/components/fitur/CommandPalette';
 
 const ONBOARDING_PATH = '/onboarding';
@@ -103,6 +104,9 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
             else router.push(url);
           });
         }
+        // Web/PWA: izin notifikasi sudah diberi → langganan push dipasang otomatis
+        // (tanpa perlu ketuk banner "belum aktif").
+        else if (result.user.id) void syncPushSubscription(result.user.id);
         // Datang dari tautan "Ajak teman" (?ref=) → pakai kodenya sekali.
         // Ditolak server (kode sendiri/sudah pakai/akun >30 hari) = buang;
         // gagal jaringan = simpan untuk dicoba lagi.

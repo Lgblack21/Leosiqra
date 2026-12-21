@@ -15,6 +15,7 @@ import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
 import { BrandSplash } from '@/components/app/BrandSplash';
 import { initNativePush } from '@/lib/nativePush';
+import { syncPushSubscription } from '@/lib/pushNotifications';
 import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
 
@@ -97,6 +98,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const forcePush = !pushBoundRef.current;
       pushBoundRef.current = true;
       void initNativePush(user.uid, (url) => openAppNotificationUrl(url, router.push), forcePush);
+      // Web/PWA: izin notifikasi sudah diberi → langganan push dipasang otomatis.
+      if (!Capacitor.isNativePlatform()) void syncPushSubscription(user.uid);
       setUserName(user.displayName ?? null);
       setLoading(false);
       hideSplash();
