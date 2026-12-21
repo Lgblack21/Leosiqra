@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — PR #32 (4.6.3, belum deploy, tanpa SQL): APK update "tidak terpasang".** APK rilis 3.47.3/3.55.0 konsisten
+  (kunci sama, versionCode 105/106). Penyebab kuat: APK uji dari *Build APK Android* (paket sama, kunci debug acak, versi 1.0.0)
+  tidak bisa ditimpa APK rilis. Sekarang APK uji = kunci rilis + nama "Leosiqra Uji" + versi `X.Y.Z-uji.N`; info update
+  mengenali 1.0.0 (suruh hapus dulu) + panduan Auto Blocker Samsung. Teruji: tsc, eslint, build, CI build-android #107 ✓.
+  Belum: dicoba di HP Bos. iOS/App Store masih menunggu PR #29.
+
 - **2026-12-21 — 4.6.2 LIVE (deploy main #274, df24f0d, PR #31, tanpa SQL): rapikan Search Console.** robots.txt `Disallow: /api/`, `/mcp`;
   `_headers` X-Robots-Tag noindex untuk manifest PWA & `/_next/static/media/*` (diuji wrangler dev lokal). `/_next/` sengaja tidak diblokir.
 
