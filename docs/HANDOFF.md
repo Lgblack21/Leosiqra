@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.8.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah → apk=tidak): tampilan HP baru (/app).**
+- **2026-12-21 — 4.8.0 LIVE (deploy main #277, db99b6a, PR #34, tanpa SQL, native tidak berubah): tampilan HP baru (/app).**
   CSS baru di akhir `globals.css` (hanya `.app-page`): kartu putih ber-border dapat bayangan, cahaya tema di atas halaman,
   `.app-ikon` (bingkai ikon fitur, warna ikut currentColor), `.app-tekan`, `.app-hero`. Dok navigasi bawah melayang + Fab.
   Lainnya: kelompok per tujuan, "Untukmu hari ini" dihapus (`AppSaranStrip.tsx` dihapus), status hanya warn/bad.
