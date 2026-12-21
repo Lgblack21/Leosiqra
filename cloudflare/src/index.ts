@@ -12708,7 +12708,7 @@ const authShopHook = async (request: Request, env: Env, shopId: string, what: st
     if (isMissingColumn(e) || shopsTableMissing(e)) return hookErr(503, "Sambungan website belum aktif di Leosiqra.");
     throw e;
   }
-  if (!row || !row.hook_hash || row.hook_hash !== (await sha256Hex(key))) return hookErr(401, "Kunci tidak cocok atau sambungan sudah diputus.");
+  if (!row || !row.hook_hash || !constantTimeEqual(row.hook_hash, await sha256Hex(key))) return hookErr(401, "Kunci tidak cocok atau sambungan sudah diputus.");
   return row;
 };
 
@@ -25118,8 +25118,33 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:8787",
 ]);
 
-const worker = {
-  async fetch(request: Request, env: Env): Promise<Response> {
+// Header keamanan untuk SEMUA respons yang lewat Worker (API, redirect, aset yang
+// diteruskan). Hanya mengisi yang belum diset handler — endpoint yang sengaja
+// di-cache (logo, media promo) atau punya CSP sendiri (lampiran) tetap seperti aslinya.
+// - API/OAuth/MCP: `no-store` → data keuangan tidak tersimpan di cache browser/WebView
+//   atau proxy (HP bersama, cadangan perangkat).
+// - nosniff + Referrer-Policy di semua respons; anti-framing untuk respons API.
+const API_PATH_RE = /^\/(api|oauth|mcp)(\/|$)|^\/\.well-known\/oauth-/;
+function applySecurityHeaders(request: Request, response: Response): Response {
+  // WebSocket upgrade (101) tidak boleh dibungkus ulang.
+  if (response.status === 101) return response;
+  const isApi = API_PATH_RE.test(new URL(request.url).pathname);
+  const wanted: [string, string][] = [
+    ["x-content-type-options", "nosniff"],
+    ["referrer-policy", "strict-origin-when-cross-origin"],
+  ];
+  if (isApi) {
+    wanted.push(["cache-control", "no-store"], ["x-frame-options", "DENY"]);
+  }
+  const missing = wanted.filter(([name]) => !response.headers.has(name));
+  if (!missing.length) return response;
+  // Response.redirect() & respons ASSETS punya header immutable → salin dulu.
+  const out = new Response(response.body, response);
+  for (const [name, value] of missing) out.headers.set(name, value);
+  return out;
+}
+
+async function routeRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
@@ -25925,6 +25950,11 @@ const worker = {
       if (error instanceof Error && /lsq_overdraft/.test(error.message)) return json({ error: "Saldo LSQ tidak cukup." }, { status: 409 });
       return json({ error: "Terjadi kesalahan pada server." }, { status: 500 });
     }
+}
+
+const worker = {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return applySecurityHeaders(request, await routeRequest(request, env));
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {

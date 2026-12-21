@@ -12,10 +12,21 @@
 # situs mana pun (termasuk situs sendiri; tidak ada fitur yang butuh itu, dan
 # iframe maintenance di SandboxedHtml pakai srcdoc sehingga tidak terpengaruh).
 # X-Frame-Options untuk browser lama, frame-ancestors untuk yang modern.
+#
+# Lapisan tambahan (hardening untuk review Play Store/App Store & pemindai keamanan):
+# - nosniff: browser tidak menebak jenis file (file teks tidak bisa dijalankan sebagai skrip).
+# - Referrer-Policy: URL lengkap halaman member tidak bocor ke situs luar (hanya asal domain).
+# - Permissions-Policy: kamera/mikrofon/lokasi hanya untuk Leosiqra sendiri (scan struk,
+#   input suara, Peta Belanja); fitur lain yang tidak dipakai dimatikan untuk semua frame.
+# - CSP base-uri/object-src: tag <base> & plugin (<object>/<embed>) tidak bisa disuntikkan.
+#   Sengaja BELUM membatasi script-src (Next.js static export memakai skrip inline).
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()
 
 # Penanda versi (ditulis saat build, lihat scripts/tulis-versi-json.mjs) dan
 # manifest PWA jangan pernah diambil dari cache — app yang sedang terbuka
