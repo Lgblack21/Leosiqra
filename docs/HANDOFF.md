@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: web 4.13.1, deploy main #284; 4.14.0 menunggu gas)
+Terakhir diperbarui: 2026-12-21 (live: web 4.14.0, deploy main #285)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.14.0 SIAP, BELUM LIVE (branch claude/project-thread-cjuozo, tanpa SQL, native tidak berubah): Input Cepat ikut tema + tema sinkron ke akun.**
+- **2026-12-21 — 4.14.0 LIVE (deploy main #285, PR #43, tanpa SQL, native tidak berubah): Input Cepat ikut tema + tema sinkron ke akun.**
   Tema sekarang juga disimpan di akun (`$.prefs.tema` di users.metadata_json, PUT/GET /api/member/preferences,
   daftar `PREF_TEMAS` di Worker = `TEMA_IDS` di temaBoot.ts — tambah tema baru di dua tempat). `setTema` kirim ke akun;
   `TemaApplier` (member layout, AppShell, Input Cepat) ambil tema akun saat dibuka & tiap aplikasi aktif lagi (jeda 15 dtk),
