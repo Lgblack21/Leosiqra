@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.11.0)
+Terakhir diperbarui: 2026-12-21 (live: 4.11.1)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.11.1 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): area jam iPhone PWA.**
+- **2026-12-21 — 4.11.1 LIVE (deploy main #281; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): area jam iPhone PWA.**
   iOS PWA terpasang gak ikut `theme-color` → area jam tetap terang. Sekarang /app layout pakai
   `apple-mobile-web-app-status-bar-style=black-translucent`, AppShell menaruh `StatusBarShield` (fixed, tinggi
   `env(safe-area-inset-top)`, warna pita; juga di atas splash), dan `.app-page:not(:has(.app-pita))` diberi padding atas
