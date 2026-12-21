@@ -84,7 +84,7 @@ export function LevelBadge() {
             setOpen(true);
           }}
           aria-label={`Level ${level}, lihat challenge`}
-          className="flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 fs-11 font-black text-amber-200 ring-1 ring-white/25 backdrop-blur"
+          className="flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 fs-11 font-black text-amber-200 ring-1 ring-white/25"
         >
           <Star size={12} fill="currentColor" /> Lvl {level}
         </motion.button>

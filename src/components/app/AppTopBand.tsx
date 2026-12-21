@@ -1,21 +1,16 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTheme } from '@/context/ThemeContext';
-import { applyBarColor } from '@/lib/themeColor';
+import { useTema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
-// Warna CSS apa pun (termasuk oklch dari tema) → #rrggbb untuk <meta theme-color>.
-const toHex = (color: string): string => {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 1;
-  const ctx = cv.getContext('2d');
-  if (!ctx) return color;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-};
+/** Warna pita kepala & bilah bawah aplikasi HP untuk tema + mode aktif. */
+export function usePitaColor() {
+  const { info } = useTema();
+  const { resolvedTheme } = useTheme();
+  return info.pita[resolvedTheme];
+}
 
 /**
  * Pita kepala berwarna di atas halaman tab /app (pola aplikasi bank): judul + tombol di kanan,
@@ -33,25 +28,19 @@ export function AppTopBand({
   children?: ReactNode;
   className?: string;
 }) {
-  const ref = useRef<HTMLElement>(null);
-  const { resolvedTheme, barColor } = useTheme();
-
+  const color = usePitaColor();
+  const { setBarOverride } = useTheme();
+  // Bilah status HP = warna pita yang sama persis (hex dari lib/tema), lewat ThemeProvider.
   useEffect(() => {
-    // rAF: jalan setelah efek ThemeProvider (yang juga memasang warna bilah) di commit yang sama.
-    const id = requestAnimationFrame(() => {
-      if (ref.current) applyBarColor(toHex(getComputedStyle(ref.current).backgroundColor));
-    });
-    return () => {
-      cancelAnimationFrame(id);
-      if (barColor) applyBarColor(barColor);
-    };
-  }, [resolvedTheme, barColor]);
+    setBarOverride(color);
+    return () => setBarOverride(null);
+  }, [color, setBarOverride]);
 
   return (
     <header
-      ref={ref}
+      style={{ backgroundColor: color }}
       className={cn(
-        'app-pita relative overflow-hidden bg-indigo-700 text-white dark:bg-slate-900',
+        'app-pita relative overflow-hidden text-white',
         'pt-[calc(env(safe-area-inset-top)+18px)] pb-12',
         className,
       )}

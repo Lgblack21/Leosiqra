@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Home, ListOrdered, Wallet, LayoutGrid } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
+import { usePitaColor } from '@/components/app/AppTopBand';
 
 interface TabItem {
   key: string;
@@ -86,11 +87,13 @@ function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
 
 export function BottomTabBar() {
   const pathname = usePathname();
+  const color = usePitaColor();
   return (
     // Bilah bawah berwarna penuh dengan sudut atas membulat (pola aplikasi bank); tombol + di tengah.
     <nav
       data-bottom-bar
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[26px] bg-gradient-to-b from-indigo-600 to-indigo-800 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-12px_rgba(15,23,42,0.35)] dark:from-slate-900 dark:to-slate-950 dark:ring-1 dark:ring-white/[0.06]"
+      style={{ backgroundColor: color }}
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[26px] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-12px_rgba(15,23,42,0.3)] dark:ring-1 dark:ring-white/[0.06]"
     >
       <div className="mx-auto grid max-w-md grid-cols-5">
         {LEFT.map((t) => (

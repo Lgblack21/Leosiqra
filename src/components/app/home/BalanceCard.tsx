@@ -80,7 +80,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
       <div className={cn('relative min-h-[164px] overflow-hidden bg-gradient-to-b px-5 pb-12 pt-4 text-white', sky)}>
         <SkyScene now={clock} place={month.place} theme={theme} image={clock ? heroImg : null} />
         <div className="relative flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/25 px-3 py-1 fs-11 font-bold ring-1 ring-white/25 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/25 px-3 py-1 fs-11 font-bold ring-1 ring-white/25">
             <Wallet size={12} /> {accounts.length} rekening
           </span>
           <button
@@ -89,7 +89,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
               lightTap();
               toggleHidden();
             }}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/25 ring-1 ring-white/25 backdrop-blur-sm"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/25 ring-1 ring-white/25"
             aria-label={hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
           >
             {hidden ? <EyeOff size={15} /> : <Eye size={15} />}

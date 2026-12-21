@@ -840,7 +840,7 @@ export function SettingsPanel({
     {
       title: 'Tampilan & Tema',
       desc: 'Tema warna, mode gelap, ukuran teks',
-      keys: 'tema warna motif pink ninja samudra batik angkasa gelap dark terang teks huruf font',
+      keys: 'tema warna motif default pink ninja samudra batik angkasa singa kucing anjing astronot gelap dark terang teks huruf font',
       icon: Palette,
       tint: 'bg-indigo-100 text-indigo-600',
       run: () => nav('tema'),

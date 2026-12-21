@@ -15,6 +15,8 @@ interface ThemeContextType {
   setTheme: (theme: ThemeMode) => void;
   /** Warna bilah sistem HP yang dipasang provider ini (null = tidak diatur). */
   barColor: string | null;
+  /** Timpa warna bilah sistem (mis. pita kepala /app); null = kembali ke warna latar tema. */
+  setBarOverride: (color: string | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -65,14 +67,17 @@ export function ThemeProvider({
   const resolvedTheme: ResolvedTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
   const themedBar = withTema && tema !== 'bawaan' ? temaInfo.bar : barColors;
-  const barColor = themedBar ? themedBar[resolvedTheme] : null;
+  // Satu sumber warna bilah sistem: timpaan (pita kepala /app) menang atas warna latar tema,
+  // jadi tidak ada balapan antar-efek yang saling menimpa.
+  const [barOverride, setBarOverride] = useState<string | null>(null);
+  const barColor = barOverride ?? (themedBar ? themedBar[resolvedTheme] : null);
   useEffect(() => {
     if (!barColor) return;
     return applyBarColor(barColor);
   }, [barColor]);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, barColor: barColor ?? null }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, barColor: barColor ?? null, setBarOverride }}>
       {withTema && <TemaApplier />}
       {children}
     </ThemeContext.Provider>

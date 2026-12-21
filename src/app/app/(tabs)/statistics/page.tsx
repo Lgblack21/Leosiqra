@@ -76,7 +76,7 @@ export default function StatisticsPage() {
   return (
     <div>
       <AppTopBand title="Statistik">
-        <div className="mt-4 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-sm">
+        <div className="mt-4 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
           <div className="flex items-center justify-between">
             <button
               type="button"

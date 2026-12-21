@@ -169,6 +169,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.8.0 | 21 Des 2026 | Tampilan HP baru |
 | 4.9.0 | 21 Des 2026 | Tampilan HP gaya aplikasi bank |
 | 4.10.0 | 21 Des 2026 | Beranda HP makin hidup |
+| 4.11.0 | 21 Des 2026 | Tema Singa, Kucing, Anjing, Astronot |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -182,6 +183,16 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.11.0 — 2026-12-21 — Tema Singa, Kucing, Anjing, Astronot
+
+- Empat tema baru: Singa, Kucing, Anjing, dan Astronot. Masing-masing punya warna dan motif sendiri, misalnya
+  mahkota dan tapak, wajah kucing dan ikan, tulang dan bola, atau roket dan planet. Tema bawaan sekarang bernama
+  Default.
+- Warna pita atas dan menu bawah di HP dibuat lebih lembut, tidak terlalu pekat.
+- Area di dekat jam sekarang selalu berwarna sama dengan pita atas, di PWA maupun APK.
+- Motif latar tidak lagi berganti-ganti saat halaman digulir, karena sekarang ikut bergerak bersama isi.
+- Pindah tab terasa lebih mulus: animasinya cukup memudar, dan efek blur yang berat di HP dihapus.
 
 ## 4.10.0 — 2026-12-21 — Beranda HP makin hidup
 

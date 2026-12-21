@@ -1,7 +1,18 @@
 // Tanpa React — aman diimpor root layout (server component).
 import { MEMBER_SEGMENT_PATTERN } from './memberRoutes';
 export const TEMA_KEY = 'leosiqra-tema';
-export const TEMA_IDS = ['bawaan', 'imut', 'ninja', 'samudra', 'batik', 'angkasa'] as const;
+export const TEMA_IDS = [
+  'bawaan',
+  'imut',
+  'ninja',
+  'samudra',
+  'batik',
+  'angkasa',
+  'singa',
+  'kucing',
+  'anjing',
+  'astronot',
+] as const;
 export type TemaId = (typeof TEMA_IDS)[number];
 /**
  * Isi skrip <head>: pasang tema tersimpan sebelum halaman digambar — hanya di

@@ -99,7 +99,7 @@ export default function WalletPage() {
           </button>
         }
       >
-        <div className="mt-4 rounded-3xl bg-white/10 p-5 ring-1 ring-white/15 backdrop-blur-sm">
+        <div className="mt-4 rounded-3xl bg-white/10 p-5 ring-1 ring-white/15">
           <div className="flex items-center gap-2">
             <p className="text-xs font-bold text-white/75 uppercase tracking-widest">Total Saldo</p>
             <button

@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.11.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): tema baru + /app lebih mulus.**
+  Tema `singa`/`kucing`/`anjing`/`astronot` (tema.ts + temaBoot TEMA_IDS + blok CSS di globals, motif SVG digambar sendiri;
+  palet Tailwind yellow/orange, teal/rose, sky/amber, blue/cyan). `bawaan` tampil sebagai "Default". Tiap tema punya `pita`
+  (hex lembut) → warna pita kepala + bilah bawah (inline style) DAN bilah status lewat `setBarOverride` di ThemeContext
+  (satu sumber, gantikan trik rAF+canvas 4.9/4.10). `.app-page`/`.app-lembar` tanpa background-attachment fixed,
+  tab-enter cuma opacity, backdrop-blur dihapus dari elemen /app. Teruji: tsc, build, Playwright 6 tema terang/gelap (meta = pita).
+
 - **2026-12-21 — 4.10.0 LIVE (deploy main #279, 5dd36bc, PR #36, tanpa SQL, APK leosiqra-4.10.0.apk di Release v4.10.0): masukan Bos untuk /app.**
   BalanceCard = SkyScene web (heroImage bulan/hari + skyGradient). `PromoBanners` (`home/Promo.tsx`): carousel libur bergambar
   (`LiburCard variant="app"` sekarang kartu gambar) + promo PRO/LSQ/ajak teman, toko → hanya libur+ajak (hideDigitalPurchases).

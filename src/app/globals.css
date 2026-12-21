@@ -371,11 +371,9 @@ html.no-zoom {
 @keyframes tab-enter {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 /* Transisi antar halaman web setelah login (membership/template.tsx). */
@@ -384,7 +382,8 @@ html.no-zoom {
 }
 /* Transisi antar tab aplikasi mobile (app/(tabs)/template.tsx) — tanpa blur, ringan di HP. */
 .tab-enter {
-  animation: tab-enter 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* Hanya opacity: pita & bilah status tidak ikut bergeser saat pindah tab (dulu terasa patah). */
+  animation: tab-enter 0.2s ease-out backwards;
 }
 
 /* Anak langsung muncul bergantian: .stagger-in untuk susunan section,
@@ -2183,12 +2182,215 @@ html[data-tema='angkasa'],
   --tema-pola: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(124%2C58%2C237%2C0.11)%27%3E%20%3Cpath%20d%3D%27M24%2018l2.4%206.6L33%2027l-6.6%202.4L24%2036l-2.4-6.6L15%2027l6.6-2.4z%27%2F%3E%20%3Cpath%20d%3D%27M110%2096l1.6%204.4%204.4%201.6-4.4%201.6-1.6%204.4-1.6-4.4-4.4-1.6%204.4-1.6z%27%2F%3E%20%3Ccircle%20cx%3D%27100%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3Cellipse%20cx%3D%27100%27%20cy%3D%2736%27%20rx%3D%2717%27%20ry%3D%275%27%20fill%3D%27none%27%20stroke%3D%27rgba(124%2C58%2C237%2C0.11)%27%20stroke-width%3D%271.8%27%20transform%3D%27rotate(-20%20100%2036)%27%2F%3E%20%3Ccircle%20cx%3D%2760%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%27110%27%20r%3D%272.4%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%27130%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2714%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2744%27%20cy%3D%27128%27%20r%3D%271.2%27%2F%3E%20%3C%2Fsvg%3E');
   --tema-pola-dark: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(196%2C181%2C253%2C0.10)%27%3E%20%3Cpath%20d%3D%27M24%2018l2.4%206.6L33%2027l-6.6%202.4L24%2036l-2.4-6.6L15%2027l6.6-2.4z%27%2F%3E%20%3Cpath%20d%3D%27M110%2096l1.6%204.4%204.4%201.6-4.4%201.6-1.6%204.4-1.6-4.4-4.4-1.6%204.4-1.6z%27%2F%3E%20%3Ccircle%20cx%3D%27100%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3Cellipse%20cx%3D%27100%27%20cy%3D%2736%27%20rx%3D%2717%27%20ry%3D%275%27%20fill%3D%27none%27%20stroke%3D%27rgba(196%2C181%2C253%2C0.10)%27%20stroke-width%3D%271.8%27%20transform%3D%27rotate(-20%20100%2036)%27%2F%3E%20%3Ccircle%20cx%3D%2760%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%27110%27%20r%3D%272.4%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%27130%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2714%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2744%27%20cy%3D%27128%27%20r%3D%271.2%27%2F%3E%20%3C%2Fsvg%3E');
 }
+/* Tema hewan & astronot (4.11.0) — motif digambar sendiri: mahkota/tapak, kucing/ikan, tulang/bola, roket/planet. */
+html[data-tema='singa'],
+[data-tema-pratinjau='singa'] {
+  --color-indigo-50: oklch(98.7% 0.026 102.212);
+  --color-indigo-100: oklch(97.3% 0.071 103.193);
+  --color-indigo-200: oklch(94.5% 0.129 101.54);
+  --color-indigo-300: oklch(90.5% 0.182 98.111);
+  --color-indigo-400: oklch(85.2% 0.199 91.936);
+  --color-indigo-500: oklch(79.5% 0.184 86.047);
+  --color-indigo-600: oklch(68.1% 0.162 75.834);
+  --color-indigo-700: oklch(55.4% 0.135 66.442);
+  --color-indigo-800: oklch(47.6% 0.114 61.907);
+  --color-indigo-900: oklch(42.1% 0.095 57.708);
+  --color-indigo-950: oklch(28.6% 0.066 53.813);
+  --color-violet-50: oklch(98% 0.016 73.684);
+  --color-purple-50: oklch(98% 0.016 73.684);
+  --color-violet-100: oklch(95.4% 0.038 75.164);
+  --color-purple-100: oklch(95.4% 0.038 75.164);
+  --color-violet-200: oklch(90.1% 0.076 70.697);
+  --color-purple-200: oklch(90.1% 0.076 70.697);
+  --color-violet-300: oklch(83.7% 0.128 66.29);
+  --color-purple-300: oklch(83.7% 0.128 66.29);
+  --color-violet-400: oklch(75% 0.183 55.934);
+  --color-purple-400: oklch(75% 0.183 55.934);
+  --color-violet-500: oklch(70.5% 0.213 47.604);
+  --color-purple-500: oklch(70.5% 0.213 47.604);
+  --color-violet-600: oklch(64.6% 0.222 41.116);
+  --color-purple-600: oklch(64.6% 0.222 41.116);
+  --color-violet-700: oklch(55.3% 0.195 38.402);
+  --color-purple-700: oklch(55.3% 0.195 38.402);
+  --color-violet-800: oklch(47% 0.157 37.304);
+  --color-purple-800: oklch(47% 0.157 37.304);
+  --color-violet-900: oklch(40.8% 0.123 38.172);
+  --color-purple-900: oklch(40.8% 0.123 38.172);
+  --color-violet-950: oklch(26.6% 0.079 36.259);
+  --color-purple-950: oklch(26.6% 0.079 36.259);
+  --tema-bg: #fffbeb;
+  --tema-bg-dark: #17120a;
+  --tema-mix-a: #eab308;
+  --tema-mix-b: #f97316;
+  --tema-light-a: #fde047;
+  --tema-light-b: #fdba74;
+  --tema-a-900: oklch(42.1% 0.095 57.708);
+  --tema-a-950: oklch(28.6% 0.066 53.813);
+  --tema-pola: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(234,179,8,0.13)%27%3E%3Cg%20transform%3D%27translate(34%2036)%27%3E%3Cpath%20d%3D%27M-16%208%20L-16%20-8%20L-8%200%20L0%20-12%20L8%200%20L16%20-8%20L16%208%20Z%27%2F%3E%3Crect%20x%3D%27-16%27%20y%3D%2710%27%20width%3D%2732%27%20height%3D%274%27%20rx%3D%271.5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(104%2098)%20scale(1.0)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M100%2023l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%27112%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%27126%27%20cy%3D%27130%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2766%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+  --tema-pola-dark: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(253,224,71,0.08)%27%3E%3Cg%20transform%3D%27translate(34%2036)%27%3E%3Cpath%20d%3D%27M-16%208%20L-16%20-8%20L-8%200%20L0%20-12%20L8%200%20L16%20-8%20L16%208%20Z%27%2F%3E%3Crect%20x%3D%27-16%27%20y%3D%2710%27%20width%3D%2732%27%20height%3D%274%27%20rx%3D%271.5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(104%2098)%20scale(1.0)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M100%2023l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%27112%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%27126%27%20cy%3D%27130%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2766%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='singa'] {
+  --tema-pola-putih: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(255,255,255,0.16)%27%3E%3Cg%20transform%3D%27translate(34%2036)%27%3E%3Cpath%20d%3D%27M-16%208%20L-16%20-8%20L-8%200%20L0%20-12%20L8%200%20L16%20-8%20L16%208%20Z%27%2F%3E%3Crect%20x%3D%27-16%27%20y%3D%2710%27%20width%3D%2732%27%20height%3D%274%27%20rx%3D%271.5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(104%2098)%20scale(1.0)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M100%2023l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%27112%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%27126%27%20cy%3D%27130%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2766%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='kucing'],
+[data-tema-pratinjau='kucing'] {
+  --color-indigo-50: oklch(98.4% 0.014 180.72);
+  --color-indigo-100: oklch(95.3% 0.051 180.801);
+  --color-indigo-200: oklch(91% 0.096 180.426);
+  --color-indigo-300: oklch(85.5% 0.138 181.071);
+  --color-indigo-400: oklch(77.7% 0.152 181.912);
+  --color-indigo-500: oklch(70.4% 0.14 182.503);
+  --color-indigo-600: oklch(60% 0.118 184.704);
+  --color-indigo-700: oklch(51.1% 0.096 186.391);
+  --color-indigo-800: oklch(43.7% 0.078 188.216);
+  --color-indigo-900: oklch(38.6% 0.063 188.416);
+  --color-indigo-950: oklch(27.7% 0.046 192.524);
+  --color-violet-50: oklch(96.9% 0.015 12.422);
+  --color-purple-50: oklch(96.9% 0.015 12.422);
+  --color-violet-100: oklch(94.1% 0.03 12.58);
+  --color-purple-100: oklch(94.1% 0.03 12.58);
+  --color-violet-200: oklch(89.2% 0.058 10.001);
+  --color-purple-200: oklch(89.2% 0.058 10.001);
+  --color-violet-300: oklch(81% 0.117 11.638);
+  --color-purple-300: oklch(81% 0.117 11.638);
+  --color-violet-400: oklch(71.2% 0.194 13.428);
+  --color-purple-400: oklch(71.2% 0.194 13.428);
+  --color-violet-500: oklch(64.5% 0.246 16.439);
+  --color-purple-500: oklch(64.5% 0.246 16.439);
+  --color-violet-600: oklch(58.6% 0.253 17.585);
+  --color-purple-600: oklch(58.6% 0.253 17.585);
+  --color-violet-700: oklch(51.4% 0.222 16.935);
+  --color-purple-700: oklch(51.4% 0.222 16.935);
+  --color-violet-800: oklch(45.5% 0.188 13.697);
+  --color-purple-800: oklch(45.5% 0.188 13.697);
+  --color-violet-900: oklch(41% 0.159 10.272);
+  --color-purple-900: oklch(41% 0.159 10.272);
+  --color-violet-950: oklch(27.1% 0.105 12.094);
+  --color-purple-950: oklch(27.1% 0.105 12.094);
+  --tema-bg: #f0fbf8;
+  --tema-bg-dark: #061512;
+  --tema-mix-a: #14b8a6;
+  --tema-mix-b: #f43f5e;
+  --tema-light-a: #5eead4;
+  --tema-light-b: #fda4af;
+  --tema-a-900: oklch(38.6% 0.063 188.416);
+  --tema-a-950: oklch(27.7% 0.046 192.524);
+  --tema-pola: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(20,184,166,0.13)%27%3E%3Cg%20transform%3D%27translate(36%2040)%27%3E%3Cpath%20d%3D%27M-13%20-6%20L-11%20-20%20L-3%20-12%20Z%27%2F%3E%3Cpath%20d%3D%27M13%20-6%20L11%20-20%20L3%20-12%20Z%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2715%27%20ry%3D%2713%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(100%20100)%20rotate(-15)%27%3E%3Cpath%20d%3D%27M-14%200%20C-8%20-8%206%20-8%2010%200%20C6%208%20-8%208%20-14%200%20Z%27%2F%3E%3Cpath%20d%3D%27M10%200%20L18%20-6%20L18%206%20Z%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(104%2032)%20scale(0.6)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%27110%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2772%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+  --tema-pola-dark: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(94,234,212,0.08)%27%3E%3Cg%20transform%3D%27translate(36%2040)%27%3E%3Cpath%20d%3D%27M-13%20-6%20L-11%20-20%20L-3%20-12%20Z%27%2F%3E%3Cpath%20d%3D%27M13%20-6%20L11%20-20%20L3%20-12%20Z%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2715%27%20ry%3D%2713%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(100%20100)%20rotate(-15)%27%3E%3Cpath%20d%3D%27M-14%200%20C-8%20-8%206%20-8%2010%200%20C6%208%20-8%208%20-14%200%20Z%27%2F%3E%3Cpath%20d%3D%27M10%200%20L18%20-6%20L18%206%20Z%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(104%2032)%20scale(0.6)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%27110%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2772%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='kucing'] {
+  --tema-pola-putih: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(255,255,255,0.16)%27%3E%3Cg%20transform%3D%27translate(36%2040)%27%3E%3Cpath%20d%3D%27M-13%20-6%20L-11%20-20%20L-3%20-12%20Z%27%2F%3E%3Cpath%20d%3D%27M13%20-6%20L11%20-20%20L3%20-12%20Z%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2715%27%20ry%3D%2713%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(100%20100)%20rotate(-15)%27%3E%3Cpath%20d%3D%27M-14%200%20C-8%20-8%206%20-8%2010%200%20C6%208%20-8%208%20-14%200%20Z%27%2F%3E%3Cpath%20d%3D%27M10%200%20L18%20-6%20L18%206%20Z%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(104%2032)%20scale(0.6)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%27110%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2772%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='anjing'],
+[data-tema-pratinjau='anjing'] {
+  --color-indigo-50: oklch(97.7% 0.013 236.62);
+  --color-indigo-100: oklch(95.1% 0.026 236.824);
+  --color-indigo-200: oklch(90.1% 0.058 230.902);
+  --color-indigo-300: oklch(82.8% 0.111 230.318);
+  --color-indigo-400: oklch(74.6% 0.16 232.661);
+  --color-indigo-500: oklch(68.5% 0.169 237.323);
+  --color-indigo-600: oklch(58.8% 0.158 241.966);
+  --color-indigo-700: oklch(50% 0.134 242.749);
+  --color-indigo-800: oklch(44.3% 0.11 240.79);
+  --color-indigo-900: oklch(39.1% 0.09 240.876);
+  --color-indigo-950: oklch(29.3% 0.066 243.157);
+  --color-violet-50: oklch(98.7% 0.022 95.277);
+  --color-purple-50: oklch(98.7% 0.022 95.277);
+  --color-violet-100: oklch(96.2% 0.059 95.617);
+  --color-purple-100: oklch(96.2% 0.059 95.617);
+  --color-violet-200: oklch(92.4% 0.12 95.746);
+  --color-purple-200: oklch(92.4% 0.12 95.746);
+  --color-violet-300: oklch(87.9% 0.169 91.605);
+  --color-purple-300: oklch(87.9% 0.169 91.605);
+  --color-violet-400: oklch(82.8% 0.189 84.429);
+  --color-purple-400: oklch(82.8% 0.189 84.429);
+  --color-violet-500: oklch(76.9% 0.188 70.08);
+  --color-purple-500: oklch(76.9% 0.188 70.08);
+  --color-violet-600: oklch(66.6% 0.179 58.318);
+  --color-purple-600: oklch(66.6% 0.179 58.318);
+  --color-violet-700: oklch(55.5% 0.163 48.998);
+  --color-purple-700: oklch(55.5% 0.163 48.998);
+  --color-violet-800: oklch(47.3% 0.137 46.201);
+  --color-purple-800: oklch(47.3% 0.137 46.201);
+  --color-violet-900: oklch(41.4% 0.112 45.904);
+  --color-purple-900: oklch(41.4% 0.112 45.904);
+  --color-violet-950: oklch(27.9% 0.077 45.635);
+  --color-purple-950: oklch(27.9% 0.077 45.635);
+  --tema-bg: #f2f8fd;
+  --tema-bg-dark: #07121b;
+  --tema-mix-a: #0ea5e9;
+  --tema-mix-b: #f59e0b;
+  --tema-light-a: #7dd3fc;
+  --tema-light-b: #fcd34d;
+  --tema-a-900: oklch(39.1% 0.09 240.876);
+  --tema-a-950: oklch(29.3% 0.066 243.157);
+  --tema-pola: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(14,165,233,0.13)%27%3E%3Cg%20transform%3D%27translate(38%2036)%20rotate(-25)%27%3E%3Crect%20x%3D%27-14%27%20y%3D%27-3.5%27%20width%3D%2728%27%20height%3D%277%27%20rx%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-14%27%20cy%3D%27-4%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27-14%27%20cy%3D%274%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%27-4%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%274%27%20r%3D%275%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(102%20100)%20scale(0.9)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27104%27%20cy%3D%2734%27%20r%3D%278%27%2F%3E%3Ccircle%20cx%3D%2734%27%20cy%3D%27112%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+  --tema-pola-dark: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(125,211,252,0.08)%27%3E%3Cg%20transform%3D%27translate(38%2036)%20rotate(-25)%27%3E%3Crect%20x%3D%27-14%27%20y%3D%27-3.5%27%20width%3D%2728%27%20height%3D%277%27%20rx%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-14%27%20cy%3D%27-4%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27-14%27%20cy%3D%274%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%27-4%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%274%27%20r%3D%275%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(102%20100)%20scale(0.9)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27104%27%20cy%3D%2734%27%20r%3D%278%27%2F%3E%3Ccircle%20cx%3D%2734%27%20cy%3D%27112%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='anjing'] {
+  --tema-pola-putih: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(255,255,255,0.16)%27%3E%3Cg%20transform%3D%27translate(38%2036)%20rotate(-25)%27%3E%3Crect%20x%3D%27-14%27%20y%3D%27-3.5%27%20width%3D%2728%27%20height%3D%277%27%20rx%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-14%27%20cy%3D%27-4%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27-14%27%20cy%3D%274%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%27-4%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%274%27%20r%3D%275%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(102%20100)%20scale(0.9)%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%276%27%20rx%3D%277%27%20ry%3D%276%27%2F%3E%3Ccircle%20cx%3D%27-8%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27-3%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%273%27%20cy%3D%27-8%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27-3%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27104%27%20cy%3D%2734%27%20r%3D%278%27%2F%3E%3Ccircle%20cx%3D%2734%27%20cy%3D%27112%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='astronot'],
+[data-tema-pratinjau='astronot'] {
+  --color-indigo-50: oklch(97% 0.014 254.604);
+  --color-indigo-100: oklch(93.2% 0.032 255.585);
+  --color-indigo-200: oklch(88.2% 0.059 254.128);
+  --color-indigo-300: oklch(80.9% 0.105 251.813);
+  --color-indigo-400: oklch(70.7% 0.165 254.624);
+  --color-indigo-500: oklch(62.3% 0.214 259.815);
+  --color-indigo-600: oklch(54.6% 0.245 262.881);
+  --color-indigo-700: oklch(48.8% 0.243 264.376);
+  --color-indigo-800: oklch(42.4% 0.199 265.638);
+  --color-indigo-900: oklch(37.9% 0.146 265.522);
+  --color-indigo-950: oklch(28.2% 0.091 267.935);
+  --color-violet-50: oklch(98.4% 0.019 200.873);
+  --color-purple-50: oklch(98.4% 0.019 200.873);
+  --color-violet-100: oklch(95.6% 0.045 203.388);
+  --color-purple-100: oklch(95.6% 0.045 203.388);
+  --color-violet-200: oklch(91.7% 0.08 205.041);
+  --color-purple-200: oklch(91.7% 0.08 205.041);
+  --color-violet-300: oklch(86.5% 0.127 207.078);
+  --color-purple-300: oklch(86.5% 0.127 207.078);
+  --color-violet-400: oklch(78.9% 0.154 211.53);
+  --color-purple-400: oklch(78.9% 0.154 211.53);
+  --color-violet-500: oklch(71.5% 0.143 215.221);
+  --color-purple-500: oklch(71.5% 0.143 215.221);
+  --color-violet-600: oklch(60.9% 0.126 221.723);
+  --color-purple-600: oklch(60.9% 0.126 221.723);
+  --color-violet-700: oklch(52% 0.105 223.128);
+  --color-purple-700: oklch(52% 0.105 223.128);
+  --color-violet-800: oklch(45% 0.085 224.283);
+  --color-purple-800: oklch(45% 0.085 224.283);
+  --color-violet-900: oklch(39.8% 0.07 227.392);
+  --color-purple-900: oklch(39.8% 0.07 227.392);
+  --color-violet-950: oklch(30.2% 0.056 229.695);
+  --color-purple-950: oklch(30.2% 0.056 229.695);
+  --tema-bg: #f2f6ff;
+  --tema-bg-dark: #060a18;
+  --tema-mix-a: #3b82f6;
+  --tema-mix-b: #06b6d4;
+  --tema-light-a: #93c5fd;
+  --tema-light-b: #67e8f9;
+  --tema-a-900: oklch(37.9% 0.146 265.522);
+  --tema-a-950: oklch(28.2% 0.091 267.935);
+  --tema-pola: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27150%27%20height%3D%27150%27%20viewBox%3D%270%200%20150%20150%27%20fill%3D%27rgba(59,130,246,0.13)%27%3E%3Cg%20transform%3D%27translate(36%2044)%20rotate(35)%27%3E%3Cpath%20d%3D%27M0%20-20%20C7%20-12%208%200%206%2010%20L-6%2010%20C-8%200%20-7%20-12%200%20-20%20Z%27%2F%3E%3Cpath%20d%3D%27M-6%204%20L-12%2014%20L-6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M6%204%20L12%2014%20L6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M-3%2012%20L0%2019%20L3%2012%20Z%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27108%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M112%2029l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Cpath%20d%3D%27M40%20113l1.5%203.5%203.5%201.5-3.5%201.5-1.5%203.5-1.5-3.5-3.5-1.5%203.5-1.5z%27%2F%3E%3Ccircle%20cx%3D%2776%27%20cy%3D%2780%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%27136%27%20cy%3D%2770%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2780%27%20cy%3D%2716%27%20r%3D%271.5%27%2F%3E%3C%2Fsvg%3E');
+  --tema-pola-dark: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27150%27%20height%3D%27150%27%20viewBox%3D%270%200%20150%20150%27%20fill%3D%27rgba(147,197,253,0.08)%27%3E%3Cg%20transform%3D%27translate(36%2044)%20rotate(35)%27%3E%3Cpath%20d%3D%27M0%20-20%20C7%20-12%208%200%206%2010%20L-6%2010%20C-8%200%20-7%20-12%200%20-20%20Z%27%2F%3E%3Cpath%20d%3D%27M-6%204%20L-12%2014%20L-6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M6%204%20L12%2014%20L6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M-3%2012%20L0%2019%20L3%2012%20Z%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27108%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M112%2029l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Cpath%20d%3D%27M40%20113l1.5%203.5%203.5%201.5-3.5%201.5-1.5%203.5-1.5-3.5-3.5-1.5%203.5-1.5z%27%2F%3E%3Ccircle%20cx%3D%2776%27%20cy%3D%2780%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%27136%27%20cy%3D%2770%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2780%27%20cy%3D%2716%27%20r%3D%271.5%27%2F%3E%3C%2Fsvg%3E');
+}
+html[data-tema='astronot'] {
+  --tema-pola-putih: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27150%27%20height%3D%27150%27%20viewBox%3D%270%200%20150%20150%27%20fill%3D%27rgba(255,255,255,0.16)%27%3E%3Cg%20transform%3D%27translate(36%2044)%20rotate(35)%27%3E%3Cpath%20d%3D%27M0%20-20%20C7%20-12%208%200%206%2010%20L-6%2010%20C-8%200%20-7%20-12%200%20-20%20Z%27%2F%3E%3Cpath%20d%3D%27M-6%204%20L-12%2014%20L-6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M6%204%20L12%2014%20L6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M-3%2012%20L0%2019%20L3%2012%20Z%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27108%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M112%2029l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Cpath%20d%3D%27M40%20113l1.5%203.5%203.5%201.5-3.5%201.5-1.5%203.5-1.5-3.5-3.5-1.5%203.5-1.5z%27%2F%3E%3Ccircle%20cx%3D%2776%27%20cy%3D%2780%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%27136%27%20cy%3D%2770%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2780%27%20cy%3D%2716%27%20r%3D%271.5%27%2F%3E%3C%2Fsvg%3E');
+}
+
 /* Latar halaman bermotif: web (.web-page) & aplikasi HP (.app-page). */
 html[data-tema] .web-page,
 html[data-tema] .app-page {
   background-color: var(--tema-bg);
   background-image: var(--tema-pola);
   background-attachment: fixed;
+}
+/* HP: motif ikut tergulir bersama isi (fixed = gambar ulang tiap frame saat scroll → patah-patah,
+   dan motifnya tampak berganti-ganti). */
+html[data-tema] .app-page {
+  background-attachment: scroll;
 }
 html[data-tema] .web-page.web-dark,
 html[data-tema] .dark .app-page {
@@ -2402,7 +2604,7 @@ html .tema-pola-overlay[data-tema-pratinjau] {
 html[data-tema] .app-lembar {
   background-color: var(--tema-bg);
   background-image: var(--tema-pola);
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 html[data-tema] .dark .app-lembar {
   background-color: var(--tema-bg-dark);

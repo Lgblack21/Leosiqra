@@ -52,7 +52,7 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       aria-label={count ? `Kotak Masuk, ${count} usulan menunggu` : 'Kotak Masuk'}
       className={
         variant === 'app'
-          ? 'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur active:scale-95 transition-transform'
+          ? 'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 active:scale-95 transition-transform'
           : cn(
               'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 shadow-sm',
               active

@@ -24,16 +24,19 @@ export interface Tema {
   warna: [string, string, string];
   /** Warna latar halaman (juga bilah sistem HP) terang & gelap. */
   bar: { light: string; dark: string };
+  /** Warna pita kepala & bilah bawah aplikasi HP (juga bilah status HP saat pita tampil). Sengaja tidak terlalu pekat. */
+  pita: { light: string; dark: string };
 }
 
 export const TEMAS: Tema[] = [
   {
     id: 'bawaan',
-    nama: 'Leosiqra',
+    nama: 'Default',
     desc: 'Biru-ungu khas Leosiqra, bersih tanpa motif.',
-    emoji: '🦁',
+    emoji: '✨',
     warna: ['#f6f7fb', '#4f46e5', '#7c3aed'],
     bar: { light: '#f6f7fb', dark: '#0b1020' },
+    pita: { light: '#6366f1', dark: '#1e1b4b' },
   },
   {
     id: 'imut',
@@ -42,6 +45,7 @@ export const TEMAS: Tema[] = [
     emoji: '🎀',
     warna: ['#fff4f8', '#db2777', '#c026d3'],
     bar: { light: '#fff4f8', dark: '#1a0a12' },
+    pita: { light: '#ec6aa6', dark: '#3b0f26' },
   },
   {
     id: 'ninja',
@@ -50,6 +54,7 @@ export const TEMAS: Tema[] = [
     emoji: '🍃',
     warna: ['#fff8f0', '#ea580c', '#1c1917'],
     bar: { light: '#fff8f0', dark: '#15100b' },
+    pita: { light: '#f4823a', dark: '#2c1608' },
   },
   {
     id: 'samudra',
@@ -58,6 +63,7 @@ export const TEMAS: Tema[] = [
     emoji: '🌊',
     warna: ['#f0fbfd', '#0891b2', '#0d9488'],
     bar: { light: '#f0fbfd', dark: '#04141a' },
+    pita: { light: '#22a7c4', dark: '#082f3a' },
   },
   {
     id: 'batik',
@@ -66,6 +72,7 @@ export const TEMAS: Tema[] = [
     emoji: '🪷',
     warna: ['#fcf7ec', '#d97706', '#be123c'],
     bar: { light: '#fcf7ec', dark: '#16110a' },
+    pita: { light: '#d4952b', dark: '#2b1d07' },
   },
   {
     id: 'angkasa',
@@ -74,6 +81,43 @@ export const TEMAS: Tema[] = [
     emoji: '🪐',
     warna: ['#f6f3ff', '#7c3aed', '#c026d3'],
     bar: { light: '#f6f3ff', dark: '#0b0718' },
+    pita: { light: '#8b6cf0', dark: '#1f1340' },
+  },
+  {
+    id: 'singa',
+    nama: 'Singa',
+    desc: 'Kuning keemasan dengan mahkota, tapak, dan bintang. Gagah seperti raja hutan.',
+    emoji: '🦁',
+    warna: ['#fffbeb', '#ca8a04', '#ea580c'],
+    bar: { light: '#fffbeb', dark: '#17120a' },
+    pita: { light: '#d4841c', dark: '#2b1e06' },
+  },
+  {
+    id: 'kucing',
+    nama: 'Kucing',
+    desc: 'Hijau mint dan pink lembut, wajah kucing, ikan, dan tapak kecil.',
+    emoji: '🐱',
+    warna: ['#f0fbf8', '#0d9488', '#e11d48'],
+    bar: { light: '#f0fbf8', dark: '#061512' },
+    pita: { light: '#2fb5a3', dark: '#06302b' },
+  },
+  {
+    id: 'anjing',
+    nama: 'Anjing',
+    desc: 'Biru langit ceria dengan tulang, bola, dan jejak tapak.',
+    emoji: '🐶',
+    warna: ['#f2f8fd', '#0284c7', '#d97706'],
+    bar: { light: '#f2f8fd', dark: '#07121b' },
+    pita: { light: '#3ba5e0', dark: '#0a2638' },
+  },
+  {
+    id: 'astronot',
+    nama: 'Astronot',
+    desc: 'Biru angkasa dengan roket, planet, dan bintang.',
+    emoji: '🧑‍🚀',
+    warna: ['#f2f6ff', '#2563eb', '#0891b2'],
+    bar: { light: '#f2f6ff', dark: '#060a18' },
+    pita: { light: '#3f6fd8', dark: '#0d1a3d' },
   },
 ];
 

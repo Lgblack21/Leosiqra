@@ -14,7 +14,7 @@ export function NotificationButton() {
       href="/app/notifikasi"
       onClick={lightTap}
       aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
-      className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur active:scale-95 transition-transform"
+      className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 active:scale-95 transition-transform"
     >
       <Bell size={16} />
       {unread > 0 && (

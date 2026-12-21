@@ -34,7 +34,7 @@ const SLIDES: Record<Slide['key'], Slide> = {
     href: '/app/koin',
     bg: 'from-[#7c2d12] via-[#c2410c] to-[#f59e0b]',
     art: (
-      <span className="relative flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
+      <span className="relative flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/15 ring-1 ring-white/30">
         <Crown size={52} className="text-amber-100 drop-shadow-[0_6px_14px_rgba(0,0,0,0.35)]" fill="currentColor" />
         <Sparkles size={18} className="absolute -right-2 -top-2 text-yellow-200" />
       </span>
@@ -57,7 +57,7 @@ const SLIDES: Record<Slide['key'], Slide> = {
     href: '/app/koin',
     bg: 'from-[#064e3b] via-[#0f766e] to-[#22d3ee]',
     art: (
-      <span className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
+      <span className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/15 ring-1 ring-white/30">
         <Gift size={50} className="text-emerald-50 drop-shadow-[0_6px_14px_rgba(0,0,0,0.3)]" />
       </span>
     ),

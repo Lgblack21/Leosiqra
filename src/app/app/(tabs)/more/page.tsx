@@ -368,7 +368,7 @@ export default function AppMorePage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Cari fitur…"
-            className="h-12 w-full rounded-2xl bg-white/15 pl-10 pr-4 text-sm font-semibold text-white outline-none ring-1 ring-white/25 backdrop-blur placeholder:font-medium placeholder:text-white/60 focus:bg-white/20 focus:ring-2 focus:ring-white/50"
+            className="h-12 w-full rounded-2xl bg-white/15 pl-10 pr-4 text-sm font-semibold text-white outline-none ring-1 ring-white/25 placeholder:font-medium placeholder:text-white/60 focus:bg-white/20 focus:ring-2 focus:ring-white/50"
           />
         </div>
       </AppTopBand>
