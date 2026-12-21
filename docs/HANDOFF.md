@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (live: web 4.16.0, deploy main #287; 4.17.0 menunggu gas)
+Terakhir diperbarui: 2026-12-22 (live: web 4.17.0 + app 1.0.1, deploy main #288)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.17.0 (web) + app 1.0.1 — BELUM DEPLOY, PR claude/project-thread-zmd4tf, tanpa SQL, native BERUBAH (splash).**
+- **2026-12-22 — 4.17.0 (web) + app 1.0.1 LIVE (deploy main #288, APK di Release app-v1.0.1), PR #46, tanpa SQL, native BERUBAH (splash).**
   Aplikasi HP lebih halus: tab utama (/app, transactions, wallet, more) tanpa fade (template.tsx); `lib/lastData.ts`
   = cache memori hasil fetch terakhir per uid, dipakai `cachedUserTransactions/cachedUserAccounts` sebagai isi awal
   (stale-while-revalidate) di Beranda, Transaksi, Statistik, Rekening, sheet Catat. AnimatedNumber tidak hitung dari 0
