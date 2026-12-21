@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.10.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, NATIVE BERUBAH → APK dibuat otomatis): masukan Bos untuk /app.**
+- **2026-12-21 — 4.10.0 LIVE (deploy main #279, 5dd36bc, PR #36, tanpa SQL, APK leosiqra-4.10.0.apk di Release v4.10.0): masukan Bos untuk /app.**
   BalanceCard = SkyScene web (heroImage bulan/hari + skyGradient). `PromoBanners` (`home/Promo.tsx`): carousel libur bergambar
   (`LiburCard variant="app"` sekarang kartu gambar) + promo PRO/LSQ/ajak teman, toko → hanya libur+ajak (hideDigitalPurchases).
   Popup promo SENGAJA tidak dibuat (Bos: "bukan itu", maunya banner geser). Tab Aset → Rekening. Garis tipis di pita & lembar.
