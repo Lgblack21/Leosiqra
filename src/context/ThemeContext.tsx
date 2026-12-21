@@ -13,6 +13,8 @@ interface ThemeContextType {
   theme: ThemeMode;
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: ThemeMode) => void;
+  /** Warna bilah sistem HP yang dipasang provider ini (null = tidak diatur). */
+  barColor: string | null;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -70,7 +72,7 @@ export function ThemeProvider({
   }, [barColor]);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, barColor: barColor ?? null }}>
       {withTema && <TemaApplier />}
       {children}
     </ThemeContext.Provider>

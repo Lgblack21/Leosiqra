@@ -46,6 +46,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
+import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { FadeIn, StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { START_APP_TOUR_EVENT } from '@/components/app/AppTour';
 
@@ -61,10 +62,49 @@ type GroupId = 'leo' | 'catat' | 'harta' | 'hidup' | 'usaha';
 
 // Kelompok per tujuan (sama dengan halaman Fitur lainnya di web), tiap kelompok satu kartu.
 const GROUPS: { id: GroupId; label: string; sub: string; order: string[] }[] = [
-  { id: 'leo', label: 'Leo AI', sub: 'Tanya, foto struk, atau catat pakai suara', order: ['Chat AI', 'Scan Struk', 'Voice'] },
-  { id: 'catat', label: 'Catat & pantau', sub: 'Uang masuk, keluar, dan tagihan', order: ['Statistik', 'Budget', 'Rutin', 'Pengingat', 'Kotak Masuk', 'Langgananku', 'Peta Belanja', 'Kartu Kredit', 'Kartu e-money'] },
-  { id: 'harta', label: 'Tumbuhkan harta', sub: 'Tabungan, investasi, dan koin', order: ['Leosiqra Coin', 'Tabungan', 'Investasi', 'Hutang & Piutang', 'Dompet Bersama', 'Rapor Keuangan', 'Koleksiku', 'Barangku'] },
-  { id: 'hidup', label: 'Sehat & tenang', sub: 'Badan, fokus, dan cerita harianmu', order: ['Fokus', 'Cerita', 'Teduh', 'Sehatku', 'Olahragaku', 'Stikerku', 'Kanvas'] },
+  {
+    id: 'leo',
+    label: 'Leo AI',
+    sub: 'Tanya, foto struk, atau catat pakai suara',
+    order: ['Chat AI', 'Scan Struk', 'Voice'],
+  },
+  {
+    id: 'catat',
+    label: 'Catat & pantau',
+    sub: 'Uang masuk, keluar, dan tagihan',
+    order: [
+      'Statistik',
+      'Budget',
+      'Rutin',
+      'Pengingat',
+      'Kotak Masuk',
+      'Langgananku',
+      'Peta Belanja',
+      'Kartu Kredit',
+      'Kartu e-money',
+    ],
+  },
+  {
+    id: 'harta',
+    label: 'Tumbuhkan harta',
+    sub: 'Tabungan, investasi, dan koin',
+    order: [
+      'Leosiqra Coin',
+      'Tabungan',
+      'Investasi',
+      'Hutang & Piutang',
+      'Dompet Bersama',
+      'Rapor Keuangan',
+      'Koleksiku',
+      'Barangku',
+    ],
+  },
+  {
+    id: 'hidup',
+    label: 'Sehat & tenang',
+    sub: 'Badan, fokus, dan cerita harianmu',
+    order: ['Fokus', 'Cerita', 'Teduh', 'Sehatku', 'Olahragaku', 'Stikerku', 'Kanvas'],
+  },
   { id: 'usaha', label: 'Usaha', sub: 'Jualan dan catatan usaha kecil', order: ['Usahaku', 'Ladangku'] },
 ];
 
@@ -316,134 +356,140 @@ export default function AppMorePage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">Lainnya</h1>
-        <p className="mt-0.5 fs-12 font-medium text-slate-400">Semua fitur Leosiqra di satu tempat</p>
-      </FadeIn>
-      <div className="relative">
-        <Search size={16} className="pointer-events-none absolute left-4 z-10 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari fitur…"
-          className="h-12 w-full rounded-2xl bg-white/90 pl-10 pr-4 text-sm font-semibold text-slate-900 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.35)] outline-none ring-1 ring-slate-200/80 backdrop-blur placeholder:font-medium placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-400 dark:bg-slate-900/90 dark:text-white dark:ring-slate-700"
-        />
-      </div>
-
-      {term ? (
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4">
-          {found.length ? (
-            <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{found.map(tile)}</StaggerList>
-          ) : (
-            <p className="py-6 text-center text-sm font-semibold text-slate-400">Fitur “{q.trim()}” tidak ditemukan.</p>
-          )}
-        </section>
-      ) : (
-        groups.map((g) => (
-          <FadeIn key={g.id}>
-            <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 pb-5">
-              <div className="mb-4 px-1">
-                <h2 className="text-sm font-black text-slate-900 dark:text-white">{g.label}</h2>
-                <p className="fs-11 font-medium text-slate-400">{g.sub}</p>
-              </div>
-              <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{g.items.map(tile)}</StaggerList>
-            </section>
-          </FadeIn>
-        ))
-      )}
-
-      <Link
-        href="/app/profile"
-        onClick={lightTap}
-        className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-4 py-3.5"
-      >
-        <span className="app-ikon w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
-          <UserCircle size={20} />
-        </span>
-        <span className="flex-1">
-          <span className="block text-sm font-bold text-slate-900 dark:text-white">Profil & Pengaturan</span>
-          <span className="block fs-11 text-slate-400">Tema, akun, keluar</span>
-        </span>
-        <ChevronRight size={18} className="text-slate-300" />
-      </Link>
-
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-        <Link
-          href="/input-cepat?install=1"
-          onClick={lightTap}
-          className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center">
-            <Zap size={18} fill="currentColor" />
-          </span>
-          <span className="flex-1">
-            <span className="block text-sm font-bold text-slate-900 dark:text-white">Pasang Input Cepat</span>
-            <span className="block fs-11 text-slate-400">Catat kilat dari layar utama HP</span>
-          </span>
-          <ChevronRight size={18} className="text-slate-300" />
-        </Link>
-        <Link
-          href="/app/saran"
-          onClick={lightTap}
-          className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
-        >
-          <span className="app-ikon w-10 h-10 rounded-xl bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400 flex items-center justify-center">
-            <MessageSquareHeart size={19} />
-          </span>
-          <span className="flex-1">
-            <span className="block text-sm font-bold text-slate-900 dark:text-white">Saran & Kritik</span>
-            <span className="block fs-11 text-slate-400">Bantu kami bikin Leosiqra lebih baik</span>
-          </span>
-          <ChevronRight size={18} className="text-slate-300" />
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            lightTap();
-            window.dispatchEvent(new Event(START_APP_TOUR_EVENT));
-          }}
-          className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800"
-        >
-          <span className="app-ikon w-10 h-10 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 flex items-center justify-center">
-            <PlayCircle size={19} />
-          </span>
-          <span className="flex-1">
-            <span className="block text-sm font-bold text-slate-900 dark:text-white">Putar tur aplikasi</span>
-            <span className="block fs-11 text-slate-400">Lihat lagi cara pakai tiap fitur</span>
-          </span>
-          <ChevronRight size={18} className="text-slate-300" />
-        </button>
-      </div>
-
-      <section>
-        <div className="flex items-baseline justify-between px-1 mb-2">
-          <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Fitur lengkap
-          </h2>
-          <span className="fs-10 font-bold text-slate-400">dibuka di versi web</span>
+    <div>
+      <AppTopBand title="Lainnya">
+        <p className="-mt-1 fs-12 font-medium text-white/75">Semua fitur Leosiqra di satu tempat</p>
+        <div className="relative mt-4">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-white/70"
+          />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari fitur…"
+            className="h-12 w-full rounded-2xl bg-white/15 pl-10 pr-4 text-sm font-semibold text-white outline-none ring-1 ring-white/25 backdrop-blur placeholder:font-medium placeholder:text-white/60 focus:bg-white/20 focus:ring-2 focus:ring-white/50"
+          />
         </div>
+      </AppTopBand>
+
+      <AppSheet className="space-y-5">
+        {term ? (
+          <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4">
+            {found.length ? (
+              <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{found.map(tile)}</StaggerList>
+            ) : (
+              <p className="py-6 text-center text-sm font-semibold text-slate-400">
+                Fitur “{q.trim()}” tidak ditemukan.
+              </p>
+            )}
+          </section>
+        ) : (
+          groups.map((g) => (
+            <FadeIn key={g.id}>
+              <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 pb-5">
+                <div className="mb-4 px-1">
+                  <h2 className="text-sm font-black text-slate-900 dark:text-white">{g.label}</h2>
+                  <p className="fs-11 font-medium text-slate-400">{g.sub}</p>
+                </div>
+                <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{g.items.map(tile)}</StaggerList>
+              </section>
+            </FadeIn>
+          ))
+        )}
+
+        <Link
+          href="/app/profile"
+          onClick={lightTap}
+          className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-4 py-3.5"
+        >
+          <span className="app-ikon w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+            <UserCircle size={20} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-sm font-bold text-slate-900 dark:text-white">Profil & Pengaturan</span>
+            <span className="block fs-11 text-slate-400">Tema, akun, keluar</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-300" />
+        </Link>
+
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-          {WEB_FEATURES.map(({ label, desc, href, icon: Icon, color }) => (
-            <a
-              key={href}
-              href={href}
-              onClick={lightTap}
-              className="flex items-center gap-3 px-4 py-3 active:bg-slate-50 dark:active:bg-slate-800"
-            >
-              <span className={`app-ikon w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-                <Icon size={17} />
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{label}</span>
-                {desc && <span className="block fs-11 text-slate-400 truncate">{desc}</span>}
-              </span>
-              <ExternalLink size={14} className="text-slate-300 shrink-0" />
-            </a>
-          ))}
+          <Link
+            href="/input-cepat?install=1"
+            onClick={lightTap}
+            className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
+          >
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center">
+              <Zap size={18} fill="currentColor" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">Pasang Input Cepat</span>
+              <span className="block fs-11 text-slate-400">Catat kilat dari layar utama HP</span>
+            </span>
+            <ChevronRight size={18} className="text-slate-300" />
+          </Link>
+          <Link
+            href="/app/saran"
+            onClick={lightTap}
+            className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
+          >
+            <span className="app-ikon w-10 h-10 rounded-xl bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400 flex items-center justify-center">
+              <MessageSquareHeart size={19} />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">Saran & Kritik</span>
+              <span className="block fs-11 text-slate-400">Bantu kami bikin Leosiqra lebih baik</span>
+            </span>
+            <ChevronRight size={18} className="text-slate-300" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              lightTap();
+              window.dispatchEvent(new Event(START_APP_TOUR_EVENT));
+            }}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800"
+          >
+            <span className="app-ikon w-10 h-10 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 flex items-center justify-center">
+              <PlayCircle size={19} />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">Putar tur aplikasi</span>
+              <span className="block fs-11 text-slate-400">Lihat lagi cara pakai tiap fitur</span>
+            </span>
+            <ChevronRight size={18} className="text-slate-300" />
+          </button>
         </div>
-        <p className="fs-11 text-slate-400 mt-2 px-1">Fitur-fitur ini sedang dipindahkan ke tampilan aplikasi.</p>
-      </section>
+
+        <section>
+          <div className="flex items-baseline justify-between px-1 mb-2">
+            <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Fitur lengkap
+            </h2>
+            <span className="fs-10 font-bold text-slate-400">dibuka di versi web</span>
+          </div>
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            {WEB_FEATURES.map(({ label, desc, href, icon: Icon, color }) => (
+              <a
+                key={href}
+                href={href}
+                onClick={lightTap}
+                className="flex items-center gap-3 px-4 py-3 active:bg-slate-50 dark:active:bg-slate-800"
+              >
+                <span className={`app-ikon w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
+                  <Icon size={17} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{label}</span>
+                  {desc && <span className="block fs-11 text-slate-400 truncate">{desc}</span>}
+                </span>
+                <ExternalLink size={14} className="text-slate-300 shrink-0" />
+              </a>
+            ))}
+          </div>
+          <p className="fs-11 text-slate-400 mt-2 px-1">Fitur-fitur ini sedang dipindahkan ke tampilan aplikasi.</p>
+        </section>
+      </AppSheet>
     </div>
   );
 }

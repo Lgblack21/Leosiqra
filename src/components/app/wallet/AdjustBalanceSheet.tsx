@@ -180,7 +180,9 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
             className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
           />
           <span className="min-w-0">
-            <span className="block text-xs font-black text-slate-900 dark:text-white">Catat sebagai transaksi harian</span>
+            <span className="block text-xs font-black text-slate-900 dark:text-white">
+              Catat sebagai transaksi harian
+            </span>
             <span className="block fs-11 text-slate-500 dark:text-slate-400">
               Lama tidak mencatat? Selisihnya dibagi rata per hari sejak transaksi terakhir rekening ini, masuk ke
               laporan sebagai {delta !== null && delta > 0 ? 'pemasukan' : 'pengeluaran'} tak tercatat.

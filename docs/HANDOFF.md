@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.9.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): /app gaya aplikasi bank (referensi myBCA dari Bos).**
+  `AppTopBand`/`AppSheet` (`src/components/app/AppTopBand.tsx`): pita kepala bg-indigo-700 (ikut tema) + lembar `.app-lembar`;
+  pita memasang `<meta theme-color>` = warna pita (canvas → hex), dipulihkan ke `barColor` ThemeContext saat dilepas
+  (ThemeContext sekarang mengekspos `barColor`). Bilah bawah penuh + Fab belah ketupat. Beranda: BalanceCard baru,
+  `MainMenu`, `CashflowCard` (aturan hitung = Statistik), `KursCard` (kurs tengah er-api). AssistantMenu dihapus.
+  Teruji: tsc, eslint (hanya temuan lama), build, Playwright mock 390px terang/gelap/tema Pink Imut. Belum: status bar APK native
+  (warnanya diatur native, bukan theme-color) & HP asli.
+
 - **2026-12-21 — 4.8.0 LIVE (deploy main #277, db99b6a, PR #34, tanpa SQL, native tidak berubah): tampilan HP baru (/app).**
   CSS baru di akhir `globals.css` (hanya `.app-page`): kartu putih ber-border dapat bayangan, cahaya tema di atas halaman,
   `.app-ikon` (bingkai ikon fitur, warna ikut currentColor), `.app-tekan`, `.app-hero`. Dok navigasi bawah melayang + Fab.

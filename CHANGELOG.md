@@ -167,6 +167,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.7.0 | 21 Des 2026 | Siap Play Store & App Store: hapus akun sendiri |
 | 4.7.1 | 21 Des 2026 | Keamanan data diperketat |
 | 4.8.0 | 21 Des 2026 | Tampilan HP baru |
+| 4.9.0 | 21 Des 2026 | Tampilan HP gaya aplikasi bank |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -180,6 +181,17 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.9.0 — 2026-12-21 — Tampilan HP gaya aplikasi bank
+
+- Aplikasi HP (PWA dan APK) sekarang bergaya aplikasi bank. Setiap tab punya pita kepala berwarna tema di atas,
+  isinya ada di lembar bersudut bulat, dan bilah status HP ikut warna pita.
+- Bilah menu bawah sekarang berwarna penuh, dengan tombol Catat berbentuk belah ketupat di tengah.
+- Beranda baru: kartu saldo dengan langit yang ikut jam, ringkasan uang masuk dan keluar bulan ini, pintasan ke
+  Jejak transaksi dan Semua rekening, Menu utama berisi 8 fitur, cincin Catatan keuangan (pengeluaran per kategori,
+  bisa ganti bulan), dan Kurs mata uang ke rupiah. Kursnya kurs tengah, hanya perkiraan.
+- Transaksi, Aset, Statistik, dan Lainnya memakai pita yang sama. Ringkasan bulan dan total saldo ada di pita, dan
+  pencarian fitur di Lainnya juga pindah ke pita.
 
 ## 4.8.0 — 2026-12-21 — Tampilan HP baru
 

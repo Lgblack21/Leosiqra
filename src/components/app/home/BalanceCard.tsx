@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Eye, EyeOff } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowDownCircle, ArrowUpCircle, Eye, EyeOff, Landmark, ReceiptText, Wallet } from 'lucide-react';
 import { Account } from '@/lib/services/accountService';
 import { Transaction } from '@/lib/services/transactionService';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
@@ -69,47 +70,77 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
     .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
 
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-3xl bg-gradient-to-b text-white p-6 pb-5 shadow-lg shadow-indigo-200 dark:shadow-none ring-1 ring-white/10',
-        SKY[skyPeriod(clock?.getHours() ?? 12)],
-      )}
-    >
-      <SkyScene now={clock} />
-      <div className="relative flex items-center gap-2">
-        <p className="text-xs font-bold text-white/70 uppercase tracking-widest">Total Saldo</p>
-        <button
-          type="button"
-          onClick={() => {
-            lightTap();
-            toggleHidden();
-          }}
-          className="text-white/70 p-0.5"
-          aria-label={hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
-        >
-          {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
-        </button>
+    // Kartu rekening utama: langit ikut jam di atas, ringkasan bulan & pintasan di bawah.
+    <div className="overflow-hidden rounded-3xl bg-white shadow-[0_18px_40px_-18px_rgba(15,23,42,0.55)] ring-1 ring-white/20 dark:bg-slate-900 dark:ring-white/10">
+      <div
+        className={cn(
+          'relative overflow-hidden bg-gradient-to-b px-5 pb-12 pt-4 text-white',
+          SKY[skyPeriod(clock?.getHours() ?? 12)],
+        )}
+      >
+        <SkyScene now={clock} />
+        <div className="relative flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/25 px-3 py-1 fs-11 font-bold ring-1 ring-white/25 backdrop-blur-sm">
+            <Wallet size={12} /> {accounts.length} rekening
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              lightTap();
+              toggleHidden();
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/25 ring-1 ring-white/25 backdrop-blur-sm"
+            aria-label={hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+          >
+            {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+        </div>
+        <p className="relative mt-3 fs-11 font-bold uppercase tracking-widest text-white/80 [text-shadow:0_1px_6px_rgba(0,0,0,.25)]">
+          Total saldo
+        </p>
+        <p className="relative text-[30px] font-black leading-tight tabular-nums [text-shadow:0_2px_12px_rgba(0,0,0,.25)]">
+          {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
+        </p>
       </div>
-      <p className="relative text-3xl font-black mt-1 tabular-nums">
-        {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
-      </p>
-      <div className="relative grid grid-cols-2 gap-3 mt-14">
-        <div className="bg-slate-950/25 ring-1 ring-white/15 rounded-2xl px-4 py-3">
-          <div className="flex items-center gap-1.5 text-white/70 fs-11 font-bold">
-            <ArrowUpCircle size={13} /> Pemasukan
+      <div className="grid grid-cols-2 divide-x divide-slate-100 px-1 py-3.5 dark:divide-slate-800">
+        <div className="flex items-center gap-2.5 px-3">
+          <span className="app-ikon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+            <ArrowUpCircle size={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="fs-11 font-bold text-slate-400">Masuk bulan ini</p>
+            <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
+              {hidden ? 'Rp ••••' : <AnimatedNumber value={income} format={formatIDR} />}
+            </p>
           </div>
-          <p className="text-sm font-black mt-1 tabular-nums">
-            {hidden ? 'Rp ••••' : <AnimatedNumber value={income} format={formatIDR} />}
-          </p>
         </div>
-        <div className="bg-slate-950/25 ring-1 ring-white/15 rounded-2xl px-4 py-3">
-          <div className="flex items-center gap-1.5 text-white/70 fs-11 font-bold">
-            <ArrowDownCircle size={13} /> Pengeluaran
+        <div className="flex items-center gap-2.5 px-3">
+          <span className="app-ikon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 dark:bg-rose-500/10 dark:text-rose-400">
+            <ArrowDownCircle size={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="fs-11 font-bold text-slate-400">Keluar bulan ini</p>
+            <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
+              {hidden ? 'Rp ••••' : <AnimatedNumber value={expense} format={formatIDR} />}
+            </p>
           </div>
-          <p className="text-sm font-black mt-1 tabular-nums">
-            {hidden ? 'Rp ••••' : <AnimatedNumber value={expense} format={formatIDR} />}
-          </p>
         </div>
+      </div>
+      <div className="grid grid-cols-2 border-t border-slate-100 dark:border-slate-800">
+        <Link
+          href="/app/transactions"
+          onClick={lightTap}
+          className="flex items-center justify-center gap-2 py-3 text-[13px] font-black text-indigo-600 active:bg-slate-50 dark:text-indigo-400 dark:active:bg-slate-800"
+        >
+          <ReceiptText size={16} /> Jejak transaksi
+        </Link>
+        <Link
+          href="/app/wallet"
+          onClick={lightTap}
+          className="flex items-center justify-center gap-2 border-l border-slate-100 py-3 text-[13px] font-black text-indigo-600 active:bg-slate-50 dark:border-slate-800 dark:text-indigo-400 dark:active:bg-slate-800"
+        >
+          <Landmark size={16} /> Semua rekening
+        </Link>
       </div>
     </div>
   );

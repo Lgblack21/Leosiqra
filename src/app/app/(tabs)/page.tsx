@@ -9,7 +9,10 @@ import { auth } from '@/lib/cf-client';
 import { BalanceCard } from '@/components/app/home/BalanceCard';
 import { WalletList } from '@/components/app/home/WalletList';
 import { RecentTransactions } from '@/components/app/home/RecentTransactions';
-import { AssistantMenu } from '@/components/app/home/AssistantMenu';
+import { MainMenu } from '@/components/app/home/MainMenu';
+import { CashflowCard } from '@/components/app/home/CashflowCard';
+import { KursCard } from '@/components/app/home/KursCard';
+import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { AppHealthScore } from '@/components/app/home/AppHealthScore';
 import { LevelBadge } from '@/components/app/home/LevelBadge';
 import { NotificationButton } from '@/components/app/home/NotificationButton';
@@ -38,7 +41,7 @@ export default function AppHomePage() {
   const hour = today?.getHours();
   const greeting =
     hour === undefined
-      ? 'Hai,'
+      ? 'Halo,'
       : hour < 4 || hour >= 18
         ? 'Selamat malam,'
         : hour < 11
@@ -97,55 +100,68 @@ export default function AppHomePage() {
     return null;
   }
 
+  const name = auth.currentUser?.displayName || 'Pengguna';
   return (
-    <div className="max-w-md mx-auto px-5 pt-8 space-y-6">
-      <FadeIn className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {leo.showMascot && (
-            // Saldo disembunyikan → Leo ikut tutup mata.
-            <LeoMascot size={44} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
-          )}
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">{greeting}</p>
-            <h1 className="text-lg font-black text-slate-900 dark:text-white truncate">
-              {auth.currentUser?.displayName || 'Pengguna'}
-            </h1>
+    <div>
+      <AppTopBand
+        title={
+          <div className="flex min-w-0 items-center gap-2">
+            {leo.showMascot && (
+              // Saldo disembunyikan → Leo ikut tutup mata.
+              <LeoMascot size={40} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
+            )}
+            <span className="truncate text-[22px] font-black italic tracking-tight">Leosiqra</span>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <LevelBadge />
-          <InboxButton variant="app" />
-          <NotificationButton />
-        </div>
-      </FadeIn>
-
-      <StaggerList className="space-y-6">
-        <StaggerItem>
+        }
+        actions={
+          <>
+            <LevelBadge />
+            <InboxButton variant="app" />
+            <NotificationButton />
+          </>
+        }
+      >
+        <p className="mt-4 truncate text-[13px] font-semibold text-white/80">
+          {greeting} <span className="font-black uppercase tracking-wide text-white">{name}</span>
+        </p>
+        <FadeIn className="mt-3">
           <BalanceCard accounts={accounts} transactions={transactions} />
-        </StaggerItem>
-        <StaggerItem>
-          <WalletList accounts={accounts} />
-        </StaggerItem>
-        {/* empty:hidden — kartu tidak tampil (belum ada insight) tidak menyisakan jarak kosong */}
-        <StaggerItem className="empty:hidden">
-          <SecurityNudge />
-        </StaggerItem>
-        <StaggerItem className="empty:hidden">
-          <WeeklyInsights target="app" />
-        </StaggerItem>
-        <StaggerItem>
-          <LiburCard variant="app" />
-        </StaggerItem>
-        <StaggerItem className="empty:hidden">
-          <AppHealthScore accounts={accounts} transactions={transactions} />
-        </StaggerItem>
-        <StaggerItem>
-          <AssistantMenu />
-        </StaggerItem>
-        <StaggerItem>
-          <RecentTransactions transactions={transactions} />
-        </StaggerItem>
-      </StaggerList>
+        </FadeIn>
+      </AppTopBand>
+
+      <AppSheet>
+        <StaggerList className="space-y-6">
+          <StaggerItem>
+            <MainMenu />
+          </StaggerItem>
+          {/* empty:hidden — kartu tidak tampil (belum ada insight) tidak menyisakan jarak kosong */}
+          <StaggerItem className="empty:hidden">
+            <SecurityNudge />
+          </StaggerItem>
+          <StaggerItem>
+            <LiburCard variant="app" />
+          </StaggerItem>
+          <StaggerItem>
+            <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">Catatan keuangan</h2>
+            <CashflowCard transactions={transactions} />
+          </StaggerItem>
+          <StaggerItem>
+            <WalletList accounts={accounts} />
+          </StaggerItem>
+          <StaggerItem className="empty:hidden">
+            <WeeklyInsights target="app" />
+          </StaggerItem>
+          <StaggerItem className="empty:hidden">
+            <AppHealthScore accounts={accounts} transactions={transactions} />
+          </StaggerItem>
+          <StaggerItem>
+            <RecentTransactions transactions={transactions} />
+          </StaggerItem>
+          <StaggerItem>
+            <KursCard />
+          </StaggerItem>
+        </StaggerList>
+      </AppSheet>
     </div>
   );
 }

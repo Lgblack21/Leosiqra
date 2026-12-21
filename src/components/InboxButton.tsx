@@ -52,7 +52,7 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       aria-label={count ? `Kotak Masuk, ${count} usulan menunggu` : 'Kotak Masuk'}
       className={
         variant === 'app'
-          ? 'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
+          ? 'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur active:scale-95 transition-transform'
           : cn(
               'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 shadow-sm',
               active
@@ -67,7 +67,7 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           className={cn(
             'absolute -right-1 -top-1 flex items-center justify-center rounded-full bg-indigo-500 px-1 font-bold text-white',
             variant === 'app'
-              ? 'h-[16px] min-w-[16px] fs-9 ring-2 ring-slate-50 dark:ring-slate-950'
+              ? 'h-[16px] min-w-[16px] fs-9 ring-2 ring-indigo-700 dark:ring-slate-900'
               : 'h-[18px] min-w-[18px] fs-10 ring-2 ring-white',
           )}
         >

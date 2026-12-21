@@ -338,7 +338,9 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
               <Chips options={TENORS} value={tenor} onChange={setTenor} />
             </div>
             <div>
-              <p className="block fs-12 font-semibold text-slate-500 dark:text-slate-400 mb-1.5 px-1">Saat jatuh tempo</p>
+              <p className="block fs-12 font-semibold text-slate-500 dark:text-slate-400 mb-1.5 px-1">
+                Saat jatuh tempo
+              </p>
               <Chips options={MATURITY} value={maturity} onChange={setMaturity} />
             </div>
             {n(principal) > 0 && (
@@ -369,8 +371,8 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
             <Chips options={UNITS} value={unit} onChange={setUnit} />
             {/^gram$/i.test(unit) && /emas|antam|gold|logam mulia/i.test(name) && (
               <p className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
-                🥇 Nilai emas ikut harga emas otomatis setiap hari (harga dunia, atau harga buyback Antam yang kamu isi di
-                halaman Investasi). Cukup isi berapa gram dan harga belimu.
+                🥇 Nilai emas ikut harga emas otomatis setiap hari (harga dunia, atau harga buyback Antam yang kamu isi
+                di halaman Investasi). Cukup isi berapa gram dan harga belimu.
               </p>
             )}
             <div className="grid grid-cols-2 gap-3">

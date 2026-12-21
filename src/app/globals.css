@@ -2365,3 +2365,46 @@ html .tema-pola-overlay[data-tema-pratinjau] {
     transform: none;
   }
 }
+
+/* ── Pita kepala + lembar isi (/app, 4.9.0) ─────────────────────────────── */
+/* Lengkung cahaya di pita; bagian paling atas tetap polos supaya menyatu dengan bilah status. */
+.app-pita::before,
+.app-pita::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+}
+.app-pita::before {
+  width: 520px;
+  height: 520px;
+  right: -260px;
+  top: 30px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-violet-400) 55%, transparent), transparent);
+  opacity: 0.55;
+}
+.app-pita::after {
+  width: 640px;
+  height: 640px;
+  left: -360px;
+  top: 70px;
+  border: 70px solid rgb(255 255 255 / 0.05);
+}
+.dark .app-pita::before {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-indigo-500) 40%, transparent), transparent);
+}
+.app-lembar {
+  background-color: #f8fafc;
+}
+.dark .app-lembar {
+  background-color: #020617;
+}
+html[data-tema] .app-lembar {
+  background-color: var(--tema-bg);
+  background-image: var(--tema-pola);
+  background-attachment: fixed;
+}
+html[data-tema] .dark .app-lembar {
+  background-color: var(--tema-bg-dark);
+  background-image: var(--tema-pola-dark);
+}
