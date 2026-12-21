@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.11.1)
+Terakhir diperbarui: 2026-12-21 (live: 4.12.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — 4.12.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): kepala tab /app diam (sticky).**
+- **2026-12-21 — 4.12.0 LIVE (deploy main #282; branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah): kepala tab /app diam (sticky).**
   `AppTopBand` dapat prop `diam` ('judul' = cuma baris judul sticky, dipakai Beranda; 'semua' = seluruh pita sticky +
   lengkungan lembar ikut diam, dipakai Rekening/Lainnya/Transaksi) dan `bawah` (baris ikut diam di atas lembar: filter
   + tag + kolom cari Transaksi). `.app-diam + .app-lembar` menghapus -mt/radius lembar. Statistik juga 'semua' + TxTypeToggle di `bawah`.
