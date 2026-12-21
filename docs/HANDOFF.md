@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-19 (live: 4.6.0)
+Terakhir diperbarui: 2026-12-21 (live: 4.6.1)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,10 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-21 — 4.6.1 LIVE (deploy main #273, 881dc3d, PR #30, tanpa SQL): Login untuk sitelink Google.** `/auth/login` & `/auth/register`
+  dapat layout metadata sendiri (dulu judulnya sama dengan beranda → dianggap duplikat), `/auth/login` masuk sitemap (0.9).
+  Belum: dicek di produksi (sesi cloud tidak bisa akses leosiqra.com); Bos perlu Request indexing di Search Console. PR #29 (4.7.0) masih terbuka.
 
 - **2026-12-19 — 4.6.0 LIVE (deploy main #272, ec49e6e, PR #28, tanpa SQL): Fitur lainnya simpel.** Hanya
   `src/components/fitur/FiturHub.tsx` (/fitur): tiap kelompok tujuan = kotak putih berisi ikon gradien + nama, 4 per baris,
