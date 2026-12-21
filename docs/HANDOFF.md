@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: 4.6.2)
+Terakhir diperbarui: 2026-12-21 (live: 4.6.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-21 — PR #32 (4.6.3, belum deploy, tanpa SQL): APK update "tidak terpasang".** APK rilis 3.47.3/3.55.0 konsisten
+- **2026-12-21 — 4.6.3 LIVE (deploy main #275, 5871e3f, PR #32, tanpa SQL, apk=tidak): APK update "tidak terpasang".** APK rilis 3.47.3/3.55.0 konsisten
   (kunci sama, versionCode 105/106). Penyebab kuat: APK uji dari *Build APK Android* (paket sama, kunci debug acak, versi 1.0.0)
   tidak bisa ditimpa APK rilis. Sekarang APK uji = kunci rilis + nama "Leosiqra Uji" + versi `X.Y.Z-uji.N`; info update
   mengenali 1.0.0 (suruh hapus dulu) + panduan Auto Blocker Samsung. Teruji: tsc, eslint, build, CI build-android #107 ✓.
