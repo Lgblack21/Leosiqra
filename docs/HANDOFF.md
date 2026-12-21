@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-21 (live: Web 4.13.0, Aplikasi 1.0.0)
+Terakhir diperbarui: 2026-12-21 (live: web 4.13.1, deploy main #284)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.13.1 LIVE (deploy main #284, PR #42, tanpa SQL, native tidak berubah): push nyala otomatis.**
+  Banner "Notifikasi push belum aktif" tetap muncul walau izin diberi: web/PWA cuma subscribe saat banner diketuk, dan
+  tablet APK (tampilan web) cek web push yang tidak ada di WebView. `syncPushSubscription()` (pushNotifications.ts)
+  subscribe diam-diam kalau `Notification.permission === 'granted'` (AppShell, member layout, Pengingat, Pengaturan);
+  matikan manual disimpan di localStorage `leosiqra:push-mati`. Native pakai `nativePushStatus`/`requestNativePush`.
+  Teruji Playwright (PushManager di-stub). BELUM dicek di tablet APK & iPhone PWA asli.
 - **2026-12-21 — 4.13.0 LIVE (deploy main #283 bareng 4.12.1; Release web-v4.13.0 + app-v1.0.0 dengan leosiqra-android-1.0.0.apk, Latest = app-v1.0.0; tanpa SQL): versi Web & Aplikasi dipisah.**
   Web (`version`, CHANGELOG.md, tag `web-vX`, lanjut 4.13.0) dipakai situs + PWA; Aplikasi (`appVersion`, CHANGELOG-APP.md,
   tag `app-vX`, mulai 1.0.0) dipakai APK/Play/iOS. Label per platform lewat `useVersiPlatform` (Web/PWA/Android/iOS + "isi
