@@ -166,6 +166,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.6.3 | 21 Des 2026 | APK Android: update tidak gagal terpasang |
 | 4.7.0 | 21 Des 2026 | Siap Play Store & App Store: hapus akun sendiri |
 | 4.7.1 | 21 Des 2026 | Keamanan data diperketat |
+| 4.8.0 | 21 Des 2026 | Tampilan HP baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -179,6 +180,19 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.8.0 — 2026-12-21 — Tampilan HP baru
+
+- Aplikasi HP (PWA dan APK) tampil lebih rapi. Menu bawah sekarang melayang dengan sudut membulat, tombol +
+  duduk pas di tengahnya, dan setiap kartu punya bayangan halus supaya terangkat dari latar.
+- Halaman Lainnya dikelompokkan per tujuan (Leo AI, Catat & pantau, Tumbuhkan harta, Sehat & tenang, Usaha).
+  Kotak "Untukmu hari ini" dihapus supaya menu langsung terlihat. Status kecil di bawah ikon hanya muncul kalau
+  ada yang perlu kamu perhatikan.
+- Setiap ikon fitur sekarang berbingkai, dengan garis tepi dan cahaya lembut sewarna ikonnya. Bingkai yang sama
+  dipakai di Beranda, Aset, dan daftar transaksi.
+- Beranda menyapa sesuai jam (pagi, siang, sore, malam). Kotak Assistant diganti Akses cepat (Chat AI, Scan Struk,
+  Voice, Statistik), dan Transaksi Terbaru jadi satu kartu yang rapi.
+- Statistik: pilihan bulan digabung ke kartu total. Aset: daftar rekening jadi satu kartu per jenis.
 
 ## 4.7.1 — 2026-12-21 — Keamanan data diperketat
 

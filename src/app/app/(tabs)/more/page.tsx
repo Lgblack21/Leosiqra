@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AppSaranStrip } from '@/components/fitur/AppSaranStrip';
 import { useFiturStatus } from '@/components/fitur/useFiturStatus';
 import { FITUR, isNew } from '@/lib/fiturCatalog';
 import { APP_VERSION } from '@/lib/version';
@@ -30,6 +29,7 @@ import {
   Radar,
   Repeat,
   ScanLine,
+  Search,
   ShieldCheck,
   Sprout,
   Store,
@@ -56,6 +56,17 @@ interface MenuItem {
   icon: React.ElementType;
   color: string;
 }
+
+type GroupId = 'leo' | 'catat' | 'harta' | 'hidup' | 'usaha';
+
+// Kelompok per tujuan (sama dengan halaman Fitur lainnya di web), tiap kelompok satu kartu.
+const GROUPS: { id: GroupId; label: string; sub: string; order: string[] }[] = [
+  { id: 'leo', label: 'Leo AI', sub: 'Tanya, foto struk, atau catat pakai suara', order: ['Chat AI', 'Scan Struk', 'Voice'] },
+  { id: 'catat', label: 'Catat & pantau', sub: 'Uang masuk, keluar, dan tagihan', order: ['Statistik', 'Budget', 'Rutin', 'Pengingat', 'Kotak Masuk', 'Langgananku', 'Peta Belanja', 'Kartu Kredit', 'Kartu e-money'] },
+  { id: 'harta', label: 'Tumbuhkan harta', sub: 'Tabungan, investasi, dan koin', order: ['Leosiqra Coin', 'Tabungan', 'Investasi', 'Hutang & Piutang', 'Dompet Bersama', 'Rapor Keuangan', 'Koleksiku', 'Barangku'] },
+  { id: 'hidup', label: 'Sehat & tenang', sub: 'Badan, fokus, dan cerita harianmu', order: ['Fokus', 'Cerita', 'Teduh', 'Sehatku', 'Olahragaku', 'Stikerku', 'Kanvas'] },
+  { id: 'usaha', label: 'Usaha', sub: 'Jualan dan catatan usaha kecil', order: ['Usahaku', 'Ladangku'] },
+];
 
 const IN_APP: MenuItem[] = [
   {
@@ -257,62 +268,97 @@ const WEB_FEATURES: MenuItem[] = [
 const catalogOf = (href: string) => FITUR.find((f) => f.appHref === href || f.href === href);
 
 export default function AppMorePage() {
-  const { status, saran } = useFiturStatus();
+  const { status } = useFiturStatus();
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
-  const items = term
+  const found = term
     ? IN_APP.filter((i) =>
         `${i.label} ${catalogOf(i.href)?.keywords ?? ''} ${catalogOf(i.href)?.sub ?? ''}`.toLowerCase().includes(term),
       )
-    : IN_APP;
+    : [];
+  const byLabel = new Map(IN_APP.map((i) => [i.label, i]));
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    items: g.order.map((l) => byLabel.get(l)).filter((i): i is MenuItem => Boolean(i)),
+  }));
+
+  const tile = ({ label, href, icon: Icon, color }: MenuItem) => {
+    const f = catalogOf(href);
+    const st = f ? status[f.key] : undefined;
+    // Status hanya tampil kalau perlu perhatian — sisanya biar menu tetap bersih.
+    const alert = st && (st.tone === 'warn' || st.tone === 'bad') ? st : undefined;
+    return (
+      <StaggerItem key={href}>
+        <Link
+          href={href}
+          onClick={lightTap}
+          className="app-tekan relative flex flex-col items-center gap-2 text-center"
+        >
+          {f && isNew(f, APP_VERSION) ? (
+            <span className="absolute -top-1.5 right-0 z-10 rounded-full bg-gradient-to-r from-fuchsia-500 to-orange-400 px-1.5 py-px fs-8.5 font-black uppercase text-white shadow-sm">
+              Baru
+            </span>
+          ) : null}
+          <span className={`app-ikon flex h-[52px] w-[52px] items-center justify-center rounded-[18px] ${color}`}>
+            <Icon size={22} strokeWidth={2.1} />
+          </span>
+          <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">{label}</span>
+          {alert ? (
+            <span
+              className={`-mt-1 line-clamp-1 fs-9.5 font-semibold leading-tight ${alert.tone === 'bad' ? 'text-rose-600' : 'text-amber-600'}`}
+            >
+              {alert.text}
+            </span>
+          ) : null}
+        </Link>
+      </StaggerItem>
+    );
+  };
+
   return (
-    <div className="max-w-md mx-auto px-5 pt-8 space-y-6">
+    <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
       <FadeIn>
         <h1 className="text-xl font-black text-slate-900 dark:text-white">Lainnya</h1>
+        <p className="mt-0.5 fs-12 font-medium text-slate-400">Semua fitur Leosiqra di satu tempat</p>
       </FadeIn>
-      <AppSaranStrip saran={saran} />
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Cari fitur…"
-        className="h-11 w-full rounded-2xl bg-white px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 placeholder:font-medium placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-400 dark:bg-slate-900 dark:text-white dark:ring-slate-700"
-      />
+      <div className="relative">
+        <Search size={16} className="pointer-events-none absolute left-4 z-10 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Cari fitur…"
+          className="h-12 w-full rounded-2xl bg-white/90 pl-10 pr-4 text-sm font-semibold text-slate-900 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.35)] outline-none ring-1 ring-slate-200/80 backdrop-blur placeholder:font-medium placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-400 dark:bg-slate-900/90 dark:text-white dark:ring-slate-700"
+        />
+      </div>
 
-      <StaggerList className="grid grid-cols-4 gap-3">
-        {items.map(({ label, href, icon: Icon, color }) => {
-          const f = catalogOf(href);
-          const st = f ? status[f.key] : undefined;
-          return (
-            <StaggerItem key={href}>
-              <Link href={href} onClick={lightTap} className="relative flex flex-col items-center gap-1.5 text-center">
-                {f && isNew(f, APP_VERSION) ? (
-                  <span className="absolute -top-1.5 right-0 z-10 rounded-full bg-gradient-to-r from-fuchsia-500 to-orange-400 px-1.5 py-px fs-8.5 font-black uppercase text-white">
-                    Baru
-                  </span>
-                ) : null}
-                <span className={`w-14 h-14 rounded-2xl flex items-center justify-center ${color}`}>
-                  <Icon size={22} />
-                </span>
-                <span className="fs-11 font-bold text-slate-700 dark:text-slate-300 leading-tight">{label}</span>
-                {st ? (
-                  <span
-                    className={`line-clamp-1 fs-9.5 font-semibold leading-tight ${st.tone === 'warn' ? 'text-amber-600' : st.tone === 'bad' ? 'text-rose-600' : st.tone === 'good' ? 'text-emerald-600' : 'text-slate-400'}`}
-                  >
-                    {st.text}
-                  </span>
-                ) : null}
-              </Link>
-            </StaggerItem>
-          );
-        })}
-      </StaggerList>
+      {term ? (
+        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4">
+          {found.length ? (
+            <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{found.map(tile)}</StaggerList>
+          ) : (
+            <p className="py-6 text-center text-sm font-semibold text-slate-400">Fitur “{q.trim()}” tidak ditemukan.</p>
+          )}
+        </section>
+      ) : (
+        groups.map((g) => (
+          <FadeIn key={g.id}>
+            <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 pb-5">
+              <div className="mb-4 px-1">
+                <h2 className="text-sm font-black text-slate-900 dark:text-white">{g.label}</h2>
+                <p className="fs-11 font-medium text-slate-400">{g.sub}</p>
+              </div>
+              <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{g.items.map(tile)}</StaggerList>
+            </section>
+          </FadeIn>
+        ))
+      )}
 
       <Link
         href="/app/profile"
         onClick={lightTap}
         className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-4 py-3.5"
       >
-        <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+        <span className="app-ikon w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
           <UserCircle size={20} />
         </span>
         <span className="flex-1">
@@ -342,7 +388,7 @@ export default function AppMorePage() {
           onClick={lightTap}
           className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
         >
-          <span className="w-10 h-10 rounded-xl bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400 flex items-center justify-center">
+          <span className="app-ikon w-10 h-10 rounded-xl bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400 flex items-center justify-center">
             <MessageSquareHeart size={19} />
           </span>
           <span className="flex-1">
@@ -359,7 +405,7 @@ export default function AppMorePage() {
           }}
           className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800"
         >
-          <span className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 flex items-center justify-center">
+          <span className="app-ikon w-10 h-10 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 flex items-center justify-center">
             <PlayCircle size={19} />
           </span>
           <span className="flex-1">
@@ -385,7 +431,7 @@ export default function AppMorePage() {
               onClick={lightTap}
               className="flex items-center gap-3 px-4 py-3 active:bg-slate-50 dark:active:bg-slate-800"
             >
-              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
+              <span className={`app-ikon w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
                 <Icon size={17} />
               </span>
               <span className="flex-1 min-w-0">

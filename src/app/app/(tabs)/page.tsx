@@ -35,6 +35,17 @@ export default function AppHomePage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- tanggal perangkat, baru ada di klien (static export)
     setToday(new Date());
   }, []);
+  const hour = today?.getHours();
+  const greeting =
+    hour === undefined
+      ? 'Hai,'
+      : hour < 4 || hour >= 18
+        ? 'Selamat malam,'
+        : hour < 11
+          ? 'Selamat pagi,'
+          : hour < 15
+            ? 'Selamat siang,'
+            : 'Selamat sore,';
   const season = today && leo.seasonal ? (currentHoliday(today)?.season ?? null) : null;
 
   useEffect(() => {
@@ -88,14 +99,14 @@ export default function AppHomePage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-6">
-      <FadeIn className="flex items-center justify-between">
+      <FadeIn className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           {leo.showMascot && (
             // Saldo disembunyikan → Leo ikut tutup mata.
             <LeoMascot size={44} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
           )}
           <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Hai,</p>
+            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">{greeting}</p>
             <h1 className="text-lg font-black text-slate-900 dark:text-white truncate">
               {auth.currentUser?.displayName || 'Pengguna'}
             </h1>

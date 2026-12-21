@@ -160,13 +160,13 @@ export default function AppTransactionsPage() {
         />
       )}
 
-      <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white p-5 shadow-lg shadow-indigo-200/50 dark:shadow-none">
+      <div className="app-hero rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-5 shadow-[0_18px_40px_-20px_var(--color-indigo-700)] dark:shadow-none">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="Bulan sebelumnya"
-            className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center"
+            className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/20 flex items-center justify-center active:scale-95 transition-transform"
           >
             <ChevronLeft size={18} />
           </button>
@@ -176,7 +176,7 @@ export default function AppTransactionsPage() {
             onClick={() => shiftMonth(1)}
             disabled={isCurrentMonth}
             aria-label="Bulan berikutnya"
-            className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center disabled:opacity-30"
+            className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/20 flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30"
           >
             <ChevronRight size={18} />
           </button>
@@ -187,7 +187,7 @@ export default function AppTransactionsPage() {
             ['Keluar', summary.keluar, 'text-rose-200'],
             ['Net', summary.net, summary.net < 0 ? 'text-rose-200' : 'text-white'],
           ].map(([label, value, cls]) => (
-            <div key={label as string} className="rounded-2xl bg-white/10 px-2 py-2.5 min-w-0">
+            <div key={label as string} className="rounded-2xl bg-white/10 ring-1 ring-white/15 px-2 py-2.5 min-w-0">
               <p className="fs-10 font-bold text-white/70 uppercase tracking-wider">{label}</p>
               <p
                 className={cn('text-sm font-black tabular-nums truncate', cls as string)}
@@ -304,7 +304,7 @@ export default function AppTransactionsPage() {
                         className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800 transition-colors"
                       >
                         {kind === 'transfer' ? (
-                          <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                          <span className="app-ikon w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                             <ArrowLeftRight size={18} />
                           </span>
                         ) : (
@@ -312,7 +312,7 @@ export default function AppTransactionsPage() {
                           <span
                             aria-hidden
                             className={cn(
-                              'w-10 h-10 rounded-full flex items-center justify-center shrink-0 fsh-20 dark:bg-slate-800',
+                              'app-ikon w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 fsh-20 dark:bg-slate-800',
                               categoryVisual(t.category, t.type).tile,
                             )}
                           >

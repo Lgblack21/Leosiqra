@@ -57,7 +57,7 @@ function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
       onClick={lightTap}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex flex-col items-center gap-1 py-2.5 fs-10 font-bold transition-colors',
+        'relative flex flex-col items-center gap-0.5 pt-2 pb-1.5 fs-10 font-bold transition-colors',
         active ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500',
       )}
     >
@@ -66,7 +66,7 @@ function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
         {active && (
           <motion.span
             layoutId="tab-pill"
-            className="absolute inset-0 rounded-full bg-indigo-50 dark:bg-indigo-500/15"
+            className="absolute inset-0 rounded-full bg-gradient-to-b from-indigo-50 to-indigo-100/70 ring-1 ring-indigo-100 dark:from-indigo-500/20 dark:to-indigo-500/10 dark:ring-indigo-400/20"
             transition={{ type: 'spring', stiffness: 500, damping: 38 }}
           />
         )}
@@ -87,11 +87,12 @@ function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
 export function BottomTabBar() {
   const pathname = usePathname();
   return (
+    // Dok mengambang: terpisah dari tepi layar, sudut membulat, kaca buram.
     <nav
       data-bottom-bar
-      className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-100 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)]"
     >
-      <div className="max-w-md mx-auto grid grid-cols-5">
+      <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 rounded-[26px] border border-white/70 bg-white/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.28),0_2px_6px_rgba(15,23,42,0.05)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.07] dark:bg-slate-900/85 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.7)]">
         {LEFT.map((t) => (
           <Tab key={t.key} tab={t} pathname={pathname} />
         ))}

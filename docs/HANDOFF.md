@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-21 — 4.8.0 PR (branch claude/project-thread-swqlxo, tanpa SQL, native tidak berubah → apk=tidak): tampilan HP baru (/app).**
+  CSS baru di akhir `globals.css` (hanya `.app-page`): kartu putih ber-border dapat bayangan, cahaya tema di atas halaman,
+  `.app-ikon` (bingkai ikon fitur, warna ikut currentColor), `.app-tekan`, `.app-hero`. Dok navigasi bawah melayang + Fab.
+  Lainnya: kelompok per tujuan, "Untukmu hari ini" dihapus (`AppSaranStrip.tsx` dihapus), status hanya warn/bad.
+  Beranda: sapaan per jam, Akses cepat, Transaksi Terbaru satu kartu. Aset/Statistik/Transaksi: kartu hero seragam.
+  Teruji: tsc, build, Playwright mock 390px terang/gelap. Belum: dicoba di HP asli/APK.
+
 - **2026-12-21 — 4.7.1 LIVE (deploy main #276, 7152aea, PR #33 bareng PR #29, tanpa SQL, APK rilis otomatis ✓): keamanan data untuk store.** Worker
   `applySecurityHeaders` (no-store + X-Frame-Options untuk /api,/oauth,/mcp; nosniff + Referrer-Policy semua respons, hanya isi yang
   belum diset), `_headers` + Permissions-Policy/CSP base-uri/object-src, webhook usaha `constantTimeEqual`, Android `allowBackup=false`

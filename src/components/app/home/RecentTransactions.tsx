@@ -38,30 +38,31 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-3 px-1">
         <h2 className="text-sm font-black text-slate-900 dark:text-white">Transaksi Terbaru</h2>
         <Link href="/app/transactions" className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
           Lihat semua
         </Link>
       </div>
       {recent.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
+        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
           <Receipt size={24} className="mx-auto text-slate-300 dark:text-slate-600" />
           <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">Belum ada transaksi.</p>
         </div>
       ) : (
-        <StaggerList className="space-y-2">
+        // Satu kartu dengan pemisah — sama dengan daftar di tab Transaksi.
+        <StaggerList className="overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
           {recent.map((tx) => {
             const incoming = isIncomingTransaction(tx);
             // Emoji kategori, sama dengan Catatan terbaru di Ringkasan web.
             const visual = categoryVisual(tx.category, tx.type);
             return (
               <StaggerItem key={tx.id}>
-                <div className="flex items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-3.5">
+                <div className="flex items-center gap-3 px-4 py-3">
                   <span
                     aria-hidden
                     className={cn(
-                      'w-10 h-10 rounded-full flex items-center justify-center shrink-0 fsh-20 dark:bg-slate-800',
+                      'app-ikon w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 fsh-20 dark:bg-slate-800',
                       visual.tile,
                     )}
                   >

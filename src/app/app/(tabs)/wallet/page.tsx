@@ -86,11 +86,12 @@ export default function WalletPage() {
   return (
     <div className="max-w-md mx-auto px-5 pt-8 pb-8 space-y-6">
       <FadeIn className="flex items-center justify-between">
-        <h1 className="text-lg font-black text-slate-900 dark:text-white">Aset</h1>
+        <h1 className="text-xl font-black text-slate-900 dark:text-white">Aset</h1>
         <button
           type="button"
           onClick={() => setIsAddOpen(true)}
-          className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center active:scale-95 transition-transform"
+          aria-label="Tambah rekening"
+          className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-[0_8px_18px_-8px_var(--color-indigo-600)] active:scale-95 transition-transform"
         >
           <Plus size={18} />
         </button>
@@ -98,7 +99,7 @@ export default function WalletPage() {
 
       <FadeIn
         delay={0.05}
-        className="rounded-3xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white p-6 shadow-lg shadow-indigo-200"
+        className="app-hero rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-6 shadow-[0_18px_40px_-20px_var(--color-indigo-700)] dark:shadow-none"
       >
         <div className="flex items-center gap-2">
           <p className="text-xs font-bold text-white/70 uppercase tracking-widest">Total Saldo</p>
@@ -117,10 +118,13 @@ export default function WalletPage() {
         <p className="text-3xl font-black mt-1 tabular-nums">
           {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
         </p>
+        <p className="mt-3 inline-flex rounded-full bg-white/15 px-2.5 py-1 fs-11 font-bold text-white/90 ring-1 ring-white/20">
+          {accounts.length} rekening &middot; dihitung dalam rupiah
+        </p>
       </FadeIn>
 
       {accounts.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
+        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
           <WalletIcon size={24} className="mx-auto text-slate-300 dark:text-slate-600" />
           <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">Belum ada rekening.</p>
         </div>
@@ -130,7 +134,7 @@ export default function WalletPage() {
             <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 px-1">
               {group.label}
             </h2>
-            <StaggerList className="space-y-2">
+            <StaggerList className="overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
               {group.accounts.map((acc) => (
                 <StaggerItem key={acc.id}>
                   <button
@@ -140,11 +144,11 @@ export default function WalletPage() {
                       lightTap();
                       setAdjustId(acc.id ?? null);
                     }}
-                    className="w-full text-left flex items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 active:scale-[0.99] transition-transform disabled:active:scale-100"
+                    className="w-full text-left flex items-center gap-3 px-4 py-3.5 transition-colors active:bg-slate-50 disabled:active:bg-transparent dark:active:bg-slate-800/60"
                   >
                     <AccountLogo
                       account={acc}
-                      className="h-10 w-10 rounded-xl ring-1 ring-slate-100 dark:ring-slate-700"
+                      className="app-ikon h-10 w-10 rounded-[14px] text-slate-400"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{acc.name}</p>
@@ -167,7 +171,7 @@ export default function WalletPage() {
       )}
 
       {notice && (
-        <div className="fixed inset-x-5 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-40 mx-auto max-w-md flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-lg">
+        <div className="fixed inset-x-5 bottom-[calc(env(safe-area-inset-bottom)+7.5rem)] z-40 mx-auto max-w-md flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-lg">
           <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
           <span>{notice}</span>
         </div>
