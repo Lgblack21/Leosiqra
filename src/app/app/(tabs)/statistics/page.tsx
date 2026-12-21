@@ -75,7 +75,7 @@ export default function StatisticsPage() {
 
   return (
     <div>
-      <AppTopBand title="Statistik">
+      <AppTopBand title="Statistik" diam="semua" bawah={<TxTypeToggle value={type} onChange={setType} />}>
         <div className="mt-4 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
           <div className="flex items-center justify-between">
             <button
@@ -106,8 +106,6 @@ export default function StatisticsPage() {
       </AppTopBand>
 
       <AppSheet className="space-y-6 pb-8">
-        <TxTypeToggle value={type} onChange={setType} />
-
         <FadeIn delay={0.1}>
           <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 px-1">
             Berdasarkan Kategori

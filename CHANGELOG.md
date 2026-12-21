@@ -192,6 +192,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - Beranda: baris Leosiqra, level, pesan, dan notifikasi tetap di atas.
 - Transaksi: pita atas sampai baris filter (Semua, Masuk, Keluar, Transfer) diam, yang bergulir cuma daftar transaksinya.
 - Rekening: kartu Total saldo tetap kelihatan. Lainnya: kolom Cari fitur tetap di atas.
+- Statistik: bulan, total, dan pilihan Pengeluaran/Pemasukan tetap di atas, grafiknya yang bergulir.
 
 ## 4.11.1 — 2026-12-21 — Area jam iPhone ikut warna pita
 
