@@ -4,13 +4,13 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.35.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
 | Akun | Status | Branch | Area |
 |---|---|---|---|
-| — | — | — | (akun B selesai; main = live #146) |
+| — | — | — | (akun B selesai; main = live 4.36.0) |
 
 Isi baris ini saat mulai (mis. "akun B · aktif · claude/xyz · Worker inbox"),
 kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.36.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-22 — 4.36.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51186023280, PR 70): 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
   `SUDAH` ditambah `ai-leosiqra|kotak-masuk|fitur|onboarding|saran`. `UnduhAplikasi` & `FeatureDemo` dipakai juga di `/`, `/install`, `/panduan-fitur`: di sana tetap Indonesia. Popup `LeoGuide` baru topik investasi (topik lain tahap 4).
   Bug lama diperbaiki: `OnboardingTour` tidak dipasang di layout layar penuh, jadi turnya hilang di `/investment` (langkah 4 dari 9).
   Belum: Pajak Center, `/panduan-fitur`, `/versi`, isi insight & pesan error server, tahap 4 (Usahaku, Dompet Bersama, dll.), tahap 5 (website publik, Worker).
