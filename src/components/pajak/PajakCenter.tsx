@@ -36,7 +36,6 @@ import { cn, formatIDR } from '@/lib/utils';
 import {
   BIAYA_JABATAN_MAKS,
   MAX_TANGGUNGAN,
-  NAMA_BULAN,
   UMKM_BATAS_OMZET,
   UMKM_BEBAS,
   UMKM_TAHUN_MAKS,
@@ -47,13 +46,14 @@ import {
   type Tenggat,
 } from '@/lib/pajak/rules';
 import { DOKUMEN, DEFAULT_SETTINGS, loadTaxSettings, saveTaxSettings, type TaxSettings } from '@/lib/pajak/settings';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Pajak Center (3.25.0): estimasi PPh orang pribadi yang benar-benar bisa dipakai — PPh final UMKM 0,5%
 // dari omzet Usahaku, asisten SPT Tahunan (karyawan/usaha/campuran), kalender tenggat, harta & utang,
 // setelan tersimpan di akun. Estimasi, bukan nasihat pajak resmi.
 
 type TabId = 'ringkasan' | 'umkm' | 'spt' | 'harta' | 'kalender';
-const TABS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
+const TABS: { id: TabId; label: Teks; icon: typeof LayoutDashboard }[] = [
   { id: 'ringkasan', label: 'Ringkasan', icon: LayoutDashboard },
   { id: 'umkm', label: 'UMKM 0,5%', icon: Store },
   { id: 'spt', label: 'SPT Tahunan', icon: Receipt },
@@ -63,8 +63,15 @@ const TABS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
 
 const amt = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
 const pad = (n: number) => String(n).padStart(2, '0');
-const tglID = (d: Date) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-const short = (n: number) =>
+const TGL = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+// Judul tenggat dirakit ulang saat tampil; lib/pajak & berkas Excel tetap Indonesia.
+const judulTenggat = (t: Tenggat, { tr, trBebas, tgl }: AlatTeks) =>
+  t.kind === 'umkm'
+    ? tr('Setor PPh final UMKM masa {a}', { a: tgl(new Date(2000, Number(t.key.slice(5)) - 1, 1), { month: 'long' }) })
+    : t.kind === 'spt'
+      ? tr('Lapor SPT Tahunan {y}', { y: t.title.slice(-4) })
+      : trBebas(t.title);
+const shortId = (n: number) =>
   Math.abs(n) >= 1e9
     ? `Rp${(n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
     : Math.abs(n) >= 1e6
@@ -72,6 +79,9 @@ const short = (n: number) =>
       : formatIDR(n);
 
 export function PajakCenter() {
+  const alat = useTeks();
+  const { b: bahasa, tr, trBebas, kat, tgl, ringkas } = alat;
+  const short = bahasa === 'id' ? shortId : ringkas;
   const reduce = useReducedMotion();
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [tab, setTab] = useState<TabId>('ringkasan');
@@ -256,10 +266,10 @@ export function PajakCenter() {
   );
   const utang = debts
     .filter((t) => t.category === 'Hutang' && t.paymentStatus !== 'lunas')
-    .map((t) => ({ name: t.lenderName || t.note || 'Hutang', value: amt(t) }));
+    .map((t) => ({ name: t.lenderName || t.note || kat('Hutang'), value: amt(t) }));
   const piutang = debts
     .filter((t) => t.category === 'Piutang' && t.paymentStatus !== 'lunas')
-    .map((t) => ({ name: t.lenderName || t.note || 'Piutang', value: amt(t) }));
+    .map((t) => ({ name: t.lenderName || t.note || kat('Piutang'), value: amt(t) }));
   const totalHarta = harta.reduce((a, b) => a + b.value, 0);
   const totalUtang = utang.reduce((a, b) => a + b.value, 0);
   const totalPiutang = piutang.reduce((a, b) => a + b.value, 0);
@@ -314,17 +324,19 @@ export function PajakCenter() {
       {/* Kepala */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="fs-12 font-bold uppercase tracking-[0.16em] text-indigo-500">Pajak Center</p>
-          <h1 className="fsh-30 font-extrabold tracking-tight text-slate-900">Pajak {year}, beres tanpa pusing</h1>
+          <p className="fs-12 font-bold uppercase tracking-[0.16em] text-indigo-500">{tr('Pajak Center')}</p>
+          <h1 className="fsh-30 font-extrabold tracking-tight text-slate-900">
+            {tr('Pajak {y}, beres tanpa pusing', { y: year })}
+          </h1>
           <p className="mt-1 flex items-center gap-1.5 fs-13 text-slate-500">
             {where_ === 'akun' ? <Cloud size={14} className="text-emerald-500" /> : <Smartphone size={14} />}
             {saving
-              ? 'Menyimpan…'
+              ? tr('Menyimpan…')
               : where_ === 'akun'
-                ? 'Setelan tersimpan di akunmu'
+                ? tr('Setelan tersimpan di akunmu')
                 : where_
-                  ? 'Setelan tersimpan di perangkat ini'
-                  : 'Memuat…'}
+                  ? tr('Setelan tersimpan di perangkat ini')
+                  : tr('Memuat…')}
           </p>
         </div>
         <div className="pajak-noprint flex flex-wrap items-center gap-2">
@@ -335,18 +347,20 @@ export function PajakCenter() {
             disabled={xls === 'busy'}
             className="flex h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
-            <FileSpreadsheet size={15} /> {xls === 'busy' ? 'Menyiapkan…' : 'Excel'}
+            <FileSpreadsheet size={15} /> {xls === 'busy' ? tr('Menyiapkan…') : 'Excel'}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <Printer size={15} /> Cetak / PDF
+            <Printer size={15} /> {tr('Cetak / PDF')}
           </button>
         </div>
       </div>
-      {xls === 'err' && <p className="mt-2 fs-12 font-semibold text-rose-600">Excel gagal dibuat. Coba lagi.</p>}
+      {xls === 'err' && (
+        <p className="mt-2 fs-12 font-semibold text-rose-600">{tr('Excel gagal dibuat. Coba lagi.')}</p>
+      )}
 
       {/* Hero */}
       <motion.section
@@ -361,31 +375,33 @@ export function PajakCenter() {
         />
         <div className="relative grid gap-5 md:grid-cols-[1.3fr_1fr]">
           <div className="min-w-0">
-            <p className="fs-13 font-bold text-slate-500">Perkiraan yang masih perlu dibayar untuk {year}</p>
+            <p className="fs-13 font-bold text-slate-500">
+              {tr('Perkiraan yang masih perlu dibayar untuk {y}', { y: year })}
+            </p>
             <p className="mt-1 fsh-40 font-extrabold tracking-tight tabular-nums text-slate-900">
               {formatIDR(Math.round(heroAnim))}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Chip tone={spt.status === 'kurang' ? 'amber' : spt.status === 'lebih' ? 'emerald' : 'slate'}>
-                SPT:{' '}
+                {tr('SPT:')}{' '}
                 {spt.status === 'kurang'
-                  ? `kurang bayar ${short(spt.selisih)}`
+                  ? tr('kurang bayar {a}', { a: short(spt.selisih) })
                   : spt.status === 'lebih'
-                    ? `lebih bayar ${short(-spt.selisih)}`
-                    : 'nihil'}
+                    ? tr('lebih bayar {a}', { a: short(-spt.selisih) })
+                    : tr('nihil')}
               </Chip>
               {finalMode && (
                 <Chip tone={umkmBelum ? 'amber' : 'emerald'}>
-                  UMKM:{' '}
+                  {tr('UMKM:')}{' '}
                   {umkmTotal
                     ? umkmBelum
-                      ? `${short(umkmBelum)} belum disetor`
-                      : 'semua sudah disetor'
-                    : 'belum kena pajak'}
+                      ? tr('{a} belum disetor', { a: short(umkmBelum) })
+                      : tr('semua sudah disetor')
+                    : tr('belum kena pajak')}
                 </Chip>
               )}
               <Chip tone={s.sptLapor ? 'emerald' : 'slate'}>
-                {s.sptLapor ? 'SPT sudah dilapor' : 'SPT belum dilapor'}
+                {s.sptLapor ? tr('SPT sudah dilapor') : tr('SPT belum dilapor')}
               </Chip>
             </div>
           </div>
@@ -398,13 +414,13 @@ export function PajakCenter() {
               >
                 <Countdown days={sisaHari(nextDue.date)} />
                 <span className="min-w-0">
-                  <span className="block truncate fs-14 font-bold text-slate-900">{nextDue.title}</span>
-                  <span className="block fs-12 text-slate-500">{tglID(nextDue.date)}</span>
+                  <span className="block truncate fs-14 font-bold text-slate-900">{judulTenggat(nextDue, alat)}</span>
+                  <span className="block fs-12 text-slate-500">{tgl(nextDue.date, TGL)}</span>
                 </span>
               </button>
             ) : (
               <p className="rounded-2xl bg-white/90 p-3.5 fs-13 font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                Semua tenggat {year} sudah beres. 🎉
+                {tr('Semua tenggat {y} sudah beres. 🎉', { y: year })}
               </p>
             )}
             <button
@@ -414,9 +430,9 @@ export function PajakCenter() {
             >
               <Ring pct={docs.length ? docsDone / docs.length : 0} />
               <span>
-                <span className="block fs-14 font-bold text-slate-900">Persiapan dokumen SPT</span>
+                <span className="block fs-14 font-bold text-slate-900">{tr('Persiapan dokumen SPT')}</span>
                 <span className="block fs-12 text-slate-500">
-                  {docsDone} dari {docs.length} siap
+                  {tr('{i} dari {n} siap', { i: docsDone, n: docs.length })}
                 </span>
               </span>
             </button>
@@ -444,7 +460,7 @@ export function PajakCenter() {
               />
             )}
             <t.icon size={15} className="relative" />
-            <span className="relative">{t.label}</span>
+            <span className="relative">{tr(t.label)}</span>
           </button>
         ))}
       </nav>
@@ -461,27 +477,32 @@ export function PajakCenter() {
           {tab === 'ringkasan' && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat icon={Briefcase} label="Penghasilan neto (SPT)" value={spt.neto} sub={`PKP ${short(spt.pkp)}`} />
+                <Stat
+                  icon={Briefcase}
+                  label={tr('Penghasilan neto (SPT)')}
+                  value={spt.neto}
+                  sub={tr('PKP {a}', { a: short(spt.pkp) })}
+                />
                 <Stat
                   icon={Receipt}
-                  label="PPh terutang setahun"
+                  label={tr('PPh terutang setahun')}
                   value={spt.pphTerutang}
-                  sub={`Sudah dipotong ${short(spt.kredit)}`}
+                  sub={tr('Sudah dipotong {a}', { a: short(spt.kredit) })}
                 />
                 <Stat
                   icon={Store}
-                  label="PPh final UMKM"
+                  label={tr('PPh final UMKM')}
                   value={finalMode ? umkmTotal : 0}
-                  sub={finalMode ? `Omzet ${short(omzetSetahun)}` : 'Mode UMKM belum dipakai'}
+                  sub={finalMode ? tr('Omzet {a}', { a: short(omzetSetahun) }) : tr('Mode UMKM belum dipakai')}
                 />
                 <Stat
                   icon={Landmark}
-                  label="Harta bersih"
+                  label={tr('Harta bersih')}
                   value={totalHarta + totalPiutang - totalUtang}
-                  sub={`${harta.length} harta · ${utang.length} utang`}
+                  sub={tr('{n} harta · {m} utang', { n: harta.length, m: utang.length })}
                 />
               </div>
-              <Card title="Yang perlu dilakukan" icon={CalendarClock}>
+              <Card title={tr('Yang perlu dilakukan')} icon={CalendarClock}>
                 <ul className="space-y-2">
                   {tenggat
                     .filter((t) => !t.done)
@@ -490,7 +511,7 @@ export function PajakCenter() {
                       <TenggatRow key={t.key} t={t} />
                     ))}
                   {!tenggat.some((t) => !t.done) && (
-                    <li className="fs-13 text-slate-500">Tidak ada tenggat yang tertunda.</li>
+                    <li className="fs-13 text-slate-500">{tr('Tidak ada tenggat yang tertunda.')}</li>
                   )}
                 </ul>
               </Card>
@@ -501,7 +522,7 @@ export function PajakCenter() {
 
           {tab === 'umkm' && (
             <div className="space-y-5">
-              <Card title="Usahamu dikenai pajak dengan cara apa?" icon={Store}>
+              <Card title={tr('Usahamu dikenai pajak dengan cara apa?')} icon={Store}>
                 <div className="grid gap-2.5 md:grid-cols-3">
                   {(
                     [
@@ -530,9 +551,9 @@ export function PajakCenter() {
                       )}
                     >
                       <span className="flex items-center justify-between fs-14 font-extrabold text-slate-900">
-                        {t} {s.usahaMode === id && <BadgeCheck size={17} className="text-indigo-600" />}
+                        {tr(t)} {s.usahaMode === id && <BadgeCheck size={17} className="text-indigo-600" />}
                       </span>
-                      <span className="mt-1 block fs-12.5 text-slate-500">{d}</span>
+                      <span className="mt-1 block fs-12.5 text-slate-500">{tr(d)}</span>
                     </button>
                   ))}
                 </div>
@@ -540,13 +561,13 @@ export function PajakCenter() {
 
               {s.usahaMode !== 'tidak' && (
                 <>
-                  <Card title={`Omzet ${year} menuju batas bebas pajak`} icon={HandCoins}>
+                  <Card title={tr('Omzet {y} menuju batas bebas pajak', { y: year })} icon={HandCoins}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="fsh-26 font-extrabold tabular-nums">{formatIDR(omzetSetahun)}</p>
                       <p className="fs-13 text-slate-500">
                         {omzetSetahun < UMKM_BEBAS
-                          ? `Sisa ${short(UMKM_BEBAS - omzetSetahun)} lagi sebelum kena 0,5%`
-                          : `Sudah lewat Rp500 jt — kelebihannya kena 0,5%`}
+                          ? tr('Sisa {a} lagi sebelum kena 0,5%', { a: short(UMKM_BEBAS - omzetSetahun) })
+                          : tr('Sudah lewat Rp500 jt — kelebihannya kena 0,5%')}
                       </p>
                     </div>
                     <div className="relative mt-3 h-4 overflow-hidden rounded-full bg-slate-100">
@@ -563,24 +584,26 @@ export function PajakCenter() {
                       />
                     </div>
                     <p className="mt-2 fs-12 text-slate-400">
-                      Otomatis dari pemasukan kategori <b>Usaha &amp; Freelance</b> (termasuk penjualan Usahaku). Bisa
-                      dikoreksi per bulan di tabel.
+                      {tr(
+                        'Otomatis dari pemasukan kategori {a} (termasuk penjualan Usahaku). Bisa dikoreksi per bulan di tabel.',
+                        { a: kat('Usaha & Freelance') },
+                      )}
                     </p>
                     {omzetSetahun > UMKM_BATAS_OMZET && (
-                      <Warn>Omzet melewati Rp4,8 M — tahun berikutnya tidak bisa memakai PPh final 0,5%.</Warn>
+                      <Warn>{tr('Omzet melewati Rp4,8 M — tahun berikutnya tidak bisa memakai PPh final 0,5%.')}</Warn>
                     )}
                   </Card>
 
                   {finalMode && (
-                    <Card title="Setoran PPh final per bulan" icon={Receipt}>
+                    <Card title={tr('Setoran PPh final per bulan')} icon={Receipt}>
                       <div className="mb-3 flex flex-wrap items-center gap-2 fs-13 text-slate-600">
-                        Mulai memakai PPh final tahun
+                        {tr('Mulai memakai PPh final tahun')}
                         <input
                           type="number"
                           min={2009}
                           max={2100}
                           value={s.umkmMulai ?? ''}
-                          placeholder="mis. 2022"
+                          placeholder={tr('mis. 2022')}
                           onChange={(e) => update({ umkmMulai: e.target.value ? Number(e.target.value) : null })}
                           className="h-9 w-24 rounded-lg border border-slate-200 px-2 fs-13"
                         />
@@ -591,10 +614,12 @@ export function PajakCenter() {
                               year > s.umkmMulai + UMKM_TAHUN_MAKS - 1 ? 'font-bold text-amber-700' : 'text-slate-400',
                             )}
                           >
-                            Batas {UMKM_TAHUN_MAKS} tahun: sampai tahun pajak {s.umkmMulai + UMKM_TAHUN_MAKS - 1}
-                            {year > s.umkmMulai + UMKM_TAHUN_MAKS - 1
-                              ? ' — sudah lewat, cek ketentuan terbaru DJP.'
-                              : '.'}
+                            {tr(
+                              year > s.umkmMulai + UMKM_TAHUN_MAKS - 1
+                                ? 'Batas {n} tahun: sampai tahun pajak {y} — sudah lewat, cek ketentuan terbaru DJP.'
+                                : 'Batas {n} tahun: sampai tahun pajak {y}.',
+                              { n: UMKM_TAHUN_MAKS, y: s.umkmMulai + UMKM_TAHUN_MAKS - 1 },
+                            )}
                           </span>
                         )}
                       </div>
@@ -602,7 +627,7 @@ export function PajakCenter() {
                         <table className="w-full min-w-[620px] text-left fs-13">
                           <thead className="bg-slate-50 text-slate-500">
                             <tr>
-                              {['Masa', 'Omzet', 'Kumulatif', 'PPh 0,5%', 'Status'].map((h) => (
+                              {(['Masa', 'Omzet', 'Kumulatif', 'PPh 0,5%', 'Status'] as const).map((h) => (
                                 <th
                                   key={h}
                                   className={cn(
@@ -610,7 +635,7 @@ export function PajakCenter() {
                                     h !== 'Masa' && h !== 'Status' && 'text-right',
                                   )}
                                 >
-                                  {h}
+                                  {tr(h)}
                                 </th>
                               ))}
                             </tr>
@@ -621,7 +646,9 @@ export function PajakCenter() {
                               const paid = s.umkmSetor[k]?.paid === true;
                               return (
                                 <tr key={k}>
-                                  <td className="px-3 py-2 font-semibold">{NAMA_BULAN[b.bulan - 1]}</td>
+                                  <td className="px-3 py-2 font-semibold">
+                                    {tgl(new Date(2000, b.bulan - 1, 1), { month: 'long' })}
+                                  </td>
                                   <td className="px-3 py-1.5 text-right">
                                     <RupiahInput
                                       value={b.omzet}
@@ -661,11 +688,12 @@ export function PajakCenter() {
                                             : 'bg-amber-100 text-amber-800 hover:bg-amber-200',
                                         )}
                                       >
-                                        {paid ? <Check size={13} /> : null} {paid ? 'Sudah setor' : 'Tandai disetor'}
+                                        {paid ? <Check size={13} /> : null}{' '}
+                                        {paid ? tr('Sudah setor') : tr('Tandai disetor')}
                                       </button>
                                     ) : (
                                       <span className="fs-12 text-slate-400">
-                                        {b.omzet ? 'Tidak ada setoran' : '—'}
+                                        {b.omzet ? tr('Tidak ada setoran') : '—'}
                                       </span>
                                     )}
                                   </td>
@@ -675,29 +703,30 @@ export function PajakCenter() {
                           </tbody>
                           <tfoot>
                             <tr className="bg-indigo-50/60 font-extrabold">
-                              <td className="px-3 py-2.5">Total</td>
+                              <td className="px-3 py-2.5">{tr('Total')}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums">{formatIDR(omzetSetahun)}</td>
                               <td />
                               <td className="px-3 py-2.5 text-right tabular-nums">{formatIDR(umkmTotal)}</td>
                               <td className="px-3 py-2.5 fs-12 font-bold text-amber-700">
-                                {umkmBelum ? `${short(umkmBelum)} belum` : ''}
+                                {umkmBelum ? tr('{a} belum', { a: short(umkmBelum) }) : ''}
                               </td>
                             </tr>
                           </tfoot>
                         </table>
                       </div>
                       <p className="mt-2 fs-12 text-slate-400">
-                        Setor paling lambat tanggal 15 bulan berikutnya lewat kode billing di Coretax (kode akun pajak
-                        411128, jenis setoran 420).
+                        {tr(
+                          'Setor paling lambat tanggal 15 bulan berikutnya lewat kode billing di Coretax (kode akun pajak 411128, jenis setoran 420).',
+                        )}
                       </p>
                     </Card>
                   )}
 
                   {s.usahaMode === 'pembukuan' && (
-                    <Card title="Laba usaha (pembukuan)" icon={Briefcase}>
-                      <Line k="Omzet setahun" v={omzetSetahun} />
-                      <Line k="Biaya usaha (kategori Biaya Usaha)" v={-auto.biayaUsaha} />
-                      <Line k="Laba usaha → masuk SPT" v={spt.netoUsaha} bold />
+                    <Card title={tr('Laba usaha (pembukuan)')} icon={Briefcase}>
+                      <Line k={tr('Omzet setahun')} v={omzetSetahun} />
+                      <Line k={tr('Biaya usaha (kategori Biaya Usaha)')} v={-auto.biayaUsaha} />
+                      <Line k={tr('Laba usaha → masuk SPT')} v={spt.netoUsaha} bold />
                     </Card>
                   )}
                 </>
@@ -708,16 +737,16 @@ export function PajakCenter() {
           {tab === 'spt' && (
             <div className="grid gap-5 lg:grid-cols-[1fr_1.05fr]">
               <div className="space-y-5">
-                <Card title="1. Status keluarga (PTKP)" icon={Info}>
+                <Card title={tr('1. Status keluarga (PTKP)')} icon={Info}>
                   <div className="flex flex-wrap gap-2">
                     {(['TK', 'K'] as const).map((st) => (
                       <Pill key={st} on={s.status === st} onClick={() => update({ status: st })}>
-                        {st === 'TK' ? 'Belum menikah' : 'Menikah'}
+                        {st === 'TK' ? tr('Belum menikah') : tr('Menikah')}
                       </Pill>
                     ))}
                   </div>
                   <p className="mt-3 fs-13 font-semibold text-slate-600">
-                    Tanggungan (anak/keluarga sedarah, maks {MAX_TANGGUNGAN})
+                    {tr('Tanggungan (anak/keluarga sedarah, maks {n})', { n: MAX_TANGGUNGAN })}
                   </p>
                   <div className="mt-1.5 flex gap-2">
                     {[0, 1, 2, 3].map((n) => (
@@ -727,35 +756,36 @@ export function PajakCenter() {
                     ))}
                   </div>
                   <p className="mt-2 fs-12 text-slate-400">
-                    PTKP kamu: <b className="text-slate-700">{formatIDR(spt.ptkp)}</b> ({s.status}/{s.tanggungan})
+                    {tr('PTKP kamu:')} <b className="text-slate-700">{formatIDR(spt.ptkp)}</b> ({s.status}/
+                    {s.tanggungan})
                   </p>
                 </Card>
-                <Card title="2. Penghasilan" icon={Briefcase}>
+                <Card title={tr('2. Penghasilan')} icon={Briefcase}>
                   <label className="flex items-center justify-between gap-3 fs-14 font-semibold">
-                    Saya karyawan (dapat gaji)
+                    {tr('Saya karyawan (dapat gaji)')}
                     <Toggle on={s.karyawan} onChange={(v) => update({ karyawan: v })} />
                   </label>
                   {s.karyawan && (
                     <div className="mt-3 space-y-3">
                       <Field
-                        label="Penghasilan bruto setahun (gaji, tunjangan, THR, bonus)"
+                        label={tr('Penghasilan bruto setahun (gaji, tunjangan, THR, bonus)')}
                         hint={
                           s.gajiBruto === null
-                            ? `Otomatis dari kategori Gaji: ${formatIDR(auto.gaji)}`
-                            : 'Lihat angka di bukti potong A1'
+                            ? tr('Otomatis dari kategori {k}: {a}', { k: kat('Gaji'), a: formatIDR(auto.gaji) })
+                            : tr('Lihat angka di bukti potong A1')
                         }
                         value={gajiBruto}
                         onChange={(v) => update({ gajiBruto: v })}
                         auto={s.gajiBruto === null}
                       />
                       <Field
-                        label="Iuran pensiun / JHT yang dipotong dari gajimu"
+                        label={tr('Iuran pensiun / JHT yang dipotong dari gajimu')}
                         value={s.iuranPensiun}
                         onChange={(v) => update({ iuranPensiun: v ?? 0 })}
                       />
                       <Field
-                        label="PPh 21 yang sudah dipotong kantor setahun"
-                        hint="Ada di bukti potong A1."
+                        label={tr('PPh 21 yang sudah dipotong kantor setahun')}
+                        hint={tr('Ada di bukti potong A1.')}
                         value={s.pph21Dipotong}
                         onChange={(v) => update({ pph21Dipotong: v ?? 0 })}
                       />
@@ -763,30 +793,30 @@ export function PajakCenter() {
                   )}
                   <div className="mt-3">
                     <Field
-                      label="Penghasilan neto lain (kena tarif umum, mis. honor, sewa tidak final)"
+                      label={tr('Penghasilan neto lain (kena tarif umum, mis. honor, sewa tidak final)')}
                       value={s.penghasilanLain}
                       onChange={(v) => update({ penghasilanLain: v ?? 0 })}
                     />
                   </div>
                   <p className="mt-2 fs-12 text-slate-400">
-                    Usaha:{' '}
+                    {tr('Usaha:')}{' '}
                     {s.usahaMode === 'final'
-                      ? 'PPh final 0,5% — tidak dihitung lagi di sini.'
+                      ? tr('PPh final 0,5% — tidak dihitung lagi di sini.')
                       : s.usahaMode === 'pembukuan'
-                        ? `laba ${formatIDR(spt.netoUsaha)} ikut dihitung.`
-                        : 'tidak ada.'}{' '}
+                        ? tr('laba {a} ikut dihitung.', { a: formatIDR(spt.netoUsaha) })
+                        : tr('tidak ada.')}{' '}
                     <button type="button" onClick={() => setTab('umkm')} className="font-bold text-indigo-600">
-                      Ubah
+                      {tr('Ubah')}
                     </button>
                   </p>
                 </Card>
-                <Card title="3. Pengurang" icon={HandCoins}>
+                <Card title={tr('3. Pengurang')} icon={HandCoins}>
                   <Field
-                    label="Zakat lewat BAZNAS / LAZ resmi"
+                    label={tr('Zakat lewat BAZNAS / LAZ resmi')}
                     hint={
                       s.zakat === null
-                        ? `Saran dari catatan berkata "zakat": ${formatIDR(auto.zakat)}`
-                        : 'Hanya yang punya bukti setor resmi.'
+                        ? tr('Saran dari catatan berkata "zakat": {a}', { a: formatIDR(auto.zakat) })
+                        : tr('Hanya yang punya bukti setor resmi.')
                     }
                     value={zakat}
                     onChange={(v) => update({ zakat: v })}
@@ -796,21 +826,24 @@ export function PajakCenter() {
               </div>
 
               <div className="space-y-5">
-                <Card title="4. Hasil perhitungan" icon={Receipt}>
+                <Card title={tr('4. Hasil perhitungan')} icon={Receipt}>
                   {s.karyawan && (
                     <>
-                      <Line k="Penghasilan bruto gaji" v={spt.brutoGaji} />
-                      <Line k={`Biaya jabatan 5% (maks ${short(BIAYA_JABATAN_MAKS)})`} v={-spt.biayaJabatan} />
-                      {spt.iuran > 0 && <Line k="Iuran pensiun / JHT" v={-spt.iuran} />}
-                      <Line k="Neto dari gaji" v={spt.netoGaji} bold />
+                      <Line k={tr('Penghasilan bruto gaji')} v={spt.brutoGaji} />
+                      <Line
+                        k={tr('Biaya jabatan 5% (maks {a})', { a: short(BIAYA_JABATAN_MAKS) })}
+                        v={-spt.biayaJabatan}
+                      />
+                      {spt.iuran > 0 && <Line k={tr('Iuran pensiun / JHT')} v={-spt.iuran} />}
+                      <Line k={tr('Neto dari gaji')} v={spt.netoGaji} bold />
                     </>
                   )}
-                  {spt.netoUsaha !== 0 && <Line k="Laba usaha (pembukuan)" v={spt.netoUsaha} />}
-                  {spt.lain > 0 && <Line k="Penghasilan neto lain" v={spt.lain} />}
-                  {spt.zakat > 0 && <Line k="Zakat resmi" v={-spt.zakat} />}
-                  <Line k="Penghasilan neto" v={spt.neto} bold />
-                  <Line k={`PTKP (${s.status}/${s.tanggungan})`} v={-spt.ptkp} />
-                  <Line k="Penghasilan kena pajak (dibulatkan ribuan)" v={spt.pkp} bold />
+                  {spt.netoUsaha !== 0 && <Line k={tr('Laba usaha (pembukuan)')} v={spt.netoUsaha} />}
+                  {spt.lain > 0 && <Line k={tr('Penghasilan neto lain')} v={spt.lain} />}
+                  {spt.zakat > 0 && <Line k={tr('Zakat resmi')} v={-spt.zakat} />}
+                  <Line k={tr('Penghasilan neto')} v={spt.neto} bold />
+                  <Line k={tr('PTKP ({a})', { a: `${s.status}/${s.tanggungan}` })} v={-spt.ptkp} />
+                  <Line k={tr('Penghasilan kena pajak (dibulatkan ribuan)')} v={spt.pkp} bold />
                   <div className="my-3 space-y-1.5 rounded-2xl bg-slate-50 p-3">
                     {spt.lapisan.length ? (
                       spt.lapisan.map((l) => (
@@ -822,11 +855,11 @@ export function PajakCenter() {
                         </div>
                       ))
                     ) : (
-                      <p className="fs-12.5 text-slate-500">PKP nol — penghasilan di bawah PTKP.</p>
+                      <p className="fs-12.5 text-slate-500">{tr('PKP nol — penghasilan di bawah PTKP.')}</p>
                     )}
                   </div>
-                  <Line k="PPh terutang (Pasal 17)" v={spt.pphTerutang} bold />
-                  <Line k="Kredit pajak (PPh 21 dipotong)" v={-spt.kredit} />
+                  <Line k={tr('PPh terutang (Pasal 17)')} v={spt.pphTerutang} bold />
+                  <Line k={tr('Kredit pajak (PPh 21 dipotong)')} v={-spt.kredit} />
                   <motion.div
                     key={spt.status}
                     initial={reduce ? false : { scale: 0.97, opacity: 0 }}
@@ -841,13 +874,17 @@ export function PajakCenter() {
                     )}
                   >
                     <span className="fs-14 font-extrabold">
-                      {spt.status === 'kurang' ? 'Kurang bayar' : spt.status === 'lebih' ? 'Lebih bayar' : 'Nihil'}
+                      {spt.status === 'kurang'
+                        ? tr('Kurang bayar')
+                        : spt.status === 'lebih'
+                          ? tr('Lebih bayar')
+                          : tr('Nihil')}
                     </span>
                     <span className="fsh-22 font-extrabold tabular-nums">{formatIDR(Math.abs(spt.selisih))}</span>
                   </motion.div>
                   <CopyBox spt={spt} s={s} />
                 </Card>
-                <Card title="Dokumen yang perlu disiapkan" icon={BadgeCheck}>
+                <Card title={tr('Dokumen yang perlu disiapkan')} icon={BadgeCheck}>
                   <ul className="space-y-1.5">
                     {docs.map((d) => (
                       <li key={d.key}>
@@ -866,13 +903,13 @@ export function PajakCenter() {
                           >
                             {s.dokumen[d.key] && <Check size={13} strokeWidth={3} />}
                           </span>
-                          <span className={cn(s.dokumen[d.key] && 'text-slate-400 line-through')}>{d.label}</span>
+                          <span className={cn(s.dokumen[d.key] && 'text-slate-400 line-through')}>{tr(d.label)}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                   <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3.5 py-3 fs-14 font-bold">
-                    SPT Tahunan {year} sudah saya laporkan
+                    {tr('SPT Tahunan {y} sudah saya laporkan', { y: year })}
                     <Toggle
                       on={s.sptLapor}
                       onChange={(v) =>
@@ -888,40 +925,41 @@ export function PajakCenter() {
           {tab === 'harta' && (
             <div className="grid gap-5 lg:grid-cols-3">
               <ListCard
-                title="Harta"
+                title={tr('Harta')}
                 total={totalHarta}
-                rows={harta.map((h) => ({ name: h.name, sub: h.type, value: h.value }))}
+                rows={harta.map((h) => ({ name: h.name, sub: trBebas(h.type), value: h.value }))}
                 tone="indigo"
               />
               <ListCard
-                title="Utang"
+                title={tr('Utang')}
                 total={totalUtang}
                 rows={utang.map((h) => ({ name: h.name, value: h.value }))}
                 tone="rose"
               />
               <ListCard
-                title="Piutang"
+                title={tr('Piutang')}
                 total={totalPiutang}
                 rows={piutang.map((h) => ({ name: h.name, value: h.value }))}
                 tone="emerald"
               />
               <div className="lg:col-span-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-4 text-white">
-                  <span className="fs-14 font-bold">Harta bersih (harta + piutang − utang)</span>
+                  <span className="fs-14 font-bold">{tr('Harta bersih (harta + piutang − utang)')}</span>
                   <span className="fsh-24 font-extrabold tabular-nums">
                     {formatIDR(totalHarta + totalPiutang - totalUtang)}
                   </span>
                 </div>
                 <p className="mt-2 fs-12 text-slate-400">
-                  Di SPT, harta dilaporkan per 31 Desember dengan nilai perolehan; daftar ini memakai saldo & nilai
-                  terkini sebagai bahan isian.
+                  {tr(
+                    'Di SPT, harta dilaporkan per 31 Desember dengan nilai perolehan; daftar ini memakai saldo & nilai terkini sebagai bahan isian.',
+                  )}
                 </p>
               </div>
             </div>
           )}
 
           {tab === 'kalender' && (
-            <Card title={`Tenggat pajak untuk tahun pajak ${year}`} icon={CalendarClock}>
+            <Card title={tr('Tenggat pajak untuk tahun pajak {y}', { y: year })} icon={CalendarClock}>
               <ol className="relative space-y-3 border-l-2 border-slate-100 pl-5">
                 {tenggat.map((t, i) => (
                   <motion.li
@@ -958,7 +996,7 @@ export function PajakCenter() {
                 ))}
               </ol>
               <p className="mt-3 fs-12 text-slate-400">
-                Tenggat yang jatuh di akhir pekan / tanggal merah otomatis digeser ke hari kerja berikutnya.
+                {tr('Tenggat yang jatuh di akhir pekan / tanggal merah otomatis digeser ke hari kerja berikutnya.')}
               </p>
             </Card>
           )}
@@ -978,6 +1016,7 @@ function Chip({ tone, children }: { tone: 'amber' | 'emerald' | 'slate'; childre
   return <span className={cn('rounded-full px-3 py-1 fs-12 font-bold', c)}>{children}</span>;
 }
 function Countdown({ days }: { days: number }) {
+  const { tr } = useTeks();
   const late = days < 0;
   return (
     <span
@@ -991,7 +1030,7 @@ function Countdown({ days }: { days: number }) {
       )}
     >
       <span className="fs-17 font-extrabold tabular-nums">{Math.abs(days)}</span>
-      <span className="fs-9.5 font-bold">{late ? 'lewat' : 'hari'}</span>
+      <span className="fs-9.5 font-bold">{late ? tr('lewat') : tr('hari')}</span>
     </span>
   );
 }
@@ -1104,6 +1143,7 @@ function RupiahInput({
   onChange: (v: number | null) => void;
   edited?: boolean;
 }) {
+  const { tr } = useTeks();
   const [text, setText] = useState<string | null>(null);
   return (
     <span className="inline-flex items-center gap-1">
@@ -1127,11 +1167,11 @@ function RupiahInput({
       {edited && (
         <button
           type="button"
-          title="Kembali ke angka otomatis"
+          title={tr('Kembali ke angka otomatis')}
           onClick={() => onChange(null)}
           className="fs-11 font-bold text-indigo-600"
         >
-          auto
+          {tr('auto')}
         </button>
       )}
     </span>
@@ -1150,13 +1190,14 @@ function Field({
   onChange: (v: number | null) => void;
   auto?: boolean;
 }) {
+  const { tr } = useTeks();
   const [text, setText] = useState<string | null>(null);
   return (
     <label className="block">
       <span className="block fs-13 font-semibold text-slate-600">{label}</span>
       <span className="mt-1 flex items-center gap-2">
         <span className="flex h-11 flex-1 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-indigo-400 focus-within:bg-white">
-          <span className="mr-1.5 fs-13 text-slate-400">Rp</span>
+          <span className="mr-1.5 fs-13 text-slate-400">{tr('Rp')}</span>
           <input
             inputMode="numeric"
             value={text ?? fmt(value)}
@@ -1176,7 +1217,7 @@ function Field({
             onClick={() => onChange(null)}
             className="shrink-0 rounded-full bg-indigo-50 px-3 py-2 fs-12 font-bold text-indigo-700"
           >
-            Otomatis
+            {tr('Otomatis')}
           </button>
         )}
       </span>
@@ -1185,6 +1226,8 @@ function Field({
   );
 }
 function TenggatRow({ t, onToggle }: { t: Tenggat; onToggle?: () => void }) {
+  const alat = useTeks();
+  const { tr, trBebas, tgl } = alat;
   const d = sisaHari(t.date);
   return (
     <div
@@ -1202,11 +1245,11 @@ function TenggatRow({ t, onToggle }: { t: Tenggat; onToggle?: () => void }) {
       )}
       <span className="min-w-0 flex-1">
         <span className={cn('block fs-14 font-bold', t.done ? 'text-slate-400 line-through' : 'text-slate-900')}>
-          {t.title}
+          {judulTenggat(t, alat)}
         </span>
         <span className="block fs-12 text-slate-500">
-          {tglID(t.date)}
-          {t.amount ? ` · ${formatIDR(t.amount)}` : ''} · {t.sub}
+          {tgl(t.date, TGL)}
+          {t.amount ? ` · ${formatIDR(t.amount)}` : ''} · {trBebas(t.sub)}
         </span>
       </span>
       {onToggle && (
@@ -1218,7 +1261,7 @@ function TenggatRow({ t, onToggle }: { t: Tenggat; onToggle?: () => void }) {
             t.done ? 'bg-slate-200 text-slate-600' : 'bg-indigo-600 text-white',
           )}
         >
-          {t.done ? 'Batal' : 'Sudah'}
+          {t.done ? tr('Batal') : tr('Sudah')}
         </button>
       )}
     </div>
@@ -1235,6 +1278,7 @@ function ListCard({
   rows: { name: string; sub?: string; value: number }[];
   tone: 'indigo' | 'rose' | 'emerald';
 }) {
+  const { tr } = useTeks();
   const bar = {
     indigo: 'from-indigo-400 to-violet-500',
     rose: 'from-rose-400 to-pink-500',
@@ -1270,7 +1314,7 @@ function ListCard({
               </li>
             ))
         ) : (
-          <li className="fs-13 text-slate-400">Belum ada.</li>
+          <li className="fs-13 text-slate-400">{tr('Belum ada.')}</li>
         )}
       </ul>
     </section>
@@ -1284,17 +1328,20 @@ function Warn({ children }: { children: React.ReactNode }) {
   );
 }
 function Disclaimer() {
+  const { tr } = useTeks();
   return (
     <p className="flex items-start gap-2 rounded-2xl bg-slate-50 p-4 fs-12.5 leading-relaxed text-slate-500">
       <Info size={16} className="mt-px shrink-0 text-slate-400" />
-      Angka di sini adalah estimasi dari catatanmu berdasarkan aturan umum (PTKP, tarif Pasal 17 UU HPP, biaya jabatan,
-      PP 55/2022). Bukan nasihat pajak resmi — cocokkan dengan bukti potong & Coretax DJP, atau tanya Kring Pajak
-      1500200.
+      {tr(
+        'Angka di sini adalah estimasi dari catatanmu berdasarkan aturan umum (PTKP, tarif Pasal 17 UU HPP, biaya jabatan, PP 55/2022). Bukan nasihat pajak resmi — cocokkan dengan bukti potong & Coretax DJP, atau tanya Kring Pajak 1500200.',
+      )}
     </p>
   );
 }
 function CopyBox({ spt, s }: { spt: ReturnType<typeof hitungSpt>; s: TaxSettings }) {
+  const { tr } = useTeks();
   const [done, setDone] = useState(false);
+  // Sengaja tetap Indonesia: ditempel ke formulir Coretax yang berbahasa Indonesia.
   const text = [
     `Status PTKP: ${s.status}/${s.tanggungan}`,
     s.karyawan ? `Penghasilan bruto: ${spt.brutoGaji}` : null,
@@ -1323,7 +1370,8 @@ function CopyBox({ spt, s }: { spt: ReturnType<typeof hitungSpt>; s: TaxSettings
       }
       className="pajak-noprint mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3 fs-13 font-bold text-white hover:bg-slate-800"
     >
-      {done ? <Check size={15} /> : <Copy size={15} />} {done ? 'Tersalin' : 'Salin angka untuk diisi di Coretax'}
+      {done ? <Check size={15} /> : <Copy size={15} />}{' '}
+      {done ? tr('Tersalin') : tr('Salin angka untuk diisi di Coretax')}
     </button>
   );
 }

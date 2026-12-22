@@ -10,7 +10,7 @@ Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.1; app 1.1.0)
 
 | Akun | Status | Branch | Area |
 |---|---|---|---|
-| — | — | — | (akun B selesai; main = live #146) |
+| — | — | — | (akun B selesai; main = live 4.36.0) |
 
 Isi baris ini saat mulai (mis. "akun B · aktif · claude/xyz · Worker inbox"),
 kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
@@ -18,13 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — 4.37.0 (web saja), "gas" 23 Des (PR 71): 3 bahasa tahap 4A = Pajak Center, Langgananku, Dompet Bersama (web + `/app/langganan`, `/app/dompet-bersama`).** Tanpa SQL, native & Worker tidak berubah; hitungan pajak dan data tersimpan tidak berubah.
+  `SUDAH` ditambah `pajak-center|langganan|dompet-bersama`. Teks salin-ke-Coretax, ekspor Excel, dan `lib/pajak/*` sengaja tetap Indonesia; judul tenggat disusun ulang saat tampil (`judulTenggat`).
+  Pesan error di state disimpan dalam Bahasa Indonesia, diterjemahkan saat tampil lewat `trBebas()`. Sekalian: perbaikan mode gelap tombol Tambah Langgananku & teks kartu ungu Dompet Bersama.
+  Berikutnya: 4B Barangku + Koleksiku, lalu Usahaku.
 - **2026-12-23 — Web 4.36.2 (belum deploy, menunggu "gas"): APK terkunci saat halaman dimuat ulang.** `KunciAplikasi` menganggap setiap muat ulang penuh (pembaruan otomatis `VersionWatcher`, halaman versi web) sebagai aplikasi baru dibuka. Sekarang ada penanda `leosiqra_kunci_terbuka` di sessionStorage (uid + waktu, berlaku < 1 menit sejak halaman ditinggalkan); server tetap penentu lewat 423. Tanpa SQL, tanpa perubahan native. Belum dicoba di HP asli.
 - **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA): LIVE sebagai web 4.36.1 (PR #69, Deploy main #308, run 51191327849).** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. SQL 0057 dijalankan Bos di D1 Console (belum dikonfirmasi). Belum dicek: login Google dan 2FA di HP asli.
   SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
   NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
   R1/R2 dari pre-deploy review: feed `/api/feed/*` akun NONAKTIF ditolak sama seperti token salah & tautannya dihapus (akun yang diaktifkan lagi membuat tautan baru); lima sinkron Composio menyaring NONAKTIF dan membaca ulang status di antara panggilan keluar, ditumpangkan ke query yang sudah ada (Cloudflare paket Free: 50 query D1 per proses).
   2FA: kunci dari server, `enc1.` = AES-GCM turunan SESSION_SECRET (**ganti SESSION_SECRET = kunci baru tidak terbaca**), kunci lama polos tetap dibaca. Rollback Worker: akun dengan kunci `enc1.` tidak bisa login di Worker lama → lihat laporan `IMPLEMENTASI_TAHAP_1.md` di berkas project.
-- **2026-12-22 — 4.36.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-22 — 4.36.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51186023280, PR 70): 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
   `SUDAH` ditambah `ai-leosiqra|kotak-masuk|fitur|onboarding|saran`. `UnduhAplikasi` & `FeatureDemo` dipakai juga di `/`, `/install`, `/panduan-fitur`: di sana tetap Indonesia. Popup `LeoGuide` baru topik investasi (topik lain tahap 4).
   Bug lama diperbaiki: `OnboardingTour` tidak dipasang di layout layar penuh, jadi turnya hilang di `/investment` (langkah 4 dari 9).
   Belum: Pajak Center, `/panduan-fitur`, `/versi`, isi insight & pesan error server, tahap 4 (Usahaku, Dompet Bersama, dll.), tahap 5 (website publik, Worker).
