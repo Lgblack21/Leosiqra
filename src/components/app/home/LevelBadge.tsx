@@ -111,7 +111,7 @@ export function LevelBadge() {
         </AnimatePresence>
       </div>
 
-      <BottomSheet isOpen={open} onClose={() => setOpen(false)} title="Level & Challenge">
+      <BottomSheet isOpen={open} onClose={() => setOpen(false)} title={tr('Level & Challenge')}>
         {data?.level ? (
           <ChallengeList data={data} />
         ) : (

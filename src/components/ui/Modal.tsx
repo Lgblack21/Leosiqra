@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface ModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }: ModalProps) {
+  const { tr } = useTeks();
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -59,7 +61,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' 
               <button
                 onClick={onClose}
                 className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
-                aria-label="Close modal"
+                aria-label={tr('Tutup')}
               >
                 <X size={20} />
               </button>

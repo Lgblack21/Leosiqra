@@ -34,7 +34,12 @@ const buat = (b: Bahasa) => {
       const hasil = s.replace(/\{(\w+)\}/g, (asli, k: string) => (k in isi ? String(isi[k]) : asli));
       // Jamak bahasa Inggris: "1 account(s)" → "1 account", "4 account(s)" → "4 accounts".
       return b === 'en'
-        ? hasil.replace(/(\S+) (\w+)\(s\)/g, (_, n: string, kata: string) => `${n} ${kata}${n === '1' ? '' : 's'}`)
+        ? hasil
+            .replace(
+              /(\d\S*) ((?:[A-Za-z-]+ ){0,3}[A-Za-z-]+)\(s\)/g,
+              (_, n: string, kata: string) => `${n} ${kata}${n === '1' ? '' : 's'}`,
+            )
+            .replace(/\(s\)/g, 's')
         : hasil;
     },
     /** Teks yang baru diketahui saat jalan (pesan galat, jawaban server): diterjemahkan kalau dikenal, kalau tidak apa adanya. */
@@ -83,7 +88,8 @@ export const teksId = ALAT.id;
 
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
-const SUDAH = /^\/(app|input-cepat|dashboard|jejak-uang|laporan)(\/|$)/;
+const SUDAH =
+  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring)(\/|$)/;
 
 /** Alat terjemahan bahasa aktif. Objeknya tetap selama bahasanya sama (aman jadi dependensi hook). */
 export function useTeks(): AlatTeks {

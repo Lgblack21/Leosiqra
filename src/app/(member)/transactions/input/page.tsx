@@ -24,14 +24,15 @@ import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 interface Action {
   id: ModalType;
-  label: string;
-  desc: string;
+  label: Teks;
+  desc: Teks;
   icon: LucideIcon;
   color: string;
   href?: string;
@@ -94,6 +95,7 @@ const otherActions: Action[] = [
 ];
 
 function ActionTile({ action, onClick }: { action: Action; onClick: () => void }) {
+  const { tr } = useTeks();
   return (
     <button
       type="button"
@@ -104,8 +106,8 @@ function ActionTile({ action, onClick }: { action: Action; onClick: () => void }
         <action.icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-slate-900">{action.label}</span>
-        <span className="block text-caption text-slate-400 mt-0.5">{action.desc}</span>
+        <span className="block text-sm font-bold text-slate-900">{tr(action.label)}</span>
+        <span className="block text-caption text-slate-400 mt-0.5">{tr(action.desc)}</span>
       </span>
       <ChevronRight
         size={16}
@@ -116,6 +118,7 @@ function ActionTile({ action, onClick }: { action: Action; onClick: () => void }
 }
 
 export default function InputTransactionPage() {
+  const { tr, kat } = useTeks();
   const { openModal } = useModal();
   const router = useRouter();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -174,8 +177,8 @@ export default function InputTransactionPage() {
     <div className="space-y-6 md:space-y-8 max-w-[1400px] pb-12">
       <PageHeader
         icon={<PlusCircle size={22} />}
-        title="Catat Transaksi"
-        subtitle="Pilih jenis catatan. Saldo rekening langsung ter-update setelah disimpan."
+        title={tr('Catat Transaksi')}
+        subtitle={tr('Pilih jenis catatan. Saldo rekening langsung ter-update setelah disimpan.')}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
@@ -190,14 +193,16 @@ export default function InputTransactionPage() {
               <span className="w-12 h-12 rounded-control bg-white/15 flex items-center justify-center">
                 <ArrowUpDown size={22} />
               </span>
-              <span className="text-label font-bold uppercase bg-white/15 px-2.5 py-1 rounded-full">Paling sering</span>
+              <span className="text-label font-bold uppercase bg-white/15 px-2.5 py-1 rounded-full">
+                {tr('Paling sering')}
+              </span>
             </div>
-            <p className="mt-6 text-xl md:text-2xl font-black">Pemasukan / Pengeluaran</p>
+            <p className="mt-6 text-xl md:text-2xl font-black">{tr('Pemasukan / Pengeluaran')}</p>
             <p className="mt-1 text-sm text-emerald-50/90 max-w-md">
-              Gaji, belanja, makan, tagihan — semua uang masuk & keluar sehari-hari.
+              {tr('Gaji, belanja, makan, tagihan — semua uang masuk & keluar sehari-hari.')}
             </p>
             <span className="mt-5 inline-flex items-center gap-1 text-sm font-bold">
-              Catat sekarang <ChevronRight size={16} />
+              {tr('Catat sekarang')} <ChevronRight size={16} />
             </span>
           </button>
 
@@ -208,7 +213,7 @@ export default function InputTransactionPage() {
           </div>
 
           <div>
-            <p className="text-label font-bold text-slate-400 uppercase mb-3">Aset, investasi & kewajiban</p>
+            <p className="text-label font-bold text-slate-400 uppercase mb-3">{tr('Aset, investasi & kewajiban')}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
               {otherActions.map((a) => (
                 <ActionTile key={a.id} action={a} onClick={() => openModal(a.id)} />
@@ -218,10 +223,10 @@ export default function InputTransactionPage() {
         </div>
 
         <Card className="p-5 md:p-6 h-fit">
-          <CardHeader title="Hari ini" />
+          <CardHeader title={tr('Hari ini')} />
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-control bg-emerald-50/60 p-3">
-              <p className="text-caption font-medium text-emerald-700">Masuk</p>
+              <p className="text-caption font-medium text-emerald-700">{tr('Masuk')}</p>
               {loadingSummary ? (
                 <Skeleton className="h-5 mt-1" />
               ) : (
@@ -229,7 +234,7 @@ export default function InputTransactionPage() {
               )}
             </div>
             <div className="rounded-control bg-rose-50/60 p-3">
-              <p className="text-caption font-medium text-rose-700">Keluar</p>
+              <p className="text-caption font-medium text-rose-700">{tr('Keluar')}</p>
               {loadingSummary ? (
                 <Skeleton className="h-5 mt-1" />
               ) : (
@@ -239,7 +244,7 @@ export default function InputTransactionPage() {
           </div>
 
           <p className="text-label font-bold text-slate-400 uppercase mt-6 mb-2">
-            Terakhir dicatat {!loadingSummary && `· ${todayEntries.length} transaksi`}
+            {tr('Terakhir dicatat')} {!loadingSummary && `· ${tr('{n} transaksi', { n: todayEntries.length })}`}
           </p>
           {loadingSummary ? (
             <div className="space-y-2">
@@ -248,7 +253,7 @@ export default function InputTransactionPage() {
               ))}
             </div>
           ) : todayEntries.length === 0 ? (
-            <p className="text-sm text-slate-400 py-3">Belum ada transaksi hari ini.</p>
+            <p className="text-sm text-slate-400 py-3">{tr('Belum ada transaksi hari ini.')}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {todayEntries.slice(0, 5).map((t) => {
@@ -256,8 +261,8 @@ export default function InputTransactionPage() {
                 return (
                   <li key={t.id} className="py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-800 truncate">{t.note || t.category}</p>
-                      <p className="text-caption text-slate-400 truncate">{t.category}</p>
+                      <p className="text-sm font-bold text-slate-800 truncate">{t.note || kat(t.category)}</p>
+                      <p className="text-caption text-slate-400 truncate">{kat(t.category)}</p>
                     </div>
                     <p
                       className={cn(

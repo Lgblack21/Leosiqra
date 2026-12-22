@@ -7,6 +7,7 @@ import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, User } from '@/lib/cf-auth';
 import { Modal } from '@/components/ui/Modal';
 import { ALL_PICKABLE_CURRENCIES } from '@/lib/data/worldCurrencies';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface CurrencyModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface CurrencyModalProps {
 }
 
 export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
+  const { tr } = useTeks();
   const [user, setUser] = useState<User | null>(null);
   const [search, setSearch] = useState('');
   const [addedCodes, setAddedCodes] = useState<Set<string>>(new Set());
@@ -82,7 +84,7 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Tambah Mata Uang Dunia">
+    <Modal isOpen={isOpen} onClose={onClose} title={tr('Tambah Mata Uang Dunia')}>
       <div className="space-y-4">
         <div className="relative">
           <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -91,7 +93,7 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari mata uang… (mis. Euro, USD, Yen)"
+            placeholder={tr('Cari mata uang… (mis. Euro, USD, Yen)')}
             className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-emerald-100 rounded-xl py-3 pl-11 pr-4 text-sm font-bold text-slate-700"
           />
         </div>
@@ -99,7 +101,7 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
         <div className="max-h-[46vh] overflow-y-auto -mx-1 px-1 space-y-1.5">
           {filtered.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-sm font-bold text-slate-400">Tidak ada hasil untuk &quot;{search}&quot;</p>
+              <p className="text-sm font-bold text-slate-400">{tr('Tidak ada hasil untuk "{a}"', { a: search })}</p>
               <button
                 onClick={() => {
                   setShowManual(true);
@@ -107,7 +109,7 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
                 }}
                 className="mt-2 text-xs font-black text-emerald-600 hover:underline"
               >
-                Tambah manual
+                {tr('Tambah manual')}
               </button>
             </div>
           ) : (
@@ -137,13 +139,13 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
                   >
                     {added ? (
                       <>
-                        <Check size={13} /> Ditambahkan
+                        <Check size={13} /> {tr('Ditambahkan')}
                       </>
                     ) : busy ? (
                       <Loader2 size={13} className="animate-spin" />
                     ) : (
                       <>
-                        <Plus size={13} /> Tambah
+                        <Plus size={13} /> {tr('Tambah')}
                       </>
                     )}
                   </button>
@@ -158,23 +160,23 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
             onClick={() => setShowManual(true)}
             className="w-full text-center fs-11 font-bold text-slate-400 hover:text-emerald-600 transition-colors pt-1"
           >
-            Tidak ketemu? Tambah manual
+            {tr('Tidak ketemu? Tambah manual')}
           </button>
         ) : (
           <div className="space-y-3 pt-2 border-t border-slate-100">
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Tambah manual</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Tambah manual')}</p>
             <div className="grid grid-cols-2 gap-3">
               <input
                 type="text"
                 maxLength={5}
-                placeholder="Kode (mis. BTC)"
+                placeholder={tr('Kode (mis. BTC)')}
                 value={manual.code}
                 onChange={(e) => setManual({ ...manual, code: e.target.value })}
                 className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-emerald-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700"
               />
               <input
                 type="text"
-                placeholder="Simbol (mis. ₿)"
+                placeholder={tr('Simbol (mis. ₿)')}
                 value={manual.symbol}
                 onChange={(e) => setManual({ ...manual, symbol: e.target.value })}
                 className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-emerald-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700"
@@ -182,7 +184,7 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
             </div>
             <input
               type="text"
-              placeholder="Nama lengkap (mis. Bitcoin)"
+              placeholder={tr('Nama lengkap (mis. Bitcoin)')}
               value={manual.name}
               onChange={(e) => setManual({ ...manual, name: e.target.value })}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-emerald-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700"
@@ -192,7 +194,7 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
               disabled={savingManual || !manual.code || !manual.name}
               className="w-full bg-slate-900 text-white font-black py-3 rounded-xl text-xs uppercase tracking-widest disabled:opacity-50"
             >
-              {savingManual ? 'Menyimpan…' : 'Simpan Mata Uang'}
+              {savingManual ? tr('Menyimpan…') : tr('Simpan Mata Uang')}
             </button>
           </div>
         )}

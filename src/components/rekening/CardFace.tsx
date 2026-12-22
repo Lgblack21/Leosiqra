@@ -5,6 +5,7 @@ import { CreditCard } from 'lucide-react';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { getCardGradientClass } from '@/lib/cardColors';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tampak depan kartu kredit — dipakai carousel pusat kartu & pratinjau form
 // kartu supaya keduanya selalu sama persis.
@@ -50,6 +51,7 @@ export function CardFace({
   overlay?: ReactNode;
   className?: string;
 }) {
+  const { tr } = useTeks();
   return (
     <div
       className={cn(
@@ -73,7 +75,7 @@ export function CardFace({
             className="h-full w-full object-cover"
           />
         </span>
-        <span className="min-w-0 flex-1 truncate fs-15 font-bold">{name || 'Kartu kredit'}</span>
+        <span className="min-w-0 flex-1 truncate fs-15 font-bold">{name || tr('Kartu kredit')}</span>
         <span
           className={cn(
             'shrink-0 rounded-full px-2 py-0.5 fs-11 font-semibold',

@@ -13,6 +13,7 @@ import { INTERVAL_LABEL, PER_MONTH, type RecurringInterval } from '@/lib/recurri
 import { RecurringFormModal } from '@/components/recurring/RecurringFormModal';
 import { useFeedback } from '@/components/ui/Feedback';
 import { HeaderSlot } from '@/components/Header';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Halaman Transaksi berulang: ringkasan per bulan, yang jatuh tempo 7 hari ke
 // depan, lalu semua jadwal sebagai kartu. Tambah/ubah memakai form yang sama
@@ -20,7 +21,7 @@ import { HeaderSlot } from '@/components/Header';
 
 type Filter = 'semua' | 'Pengeluaran' | 'Pemasukan' | 'Tabungan' | 'jeda';
 
-const PRESETS: { name: string; type: 'Pengeluaran' | 'Pemasukan'; emoji: string }[] = [
+const PRESETS: { name: Teks; type: 'Pengeluaran' | 'Pemasukan'; emoji: string }[] = [
   { name: 'Gaji', type: 'Pemasukan', emoji: '💼' },
   { name: 'Kos / sewa', type: 'Pengeluaran', emoji: '🏠' },
   { name: 'Listrik & air', type: 'Pengeluaran', emoji: '💡' },
@@ -35,17 +36,16 @@ const dayStart = (d: Date) => {
   return n;
 };
 const daysUntil = (d: Date) => Math.round((dayStart(d).getTime() - dayStart(new Date()).getTime()) / 86_400_000);
-const shortDate = (d: Date) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(d);
-const weekday = (d: Date) => new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(d);
-const relative = (d: Date) => {
-  const n = daysUntil(d);
-  if (n <= 0) return 'Hari ini';
-  if (n === 1) return 'Besok';
-  if (n < 7) return `${n} hari lagi`;
-  return shortDate(d);
-};
 
 export default function RecurringPage() {
+  const { b, tr, trBebas, kat, tgl } = useTeks();
+  const relative = (d: Date) => {
+    const n = daysUntil(d);
+    if (n <= 0) return tr('Hari ini');
+    if (n === 1) return tr('Besok');
+    if (n < 7) return tr('{n} hari lagi', { n });
+    return tgl(d, { day: 'numeric', month: 'short' });
+  };
   useCategoryStyles();
   const { toast, confirm } = useFeedback();
   const [items, setItems] = useState<RecurringTransaction[] | null>(null);
@@ -103,7 +103,7 @@ export default function RecurringPage() {
       item: preset
         ? {
             userId: '',
-            name: preset.name,
+            name: tr(preset.name),
             type: preset.type,
             category: '',
             accountId: '',
@@ -122,11 +122,13 @@ export default function RecurringPage() {
     try {
       await recurringService.updateRecurring(r.id, { status: r.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED' });
       toast.success(
-        r.status === 'PAUSED' ? `${r.name} jalan lagi.` : `${r.name} dijeda — tidak dicatat sampai dilanjutkan.`,
+        r.status === 'PAUSED'
+          ? tr('{a} jalan lagi.', { a: r.name })
+          : tr('{a} dijeda — tidak dicatat sampai dilanjutkan.', { a: r.name }),
       );
       load();
     } catch {
-      toast.error('Gagal mengubah status.');
+      toast.error(tr('Gagal mengubah status.'));
     } finally {
       setBusy('');
     }
@@ -134,25 +136,25 @@ export default function RecurringPage() {
   const remove = async (r: RecurringTransaction) => {
     if (!r.id) return;
     const ok = await confirm({
-      title: `Hapus "${r.name}"?`,
-      message: 'Jadwalnya berhenti. Transaksi yang sudah tercatat tetap ada.',
-      confirmLabel: 'Hapus',
+      title: tr('Hapus "{a}"?', { a: r.name }),
+      message: tr('Jadwalnya berhenti. Transaksi yang sudah tercatat tetap ada.'),
+      confirmLabel: tr('Hapus'),
       danger: true,
     });
     if (!ok) return;
     setBusy(r.id);
     try {
       await recurringService.deleteRecurring(r.id);
-      toast.success('Jadwal dihapus.');
+      toast.success(tr('Jadwal dihapus.'));
       load();
     } catch {
-      toast.error('Gagal menghapus.');
+      toast.error(tr('Gagal menghapus.'));
     } finally {
       setBusy('');
     }
   };
 
-  const FILTERS: { id: Filter; label: string }[] = [
+  const FILTERS: { id: Filter; label: Teks }[] = [
     { id: 'semua', label: 'Semua' },
     { id: 'Pengeluaran', label: 'Uang keluar' },
     { id: 'Pemasukan', label: 'Uang masuk' },
@@ -165,8 +167,12 @@ export default function RecurringPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Transaksi berulang</h1>
-            <p className="fs-14 text-slate-500">Dicatat otomatis tiap jatuh tempo — saldo rekening ikut berubah.</p>
+            <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">
+              {tr('Transaksi berulang')}
+            </h1>
+            <p className="fs-14 text-slate-500">
+              {tr('Dicatat otomatis tiap jatuh tempo — saldo rekening ikut berubah.')}
+            </p>
           </div>
           <HeaderSlot className="sm:hidden" />
         </div>
@@ -176,7 +182,7 @@ export default function RecurringPage() {
             onClick={() => openNew()}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-5 py-2.5 fs-14 font-semibold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700"
           >
-            <Plus size={16} strokeWidth={2.5} /> Tambah jadwal
+            <Plus size={16} strokeWidth={2.5} /> {tr('Tambah jadwal')}
           </button>
           <HeaderSlot className="hidden sm:flex" />
         </div>
@@ -184,11 +190,11 @@ export default function RecurringPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Masuk / bulan', value: inM, sign: '+', cls: 'text-emerald-700', bg: 'bg-emerald-50' },
-          { label: 'Keluar / bulan', value: outM, sign: '−', cls: 'text-rose-700', bg: 'bg-rose-50' },
-          { label: 'Ke tabungan / bulan', value: saveM, sign: '', cls: 'text-indigo-700', bg: 'bg-indigo-50' },
+          { label: tr('Masuk / bulan'), value: inM, sign: '+', cls: 'text-emerald-700', bg: 'bg-emerald-50' },
+          { label: tr('Keluar / bulan'), value: outM, sign: '−', cls: 'text-rose-700', bg: 'bg-rose-50' },
+          { label: tr('Ke tabungan / bulan'), value: saveM, sign: '', cls: 'text-indigo-700', bg: 'bg-indigo-50' },
           {
-            label: 'Sisa / bulan',
+            label: tr('Sisa / bulan'),
             value: inM - outM - saveM,
             sign: inM - outM - saveM < 0 ? '−' : '',
             cls: inM - outM - saveM < 0 ? 'text-rose-700' : 'text-slate-900',
@@ -206,13 +212,15 @@ export default function RecurringPage() {
         ))}
       </div>
       {hasForeign && (
-        <p className="-mt-3 px-1 fs-12 text-slate-500">Jadwal di rekening non-IDR tidak dijumlahkan di ringkasan.</p>
+        <p className="-mt-3 px-1 fs-12 text-slate-500">
+          {tr('Jadwal di rekening non-IDR tidak dijumlahkan di ringkasan.')}
+        </p>
       )}
 
       {soon.length > 0 && (
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 px-1 fs-16 font-bold text-slate-900">
-            <CalendarClock size={18} className="text-indigo-600" /> 7 hari ke depan
+            <CalendarClock size={18} className="text-indigo-600" /> {tr('7 hari ke depan')}
           </h2>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {soon.map((r) => {
@@ -228,7 +236,7 @@ export default function RecurringPage() {
                       daysUntil(r.nextDate) <= 0 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700',
                     )}
                   >
-                    <span className="fs-10 uppercase">{weekday(r.nextDate)}</span>
+                    <span className="fs-10 uppercase">{tgl(r.nextDate, { weekday: 'short' })}</span>
                     <span className="fs-17 font-extrabold">{r.nextDate.getDate()}</span>
                   </span>
                   <span className="min-w-0">
@@ -265,7 +273,7 @@ export default function RecurringPage() {
                   : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
               )}
             >
-              {f.label}
+              {tr(f.label)}
               <span
                 className={cn(
                   'rounded-full px-1.5 fs-12 tabular-nums',
@@ -280,15 +288,15 @@ export default function RecurringPage() {
       )}
 
       {items === null ? (
-        <p className="py-12 text-center fs-14 text-slate-400">Memuat…</p>
+        <p className="py-12 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
       ) : all.length === 0 ? (
         <div className="rounded-[28px] border-2 border-dashed border-slate-200 bg-white/60 p-6 text-center md:p-10">
           <p className="fsh-32" aria-hidden>
             🔁
           </p>
-          <p className="mt-1 fs-17 font-bold text-slate-900">Belum ada transaksi berulang</p>
+          <p className="mt-1 fs-17 font-bold text-slate-900">{tr('Belum ada transaksi berulang')}</p>
           <p className="mx-auto mt-1 max-w-[420px] fs-14 text-slate-500">
-            Catat sekali, Leosiqra yang mencatat tiap jatuh tempo. Mulai dari salah satu ini:
+            {tr('Catat sekali, Leosiqra yang mencatat tiap jatuh tempo. Mulai dari salah satu ini:')}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {PRESETS.map((p) => (
@@ -298,13 +306,13 @@ export default function RecurringPage() {
                 onClick={() => openNew(p)}
                 className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 fs-14 font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-indigo-300"
               >
-                <span aria-hidden>{p.emoji}</span> {p.name}
+                <span aria-hidden>{p.emoji}</span> {tr(p.name)}
               </button>
             ))}
           </div>
         </div>
       ) : shown.length === 0 ? (
-        <p className="py-10 text-center fs-14 text-slate-500">Tidak ada jadwal di filter ini.</p>
+        <p className="py-10 text-center fs-14 text-slate-500">{tr('Tidak ada jadwal di filter ini.')}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((r) => {
@@ -337,7 +345,11 @@ export default function RecurringPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate fs-15 font-bold text-slate-900">{r.name}</p>
                     <p className="truncate fs-12 text-slate-500">
-                      {saving ? `Tabungan · ${r.category}` : r.category || 'Tanpa kategori'}
+                      {saving
+                        ? `${tr('Tabungan')} · ${kat(r.category)}`
+                        : r.category
+                          ? kat(r.category)
+                          : tr('Tanpa kategori')}
                     </p>
                   </div>
                   <span
@@ -352,7 +364,7 @@ export default function RecurringPage() {
                             : 'bg-slate-100 text-slate-600',
                     )}
                   >
-                    {paused ? 'Dijeda' : relative(r.nextDate)}
+                    {paused ? tr('Dijeda') : relative(r.nextDate)}
                   </span>
                 </div>
                 <p
@@ -372,8 +384,8 @@ export default function RecurringPage() {
                 </p>
                 {!paused ? <LiburHint date={r.nextDate} className="mt-2" /> : null}
                 <p className="fs-12 text-slate-500">
-                  {INTERVAL_LABEL[r.interval as RecurringInterval] ?? r.interval} · {income ? 'ke' : 'dari'}{' '}
-                  {accountName(r.accountId)}
+                  {trBebas(INTERVAL_LABEL[r.interval as RecurringInterval] ?? r.interval)} ·{' '}
+                  {tr(income ? 'ke' : 'dari')} {accountName(r.accountId)}
                 </p>
                 <div className="mt-3 flex items-center gap-1 border-t border-slate-100 pt-3">
                   {saving ? (
@@ -381,7 +393,7 @@ export default function RecurringPage() {
                       href="/kekayaan#tabungan"
                       className="flex flex-1 items-center gap-1.5 fs-13 font-semibold text-indigo-600 hover:text-indigo-700"
                     >
-                      <PiggyBank size={15} /> Atur di Tabungan <ArrowRight size={14} />
+                      <PiggyBank size={15} /> {tr('Atur di Tabungan')} <ArrowRight size={14} />
                     </Link>
                   ) : (
                     <button
@@ -389,23 +401,24 @@ export default function RecurringPage() {
                       onClick={() => setModal({ open: true, item: r })}
                       className="flex flex-1 items-center gap-1.5 fs-13 font-semibold text-slate-700 hover:text-indigo-600"
                     >
-                      <Pencil size={14} /> Ubah
+                      <Pencil size={14} /> {tr('Ubah')}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => void togglePause(r)}
                     disabled={busy === r.id}
-                    aria-label={paused ? `Lanjutkan ${r.name}` : `Jeda ${r.name}`}
+                    aria-label={paused ? tr('Lanjutkan {a}', { a: r.name }) : tr('Jeda {a}', { a: r.name })}
                     className="flex items-center gap-1 rounded-full px-3 py-1.5 fs-13 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                   >
-                    {paused ? <Play size={14} /> : <Pause size={14} />} {paused ? 'Lanjut' : 'Jeda'}
+                    {paused ? <Play size={14} /> : <Pause size={14} />}{' '}
+                    {paused ? (b === 'id' ? 'Lanjut' : tr('Lanjutkan')) : tr('Jeda')}
                   </button>
                   <button
                     type="button"
                     onClick={() => void remove(r)}
                     disabled={busy === r.id}
-                    aria-label={`Hapus ${r.name}`}
+                    aria-label={tr('Hapus {a}', { a: r.name })}
                     className="rounded-full p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                   >
                     <Trash2 size={15} />
@@ -422,7 +435,7 @@ export default function RecurringPage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100">
               <Plus size={20} />
             </span>
-            <span className="fs-14 font-semibold">Tambah jadwal</span>
+            <span className="fs-14 font-semibold">{tr('Tambah jadwal')}</span>
           </button>
         </div>
       )}

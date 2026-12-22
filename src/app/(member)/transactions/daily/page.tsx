@@ -35,6 +35,7 @@ import { usePrimaryAdd } from '@/lib/useRecordingPrefs';
 import { attachmentService } from '@/lib/services/attachmentService';
 import { HeaderSlot } from '@/components/Header';
 import { BulkActionBar, BulkCategorySheet } from '@/components/transactions/BulkBar';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Riwayat transaksi: semua transaksi dikelompokkan per hari, dengan filter
 // periode, jenis, kategori, dompet, pencarian, dan ekspor CSV.
@@ -46,14 +47,14 @@ type Period = 'bulan' | '30' | '90' | 'tahun' | 'semua' | 'tanggal';
 type Kind = 'semua' | 'pengeluaran' | 'pemasukan' | 'transfer';
 type Sort = 'terbaru' | 'terlama' | 'terbesar';
 
-const PERIODS: { id: Exclude<Period, 'tanggal'>; label: string }[] = [
+const PERIODS: { id: Exclude<Period, 'tanggal'>; label: Teks }[] = [
   { id: 'bulan', label: 'Bulan ini' },
   { id: '30', label: '30 hari' },
   { id: '90', label: '90 hari' },
   { id: 'tahun', label: 'Tahun ini' },
   { id: 'semua', label: 'Semua waktu' },
 ];
-const KINDS: { id: Kind; label: string }[] = [
+const KINDS: { id: Kind; label: Teks }[] = [
   { id: 'semua', label: 'Semua' },
   { id: 'pengeluaran', label: 'Pengeluaran' },
   { id: 'pemasukan', label: 'Pemasukan' },
@@ -63,16 +64,22 @@ const PAGE = 60;
 
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
 // Nominal kartu ringkasan: ringkas di HP (kartu sempit), lengkap di desktop.
-const Amount = ({ value }: { value: number }) => (
-  <>
-    <span className="md:hidden">
-      {Math.abs(value) >= 1e6
-        ? `Rp ${(Math.abs(value) / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
-        : formatIDR(Math.abs(value))}
-    </span>
-    <span className="hidden md:inline">{formatIDR(Math.abs(value))}</span>
-  </>
-);
+const Amount = ({ value }: { value: number }) => {
+  const { b, ringkas } = useTeks();
+  const n = Math.abs(value);
+  return (
+    <>
+      <span className="md:hidden">
+        {n < 1e6
+          ? formatIDR(n)
+          : b === 'id'
+            ? `Rp ${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
+            : ringkas(n)}
+      </span>
+      <span className="hidden md:inline">{formatIDR(n)}</span>
+    </>
+  );
+};
 const isIncoming = (t: Transaction) =>
   isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
 // Transfer/top up, setor tabungan & beli/jual investasi: memindah uang sendiri,
@@ -98,6 +105,7 @@ const chip = (active: boolean) =>
   );
 
 export default function DailyTransactionLogPage() {
+  const { tr, kat, tgl } = useTeks();
   useCategoryStyles();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -325,7 +333,7 @@ export default function DailyTransactionLogPage() {
       ? null
       : catKind
         ? null
-        : 'Pilih hanya pengeluaran atau hanya pemasukan untuk pindah kategori (transfer & investasi tidak bisa).';
+        : tr('Pilih hanya pengeluaran atau hanya pemasukan untuk pindah kategori (transfer & investasi tidak bisa).');
 
   // Hapus satu per satu lewat endpoint yang sama dengan hapus biasa (saldo
   // dibalik di server). Transfer ikut menghapus pasangannya — id yang sudah
@@ -335,9 +343,14 @@ export default function DailyTransactionLogPage() {
     if (list.length === 0) return;
     const transfers = list.filter((t) => t.type === 'transfer' || t.type === 'topup').length;
     const ok = await confirm({
-      title: `Hapus ${list.length} transaksi?`,
-      message: `Saldo rekening terkait dikembalikan${transfers > 0 ? '; transfer ikut menghapus sisi pasangannya' : ''}. Tindakan ini tidak bisa dibatalkan.`,
-      confirmLabel: `Hapus ${list.length}`,
+      title: tr('Hapus {a} transaksi?', { a: list.length }),
+      message:
+        transfers > 0
+          ? tr(
+              'Saldo rekening terkait dikembalikan; transfer ikut menghapus sisi pasangannya. Tindakan ini tidak bisa dibatalkan.',
+            )
+          : tr('Saldo rekening terkait dikembalikan. Tindakan ini tidak bisa dibatalkan.'),
+      confirmLabel: tr('Hapus {a}', { a: list.length }),
       danger: true,
     });
     if (!ok) return;
@@ -352,12 +365,15 @@ export default function DailyTransactionLogPage() {
         ids.forEach((id) => gone.add(id));
         done++;
       }
-      toast.success(`${gone.size} transaksi dihapus.`);
+      toast.success(tr('{a} transaksi dihapus.', { a: gone.size }));
       exitSelect();
     } catch (e) {
       console.error(e);
       toast.error(
-        `Berhenti setelah ${gone.size} transaksi terhapus — ${e instanceof Error && e.message ? e.message : 'coba lagi'}.`,
+        tr('Berhenti setelah {a} transaksi terhapus — {b}.', {
+          a: gone.size,
+          b: e instanceof Error && e.message ? e.message : tr('coba lagi'),
+        }),
       );
       setSelected((prev) => new Set([...prev].filter((id) => !gone.has(id))));
     } finally {
@@ -374,12 +390,12 @@ export default function DailyTransactionLogPage() {
         done++;
         setTransactions((all) => all.map((x) => (x.id === t.id ? { ...x, category } : x)));
       }
-      toast.success(`${selectedTx.length} transaksi dipindah ke ${category}.`);
+      toast.success(tr('{a} transaksi dipindah ke {b}.', { a: selectedTx.length, b: kat(category) }));
       setCatSheet(false);
       exitSelect();
     } catch (e) {
       console.error(e);
-      toast.error(`Baru ${done} dari ${list.length} yang dipindah. Silakan coba lagi.`);
+      toast.error(tr('Baru {a} dari {b} yang dipindah. Silakan coba lagi.', { a: done, b: list.length }));
     } finally {
       notifyCollectionChanged('transactions');
     }
@@ -388,7 +404,7 @@ export default function DailyTransactionLogPage() {
   // Dikelompokkan per hari (urutan "terbesar" tidak dikelompokkan supaya urutannya tetap terlihat).
   const groups = useMemo(() => {
     const visible = filtered.slice(0, shown);
-    if (sort === 'terbesar') return [{ key: 'all', label: 'Nominal terbesar', items: visible, out: 0, in: 0 }];
+    if (sort === 'terbesar') return [{ key: 'all', label: tr('Nominal terbesar'), items: visible, out: 0, in: 0 }];
     const map = new Map<string, Transaction[]>();
     for (const t of visible) {
       const k = dayKey(new Date(t.date));
@@ -400,15 +416,15 @@ export default function DailyTransactionLogPage() {
       const [y, m, d] = key.split('-').map(Number);
       const label =
         key === today
-          ? 'Hari ini'
+          ? tr('Hari ini')
           : key === yesterday
-            ? 'Kemarin'
-            : new Intl.DateTimeFormat('id-ID', {
+            ? tr('Kemarin')
+            : tgl(new Date(y, m - 1, d), {
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',
-              }).format(new Date(y, m - 1, d));
+              });
       return {
         key,
         label,
@@ -417,31 +433,33 @@ export default function DailyTransactionLogPage() {
         in: items.filter(isEarn).reduce((s, t) => s + idr(t), 0),
       };
     });
-  }, [filtered, shown, sort]);
+  }, [filtered, shown, sort, tr, tgl]);
 
   const handleDelete = async (tx: Transaction) => {
     if (!tx.id) return;
     const ok = await confirm({
-      title: 'Hapus transaksi ini?',
+      title: tr('Hapus transaksi ini?'),
       // Sesuai handleDeleteTransaction di worker: pemasukan/pengeluaran &
       // transfer dibalikkan saldonya; transfer ikut menghapus sisi pasangannya.
       message:
         tx.type === 'transfer' || tx.type === 'topup'
-          ? 'Kedua sisi transfer (keluar & masuk) ikut dihapus dan saldo kedua rekening dikembalikan. Tindakan ini tidak bisa dibatalkan.'
+          ? tr(
+              'Kedua sisi transfer (keluar & masuk) ikut dihapus dan saldo kedua rekening dikembalikan. Tindakan ini tidak bisa dibatalkan.',
+            )
           : tx.type === 'pemasukan' || tx.type === 'pengeluaran'
-            ? 'Saldo rekening terkait akan dikembalikan. Tindakan ini tidak bisa dibatalkan.'
-            : 'Catatan ini dihapus tanpa mengubah saldo rekening. Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus',
+            ? tr('Saldo rekening terkait akan dikembalikan. Tindakan ini tidak bisa dibatalkan.')
+            : tr('Catatan ini dihapus tanpa mengubah saldo rekening. Tindakan ini tidak bisa dibatalkan.'),
+      confirmLabel: tr('Hapus'),
       danger: true,
     });
     if (!ok) return;
     setDeletingId(tx.id);
     try {
       await transactionService.deleteTransaction(tx);
-      toast.success('Transaksi dihapus.');
+      toast.success(tr('Transaksi dihapus.'));
     } catch (e) {
       console.error(e);
-      toast.error('Gagal menghapus transaksi. Silakan coba lagi.');
+      toast.error(tr('Gagal menghapus transaksi. Silakan coba lagi.'));
     } finally {
       setDeletingId(null);
     }
@@ -488,9 +506,7 @@ export default function DailyTransactionLogPage() {
 
   const timeOf = (t: Transaction) => {
     const c = new Date(t.createdAt);
-    return Number.isNaN(c.getTime())
-      ? ''
-      : new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(c);
+    return Number.isNaN(c.getTime()) ? '' : tgl(c, { hour: '2-digit', minute: '2-digit' });
   };
   const hasFilter = kind !== 'semua' || category || accountId || tag || searchQuery || period !== 'bulan';
   const activeFilters = [kind !== 'semua', category, accountId, tag, period !== 'bulan', sort !== 'terbaru'].filter(
@@ -499,16 +515,16 @@ export default function DailyTransactionLogPage() {
 
   const periodLabel =
     period === 'tanggal'
-      ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(pickedDate)
-      : (PERIODS.find((p) => p.id === period)?.label ?? 'Bulan ini');
+      ? tgl(pickedDate, { day: 'numeric', month: 'short', year: 'numeric' })
+      : tr(PERIODS.find((p) => p.id === period)?.label ?? 'Bulan ini');
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-12">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Transaksi</h1>
+          <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">{tr('Transaksi')}</h1>
           <p className="fs-13 text-slate-500">
-            {loading ? 'Memuat…' : `${filtered.length} transaksi · ${periodLabel.toLowerCase()}`}
+            {loading ? tr('Memuat…') : `${tr('{n} transaksi', { n: filtered.length })} · ${periodLabel.toLowerCase()}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -517,7 +533,7 @@ export default function DailyTransactionLogPage() {
             onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
             disabled={filtered.length === 0}
             aria-pressed={selectMode}
-            aria-label={selectMode ? 'Selesai memilih' : 'Pilih transaksi'}
+            aria-label={selectMode ? tr('Selesai memilih') : tr('Pilih transaksi')}
             className={cn(
               'flex items-center gap-1.5 rounded-full px-3 py-2 fs-13 font-semibold ring-1 transition-colors disabled:opacity-40 md:px-3.5',
               selectMode
@@ -526,7 +542,7 @@ export default function DailyTransactionLogPage() {
             )}
           >
             {selectMode ? <Check size={15} /> : <CircleCheck size={15} />}{' '}
-            <span className="hidden md:inline">{selectMode ? 'Selesai' : 'Pilih'}</span>
+            <span className="hidden md:inline">{selectMode ? tr('Selesai') : tr('Pilih')}</span>
           </button>
           <div className="hidden gap-2 md:flex">
             <button
@@ -535,14 +551,14 @@ export default function DailyTransactionLogPage() {
               disabled={filtered.length === 0}
               className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 fs-13 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
             >
-              <Download size={15} /> Ekspor CSV
+              <Download size={15} /> {tr('Ekspor CSV')}
             </button>
             <button
               type="button"
               onClick={primaryAdd}
               className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 fs-13 font-bold text-white shadow-[0_10px_20px_-12px_rgba(79,70,229,0.8)] hover:brightness-110"
             >
-              <Plus size={15} strokeWidth={2.6} /> Tambah transaksi
+              <Plus size={15} strokeWidth={2.6} /> {tr('Tambah transaksi')}
             </button>
           </div>
           <HeaderSlot />
@@ -552,10 +568,10 @@ export default function DailyTransactionLogPage() {
       {!loading && (
         <StatStrip
           items={[
-            { label: 'Keluar', value: <Amount value={totalOut} />, tone: 'out' },
-            { label: 'Masuk', value: <Amount value={totalIn} />, tone: 'in' },
+            { label: tr('Keluar'), value: <Amount value={totalOut} />, tone: 'out' },
+            { label: tr('Masuk'), value: <Amount value={totalIn} />, tone: 'in' },
             {
-              label: 'Selisih',
+              label: tr('Selisih'),
               value: (
                 <>
                   {totalIn - totalOut >= 0 ? '+' : '−'}
@@ -569,7 +585,7 @@ export default function DailyTransactionLogPage() {
       )}
       {!loading && totalMove > 0 && kind === 'semua' && (
         <p className="-mt-2 hidden px-1 fs-12 text-slate-400 md:block">
-          {totalMove} transfer & pindah dana (termasuk beli/jual investasi) tidak dihitung di atas.
+          {tr('{n} transfer & pindah dana (termasuk beli/jual investasi) tidak dihitung di atas.', { n: totalMove })}
         </p>
       )}
 
@@ -585,8 +601,8 @@ export default function DailyTransactionLogPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari judul, kategori, rekening, nominal"
-              aria-label="Cari transaksi"
+              placeholder={tr('Cari judul, kategori, rekening, nominal')}
+              aria-label={tr('Cari transaksi')}
               className="w-full rounded-full bg-white py-2 pl-9 pr-4 fs-13 text-slate-800 ring-1 ring-slate-200 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-400"
             />
           </div>
@@ -599,7 +615,7 @@ export default function DailyTransactionLogPage() {
               showFilters ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-700 ring-slate-200',
             )}
           >
-            <SlidersHorizontal size={15} /> Filter
+            <SlidersHorizontal size={15} /> {tr('Filter')}
             {activeFilters > 0 && (
               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 fs-10 text-white">
                 {activeFilters}
@@ -613,13 +629,13 @@ export default function DailyTransactionLogPage() {
                   key={k.id}
                   type="button"
                   onClick={() => setKind(k.id)}
-                  title={k.id === 'transfer' ? 'Transfer, tabungan & beli/jual investasi' : undefined}
+                  title={k.id === 'transfer' ? tr('Transfer, tabungan & beli/jual investasi') : undefined}
                   className={cn(
                     'rounded-full px-3 py-1 fs-13 font-semibold transition-colors',
                     kind === k.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
                   )}
                 >
-                  {k.label}
+                  {tr(k.label)}
                 </button>
               ))}
             </div>
@@ -644,7 +660,7 @@ export default function DailyTransactionLogPage() {
                   kind === k.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
                 )}
               >
-                {k.label}
+                {tr(k.label)}
               </button>
             ))}
           </div>
@@ -655,15 +671,15 @@ export default function DailyTransactionLogPage() {
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
-              aria-label="Periode"
+              aria-label={tr('Periode')}
               className="absolute inset-0 cursor-pointer opacity-0"
             >
               {PERIODS.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.label}
+                  {tr(p.label)}
                 </option>
               ))}
-              <option value="tanggal">Tanggal tertentu…</option>
+              <option value="tanggal">{tr('Tanggal tertentu…')}</option>
             </select>
           </label>
           {period === 'tanggal' && (
@@ -672,7 +688,7 @@ export default function DailyTransactionLogPage() {
               <button
                 type="button"
                 onClick={() => setPeriod('bulan')}
-                aria-label="Hapus filter tanggal"
+                aria-label={tr('Hapus filter tanggal')}
                 className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
               >
                 <X size={15} />
@@ -681,18 +697,18 @@ export default function DailyTransactionLogPage() {
           )}
           <label className={cn(chip(Boolean(category)), 'relative flex items-center gap-1.5 pr-7')}>
             <Tags size={14} />
-            <span className="max-w-[130px] truncate">{category || 'Kategori'}</span>
+            <span className="max-w-[130px] truncate">{category ? kat(category) : tr('Kategori')}</span>
             <ChevronDown size={13} className="absolute right-2.5" />
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              aria-label="Filter kategori"
+              aria-label={tr('Filter kategori')}
               className="absolute inset-0 cursor-pointer opacity-0"
             >
-              <option value="">Semua kategori</option>
+              <option value="">{tr('Semua kategori')}</option>
               {categoryOptions.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {kat(c)}
                 </option>
               ))}
             </select>
@@ -700,16 +716,16 @@ export default function DailyTransactionLogPage() {
           <label className={cn(chip(Boolean(accountId)), 'relative flex items-center gap-1.5 pr-7')}>
             <Wallet size={14} />
             <span className="max-w-[130px] truncate">
-              {accountId ? (accountName.get(accountId) ?? 'Rekening') : 'Rekening'}
+              {accountId ? (accountName.get(accountId) ?? tr('Rekening')) : tr('Rekening')}
             </span>
             <ChevronDown size={13} className="absolute right-2.5" />
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
-              aria-label="Filter rekening"
+              aria-label={tr('Filter rekening')}
               className="absolute inset-0 cursor-pointer opacity-0"
             >
-              <option value="">Semua rekening</option>
+              <option value="">{tr('Semua rekening')}</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -720,15 +736,15 @@ export default function DailyTransactionLogPage() {
           {(tagsPref.enabled || tagOptions.length > 0) && (
             <label className={cn(chip(Boolean(tag)), 'relative flex items-center gap-1.5 pr-7')}>
               <Hash size={14} />
-              <span className="max-w-[130px] truncate">{tag || 'Tag'}</span>
+              <span className="max-w-[130px] truncate">{tag || tr('Tag')}</span>
               <ChevronDown size={13} className="absolute right-2.5" />
               <select
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
-                aria-label="Filter tag"
+                aria-label={tr('Filter tag')}
                 className="absolute inset-0 cursor-pointer opacity-0"
               >
-                <option value="">Semua tag</option>
+                <option value="">{tr('Semua tag')}</option>
                 {tagOptions.map((x) => (
                   <option key={x} value={x}>
                     #{x}
@@ -750,21 +766,21 @@ export default function DailyTransactionLogPage() {
               }}
               className="shrink-0 rounded-full px-2.5 py-1.5 fs-13 font-semibold text-indigo-600 hover:bg-indigo-50"
             >
-              Reset
+              {tr('Reset')}
             </button>
           )}
           <label className="relative ml-auto flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 pr-7 fs-13 font-semibold text-slate-600 hover:bg-slate-100">
-            {sort === 'terbaru' ? 'Terbaru' : sort === 'terlama' ? 'Terlama' : 'Terbesar'}
+            {sort === 'terbaru' ? tr('Terbaru') : sort === 'terlama' ? tr('Terlama') : tr('Terbesar')}
             <ChevronDown size={13} className="absolute right-2.5" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              aria-label="Urutkan"
+              aria-label={tr('Urutkan')}
               className="absolute inset-0 cursor-pointer opacity-0"
             >
-              <option value="terbaru">Terbaru</option>
-              <option value="terlama">Terlama</option>
-              <option value="terbesar">Nominal terbesar</option>
+              <option value="terbaru">{tr('Terbaru')}</option>
+              <option value="terlama">{tr('Terlama')}</option>
+              <option value="terbesar">{tr('Nominal terbesar')}</option>
             </select>
           </label>
         </div>
@@ -780,14 +796,14 @@ export default function DailyTransactionLogPage() {
         <div className="rounded-[24px] bg-white p-6 ring-1 ring-slate-100 md:p-10">
           {hasFilter ? (
             <EmptyState
-              title="Tidak ada yang cocok"
-              description="Coba ubah periode, filter, atau kata kunci."
+              title={tr('Tidak ada yang cocok')}
+              description={tr('Coba ubah periode, filter, atau kata kunci.')}
               icon={<Search size={24} />}
             />
           ) : (
             <EmptyState
-              title="Belum ada transaksi bulan ini"
-              description="Catat transaksi pertama lewat tombol Tambah transaksi."
+              title={tr('Belum ada transaksi bulan ini')}
+              description={tr('Catat transaksi pertama lewat tombol Tambah transaksi.')}
               icon={<Plus size={24} />}
             />
           )}
@@ -877,13 +893,13 @@ export default function DailyTransactionLogPage() {
                       )}
                       <div className="min-w-0">
                         <p className="flex min-w-0 items-center gap-1.5 fs-14 font-semibold text-slate-900">
-                          <span className="truncate">{titleOf(t)}</span>
+                          <span className="truncate">{t.note || kat(titleOf(t))}</span>
                           {tagsPref.enabled && t.id && !t.tags?.length && tagEditId !== t.id && (
                             <button
                               type="button"
                               onClick={() => setTagEditId(t.id!)}
-                              aria-label="Tambah tag"
-                              title="Tambah tag"
+                              aria-label={tr('Tambah tag')}
+                              title={tr('Tambah tag')}
                               className="hidden shrink-0 rounded-md p-0.5 text-slate-300 hover:bg-slate-100 hover:text-indigo-600 md:inline-block md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
                             >
                               <Hash size={14} />
@@ -894,8 +910,8 @@ export default function DailyTransactionLogPage() {
                               href={attachmentService.url(attachments.get(t.id)!)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label="Lihat foto struk"
-                              title="Lihat foto struk"
+                              aria-label={tr('Lihat foto struk')}
+                              title={tr('Lihat foto struk')}
                               className="shrink-0 rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
                             >
                               <Paperclip size={14} />
@@ -903,12 +919,10 @@ export default function DailyTransactionLogPage() {
                           )}
                         </p>
                         <p className="truncate fs-12 text-slate-500">
-                          {sort === 'terbesar'
-                            ? `${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(t.date))} · `
-                            : ''}
+                          {sort === 'terbesar' ? `${tgl(new Date(t.date), { day: 'numeric', month: 'short' })} · ` : ''}
                           {timeOf(t)}
                           <span className="md:hidden">
-                            {[t.category, accountName.get(t.accountId)]
+                            {[kat(t.category), accountName.get(t.accountId)]
                               .filter(Boolean)
                               .map((s) => ` · ${s}`)
                               .join('')}
@@ -917,8 +931,8 @@ export default function DailyTransactionLogPage() {
                       </div>
                       <p className="hidden truncate fs-13 text-slate-500 md:block">
                         {t.subCategory && t.subCategory !== titleOf(t)
-                          ? `${t.category} · ${t.subCategory}`
-                          : t.category}
+                          ? `${kat(t.category)} · ${kat(t.subCategory)}`
+                          : kat(t.category)}
                       </p>
                       <p className="hidden truncate fs-13 text-slate-500 md:block">
                         {accountName.get(t.accountId) ?? '—'}
@@ -942,8 +956,8 @@ export default function DailyTransactionLogPage() {
                           <Link
                             href={`/kekayaan?dari=${encodeURIComponent(t.id)}#barangku`}
                             onClick={(e) => e.stopPropagation()}
-                            aria-label="Jadikan barang di Barangku"
-                            title="Jadikan barang di Barangku"
+                            aria-label={tr('Jadikan barang di Barangku')}
+                            title={tr('Jadikan barang di Barangku')}
                             className="rounded-lg p-2 text-slate-300 opacity-0 transition-colors hover:bg-amber-50 hover:text-amber-600 group-hover:opacity-100 focus:opacity-100"
                           >
                             <Package size={15} />
@@ -953,7 +967,7 @@ export default function DailyTransactionLogPage() {
                           type="button"
                           onClick={() => handleDelete(t)}
                           disabled={deletingId === t.id || selectMode}
-                          aria-label="Hapus transaksi"
+                          aria-label={tr('Hapus transaksi')}
                           className="rounded-lg p-2 text-slate-300 disabled:invisible transition-colors hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50 opacity-0 group-hover:opacity-100 focus:opacity-100"
                         >
                           <Trash2 size={15} />
@@ -969,13 +983,18 @@ export default function DailyTransactionLogPage() {
                                 onClick={() => setTagEditId(null)}
                                 className="rounded-full px-2.5 py-1 fs-12 font-semibold text-indigo-600 hover:bg-indigo-50"
                               >
-                                Selesai
+                                {tr('Selesai')}
                               </button>
                             </>
                           ) : (
                             <>
                               {(t.tags ?? []).map((x) => (
-                                <button key={x} type="button" onClick={() => setTag(x)} title={`Saring #${x}`}>
+                                <button
+                                  key={x}
+                                  type="button"
+                                  onClick={() => setTag(x)}
+                                  title={tr('Saring #{a}', { a: x })}
+                                >
                                   <TagChip name={x} color={colorOf(x)} />
                                 </button>
                               ))}
@@ -985,7 +1004,7 @@ export default function DailyTransactionLogPage() {
                                   onClick={() => setTagEditId(t.id!)}
                                   className="hidden items-center gap-1 rounded-full px-2 py-0.5 fs-11 font-medium text-slate-400 hover:bg-slate-100 hover:text-indigo-600 md:inline-flex md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
                                 >
-                                  <Hash size={10} /> Ubah
+                                  <Hash size={10} /> {tr('Ubah')}
                                 </button>
                               )}
                             </>
@@ -1003,7 +1022,7 @@ export default function DailyTransactionLogPage() {
                               }}
                               className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-2 fs-13 font-semibold text-slate-700"
                             >
-                              <Hash size={14} /> Tag
+                              <Hash size={14} /> {tr('Tag')}
                             </button>
                           )}
                           {t.type === 'pengeluaran' && !t.relatedType && !isInvestmentFlow(t) && t.id && (
@@ -1011,7 +1030,7 @@ export default function DailyTransactionLogPage() {
                               href={`/kekayaan?dari=${encodeURIComponent(t.id)}#barangku`}
                               className="flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-2 fs-13 font-semibold text-amber-700"
                             >
-                              <Package size={14} /> Jadikan barang
+                              <Package size={14} /> {tr('Jadikan barang')}
                             </Link>
                           )}
                           <button
@@ -1020,7 +1039,7 @@ export default function DailyTransactionLogPage() {
                             disabled={deletingId === t.id}
                             className="flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-2 fs-13 font-semibold text-rose-600 disabled:opacity-50"
                           >
-                            <Trash2 size={14} /> Hapus
+                            <Trash2 size={14} /> {tr('Hapus')}
                           </button>
                         </div>
                       )}
@@ -1036,7 +1055,7 @@ export default function DailyTransactionLogPage() {
               onClick={() => setShown((n) => n + PAGE)}
               className="w-full rounded-full bg-white py-2.5 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
             >
-              Tampilkan lebih banyak ({filtered.length - shown} lagi)
+              {tr('Tampilkan lebih banyak ({n} lagi)', { n: filtered.length - shown })}
             </button>
           )}
         </div>
@@ -1047,7 +1066,7 @@ export default function DailyTransactionLogPage() {
         total={filtered.length}
         out={selOut}
         inn={selIn}
-        busy={bulkBusy ? `Menghapus ${bulkBusy}` : null}
+        busy={bulkBusy ? tr('Menghapus {a}', { a: bulkBusy }) : null}
         onSelectAll={() =>
           setSelected(
             selectedTx.length === filtered.length

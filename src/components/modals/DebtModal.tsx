@@ -14,6 +14,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
 import { DueDateInput } from '@/components/debts/DueDateInput';
 import type { DebtDue } from '@/lib/debtDue';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface DebtModalProps {
   userId: string;
@@ -26,6 +27,7 @@ interface DebtModalProps {
 const DEBT_KINDS = ['Kartu Kredit', 'Pinjol', 'Paylater', 'Bank / KTA', 'Perorangan', 'Lainnya'] as const;
 
 export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
+  const { tr, kat } = useTeks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -196,14 +198,14 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
       });
     } catch (e) {
       console.error(e);
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan catatan hutang/piutang. Silakan coba lagi.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan catatan hutang/piutang. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Catat Hutang / Piutang" maxWidth="max-w-xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={tr('Catat Hutang / Piutang')} maxWidth="max-w-xl">
       <div className="space-y-4 max-h-[75vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
@@ -212,7 +214,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
         )}
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tipe</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Tipe')}</label>
           <div className="grid grid-cols-2 gap-3">
             {(['hutang', 'piutang'] as const).map((type) => (
               <button
@@ -227,7 +229,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
                     : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                 }`}
               >
-                {type}
+                {tr(type)}
               </button>
             ))}
           </div>
@@ -235,7 +237,9 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
 
         {formData.debtType === 'hutang' && (
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Jenis Hutang</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Jenis Hutang')}
+            </label>
             <div className="flex flex-wrap gap-2">
               {DEBT_KINDS.map((k) => (
                 <button
@@ -248,7 +252,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
                       : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                   }`}
                 >
-                  {k}
+                  {k === 'Lainnya' ? kat(k) : tr(k)}
                 </button>
               ))}
             </div>
@@ -256,7 +260,9 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
         )}
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Status Pembayaran</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Status Pembayaran')}
+          </label>
           <div className="grid grid-cols-2 gap-3">
             {(['belum', 'lunas'] as const).map((s) => (
               <button
@@ -271,21 +277,24 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
                     : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                 }`}
               >
-                {s === 'lunas' ? 'Lunas' : 'Belum Lunas'}
+                {s === 'lunas' ? tr('Lunas') : tr('Belum Lunas')}
               </button>
             ))}
           </div>
           {formData.paymentStatus === 'lunas' && (
             <p className="fs-10 font-bold text-emerald-600 pl-1 mt-1">
-              Status lunas akan otomatis mencatat {formData.debtType === 'hutang' ? 'pengeluaran' : 'pemasukan'} saat
-              disimpan.
+              {formData.debtType === 'hutang'
+                ? tr('Status lunas akan otomatis mencatat pengeluaran saat disimpan.')
+                : tr('Status lunas akan otomatis mencatat pemasukan saat disimpan.')}
             </p>
           )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nominal Pokok</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Nominal Pokok')}
+            </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
                 {getCurrencySymbol(formData.currency)}
@@ -301,7 +310,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
           <CurrencySelect
             value={formData.currency}
             onChange={(val) => setFormData({ ...formData, currency: val })}
-            label="Mata Uang"
+            label={tr('Mata Uang')}
           />
         </div>
 
@@ -313,30 +322,34 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
               </div>
               <div>
                 <p className="fs-9 font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">
-                  Terkonversi ke IDR
+                  {tr('Terkonversi ke IDR')}
                 </p>
                 <p className="text-sm font-black text-slate-900 leading-none">
                   ~ {formatCurrency(convertedAmount, 'IDR')}
                 </p>
               </div>
             </div>
-            <span className="fs-10 font-medium text-slate-400 italic">Live Rate</span>
+            <span className="fs-10 font-medium text-slate-400 italic">{tr('Live Rate')}</span>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Pemberi / Penerima</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Pemberi / Penerima')}
+            </label>
             <input
               type="text"
               value={formData.lenderName}
               onChange={(e) => setFormData((p) => ({ ...p, lenderName: e.target.value }))}
-              placeholder="Nama orang/bank..."
+              placeholder={tr('Nama orang/bank...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-4 text-sm font-bold text-slate-700 transition-all"
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Rekening Terkait</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Rekening Terkait')}
+            </label>
             <div className="relative">
               <select
                 value={formData.accountId}
@@ -350,7 +363,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
                 }}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="">Pilih Rekening</option>
+                <option value="">{tr('Pilih Rekening')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -365,10 +378,10 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
             {formData.accountId && (
               <p className="fs-11 font-medium text-slate-400 pl-1">
                 {formData.debtType === 'piutang'
-                  ? 'Saldo rekening ini langsung berkurang (uang dipinjamkan).'
+                  ? tr('Saldo rekening ini langsung berkurang (uang dipinjamkan).')
                   : formData.debtKind === 'Kartu Kredit' || formData.debtKind === 'Paylater'
-                    ? 'Saldo tidak berubah sekarang — berkurang saat tagihan dibayar.'
-                    : 'Saldo rekening ini langsung bertambah (uang pinjaman masuk).'}
+                    ? tr('Saldo tidak berubah sekarang — berkurang saat tagihan dibayar.')
+                    : tr('Saldo rekening ini langsung bertambah (uang pinjaman masuk).')}
               </p>
             )}
           </div>
@@ -376,7 +389,9 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
 
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tenor (Bln)</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Tenor (Bln)')}
+            </label>
             <input
               type="number"
               value={formData.installmentTenor}
@@ -386,7 +401,9 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Bunga/bln (%)</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Bunga/bln (%)')}
+            </label>
             <input
               type="number"
               step="0.01"
@@ -397,7 +414,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tanggal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Tanggal')}</label>
             <input
               type="date"
               value={formData.date}
@@ -410,15 +427,15 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
         {(calc.tenor > 0 || calc.totalBunga > 0) && (
           <div className="bg-slate-900 rounded-2xl p-4 grid grid-cols-3 gap-3 text-center">
             <div>
-              <p className="fs-9 font-black text-white/40 uppercase tracking-widest mb-1">Total Bunga</p>
+              <p className="fs-9 font-black text-white/40 uppercase tracking-widest mb-1">{tr('Total Bunga')}</p>
               <p className="text-xs font-black text-amber-300">{formatCurrency(calc.totalBunga, formData.currency)}</p>
             </div>
             <div className="border-x border-white/10">
-              <p className="fs-9 font-black text-white/40 uppercase tracking-widest mb-1">Cicilan/bln</p>
+              <p className="fs-9 font-black text-white/40 uppercase tracking-widest mb-1">{tr('Cicilan/bln')}</p>
               <p className="text-xs font-black text-white">{formatCurrency(calc.cicilanPerBulan, formData.currency)}</p>
             </div>
             <div>
-              <p className="fs-9 font-black text-white/40 uppercase tracking-widest mb-1">Total Hutang</p>
+              <p className="fs-9 font-black text-white/40 uppercase tracking-widest mb-1">{tr('Total Hutang')}</p>
               <p className="text-xs font-black text-emerald-300">
                 {formatCurrency(calc.totalHutang, formData.currency)}
               </p>
@@ -429,12 +446,14 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
         {formData.paymentStatus !== 'lunas' && <DueDateInput value={due} onChange={setDue} />}
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Deskripsi / Catatan</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Deskripsi / Catatan')}
+          </label>
           <textarea
             rows={2}
             value={formData.note}
             onChange={(e) => setFormData((p) => ({ ...p, note: e.target.value }))}
-            placeholder="Keterangan tambahan..."
+            placeholder={tr('Keterangan tambahan...')}
             className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all resize-none"
           />
         </div>
@@ -445,11 +464,11 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
           className="w-full bg-black disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black transition-all mt-6 shadow-xl shadow-slate-200 flex items-center justify-center gap-2"
         >
           {loading ? (
-            'Menyimpan...'
+            tr('Menyimpan...')
           ) : (
             <>
               <Save size={18} />
-              Simpan Catatan
+              {tr('Simpan Catatan')}
             </>
           )}
         </button>

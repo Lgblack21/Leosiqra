@@ -4,14 +4,13 @@ import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface DatePickerProps {
   value: Date;
   onChange: (value: Date) => void;
   className?: string;
 }
-
-const WEEKDAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -20,6 +19,7 @@ const isSameDay = (a: Date, b: Date) =>
 // dengan MonthPicker/YearPicker, supaya tampilannya konsisten dengan desain
 // aplikasi alih-alih kalender bawaan OS/browser.
 export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
+  const { tr, tgl, hari } = useTeks();
   const [isOpen, setIsOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(value.getMonth());
   const [viewYear, setViewYear] = useState(value.getFullYear());
@@ -91,7 +91,7 @@ export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
       >
         <Calendar size={14} className="text-slate-500 group-hover:text-indigo-600 transition-colors" />
         <span className="text-xs font-black text-slate-700">
-          {new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(value)}
+          {tgl(value, { day: '2-digit', month: 'long', year: 'numeric' })}
         </span>
         <ChevronDown
           size={12}
@@ -115,9 +115,7 @@ export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
                 <ChevronLeft size={16} />
               </button>
               <span className="text-xs font-black text-slate-900">
-                {new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(
-                  new Date(viewYear, viewMonth),
-                )}
+                {tgl(new Date(viewYear, viewMonth), { month: 'long', year: 'numeric' })}
               </span>
               <button
                 onClick={() => changeMonth(1)}
@@ -128,9 +126,9 @@ export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
             </div>
 
             <div className="grid grid-cols-7 gap-1 mb-1">
-              {WEEKDAY_LABELS.map((w) => (
-                <span key={w} className="text-center fs-9 font-black text-slate-400 uppercase py-1">
-                  {w}
+              {[6, 0, 1, 2, 3, 4, 5].map((h) => (
+                <span key={h} className="text-center fs-9 font-black text-slate-400 uppercase py-1">
+                  {hari(h)}
                 </span>
               ))}
             </div>
@@ -164,7 +162,7 @@ export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
               onClick={goToToday}
               className="w-full mt-3 py-2 rounded-xl fs-10 font-black text-indigo-600 hover:bg-indigo-50 transition-colors uppercase tracking-widest"
             >
-              Hari Ini
+              {tr('Hari Ini')}
             </button>
           </motion.div>
         )}

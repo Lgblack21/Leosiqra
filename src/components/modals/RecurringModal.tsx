@@ -9,6 +9,7 @@ import { accountService, Account } from '@/lib/services/accountService';
 import { CategorySelect } from '@/components/CategorySelect';
 import { getCurrencySymbol, toLocalDateString } from '@/lib/utils';
 import { SAVING_GOALS } from '@/lib/savingsGoals';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface RecurringModalProps {
   userId: string;
@@ -25,6 +26,7 @@ export const RecurringModal = ({
   initialData = null,
   initialType = 'Pengeluaran',
 }: RecurringModalProps) => {
+  const { tr, kat } = useTeks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -129,7 +131,7 @@ export const RecurringModal = ({
       });
     } catch (error) {
       console.error('Error creating recurring:', error);
-      setError(error instanceof Error ? error.message : 'Gagal menyimpan transaksi berulang. Silakan coba lagi.');
+      setError(error instanceof Error ? error.message : tr('Gagal menyimpan transaksi berulang. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -141,10 +143,10 @@ export const RecurringModal = ({
       onClose={onClose}
       title={
         initialData?.id
-          ? 'Edit Transaksi Berulang'
+          ? tr('Edit Transaksi Berulang')
           : initialType === 'Tabungan'
-            ? 'Target baru'
-            : 'Set Ringkasan Transaksi Berulang'
+            ? tr('Target baru')
+            : tr('Set Ringkasan Transaksi Berulang')
       }
       maxWidth="max-w-xl"
     >
@@ -156,19 +158,21 @@ export const RecurringModal = ({
         )}
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nama Transaksi</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Nama Transaksi')}
+          </label>
           <input
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="Contoh: Langganan Netflix"
+            placeholder={tr('Contoh: Langganan Netflix')}
             className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Jenis</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Jenis')}</label>
             <div className="relative">
               <select
                 value={formData.type}
@@ -177,9 +181,9 @@ export const RecurringModal = ({
                 }
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="Pengeluaran">Pengeluaran</option>
-                <option value="Pemasukan">Pemasukan</option>
-                <option value="Tabungan">Tabungan (Goal Otomatis)</option>
+                <option value="Pengeluaran">{tr('Pengeluaran')}</option>
+                <option value="Pemasukan">{tr('Pemasukan')}</option>
+                <option value="Tabungan">{tr('Tabungan (Goal Otomatis)')}</option>
               </select>
               <ChevronDown
                 className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -188,7 +192,7 @@ export const RecurringModal = ({
             </div>
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Interval</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Interval')}</label>
             <div className="relative">
               <select
                 value={formData.interval}
@@ -197,13 +201,13 @@ export const RecurringModal = ({
                 }
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="Harian">Harian</option>
-                <option value="Mingguan">Mingguan</option>
-                <option value="Bulanan">Bulanan</option>
-                <option value="Tahunan">Tahunan</option>
-                <option value="Dua Mingguan">Tiap 2 minggu</option>
-                <option value="Dua Bulanan">Tiap 2 bulan</option>
-                <option value="Tiga Bulanan">Tiap 3 bulan</option>
+                <option value="Harian">{tr('Harian')}</option>
+                <option value="Mingguan">{tr('Mingguan')}</option>
+                <option value="Bulanan">{tr('Bulanan')}</option>
+                <option value="Tahunan">{tr('Tahunan')}</option>
+                <option value="Dua Mingguan">{tr('Tiap 2 minggu')}</option>
+                <option value="Dua Bulanan">{tr('Tiap 2 bulan')}</option>
+                <option value="Tiga Bulanan">{tr('Tiap 3 bulan')}</option>
               </select>
               <ChevronDown
                 className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -215,7 +219,7 @@ export const RecurringModal = ({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nominal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Nominal')}</label>
             <div className="relative">
               <span className="absolute left-5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
                 {currencySymbol}
@@ -230,17 +234,19 @@ export const RecurringModal = ({
           </div>
           {isTabungan ? (
             <div className="space-y-2">
-              <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Goal Tabungan</label>
+              <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+                {tr('Goal Tabungan')}
+              </label>
               <div className="relative">
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
                 >
-                  <option value="">Pilih Goal</option>
+                  <option value="">{tr('Pilih Goal')}</option>
                   {SAVING_GOALS.map((g) => (
                     <option key={g} value={g}>
-                      {g}
+                      {kat(g)}
                     </option>
                   ))}
                 </select>
@@ -252,7 +258,7 @@ export const RecurringModal = ({
             </div>
           ) : (
             <CategorySelect
-              label="Kategori"
+              label={tr('Kategori')}
               value={formData.category}
               type={formData.type === 'Pemasukan' ? 'income' : 'expense'}
               onChange={(val) => setFormData({ ...formData, category: val })}
@@ -264,7 +270,7 @@ export const RecurringModal = ({
         {isTabungan && (
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-              Target Total (Opsional)
+              {tr('Target Total (Opsional)')}
             </label>
             <div className="relative">
               <span className="absolute left-5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
@@ -273,26 +279,30 @@ export const RecurringModal = ({
               <NumberInput
                 value={formData.targetAmount}
                 onChange={(val) => setFormData({ ...formData, targetAmount: val })}
-                placeholder="Contoh: 10000000"
+                placeholder={tr('Contoh: 10000000')}
                 className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 pl-12 pr-5 text-sm font-bold text-slate-700 transition-all"
               />
             </div>
             <p className="fs-10 font-medium text-slate-400 pl-1">
-              Isi kalau mau lihat progress bar menuju target. Kosongkan kalau cuma mau setoran rutin tanpa target.
+              {tr(
+                'Isi kalau mau lihat progress bar menuju target. Kosongkan kalau cuma mau setoran rutin tanpa target.',
+              )}
             </p>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Akun / Rekening</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Akun / Rekening')}
+            </label>
             <div className="relative">
               <select
                 value={formData.accountId}
                 onChange={(e) => setFormData({ ...formData, accountId: e.target.value })}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="">Pilih Rekening</option>
+                <option value="">{tr('Pilih Rekening')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -306,7 +316,9 @@ export const RecurringModal = ({
             </div>
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Mulai Tanggal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Mulai Tanggal')}
+            </label>
             <input
               type="date"
               value={formData.nextDate}
@@ -317,12 +329,12 @@ export const RecurringModal = ({
         </div>
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Catatan</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Catatan')}</label>
           <textarea
             rows={2}
             value={formData.note}
             onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-            placeholder="Tambahkan detail tambahan..."
+            placeholder={tr('Tambahkan detail tambahan...')}
             className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all resize-none"
           />
         </div>
@@ -333,11 +345,11 @@ export const RecurringModal = ({
           className="w-full bg-indigo-600 disabled:bg-slate-300 text-white flex items-center justify-center gap-3 py-4 rounded-2xl text-sm font-black transition-all mt-6 shadow-xl shadow-indigo-100 group"
         >
           {loading ? (
-            'Menyimpan...'
+            tr('Menyimpan...')
           ) : (
             <>
               <Save size={18} className="transition-transform group-hover:scale-110" />
-              {initialData?.id ? 'Simpan Perubahan' : 'Simpan Recurring'}
+              {initialData?.id ? tr('Simpan Perubahan') : tr('Simpan Recurring')}
             </>
           )}
         </button>
