@@ -7,10 +7,10 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Gift,
   HandCoins,
   IdCard,
   Loader2,
-  MessageCircle,
   Pencil,
   Plus,
   Trash2,
@@ -46,6 +46,7 @@ import { AnggotaWizard, FotoAnggota, KartuAnggota } from './AnggotaView';
 import { JaminanInput, JaminanSection, jaminanKosong } from './JaminanView';
 import { usePetugas } from './petugas';
 import { KartuPinjaman } from './KartuPinjaman';
+import { BarisTagihan, BatangLancar, ChipStatus, DeretAngka, KepalaTagihan, Kosong, KotakAngsuran, PanelUtama, panelCls } from './PinjamanUi';
 
 // Usahaku › jenis Pinjaman: Ringkasan · Tagihan hari ini · Pinjaman · Peminjam (Kas pakai BerandaUsaha view kas).
 // Rancangan & ACC Bos: docs/rancangan/usahaku-pinjaman.md.
@@ -110,6 +111,8 @@ export function PinjamanView({
   const [notReady, setNotReady] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [semuaLevel, setSemuaLevel] = useState(false);
+  // Di HP & tablet panel level terlipat dulu supaya daftar anggota langsung terlihat.
+  const [levelTerbuka] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
   const petugas = usePetugas();
   const plan = usePlan(Boolean(petugas));
   // Petugas: paket PRO pemilik dicek di server; sejak 2026-11-28 Petugas juga boleh mencairkan pinjaman baru.
@@ -174,24 +177,24 @@ export function PinjamanView({
     </p>
   );
   // Petugas juga boleh mencairkan pinjaman (kas & tanggal dikunci server ke kas Petugas, hari ini).
-  const newLoanBtn = (
+  const newLoanBtn = (gelap = false) => (
     <button
       type="button"
       onClick={() => setForm({ k: 'loan' })}
       disabled={isPro === false}
-      className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 fs-13 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-900"
+      className={cn(
+        'flex h-11 items-center justify-center gap-1.5 rounded-xl px-4 fs-13 font-bold disabled:opacity-40',
+        gelap ? 'bg-white/15 text-white ring-1 ring-white/20 hover:bg-white/25' : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900',
+      )}
     >
       <Plus size={16} /> Pinjaman baru
     </button>
   );
-  const terimaBtn = (l: Loan, st: StatusPinjaman, primary = true) => (
+  const terimaBtn = (l: Loan, st: StatusPinjaman) => (
     <button
       type="button"
       onClick={() => setForm({ k: 'pay', loan: l, st })}
-      className={cn(
-        'rounded-full px-3.5 py-2 fs-12 font-bold',
-        primary ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200',
-      )}
+      className="h-10 shrink-0 rounded-xl bg-slate-100 px-3.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
     >
       Terima
     </button>
@@ -216,18 +219,21 @@ export function PinjamanView({
     const simpananDipakai = data.loans.reduce((a, l) => a + l.savingsUsed, 0);
     const simpananSaldo = data.borrowers.reduce((a, b) => a + b.savings, 0);
     const simpananDiambil = Math.max(0, simpananMasuk - simpananDipakai - simpananSaldo);
-    const kartuUang = (judul: string, sub: string, tone: string, utama: string, utamaLabel: string, rinci: [string, string][]) => (
-      <div className="min-w-0 rounded-3xl bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-        <div className="flex items-center gap-2">
-          <span className={cn('rounded-lg px-2 py-0.5 fs-12 font-extrabold', tone)}>{judul}</span>
-          <span className="truncate fs-11 text-slate-500">{sub}</span>
+    const bulan = `Bulan ${BULAN[parseYmd(today).getMonth()]}`;
+    const kolom = (judul: string, sub: string, titik: string, utama: string, utamaLabel: string, rinci: [string, string][]) => (
+      <div className="min-w-0 py-4 first:pt-0 last:pb-0 lg:px-5 lg:py-0 lg:first:pl-0 lg:last:pr-0">
+        <p className="flex items-center gap-2 fs-14 font-extrabold text-slate-900 dark:text-white">
+          <span aria-hidden className={cn('h-2.5 w-2.5 shrink-0 rounded-full', titik)} /> {judul}
+          <span className="truncate fs-12 font-medium text-slate-500 dark:text-slate-400">{sub}</span>
+        </p>
+        <div className="mt-1.5 flex items-baseline justify-between gap-3 lg:block">
+          <p className="fs-12 text-slate-500 dark:text-slate-400">{utamaLabel}</p>
+          <p className="fsh-20 font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white">{utama}</p>
         </div>
-        <p className="mt-2 fs-11 font-semibold text-slate-500">{utamaLabel}</p>
-        <p className="truncate fsh-22 font-black tabular-nums text-slate-900 dark:text-white">{utama}</p>
-        <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+        <ul className="mt-2 space-y-1">
           {rinci.map(([k, v]) => (
             <li key={k} className="flex justify-between gap-2 fs-12">
-              <span className="text-slate-500">{k}</span>
+              <span className="text-slate-500 dark:text-slate-400">{k}</span>
               <b className="tabular-nums text-slate-800 dark:text-slate-100">{v}</b>
             </li>
           ))}
@@ -235,32 +241,33 @@ export function PinjamanView({
       </div>
     );
     return (
-      <section className="space-y-2">
-        <p className="px-1 fs-13 font-extrabold text-slate-900 dark:text-white">Uang dipisah per jenis</p>
-        <div className="rounded-3xl bg-emerald-600 p-4 text-white">
-          <p className="fs-12 font-semibold text-emerald-100">Uang kas kita bulan {BULAN[parseYmd(today).getMonth()]} · admin + cicilan{bungaBulan > 0 ? ' + bunga' : ''}</p>
-          <p className="fsh-26 font-black tabular-nums">{formatIDR(adminBulan + cicilanBulan + bungaBulan)}</p>
-          <p className="fs-11 text-emerald-100">Simpanan peminjam {formatIDR(simpananSaldo)} dicatat terpisah — bukan uang kita.</p>
+      <section className={cn(panelCls, 'p-4 md:p-5')}>
+        <div className="flex flex-col gap-1 border-b border-slate-100 pb-4 md:flex-row md:items-end md:justify-between md:gap-6 dark:border-slate-800">
+          <div>
+            <h2 className="fs-15 font-extrabold text-slate-900 dark:text-white">Uang kas kita bulan {BULAN[parseYmd(today).getMonth()]}</h2>
+            <p className="fsh-26 font-extrabold tabular-nums tracking-tight text-emerald-700 dark:text-emerald-300">{formatIDR(adminBulan + cicilanBulan + bungaBulan)}</p>
+            <p className="fs-12 text-slate-500 dark:text-slate-400">Admin + cicilan{bungaBulan > 0 ? ' + bunga' : ''}</p>
+          </div>
+          <p className="max-w-sm fs-12 leading-snug text-slate-500 md:text-right dark:text-slate-400">
+            Simpanan peminjam {formatIDR(simpananSaldo)} dicatat terpisah karena bukan uang kita. Uangnya tetap di kas yang sama, riwayatnya ada di menu Kas.
+          </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {kartuUang('Admin', 'pendapatan kamu', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', formatIDR(adminBulan), `Bulan ${BULAN[parseYmd(today).getMonth()]}`, [
-            ['Total semua', formatIDR(adminTotal)],
-          ])}
-          {kartuUang(bungaTotal > 0 ? 'Cicilan & bunga' : 'Cicilan', 'angsuran masuk', 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', formatIDR(cicilanBulan + bungaBulan), `Bulan ${BULAN[parseYmd(today).getMonth()]}`, [
-            ['· pokok kembali', formatIDR(Math.max(0, cicilanBulan - (pend.jasa - bungaBulan)))],
-            ['· jasa (untung)', formatIDR(pend.jasa - bungaBulan)],
-            ...(bungaBulan > 0 ? ([['· bayar bunga saja', formatIDR(bungaBulan)]] as [string, string][]) : []),
+        <div className="divide-y divide-slate-100 pt-4 lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0 dark:divide-slate-800">
+          {kolom('Admin', 'pendapatan kamu', 'bg-emerald-500', formatIDR(adminBulan), bulan, [['Total semua', formatIDR(adminTotal)]])}
+          {kolom(bungaTotal > 0 ? 'Cicilan & bunga' : 'Cicilan', 'angsuran masuk', 'bg-teal-500', formatIDR(cicilanBulan + bungaBulan), bulan, [
+            ['Pokok kembali', formatIDR(Math.max(0, cicilanBulan - (pend.jasa - bungaBulan)))],
+            ['Jasa (untung)', formatIDR(pend.jasa - bungaBulan)],
+            ...(bungaBulan > 0 ? ([['Bayar bunga saja', formatIDR(bungaBulan)]] as [string, string][]) : []),
             ...(dariSimpananBulan > 0 ? ([['Dibayar dari simpanan', formatIDR(dariSimpananBulan)]] as [string, string][]) : []),
             ['Semua angsuran', formatIDR(cicilanTotal)],
             ['Semua jasa', formatIDR(jasaTotal)],
           ])}
-          {kartuUang('Simpanan', 'milik peminjam, bukan untung', 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', formatIDR(simpananSaldo), 'Dipegang sekarang', [
+          {kolom('Simpanan', 'milik peminjam', 'bg-sky-500', formatIDR(simpananSaldo), 'Dipegang sekarang', [
             ['Dipotong saat cair', formatIDR(simpananMasuk)],
             ['Dipakai bayar cicilan', formatIDR(simpananDipakai)],
             ['Sudah diambil', formatIDR(simpananDiambil)],
           ])}
         </div>
-        <p className="px-1 fs-11 text-slate-400">Uangnya tetap di kas yang sama — ini pemisahan catatan. Riwayat per jenis ada di menu Kas.</p>
       </section>
     );
   };
@@ -275,86 +282,87 @@ export function PinjamanView({
       g,
       list: rows.filter((r) => kelompokTelat(r.st.telat) === g),
     }));
-    const stat = (label: string, value: string, hint?: string, tone = 'text-slate-900 dark:text-white') => (
-      <div className="min-w-0 rounded-3xl bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-        <p className="truncate fs-12 font-semibold text-slate-500 dark:text-slate-400">{label}</p>
-        <p className={cn('truncate fsh-22 font-black tabular-nums tracking-tight', tone)}>{value}</p>
-        {hint && <p className="truncate fs-11 text-slate-400">{hint}</p>}
-      </div>
-    );
+    const mendesak = rows.filter((r) => r.st.telat > 0).slice(0, 3);
+    const simpanan = data.borrowers.reduce((a, b) => a + b.savings, 0);
     return (
       <div className="space-y-4">
         {proGate}
-        <button
-          type="button"
-          onClick={() => onNav('tagihan')}
-          className="flex w-full items-center gap-3 rounded-[26px] bg-gradient-to-r from-emerald-600 to-teal-600 p-4 text-left text-white shadow-lg shadow-emerald-600/20"
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-            <HandCoins size={24} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block fs-12 text-white/75">Tagihan hari ini · {tgl(today, true)}</span>
-            <span className="block fsh-22 font-black tabular-nums">{formatIDR(totalTagihan)}</span>
-            <span className="block truncate fs-12 text-white/75">
-              {tagihanRows.length} peminjam · sudah diterima {formatIDR(diterimaHariIni)}
-            </span>
-          </span>
-          <ChevronRight size={20} />
-        </button>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {stat('Uang beredar', formatIDR(beredar), `sisa tagihan ${aktif.length} pinjaman`)}
-          {stat('Modal masih di luar', formatIDR(modal), 'pokok yang belum kembali')}
-          {stat(
-            `Pendapatan ${BULAN[parseYmd(today).getMonth()]}`,
-            formatIDR(pend.total),
-            `admin ${formatIDR(pend.admin)} · jasa ${formatIDR(pend.jasa)}`,
-            'text-emerald-700 dark:text-emerald-300',
-          )}
-          {stat('Peminjam aktif', String(aktif.length), `${rows.filter((r) => r.st.telat > 0).length} nunggak`)}
-          {data.borrowers.some((b) => b.savings > 0) &&
-            stat(
-              'Simpanan anggota',
-              formatIDR(data.borrowers.reduce((a, b) => a + b.savings, 0)),
-              'dipegang di kas, milik peminjam',
-            )}
-        </div>
-        {uangTerpisah()}
-        <section className="rounded-[26px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="flex items-center justify-between gap-3">
-            <p className="fs-15 font-extrabold text-slate-900 dark:text-white">Kelancaran</p>
-            {newLoanBtn}
+        <PanelUtama>
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+            <div className="p-5 md:p-6">
+              <p className="fs-13 font-semibold text-white/75">Tagihan hari ini, {tgl(today, true)}</p>
+              <p className="mt-1 fsh-32 font-extrabold leading-none tracking-tight tabular-nums md:fsh-38">{formatIDR(totalTagihan)}</p>
+              <p className="mt-2 fs-13 text-white/80">
+                {tagihanRows.length} peminjam · sudah diterima <b className="text-emerald-300">{formatIDR(diterimaHariIni)}</b>
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNav('tagihan')}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#fff] px-4 fs-13 font-bold text-[#0f2a5c] hover:bg-white/90"
+                >
+                  <HandCoins size={16} /> Buka tagihan
+                </button>
+                {newLoanBtn(true)}
+              </div>
+            </div>
+            <div className="border-t border-white/10 px-5 pb-6 pt-4 md:px-6 lg:border-l lg:border-t-0 lg:pt-6">
+              <p className="fs-13 font-bold text-white">Dahulukan</p>
+              {mendesak.length === 0 ? (
+                <p className="mt-1 fs-13 text-white/75">{rows.length ? 'Tidak ada yang telat bayar.' : 'Belum ada pinjaman yang berjalan.'}</p>
+              ) : (
+                <ul className="mt-1 divide-y divide-white/10">
+                  {mendesak.map(({ l, b, st }) => (
+                    <li key={l.id}>
+                      <button type="button" onClick={() => setForm({ k: 'detail', loanId: l.id })} className="flex w-full items-center gap-3 py-2.5 text-left hover:text-white/90">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate fs-14 font-bold">{b?.name ?? 'Peminjam'}</span>
+                          <span className={cn('block fs-12', st.telat > 30 ? 'text-rose-300' : 'text-amber-300')}>telat {st.telat} hari</span>
+                        </span>
+                        <span className="shrink-0 fs-14 font-extrabold tabular-nums">{formatIDR(st.tagihan)}</span>
+                        <ChevronRight size={16} className="shrink-0 text-white/50" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
+        </PanelUtama>
+        <DeretAngka
+          items={[
+            { label: 'Uang beredar', nilai: formatIDR(beredar), ket: `sisa tagihan ${aktif.length} pinjaman` },
+            { label: 'Modal masih di luar', nilai: formatIDR(modal), ket: 'pokok yang belum kembali' },
+            {
+              label: `Pendapatan ${BULAN[parseYmd(today).getMonth()]}`,
+              nilai: formatIDR(pend.total),
+              ket: `admin ${formatIDR(pend.admin)} · jasa ${formatIDR(pend.jasa)}`,
+              tone: 'text-emerald-700 dark:text-emerald-300',
+            },
+            { label: 'Peminjam aktif', nilai: String(aktif.length), ket: `${rows.filter((r) => r.st.telat > 0).length} nunggak` },
+            ...(data.borrowers.some((b) => b.savings > 0) ? [{ label: 'Simpanan anggota', nilai: formatIDR(simpanan), ket: 'dipegang di kas, milik peminjam' }] : []),
+          ]}
+        />
+        <section className={cn(panelCls, 'p-4 md:p-5')}>
+          <h2 className="mb-3 fs-15 font-extrabold text-slate-900 dark:text-white">Kelancaran bayar</h2>
           {rows.length === 0 ? (
-            <p className="mt-3 fs-13 text-slate-500">Belum ada pinjaman aktif. Tambah peminjam, lalu buat pinjaman baru.</p>
+            <p className="fs-13 text-slate-500 dark:text-slate-400">Belum ada pinjaman aktif. Tambah peminjam, lalu buat pinjaman baru.</p>
           ) : (
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              <li className="flex items-center justify-between rounded-2xl bg-emerald-50 px-3 py-2.5 dark:bg-emerald-500/10">
-                <span className="fs-13 font-semibold text-emerald-800 dark:text-emerald-200">Lancar</span>
-                <span className="fs-13 font-extrabold text-emerald-800 dark:text-emerald-200">
-                  {rows.filter((r) => r.st.telat === 0).length} orang
-                </span>
-              </li>
-              {groups.map(({ g, list }) => (
-                <li key={g}>
-                  <button
-                    type="button"
-                    onClick={() => onNav('tagihan')}
-                    className={cn(
-                      'flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left',
-                      list.length ? (g === 'lebih dari 30 hari' ? 'bg-rose-50 dark:bg-rose-500/10' : 'bg-amber-50 dark:bg-amber-500/10') : 'bg-slate-50 dark:bg-slate-800/60',
-                    )}
-                  >
-                    <span className="fs-13 font-semibold text-slate-700 dark:text-slate-200">Telat {g}</span>
-                    <span className="fs-13 font-extrabold text-slate-900 dark:text-white">
-                      {list.length} orang{list.length ? ` · ${formatIDR(list.reduce((a, r) => a + r.st.tagihan, 0))}` : ''}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <BatangLancar
+              items={[
+                { key: 'lancar', label: 'Lancar', n: rows.filter((r) => r.st.telat === 0).length },
+                ...groups.map(({ g, list }) => ({
+                  key: g,
+                  label: `Telat ${g}`,
+                  n: list.length,
+                  ket: list.length ? formatIDR(list.reduce((a, r) => a + r.st.tagihan, 0)) : undefined,
+                  onClick: () => onNav('tagihan'),
+                })),
+              ]}
+            />
           )}
         </section>
+        {uangTerpisah()}
       </div>
     );
   };
@@ -362,80 +370,65 @@ export function PinjamanView({
   // ── Tagihan hari ini ──
   const tagihan = () => (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <p className="fs-12 font-semibold text-slate-500">Harus ditagih hari ini</p>
-          <p className="fsh-22 font-black tabular-nums text-slate-900 dark:text-white">{formatIDR(totalTagihan)}</p>
-          <p className="fs-11 text-slate-400">{tagihanRows.length} peminjam</p>
-        </div>
-        <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <p className="fs-12 font-semibold text-slate-500">Sudah diterima hari ini</p>
-          <p className="fsh-22 font-black tabular-nums text-emerald-700 dark:text-emerald-300">{formatIDR(diterimaHariIni)}</p>
-          <p className="fs-11 text-slate-400">{data.payments.filter((p) => p.date === today).length} angsuran</p>
-        </div>
-      </div>
+      <KepalaTagihan
+        kiri={{ label: 'Harus ditagih hari ini', nilai: formatIDR(totalTagihan), ket: `${tagihanRows.length} peminjam` }}
+        kanan={{ label: 'Sudah diterima hari ini', nilai: formatIDR(diterimaHariIni), ket: `${data.payments.filter((p) => p.date === today).length} angsuran` }}
+      />
       {libur && (
         <p className="flex items-center gap-2 rounded-2xl bg-sky-50 px-4 py-3 fs-13 text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
-          <CalendarDays size={16} className="shrink-0" /> Hari ini libur{namaLibur ? ` (${namaLibur})` : ''} — tidak ada tagihan
+          <CalendarDays size={16} className="shrink-0" /> Hari ini libur{namaLibur ? ` (${namaLibur})` : ''}, tidak ada tagihan
           baru. Tunggakan tetap tampil di bawah.
         </p>
       )}
       {tagihanRows.length === 0 ? (
-        <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-8 text-center fs-13 text-slate-400 dark:border-slate-800">
-          {aktif.length ? 'Semua beres — tidak ada tagihan yang belum dibayar hari ini.' : 'Belum ada pinjaman aktif.'}
-        </p>
+        <Kosong>{aktif.length ? 'Semua beres. Tidak ada tagihan yang belum dibayar hari ini.' : 'Belum ada pinjaman aktif.'}</Kosong>
       ) : (
-        <ul className="space-y-2">
-          {tagihanRows.map(({ l, b, st }) => (
-            <li key={l.id} className="rounded-2xl bg-white p-3.5 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-              <div className="flex items-start gap-3">
-                <button type="button" onClick={() => setForm({ k: 'detail', loanId: l.id })} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate fs-15 font-extrabold text-slate-900 dark:text-white">{b?.name ?? 'Peminjam'}</span>
-                  <span className="block fs-12 text-slate-500 dark:text-slate-400">
-                    ke-{st.ke} dari {l.count} · {l.frequency}
-                    {st.jadwalHariIni ? ` · hari ini ${formatIDR(Math.min(l.installment, st.tagihan))}` : ''}
-                    {st.nunggakKali > 0 && <b className="text-rose-600"> + nunggak {st.nunggakKali}×</b>}
-                  </span>
-                  {st.telat > 0 && (
-                    <span className={cn('mt-0.5 inline-block rounded-md px-1.5 py-0.5 fs-11 font-bold', st.telat > 30 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800')}>
-                      telat {st.telat} hari
-                    </span>
-                  )}
-                </button>
-                <span className="shrink-0 text-right">
-                  <span className="block fs-16 font-black tabular-nums text-slate-900 dark:text-white">{formatIDR(st.tagihan)}</span>
-                  <span className="block fs-11 text-slate-400">sisa {formatIDR(st.sisa)}</span>
-                </span>
-              </div>
-              <div className="mt-2.5 flex justify-end gap-2">
-                <a
-                  href={waLink(b?.wa ?? null, ingatkanText(b?.name ?? '', st))}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  <MessageCircle size={13} /> Ingatkan
-                </a>
-                {terimaBtn(l, st)}
-              </div>
-            </li>
-          ))}
-        </ul>
+        [
+          { judul: 'Telat, dahulukan', list: tagihanRows.filter((r) => r.st.telat > 0) },
+          { judul: 'Jadwal hari ini', list: tagihanRows.filter((r) => r.st.telat === 0) },
+        ]
+          .filter((g) => g.list.length > 0)
+          .map(({ judul, list }) => (
+            <section key={judul} className={cn(panelCls, 'overflow-hidden')}>
+              <h2 className="flex items-baseline justify-between gap-3 px-4 pt-4 fs-15 font-extrabold text-slate-900 md:px-5 dark:text-white">
+                {judul} <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">{list.length} orang</span>
+              </h2>
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {list.map(({ l, b, st }) => (
+                  <BarisTagihan
+                    key={l.id}
+                    avatar={b ? <FotoAnggota shopId={shop.id} b={b} className="h-11 w-11" /> : null}
+                    nama={b?.name ?? 'Peminjam'}
+                    ket={`ke-${st.ke} dari ${l.count} · ${l.frequency}`}
+                    st={st}
+                    hariIni={st.jadwalHariIni ? Math.min(l.installment, st.tagihan) : 0}
+                    wa={waLink(b?.wa ?? null, ingatkanText(b?.name ?? '', st))}
+                    onBuka={() => setForm({ k: 'detail', loanId: l.id })}
+                    onTerima={() => setForm({ k: 'pay', loan: l, st })}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))
       )}
       {rows.some((r) => r.st.tagihan === 0) && (
-        <section className="rounded-[26px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Sudah beres hari ini</p>
+        <section className={cn(panelCls, 'px-4 pb-2 pt-4 md:px-5')}>
+          <h2 className="fs-15 font-extrabold text-slate-900 dark:text-white">Sudah beres hari ini</h2>
           <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
             {rows
               .filter((r) => r.st.tagihan === 0)
               .map(({ l, b, st }) => (
                 <li key={l.id} className="flex items-center gap-3 py-2.5">
-                  <Check size={16} className="shrink-0 text-emerald-600" />
-                  <span className="min-w-0 flex-1 truncate fs-13 font-semibold text-slate-700 dark:text-slate-200">{b?.name}</span>
-                  <span className="shrink-0 fs-12 text-slate-500">
-                    {st.diMuka > 0 ? `bayar di muka ${formatIDR(st.diMuka)}` : `sisa ${formatIDR(st.sisa)}`}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <Check size={15} strokeWidth={2.6} />
                   </span>
-                  {terimaBtn(l, st, false)}
+                  <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-3">
+                    <span className="block truncate fs-14 font-bold text-slate-800 dark:text-slate-100">{b?.name}</span>
+                    <span className="block shrink-0 fs-12 tabular-nums text-slate-500 dark:text-slate-400">
+                      {st.diMuka > 0 ? `bayar di muka ${formatIDR(st.diMuka)}` : `sisa ${formatIDR(st.sisa)}`}
+                    </span>
+                  </span>
+                  {terimaBtn(l, st)}
                 </li>
               ))}
           </ul>
@@ -457,36 +450,46 @@ export function PinjamanView({
           <button
             type="button"
             onClick={() => setForm({ k: 'detail', loanId: l.id })}
-            className="w-full rounded-2xl bg-white p-3.5 text-left ring-1 ring-slate-100 hover:ring-slate-300 dark:bg-slate-900 dark:ring-slate-800"
+            className={cn(panelCls, 'flex h-full w-full flex-col gap-3 p-4 text-left transition-shadow hover:shadow-md hover:shadow-slate-200/70 hover:ring-slate-200 dark:hover:shadow-none dark:hover:ring-slate-700')}
           >
-            <span className="flex items-start gap-3">
+            <span className="flex w-full items-start gap-3">
+              {b && <FotoAnggota shopId={shop.id} b={b} className="h-10 w-10" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate fs-15 font-extrabold text-slate-900 dark:text-white">{b?.name ?? 'Peminjam'}</span>
-                <span className="block fs-12 text-slate-500">
-                  {formatIDR(l.principal)} · {l.count}× {formatIDR(l.installment)} {l.frequency} · cair {tgl(l.disbursedOn)}
-                </span>
+                <span className="block fs-12 text-slate-500 dark:text-slate-400">cair {tgl(l.disbursedOn)}</span>
               </span>
-              {l.collateral && !l.collateral.returnedAt && (
-                <span title="Ada jaminan yang masih dipegang" className="rounded-md bg-sky-50 px-2 py-0.5 fs-11 font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-                  Jaminan
-                </span>
-              )}
-              {l.status === 'lunas' ? (
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 fs-11 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">Lunas</span>
-              ) : st.telat > 0 ? (
-                <span className="rounded-md bg-amber-100 px-2 py-0.5 fs-11 font-bold text-amber-800">telat {st.telat} hr</span>
-              ) : (
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 fs-11 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">lancar</span>
-              )}
+              <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                {l.collateral && !l.collateral.returnedAt && (
+                  <span title="Ada jaminan yang masih dipegang" className="rounded-md bg-sky-50 px-1.5 py-0.5 fs-11 font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+                    Jaminan
+                  </span>
+                )}
+                <ChipStatus lunas={l.status === 'lunas'} telat={st.telat} />
+              </span>
             </span>
-            <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
-            </span>
-            <span className="mt-1.5 flex justify-between fs-11 text-slate-500">
+            <span className="flex w-full items-end justify-between gap-3">
               <span>
-                dibayar {formatIDR(l.paid)} dari {formatIDR(l.total)}
+                <span className="block fs-12 text-slate-500 dark:text-slate-400">Pinjaman</span>
+                <span className="block fsh-20 font-extrabold leading-tight tabular-nums tracking-tight text-slate-900 dark:text-white">{formatIDR(l.principal)}</span>
               </span>
-              <span>{l.status === 'lunas' ? `lunas ${tgl((l.closedAt ?? '').slice(0, 10))}` : next ? `berikutnya ${tgl(next)}` : `selesai ${tgl(l.dueDates[l.dueDates.length - 1] ?? '')}`}</span>
+              <span className="text-right fs-12 tabular-nums text-slate-600 dark:text-slate-300">
+                {l.count}× {formatIDR(l.installment)}
+                <span className="block text-slate-500 dark:text-slate-400">{l.frequency}</span>
+              </span>
+            </span>
+            <span className="mt-auto block w-full">
+              <KotakAngsuran
+                count={l.count}
+                tertutup={l.status === 'lunas' ? l.count : Math.floor(l.paid / Math.max(1, l.installment))}
+                lewat={l.dueDates.filter((d) => d < today).length}
+                pct={pct}
+              />
+              <span className="mt-2 flex flex-wrap justify-between gap-x-3 fs-12 tabular-nums text-slate-500 dark:text-slate-400">
+                <span>
+                  dibayar <b className="text-slate-800 dark:text-slate-100">{formatIDR(l.paid)}</b> dari {formatIDR(l.total)}
+                </span>
+                <span>{l.status === 'lunas' ? `lunas ${tgl((l.closedAt ?? '').slice(0, 10))}` : next ? `berikutnya ${tgl(next)}` : `jadwal terakhir ${tgl(l.dueDates[l.dueDates.length - 1] ?? '')}`}</span>
+              </span>
             </span>
           </button>
         </li>
@@ -496,20 +499,17 @@ export function PinjamanView({
       <div className="space-y-4">
         {proGate}
         <div className="flex items-center justify-between gap-3">
-          <p className="fs-13 text-slate-500">{aktif.length} pinjaman aktif</p>
-          {newLoanBtn}
+          <p className="fs-14 font-semibold text-slate-600 dark:text-slate-300">{aktif.length} pinjaman aktif</p>
+          {newLoanBtn()}
         </div>
-        {aktif.length === 0 ? (
-          <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-8 text-center fs-13 text-slate-400 dark:border-slate-800">
-            Belum ada pinjaman aktif.
-          </p>
-        ) : (
-          <ul className="grid gap-2 md:grid-cols-2">{rows.map((r) => card(r.l))}</ul>
-        )}
+        {aktif.length === 0 ? <Kosong>Belum ada pinjaman aktif.</Kosong> : <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows.map((r) => card(r.l))}</ul>}
         {lunas.length > 0 && (
-          <details className="rounded-[26px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-            <summary className="cursor-pointer fs-14 font-extrabold text-slate-900 dark:text-white">Sudah lunas ({lunas.length})</summary>
-            <ul className="mt-3 grid gap-2 md:grid-cols-2">{lunas.map(card)}</ul>
+          <details className="group">
+            <summary className={cn(panelCls, 'flex cursor-pointer list-none items-center justify-between px-4 py-3.5 fs-14 font-extrabold text-slate-900 dark:text-white')}>
+              Sudah lunas ({lunas.length})
+              <ChevronDown size={18} className="text-slate-400 transition group-open:rotate-180" />
+            </summary>
+            <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{lunas.map(card)}</ul>
           </details>
         )}
       </div>
@@ -526,45 +526,43 @@ export function PinjamanView({
     if (!peringkat.length && !data.hadiah.length) return null;
     const hadiahTerakhir = (id: string) => data.hadiah.find((h) => h.borrowerId === id);
     return (
-      <details className="group rounded-[26px] bg-gradient-to-br from-amber-50 to-white p-4 ring-1 ring-amber-100 dark:from-amber-500/10 dark:to-slate-900 dark:ring-amber-500/20" open>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+      <details className={cn(panelCls, 'group p-4 md:p-5')} open={levelTerbuka}>
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-2">
           <span>
-            <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">🏆 Level & hadiah anggota</span>
-            <span className="block fs-12 text-slate-500">Makin lancar bayar, makin tinggi levelnya — bisa dapat hadiah atau THR.</span>
+            <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">Level & hadiah anggota</span>
+            <span className="block fs-12 leading-snug text-slate-500 dark:text-slate-400">Makin lancar bayar, makin tinggi levelnya. Bisa dapat hadiah atau THR.</span>
           </span>
-          <ChevronDown size={18} className="shrink-0 text-slate-400 transition group-open:rotate-180" />
+          <ChevronDown size={18} className="mt-0.5 shrink-0 text-slate-400 transition group-open:rotate-180" />
         </summary>
-        <p className="mt-3 rounded-2xl bg-white/80 px-3 py-2 fs-12 text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
-          +10 poin tiap angsuran/bunga dibayar tepat waktu · +50 tiap pinjaman lunas tanpa telat ·{' '}
-          {LEVELS.map((lv) => `${lv.ikon} ${lv.nama}${lv.min ? ` ${lv.min}` : ''}`).join(' · ')}
-        </p>
         {peringkat.length === 0 ? (
-          <p className="mt-3 fs-13 text-slate-500">Belum ada anggota yang dapat poin.</p>
+          <p className="mt-3 fs-13 text-slate-500 dark:text-slate-400">Belum ada anggota yang dapat poin.</p>
         ) : (
-          <ol className="mt-2 divide-y divide-amber-100/70 dark:divide-slate-800">
-            {peringkat.slice(0, semuaLevel ? 200 : 5).map(({ b, p }, i) => {
+          <ol className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+            {peringkat.slice(0, semuaLevel ? 200 : 3).map(({ b, p }) => {
               const h = hadiahTerakhir(b.id);
               return (
-                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                  <span className="w-5 shrink-0 text-center fs-13 font-black text-slate-400">{i + 1}</span>
-                  <span className="min-w-0 flex-1 basis-36">
+                <li key={b.id} className="flex items-center gap-3 py-3">
+                  <span aria-hidden className="shrink-0 fsh-24 leading-none">{p.level.ikon}</span>
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{b.name}</span>
-                    <span className="flex flex-wrap items-center gap-1.5 fs-11 text-slate-500">
-                      <span className={cn('rounded-md px-1.5 py-0.5 font-bold', p.level.warna)}>
-                        {p.level.ikon} {p.level.nama}
-                      </span>
-                      <b className="tabular-nums text-slate-700 dark:text-slate-200">{p.poin} poin</b>
-                      {p.berikut && <span>{p.berikut.kurang} lagi ke {p.berikut.nama}</span>}
+                    <span className="block fs-12 leading-snug text-slate-600 dark:text-slate-300">
+                      {p.level.nama} · <b className="tabular-nums">{p.poin} poin</b>
+                      {p.berikut && `, ${p.berikut.kurang} lagi ke ${p.berikut.nama}`}
                     </span>
-                    <span className="block fs-11 text-slate-400">
+                    <span className="block fs-11 leading-snug text-slate-500 dark:text-slate-400">
                       {p.tepat}× tepat waktu{p.telat ? ` · ${p.telat}× telat` : ''}
                       {p.lunasBersih ? ` · ${p.lunasBersih} pinjaman lunas bersih` : ''}
                       {h ? ` · ${h.jenis} terakhir ${tgl(h.date)} (${formatIDR(h.amount)})` : ''}
                     </span>
                   </span>
                   {!petugas && (
-                    <button type="button" onClick={() => setForm({ k: 'hadiah', b })} className="shrink-0 rounded-full bg-amber-500 px-3 py-1.5 fs-12 font-bold text-white hover:bg-amber-600">
-                      🎁 Beri hadiah
+                    <button
+                      type="button"
+                      onClick={() => setForm({ k: 'hadiah', b })}
+                      aria-label={`Beri hadiah ke ${b.name}`}
+                      className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-amber-100 px-3 fs-12 font-bold text-amber-900 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-100"
+                    >
+                      <Gift size={15} /> Hadiah
                     </button>
                   )}
                 </li>
@@ -572,11 +570,22 @@ export function PinjamanView({
             })}
           </ol>
         )}
-        {peringkat.length > 5 && (
-          <button type="button" onClick={() => setSemuaLevel((v) => !v)} className="mt-1 fs-12 font-bold text-amber-700 dark:text-amber-300">
-            {semuaLevel ? 'Tampilkan 5 teratas' : `Lihat semua (${peringkat.length})`}
+        {peringkat.length > 3 && (
+          <button type="button" onClick={() => setSemuaLevel((v) => !v)} className="py-1.5 fs-13 font-bold text-emerald-700 dark:text-emerald-300">
+            {semuaLevel ? 'Tampilkan 3 teratas' : `Lihat semua (${peringkat.length})`}
           </button>
         )}
+        <div className="mt-2 border-t border-slate-100 pt-3 fs-12 leading-snug text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <p>+10 poin tiap angsuran/bunga dibayar tepat waktu, +50 tiap pinjaman lunas tanpa telat.</p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {LEVELS.map((lv) => (
+              <li key={lv.nama}>
+                {lv.ikon} {lv.nama}
+                {lv.min ? ` ${lv.min}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
       </details>
     );
   };
@@ -586,18 +595,21 @@ export function PinjamanView({
     const loanOf = (id: string) => aktif.find((l) => l.borrowerId === id);
     const anggota = data.memberReady;
     const belum = anggota ? list.filter((b) => !b.registered).length : 0;
+    const level = levelHadiah(list);
+    const aksiCls = 'flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 fs-13 font-bold disabled:opacity-40';
+    const aksiAbu = 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="fs-13 text-slate-500">
+          <p className="fs-14 font-semibold text-slate-600 dark:text-slate-300">
             {list.length} {anggota ? 'anggota' : 'peminjam'}
-            {belum > 0 && <span className="text-amber-700"> · {belum} belum lengkap</span>}
+            {belum > 0 && <span className="text-amber-700 dark:text-amber-300"> · {belum} belum lengkap</span>}
           </p>
           <button
             type="button"
             onClick={() => setForm(anggota ? { k: 'daftar' } : { k: 'borrower' })}
             disabled={isPro === false}
-            className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 fs-13 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-900"
+            className="flex h-11 items-center gap-1.5 rounded-xl bg-slate-900 px-4 fs-13 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-900"
           >
             <UserPlus size={16} /> {anggota ? 'Daftar anggota baru' : 'Tambah peminjam'}
           </button>
@@ -608,89 +620,110 @@ export function PinjamanView({
             berikutnya. Pinjaman yang sedang berjalan tetap jalan.
           </p>
         )}
-        {levelHadiah(list)}
-        {list.length === 0 ? (
-          <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-8 text-center fs-13 text-slate-400 dark:border-slate-800">
-            {anggota
-              ? 'Belum ada anggota. Daftarkan dulu (data diri, foto, KTP) — setelah jadi anggota baru bisa diberi pinjaman.'
-              : 'Belum ada peminjam. Tambah dulu, nomor WA opsional (dipakai tombol Ingatkan).'}
-          </p>
-        ) : (
-          <ul className="divide-y divide-slate-100 rounded-[26px] bg-white px-4 ring-1 ring-slate-100 dark:divide-slate-800 dark:bg-slate-900 dark:ring-slate-800">
-            {list.map((b) => {
-              const l = loanOf(b.id);
-              const st = l ? statusPinjaman(l, today) : null;
-              const boleh = !anggota || b.registered;
-              return (
-                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-                  <FotoAnggota shopId={shop.id} b={b} className="h-11 w-11" />
-                  <span className="min-w-0 flex-1 basis-40">
-                    <span className="flex items-center gap-1.5">
-                      <span className="truncate fs-14 font-bold text-slate-900 dark:text-white">{b.name}</span>
-                      {anggota &&
-                        (b.registered ? (
-                          <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 fs-10 font-bold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">{b.memberNo}</span>
-                        ) : (
-                          <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 fs-10 font-bold text-amber-800">Belum lengkap</span>
-                        ))}
-                    </span>
-                    {poin.get(b.id) && (
-                      <span className={cn('mt-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 fs-11 font-bold', poin.get(b.id)!.level.warna)}>
-                        {poin.get(b.id)!.level.ikon} {poin.get(b.id)!.level.nama} · {poin.get(b.id)!.poin} poin
-                      </span>
-                    )}
-                    <span className="block truncate fs-12 text-slate-500">
-                      {l && st ? `aktif · sisa ${formatIDR(st.sisa)}${st.telat ? ` · telat ${st.telat} hr` : ''}` : 'tidak ada pinjaman aktif'}
-                      {b.wa ? ` · ${b.wa}` : ''}
-                    </span>
-                    {b.savings > 0 && (
-                      <span className="mt-0.5 inline-block rounded-md bg-sky-50 px-1.5 py-0.5 fs-11 font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-                        Simpanan {formatIDR(b.savings)}
-                        {b.savingsLocked > 0 ? ` · ${formatIDR(Math.min(b.savings, b.savingsLocked))} dikunci sampai lunas` : ''}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    {b.savings - b.savingsLocked > 0 && !petugas && (
-                      <button type="button" onClick={() => setForm({ k: 'tarik', b })} className="rounded-full bg-sky-50 px-3 py-1.5 fs-12 font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-                        Tarik
+        <div className={cn(level && 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]')}>
+          {level && <div className="min-w-0 xl:order-2">{level}</div>}
+          {list.length === 0 ? (
+            <Kosong>
+              {anggota
+                ? 'Belum ada anggota. Daftarkan dulu (data diri, foto, KTP), setelah itu baru bisa diberi pinjaman.'
+                : 'Belum ada peminjam. Tambah dulu. Nomor WA opsional, dipakai tombol Ingatkan.'}
+            </Kosong>
+          ) : (
+            <ul className={cn(panelCls, 'min-w-0 divide-y divide-slate-100 px-4 md:px-5 dark:divide-slate-800')}>
+              {list.map((b) => {
+                const l = loanOf(b.id);
+                const st = l ? statusPinjaman(l, today) : null;
+                const boleh = !anggota || b.registered;
+                const p = poin.get(b.id);
+                return (
+                  <li key={b.id} className="py-4 sm:flex sm:items-center sm:gap-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <FotoAnggota shopId={shop.id} b={b} className="h-12 w-12" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate fs-15 font-extrabold text-slate-900 dark:text-white">{b.name}</p>
+                        <p className="fs-12 text-slate-500 dark:text-slate-400">
+                          {anggota &&
+                            (b.registered ? (
+                              <span className="font-semibold tabular-nums">{b.memberNo}</span>
+                            ) : (
+                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 fs-11 font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Belum lengkap</span>
+                            ))}
+                          {anggota && b.wa ? ' · ' : ''}
+                          {b.wa ?? ''}
+                          {p && (
+                            <span className="whitespace-nowrap">
+                              {anggota || b.wa ? ' · ' : ''}
+                              {p.level.ikon} {p.level.nama}, {p.poin} poin
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 fs-13 text-slate-600 dark:text-slate-300">
+                          {l && st ? (
+                            <>
+                              <span>
+                                Sisa <b className="tabular-nums text-slate-900 dark:text-white">{formatIDR(st.sisa)}</b>
+                              </span>
+                              <ChipStatus telat={st.telat} />
+                            </>
+                          ) : (
+                            <span className="text-slate-500 dark:text-slate-400">Tidak ada pinjaman aktif</span>
+                          )}
+                        </p>
+                        {b.savings > 0 && (
+                          <p className="mt-0.5 fs-12 text-sky-700 dark:text-sky-300">
+                            Simpanan <b className="tabular-nums">{formatIDR(b.savings)}</b>
+                            {b.savingsLocked > 0 ? `, ${formatIDR(Math.min(b.savings, b.savingsLocked))} dikunci sampai lunas` : ''}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setForm(anggota && b.registered ? { k: 'daftar', b } : { k: 'borrower', b })}
+                        aria-label={`Ubah ${b.name}`}
+                        className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 sm:order-last sm:mt-0 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                      >
+                        <Pencil size={16} />
                       </button>
-                    )}
-                    {anggota && !b.registered && (
-                      <button type="button" onClick={() => setForm({ k: 'daftar', b })} disabled={isPro === false} className="rounded-full bg-amber-500 px-3 py-1.5 fs-12 font-bold text-white disabled:opacity-40">
-                        Lengkapi
-                      </button>
-                    )}
-                    {anggota && b.registered && (
-                      <button type="button" onClick={() => setForm({ k: 'kartu', id: b.id })} className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        <IdCard size={13} /> Kartu
-                      </button>
-                    )}
-                    {l ? (
-                      <button type="button" onClick={() => setForm({ k: 'detail', loanId: l.id })} className="rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        Lihat
-                      </button>
-                    ) : (
-                      boleh && (
-                        <button
-                          type="button"
-                          onClick={() => setForm({ k: 'loan', borrowerId: b.id })}
-                          disabled={isPro === false}
-                          className="rounded-full bg-emerald-600 px-3 py-1.5 fs-12 font-bold text-white disabled:opacity-40"
-                        >
-                          Pinjamkan
+                    </div>
+                    <div className="mt-3 flex gap-2 pl-[60px] *:flex-1 sm:mt-0 sm:shrink-0 sm:pl-0 sm:*:flex-none">
+                      {b.savings - b.savingsLocked > 0 && !petugas && (
+                        <button type="button" onClick={() => setForm({ k: 'tarik', b })} className={cn(aksiCls, 'bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300')}>
+                          Tarik
                         </button>
-                      )
-                    )}
-                    <button type="button" onClick={() => setForm(anggota && b.registered ? { k: 'daftar', b } : { k: 'borrower', b })} aria-label={`Ubah ${b.name}`} className="p-1.5 text-slate-400 hover:text-slate-700">
-                      <Pencil size={15} />
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                      )}
+                      {anggota && b.registered && (
+                        <button type="button" onClick={() => setForm({ k: 'kartu', id: b.id })} className={cn(aksiCls, aksiAbu)}>
+                          <IdCard size={15} /> Kartu
+                        </button>
+                      )}
+                      {anggota && !b.registered && (
+                        <button type="button" onClick={() => setForm({ k: 'daftar', b })} disabled={isPro === false} className={cn(aksiCls, 'bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-100')}>
+                          Lengkapi
+                        </button>
+                      )}
+                      {l ? (
+                        <button type="button" onClick={() => setForm({ k: 'detail', loanId: l.id })} className={cn(aksiCls, aksiAbu)}>
+                          Lihat
+                        </button>
+                      ) : (
+                        boleh && (
+                          <button
+                            type="button"
+                            onClick={() => setForm({ k: 'loan', borrowerId: b.id })}
+                            disabled={isPro === false}
+                            className={cn(aksiCls, 'bg-emerald-600 text-white hover:bg-emerald-700')}
+                          >
+                            Pinjamkan
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     );
   };

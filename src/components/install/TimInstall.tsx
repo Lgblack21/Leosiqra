@@ -112,7 +112,7 @@ export function TimInstall() {
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             onDragEnd={(_e, info) => info.offset.y < -40 && later()}
-            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[96] mx-auto max-w-md"
+            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[96] mx-auto max-w-md lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-auto lg:w-[400px]"
           >
             <div className="flex items-start gap-3 rounded-[22px] bg-white/95 p-3.5 shadow-2xl shadow-slate-900/20 ring-1 ring-slate-200/70 backdrop-blur-xl">
               <span className="relative mt-0.5 h-11 w-11 shrink-0 overflow-hidden rounded-[12px] shadow-sm">

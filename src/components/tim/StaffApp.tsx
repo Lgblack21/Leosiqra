@@ -3,15 +3,16 @@
 import { LogoUsaha } from '@/components/usahaku/LogoUsaha';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Calculator,
   AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Calculator,
   ChevronRight,
   KeyRound,
   LayoutGrid,
   Loader2,
   LogOut,
   IdCard,
-  MessageCircle,
   NotebookPen,
   Users,
   Package,
@@ -27,6 +28,7 @@ import { kindOf } from '@/lib/usaha/jenis';
 import { statusPinjaman } from '@/lib/usaha/pinjaman';
 import { setLoanApiRoot, type Borrower, type Loan } from '@/lib/services/shopLoanService';
 import { KartuPinjaman } from '@/components/usahaku/KartuPinjaman';
+import { BarisTagihan, EMAS, Inisial, KepalaTagihan, Kosong, NAVY_BG, PanelUtama } from '@/components/usahaku/PinjamanUi';
 import type { ShopBook } from '@/lib/services/shopBookService';
 import { PinjamanView, type PinjamanTab } from '@/components/usahaku/PinjamanView';
 import { PetugasCtx } from '@/components/usahaku/petugas';
@@ -64,37 +66,89 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || '?';
-const card = 'rounded-[22px] bg-white ring-1 ring-slate-100';
+const card = 'rounded-[26px] bg-white ring-1 ring-slate-100';
+const JABATAN: Record<string, string> = { kasir: 'Kasir', petugas: 'Petugas', penagih: 'Penagih' };
+const MENU_PETUGAS = [
+  ['p-tagihan', 'Tagihan', ReceiptText],
+  ['p-pinjaman', 'Pinjaman', NotebookPen],
+  ['p-peminjam', 'Anggota', Users],
+] as const;
+const MENU_KASIR = [
+  ['ringkas', 'Ringkas', LayoutGrid],
+  ['kasir', 'Kasir', Store],
+  ['stok', 'Stok', Package],
+] as const;
+
+/** Menu aplikasi Tim: bilah bawah di HP/tablet, tab di kepala halaman pada layar lebar. */
+function Menu({ items, tab, go, low, bawah }: { items: typeof MENU_PETUGAS | typeof MENU_KASIR; tab: Tab; go: (t: Tab) => void; low: number; bawah?: boolean }) {
+  return (
+    <nav
+      aria-label="Menu tim"
+      className={
+        bawah
+          ? 'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden'
+          : 'hidden rounded-2xl bg-slate-100 p-1 lg:flex'
+      }
+    >
+      <ul className={bawah ? 'mx-auto flex max-w-lg px-2 py-1.5' : 'flex gap-1'}>
+        {items.map(([id, label, Icon]) => {
+          const on = tab === id;
+          const n = id === 'stok' ? low : 0;
+          return (
+            <li key={id} className={bawah ? 'min-w-0 flex-1' : undefined}>
+              <button
+                type="button"
+                onClick={() => go(id)}
+                aria-label={n > 0 ? `${label}, ${n} hampir habis` : label}
+                aria-current={on ? 'page' : undefined}
+                className={cn(
+                  bawah ? 'flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 fs-11 font-bold' : 'flex h-10 items-center gap-2 rounded-xl px-4 fs-13 font-bold',
+                  on ? (bawah ? 'text-emerald-700' : 'bg-white text-slate-900 shadow-sm') : 'text-slate-600 hover:text-slate-900',
+                )}
+              >
+                <span className="relative">
+                  <Icon size={bawah ? 22 : 17} strokeWidth={on ? 2.3 : 1.9} />
+                  {n > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-amber-400 px-1 text-center fs-10 font-extrabold tabular-nums text-slate-900">{n}</span>
+                  )}
+                </span>
+                {label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
 
 function TodayList({ list, title, empty }: { list: StaffSale[]; title: string; empty?: string }) {
   if (!list.length) return empty ? <p className={cn(card, 'p-5 text-center fs-13 text-slate-400')}>{empty}</p> : null;
   return (
-    <div className={cn(card, 'p-4')}>
-      <p className="fs-14 font-extrabold text-slate-900">{title}</p>
-      <ul className="mt-2 divide-y divide-slate-100">
-        {list.slice(0, 30).map((t) => (
-          <li key={t.id} className="flex items-center justify-between gap-3 py-2.5">
-            <span className="flex min-w-0 items-center gap-1.5 fs-13 text-slate-700">
-              {isCost(t) && (
-                <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 fs-10 font-bold text-rose-700">
-                  Biaya
-                </span>
-              )}
-              <span className="truncate">{noteText(t.note)}</span>
-            </span>
-            <span
-              className={cn(
-                'shrink-0 fs-13 font-extrabold tabular-nums',
-                isCost(t) ? 'text-rose-600' : 'text-emerald-700',
-              )}
-            >
-              {isCost(t) ? '−' : '+'}
-              {formatIDR(Number(t.amount || 0))}
-            </span>
-          </li>
-        ))}
+    <section className={cn(card, 'px-4 pb-2 pt-4 md:px-5')}>
+      <h2 className="fs-15 font-extrabold text-slate-900">{title}</h2>
+      <ul className="mt-1 divide-y divide-slate-100">
+        {list.slice(0, 30).map((t) => {
+          const cost = isCost(t);
+          const [teks, oleh] = noteText(t.note).split(/ · oleh (?=[^·]*$)/);
+          return (
+            <li key={t.id} className="flex items-center gap-3 py-3">
+              <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', cost ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700')}>
+                {cost ? <ArrowUpRight size={17} /> : <ArrowDownLeft size={17} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate fs-14 font-semibold text-slate-800">{teks}</span>
+                <span className="block truncate fs-12 text-slate-500">{[cost ? 'Biaya' : 'Penjualan', oleh ? `oleh ${oleh}` : ''].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span className={cn('shrink-0 fs-14 font-extrabold tabular-nums', cost ? 'text-rose-600' : 'text-emerald-700')}>
+                {cost ? '−' : '+'}
+                {formatIDR(Number(t.amount || 0))}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-    </div>
+    </section>
   );
 }
 
@@ -204,8 +258,10 @@ export function StaffApp() {
     window.scrollTo({ top: 0 });
   };
 
+  const menu = me.staff.role === 'penagih' || me.shops.length === 0 ? null : me.staff.role === 'petugas' ? MENU_PETUGAS : MENU_KASIR;
+
   return (
-    <div className="mx-auto min-h-screen max-w-6xl px-4 pb-48 pt-4 md:px-8 lg:pb-32">
+    <div className="min-h-screen">
       {flash && (
         <div
           role="status"
@@ -215,35 +271,39 @@ export function StaffApp() {
         </div>
       )}
 
-      <header className="mb-4 flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 fs-15 font-extrabold text-white shadow-sm">
-          {initials(me.staff.name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate fs-16 font-extrabold text-slate-900">Halo, {me.staff.name} 👋</p>
-          <p className="truncate fs-12 text-slate-500">
-            {today}
-            {me.owner ? ` · tim ${me.owner}` : ''}
-          </p>
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:px-8">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl fs-15 font-extrabold text-white" style={{ background: NAVY_BG }}>
+            {initials(me.staff.name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate fs-16 font-extrabold text-slate-900">Halo, {me.staff.name}</h1>
+            <p className="truncate fs-12 text-slate-500">
+              <b className="font-bold text-slate-700">{JABATAN[me.staff.role] ?? 'Kasir'}</b> · {today}
+              {me.owner ? ` · tim ${me.owner}` : ''}
+            </p>
+          </div>
+          {menu && <Menu items={menu} tab={tab} go={go} low={lowAll} />}
+          <button
+            type="button"
+            onClick={() => setPw(true)}
+            aria-label="Ganti sandi"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+          >
+            <KeyRound size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Keluar"
+            className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl fs-13 font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 sm:px-3"
+          >
+            <LogOut size={17} /> <span className="hidden sm:inline">Keluar</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setPw(true)}
-          aria-label="Ganti sandi"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-100 hover:bg-slate-50"
-        >
-          <KeyRound size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={logout}
-          aria-label="Keluar"
-          className="flex h-10 items-center gap-1.5 rounded-full bg-white px-3 fs-12 font-bold text-slate-600 ring-1 ring-slate-100 hover:bg-slate-50"
-        >
-          <LogOut size={15} /> <span className="hidden sm:inline">Keluar</span>
-        </button>
       </header>
 
+      <main className={cn('mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-6 lg:pb-16', tab === 'kasir' ? 'pb-48' : 'pb-28')}>
       {me.shops.length === 0 ? (
         <div className={cn(card, 'p-8 text-center')}>
           <Store size={28} className="mx-auto text-slate-300" />
@@ -300,51 +360,8 @@ export function StaffApp() {
         </div>
       )}
 
-      {me.staff.role !== 'penagih' && me.shops.length > 0 && (
-      <nav
-        aria-label="Menu tim"
-        className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+16px)] z-40 flex justify-center px-4"
-      >
-        <div className="flex items-center gap-1 rounded-full bg-slate-950/85 p-1.5 shadow-xl ring-1 ring-white/10 backdrop-blur-xl">
-          {(me.staff.role === 'petugas'
-            ? ([
-                ['p-tagihan', 'Tagihan', ReceiptText],
-                ['p-pinjaman', 'Pinjaman', NotebookPen],
-                ['p-peminjam', 'Anggota', Users],
-              ] as const)
-            : ([
-                ['ringkas', 'Ringkas', LayoutGrid],
-                ['kasir', 'Kasir', Store],
-                ['stok', 'Stok', Package],
-              ] as const)
-          ).map(([id, label, Icon]) => {
-            const on = tab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => go(id)}
-                aria-label={id === 'stok' && lowAll > 0 ? `${label}, ${lowAll} hampir habis` : label}
-                aria-current={on ? 'page' : undefined}
-                className={cn(
-                  'relative flex h-12 items-center gap-2 rounded-full px-4 fs-13 font-bold transition-all',
-                  on
-                    ? 'bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950'
-                    : 'text-white/70 hover:bg-white/10',
-                )}
-              >
-                <Icon size={18} /> <span className={cn(!on && 'hidden sm:inline')}>{label}</span>
-                {id === 'stok' && lowAll > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 fs-10 font-extrabold text-slate-900">
-                    {lowAll}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-      )}
+      </main>
+      {menu && <Menu items={menu} tab={tab} go={go} low={lowAll} bawah />}
 
       <Modal isOpen={pw} onClose={() => setPw(false)} title="Ganti sandi" maxWidth="max-w-sm">
         <ChangePassword
@@ -376,61 +393,59 @@ function StaffLogin({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(120%_120%_at_100%_0%,#7c3aed22,transparent_60%)] p-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-[28px] bg-white p-6 shadow-xl ring-1 ring-slate-100"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white">
-            <Store size={20} />
-          </span>
-          <div>
-            <p className="fs-18 font-extrabold text-slate-900">Masuk Tim</p>
-            <p className="fs-12 text-slate-500">Akun tim dari pemilik usaha</p>
-          </div>
+    <div className="flex min-h-screen flex-col bg-white lg:grid lg:grid-cols-2">
+      <div className="relative overflow-hidden px-6 pb-16 pt-[calc(env(safe-area-inset-top)+56px)] text-white lg:flex lg:flex-col lg:justify-center lg:px-16 lg:py-16" style={{ background: NAVY_BG }}>
+        {/* Pita emas, sama dengan kepala Kartu Pinjaman */}
+        <span aria-hidden className="absolute -right-14 top-0 h-full w-20 -skew-x-[24deg] lg:-right-20 lg:w-36" style={{ background: EMAS }} />
+        <div className="relative pr-12">
+          {/* eslint-disable-next-line @next/next/no-img-element -- ikon statis kecil */}
+          <img src="/images/ikon/tim-192.png" alt="" width={64} height={64} className="h-16 w-16 rounded-[18px] ring-1 ring-white/20 lg:h-20 lg:w-20" />
+          <h1 className="mt-5 fsh-28 font-extrabold leading-tight tracking-tight lg:fsh-38">Leosiqra Tim</h1>
+          <p className="mt-1 max-w-sm fs-14 text-white/80 lg:fs-16">Tempat kasir, petugas, dan penagih mencatat kerjaan hari ini.</p>
         </div>
-        {error && (
-          <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600">
-            {error}
+      </div>
+      <div className="relative -mt-7 flex flex-1 justify-center rounded-t-[28px] bg-white px-6 pb-10 pt-8 lg:mt-0 lg:items-center lg:rounded-none lg:p-16">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+          <div>
+            <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">Masuk</h2>
+            <p className="fs-13 text-slate-500">Pakai username dan sandi dari pemilik usaha.</p>
+          </div>
+          {error && (
+            <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600">
+              {error}
+            </p>
+          )}
+          <label className="block">
+            <span className={labelCls}>Username</span>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              placeholder="mis. cxa-rina"
+              className={fieldCls}
+            />
+          </label>
+          <label className="block">
+            <span className={labelCls}>Sandi</span>
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className={fieldCls} />
+          </label>
+          <button
+            type="submit"
+            disabled={busy || !username.trim() || !password}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-15 font-bold text-white hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
+          >
+            {busy && <Loader2 size={16} className="animate-spin" />} Masuk
+          </button>
+          <p className="fs-13 text-slate-500">
+            Pemilik usaha? Masuk di{' '}
+            <a href="/auth/login" className="font-bold text-emerald-700">
+              halaman login biasa
+            </a>
+            .
           </p>
-        )}
-        <label className="block">
-          <span className={labelCls}>Username</span>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            autoCapitalize="none"
-            placeholder="mis. cxa-rina"
-            className={fieldCls}
-          />
-        </label>
-        <label className="block">
-          <span className={labelCls}>Sandi</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            className={fieldCls}
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={busy || !username.trim() || !password}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-40"
-        >
-          {busy && <Loader2 size={16} className="animate-spin" />} Masuk
-        </button>
-        <p className="text-center fs-11 text-slate-400">
-          Pemilik usaha? Masuk di{' '}
-          <a href="/auth/login" className="font-bold text-violet-600">
-            halaman login biasa
-          </a>
-          .
-        </p>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }
@@ -470,7 +485,7 @@ function ChangePassword({ onDone }: { onDone: (m: string) => void }) {
         type="button"
         onClick={save}
         disabled={busy || !cur || next.length < 8}
-        className="w-full rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-40"
+        className="h-12 w-full rounded-xl bg-emerald-600 fs-14 font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
       >
         Simpan
       </button>
@@ -493,25 +508,22 @@ function StaffRingkas({
   const low = (me.materials ?? []).filter(isLow);
   return (
     <section className="space-y-4">
-      <div className="web-keep relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_140%_at_100%_0%,#10b981_0%,#065f46_38%,#03140f_82%)] p-5 text-white md:p-6">
-        <p className="fs-13 font-semibold text-white/60">Penjualan hari ini · semua kasir</p>
-        <p className="mt-1 fsh-32 font-extrabold leading-none tabular-nums md:fsh-38">{formatIDR(sumOf(sales))}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
+      <PanelUtama className="p-5 pb-6 md:p-6 md:pb-7">
+        <p className="fs-13 font-semibold text-white/75">Penjualan hari ini, semua kasir</p>
+        <p className="mt-1 fsh-32 font-extrabold leading-none tracking-tight tabular-nums md:fsh-38">{formatIDR(sumOf(sales))}</p>
+        <dl className="mt-5 grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-3">
           {[
             ['Transaksi', String(sales.length)],
             ['Oleh kamu', short(sumOf(mine))],
             ['Biaya', short(-sumOf(costs))],
           ].map(([k, v]) => (
-            <div
-              key={k}
-              className="min-w-0 rounded-2xl last:col-span-2 min-[380px]:last:col-span-1 bg-white/[0.08] px-2.5 py-2.5 ring-1 ring-white/10 min-[380px]:px-3"
-            >
-              <p className="truncate fs-10 text-white/55 min-[380px]:fs-11">{k}</p>
-              <p className="truncate fs-14 font-extrabold tabular-nums tracking-tight min-[380px]:fs-16">{v}</p>
+            <div key={k} className="min-w-0 px-3 first:pl-0">
+              <dt className="fs-12 text-white/75">{k}</dt>
+              <dd className="break-words fs-16 font-extrabold tabular-nums tracking-tight">{v}</dd>
             </div>
           ))}
-        </div>
-      </div>
+        </dl>
+      </PanelUtama>
 
       {low.length > 0 && (
         <button
@@ -538,23 +550,20 @@ function StaffRingkas({
           const c = sumOf(costs.filter((t) => t.shop_id === s.id));
           return (
             <li key={s.id} className={cn(card, 'overflow-hidden')}>
-              <button
-                type="button"
-                onClick={() => go('kasir', s.id)}
-                className={cn(
-                  'web-keep flex w-full items-center gap-3 px-4 py-3.5 text-left text-white',
-                  themeHeader(s),
-                )}
-              >
-                <LogoUsaha src={s.style.logoUrl} alt={`Logo ${s.name}`} fallback={s.emoji || '🏪'} className="h-11 w-11 rounded-2xl fsh-22" />
+              <div className="flex items-center gap-3 px-4 pb-1 pt-4">
+                <LogoUsaha src={s.style.logoUrl} alt={`Logo ${s.name}`} fallback={s.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-22" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate fs-16 font-extrabold">{s.name}</span>
-                  <span className="block fs-12 text-white/65">{s.products.length} produk</span>
+                  <span className="block truncate fs-16 font-extrabold text-slate-900">{s.name}</span>
+                  <span className="block fs-12 text-slate-500">{s.products.length} produk</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 fs-12 font-bold">
-                  <Store size={13} /> Kasir
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => go('kasir', s.id)}
+                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 fs-13 font-bold text-white hover:bg-emerald-700"
+                >
+                  <Store size={15} /> Buka kasir
+                </button>
+              </div>
               <div className="grid grid-cols-3 divide-x divide-slate-100 py-3">
                 {[
                   ['Hari ini', short(sumOf(list)), ''],
@@ -562,7 +571,7 @@ function StaffRingkas({
                   ['Biaya', short(-c), c ? 'text-rose-600' : ''],
                 ].map(([k, v, cls]) => (
                   <span key={k} className="min-w-0 px-2 text-center">
-                    <span className="block truncate fs-11 text-slate-400">{k}</span>
+                    <span className="block truncate fs-12 text-slate-500">{k}</span>
                     <span className={cn('block truncate fs-15 font-extrabold tabular-nums text-slate-900', cls)}>
                       {v}
                     </span>
@@ -734,11 +743,11 @@ function StaffKasir({
         ) : (
           <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} />
         )}
-        <aside aria-label="Struk" className="hidden lg:sticky lg:top-4 lg:block">
+        <aside aria-label="Struk" className="hidden lg:sticky lg:top-24 lg:block">
           {struk(false)}
         </aside>
       </div>
-      <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-40 mx-auto max-w-md lg:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+72px)] z-40 mx-auto max-w-md lg:hidden">
         <button
           type="button"
           onClick={() => setSheet(true)}
@@ -1045,87 +1054,88 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
   const target = perlu.reduce((a, r) => a + r.st.tagihan, 0);
   const masuk = data.loans.reduce((a, l) => a + l.paidByMeToday, 0);
 
-  const row = ({ l, st }: (typeof rows)[number]) => (
-    <li key={l.id} className="flex items-center gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="truncate fs-14 font-bold text-slate-900">{l.name}</p>
-        <p className="truncate fs-11 text-slate-500">
-          {l.memberNo ? `${l.memberNo} · ` : ''}angsuran ke-{st.ke} dari {l.count} · sisa {formatIDR(st.sisa)}
-        </p>
-        {st.tagihan > 0 ? (
-          <p className={cn('mt-0.5 fs-12 font-bold', st.telat > 0 ? 'text-rose-600' : 'text-slate-700')}>
-            Tagih {formatIDR(st.tagihan)}
-            {st.nunggakKali ? ` · ${st.nunggakKali}× belum bayar` : ''}
-          </p>
-        ) : (
-          <p className="mt-0.5 fs-12 font-semibold text-emerald-600">
-            {l.paidByMeToday > 0 ? `Sudah bayar ${formatIDR(l.paidByMeToday)} hari ini` : st.diMuka > 0 ? `Lebih bayar ${formatIDR(st.diMuka)}` : 'Tidak ada tagihan hari ini'}
-          </p>
-        )}
-      </div>
-      {l.wa && st.tagihan > 0 && (
-        <a
-          href={waLink(l.wa, `Halo ${l.name}, mengingatkan angsuran ${shop.name} hari ini ${formatIDR(st.tagihan)}. Terima kasih 🙏`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`WhatsApp ${l.name}`}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"
-        >
-          <MessageCircle size={17} />
-        </a>
-      )}
-      <button
-        type="button"
-        onClick={() => setKartu(l)}
-        aria-label={`Kartu pinjaman ${l.name}`}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600"
-      >
-        <IdCard size={17} />
-      </button>
-      <button
-        type="button"
-        onClick={() => setPay(l)}
-        className={cn('h-10 shrink-0 rounded-full px-4 fs-13 font-bold', st.tagihan > 0 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600')}
-      >
-        Terima
-      </button>
-    </li>
+  const kartuBtn = (l: TagihanLoan) => (
+    <button
+      type="button"
+      onClick={() => setKartu(l)}
+      aria-label={`Kartu pinjaman ${l.name}`}
+      className="flex h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+    >
+      <IdCard size={17} />
+    </button>
   );
+  const kelompok = [
+    { judul: 'Telat, dahulukan', list: perlu.filter((r) => r.st.telat > 0) },
+    { judul: 'Jadwal hari ini', list: perlu.filter((r) => r.st.telat === 0) },
+  ].filter((g) => g.list.length > 0);
 
   return (
     <div className="space-y-4">
-      <div className={cn(card, 'grid grid-cols-2 gap-3 p-4')}>
-        <div>
-          <p className="fs-11 font-bold uppercase tracking-wide text-slate-400">Perlu ditagih</p>
-          <p className="mt-0.5 fs-18 font-extrabold text-slate-900">{formatIDR(target)}</p>
-          <p className="fs-11 text-slate-500">{perlu.length} orang</p>
-        </div>
-        <div>
-          <p className="fs-11 font-bold uppercase tracking-wide text-slate-400">Kamu terima hari ini</p>
-          <p className="mt-0.5 fs-18 font-extrabold text-emerald-600">{formatIDR(masuk)}</p>
-          <p className="truncate fs-11 text-slate-500">{data.kasName ? `masuk ke ${data.kasName}` : 'kas usaha belum disiapkan'}</p>
-        </div>
-      </div>
+      <KepalaTagihan
+        kiri={{ label: 'Perlu ditagih', nilai: formatIDR(target), ket: `${perlu.length} orang` }}
+        kanan={{ label: 'Kamu terima hari ini', nilai: formatIDR(masuk), ket: data.kasName ? `masuk ke ${data.kasName}` : 'kas usaha belum disiapkan' }}
+      />
       {!data.kasName && (
-        <p className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 fs-12 font-semibold text-amber-700">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0" /> Pemilik usaha belum menyiapkan kas usaha. Angsuran belum bisa dicatat.
+        <p className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 fs-13 font-semibold text-amber-800">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" /> Pemilik usaha belum menyiapkan kas usaha. Angsuran belum bisa dicatat.
         </p>
       )}
       {data.loans.length > 6 && (
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau nomor anggota" className={fieldCls} />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Cari nama atau nomor anggota"
+          placeholder="Cari nama atau nomor anggota"
+          className={cn(fieldCls, 'bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-600')}
+        />
       )}
-      <section className={card}>
-        <h2 className="px-4 pt-4 fs-14 font-extrabold text-slate-900">Tagihan hari ini</h2>
-        {perlu.length ? (
-          <ul className="divide-y divide-slate-100">{perlu.map(row)}</ul>
-        ) : (
-          <p className="px-4 pb-4 pt-1 fs-13 text-slate-500">Semua sudah beres untuk hari ini. 👍</p>
-        )}
-      </section>
+      {kelompok.length === 0 && <Kosong>{q.trim() ? 'Tidak ada tagihan dengan nama itu.' : 'Semua sudah beres untuk hari ini.'}</Kosong>}
+      {kelompok.map((g) => (
+        <section key={g.judul} className={cn(card, 'overflow-hidden')}>
+          <h2 className="flex items-baseline justify-between gap-3 px-4 pt-4 fs-15 font-extrabold text-slate-900 md:px-5">
+            {g.judul} <span className="fs-12 font-semibold text-slate-500">{g.list.length} orang</span>
+          </h2>
+          <ul className="divide-y divide-slate-100">
+            {g.list.map(({ l, st }) => (
+              <BarisTagihan
+                key={l.id}
+                avatar={<Inisial nama={l.name} className="h-11 w-11" />}
+                nama={l.name}
+                ket={`${l.memberNo ? `${l.memberNo} · ` : ''}ke-${st.ke} dari ${l.count} · ${l.frequency}`}
+                st={st}
+                hariIni={0}
+                wa={l.wa ? waLink(l.wa, `Halo ${l.name}, mengingatkan angsuran ${shop.name} hari ini ${formatIDR(st.tagihan)}. Terima kasih 🙏`) : null}
+                onBuka={() => setKartu(l)}
+                onTerima={() => setPay(l)}
+                aksi={kartuBtn(l)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
       {aman.length > 0 && (
-        <section className={card}>
-          <h2 className="px-4 pt-4 fs-14 font-extrabold text-slate-900">Peminjam lain</h2>
-          <ul className="divide-y divide-slate-100">{aman.map(row)}</ul>
+        <section className={cn(card, 'px-4 pb-1 pt-4 md:px-5')}>
+          <h2 className="fs-15 font-extrabold text-slate-900">Peminjam lain</h2>
+          <ul className="mt-1 divide-y divide-slate-100">
+            {aman.map(({ l, st }) => (
+              <li key={l.id} className="flex items-center gap-2 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate fs-14 font-bold text-slate-900">{l.name}</p>
+                  <p className="fs-12 leading-snug text-slate-500">
+                    {l.memberNo ? `${l.memberNo} · ` : ''}ke-{st.ke} dari {l.count} · sisa {formatIDR(st.sisa)}
+                  </p>
+                  <p className="fs-12 font-semibold text-emerald-700">
+                    {l.paidByMeToday > 0 ? `Sudah bayar ${formatIDR(l.paidByMeToday)} hari ini` : st.diMuka > 0 ? `Lebih bayar ${formatIDR(st.diMuka)}` : 'Tidak ada tagihan hari ini'}
+                  </p>
+                </div>
+                {kartuBtn(l)}
+                <button type="button" onClick={() => setPay(l)} className="h-10 shrink-0 rounded-xl bg-slate-100 px-3.5 fs-13 font-bold text-slate-700 hover:bg-slate-200">
+                  Terima
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -1213,7 +1223,7 @@ function TerimaForm({
         type="button"
         disabled={busy || !kasName}
         onClick={submit}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 fs-14 font-bold text-white disabled:opacity-50"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-15 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />} Terima {n > 0 ? formatIDR(n) : ''}
       </button>

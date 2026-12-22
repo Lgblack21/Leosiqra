@@ -196,6 +196,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.20.0 | 22 Des 2026 | Tutup kasir, retur, arus kas, dan biaya rutin |
 | 4.21.0 | 22 Des 2026 | Paket Basic, PRO, dan MAX dengan bonus LSQ |
 | 4.22.0 | 22 Des 2026 | Usahaku: invoice, pelanggan, foto nota, varian & barcode |
+| 4.23.0 | 22 Des 2026 | Tampilan baru Tim Usahaku |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -209,6 +210,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.23.0 — 2026-12-22 — Tampilan baru Tim Usahaku
+
+- **Tim Usahaku sekarang satu halaman sendiri**, bukan jendela kecil lagi. Kelihatan siapa saja yang aktif, jabatannya, usaha tempat ia bekerja, uangnya masuk ke kas mana, dan kapan terakhir masuk.
+- **Tim juga ada di menu tiap usaha.** Anggota yang ditambahkan dari sana langsung terpasang di usaha itu.
+- Waktu menambah anggota, tiap jabatan dijelaskan apa yang boleh dan tidak boleh ia lakukan.
+- **Aplikasi Tim lebih rapi:** halaman masuk baru, menu bawah bertulisan, dan jabatan terlihat di atas.
+- Di komputer, tawaran pasang aplikasi Tim pindah ke pojok supaya tidak menutupi menu.
+- Tampilan Usahaku dirapikan. Data, saldo, dan hitungannya tidak berubah.
 
 ## 4.22.0 — 2026-12-22 — Usahaku: invoice, pelanggan, foto nota, varian & barcode
 

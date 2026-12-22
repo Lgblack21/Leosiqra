@@ -48,7 +48,6 @@ import { HookSection } from './HookSection';
 import { CatalogImage } from './CatalogImage';
 import { PindaiBarcode } from '@/components/usahaku/PindaiBarcode';
 import { kindOf } from '@/lib/usaha/jenis';
-import { TeamManager } from './TeamManager';
 import { usePlan } from '@/lib/usePlan';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 
@@ -75,7 +74,7 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
   const [shops, setShops] = useState<Shop[] | null>(null);
   const [tx, setTx] = useState<Transaction[]>([]);
   const [error, setError] = useState('');
-  const [sheet, setSheet] = useState<{ k: 'ideas' } | { k: 'tim' } | { k: 'shop'; id: string } | null>(null);
+  const [sheet, setSheet] = useState<{ k: 'ideas' } | { k: 'shop'; id: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -129,9 +128,7 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
   const app = variant === 'app';
   const current = sheet?.k === 'shop' ? shops?.find((s) => s.id === sheet.id) : undefined;
   const body =
-    sheet?.k === 'tim' ? (
-      <TeamManager shops={shops ?? []} onToast={onToast} />
-    ) : sheet?.k === 'ideas' ? (
+    sheet?.k === 'ideas' ? (
       <IdeaFlow
         onSaved={(id, name) => {
           setSheet({ k: 'shop', id });
@@ -153,7 +150,7 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
         }}
       />
     ) : null;
-  const title = sheet?.k === 'tim' ? 'Tim' : sheet?.k === 'ideas' ? 'Usaha baru' : (current?.name ?? '');
+  const title = sheet?.k === 'ideas' ? 'Usaha baru' : (current?.name ?? '');
 
   if (shops === null) return <div className="h-48 animate-pulse rounded-[28px] bg-slate-200/70 dark:bg-slate-800" />;
 
@@ -200,13 +197,12 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
-              <button
-                type="button"
-                onClick={() => setSheet({ k: 'tim' })}
+              <a
+                href="#tim"
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
               >
                 <Users size={15} /> Tim
-              </button>
+              </a>
               {shops.length < 5 && (
                 <button
                   type="button"
