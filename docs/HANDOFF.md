@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.22.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.23.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.23.0 (web) SIAP DI PR, BELUM DEPLOY (tunggu "gas"), Worker/SQL/native tidak berubah: tampilan baru usaha simpan pinjam + Tim.**
+- **2026-12-22 — 4.23.0 (web) DI-DEPLOY 22 Des setelah "gas" (PR #53, pastikan di run Deploy main terakhir), Worker/SQL/native tidak berubah: tampilan baru usaha simpan pinjam + Tim.**
   Izin Bos hanya untuk TAMPILAN pinjaman ("redesain aja angka jangan berubah"); data, hitungan, dan perilaku tetap tidak boleh diubah.
   Komponen bersama `components/usahaku/PinjamanUi.tsx` (navy + emas). Usaha pinjaman memakai kerangka & menu bawah yang sama dengan toko.
   Tim = halaman penuh `/usahaku#tim` dan menu Tim di tiap usaha (`TeamManager` prop `variant`). `/tim` (StaffApp) didesain ulang.
