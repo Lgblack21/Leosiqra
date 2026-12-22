@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (live: web 4.17.0 + app 1.0.1, deploy main #288)
+Terakhir diperbarui: 2026-12-22 (live: web 4.18.0 + app 1.0.2, deploy main #289)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.18.0 (web) + app 1.0.2 SIAP, BELUM di-deploy, tanpa SQL, native BERUBAH (ikon, splash).**
+- **2026-12-22 — 4.18.0 (web) + app 1.0.2 LIVE (deploy main #289, APK di Release app-v1.0.2), PR #47, tanpa SQL, native BERUBAH (ikon, splash).**
   Logo baru Leosiqra (huruf L daun, biru tua). Semua ikon dibuat dari `scripts/logo/buat-ikon.mjs` (sumber di
   `scripts/logo/sumber/`) → `public/images/ikon/`, favicon, mipmap Android, AppIcon iOS. Gambar pembuka dari
   `scripts/logo/buat-splash.mjs` (setelah build). Ikon aplikasi memuat tulisan "Leosiqra" (permintaan Bos); di sebelah nama
