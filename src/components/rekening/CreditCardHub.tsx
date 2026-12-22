@@ -14,6 +14,7 @@ import { clampCycleDay, daysBetween, dueDateFor, lastStatementDate } from '@/lib
 import { categoryVisual } from '@/lib/categoryEmoji';
 import { getCardGradientClass } from '@/lib/cardColors';
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pusat kartu kredit (dibuka dari Rekening). Tampilan utama: tumpukan kartu +
 // tagihan 30 hari ke depan; ketuk kartu/tagihan → kartu terbuka (animasi
@@ -33,8 +34,7 @@ const toDate = (ymd: string) => {
   const [y, m, d] = ymd.split('-').map(Number);
   return new Date(y, m - 1, d);
 };
-const fmt = (ymd: string, opt: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('id-ID', opt).format(toDate(ymd));
-const short = (n: number) =>
+const shortId = (n: number) =>
   Math.abs(n) >= 1e6
     ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
     : Math.abs(n) >= 1e3
@@ -73,6 +73,11 @@ export function CreditCardHub({
   onEdit: (a: Account) => void;
   onAdd: () => void;
 }) {
+  const { b, tr, kat, tgl, ringkas } = useTeks();
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(n));
+  const fmt = (ymd: string, opt: Intl.DateTimeFormatOptions) => tgl(toDate(ymd), opt);
+  // Di tengah kalimat: "in 5 days" (kunci '{n} hari lagi' memakai huruf besar untuk label).
+  const lagi = (n: number) => (b === 'id' ? `${n} hari lagi` : tr('sisa {n} hari', { n }));
   const { toast } = useFeedback();
   const [today, setToday] = useState<string | null>(null);
   useEffect(() => setToday(toLocalDateString()), [open]);
@@ -187,11 +192,13 @@ export function CreditCardHub({
       setPaying(null);
       setPaidPop(true);
       setTimeout(() => setPaidPop(false), 1600);
-      toast.success(`Pembayaran ${sel.acc.name} ${formatMoney(amount, sel.acc.currency || 'IDR')} dicatat.`);
+      toast.success(
+        tr('Pembayaran {a} {b} dicatat.', { a: sel.acc.name, b: formatMoney(amount, sel.acc.currency || 'IDR') }),
+      );
     } catch (e) {
       console.error(e);
       // ref tetap sama → coba lagi tidak membayar dua kali.
-      toast.error(e instanceof Error && e.message ? e.message : 'Gagal mencatat pembayaran. Coba lagi.');
+      toast.error(e instanceof Error && e.message ? e.message : tr('Gagal mencatat pembayaran. Coba lagi.'));
     } finally {
       setSaving(false);
     }
@@ -217,11 +224,11 @@ export function CreditCardHub({
     const chip =
       cycle && cycle.amountDue > 0
         ? cycle.overdue
-          ? `Lewat ${Math.abs(cycle.daysUntilDue)} hari`
-          : `${fmt(cycle.dueDate, { day: 'numeric', month: 'short' })} · ${cycle.daysUntilDue === 0 ? 'hari ini' : `${cycle.daysUntilDue} hr lagi`}`
+          ? tr('Lewat {n} hari', { n: Math.abs(cycle.daysUntilDue) })
+          : `${fmt(cycle.dueDate, { day: 'numeric', month: 'short' })} · ${cycle.daysUntilDue === 0 ? tr('hari ini') : tr('{n} hr lagi', { n: cycle.daysUntilDue })}`
         : usage.used > 0
-          ? 'Belum ditagih'
-          : 'Lunas';
+          ? tr('Belum ditagih')
+          : tr('Lunas');
     return {
       name: acc.name,
       logoUrl: acc.logoUrl,
@@ -231,25 +238,29 @@ export function CreditCardHub({
       chip,
       urgent: Boolean(cycle && cycle.amountDue > 0 && (cycle.overdue || cycle.daysUntilDue <= 5)),
       amountLabel:
-        cycle && cycle.amountDue > 0 ? `Tagihan ${fmt(cycle.statementDate, { month: 'short' })}` : 'Total terpakai',
+        cycle && cycle.amountDue > 0
+          ? tr('Tagihan {a}', { a: fmt(cycle.statementDate, { month: 'short' }) })
+          : tr('Total terpakai'),
       amount: money(cycle && cycle.amountDue > 0 ? cycle.amountDue : usage.used, acc.currency),
     };
   };
   const spring = { type: 'spring' as const, stiffness: 320, damping: 32 };
 
   return (
-    <Modal isOpen={open} onClose={onClose} title="Kartu kredit" maxWidth="max-w-2xl">
+    <Modal isOpen={open} onClose={onClose} title={tr('Kartu kredit')} maxWidth="max-w-2xl">
       <div ref={rootRef} className="scroll-mt-24">
         {cards.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="fs-15 font-semibold text-slate-900">Belum ada kartu kredit</p>
-            <p className="mt-1 fs-13 text-slate-500">Tambahkan kartu supaya tagihan & jatuh temponya terpantau.</p>
+            <p className="fs-15 font-semibold text-slate-900">{tr('Belum ada kartu kredit')}</p>
+            <p className="mt-1 fs-13 text-slate-500">
+              {tr('Tambahkan kartu supaya tagihan & jatuh temponya terpantau.')}
+            </p>
             <button
               type="button"
               onClick={onAdd}
               className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 fs-13 font-bold text-white"
             >
-              <Plus size={15} /> Tambah kartu
+              <Plus size={15} /> {tr('Tambah kartu')}
             </button>
           </div>
         ) : (
@@ -262,27 +273,29 @@ export function CreditCardHub({
                   className="flex items-end justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="fs-12 font-semibold uppercase tracking-wide text-slate-500">Total tagihan kartu</p>
+                    <p className="fs-12 font-semibold uppercase tracking-wide text-slate-500">
+                      {tr('Total tagihan kartu')}
+                    </p>
                     <p className="fsh-26 font-extrabold leading-tight tracking-tight text-slate-900 tabular-nums">
                       {hidden ? 'Rp ••••••' : formatMoney(totalIdr, 'IDR')}
                     </p>
                     {nearest && (
                       <p className="truncate fs-13 text-slate-500">
-                        Terdekat: <span className="font-semibold text-slate-700">{nearest.acc.name}</span> ·{' '}
+                        {tr('Terdekat:')} <span className="font-semibold text-slate-700">{nearest.acc.name}</span> ·{' '}
                         {fmt(nearest.cycle!.dueDate, { day: 'numeric', month: 'short' })}
                         {nearest.cycle!.overdue
-                          ? ' (lewat)'
-                          : ` (${nearest.cycle!.daysUntilDue === 0 ? 'hari ini' : `${nearest.cycle!.daysUntilDue} hari lagi`})`}
+                          ? ` (${tr('lewat')})`
+                          : ` (${nearest.cycle!.daysUntilDue === 0 ? tr('hari ini') : lagi(nearest.cycle!.daysUntilDue)})`}
                       </p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={onAdd}
-                    aria-label="Tambah kartu"
+                    aria-label={tr('Tambah kartu')}
                     className="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 fs-13 font-bold text-slate-700 hover:bg-slate-200"
                   >
-                    <Plus size={15} /> <span className="hidden sm:inline">Tambah kartu</span>
+                    <Plus size={15} /> <span className="hidden sm:inline">{tr('Tambah kartu')}</span>
                   </button>
                 </motion.div>
 
@@ -298,7 +311,7 @@ export function CreditCardHub({
                           layoutId={`cc-${info.acc.id}`}
                           type="button"
                           onClick={() => openCard(info.acc.id)}
-                          aria-label={`Buka kartu ${info.acc.name}`}
+                          aria-label={tr('Buka kartu {a}', { a: info.acc.name })}
                           transition={spring}
                           whileHover={last ? { y: -3 } : { y: -10 }}
                           whileTap={{ scale: 0.98 }}
@@ -310,7 +323,7 @@ export function CreditCardHub({
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-center fs-12 text-slate-400">Ketuk kartu untuk membukanya</p>
+                  <p className="mt-2 text-center fs-12 text-slate-400">{tr('Ketuk kartu untuk membukanya')}</p>
                 </div>
 
                 {roomiest && roomiest.days > 0 && (
@@ -323,21 +336,23 @@ export function CreditCardHub({
                     </span>
                     <div className="min-w-0">
                       <p className="flex items-center gap-1 fs-13 font-bold text-indigo-900">
-                        <Sparkles size={13} /> Paling longgar dipakai hari ini
+                        <Sparkles size={13} /> {tr('Paling longgar dipakai hari ini')}
                       </p>
                       <p className="fs-13 text-slate-700">
-                        Belanja pakai <span className="font-semibold">{roomiest.acc.name}</span> hari ini, bayarnya{' '}
-                        {fmt(roomiest.due, { day: 'numeric', month: 'short' })} —{' '}
-                        <span className="font-semibold">{roomiest.days} hari lagi</span>.
+                        {tr('Belanja pakai {a} hari ini, bayarnya {b} — {c}.', {
+                          a: roomiest.acc.name,
+                          b: fmt(roomiest.due, { day: 'numeric', month: 'short' }),
+                          c: lagi(roomiest.days),
+                        })}
                       </p>
-                      <p className="fs-11 text-slate-500">Kalau tagihan sebelumnya dibayar penuh.</p>
+                      <p className="fs-11 text-slate-500">{tr('Kalau tagihan sebelumnya dibayar penuh.')}</p>
                     </div>
                   </div>
                 )}
 
                 {upcoming.length > 0 && (
                   <section>
-                    <h3 className="mb-2 fs-15 font-bold text-slate-900">30 hari ke depan</h3>
+                    <h3 className="mb-2 fs-15 font-bold text-slate-900">{tr('30 hari ke depan')}</h3>
                     <ul className="overflow-hidden rounded-[20px] bg-slate-50 ring-1 ring-slate-100">
                       {upcoming.map((e, i) => (
                         <motion.li
@@ -373,14 +388,14 @@ export function CreditCardHub({
                             <span className="min-w-0 flex-1">
                               <span className="block truncate fs-14 font-semibold text-slate-900">
                                 {e.kind === 'cetak'
-                                  ? `Tagihan ${e.info.acc.name} dicetak`
+                                  ? tr('Tagihan {a} dicetak', { a: e.info.acc.name })
                                   : e.kind === 'lewat'
-                                    ? `${e.info.acc.name} lewat jatuh tempo`
-                                    : `${e.info.acc.name} jatuh tempo`}
+                                    ? tr('{a} lewat jatuh tempo', { a: e.info.acc.name })
+                                    : tr('{a} jatuh tempo', { a: e.info.acc.name })}
                               </span>
                               <span className="block fs-12 text-slate-500">
                                 {fmt(e.date, { weekday: 'long' })}
-                                {e.kind === 'tempo' && e.date === today ? ' · hari ini' : ''}
+                                {e.kind === 'tempo' && e.date === today ? ` · ${tr('hari ini')}` : ''}
                               </span>
                             </span>
                             {e.amount !== undefined && e.amount > 0 && (
@@ -416,7 +431,7 @@ export function CreditCardHub({
                   onClick={onAdd}
                   className="flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white"
                 >
-                  <Plus size={16} /> Tambah kartu
+                  <Plus size={16} /> {tr('Tambah kartu')}
                 </button>
               </div>
             ) : (
@@ -432,7 +447,7 @@ export function CreditCardHub({
                     disabled={saving}
                     className="flex items-center gap-1.5 rounded-full bg-slate-100 py-1.5 pl-2 pr-3 fs-13 font-bold text-slate-700 hover:bg-slate-200"
                   >
-                    <ArrowLeft size={16} /> Semua kartu
+                    <ArrowLeft size={16} /> {tr('Semua kartu')}
                   </button>
                   {cards.length > 1 && (
                     <div className="flex gap-1.5">
@@ -441,7 +456,7 @@ export function CreditCardHub({
                           key={c.acc.id}
                           type="button"
                           onClick={() => openCard(c.acc.id)}
-                          aria-label={`Pilih ${c.acc.name}`}
+                          aria-label={tr('Pilih {a}', { a: c.acc.name })}
                           className={cn(
                             'h-2 rounded-full transition-all',
                             c === sel ? 'w-6 bg-slate-900' : 'w-2 bg-slate-300 hover:bg-slate-400',
@@ -468,7 +483,7 @@ export function CreditCardHub({
                         key={c.acc.id}
                         type="button"
                         onClick={() => openCard(c.acc.id)}
-                        aria-label={`Pilih ${c.acc.name}`}
+                        aria-label={tr('Pilih {a}', { a: c.acc.name })}
                         initial={{ opacity: 0, y: -14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.15 + i * 0.06 }}
@@ -504,26 +519,28 @@ export function CreditCardHub({
                                 type="button"
                                 onClick={() => setPaying(null)}
                                 disabled={saving}
-                                aria-label="Kembali"
+                                aria-label={tr('Kembali')}
                                 className="rounded-full p-1.5 text-slate-500 hover:bg-white"
                               >
                                 <ArrowLeft size={17} />
                               </button>
-                              <p className="fs-15 font-bold text-slate-900">Bayar tagihan {sel.acc.name}</p>
+                              <p className="fs-15 font-bold text-slate-900">
+                                {tr('Bayar tagihan {a}', { a: sel.acc.name })}
+                              </p>
                             </div>
                             <div>
-                              <p className="mb-1.5 fs-12 font-semibold text-slate-500">Nominal</p>
+                              <p className="mb-1.5 fs-12 font-semibold text-slate-500">{tr('Nominal')}</p>
                               <div className="flex flex-wrap gap-1.5">
                                 {[
                                   sel.cycle && sel.cycle.amountDue > 0
-                                    ? { label: 'Tagihan', v: sel.cycle.amountDue }
+                                    ? { label: tr('Tagihan'), v: sel.cycle.amountDue }
                                     : null,
                                   sel.cycle && sel.cycle.minPayment > 0 && sel.cycle.minPayment < sel.cycle.amountDue
-                                    ? { label: 'Minimum', v: sel.cycle.minPayment }
+                                    ? { label: tr('Minimum'), v: sel.cycle.minPayment }
                                     : null,
                                   sel.usage.used > 0 &&
                                   (!sel.cycle || Math.round(sel.usage.used) !== Math.round(sel.cycle.amountDue))
-                                    ? { label: 'Semua terpakai', v: sel.usage.used }
+                                    ? { label: tr('Semua terpakai'), v: sel.usage.used }
                                     : null,
                                 ]
                                   .filter((x): x is { label: string; v: number } => Boolean(x))
@@ -544,23 +561,23 @@ export function CreditCardHub({
                                   ))}
                               </div>
                               <label className="mt-2 flex items-center gap-2 rounded-2xl bg-white px-4 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-400">
-                                <span className="fs-14 text-slate-400">Rp</span>
+                                <span className="fs-14 text-slate-400">{tr('Rp')}</span>
                                 <input
                                   inputMode="numeric"
                                   value={payAmount ? Number(payAmount).toLocaleString('id-ID') : ''}
                                   onChange={(e) => setPayAmount(e.target.value.replace(/[^\d]/g, ''))}
                                   placeholder="0"
-                                  aria-label="Nominal pembayaran"
+                                  aria-label={tr('Nominal pembayaran')}
                                   className="w-full bg-transparent py-2.5 fs-17 font-bold text-slate-900 outline-none"
                                 />
                               </label>
                             </div>
                             <div>
-                              <p className="mb-1.5 fs-12 font-semibold text-slate-500">Dibayar dari</p>
+                              <p className="mb-1.5 fs-12 font-semibold text-slate-500">{tr('Dibayar dari')}</p>
                               {cash.filter((a) => (a.currency || 'IDR') === (sel.acc.currency || 'IDR')).length ===
                               0 ? (
                                 <p className="rounded-2xl bg-amber-50 p-3 fs-13 text-amber-800">
-                                  Belum ada rekening kas dengan mata uang {sel.acc.currency || 'IDR'}.
+                                  {tr('Belum ada rekening kas dengan mata uang {a}.', { a: sel.acc.currency || 'IDR' })}
                                 </p>
                               ) : (
                                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -597,7 +614,7 @@ export function CreditCardHub({
                               )}
                             </div>
                             <label className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-2 ring-1 ring-slate-200">
-                              <span className="fs-13 font-semibold text-slate-500">Tanggal bayar</span>
+                              <span className="fs-13 font-semibold text-slate-500">{tr('Tanggal bayar')}</span>
                               <input
                                 type="date"
                                 value={payDate}
@@ -618,12 +635,13 @@ export function CreditCardHub({
                                 <Check size={16} strokeWidth={3} />
                               )}
                               {Number(payAmount)
-                                ? `Bayar ${formatMoney(Number(payAmount), sel.acc.currency || 'IDR')}`
-                                : 'Isi nominal'}
+                                ? tr('Bayar {a}', { a: formatMoney(Number(payAmount), sel.acc.currency || 'IDR') })
+                                : tr('Isi nominal')}
                             </button>
                             <p className="text-center fs-11 text-slate-400">
-                              Dicatat sebagai transfer: saldo rekening berkurang, tagihan kartu berkurang. Bukan
-                              pengeluaran baru.
+                              {tr(
+                                'Dicatat sebagai transfer: saldo rekening berkurang, tagihan kartu berkurang. Bukan pengeluaran baru.',
+                              )}
                             </p>
                           </motion.div>
                         ) : (
@@ -637,12 +655,16 @@ export function CreditCardHub({
                               {sel.cycle ? (
                                 <>
                                   <p className="fs-12 font-semibold text-slate-500">
-                                    Tagihan {fmt(sel.cycle.statementDate, { month: 'long' })} · dicetak{' '}
-                                    {fmt(sel.cycle.statementDate, { day: 'numeric', month: 'short' })}
+                                    {tr('Tagihan {a} · dicetak {b}', {
+                                      a: fmt(sel.cycle.statementDate, { month: 'long' }),
+                                      b: fmt(sel.cycle.statementDate, { day: 'numeric', month: 'short' }),
+                                    })}
                                   </p>
                                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <p className="fsh-26 font-extrabold tracking-tight text-slate-900 tabular-nums">
-                                      {sel.cycle.amountDue > 0 ? money(sel.cycle.amountDue, sel.acc.currency) : 'Lunas'}
+                                      {sel.cycle.amountDue > 0
+                                        ? money(sel.cycle.amountDue, sel.acc.currency)
+                                        : tr('Lunas')}
                                     </p>
                                     <AnimatePresence>
                                       {paidPop && (
@@ -659,7 +681,7 @@ export function CreditCardHub({
                                     </AnimatePresence>
                                   </div>
                                   <p className="mt-0.5 flex flex-wrap items-center gap-2 fs-13 text-slate-500">
-                                    Jatuh tempo{' '}
+                                    {tr('Jatuh tempo')}{' '}
                                     {fmt(sel.cycle.dueDate, { weekday: 'short', day: 'numeric', month: 'short' })}
                                     {sel.cycle.amountDue > 0 && (
                                       <span
@@ -673,15 +695,15 @@ export function CreditCardHub({
                                         )}
                                       >
                                         {sel.cycle.overdue
-                                          ? `lewat ${Math.abs(sel.cycle.daysUntilDue)} hari`
+                                          ? tr('lewat {n} hari', { n: Math.abs(sel.cycle.daysUntilDue) })
                                           : sel.cycle.daysUntilDue === 0
-                                            ? 'hari ini'
-                                            : `${sel.cycle.daysUntilDue} hari lagi`}
+                                            ? tr('hari ini')
+                                            : lagi(sel.cycle.daysUntilDue)}
                                       </span>
                                     )}
                                     {sel.cycle.amountDue > 0 && sel.cycle.minPayment > 0 && (
                                       <span className="fs-12">
-                                        min. {hidden ? '••••' : short(sel.cycle.minPayment)}
+                                        {tr('min.')} {hidden ? '••••' : short(sel.cycle.minPayment)}
                                       </span>
                                     )}
                                   </p>
@@ -692,8 +714,8 @@ export function CreditCardHub({
                                   onClick={() => onEdit(sel.acc)}
                                   className="w-full rounded-2xl bg-amber-50 p-3 text-left fs-13 text-amber-900 ring-1 ring-amber-100"
                                 >
-                                  Atur tanggal cetak & jatuh tempo supaya tagihan dan pengingatnya jalan.{' '}
-                                  <span className="font-bold">Atur →</span>
+                                  {tr('Atur tanggal cetak & jatuh tempo supaya tagihan dan pengingatnya jalan.')}{' '}
+                                  <span className="font-bold">{tr('Atur →')}</span>
                                 </button>
                               )}
                               <div className="mt-3 flex gap-2">
@@ -703,14 +725,14 @@ export function CreditCardHub({
                                   disabled={cash.length === 0}
                                   className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-900 py-2.5 fs-13 font-bold text-white disabled:opacity-40"
                                 >
-                                  <Check size={15} strokeWidth={3} /> Sudah bayar
+                                  <Check size={15} strokeWidth={3} /> {tr('Sudah bayar')}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => onEdit(sel.acc)}
                                   className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white py-2.5 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"
                                 >
-                                  <Pencil size={14} /> Ubah kartu
+                                  <Pencil size={14} /> {tr('Ubah kartu')}
                                 </button>
                               </div>
                             </div>
@@ -721,24 +743,26 @@ export function CreditCardHub({
                             </div>
                             <div className="grid grid-cols-3 gap-2 px-4 pb-4 pt-1">
                               <div className="min-w-0">
-                                <p className="fs-11 font-semibold text-slate-500">Belum ditagih</p>
+                                <p className="fs-11 font-semibold text-slate-500">{tr('Belum ditagih')}</p>
                                 <p className="truncate fs-14 font-bold text-slate-900 tabular-nums">
                                   {unbilled === null ? '—' : hidden ? '••••' : short(unbilled)}
                                 </p>
                                 {sel.cycle && (
                                   <p className="fs-11 text-slate-400">
-                                    cetak {fmt(sel.cycle.nextStatementDate, { day: 'numeric', month: 'short' })}
+                                    {tr('cetak {a}', {
+                                      a: fmt(sel.cycle.nextStatementDate, { day: 'numeric', month: 'short' }),
+                                    })}
                                   </p>
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <p className="fs-11 font-semibold text-slate-500">Total terpakai</p>
+                                <p className="fs-11 font-semibold text-slate-500">{tr('Total terpakai')}</p>
                                 <p className="truncate fs-14 font-bold text-slate-900 tabular-nums">
                                   {hidden ? '••••' : short(sel.usage.used)}
                                 </p>
                               </div>
                               <div className="min-w-0">
-                                <p className="fs-11 font-semibold text-slate-500">Sisa limit</p>
+                                <p className="fs-11 font-semibold text-slate-500">{tr('Sisa limit')}</p>
                                 <p className="truncate fs-14 font-bold text-emerald-600 tabular-nums">
                                   {sel.usage.limit > 0 ? (hidden ? '••••' : short(sel.usage.remaining)) : '—'}
                                 </p>
@@ -767,18 +791,20 @@ export function CreditCardHub({
                     <section>
                       <div className="mb-1.5 flex items-baseline justify-between">
                         <h3 className="fs-15 font-bold text-slate-900">
-                          Belanja {sel.cycle ? 'siklus ini' : '30 hari terakhir'}
+                          {sel.cycle ? tr('Belanja siklus ini') : tr('Belanja 30 hari terakhir')}
                         </h3>
                         <Link
                           href={`/transactions/daily?rekening=${encodeURIComponent(sel.acc.id ?? '')}&periode=semua`}
                           className="flex items-center gap-0.5 fs-12 font-bold text-indigo-600 hover:underline"
                         >
-                          Semua <ChevronRight size={14} />
+                          {tr('Semua')} <ChevronRight size={14} />
                         </Link>
                       </div>
                       {cycleSpend.length === 0 ? (
                         <p className="rounded-[18px] bg-slate-50 py-5 text-center fs-13 text-slate-500">
-                          Belum ada belanja di kartu ini{sel.cycle ? ' sejak tanggal cetak' : ''}.
+                          {sel.cycle
+                            ? tr('Belum ada belanja di kartu ini sejak tanggal cetak.')
+                            : tr('Belum ada belanja di kartu ini.')}
                         </p>
                       ) : (
                         <ul className="divide-y divide-slate-100 rounded-[18px] bg-white ring-1 ring-slate-100">
@@ -803,10 +829,10 @@ export function CreditCardHub({
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate fs-13 font-semibold text-slate-900">
-                                    {t.note || t.subCategory || t.category}
+                                    {t.note || kat(t.subCategory || t.category)}
                                   </span>
                                   <span className="block truncate fs-11 text-slate-500">
-                                    {fmt(localYmd(t.date), { day: 'numeric', month: 'short' })} · {t.category}
+                                    {fmt(localYmd(t.date), { day: 'numeric', month: 'short' })} · {kat(t.category)}
                                   </span>
                                 </span>
                                 <span className="shrink-0 fs-13 font-bold text-slate-900 tabular-nums">
@@ -819,7 +845,7 @@ export function CreditCardHub({
                       )}
                       {cycleSpend.length > 12 && (
                         <p className="mt-1 text-center fs-11 text-slate-400">
-                          +{cycleSpend.length - 12} transaksi lain
+                          {tr('+{n} transaksi lain', { n: cycleSpend.length - 12 })}
                         </p>
                       )}
                     </section>

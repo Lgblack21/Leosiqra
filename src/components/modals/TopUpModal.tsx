@@ -11,6 +11,7 @@ import { updateMemberTotals } from '@/lib/services/userService';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface TopUpModalProps {
   userId: string;
@@ -19,6 +20,7 @@ interface TopUpModalProps {
 }
 
 export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
+  const { tr } = useTeks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -190,14 +192,14 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
       selesai();
     } catch (e) {
       console.error(e);
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan transfer/top up. Silakan coba lagi.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan transfer/top up. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Transfer / Top Up Baru" maxWidth="max-w-lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={tr('Transfer / Top Up Baru')} maxWidth="max-w-lg">
       <div className="space-y-5 max-h-[75vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
@@ -206,7 +208,9 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
         )}
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Jenis Layanan</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Jenis Layanan')}
+          </label>
           <div className="grid grid-cols-2 gap-3">
             {(['topup', 'transfer'] as const).map((type) => (
               <button
@@ -218,7 +222,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
                     : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                 }`}
               >
-                {type === 'topup' ? 'Top Up' : 'Transfer'}
+                {type === 'topup' ? tr('Top Up') : tr('Transfer')}
               </button>
             ))}
           </div>
@@ -226,7 +230,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
 
         <div className="flex gap-4">
           <div className="space-y-2 flex-1">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nominal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Nominal')}</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
                 {getCurrencySymbol(formData.currency)}
@@ -242,7 +246,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
           <CurrencySelect
             value={formData.currency}
             onChange={(val) => setFormData({ ...formData, currency: val })}
-            label="Mata Uang"
+            label={tr('Mata Uang')}
             className="w-1/3"
           />
         </div>
@@ -255,21 +259,21 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
               </div>
               <div>
                 <p className="fs-9 font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">
-                  Terkonversi ke IDR
+                  {tr('Terkonversi ke IDR')}
                 </p>
                 <p className="text-sm font-black text-slate-900 leading-none">
                   ~ {formatCurrency(convertedAmount, 'IDR')}
                 </p>
               </div>
             </div>
-            <span className="fs-10 font-medium text-slate-400 italic">Live Rate</span>
+            <span className="fs-10 font-medium text-slate-400 italic">{tr('Live Rate')}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-              {formData.type === 'topup' ? 'Rekening Sumber' : 'Dari (Asal)'}
+              {formData.type === 'topup' ? tr('Rekening Sumber') : tr('Dari (Asal)')}
             </label>
             <div className="relative">
               <select
@@ -284,7 +288,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
                 }}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="">Pilih Rekening</option>
+                <option value="">{tr('Pilih Rekening')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -299,7 +303,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
           </div>
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-              {formData.type === 'topup' ? 'Tujuan Top Up' : 'Ke (Tujuan)'}
+              {formData.type === 'topup' ? tr('Tujuan Top Up') : tr('Ke (Tujuan)')}
             </label>
             <div className="relative">
               <select
@@ -307,8 +311,8 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
                 onChange={(e) => setFormData((p) => ({ ...p, targetAccountId: e.target.value }))}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="">Pilih Tujuan</option>
-                <option value="Wallet">Digital Wallet (OVO/Gopay/DANA)</option>
+                <option value="">{tr('Pilih Tujuan')}</option>
+                <option value="Wallet">{tr('Digital Wallet (OVO/Gopay/DANA)')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -324,7 +328,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
         </div>
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tanggal</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Tanggal')}</label>
           <input
             type="date"
             value={formData.date}
@@ -334,12 +338,14 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
         </div>
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Deskripsi / Catatan</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Deskripsi / Catatan')}
+          </label>
           <input
             type="text"
             value={formData.note}
             onChange={(e) => setFormData((p) => ({ ...p, note: e.target.value }))}
-            placeholder="Tujuan transfer..."
+            placeholder={tr('Tujuan transfer...')}
             className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all"
           />
         </div>
@@ -350,11 +356,11 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
           className="w-full bg-blue-600 disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black transition-all mt-6 shadow-xl shadow-blue-100 flex items-center justify-center gap-2"
         >
           {loading ? (
-            'Menyimpan...'
+            tr('Menyimpan...')
           ) : (
             <>
               <Save size={18} />
-              Simpan Transfer
+              {tr('Simpan Transfer')}
             </>
           )}
         </button>

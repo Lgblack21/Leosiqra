@@ -209,6 +209,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.30.0 | 22 Des 2026 | Kunci otomatis di aplikasi Android & banner baru |
 | 4.31.0 | 22 Des 2026 | Isi aplikasi HP dalam 3 bahasa |
 | 4.32.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web, bagian pertama |
+| 4.33.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web: Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi Rutin |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -222,6 +223,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.33.0 — 2026-12-22 — Bahasa Inggris dan Mandarin di web: Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi Rutin
+
+- **Lima bagian web lagi sudah bisa English dan 中文:** Transaksi, Rekening, Kartu Kredit, Anggaran, dan Transaksi berulang,
+  termasuk form tambah rekening, transfer, tabungan, hutang/piutang, bayar tagihan kartu, dan sesuaikan saldo.
+- **Level & Challenge** di aplikasi HP dan Ringkasan web ikut bahasa pilihanmu.
+- Ganti bahasa tetap dari Pengaturan → Tema & tampilan. Bahasa Indonesia tetap bawaannya.
+- Yang masih bahasa Indonesia di web: Investasi (termasuk form saham, deposito, dan emas), Kekayaan, dan isi Pengaturan.
+  Catatan, nama rekening, dan kategori buatanmu tidak pernah diterjemahkan.
 
 ## 4.32.0 — 2026-12-22 — Bahasa Inggris dan Mandarin di web, bagian pertama
 

@@ -33,6 +33,7 @@ import { HeaderSlot } from '@/components/Header';
 import { AccountDetail } from '@/components/rekening/AccountDetail';
 import { CreditCardHub } from '@/components/rekening/CreditCardHub';
 import { CreditCardForm } from '@/components/rekening/CreditCardForm';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Rekening & dompet: total saldo, daftar rekening kas (bank, e-wallet,
 // tunai, investasi), tumpukan kartu kredit dengan jatuh tempo terdekat,
@@ -41,7 +42,7 @@ import { CreditCardForm } from '@/components/rekening/CreditCardForm';
 // Kartu Saya dilebur ke sini. Rumus saldo & tagihan sama dengan Ringkasan
 // (balance dikonversi ke IDR; kartu kredit lewat lib/creditCard.ts).
 
-const TYPE_LABEL: Record<string, string> = {
+const TYPE_LABEL: Record<string, Teks> = {
   'Bank Account': 'Bank',
   'E-Wallet': 'E-wallet',
   Cash: 'Tunai',
@@ -58,18 +59,20 @@ const TYPE_EMOJI: Record<string, { emoji: string; tile: string }> = {
 const HIDE_KEY = 'leosiqra-hide-balance';
 // Warna segmen komposisi kas (urutan = urutan rekening).
 const SEG = ['#818cf8', '#2dd4bf', '#fbbf24', '#f472b6', '#38bdf8', '#a78bfa', '#a3e635', '#fb923c'];
-const short = (n: number) =>
+const shortId = (n: number) =>
   Math.abs(n) >= 1e6
     ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
     : Math.abs(n) >= 1e3
       ? `Rp${Math.round(n / 1e3)} rb`
       : formatIDR(n);
-const dueText = (dueDate: string) => {
-  const [y, m, d] = dueDate.split('-').map(Number);
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
-};
 
 export default function RekeningPage() {
+  const { b, tr, tgl, ringkas } = useTeks();
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(n));
+  const dueText = (dueDate: string) => {
+    const [y, m, d] = dueDate.split('-').map(Number);
+    return tgl(new Date(y, m - 1, d), { day: 'numeric', month: 'short' });
+  };
   const { toast, confirm } = useFeedback();
   const { openModal } = useModal();
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -154,9 +157,9 @@ export default function RekeningPage() {
     const name = acc.name;
     if (!id) return;
     const ok = await confirm({
-      title: `Hapus rekening ${name}?`,
-      message: 'Rekening hanya bisa dihapus kalau belum punya transaksi. Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus rekening',
+      title: tr('Hapus rekening {a}?', { a: name }),
+      message: tr('Rekening hanya bisa dihapus kalau belum punya transaksi. Tindakan ini tidak bisa dibatalkan.'),
+      confirmLabel: tr('Hapus rekening'),
       danger: true,
     });
     if (!ok) return;
@@ -164,12 +167,12 @@ export default function RekeningPage() {
     try {
       await accountService.deleteAccount(id);
       setDetailId(null);
-      toast.success(`Rekening ${name} dihapus.`);
+      toast.success(tr('Rekening {a} dihapus.', { a: name }));
     } catch (e) {
       console.error(e);
       // Backend membalas 409 dengan alasan yang jelas kalau rekening masih
       // dipakai transaksi — tampilkan apa adanya.
-      toast.error(e instanceof Error && e.message ? e.message : 'Gagal menghapus rekening. Silakan coba lagi.');
+      toast.error(e instanceof Error && e.message ? e.message : tr('Gagal menghapus rekening. Silakan coba lagi.'));
     } finally {
       setDeletingId(null);
     }
@@ -213,7 +216,7 @@ export default function RekeningPage() {
     setAccounts((list) => list.map((a) => ({ ...a, sortOrder: a.id ? ids.indexOf(a.id) : a.sortOrder })));
     accountService.reorderAccounts(ids).catch((e) => {
       console.error('Gagal menyimpan urutan rekening:', e);
-      toast.error('Gagal menyimpan urutan baru. Silakan coba lagi.');
+      toast.error(tr('Gagal menyimpan urutan baru. Silakan coba lagi.'));
       accountService.getUserAccounts('session').then(setAccounts).catch(console.error);
     });
   };
@@ -240,30 +243,31 @@ export default function RekeningPage() {
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Rekening</h1>
+          <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">{tr('Rekening')}</h1>
           <p className="fs-13 text-slate-500">
-            {cashAccounts.length} rekening{cards.length > 0 && ` · ${cards.length} kartu kredit`}
+            {tr('{n} rekening', { n: cashAccounts.length })}
+            {cards.length > 0 && ` · ${tr('{n} kartu kredit', { n: cards.length })}`}
             {Object.keys(fxRates).length > 0 &&
               accounts.some((a) => a.currency && a.currency !== 'IDR') &&
-              ' · dikonversi ke IDR'}
+              ` ${tr('· dikonversi ke IDR')}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => openModal('topup_transfer')}
-            aria-label="Transfer antar rekening"
+            aria-label={tr('Transfer antar rekening')}
             className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 fs-13 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <ArrowLeftRight size={15} /> <span className="hidden sm:inline">Transfer</span>
+            <ArrowLeftRight size={15} /> <span className="hidden sm:inline">{tr('Transfer')}</span>
           </button>
           <button
             type="button"
             onClick={openCreate}
-            aria-label="Tambah rekening"
+            aria-label={tr('Tambah rekening')}
             className="flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-2 fs-13 font-bold text-white hover:bg-slate-800"
           >
-            <Plus size={15} strokeWidth={2.6} /> <span className="hidden sm:inline">Tambah</span>
+            <Plus size={15} strokeWidth={2.6} /> <span className="hidden sm:inline">{tr('Tambah')}</span>
           </button>
           <HeaderSlot />
         </div>
@@ -284,7 +288,7 @@ export default function RekeningPage() {
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="fs-12 font-semibold uppercase tracking-wide text-white/60">
-                {cards.length > 0 ? 'Saldo bersih' : 'Total saldo'}
+                {cards.length > 0 ? tr('Saldo bersih') : tr('Total saldo')}
               </p>
               <p
                 className={cn(
@@ -297,14 +301,17 @@ export default function RekeningPage() {
               </p>
               {cards.length > 0 && (
                 <p className="fs-13 text-white/70 tabular-nums">
-                  Kas {hidden ? '••••' : short(cashTotal)} · tagihan kartu {hidden ? '••••' : short(cardsUsedIdr)}
+                  {tr('Kas {a} · tagihan kartu {b}', {
+                    a: hidden ? '••••' : short(cashTotal),
+                    b: hidden ? '••••' : short(cardsUsedIdr),
+                  })}
                 </p>
               )}
             </div>
             <button
               type="button"
               onClick={toggleHidden}
-              aria-label={hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+              aria-label={hidden ? tr('Tampilkan saldo') : tr('Sembunyikan saldo')}
               className="shrink-0 rounded-full bg-white/10 p-2 text-white/80 hover:bg-white/15"
             >
               {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -356,7 +363,9 @@ export default function RekeningPage() {
               <span className="min-w-0 flex-1 truncate fs-13 text-white/85">
                 <span className="font-semibold text-white">{nearest.acc.name}</span> ·{' '}
                 {hidden ? '••••' : short(nearest.cycle!.amountDue)}{' '}
-                {nearest.cycle!.overdue ? 'lewat jatuh tempo' : 'jatuh tempo'} {dueText(nearest.cycle!.dueDate)}
+                {tr(nearest.cycle!.overdue ? 'lewat jatuh tempo {a}' : 'jatuh tempo {a}', {
+                  a: dueText(nearest.cycle!.dueDate),
+                })}
               </span>
               <span
                 className={cn(
@@ -367,10 +376,10 @@ export default function RekeningPage() {
                 )}
               >
                 {nearest.cycle!.overdue
-                  ? `lewat ${Math.abs(nearest.cycle!.daysUntilDue)} hr`
+                  ? tr('lewat {a} hr', { a: Math.abs(nearest.cycle!.daysUntilDue) })
                   : nearest.cycle!.daysUntilDue === 0
-                    ? 'hari ini'
-                    : `${nearest.cycle!.daysUntilDue} hari`}
+                    ? tr('hari ini')
+                    : tr('{n} hari', { n: nearest.cycle!.daysUntilDue })}
               </span>
             </button>
           )}
@@ -379,7 +388,7 @@ export default function RekeningPage() {
 
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="fs-17 font-bold tracking-tight text-slate-900">Rekeningmu</h2>
+          <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Rekeningmu')}</h2>
           {cashAccounts.length > 1 && (
             <button
               type="button"
@@ -389,7 +398,7 @@ export default function RekeningPage() {
                 reordering ? 'bg-slate-900 text-white' : 'text-indigo-600 hover:bg-indigo-50',
               )}
             >
-              <ArrowUpDown size={13} /> {reordering ? 'Selesai' : 'Atur urutan'}
+              <ArrowUpDown size={13} /> {reordering ? tr('Selesai') : tr('Atur urutan')}
             </button>
           )}
         </div>
@@ -401,15 +410,15 @@ export default function RekeningPage() {
           </div>
         ) : cashAccounts.length === 0 ? (
           <div className="rounded-[20px] bg-white p-6 text-center ring-1 ring-slate-100">
-            <p className="fs-15 font-semibold text-slate-900">Belum ada rekening</p>
+            <p className="fs-15 font-semibold text-slate-900">{tr('Belum ada rekening')}</p>
             <p className="mt-1 fs-13 text-slate-500">
-              Tambahkan bank, e-wallet, atau uang tunai pertamamu untuk mulai mencatat.
+              {tr('Tambahkan bank, e-wallet, atau uang tunai pertamamu untuk mulai mencatat.')}
             </p>
             <button
               onClick={openCreate}
               className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 fs-13 font-bold text-white"
             >
-              <Plus size={15} /> Tambah rekening
+              <Plus size={15} /> {tr('Tambah rekening')}
             </button>
           </div>
         ) : (
@@ -450,9 +459,9 @@ export default function RekeningPage() {
                           style={{ background: SEG[i % SEG.length] }}
                         />
                       )}
-                      {TYPE_LABEL[acc.type] ?? acc.type}
+                      {TYPE_LABEL[acc.type] ? tr(TYPE_LABEL[acc.type]) : acc.type}
                       {acc.currency && acc.currency !== 'IDR' ? ` · ${acc.currency}` : ''}
-                      {share(i) > 0 && !hidden && ` · ${pctText(share(i))} kas`}
+                      {share(i) > 0 && !hidden && ` · ${tr('{a} kas', { a: pctText(share(i)) })}`}
                     </p>
                   </div>
                   <div className="text-right">
@@ -480,7 +489,7 @@ export default function RekeningPage() {
                           type="button"
                           onClick={() => move(i, -1)}
                           disabled={i === 0}
-                          aria-label={`Naikkan ${acc.name}`}
+                          aria-label={tr('Naikkan {a}', { a: acc.name })}
                           className="rounded-lg p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-25"
                         >
                           <ChevronUp size={17} />
@@ -489,7 +498,7 @@ export default function RekeningPage() {
                           type="button"
                           onClick={() => move(i, 1)}
                           disabled={i === cashAccounts.length - 1}
-                          aria-label={`Turunkan ${acc.name}`}
+                          aria-label={tr('Turunkan {a}', { a: acc.name })}
                           className="rounded-lg p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-25"
                         >
                           <ChevronDown size={17} />
@@ -517,13 +526,13 @@ export default function RekeningPage() {
       {cardInfo.length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="fs-17 font-bold tracking-tight text-slate-900">Kartu kredit</h2>
+            <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Kartu kredit')}</h2>
             <button
               type="button"
               onClick={() => openHub(null)}
               className="flex items-center gap-1 rounded-full px-2.5 py-1 fs-12 font-bold text-indigo-600 hover:bg-indigo-50"
             >
-              Kelola <ChevronRight size={14} />
+              {tr('Kelola')} <ChevronRight size={14} />
             </button>
           </div>
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-[20px] bg-white ring-1 ring-slate-100">
@@ -558,11 +567,15 @@ export default function RekeningPage() {
                       <p className={cn('truncate fs-12', urgent ? 'font-semibold text-rose-600' : 'text-slate-500')}>
                         {due
                           ? cycle.overdue
-                            ? `Lewat jatuh tempo ${dueText(cycle.dueDate)}`
-                            : `Jatuh tempo ${dueText(cycle.dueDate)} · ${cycle.daysUntilDue === 0 ? 'hari ini' : `${cycle.daysUntilDue} hari`}`
+                            ? tr('Lewat jatuh tempo {a}', { a: dueText(cycle.dueDate) })
+                            : tr('Jatuh tempo {a} · {b}', {
+                                a: dueText(cycle.dueDate),
+                                b:
+                                  cycle.daysUntilDue === 0 ? tr('hari ini') : tr('{n} hari', { n: cycle.daysUntilDue }),
+                              })
                           : usage.used > 0
-                            ? 'Belum ditagih'
-                            : 'Lunas'}
+                            ? tr('Belum ditagih')
+                            : tr('Lunas')}
                       </p>
                     </div>
                     <div className="w-24 shrink-0 text-right">
@@ -572,7 +585,7 @@ export default function RekeningPage() {
                       {usage.limit > 0 && usage.used > 0 && (
                         <div
                           className="mt-1 ml-auto h-1 w-16 overflow-hidden rounded-full bg-slate-100"
-                          title={`Terpakai ${Math.round(pct)}% dari limit`}
+                          title={tr('Terpakai {a}% dari limit', { a: Math.round(pct) })}
                         >
                           <div
                             className={cn('h-full rounded-full', pct >= 90 ? 'bg-rose-500' : 'bg-indigo-500')}
@@ -588,7 +601,7 @@ export default function RekeningPage() {
             })}
           </ul>
           <p className="mt-1.5 px-1 fs-12 text-slate-500">
-            Total tagihan{' '}
+            {tr('Total tagihan')}{' '}
             <span className="font-bold text-slate-800 tabular-nums">{hidden ? '••••' : formatIDR(cardsUsedIdr)}</span>
           </p>
         </section>
@@ -597,9 +610,9 @@ export default function RekeningPage() {
       {goalsWithTarget.length > 0 && (
         <section>
           <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="fs-17 font-bold tracking-tight text-slate-900">Target</h2>
+            <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Target')}</h2>
             <Link href="/kekayaan#tabungan" className="fs-12 font-bold text-indigo-600 hover:underline">
-              Lihat semua
+              {tr('Lihat semua')}
             </Link>
           </div>
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -634,7 +647,9 @@ export default function RekeningPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate fs-14 font-semibold text-slate-900">{g.name}</p>
                       <p className="fs-12 text-slate-500 tabular-nums">
-                        {hidden ? '••••' : `${short(g.currentTotal)} dari ${short(g.targetAmount || 0)}`}
+                        {hidden
+                          ? '••••'
+                          : tr('{a} dari {b}', { a: short(g.currentTotal), b: short(g.targetAmount || 0) })}
                       </p>
                     </div>
                     <ChevronRight size={16} className="shrink-0 text-slate-300" />
@@ -647,8 +662,8 @@ export default function RekeningPage() {
       )}
 
       <p className="flex items-center justify-center gap-1.5 px-2 text-center fs-11 text-slate-400">
-        <ShieldCheck size={13} className="shrink-0" /> Leosiqra tidak pernah meminta akses ke bank — saldo murni dari
-        catatanmu sendiri.
+        <ShieldCheck size={13} className="shrink-0" />{' '}
+        {tr('Leosiqra tidak pernah meminta akses ke bank — saldo murni dari catatanmu sendiri.')}
       </p>
 
       {hub && (

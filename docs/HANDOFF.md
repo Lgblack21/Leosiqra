@@ -18,7 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.32.0 (web saja), BELUM di-deploy, menunggu "gas": 3 bahasa tahap 3A = web Ringkasan, Jejak Uang, Laporan, menu samping/bawah, Ctrl K, form catat transaksi, panel `KunciAplikasiPengaturan`.**
+- **2026-12-22 — 4.33.0 (web saja), BELUM deploy, menunggu "gas": 3 bahasa tahap 3B = web Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi berulang + form-formnya, Level & Challenge.** Tanpa SQL, tanpa perubahan native/Worker. Yang disimpan ke data (kategori, sub kategori, catatan otomatis seperti "Top Up Keluar", jenis hutang, interval) tetap teks Indonesia; hanya tampilannya yang diterjemahkan. Judul kolom Ekspor CSV sengaja tetap Indonesia. Form saham/deposito/emas yang terbuka dari Catat Transaksi masih Indonesia (tahap 3C). Berikutnya: 3C Kekayaan/Investasi/Tabungan, 3D isi Pengaturan & Impor.
+- **2026-12-22 — 4.32.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51112604060): 3 bahasa tahap 3A = web Ringkasan, Jejak Uang, Laporan, menu samping/bawah, Ctrl K, form catat transaksi, panel `KunciAplikasiPengaturan`.**
   Tanpa SQL, native & Worker tidak berubah. `SUDAH` ditambah `dashboard|jejak-uang|laporan`; pilihan bahasa web di Pengaturan → Tema & tampilan (`PilihBahasa`).
   `useTeks()` dapat `bln(i)` (bulan pendek) dan `hari(i)`; `tgl` zh pakai "11月". `ringkas()` en/zh maksimal ±4 angka penting; bentuk Indonesia tidak berubah.
   Menyusul di 3B: /transactions/*, Rekening, Kartu, Investasi, Kekayaan, Budget, Rutin, Tabungan, SettingsPanel dan isinya (di web panelnya masih Indonesia).

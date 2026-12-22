@@ -18,13 +18,14 @@ import {
   type RecurringInterval,
 } from '@/lib/recurringIntervals';
 import { useFeedback } from '@/components/ui/Feedback';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Form Transaksi rutin (Pemasukan/Pengeluaran) — dicatat otomatis oleh cron
 // Worker tiap jatuh tempo, saldo rekening ikut berubah. Tabungan otomatis
 // diatur dari Target, bukan di sini.
 
 type Kind = 'Pengeluaran' | 'Pemasukan';
-const SHORT: Record<RecurringInterval, string> = {
+const SHORT: Record<RecurringInterval, Teks> = {
   Harian: 'Harian',
   Mingguan: 'Mingguan',
   'Dua Mingguan': '2 minggu',
@@ -33,8 +34,6 @@ const SHORT: Record<RecurringInterval, string> = {
   'Tiga Bulanan': '3 bulan',
   Tahunan: 'Tahunan',
 };
-const fmtDay = (d: Date) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
 
 type Props = { open: boolean; onClose: () => void; item?: RecurringTransaction | null; onSaved?: () => void };
 
@@ -43,6 +42,8 @@ export function RecurringFormModal(props: Props) {
 }
 
 function RecurringForm({ onClose, item, onSaved }: Props) {
+  const { tr, trBebas, kat, tgl } = useTeks();
+  const fmtDay = (d: Date) => tgl(d, { day: 'numeric', month: 'short', year: 'numeric' });
   const { toast } = useFeedback();
   useCategoryStyles();
   const kinds = useCategoryKinds();
@@ -106,15 +107,15 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
   }, [start, interval]);
 
   const problem = !value
-    ? 'Isi nominal'
+    ? tr('Isi nominal')
     : !name.trim()
-      ? 'Isi nama transaksi'
+      ? tr('Isi nama transaksi')
       : !category
-        ? 'Pilih kategori'
+        ? tr('Pilih kategori')
         : !account
-          ? 'Pilih rekening'
+          ? tr('Pilih rekening')
           : pastDate
-            ? 'Tanggal mulai sudah lewat'
+            ? tr('Tanggal mulai sudah lewat')
             : '';
 
   const submit = async () => {
@@ -143,13 +144,13 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
       notifyCollectionChanged('recurring');
       toast.success(
         editing
-          ? 'Transaksi rutin diperbarui.'
-          : `${name.trim()} akan dicatat ${INTERVAL_LABEL[interval].toLowerCase()}.`,
+          ? tr('Transaksi rutin diperbarui.')
+          : tr('{a} akan dicatat {b}.', { a: name.trim(), b: trBebas(INTERVAL_LABEL[interval]).toLowerCase() }),
       );
       onSaved?.();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
       setSaving(false);
     }
   };
@@ -172,7 +173,7 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label={editing ? 'Ubah transaksi rutin' : 'Transaksi rutin baru'}
+        aria-label={editing ? tr('Ubah transaksi rutin') : tr('Transaksi rutin baru')}
         initial={{ opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 32 }}
@@ -183,18 +184,18 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
           >
             <ChevronLeft size={20} />
           </button>
           <h2 className="flex-1 fs-19 font-bold text-slate-900">
-            {editing ? 'Ubah transaksi rutin' : 'Transaksi rutin baru'}
+            {editing ? tr('Ubah transaksi rutin') : tr('Transaksi rutin baru')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="hidden h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 sm:flex"
           >
             <X size={19} />
@@ -226,10 +227,10 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
                       on ? (k === 'Pemasukan' ? 'text-emerald-700' : 'text-rose-700') : 'text-slate-700',
                     )}
                   >
-                    {k === 'Pemasukan' ? '↓ Uang masuk' : '↑ Uang keluar'}
+                    {k === 'Pemasukan' ? tr('↓ Uang masuk') : tr('↑ Uang keluar')}
                   </span>
                   <span className="block fs-12 text-slate-500">
-                    {k === 'Pemasukan' ? 'Gaji, sewa diterima' : 'Langganan, cicilan, kos'}
+                    {k === 'Pemasukan' ? tr('Gaji, sewa diterima') : tr('Langganan, cicilan, kos')}
                   </span>
                 </button>
               );
@@ -247,7 +248,7 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
                 onChange={setAmount}
                 placeholder="0"
                 inputMode="decimal"
-                aria-label="Nominal"
+                aria-label={tr('Nominal')}
                 style={{ width: `${Math.max(2, Math.min(14, amount.replace(/\..*/, '').length * 1.33 + 1))}ch` }}
                 className={cn(
                   'min-w-0 bg-transparent text-left fsh-40 font-extrabold tabular-nums outline-none placeholder:text-slate-300',
@@ -257,26 +258,29 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
             </div>
             {value > 0 && (
               <p className="mt-1 fs-13 text-slate-600">
-                ≈ {formatCurrency(Math.round(value * (PER_MONTH[interval] ?? 1)), currency)} per bulan
+                ≈{' '}
+                {tr('{a} per bulan', {
+                  a: formatCurrency(Math.round(value * (PER_MONTH[interval] ?? 1)), currency),
+                })}
               </p>
             )}
           </div>
 
           <label className="block space-y-1.5">
-            <span className="px-1 fs-13 font-medium text-slate-500">Nama</span>
+            <span className="px-1 fs-13 font-medium text-slate-500">{tr('Nama')}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value.slice(0, 60))}
-              placeholder={type === 'Pemasukan' ? 'Mis. Gaji bulanan' : 'Mis. Netflix, kos, cicilan motor'}
+              placeholder={type === 'Pemasukan' ? tr('Mis. Gaji bulanan') : tr('Mis. Netflix, kos, cicilan motor')}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3.5 fs-16 outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
             />
           </label>
 
           <div className="space-y-2">
-            <span className="px-1 fs-13 font-medium text-slate-500">Kategori</span>
+            <span className="px-1 fs-13 font-medium text-slate-500">{tr('Kategori')}</span>
             {shownCategories.length === 0 ? (
               <p className="px-1 fs-13 text-slate-400">
-                Belum ada kategori. Tambahkan di Pengaturan → Kategori & Anggaran.
+                {tr('Belum ada kategori. Tambahkan di Pengaturan → Kategori & Anggaran.')}
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -302,7 +306,7 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
                       >
                         {v.emoji}
                       </span>
-                      {c}
+                      {kat(c)}
                     </button>
                   );
                 })}
@@ -312,14 +316,14 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
 
           <label className="block space-y-1.5">
             <span className="px-1 fs-13 font-medium text-slate-500">
-              {type === 'Pemasukan' ? 'Masuk ke rekening' : 'Dari rekening'}
+              {type === 'Pemasukan' ? tr('Masuk ke rekening') : tr('Dari rekening')}
             </span>
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
               className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 fs-16 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
             >
-              {accounts.length === 0 && <option value="">Belum ada rekening</option>}
+              {accounts.length === 0 && <option value="">{tr('Belum ada rekening')}</option>}
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} · {formatCurrency(a.balance, a.currency || 'IDR')}
@@ -343,12 +347,14 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
                       : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100',
                   )}
                 >
-                  {SHORT[i]}
+                  {tr(SHORT[i])}
                 </button>
               ))}
             </div>
             <label className="block space-y-1.5">
-              <span className="px-1 fs-13 font-medium text-slate-500">{editing ? 'Jadwal berikutnya' : 'Mulai'}</span>
+              <span className="px-1 fs-13 font-medium text-slate-500">
+                {editing ? tr('Jadwal berikutnya') : tr('Mulai')}
+              </span>
               <div className="relative">
                 <CalendarDays
                   size={18}
@@ -368,7 +374,7 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
             </label>
             {upcoming.length > 0 && !pastDate && (
               <div className="flex flex-wrap items-center gap-1.5 fs-12 text-slate-600">
-                <span>Dicatat:</span>
+                <span>{tr('Dicatat:')}</span>
                 {upcoming.map((d) => (
                   <span key={d.toISOString()} className="rounded-full bg-white px-2.5 py-1 ring-1 ring-slate-200">
                     {fmtDay(d)}
@@ -379,15 +385,17 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
             )}
             {start === today && !editing && (
               <p className="flex items-start gap-1.5 fs-12 text-slate-500">
-                <Info size={13} className="mt-0.5 shrink-0" /> Mulai hari ini: dicatat otomatis pada pengecekan
-                berikutnya (paling lambat besok pagi) dengan tanggal hari ini.
+                <Info size={13} className="mt-0.5 shrink-0" />{' '}
+                {tr(
+                  'Mulai hari ini: dicatat otomatis pada pengecekan berikutnya (paling lambat besok pagi) dengan tanggal hari ini.',
+                )}
               </p>
             )}
           </div>
 
           <label className="block space-y-1.5">
             <span className="px-1 fs-13 font-medium text-slate-500">
-              Catatan <span className="text-slate-400">· opsional</span>
+              {tr('Catatan')} <span className="text-slate-400">{tr('· opsional')}</span>
             </span>
             <textarea
               value={note}
@@ -411,8 +419,11 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
             )}
           >
             {saving
-              ? 'Menyimpan…'
-              : problem || (editing ? 'Simpan perubahan' : `Simpan · ${INTERVAL_LABEL[interval].toLowerCase()}`)}
+              ? tr('Menyimpan…')
+              : problem ||
+                (editing
+                  ? tr('Simpan perubahan')
+                  : tr('Simpan · {a}', { a: trBebas(INTERVAL_LABEL[interval]).toLowerCase() }))}
           </button>
         </div>
       </motion.div>

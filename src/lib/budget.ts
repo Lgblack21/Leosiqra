@@ -44,11 +44,11 @@ export const inBudgetPeriod = (date: string | Date, p: BudgetPeriod) => {
   return d >= p.start && d < p.end;
 };
 
-export const formatBudgetPeriod = (p: BudgetPeriod) => {
+const tglId = (d: Date, opsi: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('id-ID', opsi).format(d);
+
+export const formatBudgetPeriod = (p: BudgetPeriod, tgl = tglId) => {
   const last = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate() - 1);
   const f = (d: Date, year: boolean) =>
-    new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).format(
-      d,
-    );
+    tgl(d, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
   return `${f(p.start, p.start.getFullYear() !== last.getFullYear())} – ${f(last, true)}`;
 };

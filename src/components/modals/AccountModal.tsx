@@ -16,6 +16,7 @@ import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
 import { isCreditAccountType, computeCreditUsage, creditBalanceFromUsed } from '@/lib/creditCard';
 import { CardCycleFields, emptyCardCycleForm, cardCycleFromForm, cardCycleToForm } from './CardCycleFields';
 import { useRef } from 'react';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -39,7 +40,7 @@ interface AccountModalProps {
 const BUILT_IN_TYPES = ['Bank Account', 'E-Wallet', 'Cash', 'Credit Card'];
 const HIDDEN_TYPES = new Set(['Investment Account']);
 const CUSTOM_TYPE_VALUE = '__custom__';
-const TYPE_META: Record<string, { emoji: string; label: string }> = {
+const TYPE_META: Record<string, { emoji: string; label: Teks }> = {
   'Bank Account': { emoji: '🏦', label: 'Bank' },
   'E-Wallet': { emoji: '📱', label: 'E-wallet' },
   Cash: { emoji: '💵', label: 'Tunai' },
@@ -75,6 +76,7 @@ export const AccountModal = ({
   onCreditCard,
   preset = null,
 }: AccountModalProps) => {
+  const { tr, trBebas, kat } = useTeks();
   const { toast } = useFeedback();
   const [formData, setFormData] = useState({
     name: '',
@@ -120,7 +122,7 @@ export const AccountModal = ({
       setLogoIsAuto(false);
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error('Gagal mengunggah logo. Coba file lain atau ulangi sebentar lagi.');
+      toast.error(tr('Gagal mengunggah logo. Coba file lain atau ulangi sebentar lagi.'));
     } finally {
       setUploading(false);
     }
@@ -187,12 +189,12 @@ export const AccountModal = ({
       const isCredit = isCreditAccountType(formData.type);
       const balanceToStore = isCredit ? creditBalanceFromUsed(enteredValue) : enteredValue;
       if (isCredit && cycleForm.statementDay && cycleForm.statementDay === cycleForm.dueDay) {
-        setError('Tanggal cetak dan jatuh tempo tidak boleh sama.');
+        setError(tr('Tanggal cetak dan jatuh tempo tidak boleh sama.'));
         setSaving(false);
         return;
       }
       if (isCredit && formData.cardLast4 && !/^\d{4}$/.test(formData.cardLast4)) {
-        setError('4 digit terakhir kartu harus tepat 4 angka.');
+        setError(tr('4 digit terakhir kartu harus tepat 4 angka.'));
         setSaving(false);
         return;
       }
@@ -250,7 +252,7 @@ export const AccountModal = ({
       setIsCustomTypeMode(false);
     } catch (err) {
       console.error('Error saving account:', err);
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan rekening. Silakan coba lagi.');
+      setError(err instanceof Error ? err.message : tr('Gagal menyimpan rekening. Silakan coba lagi.'));
     } finally {
       setSaving(false);
     }
@@ -289,7 +291,12 @@ export const AccountModal = ({
     'w-full rounded-2xl border-none bg-slate-50 px-4 py-3 fs-15 font-semibold text-slate-800 ring-1 ring-transparent transition-all placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:ring-slate-300';
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Ubah rekening' : title} maxWidth="max-w-lg">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={initialData ? tr('Ubah rekening') : trBebas(title)}
+      maxWidth="max-w-lg"
+    >
       <div className="space-y-5">
         {error && (
           <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-sm font-medium text-rose-600">
@@ -312,7 +319,7 @@ export const AccountModal = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              aria-label={formData.logoUrl ? 'Ganti logo' : 'Unggah logo'}
+              aria-label={formData.logoUrl ? tr('Ganti logo') : tr('Unggah logo')}
               className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white fsh-22 ring-2 ring-white/30"
             >
               {uploading ? (
@@ -332,14 +339,14 @@ export const AccountModal = ({
               </span>
             </button>
             <div className="min-w-0 flex-1">
-              <p className="truncate fs-17 font-bold">{formData.name || 'Nama rekening'}</p>
+              <p className="truncate fs-17 font-bold">{formData.name || tr('Nama rekening')}</p>
               <p className="fs-12 text-white/70">
-                {typeMeta(formData.type).label || 'Jenis rekening'}
+                {trBebas(typeMeta(formData.type).label) || tr('Jenis rekening')}
                 {formData.currency !== 'IDR' ? ` · ${formData.currency}` : ''}
               </p>
             </div>
           </div>
-          <p className="relative mt-5 fs-11 text-white/60">{isCredit ? 'Tagihan terpakai' : 'Saldo'}</p>
+          <p className="relative mt-5 fs-11 text-white/60">{isCredit ? tr('Tagihan terpakai') : tr('Saldo')}</p>
           <p className="relative fsh-26 font-extrabold tabular-nums leading-tight">
             {formatMoney(isCredit ? -balanceNum : balanceNum, formData.currency)}
           </p>
@@ -347,7 +354,7 @@ export const AccountModal = ({
         </div>
 
         <div className="space-y-2">
-          <p className={label}>Jenis</p>
+          <p className={label}>{tr('Jenis')}</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {[...typeOptions.filter((t) => t), CUSTOM_TYPE_VALUE].map((t) => {
               const active = t === CUSTOM_TYPE_VALUE ? isCustomTypeMode : !isCustomTypeMode && formData.type === t;
@@ -366,7 +373,9 @@ export const AccountModal = ({
                   <span aria-hidden className="fsh-20 leading-none">
                     {meta.emoji}
                   </span>
-                  <span className="line-clamp-1 fs-12 font-semibold">{meta.label}</span>
+                  <span className="line-clamp-1 fs-12 font-semibold">
+                    {t === CUSTOM_TYPE_VALUE ? kat(meta.label) : trBebas(meta.label)}
+                  </span>
                 </button>
               );
             })}
@@ -377,7 +386,7 @@ export const AccountModal = ({
               type="text"
               value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-              placeholder="Nama jenis, mis. Reksadana atau Emas Digital"
+              placeholder={tr('Nama jenis, mis. Reksadana atau Emas Digital')}
               className={field}
             />
           )}
@@ -385,7 +394,7 @@ export const AccountModal = ({
 
         <div className="space-y-2">
           <label htmlFor="acc-name" className={label}>
-            Nama
+            {tr('Nama')}
           </label>
           <input
             id="acc-name"
@@ -403,10 +412,10 @@ export const AccountModal = ({
             }}
             placeholder={
               formData.type === 'E-Wallet'
-                ? 'mis. GoPay'
+                ? tr('mis. GoPay')
                 : formData.type === 'Cash'
-                  ? 'mis. Dompet'
-                  : 'mis. BCA Tabungan'
+                  ? tr('mis. Dompet')
+                  : tr('mis. BCA Tabungan')
             }
             className={field}
           />
@@ -441,7 +450,7 @@ export const AccountModal = ({
 
         {!isCredit && (
           <div className="space-y-2">
-            <p className={label}>Dipakai untuk</p>
+            <p className={label}>{tr('Dipakai untuk')}</p>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -465,14 +474,14 @@ export const AccountModal = ({
                     {emoji}
                   </span>
                   <span>
-                    <span className="block fs-13 font-bold">{t}</span>
+                    <span className="block fs-13 font-bold">{tr(t)}</span>
                     <span
                       className={cn(
                         'block fs-11 leading-snug',
                         formData.purpose === v ? 'text-white/60' : 'text-slate-400',
                       )}
                     >
-                      {d}
+                      {tr(d)}
                     </span>
                   </span>
                 </button>
@@ -482,7 +491,7 @@ export const AccountModal = ({
         )}
 
         <div className="space-y-2">
-          <label className={label}>{isCredit ? 'Tagihan terpakai sekarang' : 'Saldo sekarang'}</label>
+          <label className={label}>{isCredit ? tr('Tagihan terpakai sekarang') : tr('Saldo sekarang')}</label>
           <div className="flex items-stretch gap-2">
             <div className="relative flex-1">
               <NumberInput
@@ -501,8 +510,8 @@ export const AccountModal = ({
           </div>
           <p className="pl-1 fs-12 leading-relaxed text-slate-400">
             {isCredit
-              ? 'Isi 0 kalau belum ada. Belanja pakai kartu ini otomatis menambah tagihan.'
-              : 'Samakan dengan saldo di aplikasi bank/dompet. Transaksi berikutnya mengubahnya otomatis.'}
+              ? tr('Isi 0 kalau belum ada. Belanja pakai kartu ini otomatis menambah tagihan.')
+              : tr('Samakan dengan saldo di aplikasi bank/dompet. Transaksi berikutnya mengubahnya otomatis.')}
           </p>
         </div>
 
@@ -510,7 +519,7 @@ export const AccountModal = ({
           <div className="space-y-4 rounded-[22px] bg-slate-50 p-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <label className={label}>Limit</label>
+                <label className={label}>{tr('Limit')}</label>
                 <NumberInput
                   value={formData.creditLimit}
                   onChange={(val) => setFormData({ ...formData, creditLimit: val })}
@@ -519,7 +528,7 @@ export const AccountModal = ({
                 />
               </div>
               <div className="space-y-2">
-                <label className={label}>4 digit terakhir</label>
+                <label className={label}>{tr('4 digit terakhir')}</label>
                 <input
                   inputMode="numeric"
                   maxLength={4}
@@ -554,13 +563,13 @@ export const AccountModal = ({
         )}
 
         <div className="space-y-2">
-          <p className={label}>Warna kartu</p>
+          <p className={label}>{tr('Warna kartu')}</p>
           <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={() => setFormData({ ...formData, cardColor: '' })}
-              title="Otomatis sesuai jenis"
-              aria-label="Warna otomatis"
+              title={tr('Otomatis sesuai jenis')}
+              aria-label={tr('Warna otomatis')}
               className={cn(
                 'flex h-9 w-9 items-center justify-center rounded-full border-2 border-dashed border-slate-300 fs-10 font-bold text-slate-400',
                 !formData.cardColor && 'ring-2 ring-slate-900 ring-offset-2',
@@ -573,8 +582,8 @@ export const AccountModal = ({
                 key={opt.key}
                 type="button"
                 onClick={() => setFormData({ ...formData, cardColor: opt.key })}
-                title={opt.label}
-                aria-label={`Warna ${opt.label}`}
+                title={trBebas(opt.label)}
+                aria-label={tr('Warna {a}', { a: trBebas(opt.label) })}
                 className={cn(
                   'flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110',
                   opt.swatch,
@@ -594,7 +603,7 @@ export const AccountModal = ({
           className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-6 py-4 fs-15 font-bold text-white transition-all hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400"
         >
           {saving && <Loader2 className="animate-spin" size={16} />}
-          {saving ? 'Menyimpan…' : initialData ? 'Simpan perubahan' : 'Simpan rekening'}
+          {saving ? tr('Menyimpan…') : initialData ? tr('Simpan perubahan') : tr('Simpan rekening')}
         </button>
       </div>
     </Modal>

@@ -11,6 +11,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
 import { SAVING_GOALS } from '@/lib/savingsGoals';
 import { savingsGoalService, type SavingsGoal } from '@/lib/services/savingsGoalService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface SavingsModalProps {
   userId: string;
@@ -28,6 +29,7 @@ export const SavingsModal = ({
   initialTransactionType = 'Setoran',
   initialCategory,
 }: SavingsModalProps) => {
+  const { tr, kat } = useTeks();
   const [targets, setTargets] = useState<SavingsGoal[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -124,7 +126,9 @@ export const SavingsModal = ({
       setError(
         e instanceof Error
           ? e.message
-          : `Gagal menyimpan ${formData.transactionType === 'Penarikan' ? 'penarikan' : 'setoran'}. Silakan coba lagi.`,
+          : formData.transactionType === 'Penarikan'
+            ? tr('Gagal menyimpan penarikan. Silakan coba lagi.')
+            : tr('Gagal menyimpan setoran. Silakan coba lagi.'),
       );
     } finally {
       setLoading(false);
@@ -137,7 +141,7 @@ export const SavingsModal = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isPenarikan ? 'Tarik Dana Tabungan' : 'Catat Setoran Tabungan'}
+      title={isPenarikan ? tr('Tarik Dana Tabungan') : tr('Catat Setoran Tabungan')}
       maxWidth="max-w-lg"
     >
       <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1 custom-scrollbar">
@@ -149,20 +153,22 @@ export const SavingsModal = ({
 
         <div className="space-y-2">
           <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-            {isPenarikan ? 'Untuk Apa (Keperluan Penarikan)' : 'Deskripsi'}
+            {isPenarikan ? tr('Untuk Apa (Keperluan Penarikan)') : tr('Deskripsi')}
           </label>
           <input
             type="text"
             value={formData.description}
             onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-            placeholder={isPenarikan ? 'Bayar rumah sakit, DP rumah...' : 'Setoran Dana Darurat...'}
+            placeholder={isPenarikan ? tr('Bayar rumah sakit, DP rumah...') : tr('Setoran Dana Darurat...')}
             className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Goal / Kategori</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Goal / Kategori')}
+            </label>
             <div className="relative">
               <select
                 value={formData.category}
@@ -170,7 +176,7 @@ export const SavingsModal = ({
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
                 {targets.length > 0 && (
-                  <optgroup label="Target">
+                  <optgroup label={tr('Target')}>
                     {targets.map((t) => (
                       <option key={t.id} value={t.category}>
                         {t.icon ? `${t.icon} ` : ''}
@@ -179,16 +185,16 @@ export const SavingsModal = ({
                     ))}
                   </optgroup>
                 )}
-                <optgroup label="Kategori">
+                <optgroup label={tr('Kategori')}>
                   {SAVING_GOALS.filter((g) => !targets.some((t) => t.category === g)).map((g) => (
                     <option key={g} value={g}>
-                      {g}
+                      {kat(g)}
                     </option>
                   ))}
                   {formData.category &&
                     !SAVING_GOALS.includes(formData.category) &&
                     !targets.some((t) => t.category === formData.category) && (
-                      <option value={formData.category}>{formData.category}</option>
+                      <option value={formData.category}>{kat(formData.category)}</option>
                     )}
                 </optgroup>
               </select>
@@ -199,12 +205,14 @@ export const SavingsModal = ({
             </div>
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Sub Kategori</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Sub Kategori')}
+            </label>
             <input
               type="text"
               value={formData.subCategory}
               onChange={(e) => setFormData((p) => ({ ...p, subCategory: e.target.value }))}
-              placeholder="Opsional"
+              placeholder={tr('Opsional')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all"
             />
           </div>
@@ -212,7 +220,7 @@ export const SavingsModal = ({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nominal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Nominal')}</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
                 {getCurrencySymbol(formData.currency)}
@@ -228,7 +236,7 @@ export const SavingsModal = ({
           <CurrencySelect
             value={formData.currency}
             onChange={(val) => setFormData({ ...formData, currency: val })}
-            label="Mata Uang"
+            label={tr('Mata Uang')}
           />
         </div>
 
@@ -240,21 +248,21 @@ export const SavingsModal = ({
               </div>
               <div>
                 <p className="fs-9 font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">
-                  Terkonversi ke IDR
+                  {tr('Terkonversi ke IDR')}
                 </p>
                 <p className="text-sm font-black text-slate-900 leading-none">
                   ~ {formatCurrency(convertedAmount, 'IDR')}
                 </p>
               </div>
             </div>
-            <span className="fs-10 font-medium text-slate-400 italic">Live Rate</span>
+            <span className="fs-10 font-medium text-slate-400 italic">{tr('Live Rate')}</span>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-              {isPenarikan ? 'Ke Rekening' : 'Dari Rekening'}
+              {isPenarikan ? tr('Ke Rekening') : tr('Dari Rekening')}
             </label>
             <div className="relative">
               <select
@@ -269,7 +277,7 @@ export const SavingsModal = ({
                 }}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="">Pilih Rekening</option>
+                <option value="">{tr('Pilih Rekening')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -283,7 +291,7 @@ export const SavingsModal = ({
             </div>
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tanggal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Tanggal')}</label>
             <input
               type="date"
               value={formData.date}
@@ -295,12 +303,14 @@ export const SavingsModal = ({
 
         {!isPenarikan && (
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Ke Goal (Tujuan)</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Ke Goal (Tujuan)')}
+            </label>
             <input
               type="text"
               value={formData.toGoal}
               onChange={(e) => setFormData((p) => ({ ...p, toGoal: e.target.value }))}
-              placeholder="Ketik tujuan spesifik (opsional)..."
+              placeholder={tr('Ketik tujuan spesifik (opsional)...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all"
             />
           </div>
@@ -312,11 +322,11 @@ export const SavingsModal = ({
           className={`w-full disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black transition-all mt-6 shadow-xl flex items-center justify-center gap-2 ${isPenarikan ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-100' : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-100'}`}
         >
           {loading ? (
-            'Menyimpan...'
+            tr('Menyimpan...')
           ) : (
             <>
               <Save size={18} />
-              {isPenarikan ? 'Tarik Dana' : 'Simpan Setoran'}
+              {isPenarikan ? tr('Tarik Dana') : tr('Simpan Setoran')}
             </>
           )}
         </button>

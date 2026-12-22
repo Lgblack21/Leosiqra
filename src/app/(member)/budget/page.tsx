@@ -14,6 +14,7 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { HeaderSlot } from '@/components/Header';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Anggaran: halaman sendiri (dibuka dari Laporan/Ringkasan, tidak di menu
 // samping). Periode bulanan mengikuti awal periode anggaran (budgetStartDay).
@@ -23,7 +24,7 @@ import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 // sekaligus (kosong = hapus anggaran). Data & realisasi dari useCategoryData
 // (sama dengan Pengaturan → Kategori & Anggaran).
 
-const short = (n: number) =>
+const shortId = (n: number) =>
   Math.abs(n) >= 1e6
     ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
     : Math.abs(n) >= 1e3
@@ -32,6 +33,8 @@ const short = (n: number) =>
 const digits = (s: string) => s.replace(/[^\d]/g, '');
 
 export default function BudgetPage() {
+  const { b, tr, kat, tgl, ringkas } = useTeks();
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(n));
   useCategoryStyles();
   const { rows, loading } = useCategoryData();
   const { day: startDay } = useBudgetStartDay();
@@ -105,7 +108,7 @@ export default function BudgetPage() {
     const finalNames = expense.map((r) => (renamed.includes(r) ? cleanName(names[r.name]) : r.name).toLowerCase());
     const dup = finalNames.find((n, i) => finalNames.indexOf(n) !== i);
     if (dup) {
-      toast.error(`Ada dua kategori bernama "${dup}". Pakai nama yang berbeda.`);
+      toast.error(tr('Ada dua kategori bernama "{a}". Pakai nama yang berbeda.', { a: dup }));
       return;
     }
     setSaving(true);
@@ -134,23 +137,26 @@ export default function BudgetPage() {
           await categoryService.renameGroup(r.name, cleanName(names[r.name]));
           renamedCount++;
         } catch (e) {
-          renameError = `${r.name}: ${e instanceof Error && e.message ? e.message : 'gagal ganti nama.'}`;
+          renameError = `${r.name}: ${e instanceof Error && e.message ? e.message : tr('gagal ganti nama.')}`;
           throw e;
         }
       }
       toast.success(
         done || renamedCount
-          ? [done && `${done} anggaran disimpan`, renamedCount && `${renamedCount} nama diganti`]
+          ? [
+              done && tr('{n} anggaran disimpan', { n: done }),
+              renamedCount && tr('{n} nama diganti', { n: renamedCount }),
+            ]
               .filter(Boolean)
               .join(' · ') + '.'
-          : 'Tidak ada perubahan.',
+          : tr('Tidak ada perubahan.'),
       );
       setEditing(false);
     } catch (e) {
       console.error(e);
       // Sebagian nama sudah berganti → isian lama tidak cocok lagi; keluar dari mode Ubah.
       if (renamedCount) setEditing(false);
-      toast.error(renameError || `Baru ${done} dari ${changed.length} yang tersimpan. Coba lagi.`);
+      toast.error(renameError || tr('Baru {a} dari {b} yang tersimpan. Coba lagi.', { a: done, b: changed.length }));
     } finally {
       setSaving(false);
     }
@@ -159,13 +165,13 @@ export default function BudgetPage() {
   // Fungsi render (bukan komponen) supaya input tidak di-mount ulang dan kehilangan fokus tiap ketikan.
   const amountInput = (r: CategoryRow) => (
     <label className="flex w-36 shrink-0 items-center gap-1 rounded-xl bg-slate-50 px-2.5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-400 md:w-44">
-      <span className="fs-12 text-slate-400">Rp</span>
+      <span className="fs-12 text-slate-400">{tr('Rp')}</span>
       <input
         inputMode="numeric"
         value={draft[r.name] ? Number(digits(draft[r.name])).toLocaleString('id-ID') : ''}
         onChange={(e) => setDraft((d) => ({ ...d, [r.name]: digits(e.target.value) }))}
-        placeholder="Tanpa anggaran"
-        aria-label={`Anggaran ${r.name}`}
+        placeholder={tr('Tanpa anggaran')}
+        aria-label={tr('Anggaran {a}', { a: kat(r.name) })}
         className="w-full bg-transparent py-2 text-right fs-14 font-semibold text-slate-900 outline-none placeholder:fs-12 placeholder:font-normal placeholder:text-slate-400"
       />
     </label>
@@ -177,7 +183,7 @@ export default function BudgetPage() {
         value={names[r.name] ?? r.name}
         maxLength={40}
         onChange={(e) => setNames((d) => ({ ...d, [r.name]: e.target.value }))}
-        aria-label={`Nama kategori ${r.name}`}
+        aria-label={tr('Nama kategori {a}', { a: kat(r.name) })}
         className={cn(
           'w-full min-w-0 rounded-lg bg-transparent px-1.5 py-1 -ml-1.5 fs-14 font-semibold text-slate-900 outline-none ring-1 ring-slate-200 focus:bg-white focus:ring-2 focus:ring-indigo-400',
           renamed.includes(r) && 'bg-indigo-50/60 ring-indigo-200',
@@ -208,29 +214,30 @@ export default function BudgetPage() {
     <div className={cn('mx-auto max-w-4xl space-y-6 pb-12', editing && 'pb-28')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Anggaran</h1>
+          <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">{tr('Anggaran')}</h1>
           <p className="fs-13 text-slate-500">
-            {formatBudgetPeriod(period)} · sisa {daysLeft} hari
+            {formatBudgetPeriod(period, tgl)} ·{' '}
+            {b === 'id' ? `sisa ${daysLeft} hari` : tr('tersisa {n} hari', { n: daysLeft })}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => openSettings('periode')}
-            aria-label="Awal periode anggaran"
+            aria-label={tr('Awal periode anggaran')}
             className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 fs-13 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <CalendarDays size={15} /> <span className="hidden sm:inline">Awal periode</span>
+            <CalendarDays size={15} /> <span className="hidden sm:inline">{tr('Awal periode')}</span>
           </button>
           {!editing && (
             <button
               type="button"
               onClick={startEdit}
               disabled={loading}
-              aria-label="Ubah anggaran & nama"
+              aria-label={tr('Ubah anggaran & nama')}
               className="flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-2 fs-13 font-bold text-white disabled:opacity-40"
             >
-              <PencilLine size={15} /> <span className="hidden sm:inline">Ubah</span>
+              <PencilLine size={15} /> <span className="hidden sm:inline">{tr('Ubah')}</span>
             </button>
           )}
           <HeaderSlot />
@@ -262,26 +269,26 @@ export default function BudgetPage() {
               <div className="relative flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <p className="fs-12 font-semibold uppercase tracking-wide text-white/70">
-                    {left >= 0 ? 'Sisa anggaran' : 'Lewat anggaran'}
+                    {left >= 0 ? tr('Sisa anggaran') : tr('Lewat anggaran')}
                   </p>
                   <p className="fsh-30 font-extrabold leading-tight tabular-nums md:fsh-34">
                     {formatIDR(Math.abs(left))}
                   </p>
                   <p className="fs-13 text-white/85">
-                    Terpakai {short(used)} dari {short(budgetTotal)}
+                    {tr('Terpakai {a} dari {b}', { a: short(used), b: short(budgetTotal) })}
                     {daysLeft > 0 && left > 0
-                      ? ` · ±${short(Math.round(left / Math.max(1, daysLeft)))}/hari sampai akhir periode`
+                      ? ` · ${tr('±{a}/hari sampai akhir periode', { a: short(Math.round(left / Math.max(1, daysLeft))) })}`
                       : ''}
                   </p>
                 </div>
                 <span className="rounded-full bg-white/20 px-3 py-1 fs-12 font-bold">
                   {status === 'over'
-                    ? '🔥 Lewat'
+                    ? tr('🔥 Lewat')
                     : status === 'fast'
-                      ? '⚡ Terlalu cepat'
+                      ? tr('⚡ Terlalu cepat')
                       : status === 'tight'
-                        ? '⚠️ Hampir habis'
-                        : '✅ Aman'}
+                        ? tr('⚠️ Hampir habis')
+                        : tr('✅ Aman')}
                 </span>
               </div>
               <div className="relative mt-4 h-3 rounded-full bg-white/25">
@@ -296,17 +303,15 @@ export default function BudgetPage() {
                 />
               </div>
               <div className="relative mt-2 flex flex-wrap justify-between gap-x-4 fs-12 text-white/80">
-                <span>
-                  Hari ke-{elapsedDays} dari {totalDays} (penanda)
-                </span>
-                <span>Perkiraan akhir periode {short(projected)}</span>
+                <span>{tr('Hari ke-{a} dari {b} (penanda)', { a: elapsedDays, b: totalDays })}</span>
+                <span>{tr('Perkiraan akhir periode {a}', { a: short(projected) })}</span>
               </div>
             </section>
           ) : (
             <section className="rounded-[24px] bg-white p-6 text-center ring-1 ring-slate-100">
-              <p className="fs-15 font-bold text-slate-900">Belum ada anggaran bulanan</p>
+              <p className="fs-15 font-bold text-slate-900">{tr('Belum ada anggaran bulanan')}</p>
               <p className="mt-1 fs-13 text-slate-500">
-                Tentukan batas belanja per kategori supaya Leosiqra bisa memberi tahu kalau mulai boros.
+                {tr('Tentukan batas belanja per kategori supaya Leosiqra bisa memberi tahu kalau mulai boros.')}
               </p>
               {!editing && (
                 <button
@@ -314,7 +319,7 @@ export default function BudgetPage() {
                   onClick={startEdit}
                   className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 fs-13 font-bold text-white"
                 >
-                  <Plus size={15} /> Atur anggaran
+                  <Plus size={15} /> {tr('Atur anggaran')}
                 </button>
               )}
             </section>
@@ -322,8 +327,8 @@ export default function BudgetPage() {
 
           {(monthly.length > 0 || yearly.length > 0) && (
             <section>
-              <h2 className="fs-17 font-bold tracking-tight text-slate-900">Per kategori</h2>
-              <p className="fs-12 text-slate-500">Garis tegak = seberapa jauh periode sudah berjalan.</p>
+              <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Per kategori')}</h2>
+              <p className="fs-12 text-slate-500">{tr('Garis tegak = seberapa jauh periode sudah berjalan.')}</p>
               <ul className="mt-3 divide-y divide-slate-100 rounded-[20px] bg-white ring-1 ring-slate-100">
                 {[...monthly, ...yearly]
                   .sort((a, b) => b.spent / (b.budget?.amount || 1) - a.spent / (a.budget?.amount || 1))
@@ -349,16 +354,16 @@ export default function BudgetPage() {
                                 r,
                                 r.budget?.period === 'yearly' && (
                                   <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 fs-10 font-semibold text-slate-500">
-                                    tahunan
+                                    {tr('tahunan')}
                                   </span>
                                 ),
                               )
                             ) : (
                               <p className="truncate fs-14 font-semibold text-slate-900">
-                                {r.name}
+                                {kat(r.name)}
                                 {r.budget?.period === 'yearly' && (
                                   <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 fs-10 font-semibold text-slate-500">
-                                    tahunan
+                                    {tr('tahunan')}
                                   </span>
                                 )}
                               </p>
@@ -370,10 +375,12 @@ export default function BudgetPage() {
                                   p === 'over' ? 'text-rose-600' : p === 'fast' ? 'text-amber-600' : 'text-slate-700',
                                 )}
                               >
-                                {p === 'over' ? `Lewat ${short(r.spent - amount)}` : `Sisa ${short(amount - r.spent)}`}
+                                {p === 'over'
+                                  ? tr('Lewat {a}', { a: short(r.spent - amount) })
+                                  : tr('Sisa {a}', { a: short(amount - r.spent) })}
                                 {p === 'fast' && (
                                   <span className="ml-1 rounded-full bg-amber-50 px-1.5 py-0.5 fs-10">
-                                    terlalu cepat
+                                    {tr('terlalu cepat')}
                                   </span>
                                 )}
                               </span>
@@ -395,11 +402,11 @@ export default function BudgetPage() {
 
           {unbudgeted.length > 0 && (
             <section>
-              <h2 className="fs-17 font-bold tracking-tight text-slate-900">Belum ada anggaran</h2>
+              <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Belum ada anggaran')}</h2>
               <p className="fs-12 text-slate-500">
                 {outside > 0
-                  ? `${short(outside)} belanja periode ini belum dibatasi.`
-                  : 'Kategori pengeluaran tanpa batas.'}
+                  ? tr('{a} belanja periode ini belum dibatasi.', { a: short(outside) })
+                  : tr('Kategori pengeluaran tanpa batas.')}
               </p>
               <ul className="mt-3 divide-y divide-slate-100 rounded-[20px] bg-white ring-1 ring-slate-100">
                 {unbudgeted.map((r) => {
@@ -415,7 +422,7 @@ export default function BudgetPage() {
                       {editing ? (
                         <div className="min-w-0 flex-1">{nameInput(r)}</div>
                       ) : (
-                        <p className="min-w-0 flex-1 truncate fs-14 font-semibold text-slate-900">{r.name}</p>
+                        <p className="min-w-0 flex-1 truncate fs-14 font-semibold text-slate-900">{kat(r.name)}</p>
                       )}
                       {editing ? (
                         amountInput(r)
@@ -427,7 +434,7 @@ export default function BudgetPage() {
                             onClick={startEdit}
                             className="rounded-full bg-indigo-50 px-2.5 py-1 fs-12 font-semibold text-indigo-600 hover:bg-indigo-100"
                           >
-                            Atur
+                            {tr('Atur')}
                           </button>
                         </>
                       )}
@@ -439,14 +446,15 @@ export default function BudgetPage() {
           )}
 
           <p className="px-1 fs-12 text-slate-400">
-            &ldquo;Terlalu cepat&rdquo; = kalau belanja terus seperti sekarang, kategori itu melewati anggarannya di
-            akhir periode. Ikon, subkategori, dan kategori baru diatur di{' '}
+            {tr(
+              '“Terlalu cepat” = kalau belanja terus seperti sekarang, kategori itu melewati anggarannya di akhir periode. Ikon, subkategori, dan kategori baru diatur di',
+            )}{' '}
             <button
               type="button"
               onClick={() => openSettings('kategori')}
               className="font-semibold text-indigo-600 hover:underline"
             >
-              Pengaturan → Kategori & Anggaran
+              {tr('Pengaturan → Kategori & Anggaran')}
             </button>
             .
           </p>
@@ -458,8 +466,8 @@ export default function BudgetPage() {
           <div className="flex w-full max-w-xl items-center gap-2 rounded-[22px] bg-[#0f172a] p-1.5 pl-4 text-white shadow-[0_24px_50px_-18px_rgba(15,23,42,0.75)]">
             <p className="min-w-0 flex-1 fs-13 font-semibold">
               {changeCount
-                ? `${changeCount} kategori diubah`
-                : 'Ubah nama atau nominal; nominal kosong = hapus anggaran'}
+                ? tr('{n} kategori diubah', { n: changeCount })
+                : tr('Ubah nama atau nominal; nominal kosong = hapus anggaran')}
             </p>
             <button
               type="button"
@@ -467,7 +475,7 @@ export default function BudgetPage() {
               disabled={saving}
               className="flex items-center gap-1 rounded-full px-3 py-2 fs-13 font-semibold text-white/80 hover:bg-white/10"
             >
-              <X size={15} /> Batal
+              <X size={15} /> {tr('Batal')}
             </button>
             <button
               type="button"
@@ -475,7 +483,8 @@ export default function BudgetPage() {
               disabled={saving || changeCount === 0}
               className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 fs-13 font-bold disabled:opacity-40"
             >
-              {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} strokeWidth={3} />} Simpan
+              {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} strokeWidth={3} />}{' '}
+              {tr('Simpan')}
             </button>
           </div>
         </div>

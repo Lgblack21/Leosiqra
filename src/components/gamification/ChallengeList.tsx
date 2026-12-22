@@ -7,10 +7,17 @@ import {
   challengeProgressLabel,
   levelProgress,
   sortChallenges,
+  type GamificationChallenge,
   type GamificationData,
 } from '@/lib/services/gamificationService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export function ChallengeList({ data }: { data: GamificationData }) {
+  const { b, tr, trBebas, ringkas } = useTeks();
+  const progres = (c: GamificationChallenge) =>
+    b !== 'id' && c.id.startsWith('saver-')
+      ? `${ringkas(c.progress * 1e6)} / ${ringkas(c.target * 1e6)}`
+      : challengeProgressLabel(c);
   const reduce = useReducedMotion();
   if (!data.level || !data.challenges) return null;
   const { level } = data;
@@ -29,8 +36,10 @@ export function ChallengeList({ data }: { data: GamificationData }) {
             <span className="text-lg font-black leading-none">{level.level}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="fs-11 font-bold uppercase tracking-widest text-indigo-100">Level {level.level}</p>
-            <p className="text-xl font-black">{level.name}</p>
+            <p className="fs-11 font-bold uppercase tracking-widest text-indigo-100">
+              {tr('Level')} {level.level}
+            </p>
+            <p className="text-xl font-black">{trBebas(level.name)}</p>
           </div>
           <div className="text-right">
             <p className="text-xl font-black tabular-nums">{xp}</p>
@@ -48,16 +57,20 @@ export function ChallengeList({ data }: { data: GamificationData }) {
           </div>
           <p className="mt-2 text-xs font-semibold text-indigo-100">
             {level.nextXp === null
-              ? 'Level tertinggi tercapai — kamu Legenda!'
-              : `${level.nextXp - xp} XP lagi ke Lv ${level.level + 1} · ${level.nextName}`}
+              ? tr('Level tertinggi tercapai — kamu Legenda!')
+              : tr('{a} XP lagi ke Lv {b} · {c}', {
+                  a: level.nextXp - xp,
+                  b: level.level + 1,
+                  c: trBebas(level.nextName ?? ''),
+                })}
           </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between px-1">
-        <p className="text-sm font-black text-slate-900 dark:text-white">Challenge</p>
+        <p className="text-sm font-black text-slate-900 dark:text-white">{tr('Challenge')}</p>
         <p className="text-xs font-bold text-slate-400">
-          {doneCount}/{list.length} selesai
+          {doneCount}/{list.length} {tr('selesai')}
         </p>
       </div>
 
@@ -94,7 +107,7 @@ export function ChallengeList({ data }: { data: GamificationData }) {
                       c.done ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-900 dark:text-white',
                     )}
                   >
-                    {c.label}
+                    {trBebas(c.label)}
                   </p>
                   <span
                     className={cn(
@@ -107,7 +120,7 @@ export function ChallengeList({ data }: { data: GamificationData }) {
                     +{c.xp} XP
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{c.description}</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{trBebas(c.description)}</p>
                 {!c.done && (
                   <div className="mt-2 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -116,9 +129,7 @@ export function ChallengeList({ data }: { data: GamificationData }) {
                         style={{ width: `${(c.progress / c.target) * 100}%` }}
                       />
                     </div>
-                    <span className="shrink-0 fs-11 font-bold tabular-nums text-slate-400">
-                      {challengeProgressLabel(c)}
-                    </span>
+                    <span className="shrink-0 fs-11 font-bold tabular-nums text-slate-400">{progres(c)}</span>
                   </div>
                 )}
               </div>
