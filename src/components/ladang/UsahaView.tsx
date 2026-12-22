@@ -613,9 +613,12 @@ export function ShopDetail({
   onToast,
   onDeleted,
   onLeave,
+  bagian,
 }: {
   shop: Shop;
   sales: Transaction[];
+  /** Hanya tampilkan satu bagian (tab Pengaturan Usahaku). Kosong = semua. */
+  bagian?: 'toko' | 'produk' | 'website';
   kasirLink?: string;
   onToast: (m: string) => void;
   onDeleted: () => void;
@@ -675,12 +678,13 @@ export function ShopDetail({
     }
   };
   const ready = Boolean(shop.contactWa && shop.products.length);
+  const show = (b: 'toko' | 'produk' | 'website') => !bagian || bagian === b;
   const btn =
     'flex items-center justify-center gap-1.5 rounded-full bg-slate-100 py-2.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
 
   return (
     <div className="space-y-4">
-      <StageBar stage={stage} />
+      {!bagian && <StageBar stage={stage} />}
 
       {kasirLink && (
         <section className="rounded-3xl bg-emerald-50 p-4 dark:bg-emerald-500/10">
@@ -712,6 +716,7 @@ export function ShopDetail({
         </section>
       )}
 
+      {show('toko') && (
       <section className="rounded-3xl ring-1 ring-slate-100 p-4 dark:ring-slate-800">
         <div className="flex items-center justify-between gap-2">
           <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Kontak & pembayaran</p>
@@ -742,7 +747,9 @@ export function ShopDetail({
           </div>
         )}
       </section>
+      )}
 
+      {show('produk') && (
       <section className="rounded-3xl ring-1 ring-slate-100 p-4 dark:ring-slate-800">
         <div className="flex items-center justify-between gap-2">
           <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Produk & harga</p>
@@ -769,7 +776,9 @@ export function ShopDetail({
           <ProductList products={shop.products} />
         )}
       </section>
+      )}
 
+      {show('produk') && (
       <section className="rounded-3xl ring-1 ring-slate-100 p-4 dark:ring-slate-800">
         <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Katalog siap sebar</p>
         {!ready ? (
@@ -812,7 +821,10 @@ export function ShopDetail({
           </>
         )}
       </section>
+      )}
 
+      {show('website') && (
+        <>
       <WebsiteSection
         shop={shop}
         editing={section === 'web'}
@@ -821,7 +833,11 @@ export function ShopDetail({
         onLeave={onLeave}
       />
       <HookSection shop={shop} onToast={onToast} onLeave={onLeave} />
+        </>
+      )}
 
+      {show('toko') && (
+        <>
       <details className="rounded-3xl ring-1 ring-slate-100 p-4 dark:ring-slate-800">
         <summary className="cursor-pointer fs-14 font-extrabold text-slate-900 dark:text-white">Rencananya</summary>
         <div className="mt-3">
@@ -839,6 +855,8 @@ export function ShopDetail({
       >
         <Trash2 size={14} /> {confirmDel ? 'Yakin hapus usaha ini?' : 'Hapus usaha'}
       </button>
+        </>
+      )}
     </div>
   );
 }

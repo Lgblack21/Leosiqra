@@ -18,6 +18,17 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.20.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), Worker BERUBAH, SQL 0053 (hanya untuk biaya rutin), native tidak berubah: tutup kasir, retur, arus kas, biaya rutin.**
+  Satu PR dengan 4.19.0 (PR #50). `shop_entries` dapat jenis baru `tutup_kas` (net = selisih) dan `retur` (amount = omzet batal, net = uang keluar).
+  Route `/api/member/shops/:id/(tutup|retur|arus|rutin)` + `/api/staff/shops/:id/tutup`, semuanya 404 untuk usaha `pinjaman`.
+  Cron harian 10:00 WIB `processShopRecurring`, kunci `exp:rutin:<id>:<tanggal>` mencegah tercatat dua kali. Migrasi boleh sebelum/sesudah deploy.
+  Tutup kasir PERTAMA harus oleh pemilik. Omzet di Pajak Center (`/omzet`) SENGAJA belum dikurangi retur (aturan pajaknya belum dicek).
+  Teruji di Worker + D1 lokal (uang, klik ganda, saldo basi, hapus/balik) dan Playwright. BELUM dicek: D1 asli, data asli, HP asli.
+- **2026-12-22 — 4.19.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, Worker & native tidak berubah: tampilan Usahaku.**
+  Branch claude/project-thread-ysuop0. `RingkasanGrafik.tsx` (omzet, laba, terlaris dari `/report` + `summarize`, sama dengan Laporan),
+  menu bawah <1024px, Pengaturan 4 tab (`ShopDetail bagian`), katalog ≤40 produk langsung tampil.
+  **ATURAN BOS: usaha pinjaman (kind `pinjaman`) JANGAN diubah** tampilan/cara kerja/datanya → semua perubahan kerangka dicabang `loanShop`.
+  Dibandingkan piksel dengan main (28 layar pinjaman, data tiruan): sama, kecuali beda anti-alias di 1 layar. BELUM dicek: data asli, HP asli.
 - **2026-12-22 — 4.18.2 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
   `ApkUpdateCard` dulu hanya di menu Pengaturan sempit, tidak ada di menu kiri layar ≥1024px (tablet mendatar). Sekarang di
   keduanya + /app/profile (di atas), dan hilang kalau versi terpasang sudah terbaru. `apkUpdate.ts`: cache 6 jam diabaikan

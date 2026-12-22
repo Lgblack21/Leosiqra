@@ -874,6 +874,7 @@ const CARD: Record<string, string> = {
   solid:
     'bg-white shadow-md shadow-slate-200/70 ring-1 ring-slate-100 hover:shadow-lg dark:bg-slate-800 dark:shadow-none dark:ring-slate-700',
 };
+export const KATALOG_LANGSUNG_MAX = 40;
 export function Catalog({
   products,
   style,
@@ -909,7 +910,8 @@ export function Catalog({
     }))
     .filter((g) => g.items.length);
   // Mode katalog: kotak kategori dulu → ketuk = halaman daftar harga (+ Kembali ke katalog).
-  const folder = named && style.browse === 'katalog';
+  // Katalog kecil langsung tampil semua (hemat satu ketukan); kotak kategori hanya untuk katalog panjang.
+  const folder = named && style.browse === 'katalog' && products.length > KATALOG_LANGSUNG_MAX;
   const top = useRef<HTMLElement>(null);
   const open = (g: string | null) => {
     setActive(g);
