@@ -198,6 +198,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.22.0 | 22 Des 2026 | Usahaku: invoice, pelanggan, foto nota, varian & barcode |
 | 4.23.0 | 22 Des 2026 | Tampilan baru Tim Usahaku |
 | 4.24.0 | 22 Des 2026 | Perapian Usahaku dan aplikasi Tim |
+| 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
 | 4.25.0 | 22 Des 2026 | Tetap bisa mencatat tanpa internet |
 <!-- peta-baru -->
 
@@ -220,6 +221,13 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - Sinyal putus di tengah menyimpan tidak lagi membuat catatan dobel.
 - Kalau ada catatan yang ditolak, misalnya karena rekeningnya sudah dihapus, kamu dikabari dan bisa memilih coba lagi atau hapus.
 - Yang masih butuh internet: AI (chat, suara, scan struk), tabungan, investasi, dan Usahaku. Buka aplikasinya sekali saat online supaya mode ini siap.
+
+## 4.24.1 — 2026-12-22 — Logo pembuka tampil sebentar dulu
+
+- **Logo Leosiqra kelihatan dulu pas aplikasi dibuka.** Di PWA, APK, dan Input Cepat, layar pembuka sekarang
+  tampil sekitar 1,5 detik, kayak aplikasi lain. Dulu kalau belum masuk, layarnya langsung lompat ke halaman
+  masuk tanpa sempat kelihatan logonya.
+- Kalau HP-nya lambat, logonya gak ditahan lebih lama lagi. Hitungannya mulai dari aplikasi dibuka.
 
 ## 4.24.0 — 2026-12-22 — Perapian Usahaku dan aplikasi Tim
 

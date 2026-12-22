@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.24.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.25.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.25.0 (web) SIAP, menunggu "gas", Worker BERUBAH, tanpa SQL, native tidak berubah: input offline + sinkron otomatis (PWA/APK).**
+- **2026-12-22 — 4.25.0 (web, sekalian 4.24.1) DI-DEPLOY 22 Des setelah "gas" (PR #56 + #55, pastikan di run Deploy main terakhir), Worker BERUBAH, tanpa SQL, native tidak berubah: input offline + sinkron otomatis (PWA/APK).**
   Branch claude/project-thread-nesnux. Kode di `src/lib/offline/` (simpanan IndexedDB, antrean, tempelan ke daftar/saldo), `SinkronOtomatis.tsx`
   (root layout), `public/sw.js` (berkas aplikasi, jaringan dulu), `scripts/tulis-offline.mjs` → `out/offline-aset.json`. Hanya aktif di aplikasi
   terpasang (`modeAplikasi`), tab browser biasa tidak menyimpan apa pun.
@@ -28,7 +28,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Alur yang mengubah saldo lewat beberapa permintaan JANGAN diantre (bisa setengah jadi): pakai `kirimCatatan` hanya untuk satu permintaan atomik.
   AddTransactionModal/TopUpModal/DebtModal (lunas) sekarang lewat endpoint atomik; jalur lama tinggal untuk tanggal depan / beda mata uang.
   Teruji di Worker + D1 lokal dan Playwright (HP & tablet). BELUM dicek: iPhone/Android/APK asli. iOS native (App Store) tidak mendukung service worker.
-
+- **2026-12-22 — 4.24.1 PR (branch claude/logo-pembuka-1797938614, tanpa SQL, native tidak berubah): logo pembuka ±1,6 dtk.**
+  BrandSplash: `sisaSplashMs()` = maks(0,7 dtk, 1,6 dtk − performance.now()); AppShell tanpa sesi menunggu itu dulu
+  sebelum pindah ke /masuk (dulu langsung, logo tidak kelihatan). Teruji Playwright: masuk ±1,8 dtk, belum masuk ±1,55 dtk.
 - **2026-12-22 — 4.24.0 (web) DI-DEPLOY 22 Des setelah "gas" (PR #54, pastikan di run Deploy main terakhir), Worker BERUBAH, SQL 0055 (hanya untuk denda), native tidak berubah: 5 fitur usaha simpan pinjam.**
   Diminta Bos ("gas, denda telat jangan dulu tapi buatkan saja"). Data & hitungan pinjaman lama tidak berubah. CHANGELOG sengaja tidak menyebut pinjaman.
   (1) Setoran tim: tab `setoran`, `SetoranTim.tsx`, Worker `handleLoanTeam`, `shop_entries` jenis `setor_tim` (category mulai/terima/kasih, ref_id = staff).
