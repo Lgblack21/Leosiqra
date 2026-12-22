@@ -5,7 +5,7 @@
 // Ukuran tiap file mengikuti file yang sudah ada. HTML /app dibuka TANPA JavaScript = splash diam.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -19,6 +19,9 @@ const server = createServer((req, res) => {
   if (!extname(p)) p = `${p}.html`;
   if (!existsSync(p)) return res.writeHead(404).end();
   let isi = readFileSync(p);
+  // Ikon splash sistem Android (288dp, yang terlihat lingkaran 192dp di tengah): lambang + tulisan saja, latar tembus.
+  if (req.url.endsWith('?ikon'))
+    isi = `${isi}`.replace('</head>', '<style>html,body{background:transparent!important}[role=status] p,[role=status] [aria-hidden]{visibility:hidden}[role=status] img{box-shadow:none!important}</style></head>');
   if (req.url.endsWith('?polos')) isi = `${isi}`.replace('</head>', '<style>[role=status] p.text-slate-500{visibility:hidden}</style></head>');
   res.writeHead(200, { 'content-type': JENIS[extname(p)] ?? 'application/octet-stream' }).end(isi);
 }).listen(0);
@@ -58,6 +61,13 @@ for (const { file, skala, tanpaCatatan } of target) {
     await ctx.close();
   }
   writeFileSync(file, cache.get(kunci));
+}
+{
+  const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 412, height: 916 }, deviceScaleFactor: 4 });
+  const page = await ctx.newPage();
+  await page.goto(`${url}?ikon`, { waitUntil: 'networkidle' });
+  mkdirSync(join(RES, 'drawable-xxxhdpi'), { recursive: true });
+  await page.screenshot({ path: join(RES, 'drawable-xxxhdpi/splash_ikon.png'), omitBackground: true, clip: { x: 62, y: 314, width: 288, height: 288 } });
 }
 await browser.close();
 server.close();

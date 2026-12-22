@@ -17,6 +17,10 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Splash sistem Android: warna latar & logo di posisi yang sama dengan layar pembuka web
+             (splash_ikon dibuat scripts/logo/buat-splash.mjs), jadi peralihannya tidak melompat. -->
+        <item name="windowSplashScreenBackground">#EDF3FD</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_ikon</item>
         <item name="android:background">@drawable/splash</item>
     </style>
 </resources>

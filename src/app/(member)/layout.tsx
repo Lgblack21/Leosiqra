@@ -23,6 +23,8 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { initNativePush } from '@/lib/nativePush';
 import { syncPushSubscription } from '@/lib/pushNotifications';
+import { SplashDiam } from '@/components/app/AppEntrance';
+import { akhiriSplash } from '@/lib/splashLanjut';
 import { CommandPalette } from '@/components/fitur/CommandPalette';
 
 const ONBOARDING_PATH = '/onboarding';
@@ -151,7 +153,18 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
     };
   }, [router]);
 
-  if (loading) return null;
+  useEffect(() => {
+    if (!loading) akhiriSplash();
+  }, [loading]);
+
+  // Kosong selama cek sesi, kecuali datang dari splash /app (tablet): lanjutkan splash itu.
+  if (loading) {
+    return (
+      <div aria-hidden className="splash-lanjut fixed inset-0 z-[9999] overflow-hidden" style={{ colorScheme: 'light' }}>
+        <SplashDiam />
+      </div>
+    );
+  }
 
   // Mode gelap bertahap: kerangka selalu ikut tema, isi halaman hanya untuk
   // rute di WEB_DARK_READY (lib/webTheme.ts). Lihat .web-dark di globals.css.

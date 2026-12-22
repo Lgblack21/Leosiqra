@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
-import { ENTRANCE_TOP, EntranceBackdrop, EntranceFooter, Wordmark } from '@/components/app/AppEntrance';
+import { ENTRANCE_BAR, EntranceBackdrop, EntranceFooter, Wordmark } from '@/components/app/AppEntrance';
 import { StatusBarShield } from '@/components/app/AppTopBand';
 import { applyBarColor } from '@/lib/themeColor';
 import { useTema } from '@/lib/tema';
@@ -36,7 +36,7 @@ export function AppAuthLayout({
   const iosShield = useIosStandaloneShield();
 
   // Bilah status Android (APK & Chrome) ikut warna atas latar, ikon gelap.
-  useEffect(() => applyBarColor(ENTRANCE_TOP), []);
+  useEffect(() => applyBarColor(ENTRANCE_BAR), []);
 
   return (
     <main className="relative flex min-h-[100dvh] flex-col overflow-x-hidden" style={{ colorScheme: 'light' }}>
@@ -85,7 +85,7 @@ export function AppAuthLayout({
 
 // iPhone PWA memakai status bar tembus (teks putih, disimpan saat dipasang dari /app),
 // jadi area jam diberi warna pita tema supaya jamnya tetap terbaca — sama seperti splash.
-function useIosStandaloneShield() {
+export function useIosStandaloneShield() {
   const { info } = useTema();
   const [on, setOn] = useState(false);
   useEffect(() => {

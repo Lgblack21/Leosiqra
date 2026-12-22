@@ -190,6 +190,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.16.0 | 22 Des 2026 | Layar pembuka & masuk khusus aplikasi |
 | 4.17.0 | 22 Des 2026 | Aplikasi HP lebih halus, tanpa glitch |
 | 4.18.0 | 22 Des 2026 | Logo baru Leosiqra |
+| 4.18.1 | 22 Des 2026 | Layar pembuka lebih bersih |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -203,6 +204,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.18.1 — 2026-12-22 — Layar pembuka lebih bersih
+
+- **Kotak pucat di belakang logo** pada layar pembuka iPhone dihilangkan.
+- **Tablet tidak lagi menampilkan layar kosong** setelah layar pembuka. Logonya bertahan sampai Ringkasan siap.
+- Logo tidak bergeser lagi saat sapaan nama muncul, dan bilah jam di Android menyatu dengan layar pembuka.
 
 ## 4.18.0 — 2026-12-22 — Logo baru Leosiqra
 

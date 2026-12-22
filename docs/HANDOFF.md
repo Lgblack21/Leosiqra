@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (live: web 4.18.0 + app 1.0.2 via #289, + Worker posting ulang via #290)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.18.1 + app 1.0.3; Worker posting ulang IG/FB sejak #290)
 
 ## Siapa sedang kerja
 
@@ -23,11 +23,16 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   User baru, ganti secret `IG_ACCESS_TOKEN` & `FB_PAGE_ID` (IG_USER_ID tetap) → `/api/promo/meta-check` IG+FB ok.
   Worker: `POST /api/promo/queue {id, ulang:["ig","fb"], postAt}` mereset HANYA platform tanpa id (YT tidak dobel), item
   harus ada & tidak terjadwal. 9 video dijadwal ulang 2 jam sekali 22/12 08:47 → 23/12 00:47 WIB; video pertama TERBUKTI
-  (IG reel/DhO6aajhFOA, FB reel/1608863541008931). Catatan: #289 (aad80af) sudah men-deploy 4.18.0 + logo sebelum ini —
-  entri "4.18.0 BELUM di-deploy" di bawah sudah basi. Patch "terposting sebagian" (Tower dev/fix-kesalahan-posting-sebagian-20261217)
+  (IG reel/DhO6aajhFOA, FB reel/1608863541008931).
+  Patch "terposting sebagian" (Tower dev/fix-kesalahan-posting-sebagian-20261217)
   masih belum di main.
 
-- **2026-12-22 — 4.18.0 (web) + app 1.0.2 SIAP, BELUM di-deploy, tanpa SQL, native BERUBAH (ikon, splash).**
+- **2026-12-22 — 4.18.1 (web) + app 1.0.3 DI-DEPLOY setelah "gas" (pastikan di run Deploy main terakhir & Release app-v1.0.3), PR #48, tanpa SQL, native BERUBAH (splash).**
+  Kotak pucat di belakang logo splash (Safari iPhone): semua filter blur/drop-shadow & teks memudar di splash diganti
+  gradien/box-shadow diam (`SplashDiam` di AppEntrance). Tablet: /app → web member menitip tanda (`lib/splashLanjut.ts`),
+  kerangka member melanjutkan splash yang sama lewat `html[data-splash]`. Android: `windowSplashScreenAnimatedIcon` =
+  `drawable-xxxhdpi/splash_ikon.png` (dibuat buat-splash.mjs). BELUM dicek di iPhone/tablet asli.
+- **2026-12-22 — 4.18.0 (web) + app 1.0.2 LIVE (deploy main #289, APK di Release app-v1.0.2), PR #47, tanpa SQL, native BERUBAH (ikon, splash).**
   Logo baru Leosiqra (huruf L daun, biru tua). Semua ikon dibuat dari `scripts/logo/buat-ikon.mjs` (sumber di
   `scripts/logo/sumber/`) → `public/images/ikon/`, favicon, mipmap Android, AppIcon iOS. Gambar pembuka dari
   `scripts/logo/buat-splash.mjs` (setelah build). Ikon aplikasi memuat tulisan "Leosiqra" (permintaan Bos); di sebelah nama

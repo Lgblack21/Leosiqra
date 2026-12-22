@@ -1826,6 +1826,11 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
+/* Splash lanjutan di kerangka member (lib/splashLanjut.ts): hanya tampil kalau <html data-splash>. */
+html:not([data-splash]) .splash-lanjut {
+  display: none;
+}
+
 /* ---- Logo tulisan "Leosiqra" (src/components/brand/LogoTulisan.tsx) ------------------ */
 .logo-tulisan {
   position: relative;
