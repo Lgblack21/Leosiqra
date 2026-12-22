@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, CalendarCheck, Check, ChevronRight, Dumbbell, Globe, Headphones, Info, Sparkles, Store, X } from 'lucide-react';
+import { BookOpen, CalendarCheck, Check, ChevronRight, Dumbbell, Globe, Headphones, Info, Sparkles, X } from 'lucide-react';
 import { EntranceBackdrop } from '@/components/app/AppEntrance';
 import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
 import { StatusBarShield } from '@/components/app/AppTopBand';
@@ -78,49 +78,49 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
       <div className="relative flex min-h-[100dvh] flex-col pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+14px)]">
         <header className="flex items-center justify-between gap-3 px-5">
           {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil tanpa internet & sebelum JS */}
-          <img src="/images/ikon/tulisan-biru.png" alt="Leosiqra" width={118} height={32} style={{ width: 118, height: 'auto' }} />
+          <img src="/images/ikon/tulisan-biru.png" alt="Leosiqra" width={88} height={24} style={{ width: 88, height: 'auto' }} />
           <div className="flex items-center gap-2">
             <a
               href={`${WEB}/hubungi-kami`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-10 items-center gap-1.5 rounded-full bg-white/90 pl-2.5 pr-3.5 shadow-sm ring-1 ring-white"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-white/90 pl-2.5 pr-3 shadow-sm ring-1 ring-white"
             >
-              <Headphones size={18} className="text-[#1E3A8A]" />
-              <span className="max-w-[72px] fs-11 font-bold leading-tight text-[#1E3A8A]">{t(b, 'pusatBantuan')}</span>
+              <Headphones size={16} className="text-[#1E3A8A]" />
+              <span className="max-w-[64px] fs-10 font-bold leading-tight text-[#1E3A8A]">{t(b, 'pusatBantuan')}</span>
             </a>
             <button
               type="button"
               onClick={() => setPilihBahasa(true)}
               aria-label={t(b, 'bahasa')}
-              className="flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-3 shadow-sm ring-1 ring-white"
+              className="flex h-9 items-center gap-1 rounded-full bg-white/90 px-2.5 shadow-sm ring-1 ring-white"
             >
-              <Globe size={17} className="text-[#1E3A8A]" />
-              <span className="fs-13 font-extrabold text-[#1E3A8A]">{label}</span>
+              <Globe size={15} className="text-[#1E3A8A]" />
+              <span className="fs-12 font-extrabold text-[#1E3A8A]">{label}</span>
             </button>
           </div>
         </header>
 
         <BannerGeser b={b} />
 
-        <div className="mt-6 flex flex-col items-center px-6 text-center">{tengah}</div>
+        <div className="mt-5 flex flex-col items-center px-6 text-center">{tengah}</div>
 
-        <div className="mx-auto mt-7 w-full max-w-sm px-6">{aksi}</div>
+        <div className="mx-auto mt-6 w-full max-w-sm px-8">{aksi}</div>
 
         <section className="mt-auto pt-8">
           <div className="mx-4 rounded-[26px] bg-white/85 px-4 pb-4 pt-4 shadow-[0_-10px_36px_-20px_rgba(30,58,138,0.35)] ring-1 ring-white">
             <div className="flex items-baseline justify-between px-1">
-              <p className="fs-15 font-bold text-slate-800">{t(b, 'layananLain')}</p>
-              <p className="fs-11 font-medium text-slate-400">{t(b, 'segera')}</p>
+              <p className="fs-14 font-bold text-slate-800">{t(b, 'layananLain')}</p>
+              <p className="fs-10 font-medium text-slate-400">{t(b, 'segera')}</p>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2.5">
               <Layanan nama="Olahragaku" gambar="/images/ikon/olahragaku-192.png" />
-              <Layanan nama="Usahaku" ikon={<Store size={24} className="text-teal-600" />} warna="bg-teal-50" />
+              <Layanan nama="Usahaku" gambar="/images/ikon/tim-192.png" />
               <Layanan nama="Input Cepat" gambar="/images/ikon/input-cepat-192.png" />
             </div>
           </div>
-          <button type="button" onClick={() => setTentang(true)} className="mx-auto mt-4 flex items-center gap-1.5 py-1.5 fs-14 font-bold text-[#1E3A8A]">
-            <Info size={17} /> {t(b, 'tentang')}
+          <button type="button" onClick={() => setTentang(true)} className="mx-auto mt-3 flex items-center gap-1.5 py-1.5 fs-13 font-bold text-[#1E3A8A]">
+            <Info size={15} /> {t(b, 'tentang')}
           </button>
         </section>
       </div>
@@ -191,23 +191,23 @@ function BannerGeser({ b }: { b: Bahasa }) {
               href={`${WEB}${x.url}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative h-[148px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[22px] p-4 text-white shadow-lg shadow-blue-900/15"
+              className="relative h-[124px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[22px] p-4 text-white shadow-lg shadow-blue-900/15"
               style={{ background: x.latar }}
             >
               {/* Hiasan bentuk sendiri (tanpa gambar dari internet). */}
-              <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 320 148" preserveAspectRatio="xMaxYMid slice">
+              <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 320 124" preserveAspectRatio="xMaxYMid slice">
                 <circle cx="275" cy="30" r="70" fill="#FFFFFF" fillOpacity="0.10" />
                 <circle cx="300" cy="135" r="52" fill={x.aksen} fillOpacity="0.22" />
-                <path d="M0 120 C 80 95, 150 150, 320 110 L 320 148 L 0 148 Z" fill="#FFFFFF" fillOpacity="0.10" />
+                <path d="M0 100 C 80 80, 150 126, 320 92 L 320 124 L 0 124 Z" fill="#FFFFFF" fillOpacity="0.10" />
               </svg>
-              <div className="absolute right-5 top-1/2 flex h-[72px] w-[72px] -translate-y-1/2 items-center justify-center rounded-[22px] bg-white/15 ring-1 ring-white/30">
-                <Ikon size={36} strokeWidth={1.8} />
+              <div className="absolute right-5 top-1/2 flex h-[60px] w-[60px] -translate-y-1/2 items-center justify-center rounded-[18px] bg-white/15 ring-1 ring-white/30">
+                <Ikon size={30} strokeWidth={1.8} />
               </div>
               <div className="relative flex h-full max-w-[64%] flex-col justify-between">
-                <span className="w-fit rounded-full bg-white/20 px-2 py-0.5 fs-10 font-extrabold tracking-wide">LEOSIQRA</span>
+                <span className="w-fit rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide">LEOSIQRA</span>
                 <div>
-                  <p className="fs-17 font-extrabold leading-snug">{x.judul[b]}</p>
-                  <p className="mt-1 flex items-center gap-0.5 fs-12 font-semibold text-white/85">
+                  <p className="fs-15 font-extrabold leading-snug">{x.judul[b]}</p>
+                  <p className="mt-0.5 flex items-center gap-0.5 fs-11 font-semibold text-white/85">
                     {x.sub[b]} <ChevronRight size={14} />
                   </p>
                 </div>
@@ -228,14 +228,14 @@ function BannerGeser({ b }: { b: Bahasa }) {
 function Layanan({ nama, gambar, ikon, warna }: { nama: string; gambar?: string; ikon?: ReactNode; warna?: string }) {
   // Sengaja bukan tautan: hanya memperkenalkan layanan. Dipakai dari dalam aplikasi sesudah masuk.
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-3">
+    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-2.5">
       {gambar ? (
         // eslint-disable-next-line @next/next/no-img-element -- ikon lokal, harus tampil tanpa internet
-        <img src={gambar} alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
+        <img src={gambar} alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
       ) : (
         <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', warna)}>{ikon}</span>
       )}
-      <span className="fs-12 font-semibold text-slate-700">{nama}</span>
+      <span className="fs-11 font-semibold text-slate-700">{nama}</span>
     </div>
   );
 }

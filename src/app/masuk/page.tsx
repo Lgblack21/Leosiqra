@@ -18,6 +18,7 @@ import { BerandaDepan } from '@/components/app/BerandaDepan';
 import { applyBarColor } from '@/lib/themeColor';
 import { ENTRANCE_BAR } from '@/components/app/AppEntrance';
 import { t, useBahasa } from '@/lib/bahasaDepan';
+import { cn } from '@/lib/utils';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
 import { googleAuthHref, readSignupSource } from '@/lib/signupSource';
 
@@ -130,19 +131,19 @@ export default function AppLoginPage() {
         <BerandaDepan
           tengah={
             <>
-              <p className="fs-15 font-medium text-slate-600">{t(b, 'selamatDatang')}</p>
-              <p className="mt-0.5 fs-24 font-extrabold tracking-tight text-[#1E3A8A]">Leosiqra</p>
-              <p className="mt-1.5 max-w-xs fs-14 leading-relaxed text-slate-500">{t(b, 'ajakan')}</p>
+              <p className="fs-14 font-medium text-slate-600">{t(b, 'selamatDatang')}</p>
+              <p className="mt-0.5 fs-19 font-extrabold tracking-tight text-[#1E3A8A]">Leosiqra</p>
+              <p className="mt-1 max-w-xs fs-13 leading-relaxed text-slate-500">{t(b, 'ajakan')}</p>
             </>
           }
           aksi={
             <div className="space-y-3">
-              <button type="button" onClick={() => setDepan(false)} className={appPrimaryBtn}>
+              <button type="button" onClick={() => setDepan(false)} className={cn(appPrimaryBtn, 'h-12 fs-15')}>
                 {t(b, 'masuk')}
               </button>
               <Link
                 href={withNext('/masuk/daftar', next)}
-                className="flex h-14 w-full items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/20 bg-white fs-16 font-extrabold text-[#1E3A8A] active:scale-[0.98]"
+                className="flex h-12 w-full items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/20 bg-white fs-15 font-extrabold text-[#1E3A8A] active:scale-[0.98]"
               >
                 {t(b, 'buatAkun')}
               </Link>

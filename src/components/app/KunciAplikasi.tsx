@@ -364,9 +364,9 @@ function LayarKunci({
 
   const kepala = (
     <>
-      <p className="fs-15 font-medium text-slate-600">{t(b, 'halo')}</p>
-      <p className="mt-0.5 max-w-xs text-center fs-20 font-extrabold uppercase leading-tight tracking-wide text-slate-800">{namaBesar}</p>
-      {label && <p className="mt-1 fs-15 font-bold tracking-wider text-slate-500">{label}</p>}
+      <p className="fs-14 font-medium text-slate-600">{t(b, 'halo')}</p>
+      <p className="mt-0.5 max-w-xs text-center fs-17 font-extrabold uppercase leading-tight tracking-wide text-slate-800">{namaBesar}</p>
+      {label && <p className="mt-0.5 fs-13 font-semibold tracking-wider text-slate-500">{label}</p>}
     </>
   );
 
@@ -377,7 +377,7 @@ function LayarKunci({
           tengah={
             <>
               {kepala}
-              <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-2 py-1 fs-16 font-extrabold text-[#1E3A8A] disabled:opacity-50">
+              <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-1.5 py-1 fs-14 font-extrabold text-[#1E3A8A] disabled:opacity-50">
                 {t(b, 'gantiAkun')}
               </button>
               {pesan && (
@@ -389,7 +389,7 @@ function LayarKunci({
           }
           aksi={
             <>
-              <button type="button" onClick={masuk} disabled={sibuk} className={appPrimaryBtn}>
+              <button type="button" onClick={masuk} disabled={sibuk} className={cn(appPrimaryBtn, 'h-12 fs-15')}>
                 {sibuk ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
               </button>
               {jenisBio && (
