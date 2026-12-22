@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.1; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.2; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -22,7 +22,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   `SUDAH` ditambah `pajak-center|langganan|dompet-bersama`. Teks salin-ke-Coretax, ekspor Excel, dan `lib/pajak/*` sengaja tetap Indonesia; judul tenggat disusun ulang saat tampil (`judulTenggat`).
   Pesan error di state disimpan dalam Bahasa Indonesia, diterjemahkan saat tampil lewat `trBebas()`. Sekalian: perbaikan mode gelap tombol Tambah Langgananku & teks kartu ungu Dompet Bersama.
   Berikutnya: 4B Barangku + Koleksiku, lalu Usahaku.
-- **2026-12-23 — Web 4.36.2 (belum deploy, menunggu "gas"): APK terkunci saat halaman dimuat ulang.** `KunciAplikasi` menganggap setiap muat ulang penuh (pembaruan otomatis `VersionWatcher`, halaman versi web) sebagai aplikasi baru dibuka. Sekarang ada penanda `leosiqra_kunci_terbuka` di sessionStorage (uid + waktu, berlaku < 1 menit sejak halaman ditinggalkan); server tetap penentu lewat 423. Tanpa SQL, tanpa perubahan native. Belum dicoba di HP asli.
+- **2026-12-23 — Web 4.36.2 LIVE (PR #72, Deploy main #309): APK terkunci saat halaman dimuat ulang.** `KunciAplikasi` menganggap setiap muat ulang penuh (pembaruan otomatis `VersionWatcher`, halaman versi web) sebagai aplikasi baru dibuka. Sekarang ada penanda `leosiqra_kunci_terbuka` di sessionStorage (uid + waktu, berlaku < 1 menit sejak halaman ditinggalkan); server tetap penentu lewat 423. Tanpa SQL, tanpa perubahan native. Belum dicoba di HP asli.
 - **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA): LIVE sebagai web 4.36.1 (PR #69, Deploy main #308, run 51191327849).** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. SQL 0057 dijalankan Bos di D1 Console (belum dikonfirmasi). Belum dicek: login Google dan 2FA di HP asli.
   SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
   NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
