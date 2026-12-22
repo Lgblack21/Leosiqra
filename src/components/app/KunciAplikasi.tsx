@@ -7,7 +7,7 @@ import { cloudflareApi, GagalJaringan, KUNCI_EVENT } from '@/lib/cloudflare-api'
 import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, type User } from '@/lib/cf-auth';
 import { refreshAllData } from '@/lib/cf-firestore';
-import { EntranceBackdrop } from '@/components/app/AppEntrance';
+import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
 import { appField, appInput, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { BerandaDepan } from '@/components/app/BerandaDepan';
 import { t, useBahasa } from '@/lib/bahasaDepan';
@@ -269,6 +269,8 @@ function LayarKunci({
   const [goyang, setGoyang] = useState(false);
   const namaBesar = (nama || 'Sobat Leosiqra').toUpperCase();
   const bioNama = jenisBio ? t(b, `bio.${jenisBio}`) : '';
+  const gelap = useGelapDepan();
+  useBarDepan();
 
   useEffect(() => {
     if (!bioAktif) return;
@@ -364,20 +366,20 @@ function LayarKunci({
 
   const kepala = (
     <>
-      <p className="fs-14 font-medium text-slate-600">{t(b, 'halo')}</p>
-      <p className="mt-0.5 max-w-xs text-center fs-17 font-extrabold uppercase leading-tight tracking-wide text-slate-800">{namaBesar}</p>
-      {label && <p className="mt-0.5 fs-13 font-semibold tracking-wider text-slate-500">{label}</p>}
+      <p className="fs-14 font-medium text-slate-600 dark:text-slate-300">{t(b, 'halo')}</p>
+      <p className="mt-0.5 max-w-xs text-center fs-17 font-extrabold uppercase leading-tight tracking-wide text-slate-800 dark:text-white">{namaBesar}</p>
+      {label && <p className="mt-0.5 fs-13 font-semibold tracking-wider text-slate-500 dark:text-slate-400">{label}</p>}
     </>
   );
 
   return (
-    <div className="fixed inset-0 z-[10000] overflow-y-auto" style={{ colorScheme: 'light' }} role="dialog" aria-modal="true" aria-label="Aplikasi terkunci">
+    <div className={cn('fixed inset-0 z-[10000] overflow-y-auto', gelap && 'dark')} style={{ colorScheme: gelap ? 'dark' : 'light' }} role="dialog" aria-modal="true" aria-label="Aplikasi terkunci">
       {tahap === 'awal' ? (
         <BerandaDepan
           tengah={
             <>
               {kepala}
-              <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-1.5 py-1 fs-14 font-extrabold text-[#1E3A8A] disabled:opacity-50">
+              <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-1.5 py-1 fs-14 font-extrabold text-[#1E3A8A] disabled:opacity-50 dark:text-blue-200">
                 {t(b, 'gantiAkun')}
               </button>
               {pesan && (
@@ -393,7 +395,7 @@ function LayarKunci({
                 {sibuk ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
               </button>
               {jenisBio && (
-                <p className="mt-2.5 flex items-center justify-center gap-1.5 fs-12 font-medium text-slate-500">
+                <p className="mt-2.5 flex items-center justify-center gap-1.5 fs-12 font-medium text-slate-500 dark:text-slate-400">
                   <IkonBio jenis={jenisBio} size={14} /> {t(b, 'pakaiBio', { bio: bioNama })}
                 </p>
               )}
@@ -412,18 +414,18 @@ function LayarKunci({
                   setPesan('');
                 }}
                 aria-label={t(b, 'kembali')}
-                className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm ring-1 ring-white"
+                className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm ring-1 ring-white dark:bg-white/10 dark:text-slate-200 dark:ring-white/10"
               >
                 <ArrowLeft size={20} />
               </button>
-              <p className="fs-17 font-bold text-slate-900">{t(b, 'masuk')}</p>
+              <p className="fs-17 font-bold text-slate-900 dark:text-white">{t(b, 'masuk')}</p>
             </div>
             <div className="mt-10 flex flex-col items-center">{kepala}</div>
 
-            <label className="mt-9 block fs-13 font-semibold text-slate-600" htmlFor="sandi-kunci">
+            <label className="mt-9 block fs-13 font-semibold text-slate-600 dark:text-slate-300" htmlFor="sandi-kunci">
               {t(b, 'kataSandi')}
             </label>
-            <div className={cn(appField, 'mt-1.5 bg-white', goyang && 'animate-[goyang_0.4s_ease-in-out]')}>
+            <div className={cn(appField, 'mt-1.5 bg-white dark:bg-white/5', goyang && 'animate-[goyang_0.4s_ease-in-out]')}>
               <input
                 id="sandi-kunci"
                 type={lihat ? 'text' : 'password'}
@@ -438,7 +440,7 @@ function LayarKunci({
                 {lihat ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
-            <button type="button" onClick={() => pergi('/masuk/lupa-sandi')} disabled={sibuk} className="mt-2 self-end py-1 fs-13 font-extrabold text-[#1E3A8A] disabled:opacity-50">
+            <button type="button" onClick={() => pergi('/masuk/lupa-sandi')} disabled={sibuk} className="mt-2 self-end py-1 fs-13 font-extrabold text-[#1E3A8A] disabled:opacity-50 dark:text-blue-200">
               {t(b, 'resetSandi')}
             </button>
             {pesan && (
@@ -457,7 +459,7 @@ function LayarKunci({
                   onClick={() => void pakaiBio().then((ok) => ok || setPesan(t(b, 'bioGagal', { bio: bioNama })))}
                   disabled={sibuk}
                   aria-label={t(b, 'pakaiBio', { bio: bioNama })}
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/25 bg-white text-[#1E3A8A] disabled:opacity-50"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/25 bg-white text-[#1E3A8A] disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-blue-200"
                 >
                   <IkonBio jenis={jenisBio} size={jenisBio === 'keduanya' ? 20 : 26} />
                 </button>

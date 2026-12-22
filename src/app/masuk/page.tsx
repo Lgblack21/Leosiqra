@@ -15,8 +15,6 @@ import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { loginScope, sanitizeNext, withNext } from '@/lib/authNext';
 import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { BerandaDepan } from '@/components/app/BerandaDepan';
-import { applyBarColor } from '@/lib/themeColor';
-import { ENTRANCE_BAR } from '@/components/app/AppEntrance';
 import { t, useBahasa } from '@/lib/bahasaDepan';
 import { cn } from '@/lib/utils';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
@@ -126,14 +124,13 @@ export default function AppLoginPage() {
 
   if (depan) {
     return (
-      <main className="relative min-h-[100dvh]" style={{ colorScheme: 'light' }}>
-        <BarDepan />
+      <main className="relative min-h-[100dvh]">
         <BerandaDepan
           tengah={
             <>
-              <p className="fs-14 font-medium text-slate-600">{t(b, 'selamatDatang')}</p>
-              <p className="mt-0.5 fs-19 font-extrabold tracking-tight text-[#1E3A8A]">Leosiqra</p>
-              <p className="mt-1 max-w-xs fs-13 leading-relaxed text-slate-500">{t(b, 'ajakan')}</p>
+              <p className="fs-14 font-medium text-slate-600 dark:text-slate-300">{t(b, 'selamatDatang')}</p>
+              <p className="mt-0.5 fs-19 font-extrabold tracking-tight text-[#1E3A8A] dark:text-white">Leosiqra</p>
+              <p className="mt-1 max-w-xs fs-13 leading-relaxed text-slate-500 dark:text-slate-400">{t(b, 'ajakan')}</p>
             </>
           }
           aksi={
@@ -143,7 +140,7 @@ export default function AppLoginPage() {
               </button>
               <Link
                 href={withNext('/masuk/daftar', next)}
-                className="flex h-12 w-full items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/20 bg-white fs-15 font-extrabold text-[#1E3A8A] active:scale-[0.98]"
+                className="flex h-12 w-full items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/20 bg-white fs-15 font-extrabold text-[#1E3A8A] active:scale-[0.98] dark:border-white/15 dark:bg-white/5 dark:text-blue-100"
               >
                 {t(b, 'buatAkun')}
               </Link>
@@ -227,13 +224,13 @@ export default function AppLoginPage() {
       {googleOk && (
         <>
           <div className="my-5 flex items-center gap-3">
-            <span className="h-px flex-1 bg-slate-100" />
+            <span className="h-px flex-1 bg-slate-100 dark:bg-white/10" />
             <span className="fs-12 font-medium text-slate-400">{t(b, 'atau')}</span>
-            <span className="h-px flex-1 bg-slate-100" />
+            <span className="h-px flex-1 bg-slate-100 dark:bg-white/10" />
           </div>
           <a
             href={googleHref}
-            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white fs-15 font-bold text-slate-700 active:scale-[0.99]"
+            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white fs-15 font-bold text-slate-700 active:scale-[0.99] dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
           >
             <GoogleIcon size={19} /> {t(b, 'masukGoogle')}
           </a>
@@ -261,10 +258,4 @@ export default function AppLoginPage() {
       )}
     </AppAuthLayout>
   );
-}
-
-/** Bilah status Android ikut warna atas layar depan. */
-function BarDepan() {
-  useEffect(() => applyBarColor(ENTRANCE_BAR), []);
-  return null;
 }

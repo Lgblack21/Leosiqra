@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BookOpen, CalendarCheck, Check, ChevronRight, Dumbbell, Globe, Headphones, Info, Sparkles, X } from 'lucide-react';
-import { EntranceBackdrop } from '@/components/app/AppEntrance';
+import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
 import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
 import { StatusBarShield } from '@/components/app/AppTopBand';
 import { DAFTAR_BAHASA, setBahasa, t, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
@@ -70,33 +70,35 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
   const [tentang, setTentang] = useState(false);
   const label = DAFTAR_BAHASA.find((x) => x.kode === b)?.label ?? 'ID';
   const iosShield = useIosStandaloneShield();
+  const gelap = useGelapDepan();
+  useBarDepan();
 
   return (
-    <div className="relative min-h-full" lang={b === 'zh' ? 'zh-Hans' : b}>
+    <div className={cn('relative min-h-full', gelap && 'dark')} style={{ colorScheme: gelap ? 'dark' : 'light' }} lang={b === 'zh' ? 'zh-Hans' : b}>
       <EntranceBackdrop className="fixed" />
       {iosShield && <StatusBarShield color={iosShield} className="z-[60]" />}
       <div className="relative flex min-h-[100dvh] flex-col pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+14px)]">
         <header className="flex items-center justify-between gap-3 px-5">
           {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil tanpa internet & sebelum JS */}
-          <img src="/images/ikon/tulisan-biru.png" alt="Leosiqra" width={88} height={24} style={{ width: 88, height: 'auto' }} />
+          <img src={gelap ? '/images/ikon/tulisan-putih.png' : '/images/ikon/tulisan-biru.png'} alt="Leosiqra" width={88} height={24} style={{ width: 88, height: 'auto' }} />
           <div className="flex items-center gap-2">
             <a
               href={`${WEB}/hubungi-kami`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-9 items-center gap-1.5 rounded-full bg-white/90 pl-2.5 pr-3 shadow-sm ring-1 ring-white"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-white/90 pl-2.5 pr-3 shadow-sm ring-1 ring-white dark:bg-white/10 dark:ring-white/10"
             >
-              <Headphones size={16} className="text-[#1E3A8A]" />
-              <span className="max-w-[64px] fs-10 font-bold leading-tight text-[#1E3A8A]">{t(b, 'pusatBantuan')}</span>
+              <Headphones size={16} className="text-[#1E3A8A] dark:text-blue-200" />
+              <span className="max-w-[64px] fs-10 font-bold leading-tight text-[#1E3A8A] dark:text-blue-100">{t(b, 'pusatBantuan')}</span>
             </a>
             <button
               type="button"
               onClick={() => setPilihBahasa(true)}
               aria-label={t(b, 'bahasa')}
-              className="flex h-9 items-center gap-1 rounded-full bg-white/90 px-2.5 shadow-sm ring-1 ring-white"
+              className="flex h-9 items-center gap-1 rounded-full bg-white/90 px-2.5 shadow-sm ring-1 ring-white dark:bg-white/10 dark:ring-white/10"
             >
-              <Globe size={15} className="text-[#1E3A8A]" />
-              <span className="fs-12 font-extrabold text-[#1E3A8A]">{label}</span>
+              <Globe size={15} className="text-[#1E3A8A] dark:text-blue-200" />
+              <span className="fs-12 font-extrabold text-[#1E3A8A] dark:text-blue-100">{label}</span>
             </button>
           </div>
         </header>
@@ -108,9 +110,9 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
         <div className="mx-auto mt-6 w-full max-w-sm px-8">{aksi}</div>
 
         <section className="mt-auto pt-8">
-          <div className="mx-4 rounded-[26px] bg-white/85 px-4 pb-4 pt-4 shadow-[0_-10px_36px_-20px_rgba(30,58,138,0.35)] ring-1 ring-white">
+          <div className="mx-4 rounded-[26px] bg-white/85 px-4 pb-4 pt-4 shadow-[0_-10px_36px_-20px_rgba(30,58,138,0.35)] ring-1 ring-white dark:bg-white/[0.06] dark:shadow-none dark:ring-white/10">
             <div className="flex items-baseline justify-between px-1">
-              <p className="fs-14 font-bold text-slate-800">{t(b, 'layananLain')}</p>
+              <p className="fs-14 font-bold text-slate-800 dark:text-slate-100">{t(b, 'layananLain')}</p>
               <p className="fs-10 font-medium text-slate-400">{t(b, 'segera')}</p>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2.5">
@@ -119,7 +121,7 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
               <Layanan nama="Input Cepat" gambar="/images/ikon/input-cepat-192.png" />
             </div>
           </div>
-          <button type="button" onClick={() => setTentang(true)} className="mx-auto mt-3 flex items-center gap-1.5 py-1.5 fs-13 font-bold text-[#1E3A8A]">
+          <button type="button" onClick={() => setTentang(true)} className="mx-auto mt-3 flex items-center gap-1.5 py-1.5 fs-13 font-bold text-[#1E3A8A] dark:text-blue-200">
             <Info size={15} /> {t(b, 'tentang')}
           </button>
         </section>
@@ -138,7 +140,7 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
                 }}
                 className={cn(
                   'flex h-14 w-full items-center justify-between rounded-2xl px-4 fs-15 font-semibold',
-                  x.kode === b ? 'bg-blue-50 text-[#1E3A8A] ring-2 ring-[#1E3A8A]' : 'bg-slate-50 text-slate-800',
+                  x.kode === b ? 'bg-blue-50 text-[#1E3A8A] ring-2 ring-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-100 dark:ring-blue-300' : 'bg-slate-50 text-slate-800 dark:bg-white/5 dark:text-slate-100',
                 )}
               >
                 {x.nama}
@@ -218,7 +220,7 @@ function BannerGeser({ b }: { b: Bahasa }) {
       </div>
       <div className="mt-2.5 flex justify-center gap-1.5" aria-hidden>
         {BANNER.map((x, i) => (
-          <span key={x.url} className={cn('h-1.5 rounded-full transition-all', i === aktif ? 'w-5 bg-[#1E3A8A]' : 'w-1.5 bg-slate-300')} />
+          <span key={x.url} className={cn('h-1.5 rounded-full transition-all', i === aktif ? 'w-5 bg-[#1E3A8A] dark:bg-blue-300' : 'w-1.5 bg-slate-300 dark:bg-white/20')} />
         ))}
       </div>
     </div>
@@ -228,14 +230,14 @@ function BannerGeser({ b }: { b: Bahasa }) {
 function Layanan({ nama, gambar, ikon, warna }: { nama: string; gambar?: string; ikon?: ReactNode; warna?: string }) {
   // Sengaja bukan tautan: hanya memperkenalkan layanan. Dipakai dari dalam aplikasi sesudah masuk.
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-2.5">
+    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-2.5 dark:bg-white/5">
       {gambar ? (
         // eslint-disable-next-line @next/next/no-img-element -- ikon lokal, harus tampil tanpa internet
         <img src={gambar} alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
       ) : (
         <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', warna)}>{ikon}</span>
       )}
-      <span className="fs-11 font-semibold text-slate-700">{nama}</span>
+      <span className="fs-11 font-semibold text-slate-700 dark:text-slate-200">{nama}</span>
     </div>
   );
 }
@@ -246,10 +248,10 @@ function Tentang({ b, onTutup }: { b: Bahasa; onTutup: () => void }) {
     <Lembar onTutup={onTutup} judul={t(b, 'tentang')} tutup={t(b, 'tutup')}>
       {/* eslint-disable-next-line @next/next/no-img-element -- ikon lokal */}
       <img src="/images/ikon/lambang.png" alt="" width={56} height={56} className="h-14 w-14 rounded-2xl shadow" />
-      <p className="mt-3 fs-14 leading-relaxed text-slate-600">{t(b, 'tentangIsi')}</p>
-      <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
+      <p className="mt-3 fs-14 leading-relaxed text-slate-600 dark:text-slate-300">{t(b, 'tentangIsi')}</p>
+      <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 dark:bg-white/5">
         <span className="fs-14 font-semibold text-slate-500">{t(b, 'versi')}</span>
-        <span className="fs-14 font-bold text-slate-900">{versi.label}</span>
+        <span className="fs-14 font-bold text-slate-900 dark:text-white">{versi.label}</span>
       </div>
     </Lembar>
   );
@@ -259,14 +261,14 @@ function Lembar({ judul, tutup, onTutup, children }: { judul: string; tutup: str
   return (
     <div className="fixed inset-0 z-[10001] flex items-end justify-center bg-slate-900/50" role="dialog" aria-modal="true" aria-label={judul} onClick={onTutup}>
       <div
-        className="relative w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
-        style={{ colorScheme: 'light' }}
+        className="relative w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6 dark:bg-slate-900"
+        style={{ colorScheme: 'inherit' }}
         onClick={(e) => e.stopPropagation()}
       >
         <button type="button" onClick={onTutup} aria-label={tutup} className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400">
           <X size={18} />
         </button>
-        <p className="mb-4 fs-17 font-bold text-slate-900">{judul}</p>
+        <p className="mb-4 fs-17 font-bold text-slate-900 dark:text-white">{judul}</p>
         {children}
       </div>
     </div>

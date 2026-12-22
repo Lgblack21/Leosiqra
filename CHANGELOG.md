@@ -223,6 +223,8 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Layar depan aplikasi baru.** Ada banner yang bisa digeser (ketuk untuk membuka website Leosiqra),
   tombol **Pusat Bantuan**, daftar **Layanan Lainnya** (Olahragaku, Usahaku, Input Cepat), dan **Tentang
   Leosiqra** berisi versi aplikasi. Tampil di layar kunci dan saat belum masuk (pilih Masuk atau Buat Akun).
+- **Latar baru khas Leosiqra.** Layar pembuka, layar depan, masuk, daftar, dan kata sandi sekarang memakai
+  motif daun dari logo Leosiqra. Warnanya ikut tema warna pilihanmu, dan ikut gelap kalau mode gelap dinyalakan.
 - **Pilih bahasa: Indonesia, English, atau 中文.** Untuk sekarang berlaku di layar depan, layar masuk, dan
   halaman kata sandi. Isi aplikasi lainnya masih bahasa Indonesia.
 
