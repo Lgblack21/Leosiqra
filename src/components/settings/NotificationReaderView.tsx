@@ -12,6 +12,7 @@ import {
   Info,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Panel Pengaturan → Pembaca Notifikasi. Leosiqra berjalan di browser/PWA dan
 // tidak bisa membaca notifikasi aplikasi lain sendiri. Yang membaca adalah app
@@ -39,6 +40,7 @@ export function NotificationReaderView({
   openShortcut: (recipe: string) => void;
   openHref: (href: string) => void;
 }) {
+  const { tr } = useTeks();
   const [platform, setPlatform] = useState<Platform>('desktop');
   const [text, setText] = useState('');
   useEffect(() => setPlatform(detect()), []);
@@ -58,33 +60,35 @@ export function NotificationReaderView({
       id: 'notif',
       icon: BellRing,
       tint: 'bg-amber-500',
-      title: 'Notifikasi aplikasi bank',
-      status: platform === 'android' ? 'Khusus iPhone' : 'Otomatis di iPhone',
+      title: tr('Notifikasi aplikasi bank'),
+      status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
       ok: platform !== 'android',
-      desc: 'Automasi Pintasan › Aplikasi: tiap notifikasi dari aplikasi bank/e-wallet, Leosiqra terbuka dengan isiannya.',
-      cta: 'Pasang di Shortcut iPhone',
+      desc: tr(
+        'Automasi Pintasan › Aplikasi: tiap notifikasi dari aplikasi bank/e-wallet, Leosiqra terbuka dengan isiannya.',
+      ),
+      cta: tr('Pasang di Shortcut iPhone'),
       onClick: () => openShortcut('notif'),
     },
     {
       id: 'sms',
       icon: MessageSquareText,
       tint: 'bg-emerald-500',
-      title: 'SMS bank',
-      status: platform === 'android' ? 'Khusus iPhone' : 'Otomatis di iPhone',
+      title: tr('SMS bank'),
+      status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
       ok: platform !== 'android',
-      desc: 'Automasi Pintasan › Pesan: tiap SMS dari bank, Leosiqra terbuka dengan isian dari pesannya.',
-      cta: 'Pasang di Shortcut iPhone',
+      desc: tr('Automasi Pintasan › Pesan: tiap SMS dari bank, Leosiqra terbuka dengan isian dari pesannya.'),
+      cta: tr('Pasang di Shortcut iPhone'),
       onClick: () => openShortcut('sms'),
     },
     {
       id: 'email',
       icon: Mail,
       tint: 'bg-rose-500',
-      title: 'Email bank & e-wallet',
-      status: 'Semua perangkat',
+      title: tr('Email bank & e-wallet'),
+      status: tr('Semua perangkat'),
       ok: true,
-      desc: 'Hubungkan Gmail: email transaksi masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.',
-      cta: 'Hubungkan Gmail',
+      desc: tr('Hubungkan Gmail: email transaksi masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.'),
+      cta: tr('Hubungkan Gmail'),
       onClick: () => openHref('/aplikasi'),
     },
   ];
@@ -93,13 +97,13 @@ export function NotificationReaderView({
     <div className="space-y-5">
       <div className="rounded-[24px] bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-4 ring-1 ring-amber-100">
         <div className="flex items-center gap-2 fs-13 font-semibold text-amber-700">
-          <BellRing size={15} /> Cara kerjanya
+          <BellRing size={15} /> {tr('Cara kerjanya')}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[
-            { icon: BellRing, label: 'Notifikasi bank masuk' },
-            { icon: Sparkles, label: 'Leosiqra membaca nominal & tujuan' },
-            { icon: CheckCircle2, label: 'Kamu cek, lalu Simpan' },
+            { icon: BellRing, label: tr('Notifikasi bank masuk') },
+            { icon: Sparkles, label: tr('Leosiqra membaca nominal & tujuan') },
+            { icon: CheckCircle2, label: tr('Kamu cek, lalu Simpan') },
           ].map((s, i) => (
             <div key={i} className="relative flex flex-col items-center gap-1.5">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-sm ring-1 ring-slate-100">
@@ -113,7 +117,7 @@ export function NotificationReaderView({
       </div>
 
       <div className="space-y-3">
-        <p className="px-1 fs-14 text-slate-500">Jalur yang bisa dipakai</p>
+        <p className="px-1 fs-14 text-slate-500">{tr('Jalur yang bisa dipakai')}</p>
         {ways.map((w) => (
           <div key={w.id} className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
             <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white', w.tint)}>
@@ -145,17 +149,18 @@ export function NotificationReaderView({
       </div>
 
       <div className="rounded-[22px] bg-slate-50 p-4 ring-1 ring-slate-200">
-        <p className="fs-15 font-bold text-slate-900">Tempel teks notifikasi</p>
+        <p className="fs-15 font-bold text-slate-900">{tr('Tempel teks notifikasi')}</p>
         <p className="mt-0.5 fs-13 leading-snug text-slate-500">
-          Belum pasang otomasi, atau pakai Android? Salin teks notifikasinya, tempel di sini, lalu Leosiqra mengisi
-          formnya.
+          {tr(
+            'Belum pasang otomasi, atau pakai Android? Salin teks notifikasinya, tempel di sini, lalu Leosiqra mengisi formnya.',
+          )}
         </p>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, 500))}
           rows={3}
           placeholder={SAMPLE}
-          aria-label="Teks notifikasi"
+          aria-label={tr('Teks notifikasi')}
           className="mt-3 w-full resize-none rounded-2xl bg-white p-3 fs-14 text-slate-800 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-300"
         />
         <div className="mt-2 flex flex-wrap gap-2">
@@ -164,7 +169,7 @@ export function NotificationReaderView({
             onClick={() => void paste()}
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 fs-13 font-semibold text-slate-700 ring-1 ring-slate-200"
           >
-            <ClipboardPaste size={14} /> Tempel
+            <ClipboardPaste size={14} /> {tr('Tempel')}
           </button>
           {!tryText && (
             <button
@@ -172,7 +177,7 @@ export function NotificationReaderView({
               onClick={() => setText(SAMPLE)}
               className="rounded-full px-3 py-2 fs-13 font-medium text-slate-500 hover:text-slate-700"
             >
-              Pakai contoh
+              {tr('Pakai contoh')}
             </button>
           )}
           <button
@@ -181,7 +186,7 @@ export function NotificationReaderView({
             onClick={() => openHref(`/input-cepat?teks=${encodeURIComponent(tryText)}`)}
             className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 fs-13 font-semibold text-white disabled:opacity-40"
           >
-            Baca & isi form <ArrowRight size={14} />
+            {tr('Baca & isi form')} <ArrowRight size={14} />
           </button>
         </div>
       </div>
@@ -191,16 +196,18 @@ export function NotificationReaderView({
         <p>
           {platform === 'android' ? (
             <>
-              Membaca notifikasi aplikasi lain secara otomatis butuh izin khusus Android yang tidak bisa diberikan ke
-              browser — belum tersedia di Leosiqra. Untuk sekarang pakai email (Gmail) atau tempel teks notifikasi.
+              {tr(
+                'Membaca notifikasi aplikasi lain secara otomatis butuh izin khusus Android yang tidak bisa diberikan ke browser — belum tersedia di Leosiqra. Untuk sekarang pakai email (Gmail) atau tempel teks notifikasi.',
+              )}
             </>
           ) : (
             <>
-              Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan
-              sudah login Leosiqra di Safari.
+              {tr(
+                'Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.',
+              )}
             </>
           )}{' '}
-          Tidak ada yang tersimpan tanpa kamu cek dulu.
+          {tr('Tidak ada yang tersimpan tanpa kamu cek dulu.')}
         </p>
       </div>
     </div>

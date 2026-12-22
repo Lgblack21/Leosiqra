@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useBahasa, type Bahasa } from '@/lib/bahasaDepan';
 import { formatIDR, formatShortIDR } from '@/lib/utils';
@@ -89,13 +89,17 @@ export const teksId = ALAT.id;
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
 const SUDAH =
-  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data)(\/|$)/;
+  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi)(\/|$)/;
+
+/** Isi di dalam provider ini selalu ikut pilihan bahasa, juga di halaman yang belum masuk SUDAH (mis. panel Pengaturan). */
+export const BahasaSelalu = createContext(false);
 
 /** Alat terjemahan bahasa aktif. Objeknya tetap selama bahasanya sama (aman jadi dependensi hook). */
-export function useTeks(): AlatTeks {
+export function useTeks(selalu = false): AlatTeks {
   const b = useBahasa();
   const pathname = usePathname() ?? '';
-  return SUDAH.test(pathname) ? ALAT[b] : ALAT.id;
+  const paksa = useContext(BahasaSelalu);
+  return selalu || paksa || SUDAH.test(pathname) ? ALAT[b] : ALAT.id;
 }
 
 /** Samakan <html lang> dengan bahasa aktif (pelafalan pembaca layar & bentuk huruf Mandarin). */

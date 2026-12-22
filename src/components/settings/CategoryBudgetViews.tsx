@@ -359,10 +359,10 @@ export function KategoriListView({
   onOpen: (name: string) => void;
   onAdd: (kind: Kind) => void;
 }) {
-  const { tr, kat } = useTeks();
+  const { tr, kat, tgl } = useTeks();
   const { day: startDay } = useBudgetStartDay();
   const periodText =
-    startDay === 1 ? tr('bulan ini') : tr('periode {x}', { x: formatBudgetPeriod(currentBudgetPeriod(startDay)) });
+    startDay === 1 ? tr('bulan ini') : tr('periode {x}', { x: formatBudgetPeriod(currentBudgetPeriod(startDay), tgl) });
   useCategoryStyles();
   const [tab, setTab] = useState<Kind>('pengeluaran');
   const list = rows.filter((r) => r.kind === tab);
@@ -516,7 +516,7 @@ export function KategoriListView({
           ? tr('Anggaran bulanan dihitung per bulan kalender (tanggal 1 sampai akhir bulan).')
           : tr('Anggaran bulanan dihitung mulai tanggal {a} tiap bulan (periode sekarang {b}).', {
               a: startDay,
-              b: formatBudgetPeriod(currentBudgetPeriod(startDay)),
+              b: formatBudgetPeriod(currentBudgetPeriod(startDay), tgl),
             })}
       </p>
       {isOut && (
@@ -1032,8 +1032,8 @@ export function MataUangView({ onAdd }: { onAdd: () => void }) {
   const remove = async (c: Currency) => {
     if (!c.id) return;
     const ok = await confirm({
-      title: `Hapus ${c.code}?`,
-      message: 'Rekening & transaksi yang sudah memakai mata uang ini tidak berubah.',
+      title: tr('Hapus {a}?', { a: c.code }),
+      message: tr('Rekening & transaksi yang sudah memakai mata uang ini tidak berubah.'),
       confirmLabel: tr('Hapus'),
       danger: true,
     });
@@ -1043,14 +1043,14 @@ export function MataUangView({ onAdd }: { onAdd: () => void }) {
       setList((l) => l?.filter((x) => x.id !== c.id) ?? l);
     } catch (e) {
       console.error(e);
-      toast.error('Gagal menghapus mata uang.');
+      toast.error(tr('Gagal menghapus mata uang.'));
     }
   };
 
   return (
     <div className="space-y-4">
       <p className="px-1 fs-14 text-slate-500">
-        Mata uang yang bisa dipakai di rekening & transaksi. Semua laporan tetap dihitung dalam Rupiah.
+        {tr('Mata uang yang bisa dipakai di rekening & transaksi. Semua laporan tetap dihitung dalam Rupiah.')}
       </p>
       <ul className="divide-y divide-slate-200/60 overflow-hidden rounded-[22px] bg-slate-50">
         <li className="flex items-center gap-4 px-5 py-3.5">
@@ -1058,8 +1058,8 @@ export function MataUangView({ onAdd }: { onAdd: () => void }) {
             {tr('Rp')}
           </span>
           <span className="flex-1">
-            <span className="block fs-16 text-slate-900">Rupiah Indonesia</span>
-            <span className="fs-13 text-slate-500">IDR · mata uang utama</span>
+            <span className="block fs-16 text-slate-900">{tr('Rupiah Indonesia')}</span>
+            <span className="fs-13 text-slate-500">{tr('IDR · mata uang utama')}</span>
           </span>
         </li>
         {list === null ? (
@@ -1093,7 +1093,7 @@ export function MataUangView({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white"
       >
-        <Plus size={17} /> Tambah mata uang
+        <Plus size={17} /> {tr('Tambah mata uang')}
       </button>
     </div>
   );

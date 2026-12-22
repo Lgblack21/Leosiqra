@@ -24,6 +24,7 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useFeedback } from '@/components/ui/Feedback';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { useMcpStatus } from '@/lib/mcpStatus';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Aplikasi terhubung (panel Pengaturan). Hanya integrasi yang benar-benar
 // jalan: MCP untuk Claude/ChatGPT, tautan rahasia Google Sheets (CSV untuk
@@ -74,6 +75,7 @@ function AppCard({
   onClick?: () => void;
   href?: string;
 }) {
+  const { tr } = useTeks();
   const inner = (
     <>
       <Tile icon={icon} cls={tile} />
@@ -82,7 +84,7 @@ function AppCard({
           {title}
           {connected && (
             <span className="rounded-full bg-emerald-100 px-2 py-0.5 fs-11 font-semibold text-emerald-700">
-              Terhubung
+              {tr('Terhubung')}
             </span>
           )}
         </span>
@@ -123,6 +125,7 @@ type ComposioApps = {
   error?: string;
 };
 export function useComposioApps() {
+  const { tr } = useTeks();
   const [apps, setApps] = useState<ComposioApps>({ state: 'loading', items: {} });
   const load = useCallback(async () => {
     try {
@@ -133,12 +136,12 @@ export function useComposioApps() {
         error?: string;
       };
       if (res.status === 403 || res.status === 401) setApps({ state: 'hidden', items: {} });
-      else if (!res.ok) setApps({ state: 'error', items: {}, error: body.error || 'Belum tersedia.' });
+      else if (!res.ok) setApps({ state: 'error', items: {}, error: body.error || tr('Belum tersedia.') });
       else setApps({ state: 'ready', items: body.items ?? {}, access: body.access });
     } catch {
-      setApps({ state: 'error', items: {}, error: 'Gagal memuat status koneksi.' });
+      setApps({ state: 'error', items: {}, error: tr('Gagal memuat status koneksi.') });
     }
-  }, []);
+  }, [tr]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- muat status koneksi sekali saat dibuka
     void load();
@@ -147,6 +150,7 @@ export function useComposioApps() {
 }
 
 export function AppsHub({ go }: { go: (v: AppsView) => void }) {
+  const { tr } = useTeks();
   const { feeds } = useFeeds();
   const { apps } = useComposioApps();
   const mcp = useMcpStatus();
@@ -163,21 +167,22 @@ export function AppsHub({ go }: { go: (v: AppsView) => void }) {
   return (
     <div className="space-y-3">
       <p className="px-1 pb-1 fs-15 leading-relaxed text-slate-500">
-        Hubungkan aplikasi yang sudah kamu pakai — asisten AI, pencatatan cepat dari HP, dan aplikasi lain yang
-        menyusul.
+        {tr(
+          'Hubungkan aplikasi yang sudah kamu pakai — asisten AI, pencatatan cepat dari HP, dan aplikasi lain yang menyusul.',
+        )}
       </p>
       {apps.state !== 'hidden' && apps.state !== 'loading' && (
         <AppCard
           icon={Mail}
           tile="bg-rose-50 text-rose-600"
-          title="Gmail"
+          title={tr('Gmail')}
           desc={
             apps.state === 'error'
-              ? (apps.error ?? 'Belum tersedia.')
-              : 'Hubungkan akun Gmail lewat mitra koneksi Composio. Pencatatan otomatis dari email menyusul.'
+              ? (apps.error ?? tr('Belum tersedia.'))
+              : tr('Hubungkan akun Gmail lewat mitra koneksi Composio. Pencatatan otomatis dari email menyusul.')
           }
           connected={Boolean(apps.items.gmail?.connected)}
-          action={apps.items.gmail?.connected ? 'Atur' : 'Hubungkan'}
+          action={apps.items.gmail?.connected ? tr('Atur') : tr('Hubungkan')}
           onClick={() => go('app-gmail')}
         />
       )}
@@ -185,24 +190,26 @@ export function AppsHub({ go }: { go: (v: AppsView) => void }) {
         <AppCard
           icon={CalendarDays}
           tile="bg-sky-50 text-sky-600"
-          title="Google Calendar"
-          desc="Transaksi rutin & jatuh tempo kartu kredit otomatis muncul di kalendermu."
+          title={tr('Google Calendar')}
+          desc={tr('Transaksi rutin & jatuh tempo kartu kredit otomatis muncul di kalendermu.')}
           connected={Boolean(apps.items.googlecalendar?.connected)}
-          action={apps.items.googlecalendar?.connected ? 'Atur' : 'Hubungkan'}
+          action={apps.items.googlecalendar?.connected ? tr('Atur') : tr('Hubungkan')}
           onClick={() => go('app-gcal')}
         />
       )}
       <AppCard
         icon={Bot}
         tile="bg-indigo-50 text-indigo-600"
-        title="Claude & ChatGPT"
+        title={tr('Claude & ChatGPT')}
         connected={mcp.state === 'write' || mcp.state === 'read'}
         desc={
           mcp.state === 'write' || mcp.state === 'read'
-            ? `Tersambung: ${mcp.names.join(', ') || 'AI'}${mcp.state === 'read' ? ' (izin baca saja)' : ''} — Atur untuk menambah AI lain.`
-            : 'Tanya & catat keuangan dari asisten AI lewat MCP.'
+            ? tr('Tersambung: {a} — Atur untuk menambah AI lain.', {
+                a: `${mcp.names.join(', ') || 'AI'}${mcp.state === 'read' ? ` ${tr('(izin baca saja)')}` : ''}`,
+              })
+            : tr('Tanya & catat keuangan dari asisten AI lewat MCP.')
         }
-        action="Atur"
+        action={tr('Atur')}
         onClick={() => go('app-mcp')}
       />
       {/* Cara lama (tautan rahasia IMPORTDATA/iCal) disimpan sebagai cadangan
@@ -212,10 +219,10 @@ export function AppsHub({ go }: { go: (v: AppsView) => void }) {
         <AppCard
           icon={Sheet}
           tile="bg-emerald-50 text-emerald-600"
-          title="Google Sheets"
-          desc="Salinan transaksimu di spreadsheet, ikut ter-update otomatis."
+          title={tr('Google Sheets')}
+          desc={tr('Salinan transaksimu di spreadsheet, ikut ter-update otomatis.')}
           connected={Boolean(feeds?.sheets)}
-          action={feeds?.sheets ? 'Atur' : 'Hubungkan'}
+          action={feeds?.sheets ? tr('Atur') : tr('Hubungkan')}
           onClick={() => go('app-sheets')}
         />
       ) : null}
@@ -223,37 +230,40 @@ export function AppsHub({ go }: { go: (v: AppsView) => void }) {
         <AppCard
           icon={CalendarDays}
           tile="bg-sky-50 text-sky-600"
-          title="Google Calendar"
-          desc="Transaksi rutin & jatuh tempo kartu kredit muncul di kalendermu."
+          title={tr('Google Calendar')}
+          desc={tr('Transaksi rutin & jatuh tempo kartu kredit muncul di kalendermu.')}
           connected={Boolean(feeds?.calendar)}
-          action={feeds?.calendar ? 'Atur' : 'Hubungkan'}
+          action={feeds?.calendar ? tr('Atur') : tr('Hubungkan')}
           onClick={() => go('app-calendar')}
         />
       ) : null}
       <AppCard
         icon={Zap}
         tile="bg-amber-50 text-amber-600"
-        title="Input Cepat"
-        desc="Catat dari layar utama HP — ketik, suara, atau foto struk."
-        action="Buka"
+        title={tr('Input Cepat')}
+        desc={tr('Catat dari layar utama HP — ketik, suara, atau foto struk.')}
+        action={tr('Buka')}
         href="/input-cepat"
       />
       <AppCard
         icon={MonitorSmartphone}
         tile="bg-slate-100 text-slate-700"
-        title="Leosiqra di HP, Mac & PC"
-        desc="Pasang sebagai aplikasi, buka langsung dari layar utama atau taskbar."
-        action="Pasang"
+        title={tr('Leosiqra di HP, Mac & PC')}
+        desc={tr('Pasang sebagai aplikasi, buka langsung dari layar utama atau taskbar.')}
+        action={tr('Pasang')}
         href="/install"
       />
       <p className="px-1 pt-2 fs-13 leading-relaxed text-slate-400">
-        Leosiqra tidak pernah melihat kata sandi Google-mu. Memutuskan koneksi langsung mematikan tautannya.
+        {tr('Leosiqra tidak pernah melihat kata sandi Google-mu. Memutuskan koneksi langsung mematikan tautannya.')}
       </p>
     </div>
   );
 }
 
-const FEED_COPY = {
+const FEED_COPY: Record<
+  'sheets' | 'calendar',
+  { title: Teks; intro: Teks; steps: Teks[]; open: { href: string; label: Teks }; copyLabel: Teks }
+> = {
   sheets: {
     title: 'Hubungkan Google Sheets',
     intro:
@@ -278,9 +288,10 @@ const FEED_COPY = {
     open: { href: 'https://calendar.google.com/calendar/r/settings/addbyurl', label: 'Buka Google Calendar' },
     copyLabel: 'Tautan kalender',
   },
-} as const;
+};
 
 function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
+  const { tr } = useTeks();
   const { toast, confirm } = useFeedback();
   const { feeds, reload } = useFeeds();
   const [busy, setBusy] = useState(false);
@@ -291,9 +302,9 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
   const create = async (again: boolean) => {
     if (again) {
       const ok = await confirm({
-        title: 'Buat tautan baru?',
-        message: 'Tautan lama langsung mati — spreadsheet/kalender yang memakainya harus diganti ke tautan baru.',
-        confirmLabel: 'Buat ulang',
+        title: tr('Buat tautan baru?'),
+        message: tr('Tautan lama langsung mati — spreadsheet/kalender yang memakainya harus diganti ke tautan baru.'),
+        confirmLabel: tr('Buat ulang'),
         danger: true,
       });
       if (!ok) return;
@@ -303,7 +314,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
       await cloudflareApi(`/api/member/feeds/${kind}`, { method: 'POST' });
       await reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal membuat tautan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal membuat tautan.'));
     } finally {
       setBusy(false);
     }
@@ -311,9 +322,9 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
 
   const disconnect = async () => {
     const ok = await confirm({
-      title: 'Putuskan koneksi?',
-      message: 'Tautan langsung mati. Data yang sudah tersalin di Google tidak ikut terhapus.',
-      confirmLabel: 'Putuskan',
+      title: tr('Putuskan koneksi?'),
+      message: tr('Tautan langsung mati. Data yang sudah tersalin di Google tidak ikut terhapus.'),
+      confirmLabel: tr('Putuskan'),
       danger: true,
     });
     if (!ok) return;
@@ -321,9 +332,9 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
     try {
       await cloudflareApi(`/api/member/feeds/${kind}`, { method: 'DELETE' });
       await reload();
-      toast.success('Koneksi diputus.');
+      toast.success(tr('Koneksi diputus.'));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal memutus koneksi.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal memutus koneksi.'));
     } finally {
       setBusy(false);
     }
@@ -332,13 +343,13 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success('Disalin.');
+      toast.success(tr('Disalin.'));
     } catch {
-      toast.error('Gagal menyalin — tekan lama tautannya untuk menyalin manual.');
+      toast.error(tr('Gagal menyalin — tekan lama tautannya untuk menyalin manual.'));
     }
   };
 
-  if (!feeds) return <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>;
+  if (!feeds) return <p className="py-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>;
 
   return (
     <div className="space-y-4">
@@ -346,11 +357,12 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white ring-1 ring-slate-200">
           <ShieldCheck size={22} className="text-slate-700" />
         </span>
-        <p className="fs-19 font-semibold text-slate-900">{c.title}</p>
-        <p className="fs-14 leading-relaxed text-slate-600">{c.intro}</p>
+        <p className="fs-19 font-semibold text-slate-900">{tr(c.title)}</p>
+        <p className="fs-14 leading-relaxed text-slate-600">{tr(c.intro)}</p>
         <p className="fs-14 leading-relaxed text-slate-600">
-          Siapa pun yang memegang tautan ini bisa membaca isinya — jangan dibagikan. Kamu bisa membuat ulang atau
-          memutusnya kapan saja.
+          {tr(
+            'Siapa pun yang memegang tautan ini bisa membaca isinya — jangan dibagikan. Kamu bisa membuat ulang atau memutusnya kapan saja.',
+          )}
         </p>
       </div>
 
@@ -361,7 +373,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
           disabled={busy}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white disabled:opacity-60"
         >
-          {busy && <Loader2 size={16} className="animate-spin" />} Buat tautan
+          {busy && <Loader2 size={16} className="animate-spin" />} {tr('Buat tautan')}
         </button>
       ) : (
         <>
@@ -371,12 +383,12 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white fs-12 font-bold text-slate-900 ring-1 ring-slate-200">
                   {i + 1}
                 </span>
-                {s}
+                {tr(s)}
               </li>
             ))}
           </ol>
           <div className="space-y-2">
-            <p className="px-1 fs-14 text-slate-500">{c.copyLabel}</p>
+            <p className="px-1 fs-14 text-slate-500">{tr(c.copyLabel)}</p>
             <div className="flex items-center gap-2 rounded-2xl bg-white p-2 pl-4 ring-1 ring-slate-200">
               <code className="min-w-0 flex-1 truncate fs-13 text-slate-700">{value}</code>
               <button
@@ -384,7 +396,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
                 onClick={copy}
                 className="flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 fs-13 font-semibold text-white"
               >
-                <Copy size={14} /> Salin
+                <Copy size={14} /> {tr('Salin')}
               </button>
             </div>
           </div>
@@ -394,7 +406,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
             rel="noopener noreferrer"
             className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white"
           >
-            {c.open.label} <ExternalLink size={16} />
+            {tr(c.open.label)} <ExternalLink size={16} />
           </a>
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -403,7 +415,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full bg-slate-100 py-3 fs-14 font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-60"
             >
-              <RefreshCw size={15} /> Buat ulang
+              <RefreshCw size={15} /> {tr('Buat ulang')}
             </button>
             <button
               type="button"
@@ -411,7 +423,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full bg-rose-50 py-3 fs-14 font-semibold text-rose-600 hover:bg-rose-100 disabled:opacity-60"
             >
-              <Unlink size={15} /> Putuskan
+              <Unlink size={15} /> {tr('Putuskan')}
             </button>
           </div>
         </>
@@ -423,7 +435,7 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
 // Layar satu aplikasi Composio: penjelasan & persetujuan → login di situs
 // aplikasinya → kembali ke sini, lalu periksa koneksi (panggilan baca-saja).
 export type ComposioToolkit = 'gmail' | 'googlecalendar' | 'googlesheets' | 'notion' | 'slack';
-const COMPOSIO_COPY: Record<ComposioToolkit, { name: string; provider: string; about: string }> = {
+const COMPOSIO_COPY: Record<ComposioToolkit, { name: string; provider: string; about: Teks }> = {
   gmail: {
     name: 'Gmail',
     provider: 'Google',
@@ -457,6 +469,7 @@ const COMPOSIO_COPY: Record<ComposioToolkit, { name: string; provider: string; a
 };
 
 export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolkit; children?: React.ReactNode }) {
+  const { tr } = useTeks();
   const { toast, confirm } = useFeedback();
   const { apps, reload } = useComposioApps();
   const [busy, setBusy] = useState(false);
@@ -476,15 +489,15 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
       };
       setCheck({
         ok: Boolean(body.ok),
-        text: body.summary || body.error || 'Gagal memeriksa koneksi.',
+        text: body.summary || body.error || tr('Gagal memeriksa koneksi.'),
         logId: body.logId,
       });
     } catch {
-      setCheck({ ok: false, text: 'Gagal memeriksa koneksi.' });
+      setCheck({ ok: false, text: tr('Gagal memeriksa koneksi.') });
     } finally {
       setBusy(false);
     }
-  }, [toolkit]);
+  }, [toolkit, tr]);
 
   // Sekali saja setelah status terhubung terbaca (mis. baru kembali dari login).
   const checked = useRef(false);
@@ -502,19 +515,21 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
       });
       window.location.href = res.redirectUrl;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : `Gagal membuka halaman ${copy.provider}.`);
+      toast.error(e instanceof Error ? e.message : tr('Gagal membuka halaman {a}.', { a: copy.provider }));
       setBusy(false);
     }
   };
 
   const disconnect = async () => {
     const ok = await confirm({
-      title: `Putuskan ${copy.name}?`,
+      title: tr('Putuskan {a}?', { a: copy.name }),
       message:
         toolkit === 'googlecalendar'
-          ? 'Acara jadwal buatan Leosiqra dihapus dari kalendermu, lalu aksesnya dicabut. Transaksi berulangmu di Leosiqra tidak berubah.'
-          : `Akses Leosiqra ke ${copy.name}-mu dicabut. Transaksi yang sudah tercatat tidak terhapus.`,
-      confirmLabel: 'Putuskan',
+          ? tr(
+              'Acara jadwal buatan Leosiqra dihapus dari kalendermu, lalu aksesnya dicabut. Transaksi berulangmu di Leosiqra tidak berubah.',
+            )
+          : tr('Akses Leosiqra ke {a}-mu dicabut. Transaksi yang sudah tercatat tidak terhapus.', { a: copy.name }),
+      confirmLabel: tr('Putuskan'),
       danger: true,
     });
     if (!ok) return;
@@ -524,17 +539,17 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
       setCheck(null);
       checked.current = false;
       await reload();
-      toast.success(`${copy.name} diputus.`);
+      toast.success(tr('{a} diputus.', { a: copy.name }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal memutus.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal memutus.'));
     } finally {
       setBusy(false);
     }
   };
 
-  if (apps.state === 'loading') return <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>;
+  if (apps.state === 'loading') return <p className="py-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>;
   if (apps.state !== 'ready')
-    return <p className="rounded-[22px] bg-slate-50 p-5 fs-14 text-slate-600">{apps.error ?? 'Belum tersedia.'}</p>;
+    return <p className="rounded-[22px] bg-slate-50 p-5 fs-14 text-slate-600">{apps.error ?? tr('Belum tersedia.')}</p>;
 
   return (
     <div className="space-y-4">
@@ -542,12 +557,14 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white ring-1 ring-slate-200">
           <ShieldCheck size={22} className="text-slate-700" />
         </span>
-        <p className="fs-19 font-semibold text-slate-900">Hubungkan {copy.name}</p>
+        <p className="fs-19 font-semibold text-slate-900">{tr('Hubungkan {a}', { a: copy.name })}</p>
         <p className="fs-14 leading-relaxed text-slate-600">
-          Setelah ini kamu akan melihat nama mitra koneksi kami, <b>Composio</b>, layanan bersertifikat SOC 2 Type II
-          yang menjaga koneksi ini tetap aman. Leosiqra tidak pernah melihat kata sandi {copy.provider}-mu.
+          {tr(
+            'Setelah ini kamu akan melihat nama mitra koneksi kami, Composio, layanan bersertifikat SOC 2 Type II yang menjaga koneksi ini tetap aman. Leosiqra tidak pernah melihat kata sandi {a}-mu.',
+            { a: copy.provider },
+          )}
         </p>
-        <p className="fs-14 leading-relaxed text-slate-600">{copy.about}</p>
+        <p className="fs-14 leading-relaxed text-slate-600">{tr(copy.about)}</p>
       </div>
 
       <ActivationCard toolkit={toolkit} access={apps.access?.[toolkit]} onChange={reload} />
@@ -560,8 +577,10 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
               check?.ok === false ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-800',
             )}
           >
-            {busy && !check ? 'Memeriksa koneksi…' : (check?.text ?? 'Terhubung')}
-            {check?.logId && <span className="mt-1 block font-mono fs-11 opacity-60">log {check.logId}</span>}
+            {busy && !check ? tr('Memeriksa koneksi…') : (check?.text ?? tr('Terhubung'))}
+            {check?.logId && (
+              <span className="mt-1 block font-mono fs-11 opacity-60">{tr('log {a}', { a: check.logId })}</span>
+            )}
           </div>
           {children}
           <div className="grid grid-cols-2 gap-3">
@@ -571,7 +590,7 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full bg-slate-100 py-3 fs-14 font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-60"
             >
-              <RefreshCw size={15} className={cn(busy && 'animate-spin')} /> Periksa
+              <RefreshCw size={15} className={cn(busy && 'animate-spin')} /> {tr('Periksa')}
             </button>
             <button
               type="button"
@@ -579,7 +598,7 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full bg-rose-50 py-3 fs-14 font-semibold text-rose-600 hover:bg-rose-100 disabled:opacity-60"
             >
-              <Unlink size={15} /> Putuskan
+              <Unlink size={15} /> {tr('Putuskan')}
             </button>
           </div>
         </>
@@ -590,7 +609,7 @@ export function ComposioAppView({ toolkit, children }: { toolkit: ComposioToolki
           disabled={busy}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white disabled:opacity-60"
         >
-          {busy && <Loader2 size={16} className="animate-spin" />} Lanjutkan ke {copy.provider}
+          {busy && <Loader2 size={16} className="animate-spin" />} {tr('Lanjutkan ke {a}', { a: copy.provider })}
         </button>
       )}
     </div>
@@ -608,41 +627,41 @@ function ActivationCard({
   access?: AppAccess;
   onChange: () => Promise<void>;
 }) {
+  const { tr, tgl } = useTeks();
   const { toast, confirm } = useFeedback();
   const [busy, setBusy] = useState(false);
   if (!access) return null;
   const name = COMPOSIO_COPY[toolkit].name;
-  const until = access.until
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(
-        new Date(access.until),
-      )
-    : null;
+  const until = access.until ? tgl(new Date(access.until), { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 
   if (access.reason === 'pro' || access.reason === 'beta') {
     return (
       <div className="flex items-center gap-3 rounded-[22px] bg-indigo-50 px-4 py-3 fs-14 text-indigo-900">
         <ShieldCheck size={18} className="shrink-0 text-indigo-600" />
         {access.reason === 'pro'
-          ? 'Gratis untuk member PRO.'
-          : `Gratis selama beta. Nanti ${access.price.toLocaleString('id-ID')} LSQ / ${access.days} hari.`}
+          ? tr('Gratis untuk member PRO.')
+          : tr('Gratis selama beta. Nanti {a} LSQ / {n} hari.', {
+              a: access.price.toLocaleString('id-ID'),
+              n: access.days,
+            })}
       </div>
     );
   }
 
   const activate = async () => {
     const ok = await confirm({
-      title: `${access.active ? 'Perpanjang' : 'Aktifkan'} ${name}?`,
-      message: `${access.price.toLocaleString('id-ID')} LSQ untuk ${access.days} hari${access.active && until ? ` (ditambahkan setelah ${until})` : ''}. Koin tidak dipotong otomatis — kamu akan diingatkan 3 hari sebelum habis.`,
-      confirmLabel: access.active ? 'Perpanjang' : 'Aktifkan',
+      title: tr(access.active ? 'Perpanjang {a}?' : 'Aktifkan {a}?', { a: name }),
+      message: `${tr('{a} LSQ untuk {n} hari', { a: access.price.toLocaleString('id-ID'), n: access.days })}${access.active && until ? ` ${tr('(ditambahkan setelah {t})', { t: until })}` : ''}${tr('. Koin tidak dipotong otomatis — kamu akan diingatkan 3 hari sebelum habis.')}`,
+      confirmLabel: access.active ? tr('Perpanjang') : tr('Aktifkan'),
     });
     if (!ok) return;
     setBusy(true);
     try {
       await cloudflareApi(`/api/member/apps/${toolkit}/activate`, { method: 'POST' });
-      toast.success(`${name} aktif ${access.days} hari.`);
+      toast.success(tr('{a} aktif {n} hari.', { a: name, n: access.days }));
       await onChange();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal mengaktifkan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal mengaktifkan.'));
     } finally {
       setBusy(false);
     }
@@ -653,15 +672,14 @@ function ActivationCard({
       <p className="fs-14 leading-relaxed text-amber-900">
         {access.active && until ? (
           <>
-            Aktif sampai <b>{until}</b>. Perpanjang kapan saja — sisa harinya tidak hilang.
+            {tr('Aktif sampai')} <b>{until}</b>
+            {tr('. Perpanjang kapan saja — sisa harinya tidak hilang.')}
           </>
         ) : (
           <>
-            {name} butuh aktivasi:{' '}
-            <b>
-              {access.price.toLocaleString('id-ID')} LSQ / {access.days} hari
-            </b>
-            . Gratis untuk member PRO.
+            {tr('{a} butuh aktivasi:', { a: name })}{' '}
+            <b>{tr('{a} LSQ / {n} hari', { a: access.price.toLocaleString('id-ID'), n: access.days })}</b>
+            {tr('. Gratis untuk member PRO.')}
           </>
         )}
       </p>
@@ -672,14 +690,14 @@ function ActivationCard({
           disabled={busy}
           className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 fs-14 font-bold text-white disabled:opacity-60"
         >
-          {busy && <Loader2 size={15} className="animate-spin" />} {access.active ? 'Perpanjang' : 'Aktifkan'} ·{' '}
-          {access.price.toLocaleString('id-ID')} LSQ
+          {busy && <Loader2 size={15} className="animate-spin" />} {access.active ? tr('Perpanjang') : tr('Aktifkan')} ·{' '}
+          {tr('{a} LSQ', { a: access.price.toLocaleString('id-ID') })}
         </button>
         <a
           href="/dashboard?pengaturan=koin"
           className="inline-flex items-center rounded-full bg-white px-4 py-2.5 fs-14 font-semibold text-slate-700 ring-1 ring-amber-200"
         >
-          Lihat saldo LSQ
+          {tr('Lihat saldo LSQ')}
         </a>
       </div>
     </div>
@@ -696,6 +714,7 @@ type NotionState = {
   lastPageUrl: string | null;
 };
 export function NotionReportCard() {
+  const { tr } = useTeks();
   const { toast, confirm } = useFeedback();
   const [state, setState] = useState<NotionState | null>(null);
   const [pages, setPages] = useState<{ id: string; title: string }[] | null>(null);
@@ -718,7 +737,7 @@ export function NotionReportCard() {
       const r = await cloudflareApi<{ pages: { id: string; title: string }[] }>('/api/member/apps/notion/pages');
       setPages(r.pages);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal membaca halaman Notion.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal membaca halaman Notion.'));
     } finally {
       setBusy(false);
     }
@@ -729,7 +748,7 @@ export function NotionReportCard() {
       await cloudflareApi('/api/member/apps/notion/report', { method: 'PUT', json: patch });
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
@@ -742,9 +761,9 @@ export function NotionReportCard() {
       const lastKey = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`;
       if (state.lastPeriod === lastKey) {
         const ok = await confirm({
-          title: 'Tulis ulang laporan?',
-          message: 'Laporan bulan lalu sudah ada di Notion. Tulis lagi akan membuat halaman baru.',
-          confirmLabel: 'Tulis lagi',
+          title: tr('Tulis ulang laporan?'),
+          message: tr('Laporan bulan lalu sudah ada di Notion. Tulis lagi akan membuat halaman baru.'),
+          confirmLabel: tr('Tulis lagi'),
         });
         if (!ok) return;
         force = true;
@@ -759,12 +778,12 @@ export function NotionReportCard() {
       );
       setResult(
         r.empty
-          ? { text: 'Bulan lalu belum ada transaksi — tidak ada yang ditulis.' }
-          : { text: 'Laporan bulan lalu sudah ditulis ke Notion.', url: r.url },
+          ? { text: tr('Bulan lalu belum ada transaksi — tidak ada yang ditulis.') }
+          : { text: tr('Laporan bulan lalu sudah ditulis ke Notion.'), url: r.url },
       );
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menulis laporan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menulis laporan.'));
     } finally {
       setBusy(false);
     }
@@ -776,9 +795,11 @@ export function NotionReportCard() {
       <div className="flex items-center gap-3">
         <NotebookText size={20} className="shrink-0 text-slate-700" />
         <span className="min-w-0 flex-1">
-          <span className="block fs-15 font-semibold text-slate-900">Laporan bulanan</span>
+          <span className="block fs-15 font-semibold text-slate-900">{tr('Laporan bulanan')}</span>
           <span className="block truncate fs-13 text-slate-500">
-            {state.parentId ? `Ditulis di bawah “${state.parentTitle}”` : 'Pilih halaman Notion tujuan dulu.'}
+            {state.parentId
+              ? tr('Ditulis di bawah “{a}”', { a: state.parentTitle ?? '' })
+              : tr('Pilih halaman Notion tujuan dulu.')}
           </span>
         </span>
         {state.parentId && (
@@ -786,7 +807,7 @@ export function NotionReportCard() {
             type="button"
             onClick={() => void save({ enabled: !state.enabled })}
             disabled={busy}
-            aria-label="Tulis otomatis tiap awal bulan"
+            aria-label={tr('Tulis otomatis tiap awal bulan')}
             aria-pressed={state.enabled}
             className={cn(
               'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60',
@@ -805,8 +826,8 @@ export function NotionReportCard() {
       {state.parentId && (
         <p className="px-1 fs-12 text-slate-500">
           {state.enabled
-            ? 'Otomatis tiap tanggal 1–7 untuk bulan sebelumnya.'
-            : 'Nyalakan untuk menulis otomatis tiap awal bulan.'}
+            ? tr('Otomatis tiap tanggal 1–7 untuk bulan sebelumnya.')
+            : tr('Nyalakan untuk menulis otomatis tiap awal bulan.')}
         </p>
       )}
 
@@ -814,8 +835,9 @@ export function NotionReportCard() {
         <div className="max-h-64 space-y-1 overflow-y-auto rounded-2xl bg-white p-2 ring-1 ring-slate-200">
           {pages.length === 0 ? (
             <p className="p-3 fs-13 text-slate-500">
-              Belum ada halaman yang dibagikan. Putuskan lalu hubungkan lagi, dan pilih halaman tujuan saat login
-              Notion.
+              {tr(
+                'Belum ada halaman yang dibagikan. Putuskan lalu hubungkan lagi, dan pilih halaman tujuan saat login Notion.',
+              )}
             </p>
           ) : (
             pages.map((p) => (
@@ -844,7 +866,7 @@ export function NotionReportCard() {
           {result.text}{' '}
           {result.url && (
             <a href={result.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600">
-              Buka di Notion
+              {tr('Buka di Notion')}
             </a>
           )}
         </p>
@@ -863,7 +885,7 @@ export function NotionReportCard() {
           )}
         >
           {busy && !state.parentId ? <Loader2 size={15} className="animate-spin" /> : null}{' '}
-          {state.parentId ? 'Ganti halaman' : 'Pilih halaman Notion'}
+          {state.parentId ? tr('Ganti halaman') : tr('Pilih halaman Notion')}
         </button>
         {state.parentId && (
           <button
@@ -872,7 +894,7 @@ export function NotionReportCard() {
             disabled={busy}
             className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60"
           >
-            {busy ? <Loader2 size={15} className="animate-spin" /> : null} Tulis laporan bulan lalu
+            {busy ? <Loader2 size={15} className="animate-spin" /> : null} {tr('Tulis laporan bulan lalu')}
           </button>
         )}
       </div>
@@ -883,7 +905,7 @@ export function NotionReportCard() {
           rel="noopener noreferrer"
           className="flex items-center justify-center gap-1.5 fs-13 font-semibold text-indigo-600"
         >
-          Buka laporan terakhir <ExternalLink size={13} />
+          {tr('Buka laporan terakhir')} <ExternalLink size={13} />
         </a>
       )}
     </div>
@@ -900,6 +922,7 @@ type SlackState = {
 type SlackChannel = { id: string; name: string; isPrivate: boolean; isMember: boolean };
 type SlackCheck = { fetched: number; suggested: number; notTransaction: number; skipped: number; aiStopped: boolean };
 export function SlackInboxCard() {
+  const { tr, tgl } = useTeks();
   const { toast } = useFeedback();
   const [state, setState] = useState<SlackState | null>(null);
   const [channels, setChannels] = useState<SlackChannel[] | null>(null);
@@ -925,7 +948,7 @@ export function SlackInboxCard() {
       );
       setChannels(r.channels);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal membaca channel Slack.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal membaca channel Slack.'));
     } finally {
       setBusy(false);
     }
@@ -936,7 +959,7 @@ export function SlackInboxCard() {
       await cloudflareApi('/api/member/apps/slack/inbox', { method: 'PUT', json: patch });
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
@@ -948,18 +971,18 @@ export function SlackInboxCard() {
       const s = await cloudflareApi<SlackCheck>('/api/member/apps/slack/inbox', { method: 'POST' });
       setResult(
         [
-          s.fetched ? `${s.fetched} pesan baru` : 'Tidak ada pesan baru',
-          s.suggested ? `${s.suggested} jadi usulan` : null,
-          s.notTransaction ? `${s.notTransaction} bukan transaksi` : null,
-          s.skipped ? `${s.skipped} dilewati (bot/tanpa angka)` : null,
-          s.aiStopped ? 'AI sedang tidak tersedia, sisanya dicoba lagi nanti' : null,
+          s.fetched ? tr('{n} pesan baru', { n: s.fetched }) : tr('Tidak ada pesan baru'),
+          s.suggested ? tr('{n} jadi usulan', { n: s.suggested }) : null,
+          s.notTransaction ? tr('{n} bukan transaksi', { n: s.notTransaction }) : null,
+          s.skipped ? tr('{n} dilewati (bot/tanpa angka)', { n: s.skipped }) : null,
+          s.aiStopped ? tr('AI sedang tidak tersedia, sisanya dicoba lagi nanti') : null,
         ]
           .filter(Boolean)
           .join(' · '),
       );
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal memeriksa Slack.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal memeriksa Slack.'));
     } finally {
       setBusy(false);
     }
@@ -967,9 +990,7 @@ export function SlackInboxCard() {
 
   if (!state) return null;
   const when = state.lastCheckAt
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-        new Date(state.lastCheckAt),
-      )
+    ? tgl(new Date(state.lastCheckAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : null;
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
@@ -977,12 +998,12 @@ export function SlackInboxCard() {
         <Hash size={20} className="shrink-0 text-violet-600" />
         <span className="min-w-0 flex-1">
           <span className="block fs-15 font-semibold text-slate-900">
-            {state.channelId ? `#${state.channelName}` : 'Catat dari pesan channel'}
+            {state.channelId ? `#${state.channelName}` : tr('Catat dari pesan channel')}
           </span>
           <span className="block truncate fs-13 text-slate-500">
             {state.channelId
-              ? `Tiap ±10 menit${when ? ` · terakhir ${when}` : ''}. Hasilnya masuk Kotak Masuk.`
-              : 'Pilih channel yang kamu pakai untuk catatan keuangan.'}
+              ? `${tr('Tiap ±10 menit')}${when ? ` · ${tr('terakhir {t}', { t: when })}` : ''}${tr('. Hasilnya masuk Kotak Masuk.')}`
+              : tr('Pilih channel yang kamu pakai untuk catatan keuangan.')}
           </span>
         </span>
         {state.channelId && (
@@ -990,7 +1011,7 @@ export function SlackInboxCard() {
             type="button"
             onClick={() => void save({ enabled: !state.enabled })}
             disabled={busy}
-            aria-label="Baca pesan channel otomatis"
+            aria-label={tr('Baca pesan channel otomatis')}
             aria-pressed={state.enabled}
             className={cn(
               'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60',
@@ -1008,8 +1029,9 @@ export function SlackInboxCard() {
       </div>
       {state.channelId && (
         <p className="px-1 fs-12 text-slate-500">
-          Contoh pesan: “makan siang 45rb pakai BCA” atau “gaji masuk 8jt”. Hanya pesan setelah channel dipilih yang
-          dibaca.
+          {tr(
+            'Contoh pesan: “makan siang 45rb pakai BCA” atau “gaji masuk 8jt”. Hanya pesan setelah channel dipilih yang dibaca.',
+          )}
         </p>
       )}
 
@@ -1025,7 +1047,7 @@ export function SlackInboxCard() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama channel"
+              placeholder={tr('Cari nama channel')}
               className="min-w-0 flex-1 rounded-xl bg-slate-50 px-3 py-2 fs-14 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <button
@@ -1033,12 +1055,12 @@ export function SlackInboxCard() {
               disabled={busy}
               className="rounded-xl bg-slate-900 px-3 fs-13 font-bold text-white disabled:opacity-60"
             >
-              Cari
+              {tr('Cari')}
             </button>
           </form>
           <div className="max-h-64 space-y-1 overflow-y-auto">
             {channels.length === 0 ? (
-              <p className="p-3 fs-13 text-slate-500">Channel tidak ditemukan. Coba cari dengan nama lain.</p>
+              <p className="p-3 fs-13 text-slate-500">{tr('Channel tidak ditemukan. Coba cari dengan nama lain.')}</p>
             ) : (
               channels.map((c) => (
                 <button
@@ -1059,7 +1081,9 @@ export function SlackInboxCard() {
                     <Hash size={14} className="shrink-0 text-slate-400" />
                   )}
                   <span className="truncate">{c.name}</span>
-                  {!c.isMember && <span className="ml-auto shrink-0 fs-11 text-slate-400">belum bergabung</span>}
+                  {!c.isMember && (
+                    <span className="ml-auto shrink-0 fs-11 text-slate-400">{tr('belum bergabung')}</span>
+                  )}
                 </button>
               ))
             )}
@@ -1084,7 +1108,7 @@ export function SlackInboxCard() {
           )}
         >
           {busy && !state.channelId ? <Loader2 size={15} className="animate-spin" /> : null}{' '}
-          {channels ? 'Tutup daftar' : state.channelId ? 'Ganti channel' : 'Pilih channel'}
+          {channels ? tr('Tutup daftar') : state.channelId ? tr('Ganti channel') : tr('Pilih channel')}
         </button>
         {state.channelId && (
           <button
@@ -1093,16 +1117,13 @@ export function SlackInboxCard() {
             disabled={busy}
             className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60"
           >
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Periksa sekarang
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} {tr('Periksa sekarang')}
           </button>
         )}
       </div>
       {state.channelId && (
-        <a
-          href="/kotak-masuk"
-          className="flex items-center justify-center gap-1.5 fs-13 font-semibold text-indigo-600"
-        >
-          Buka Kotak Masuk <ChevronRight size={13} />
+        <a href="/kotak-masuk" className="flex items-center justify-center gap-1.5 fs-13 font-semibold text-indigo-600">
+          {tr('Buka Kotak Masuk')} <ChevronRight size={13} />
         </a>
       )}
     </div>
@@ -1111,6 +1132,7 @@ export function SlackInboxCard() {
 
 // Salinan transaksi ke Google Sheets (tampil setelah terhubung).
 export function SheetsSyncCard() {
+  const { tr, tgl } = useTeks();
   const { toast } = useFeedback();
   const [state, setState] = useState<{
     enabled: boolean;
@@ -1145,32 +1167,30 @@ export function SheetsSyncCard() {
       );
       setResult(
         r.unchanged
-          ? `Sudah sama — ${r.rows} transaksi.`
-          : `${r.created ? 'Spreadsheet dibuat · ' : ''}${r.rows} transaksi disalin.`,
+          ? tr('Sudah sama — {n} transaksi.', { n: r.rows })
+          : `${r.created ? `${tr('Spreadsheet dibuat')} · ` : ''}${tr('{n} transaksi disalin.', { n: r.rows })}`,
       );
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyalin.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyalin.'));
     } finally {
       setBusy(false);
     }
   };
 
   const when = state?.lastSyncAt
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-        new Date(state.lastSyncAt),
-      )
+    ? tgl(new Date(state.lastSyncAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : null;
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
       <div className="flex items-center gap-3">
         <Sheet size={20} className="shrink-0 text-emerald-600" />
         <span className="min-w-0 flex-1">
-          <span className="block fs-15 font-semibold text-slate-900">Salinan transaksi</span>
+          <span className="block fs-15 font-semibold text-slate-900">{tr('Salinan transaksi')}</span>
           <span className="block fs-13 text-slate-500">
             {state?.enabled
-              ? `${state.rows} transaksi · diperbarui otomatis tiap hari${when ? ` · terakhir ${when}` : ''}`
-              : 'Belum ada spreadsheet — dibuat saat pertama kali disalin.'}
+              ? `${tr('{n} transaksi · diperbarui otomatis tiap hari', { n: state.rows })}${when ? ` · ${tr('terakhir {t}', { t: when })}` : ''}`
+              : tr('Belum ada spreadsheet — dibuat saat pertama kali disalin.')}
           </span>
         </span>
       </div>
@@ -1185,7 +1205,7 @@ export function SheetsSyncCard() {
           className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60"
         >
           {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}{' '}
-          {state?.enabled ? 'Sinkronkan sekarang' : 'Buat spreadsheet & salin'}
+          {state?.enabled ? tr('Sinkronkan sekarang') : tr('Buat spreadsheet & salin')}
         </button>
         {state?.url && (
           <a
@@ -1194,7 +1214,7 @@ export function SheetsSyncCard() {
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-1.5 rounded-full bg-white py-3 fs-14 font-bold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100"
           >
-            Buka spreadsheet <ExternalLink size={14} />
+            {tr('Buka spreadsheet')} <ExternalLink size={14} />
           </a>
         )}
       </div>
@@ -1205,7 +1225,7 @@ export function SheetsSyncCard() {
 // Salin jadwal (transaksi berulang & jatuh tempo kartu) ke Google Calendar.
 type SyncEvent = { summary: string | null; start: string | null; freq: string | null; link: string | null };
 type SyncState = { enabled: boolean; lastSyncAt: string | null; count: number; events?: SyncEvent[] };
-const FREQ_LABEL: Record<string, string> = {
+const FREQ_LABEL: Record<string, Teks | undefined> = {
   DAILY: 'tiap hari',
   WEEKLY: 'tiap minggu',
   MONTHLY: 'tiap bulan',
@@ -1213,6 +1233,7 @@ const FREQ_LABEL: Record<string, string> = {
 };
 
 export function CalendarSyncCard() {
+  const { tr, tgl } = useTeks();
   const { toast } = useFeedback();
   const [state, setState] = useState<SyncState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1241,39 +1262,37 @@ export function CalendarSyncCard() {
         total: number;
       }>('/api/member/apps/googlecalendar/sync', { method: 'POST' });
       const parts = [
-        r.created && `${r.created} dibuat`,
-        r.updated && `${r.updated} diperbarui`,
-        r.deleted && `${r.deleted} dihapus`,
-        r.unchanged && `${r.unchanged} tetap`,
+        r.created && tr('{n} dibuat', { n: r.created }),
+        r.updated && tr('{n} diperbarui', { n: r.updated }),
+        r.deleted && tr('{n} dihapus', { n: r.deleted }),
+        r.unchanged && tr('{n} tetap', { n: r.unchanged }),
       ].filter(Boolean);
       setResult(
         r.total === 0 && !r.deleted
-          ? 'Belum ada transaksi rutin atau kartu kredit dengan tanggal jatuh tempo.'
-          : `${parts.join(' · ') || 'Selesai'}${r.failed ? ` · ${r.failed} gagal, dicoba lagi besok` : ''}`,
+          ? tr('Belum ada transaksi rutin atau kartu kredit dengan tanggal jatuh tempo.')
+          : `${parts.join(' · ') || tr('Selesai')}${r.failed ? ` · ${tr('{n} gagal, dicoba lagi besok', { n: r.failed })}` : ''}`,
       );
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyinkronkan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyinkronkan.'));
     } finally {
       setBusy(false);
     }
   };
 
   const when = state?.lastSyncAt
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-        new Date(state.lastSyncAt),
-      )
+    ? tgl(new Date(state.lastSyncAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : null;
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
       <div className="flex items-center gap-3">
         <CalendarDays size={20} className="shrink-0 text-sky-600" />
         <span className="min-w-0 flex-1">
-          <span className="block fs-15 font-semibold text-slate-900">Jadwal di kalender</span>
+          <span className="block fs-15 font-semibold text-slate-900">{tr('Jadwal di kalender')}</span>
           <span className="block fs-13 text-slate-500">
             {state?.enabled
-              ? `${state.count} acara · sinkron otomatis tiap hari${when ? ` · terakhir ${when}` : ''}`
-              : 'Transaksi rutin & jatuh tempo kartu kredit.'}
+              ? `${tr('{n} acara · sinkron otomatis tiap hari', { n: state.count })}${when ? ` · ${tr('terakhir {t}', { t: when })}` : ''}`
+              : tr('Transaksi rutin & jatuh tempo kartu kredit.')}
           </span>
         </span>
       </div>
@@ -1291,17 +1310,19 @@ export function CalendarSyncCard() {
               <li key={`${e.summary}-${i}`} className="flex items-center gap-3 px-4 py-3">
                 <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-sky-50 text-sky-700">
                   <span className="fs-10 font-semibold uppercase leading-none">
-                    {start ? new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(start) : '—'}
+                    {start ? tgl(start, { month: 'short' }) : '—'}
                   </span>
                   <span className="fs-15 font-bold leading-tight">{start ? start.getDate() : ''}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate fs-14 font-medium text-slate-900">{e.summary ?? 'Acara jadwal'}</span>
+                  <span className="block truncate fs-14 font-medium text-slate-900">
+                    {e.summary ?? tr('Acara jadwal')}
+                  </span>
                   <span className="block fs-12 text-slate-500">
                     {start
-                      ? `Mulai ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(start)}`
-                      : 'Tanggal belum terbaca — sinkronkan ulang'}
-                    {e.freq ? ` · ${FREQ_LABEL[e.freq] ?? ''}` : ''}
+                      ? tr('Mulai {t}', { t: tgl(start, { day: 'numeric', month: 'long', year: 'numeric' }) })
+                      : tr('Tanggal belum terbaca — sinkronkan ulang')}
+                    {e.freq ? ` · ${FREQ_LABEL[e.freq] ? tr(FREQ_LABEL[e.freq]!) : ''}` : ''}
                   </span>
                 </span>
                 <a
@@ -1310,7 +1331,7 @@ export function CalendarSyncCard() {
                   rel="noopener noreferrer"
                   className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-semibold text-slate-700 hover:bg-slate-200"
                 >
-                  Lihat <ExternalLink size={12} />
+                  {tr('Lihat')} <ExternalLink size={12} />
                 </a>
               </li>
             );
@@ -1324,7 +1345,7 @@ export function CalendarSyncCard() {
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-15 font-bold text-white disabled:opacity-60"
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}{' '}
-        {state?.enabled ? 'Sinkronkan sekarang' : 'Salin jadwal ke kalender'}
+        {state?.enabled ? tr('Sinkronkan sekarang') : tr('Salin jadwal ke kalender')}
       </button>
     </div>
   );

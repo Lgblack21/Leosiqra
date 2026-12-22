@@ -28,7 +28,15 @@ import { useTeks } from '@/lib/bahasa/teks';
 // Keamanan akun › "Kunci aplikasi": APK/iOS (ditegakkan server) dan PWA terpasang di iPhone
 // (kunci di perangkat, Face ID lewat passkey). Tanpa PIN: dibuka dengan biometrik atau kata sandi akun.
 // Semua opsional — kecuali aturan 1 HP per akun yang memang berlaku untuk semua akun aplikasi.
-type Status = { aktif: boolean; bio: boolean; hp: string | null; nama: string; label: string; punyaSandi: boolean; wajib?: boolean };
+type Status = {
+  aktif: boolean;
+  bio: boolean;
+  hp: string | null;
+  nama: string;
+  label: string;
+  punyaSandi: boolean;
+  wajib?: boolean;
+};
 
 const tanpaLangganan = () => () => {};
 
@@ -50,7 +58,10 @@ function Isi({ pwa }: { pwa: boolean }) {
   useEffect(() => {
     void bioTersedia().then(setBio);
     if (pwa) {
-      cloudflareApi<{ nama: string; label: string; punyaSandi: boolean }>('/api/member/kunci-web', { cache: 'no-store', tanpaSalinan: true })
+      cloudflareApi<{ nama: string; label: string; punyaSandi: boolean }>('/api/member/kunci-web', {
+        cache: 'no-store',
+        tanpaSalinan: true,
+      })
         .then((r) => {
           const k = bacaKunci();
           setStatus({ ...r, aktif: Boolean(k), bio: Boolean(k?.passkey), hp: null });
@@ -75,7 +86,10 @@ function Isi({ pwa }: { pwa: boolean }) {
         else await hapusKunciLokal();
         setStatus({ ...status, aktif: tanya === 'nyalakan', bio: false });
       } else {
-        const s = await cloudflareApi<Status>('/api/member/app-lock/aktif', { method: tanya === 'nyalakan' ? 'POST' : 'DELETE', json: { password } });
+        const s = await cloudflareApi<Status>('/api/member/app-lock/aktif', {
+          method: tanya === 'nyalakan' ? 'POST' : 'DELETE',
+          json: { password },
+        });
         if (s.aktif) simpanKunciLokal({ uid: uid(), nama: s.nama, label: s.label });
         else await hapusKunciLokal();
         setStatus(s);
@@ -105,13 +119,18 @@ function Isi({ pwa }: { pwa: boolean }) {
         setStatus(s);
       } else {
         const rahasia = await buatRahasiaBio(uid(), bio);
-        const s = await cloudflareApi<Status>('/api/member/app-lock/bio', { method: 'POST', json: { secret: rahasia } });
+        const s = await cloudflareApi<Status>('/api/member/app-lock/bio', {
+          method: 'POST',
+          json: { secret: rahasia },
+        });
         tandaiBio(true);
         setStatus(s);
       }
     } catch (e) {
       const batal = e instanceof Error && /NotAllowed|cancel/i.test(`${e.name} ${e.message}`);
-      setGalat(batal ? 'Dibatalkan.' : e instanceof Error && e.message ? e.message : 'Biometrik belum bisa dinyalakan.');
+      setGalat(
+        batal ? 'Dibatalkan.' : e instanceof Error && e.message ? e.message : 'Biometrik belum bisa dinyalakan.',
+      );
     } finally {
       setSibuk(false);
     }
@@ -127,7 +146,9 @@ function Isi({ pwa }: { pwa: boolean }) {
           <div className="flex items-start gap-4 px-5 py-4">
             <Smartphone size={20} className="mt-0.5 shrink-0 text-slate-500" strokeWidth={1.8} />
             <p className="min-w-0 flex-1 fs-13 leading-relaxed text-slate-500">
-              {tr('Berlaku untuk Leosiqra yang terpasang di layar utama HP ini. Biometrik jalan tanpa internet; kata sandi dicek ke server.')}
+              {tr(
+                'Berlaku untuk Leosiqra yang terpasang di layar utama HP ini. Biometrik jalan tanpa internet; kata sandi dicek ke server.',
+              )}
             </p>
           </div>
         ) : (
@@ -136,7 +157,10 @@ function Isi({ pwa }: { pwa: boolean }) {
             <div className="min-w-0 flex-1">
               <p className="fs-16 font-medium text-slate-900">{tr('HP utama akun ini')}</p>
               <p className="fs-13 leading-relaxed text-slate-500">
-                {status?.hp ? `${status.hp}. ` : ''}{tr('Akunmu aktif di satu HP aplikasi saja. Masuk dari website atau HP lain perlu persetujuan dari HP ini, atau kode email kalau HP ini tidak ada.')}
+                {status?.hp ? `${status.hp}. ` : ''}
+                {tr(
+                  'Akunmu aktif di satu HP aplikasi saja. Masuk dari website atau HP lain perlu persetujuan dari HP ini, atau kode email kalau HP ini tidak ada.',
+                )}
               </p>
             </div>
           </div>
@@ -151,13 +175,17 @@ function Isi({ pwa }: { pwa: boolean }) {
                 ? tr('Memuat…')
                 : !status.punyaSandi
                   ? status.wajib
-                    ? tr('Akunmu masuk dengan Google. Buat kata sandi di bawah; sesudah itu kunci aplikasi langsung aktif.')
+                    ? tr(
+                        'Akunmu masuk dengan Google. Buat kata sandi di bawah; sesudah itu kunci aplikasi langsung aktif.',
+                      )
                     : tr('Akunmu masuk dengan Google. Buat kata sandi dulu di bawah, baru kunci bisa dinyalakan.')
                   : status.wajib && status.aktif
-                    ? tr('Selalu aktif di aplikasi. Akunmu tetap tersimpan di HP ini; tiap dibuka cukup biometrik atau kata sandi.')
-                  : status.aktif
-                    ? tr('Aktif. Akunmu tetap tersimpan di HP ini; tiap dibuka cukup biometrik atau kata sandi.')
-                    : tr('Mati. Nyalakan supaya HP yang dipinjam orang tidak bisa membuka keuanganmu.')}
+                    ? tr(
+                        'Selalu aktif di aplikasi. Akunmu tetap tersimpan di HP ini; tiap dibuka cukup biometrik atau kata sandi.',
+                      )
+                    : status.aktif
+                      ? tr('Aktif. Akunmu tetap tersimpan di HP ini; tiap dibuka cukup biometrik atau kata sandi.')
+                      : tr('Mati. Nyalakan supaya HP yang dipinjam orang tidak bisa membuka keuanganmu.')}
             </p>
           </div>
           {status && !status.wajib && (
@@ -177,7 +205,9 @@ function Isi({ pwa }: { pwa: boolean }) {
               <div className="min-w-0 flex-1">
                 <p className="fs-16 font-medium text-slate-900">{tr('Kunci otomatis')}</p>
                 <p className="fs-13 leading-relaxed text-slate-500">
-                  {tr('Terkunci saat aplikasi ditutup, ditinggal ke aplikasi lain lebih dari 1 menit, atau layar tidak disentuh selama:')}
+                  {tr(
+                    'Terkunci saat aplikasi ditutup, ditinggal ke aplikasi lain lebih dari 1 menit, atau layar tidak disentuh selama:',
+                  )}
                 </p>
               </div>
             </div>
@@ -209,29 +239,52 @@ function Isi({ pwa }: { pwa: boolean }) {
             <div className="min-w-0 flex-1">
               <p className="fs-16 font-medium text-slate-900">{tr('Biometrik')}</p>
               <p className="fs-13 text-slate-500">
-                {status?.aktif ? tr('Masuk pakai {x}. Kata sandi tetap bisa dipakai.', { x: nama }) : tr('Pakai {x}. Nyalakan kunci aplikasi dulu.', { x: nama })}
+                {status?.aktif
+                  ? tr('Masuk pakai {x}. Kata sandi tetap bisa dipakai.', { x: nama })
+                  : tr('Pakai {x}. Nyalakan kunci aplikasi dulu.', { x: nama })}
               </p>
             </div>
-            {status && <Saklar on={status.bio} disabled={sibuk || !status.aktif} label={tr('Biometrik')} onClick={ubahBio} />}
+            {status && (
+              <Saklar on={status.bio} disabled={sibuk || !status.aktif} label={tr('Biometrik')} onClick={ubahBio} />
+            )}
           </div>
         )}
       </div>
       {galat && <p className="px-1 fs-13 font-semibold text-rose-600">{trBebas(galat)}</p>}
 
       {tanya &&
-        createPortal(<TanyaSandi judul={tr(tanya === 'nyalakan' ? 'Nyalakan kunci aplikasi' : 'Matikan kunci aplikasi')} onBatal={() => setTanya(null)} onKirim={konfirmasi} />, document.body)}
+        createPortal(
+          <TanyaSandi
+            judul={tr(tanya === 'nyalakan' ? 'Nyalakan kunci aplikasi' : 'Matikan kunci aplikasi')}
+            onBatal={() => setTanya(null)}
+            onKirim={konfirmasi}
+          />,
+          document.body,
+        )}
     </div>
   );
 }
 
-function TanyaSandi({ judul, onBatal, onKirim }: { judul: string; onBatal: () => void; onKirim: (sandi: string) => Promise<string> }) {
+function TanyaSandi({
+  judul,
+  onBatal,
+  onKirim,
+}: {
+  judul: string;
+  onBatal: () => void;
+  onKirim: (sandi: string) => Promise<string>;
+}) {
   const { tr, trBebas } = useTeks();
   const [sandi, setSandi] = useState('');
   const [lihat, setLihat] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   return (
-    <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-slate-900/50" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-[9999] flex items-end justify-center bg-slate-900/50"
+      role="dialog"
+      aria-modal="true"
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -243,11 +296,18 @@ function TanyaSandi({ judul, onBatal, onKirim }: { judul: string; onBatal: () =>
         className="relative w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
         style={{ colorScheme: 'light' }}
       >
-        <button type="button" onClick={onBatal} aria-label={tr('Batal')} className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400">
+        <button
+          type="button"
+          onClick={onBatal}
+          aria-label={tr('Batal')}
+          className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400"
+        >
           <X size={18} />
         </button>
         <p className="fs-16 font-bold text-slate-900">{judul}</p>
-        <p className="mt-1 fs-13 text-slate-500">{tr('Masukkan kata sandi akun Leosiqra untuk memastikan ini kamu.')}</p>
+        <p className="mt-1 fs-13 text-slate-500">
+          {tr('Masukkan kata sandi akun Leosiqra untuk memastikan ini kamu.')}
+        </p>
         <div className="mt-4 flex items-center rounded-2xl border border-slate-200 pr-2 focus-within:border-indigo-400">
           <input
             type={lihat ? 'text' : 'password'}
@@ -258,12 +318,21 @@ function TanyaSandi({ judul, onBatal, onKirim }: { judul: string; onBatal: () =>
             placeholder={tr('Kata sandi')}
             className="min-w-0 flex-1 rounded-2xl bg-transparent px-4 py-3 fs-15 text-slate-900 outline-none"
           />
-          <button type="button" onClick={() => setLihat((v) => !v)} aria-label={lihat ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')} className="p-2 text-slate-400">
+          <button
+            type="button"
+            onClick={() => setLihat((v) => !v)}
+            aria-label={lihat ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}
+            className="p-2 text-slate-400"
+          >
             {lihat ? <EyeOff size={20} /> : <Eye size={20} />}
           </button>
         </div>
         {pesan && <p className="mt-2 fs-13 font-semibold text-rose-600">{trBebas(pesan)}</p>}
-        <button type="submit" disabled={!sandi || sibuk} className="mt-4 flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 fs-15 font-bold text-white disabled:bg-slate-300">
+        <button
+          type="submit"
+          disabled={!sandi || sibuk}
+          className="mt-4 flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 fs-15 font-bold text-white disabled:bg-slate-300"
+        >
           {sibuk ? <Loader2 size={18} className="animate-spin" /> : tr('Lanjut')}
         </button>
       </form>
@@ -271,7 +340,17 @@ function TanyaSandi({ judul, onBatal, onKirim }: { judul: string; onBatal: () =>
   );
 }
 
-function Saklar({ on, onClick, label, disabled }: { on: boolean; onClick: () => void; label: string; disabled?: boolean }) {
+function Saklar({
+  on,
+  onClick,
+  label,
+  disabled,
+}: {
+  on: boolean;
+  onClick: () => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -279,9 +358,17 @@ function Saklar({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
       disabled={disabled}
       aria-label={label}
       aria-pressed={on}
-      className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60', on ? 'bg-emerald-500' : 'bg-slate-300')}
+      className={cn(
+        'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60',
+        on ? 'bg-emerald-500' : 'bg-slate-300',
+      )}
     >
-      <span className={cn('absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all', on ? 'right-1' : 'left-1')} />
+      <span
+        className={cn(
+          'absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all',
+          on ? 'right-1' : 'left-1',
+        )}
+      />
     </button>
   );
 }

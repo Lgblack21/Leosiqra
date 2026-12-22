@@ -7,6 +7,7 @@ import { useTags, tagStyle, TAG_COLORS, TAG_COLOR_KEYS } from '@/lib/useTags';
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { TagChip } from '@/components/tags/TagPicker';
 import { useFeedback } from '@/components/ui/Feedback';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Panel Pengaturan → Tag. Tag = label bebas di luar kategori (mis. liburan
 // Bali, klien A) yang bisa dipasang ke transaksi lalu dipakai menyaring
@@ -17,6 +18,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
   const { tags, save } = useTags();
   const [draft, setDraft] = useState('');
   const [color, setColor] = useState(TAG_COLOR_KEYS[0]);
+  const { tr, kat } = useTeks();
   const [busy, setBusy] = useState(false);
   const [txs, setTxs] = useState<Transaction[]>([]);
 
@@ -39,7 +41,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
       if (ok) toast.success(ok);
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan tag.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan tag.'));
       return false;
     } finally {
       setBusy(false);
@@ -49,8 +51,9 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
   const add = async () => {
     const name = draft.replace(/\s+/g, ' ').trim();
     if (!name) return;
-    if (tags.list.some((t) => t.name.toLowerCase() === name.toLowerCase())) return toast.error('Tag itu sudah ada.');
-    if (await run({ ...tags, list: [...tags.list, { name, color }] }, `#${name} ditambahkan.`)) {
+    if (tags.list.some((t) => t.name.toLowerCase() === name.toLowerCase()))
+      return toast.error(tr('Tag itu sudah ada.'));
+    if (await run({ ...tags, list: [...tags.list, { name, color }] }, tr('#{a} ditambahkan.', { a: name }))) {
       setDraft('');
       setColor(TAG_COLOR_KEYS[(TAG_COLOR_KEYS.indexOf(color) + 1) % TAG_COLOR_KEYS.length]);
     }
@@ -63,14 +66,17 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
   const remove = async (name: string) => {
     const n = usage.get(name.toLowerCase()) ?? 0;
     const ok = await confirm({
-      title: `Hapus #${name}?`,
+      title: tr('Hapus #{a}?', { a: name }),
       message: n
-        ? `${n} transaksi masih memakai label ini — labelnya tetap tersimpan di transaksi, hanya hilang dari daftar pilihan.`
-        : 'Tag ini belum dipakai transaksi mana pun.',
-      confirmLabel: 'Hapus tag',
+        ? tr(
+            '{n} transaksi masih memakai label ini — labelnya tetap tersimpan di transaksi, hanya hilang dari daftar pilihan.',
+            { n },
+          )
+        : tr('Tag ini belum dipakai transaksi mana pun.'),
+      confirmLabel: tr('Hapus tag'),
       danger: true,
     });
-    if (ok) void run({ ...tags, list: tags.list.filter((t) => t.name !== name) }, `#${name} dihapus.`);
+    if (ok) void run({ ...tags, list: tags.list.filter((t) => t.name !== name) }, tr('#{a} dihapus.', { a: name }));
   };
 
   return (
@@ -80,7 +86,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
         onClick={() =>
           void run(
             { ...tags, enabled: !tags.enabled },
-            tags.enabled ? 'Tag dimatikan — label lama tetap tersimpan.' : 'Tag aktif di form transaksi.',
+            tags.enabled ? tr('Tag dimatikan — label lama tetap tersimpan.') : tr('Tag aktif di form transaksi.'),
           )
         }
         disabled={busy}
@@ -101,9 +107,9 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
           <Hash size={22} strokeWidth={2.6} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block fs-16 font-bold">{tags.enabled ? 'Tag aktif' : 'Pakai tag'}</span>
+          <span className="block fs-16 font-bold">{tags.enabled ? tr('Tag aktif') : tr('Pakai tag')}</span>
           <span className={cn('block fs-13', tags.enabled ? 'text-white/80' : 'text-slate-500')}>
-            Label bebas di luar kategori — mis. liburan Bali, klien A, kantor.
+            {tr('Label bebas di luar kategori — mis. liburan Bali, klien A, kantor.')}
           </span>
         </span>
         <span
@@ -123,15 +129,15 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
 
       {!tags.enabled ? (
         <div className="rounded-[22px] border-2 border-dashed border-slate-200 p-5">
-          <p className="fs-14 font-semibold text-slate-800">Contoh pemakaian</p>
+          <p className="fs-14 font-semibold text-slate-800">{tr('Contoh pemakaian')}</p>
           <div className="mt-3 space-y-2">
             {[
-              { t: 'Tiket pesawat', c: 'Transportasi', tags: [{ n: 'liburan bali', c: 'teal' }] },
+              { t: tr('Tiket pesawat'), c: kat('Transportasi'), tags: [{ n: tr('liburan bali'), c: 'teal' }] },
               {
-                t: 'Makan siang',
-                c: 'Makanan & Minuman',
+                t: tr('Makan siang'),
+                c: kat('Makanan & Minuman'),
                 tags: [
-                  { n: 'klien A', c: 'violet' },
+                  { n: tr('klien A'), c: 'violet' },
                   { n: 'reimburse', c: 'amber' },
                 ],
               },
@@ -153,7 +159,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
             ))}
           </div>
           <p className="mt-3 fs-12 text-slate-500">
-            Lalu saring Riwayat per tag untuk melihat total satu acara atau satu klien.
+            {tr('Lalu saring Riwayat per tag untuk melihat total satu acara atau satu klien.')}
           </p>
         </div>
       ) : (
@@ -171,7 +177,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void add();
                   }}
-                  placeholder="nama tag, mis. liburan bali"
+                  placeholder={tr('nama tag, mis. liburan bali')}
                   className="w-full rounded-full border border-slate-200 bg-white py-3 pl-9 pr-4 fs-15 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
                 />
               </div>
@@ -179,7 +185,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                 type="button"
                 onClick={() => void add()}
                 disabled={!draft.trim() || busy}
-                aria-label="Tambah tag"
+                aria-label={tr('Tambah tag')}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white disabled:bg-slate-300"
               >
                 <Plus size={20} strokeWidth={2.6} />
@@ -191,7 +197,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                   key={k}
                   type="button"
                   onClick={() => setColor(k)}
-                  aria-label={`Warna ${k}`}
+                  aria-label={tr('Warna {a}', { a: k })}
                   className={cn(
                     'h-6 w-6 rounded-full transition',
                     TAG_COLORS[k].dot,
@@ -204,7 +210,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
 
           {tags.list.length === 0 ? (
             <p className="px-1 py-4 text-center fs-14 text-slate-500">
-              Belum ada tag. Buat yang pertama di atas, atau langsung dari form transaksi.
+              {tr('Belum ada tag. Buat yang pertama di atas, atau langsung dari form transaksi.')}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-[22px] bg-white ring-1 ring-slate-200/70">
@@ -215,8 +221,8 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                     <button
                       type="button"
                       onClick={() => recolor(t.name)}
-                      aria-label={`Ganti warna ${t.name}`}
-                      title="Ketuk untuk ganti warna"
+                      aria-label={tr('Ganti warna {a}', { a: t.name })}
+                      title={tr('Ketuk untuk ganti warna')}
                       className={cn(
                         'h-5 w-5 shrink-0 rounded-full ring-2 ring-white ring-offset-1 ring-offset-slate-200',
                         tagStyle(t.color).dot,
@@ -224,7 +230,9 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate fs-15 font-semibold text-slate-900">#{t.name}</span>
-                      <span className="block fs-12 text-slate-500">{n ? `${n} transaksi` : 'Belum dipakai'}</span>
+                      <span className="block fs-12 text-slate-500">
+                        {n ? tr('{n} transaksi', { n }) : tr('Belum dipakai')}
+                      </span>
                     </span>
                     {n > 0 && (
                       <button
@@ -232,13 +240,13 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
                         onClick={() => openHref(`/transactions/daily?tag=${encodeURIComponent(t.name)}`)}
                         className="flex items-center gap-1 rounded-full px-2.5 py-1.5 fs-12 font-semibold text-indigo-600 hover:bg-indigo-50"
                       >
-                        Lihat <ArrowRight size={13} />
+                        {tr('Lihat')} <ArrowRight size={13} />
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => void remove(t.name)}
-                      aria-label={`Hapus ${t.name}`}
+                      aria-label={tr('Hapus {a}', { a: t.name })}
                       className="rounded-full p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 size={15} />
@@ -249,7 +257,7 @@ export function TagsView({ openHref }: { openHref: (href: string) => void }) {
             </ul>
           )}
           <p className="px-1 fs-12 text-slate-500">
-            Maks 5 tag per transaksi, 40 tag per akun. Ketuk titik warna untuk mengganti warnanya.
+            {tr('Maks 5 tag per transaksi, 40 tag per akun. Ketuk titik warna untuk mengganti warnanya.')}
           </p>
         </>
       )}
