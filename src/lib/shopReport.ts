@@ -47,6 +47,21 @@ export type ReportExpense = {
   paid?: number;
   due?: string | null;
 };
+/** Barang yang dikembalikan pembeli — mengurangi omzet. restock = barangnya bisa dijual lagi (modalnya kembali). */
+export type ReportReturn = {
+  id: string;
+  date: string;
+  amount: number;
+  channel: string | null;
+  staff: string | null;
+  product: string | null;
+  note: string;
+  restock: boolean;
+  items: ReportItem[];
+  cogs?: number;
+};
+/** Selisih tutup kasir: + uang lebih, − uang kurang. */
+export type ReportCashDiff = { id: string; date: string; amount: number; staff: string | null };
 export type ReportMaterial = { id: string; name: string; unit: string; stock: number; min_stock: number | null };
 export type ReportMove = {
   material_id: string;
@@ -73,6 +88,8 @@ export type ShopReport = {
   range: { from: string; to: string };
   sales: ReportSale[];
   expenses: ReportExpense[];
+  returs?: ReportReturn[];
+  selisih?: ReportCashDiff[];
   materials: ReportMaterial[];
   moves: ReportMove[];
   truncated: boolean;
@@ -153,9 +170,21 @@ export const saleLines = (s: ReportSale): ReportItem[] => {
 
 export type Summary = ReturnType<typeof summarize>;
 export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
-  const omzet = r.sales.reduce((s, x) => s + x.amount, 0);
+  const returs = r.returs ?? [];
+  const retur = returs.reduce((s, x) => s + x.amount, 0);
+  const selisihKas = (r.selisih ?? []).reduce((s, x) => s + x.amount, 0);
+  const omzet = r.sales.reduce((s, x) => s + x.amount, 0) - retur;
   const biaya = r.expenses.reduce((s, x) => s + x.amount, 0);
-  const laba = omzet - biaya;
+  const laba = omzet - biaya + selisihKas;
+  // Baris retur dengan nilai sebenarnya: uang yang dikembalikan dibagi sesuai harga barangnya.
+  const returnLines = returs.map((x) => {
+    const ls = x.items.length ? x.items : [{ name: x.product || 'Penjualan', price: x.amount, qty: 1 } as ReportItem];
+    const tot = ls.reduce((a, l) => a + l.price * l.qty, 0);
+    return ls.map((l) => {
+      const share = tot > 0 ? (l.price * l.qty) / tot : 1 / ls.length;
+      return { ...l, value: x.amount * share, cogs: x.cogs === undefined ? undefined : x.cogs * share, hasItems: x.items.length > 0 };
+    });
+  });
   const trx = r.sales.length;
   const days = daysBetween(r.range.from, r.range.to);
 
@@ -170,7 +199,13 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
       prod.set(k, cur);
     }
   }
-  const products = [...prod.values()].sort((a, b) => b.omzet - a.omzet || b.qty - a.qty);
+  for (const l of returnLines.flat()) {
+    const cur = prod.get(l.name.toLowerCase());
+    if (!cur) continue; // dijual di periode lain
+    if (l.hasItems) cur.qty -= l.qty;
+    cur.omzet = Math.round(cur.omzet - l.value);
+  }
+  const products = [...prod.values()].filter((p) => p.qty > 0 || p.omzet > 0).sort((a, b) => b.omzet - a.omzet || b.qty - a.qty);
   const unit = products.reduce((s, p) => s + p.qty, 0);
 
   const costMap = new Map<string, number>();
@@ -184,6 +219,10 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
     cur.trx++;
     cur.omzet += s.amount;
     staffMap.set(name, cur);
+  }
+  for (const x of returs) {
+    const cur = staffMap.get(x.staff || 'Pemilik');
+    if (cur) cur.omzet -= x.amount;
   }
   const staff = [...staffMap.values()].sort((a, b) => b.omzet - a.omzet);
 
@@ -207,6 +246,10 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
     const i = idx.get(keyOf(s.date));
     if (i !== undefined) buckets[i].omzet += s.amount;
   }
+  for (const x of returs) {
+    const i = idx.get(keyOf(x.date));
+    if (i !== undefined) buckets[i].omzet -= x.amount;
+  }
   for (const e of r.expenses) {
     const i = idx.get(keyOf(e.date));
     if (i !== undefined) buckets[i].biaya += e.amount;
@@ -225,6 +268,10 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
     cur.omzet += s.amount;
     cur.fee += s.fee ?? 0;
     chMap.set(name.toLowerCase(), cur);
+  }
+  for (const x of returs) {
+    const cur = chMap.get((x.channel || (x.staff === 'Website' ? 'Website' : 'Kasir')).toLowerCase());
+    if (cur) cur.omzet -= x.amount;
   }
   const channels = [...chMap.values()].map((x) => ({ ...x, net: x.omzet - x.fee })).sort((a, b) => b.omzet - a.omzet);
   // (modal per jalur ditambahkan setelah HPP dihitung, di bawah)
@@ -313,18 +360,40 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
     hpp += sc;
     saleCostOf.set(s.id, sc);
   }
+  // Retur: omzetnya batal; modalnya ikut kembali hanya kalau barangnya bisa dijual lagi.
+  const returCostByChannel = new Map<string, number>();
+  returs.forEach((x, n) => {
+    for (const l of returnLines[n]) {
+      const unit = l.cogs !== undefined ? undefined : (l.cost ?? guess(l.key, l.name));
+      const cost = l.cogs ?? (unit === undefined ? undefined : unit * l.qty);
+      const k = l.name.toLowerCase();
+      if (cost === undefined) {
+        const m = missing.get(k);
+        if (m) m.omzet = Math.max(0, m.omzet - l.value);
+        continue;
+      }
+      coveredOmzet -= l.value;
+      const cur = prodCost.get(k);
+      if (cur) cur.revenue -= l.value;
+      if (!x.restock) continue;
+      hpp -= cost;
+      if (cur) cur.cost -= cost;
+      const ch = (x.channel || (x.staff === 'Website' ? 'Website' : 'Kasir')).toLowerCase();
+      returCostByChannel.set(ch, (returCostByChannel.get(ch) ?? 0) + cost);
+    }
+  });
   hpp = Math.round(hpp);
   const feeExp = r.expenses.filter((e) => e.kind === MARKETPLACE_FEE_KIND).reduce((a, e) => a + e.amount, 0);
   const stockBuy = r.expenses.filter((e) => e.kind === STOCK_PURCHASE_KIND).reduce((a, e) => a + e.amount, 0);
   const operasional = biaya - feeExp - stockBuy;
   const labaKotor = omzet - hpp;
-  const labaBersih = labaKotor - feeExp - operasional;
-  const coverage = omzet > 0 ? Math.min(1, coveredOmzet / omzet) : 0;
+  const labaBersih = labaKotor - feeExp - operasional + selisihKas;
+  const coverage = omzet > 0 ? Math.max(0, Math.min(1, coveredOmzet / omzet)) : 0;
   const productProfit = products
     .map((p) => {
       const pc = prodCost.get(p.name.toLowerCase());
       // Laba produk hanya kalau seluruh omzet produk itu punya modal.
-      const full = pc && Math.abs(pc.revenue - p.omzet) < 1;
+      const full = pc && Math.abs(pc.revenue - p.omzet) < 2;
       return { ...p, cost: pc ? Math.round(pc.cost) : null, laba: full ? Math.round(p.omzet - pc.cost) : null };
     })
     .sort((a, b) => (b.laba ?? -Infinity) - (a.laba ?? -Infinity) || b.omzet - a.omzet);
@@ -342,7 +411,7 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
     labaBersih,
     marginKotor: omzet > 0 ? labaKotor / omzet : 0,
     marginBersih: omzet > 0 ? labaBersih / omzet : 0,
-    missing: [...missing.values()].sort((a, b) => b.omzet - a.omzet),
+    missing: [...missing.values()].filter((m) => m.omzet > 0).sort((a, b) => b.omzet - a.omzet),
     productProfit,
   };
   // Modal per jalur (dari modal tiap penjualan).
@@ -353,11 +422,15 @@ export function summarize(r: ShopReport, opts: { estimate?: boolean } = {}) {
     chCost.set(name, (chCost.get(name) ?? 0) + (saleCostOf.get(s.id) ?? 0));
     if (salePartial.has(s.id)) chPartial.add(name);
   }
+  for (const [ch, c] of returCostByChannel) if (chCost.has(ch)) chCost.set(ch, (chCost.get(ch) ?? 0) - c);
 
   const lowStock = r.materials.filter((m) => m.stock <= 0 || (m.min_stock !== null && m.stock <= m.min_stock));
 
   return {
     omzet,
+    retur,
+    returCount: returs.length,
+    selisihKas,
     biaya,
     laba,
     margin: omzet > 0 ? laba / omzet : 0,

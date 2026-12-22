@@ -76,7 +76,7 @@ export function GrafikOmzet({ sum, label }: { sum: Summary; label: string }) {
                 'block w-full max-w-7 rounded-t transition-colors',
                 pick === null || pick === i ? 'bg-emerald-500' : 'bg-emerald-200 dark:bg-emerald-900',
               )}
-              style={{ height: b.omzet ? `max(3px, ${(b.omzet / max) * 100}%)` : 0 }}
+              style={{ height: b.omzet > 0 ? `max(3px, ${(b.omzet / max) * 100}%)` : 0 }}
             />
           </button>
         ))}

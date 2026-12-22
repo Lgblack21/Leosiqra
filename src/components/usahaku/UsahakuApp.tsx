@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   BarChart3,
+  Calculator,
   HandCoins,
   LayoutDashboard,
   Menu,
@@ -35,6 +37,8 @@ import { PinjamanView, type PinjamanTab } from './PinjamanView';
 import { PinjamanLaporan } from './PinjamanLaporan';
 import { PengaturanUsaha } from './PengaturanUsaha';
 import { UsahaSheet } from './UsahaSheet';
+import { TutupKasir } from './TutupKasir';
+import { ArusKas } from './ArusKas';
 
 // Usahaku — layar penuh sendiri (keluar dari Ladangku, keputusan Bos 2026-11-10).
 // Tanpa ?id: daftar toko (tanpa angka uang). Dengan ?id: menu samping (bagian di hash); Kasir = layar penuh sendiri.
@@ -43,8 +47,10 @@ const TABS = [
   { id: 'beranda', label: 'Ringkasan', icon: LayoutDashboard, group: 'Toko', desc: 'Omzet, laba, dan yang perlu ditindaklanjuti' },
   { id: 'kasir', label: 'Kasir', icon: Store, group: 'Toko', desc: 'Catat penjualan' },
   { id: 'tagihan', label: 'Pesanan & Bon', icon: NotebookPen, group: 'Toko', desc: 'Pesanan, bon pelanggan, dan uang marketplace yang belum cair', book: true },
+  { id: 'tutup', label: 'Tutup kasir', icon: Calculator, group: 'Toko', desc: 'Hitung uang di laci, langsung ketahuan pas atau tidak', book: true },
   { id: 'biaya', label: 'Biaya', icon: ReceiptText, group: 'Keuangan', desc: 'Pengeluaran usaha dan utang ke supplier', book: true },
   { id: 'kas', label: 'Kas', icon: Wallet, group: 'Keuangan', desc: 'Saldo kas usaha, setor modal, ambil uang, pindah kas', book: true },
+  { id: 'arus', label: 'Arus kas', icon: ArrowLeftRight, group: 'Keuangan', desc: 'Uang masuk dan keluar kas usaha tiap bulan', book: true },
   { id: 'stok', label: 'Stok', icon: Package, group: 'Keuangan', desc: 'Bahan, resep, dan pergerakan stok' },
   { id: 'laporan', label: 'Laporan', icon: BarChart3, group: 'Analisis', desc: 'Laporan usaha per periode, bisa diunduh Excel' },
   { id: 'pengaturan', label: 'Pengaturan', icon: Settings, group: 'Analisis', desc: 'Profil toko, kas, katalog, dan tim' },
@@ -467,6 +473,14 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
                 Buku usaha sedang disiapkan di server. Sementara ini kasir tetap jalan seperti biasa (penjualan masuk rekening
                 pribadi).
               </p>
+            ))}
+          {(current.id === 'tutup' || current.id === 'arus') &&
+            (!book ? (
+              <div className="h-72 animate-pulse rounded-[28px] bg-slate-200/70 dark:bg-slate-800" />
+            ) : current.id === 'tutup' ? (
+              <TutupKasir shop={shop} book={book} onToast={say} onKas={() => go('pengaturan')} />
+            ) : (
+              <ArusKas shopId={shop.id} book={book} />
             ))}
           {current.id === 'stok' && (
             <div className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 md:p-5 dark:bg-slate-900 dark:ring-slate-800">

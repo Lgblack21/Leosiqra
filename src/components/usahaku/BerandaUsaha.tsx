@@ -15,6 +15,7 @@ import {
   Plus,
   ReceiptText,
   Trash2,
+  Undo2,
   Wallet,
 } from 'lucide-react';
 import { accountService } from '@/lib/services/accountService';
@@ -27,6 +28,8 @@ import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { ExpenseForm } from '@/components/ladang/ExpenseForm';
 import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { UsahaSheet } from './UsahaSheet';
+import { BiayaRutin } from './BiayaRutin';
+import { ReturForm } from './ReturForm';
 import { GrafikOmzet, ProdukTerlaris, useRingkasanToko } from './RingkasanGrafik';
 import { reminderText } from '@/components/ladang/TagihView';
 import { usePlan } from '@/lib/usePlan';
@@ -150,11 +153,11 @@ type Form =
   | { k: 'setor' }
   | { k: 'ambil' }
   | { k: 'pindah' }
-  | { k: 'cair'; entry: BookEntry }
+  | { k: 'cair' | 'retur'; entry: BookEntry }
   | { k: 'bon' | 'utang'; entry: BookEntry; sisa: number }
   | { k: 'o_dp' | 'o_ambil' | 'o_batal'; entry: BookEntry; dp: number };
 export type BerandaView = 'ringkasan' | 'kas' | 'biaya' | 'tagihan';
-const KAS_TYPES = new Set(['setor', 'ambil', 'pindah', 'saldo_awal', 'pinjam_cair', 'pinjam_admin', 'angsuran', 'simpanan_tarik', 'pinjam_bunga']);
+const KAS_TYPES = new Set(['setor', 'ambil', 'pindah', 'saldo_awal', 'pinjam_cair', 'pinjam_admin', 'angsuran', 'simpanan_tarik', 'pinjam_bunga', 'tutup_kas']);
 // Filter riwayat Kas per jenis uang (usaha simpan pinjam): admin, cicilan, simpanan dipisah.
 type KasEntry = ShopBook['entries'][number];
 const KAS_FILTER: [string, string, (e: KasEntry) => boolean][] = [
@@ -226,7 +229,7 @@ export function BerandaUsaha({
 
   const remove = async (e: BookEntry) => {
     const what =
-      e.type === 'jual' ? 'penjualan' : e.type === 'biaya' ? 'biaya' : e.type === 'setor' ? 'setoran' : e.type === 'ambil' ? 'pengambilan' : e.type === 'bayar_piutang' ? 'pembayaran bon' : e.type === 'bayar_utang' ? 'pembayaran utang' : e.type === 'pesanan' ? 'pesanan' : e.type === 'dp' ? 'DP' : 'catatan';
+      e.type === 'jual' ? 'penjualan' : e.type === 'biaya' ? 'biaya' : e.type === 'setor' ? 'setoran' : e.type === 'ambil' ? 'pengambilan' : e.type === 'bayar_piutang' ? 'pembayaran bon' : e.type === 'bayar_utang' ? 'pembayaran utang' : e.type === 'pesanan' ? 'pesanan' : e.type === 'dp' ? 'DP' : e.type === 'retur' ? 'retur' : e.type === 'tutup_kas' ? 'tutup kasir' : 'catatan';
     if (!window.confirm(`Hapus ${what} ${formatIDR(e.amount)}? Saldo kas${e.type === 'setor' || e.type === 'ambil' ? ' & rekening pribadi' : ''} ikut kembali.`)) return;
     try {
       await shopBookService.removeEntry(shop.id, e.id);
@@ -303,7 +306,15 @@ export function BerandaUsaha({
               </ul>
             </section>
           )}
-          <Riwayat entries={book.entries} accName={accName} onRemove={remove} label={label} truncated={book.truncated} perHari />
+          <Riwayat
+            entries={book.entries}
+            accName={accName}
+            onRemove={remove}
+            onRetur={book.bonReady && shop.kind !== 'pinjaman' ? (entry) => setForm({ k: 'retur', entry }) : undefined}
+            label={label}
+            truncated={book.truncated}
+            perHari
+          />
           {kind && (
             <p className="rounded-2xl bg-slate-50 px-4 py-3 fs-12 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
               {kind.emoji} <b>Tips {kind.label}:</b> {kind.tip}
@@ -458,6 +469,7 @@ export function BerandaUsaha({
             </section>
           )}
 
+          <BiayaRutin shop={shop} book={book} variant={variant} onToast={onToast} />
           <PeriodPicker range={book.range} onRange={onRange} />
           <Riwayat entries={book.entries.filter((e) => e.type === 'biaya' || e.type === 'bayar_utang')} accName={accName} onRemove={remove} label={label} truncated={book.truncated} perHari />
         </>
@@ -642,6 +654,8 @@ export function BerandaUsaha({
                         ? 'Pesanan diambil'
                         : form?.k === 'o_batal'
                           ? 'Batalkan pesanan'
+                          : form?.k === 'retur'
+                            ? 'Retur barang'
                           : 'Uang sudah cair'
         }
       >
@@ -700,6 +714,17 @@ export function BerandaUsaha({
             }}
           />
         )}
+        {form?.k === 'retur' && (
+          <ReturForm
+            shop={shop}
+            entry={form.entry}
+            book={book}
+            onDone={(m) => {
+              setForm(null);
+              onToast(m);
+            }}
+          />
+        )}
         {form?.k === 'cair' && (
           <SettleForm
             shop={shop}
@@ -732,6 +757,8 @@ const ENTRY_LABEL: Record<string, string> = {
   pinjam_bunga: 'Bayar bunga',
   simpanan_tarik: 'Simpanan diambil',
   angsuran: 'Angsuran',
+  retur: 'Retur',
+  tutup_kas: 'Tutup kasir',
 };
 type BarisUang = { id: string; nama: string; nominal: number; ket?: string };
 // Uang usaha simpan pinjam per jenis (periode terpilih). Admin + cicilan = uang kas kita; simpanan = titipan peminjam.
@@ -814,7 +841,7 @@ function RingkasanAngka({
   const omzet = sum?.omzet ?? book.period.omzet;
   const nota = sum?.trx ?? book.period.nota;
   const bersih = Boolean(isPro && sum?.hppInfo.hasAny);
-  const laba = bersih && sum ? sum.hppInfo.labaBersih : (sum?.laba ?? book.period.omzet - book.period.fee - book.period.biaya);
+  const laba = bersih && sum ? sum.hppInfo.labaBersih : (sum?.laba ?? book.period.omzet - book.period.fee - book.period.biaya + book.period.selisih);
   const cakupan = Math.floor((sum?.hppInfo.coverage ?? 0) * 100);
   const hint = !bersih
     ? 'belum dipotong modal barang'
@@ -845,6 +872,7 @@ function Riwayat({
   entries,
   accName,
   onRemove,
+  onRetur,
   label,
   truncated,
   perHari = false,
@@ -852,6 +880,8 @@ function Riwayat({
   entries: BookEntry[];
   accName: (id: string | null) => string;
   onRemove: (e: BookEntry) => void;
+  /** Penjualan punya tombol Retur (toko dengan buku usaha). */
+  onRetur?: (e: BookEntry) => void;
   label: string;
   truncated: boolean;
   /** Dikelompokkan per tanggal & ringkas (toko). Usaha pinjaman tetap memakai daftar lama. */
@@ -859,6 +889,7 @@ function Riwayat({
 }) {
   const [all, setAll] = useState(false);
   const full = entries.filter((e) => !(e.type === 'saldo_awal' && e.amount === 0));
+  const diretur = new Set(full.filter((e) => e.type === 'retur' && e.refId).map((e) => e.refId));
   const list = all ? full : full.slice(0, perHari ? 12 : 40);
   if (!full.length)
     return (
@@ -873,9 +904,9 @@ function Riwayat({
       </p>
       <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
         {list.map((e, i) => {
-          const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga';
+          const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga' || (e.type === 'tutup_kas' && e.net > 0);
           const cair = e.type === 'pinjam_cair'; // kas keluar = uang diserahkan (net), admin dipotong ada di fee
-          const neutral = e.type === 'pindah' || e.type === 'pesanan'; // pesanan belum menyentuh kas
+          const neutral = e.type === 'pindah' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0); // pesanan belum menyentuh kas
           const detail = [
             perHari ? '' : e.date,
             e.type === 'jual' ? [e.channel, e.channelType === 'langsung' ? payLabel(e.payMethod) : '', e.reseller ? 'reseller' : ''] : [],
@@ -910,11 +941,14 @@ function Riwayat({
                       {e.type === 'pesanan' ? 'belum diambil' : e.payMethod === 'bon' ? 'bon' : e.payMethod === 'tempo' ? 'utang' : 'belum cair'}
                     </span>
                   )}
+                  {diretur.has(e.id) && (
+                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 fs-10 font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">ada retur</span>
+                  )}
                   {e.status === 'batal' && (
                     <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 fs-10 font-bold text-slate-500">batal</span>
                   )}
                   <span className="truncate fs-13 font-semibold text-slate-800 dark:text-slate-100">
-                    {e.product || e.note || e.buyer || ENTRY_LABEL[e.type]}
+                    {(e.type === 'retur' ? e.note : e.product) || e.note || e.buyer || ENTRY_LABEL[e.type]}
                   </span>
                 </span>
                 <span className="block truncate fs-11 text-slate-400">{detail}</span>
@@ -937,8 +971,19 @@ function Riwayat({
                 )}
               >
                 {neutral ? '' : plus ? '+' : '−'}
-                {formatIDR(cair ? e.net : e.amount)}
+                {formatIDR(cair ? e.net : e.type === 'tutup_kas' ? Math.abs(e.net) : e.amount)}
               </span>
+              {onRetur && e.type === 'jual' && e.payMethod !== 'dp' && (
+                <button
+                  type="button"
+                  onClick={() => onRetur(e)}
+                  aria-label={`Retur ${e.product || e.note || 'penjualan'}`}
+                  title="Retur barang"
+                  className="-mr-2 shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-500/15"
+                >
+                  <Undo2 size={15} />
+                </button>
+              )}
               {e.type !== 'saldo_awal' && !cair && e.type !== 'pinjam_admin' && e.type !== 'pinjam_bunga' && (
                 <button
                   type="button"
@@ -968,7 +1013,7 @@ function Riwayat({
 // ── Pilih rentang: hari ini, kemarin, bulan ini, bulan lalu, pilih bulan, rentang tanggal ──
 const ymd = (d: Date) => toLocalDateString(d);
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const fmtDay = (s: string) => {
+export const fmtDay = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);
   return `${d} ${BULAN[(m || 1) - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ''}`;
 };

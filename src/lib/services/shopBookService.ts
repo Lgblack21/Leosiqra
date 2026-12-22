@@ -27,7 +27,7 @@ export type ShopAccount = {
   isDefault: boolean;
   archived: boolean;
 };
-export type BookEntryType = 'jual' | 'biaya' | 'setor' | 'ambil' | 'pindah' | 'saldo_awal' | 'bayar_piutang' | 'pesanan' | 'dp' | 'bayar_utang' | 'pinjam_cair' | 'pinjam_admin' | 'angsuran' | 'pinjam_diskon' | 'simpanan_masuk' | 'simpanan_tarik' | 'simpanan_pakai' | 'pinjam_bunga';
+export type BookEntryType = 'jual' | 'biaya' | 'setor' | 'ambil' | 'pindah' | 'saldo_awal' | 'bayar_piutang' | 'pesanan' | 'dp' | 'bayar_utang' | 'pinjam_cair' | 'pinjam_admin' | 'angsuran' | 'pinjam_diskon' | 'simpanan_masuk' | 'simpanan_tarik' | 'simpanan_pakai' | 'pinjam_bunga' | 'tutup_kas' | 'retur';
 export type BookEntry = {
   id: string;
   type: BookEntryType;
@@ -55,7 +55,8 @@ export type BookEntry = {
   party: string | null;
   wa: string | null;
 };
-export type BookSum = { omzet: number; fee: number; biaya: number; nota: number };
+/** omzet sudah dikurangi retur; selisih = uang lebih/kurang dari tutup kasir. */
+export type BookSum = { omzet: number; fee: number; biaya: number; selisih: number; nota: number };
 export type ShopBook = {
   accounts: ShopAccount[];
   entries: BookEntry[];
@@ -122,7 +123,7 @@ const entryFromRow = (r: Row): BookEntry => {
 };
 const sumOf = (v: unknown): BookSum => {
   const r = (v && typeof v === 'object' ? v : {}) as Row;
-  return { omzet: num(r.omzet), fee: num(r.fee), biaya: num(r.biaya), nota: num(r.nota) };
+  return { omzet: num(r.omzet), fee: num(r.fee), biaya: num(r.biaya), selisih: num(r.selisih), nota: num(r.nota) };
 };
 const changed = () => {
   notifyCollectionChanged('shop_book');
