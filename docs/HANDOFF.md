@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.25.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.26.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,21 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.25.1 PR (a) keamanan, belum merge, tanpa SQL, web saja.** Ganti sandi → `DELETE FROM sessions WHERE user_id=? AND id<>?`.
+- **2026-12-22 — 4.27.0 (web) + aplikasi 1.1.0, BELUM digabung, PERLU SQL `cloudflare/migrations/0056_keamanan_perangkat.sql` di D1 Console: keamanan tahap (b).**
+  Tabel `app_devices` (1 HP aplikasi per akun, PIN/bio hash), `login_otps` (kode email + izin admin), `login_approvals` (persetujuan masuk).
+  Tanpa tabel = semua fitur ini mati (perilaku lama), jadi aman deploy dulu baru SQL. Request aplikasi dikenali UA `LeosiqraApp/android|ios`
+  (capacitor.config.ts) → APK lama tanpa penanda = dianggap web. `loginGate`: perangkat tidak dikenal (cookie `_dev`) → persetujuan dari
+  HP terikat (angka pencocok, 5 menit, maks 3/10 menit) atau kode email; web dengan 2FA/Google/tanpa RESEND_API_KEY dilewati; Input Cepat
+  & daftar tanpa langkah; izin admin (`POST /api/admin/users/:id/izin-perangkat`, ≥3 cek + catatan, log IZIN_HP_BARU) sekali pakai 30 menit.
+  Env opsional `AKUN_DEMO` (email dipisah koma) untuk akun peninjau toko. Klien: `components/auth/LoginLanjutan.tsx`,
+  `components/app/KunciAplikasi.tsx` (root layout, native saja), `settings/KunciAplikasiPengaturan.tsx`, plugin `@capgo/capacitor-native-biometric@8.9.3`.
+  Teruji wrangler dev lokal (53 cek). BELUM dicek: HP asli (sidik jari/Face ID, layar kunci, push persetujuan), email Resend asli.
+- **2026-12-22 — 4.26.0 (web) DI-DEPLOY 22 Des setelah "gas", satu deploy dengan 4.25.1 (PR #58 + #57, pastikan di run Deploy main terakhir), tanpa SQL, native tidak berubah: arahkan ke aplikasi dari website.**
+  `components/install/UnduhAplikasi.tsx`: bagian `#unduh` di landing, tombol di hero & `/mulai`, dan layar `PasangSetelahDaftar` setelah setup di
+  `/onboarding` dan `/app/onboarding`. Android = APK, iPhone = PWA lewat Safari (sementara), komputer = QR ke `/install`. Selalu bisa dilewati, APK TIDAK wajib.
+  Tidak tampil di PWA/APK (`isAppMode`). Akun Google diminta membuat password dulu karena APK tidak punya login Google.
+  Teruji Playwright + API tiruan. BELUM dicek: unduh & pasang di HP asli.
+- **2026-12-22 — 4.25.1 (web) DI-DEPLOY 22 Des bersama 4.26.0 (PR #57), Worker BERUBAH, tanpa SQL: keamanan tahap (a).** Ganti sandi → `DELETE FROM sessions WHERE user_id=? AND id<>?`.
   Sesi Input Cepat = token `<id>.i.<HMAC("input:"+id)>` (cakupan di tanda tangan, tanpa kolom DB); `requireSession` default tolak
   kecuali `INPUT_SCOPE_ROUTES`; PUT/DELETE tx hanya <30 menit sejak `created_at`; GET transaksi 2 hari; `/api/auth/me` hanya kenal
   sesi input kalau header `x-leosiqra-halaman: input-cepat` (dipasang cloudflareApi di /input-cepat). Diuji wrangler dev lokal

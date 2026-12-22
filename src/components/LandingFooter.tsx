@@ -70,7 +70,7 @@ export const LandingFooter = ({ variant = 'light' }: { variant?: 'light' | 'dark
               </li>
               <li>
                 <Link href="/install" className={link}>
-                  Pasang di HP
+                  Unduh Aplikasi
                 </Link>
               </li>
             </ul>

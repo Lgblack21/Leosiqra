@@ -28,6 +28,8 @@ import { cn } from '@/lib/utils';
 import { DEFAULT_CATEGORY_GROUPS } from '@/lib/defaultCategories';
 import { loadGuest } from '@/lib/guestOnboarding';
 import { GuestCarryOver } from '@/components/onboarding/GuestCarryOver';
+import { PasangSetelahDaftar } from '@/components/install/UnduhAplikasi';
+import { isAppMode } from '@/lib/authNext';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 interface CurrencyOption {
@@ -133,6 +135,8 @@ export default function OnboardingPage() {
   const [error, setError] = useState('');
   // Datang dari /mulai (onboarding tanpa akun) → satu layar tambahan setelah setup.
   const [carry, setCarry] = useState(false);
+  // Setup selesai di browser → arahkan memasang aplikasi (APK / PWA) dulu, bisa dilewati.
+  const [pasang, setPasang] = useState(false);
 
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -189,6 +193,17 @@ export default function OnboardingPage() {
     router.push('/dashboard');
   };
 
+  const selesaiSetup = () => {
+    if (isAppMode()) {
+      startApp();
+      return;
+    }
+    setSubmitting(false);
+    setCarry(false);
+    setPasang(true);
+    window.scrollTo({ top: 0 });
+  };
+
   // Simpan semua ke server sekaligus di akhir, lalu mulai tur keliling halaman.
   const finish = async (withBank: boolean) => {
     if (!uid) {
@@ -228,7 +243,7 @@ export default function OnboardingPage() {
         setCarry(true);
         return;
       }
-      startApp();
+      selesaiSetup();
     } catch (e) {
       console.error(e);
       setError(e instanceof Error ? e.message : 'Gagal menyimpan setup. Coba lagi ya.');
@@ -252,14 +267,14 @@ export default function OnboardingPage() {
           <p className="mt-8 mb-2 px-3 fs-11 font-bold text-slate-400">Siapkan akun</p>
           <nav className="space-y-1">
             {STEPS.map((s, i) => {
-              const done = i < step;
-              const active = i === step;
+              const done = i < step || pasang;
+              const active = i === step && !pasang;
               return (
                 <button
                   key={s.title}
                   type="button"
                   onClick={() => done && !submitting && setStep(i)}
-                  disabled={!done || submitting}
+                  disabled={!done || submitting || pasang}
                   className={cn(
                     'w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left fs-14 font-semibold transition-colors',
                     active ? 'bg-indigo-600 text-white' : done ? 'text-slate-700 hover:bg-white/70' : 'text-slate-400',
@@ -290,7 +305,7 @@ export default function OnboardingPage() {
                 <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={24} height={24} />
                 <LogoTulisan tinggi={21} />
               </div>
-              {step > 0 && (
+              {step > 0 && !pasang && (
                 <span className="fs-12 font-semibold text-slate-500">
                   Langkah {step} dari {TOTAL_STEPS - 1}
                 </span>
@@ -312,7 +327,9 @@ export default function OnboardingPage() {
           </header>
 
           <div className="flex-1 lg:flex-none w-full max-w-xl mx-auto px-5 pt-10 pb-8 lg:pt-24">
-            {carry ? (
+            {pasang ? (
+              <PasangSetelahDaftar onDone={startApp} />
+            ) : carry ? (
               <div className="animate-in fade-in slide-in-from-bottom-3 duration-500">
                 <StepHead
                   eyebrow="Akun siap"
@@ -321,7 +338,7 @@ export default function OnboardingPage() {
                   title="Hampir selesai."
                   subtitle="Pilihanmu dari tadi sudah tersimpan di akun. Tinggal dua hal kecil ini."
                 />
-                <GuestCarryOver onDone={startApp} />
+                <GuestCarryOver onDone={selesaiSetup} />
               </div>
             ) : (
               <div key={step} className="animate-in fade-in slide-in-from-bottom-3 duration-500">
@@ -550,7 +567,7 @@ export default function OnboardingPage() {
           </div>
 
           {/* Navigasi bawah — menempel di HP supaya tombol selalu terjangkau jempol */}
-          {!carry && (
+          {!carry && !pasang && (
             <div className="sticky bottom-0 bg-[#f5f5f7]/90 backdrop-blur border-t border-slate-200/60 lg:static lg:bg-transparent lg:border-0">
               <div className="w-full max-w-xl mx-auto px-5 py-4 lg:pb-16 flex items-center gap-3">
                 {step > 0 && !submitting && (

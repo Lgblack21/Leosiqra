@@ -42,6 +42,7 @@ import {
 } from '@/lib/guestOnboarding';
 import { cn, formatIDR } from '@/lib/utils';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
+import { UnduhRingkas } from '@/components/install/UnduhAplikasi';
 
 // Onboarding sebelum punya akun: 0 sambutan → 1 tujuan → 2 cara mencatat →
 // 3 pengingat → 4 catatan pertama → 5 selesai ("Simpan ke akun" = daftar).
@@ -271,6 +272,7 @@ export default function MulaiPage() {
                   Masuk
                 </Link>
               </p>
+              <UnduhRingkas className="mt-6" />
             </>
           )}
 

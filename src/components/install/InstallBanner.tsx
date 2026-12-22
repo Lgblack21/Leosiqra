@@ -128,7 +128,8 @@ export function InstallBanner() {
     let leosiqraInstalled = signals.related || recent(signals.opened.leosiqra);
     // Chrome hanya menawarkan install kalau aplikasinya BELUM terpasang di
     // perangkat ini — sinyal paling pasti, termasuk setelah aplikasinya dihapus.
-    if (promptState === 'available') leosiqraInstalled = false;
+    // Di Android tidak berlaku: yang terpasang bisa APK, dan Chrome tetap menawarkan PWA-nya.
+    if (promptState === 'available' && detectPlatform() !== 'android') leosiqraInstalled = false;
     if (promptState === 'installed') leosiqraInstalled = true;
     const inputCepatInstalled = recent(signals.opened.inputCepat);
     let next: Variant | null = leosiqraInstalled ? (inputCepatInstalled ? null : 'input-cepat') : 'leosiqra';
@@ -181,8 +182,8 @@ export function InstallBanner() {
             : isTablet
               ? 'Pasang Leosiqra di perangkat ini'
               : 'Pasang Leosiqra di HP kamu',
-          text: 'Buka langsung dari layar utama seperti aplikasi — gratis, tanpa Play Store, selalu versi terbaru.',
-          cta: 'Pasang sekarang',
+          text: 'Buka langsung dari layar utama seperti aplikasi — gratis, datanya sama dengan yang di website.',
+          cta: platform === 'android' ? 'Unduh APK' : 'Pasang sekarang',
           href: '/install',
         };
 
@@ -243,7 +244,7 @@ export function InstallBanner() {
               <p className="text-sm font-black text-slate-900 dark:text-white">{ad.title}</p>
               <p className="mt-0.5 fs-12 leading-snug text-slate-500 dark:text-slate-400">{ad.text}</p>
               <div className="mt-2.5 flex items-center gap-3">
-                {variant === 'leosiqra' && promptState === 'available' ? (
+                {variant === 'leosiqra' && promptState === 'available' && platform !== 'android' ? (
                   <button
                     type="button"
                     onClick={install}
