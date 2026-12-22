@@ -42,6 +42,22 @@ const langganan = (cb: () => void) => {
 export const useBahasa = () => useSyncExternalStore(langganan, baca, () => 'id' as Bahasa);
 
 const KAMUS = {
+  bantuan1: {
+    id: 'Lupa kata sandi? Ketuk Masuk, lalu Reset Password. Tautan pengaturan ulang dikirim ke email terdaftar.',
+    en: 'Forgot your password? Tap Log In, then Reset Password. A reset link is sent to your registered email.',
+    zh: '忘记密码？点击“登录”，然后“重置密码”。重置链接会发送到你的注册邮箱。',
+  },
+  bantuan2: {
+    id: 'Ganti HP? Masuk di HP baru, lalu setujui dari HP lama atau pakai kode yang dikirim ke email.',
+    en: 'New phone? Log in on it, then approve from your old phone or use the code sent to your email.',
+    zh: '换手机了？在新手机上登录，然后在旧手机上批准，或使用发送到邮箱的验证码。',
+  },
+  bantuan3: {
+    id: 'Leosiqra tidak pernah meminta PIN bank, OTP, atau kata sandimu lewat chat maupun telepon.',
+    en: 'Leosiqra never asks for your bank PIN, OTP or password by chat or phone.',
+    zh: 'Leosiqra 绝不会通过聊天或电话索要你的银行 PIN、验证码或密码。',
+  },
+  hubungiKami: { id: 'Masih butuh bantuan? Hubungi kami', en: 'Still need help? Contact us', zh: '仍需帮助？联系我们' },
   pusatBantuan: { id: 'Pusat Bantuan', en: 'Help Center', zh: '帮助中心' },
   bahasa: { id: 'Bahasa', en: 'Language', zh: '语言' },
   halo: { id: 'Halo,', en: 'Hello,', zh: '你好，' },
@@ -71,7 +87,8 @@ const KAMUS = {
   kembali: { id: 'Kembali', en: 'Back', zh: '返回' },
   lihatSandi: { id: 'Tampilkan kata sandi', en: 'Show password', zh: '显示密码' },
   sembunyiSandi: { id: 'Sembunyikan kata sandi', en: 'Hide password', zh: '隐藏密码' },
-  sandiSalahSisa: { id: 'Kata sandi salah. Sisa {n} kali coba.', en: 'Wrong password. {n} tries left.', zh: '密码错误，还剩 {n} 次机会。' },
+  sandiSalah: { id: 'Kata sandi salah.', en: 'Wrong password.', zh: '密码错误。' },
+  masukkanSandi: { id: 'Masukkan kata sandi untuk melanjutkan.', en: 'Enter your password to continue.', zh: '请输入密码以继续。' },
   bioGagal: { id: '{bio} belum berhasil. Pakai kata sandi.', en: "{bio} didn't work. Use your password.", zh: '{bio} 未成功，请使用密码。' },
   sandiButuhNet: {
     id: 'Kata sandi butuh internet. Sambungkan dulu, lalu coba lagi.',
@@ -85,9 +102,9 @@ const KAMUS = {
   },
   butuhNet: { id: 'Butuh internet. Sambungkan dulu, lalu coba lagi.', en: 'Internet needed. Connect and try again.', zh: '需要网络，请连接后重试。' },
   dikeluarkan5x: {
-    id: 'Salah 5 kali. Demi keamanan kamu dikeluarkan.',
-    en: '5 wrong tries. You have been logged out for your safety.',
-    zh: '错误 5 次。为了安全，你已被登出。',
+    id: 'Demi keamanan kamu dikeluarkan. Masuk lagi dengan email & kata sandi.',
+    en: 'For your safety you have been logged out. Log in again with email and password.',
+    zh: '为了安全，你已被登出。请使用邮箱和密码重新登录。',
   },
   email: { id: 'Email atau username', en: 'Email or username', zh: '邮箱或用户名' },
   sandi: { id: 'Sandi', en: 'Password', zh: '密码' },

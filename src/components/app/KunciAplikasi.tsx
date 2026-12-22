@@ -14,7 +14,12 @@ import { t, useBahasa } from '@/lib/bahasaDepan';
 import { IkonBio } from '@/components/app/IkonBio';
 import {
   KUNCI_SETELAH_MS,
+  bacaJedaMenit,
+  buatRahasiaBio,
+  type InfoBio,
   ambilRahasiaBio,
+  catatGagalBio,
+  wajibSandi,
   bacaKunci,
   bioTersedia,
   bukaPasskey,
@@ -34,7 +39,8 @@ import { cn } from '@/lib/utils';
 // - Permintaan masuk dari perangkat lain (angka pencocok) → izinkan / tolak. (APK/iOS)
 // - Pesan saat akun dipakai di HP lain (HP ini dikeluarkan).
 // - Info sekali tentang fitur keamanan (tanpa paksaan, diatur di Keamanan akun).
-type StatusKunci = { aktif: boolean; bio: boolean; terkunci: boolean; hp: string | null; nama?: string; label?: string };
+type StatusKunci = { aktif: boolean; bio: boolean; terkunci: boolean; hp: string | null; nama?: string; label?: string; wajib?: boolean };
+const TAWAR_BIO_KEY = 'leosiqra_tawar_bio_v1';
 type Permintaan = { id: string; pilihan: number[]; target: 'web' | 'app'; label: string | null; lokasi: string | null; createdAt: string };
 const INFO_KEY = 'leosiqra_info_keamanan_v1';
 
@@ -57,6 +63,9 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
   const [info, setInfo] = useState(false);
   const latarSejak = useRef<number | null>(null);
   const awal = useRef(true);
+  // Dibuka dengan catatan kunci dari sesi sebelumnya → kunci. Baru masuk (belum ada catatan) → tidak langsung dikunci.
+  const adaCatatanAwal = useRef(Boolean(bacaKunci()));
+  const [tawarBio, setTawarBio] = useState<InfoBio | null>(null);
   // Rahasia biometrik yang dipakai membuka kunci tanpa internet, dikirim ke server begitu online.
   const tertunda = useRef<{ secret: string } | null>(null);
 
@@ -94,10 +103,10 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
         const s = await cloudflareApi<StatusKunci>('/api/member/app-lock', { cache: 'no-store', tanpaSalinan: true });
         setStatus(s);
         const u = auth.currentUser;
+        if (!localStorage.getItem(INFO_KEY)) setInfo(true);
         if (!s.aktif) {
           if (bacaKunci()) await hapusKunciLokal(); // dimatikan dari tempat lain
           setTerkunci(false);
-          if (!localStorage.getItem(INFO_KEY)) setInfo(true);
           return;
         }
         if (u) simpanKunciLokal({ uid: u.uid, nama: s.nama ?? u.displayName ?? '', label: s.label ?? '' });
@@ -116,8 +125,10 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
 
   useEffect(() => {
     if (!user) return;
-    void periksa(awal.current);
+    const harus = awal.current && adaCatatanAwal.current;
     awal.current = false;
+    const id = setTimeout(() => void periksa(harus), 0);
+    return () => clearTimeout(id);
   }, [user, periksa]);
 
   // Latar belakang ↔ aktif lagi.
@@ -178,6 +189,38 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     return () => window.removeEventListener('online', online);
   }, []);
 
+  // Kunci otomatis saat layar dibiarkan. Hanya menutup dengan lapisan kunci (isi aplikasi tetap
+  // terpasang), jadi isian yang setengah jadi & antrean offline tidak hilang.
+  const kunciAktif = Boolean(status?.aktif);
+  useEffect(() => {
+    if (!user || !kunciAktif || terkunci) return;
+    let terakhir = Date.now();
+    let ping = Date.now();
+    const sentuh = () => {
+      terakhir = Date.now();
+    };
+    const opsi = { capture: true, passive: true } as const;
+    const jenis = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    jenis.forEach((j) => window.addEventListener(j, sentuh, opsi));
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - terakhir >= bacaJedaMenit() * 60_000) {
+        kunciSekarang();
+        return;
+      }
+      // Masih dipakai: kabari server tiap ±4 menit supaya sesi tidak terkunci di tengah pemakaian.
+      if (!pwa && terakhir > ping && now - ping >= 4 * 60_000) {
+        ping = now;
+        void cloudflareApi('/api/member/app-lock', { cache: 'no-store', tanpaSalinan: true }).catch(() => undefined);
+      }
+    }, 10_000);
+    return () => {
+      clearInterval(t);
+      jenis.forEach((j) => window.removeEventListener(j, sentuh, opsi));
+    };
+  }, [user, kunciAktif, terkunci, kunciSekarang, pwa]);
+
   // Permintaan masuk: saat dibuka/aktif lagi dan berkala selama aplikasi tampil.
   const cekPermintaan = useCallback(async () => {
     if (!auth.currentUser || document.visibilityState !== 'visible') return;
@@ -212,17 +255,31 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
           nama={nama}
           label={label}
           bioAktif={Boolean(status?.bio ?? lokal?.bio)}
-          onTerbuka={(t) => {
+          onTerbuka={(t, cara) => {
             tertunda.current = t ?? null;
             setTerkunci(false);
+            // Masuk pakai sandi & biometrik belum dinyalakan → tawarkan sekali (biometrik juga jalan tanpa internet).
+            if (cara === 'sandi' && !pwa && !status?.bio && !localStorage.getItem(TAWAR_BIO_KEY)) {
+              void bioTersedia().then((x) => x.ada && setTawarBio(x));
+            }
             // Data yang tadi ditolak server (423) dimuat ulang; antrean offline ikut terkirim.
             if (!t) void refreshAllData().catch(() => undefined);
           }}
         />
       )}
       {pindah && <Dikeluarkan pesan={pindah} />}
+      {!terkunci && !pindah && tawarBio && (
+        <TawarBio
+          info={tawarBio}
+          onSelesai={(nyala) => {
+            localStorage.setItem(TAWAR_BIO_KEY, '1');
+            setTawarBio(null);
+            if (nyala) setStatus((x) => (x ? { ...x, bio: true } : x));
+          }}
+        />
+      )}
       {!terkunci && !pindah && permintaan && <SheetPermintaan p={permintaan} onSelesai={() => setPermintaan(null)} />}
-      {!terkunci && !pindah && !permintaan && info && (
+      {!terkunci && !pindah && !permintaan && !tawarBio && info && (
         <InfoSekali
           onTutup={() => {
             localStorage.setItem(INFO_KEY, '1');
@@ -257,13 +314,16 @@ function LayarKunci({
   nama: string;
   label: string;
   bioAktif: boolean;
-  onTerbuka: (tertunda?: { secret: string }) => void;
+  onTerbuka: (tertunda?: { secret: string }, cara?: 'sandi' | 'bio') => void;
 }) {
   const b = useBahasa();
   const [tahap, setTahap] = useState<'awal' | 'sandi'>('awal');
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
-  const [jenisBio, setJenisBio] = useState<JenisBio | null>(null);
+  const [jenisBioAsli, setJenisBio] = useState<JenisBio | null>(null);
+  // Biometrik gagal berulang → biometrik disembunyikan sampai kata sandi benar.
+  const [harusSandi, setHarusSandi] = useState(wajibSandi);
+  const jenisBio = harusSandi ? null : jenisBioAsli;
   const [sandi, setSandi] = useState('');
   const [lihat, setLihat] = useState(false);
   const [goyang, setGoyang] = useState(false);
@@ -292,10 +352,17 @@ function LayarKunci({
         onTerbuka();
         return true;
       }
+      catatGagalBio(false);
+      if (wajibSandi()) paksaSandi();
       return false;
     }
-    const secret = await ambilRahasiaBio();
-    if (!secret) return false;
+    const hasil = await ambilRahasiaBio();
+    if (hasil === 'gagal') {
+      paksaSandi();
+      return false;
+    }
+    if (hasil === 'batal') return false;
+    const secret = hasil.rahasia;
     setSibuk(true);
     try {
       await cloudflareApi('/api/member/app-lock/unlock', { method: 'POST', json: { secret } });
@@ -314,7 +381,18 @@ function LayarKunci({
     }
   };
 
+  const paksaSandi = () => {
+    setHarusSandi(true);
+    setTahap('sandi');
+    setPesan(t(b, 'masukkanSandi'));
+  };
+
   const masuk = async () => {
+    if (harusSandi) {
+      setTahap('sandi');
+      setPesan(t(b, 'masukkanSandi'));
+      return;
+    }
     if (jenisBio && (await pakaiBio())) return;
     setTahap('sandi');
   };
@@ -327,28 +405,26 @@ function LayarKunci({
     try {
       if (pwa) {
         await cloudflareApi('/api/member/kunci-web', { method: 'POST', json: { password: sandi } });
-        nolkanSalah();
       } else {
         await cloudflareApi('/api/member/app-lock/unlock', { method: 'POST', json: { password: sandi } });
       }
+      nolkanSalah();
       setSandi('');
-      onTerbuka();
+      onTerbuka(undefined, 'sandi');
     } catch (err) {
       const status = (err as { status?: number }).status;
       if (err instanceof GagalJaringan) {
         setPesan(jenisBio ? t(b, 'sandiButuhNetBio', { bio: bioNama }) : t(b, 'sandiButuhNet'));
       } else if (pwa && status === 401) {
-        const sisa = catatSalah();
-        if (sisa <= 0) {
+        if (catatSalah() <= 0) {
           setPesan(t(b, 'dikeluarkan5x'));
           await keluarLalu('/masuk');
           return;
         }
-        salah(t(b, 'sandiSalahSisa', { n: sisa }));
+        salah(t(b, 'sandiSalah'));
       } else {
-        const sisa = (err as { sisa?: number }).sisa;
-        // Pesan server berbahasa Indonesia; untuk bahasa lain pakai terjemahan kalau polanya dikenal.
-        salah(status === 401 && b !== 'id' && typeof sisa === 'number' ? t(b, 'sandiSalahSisa', { n: sisa }) : err instanceof Error ? err.message : 'Gagal.');
+        // Sengaja tanpa sisa percobaan (seperti aplikasi bank).
+        salah(status === 401 ? t(b, 'sandiSalah') : err instanceof Error ? err.message : 'Gagal.');
       }
       setSandi('');
     } finally {
@@ -456,7 +532,7 @@ function LayarKunci({
               {jenisBio && (
                 <button
                   type="button"
-                  onClick={() => void pakaiBio().then((ok) => ok || setPesan(t(b, 'bioGagal', { bio: bioNama })))}
+                  onClick={() => void pakaiBio().then((ok) => ok || wajibSandi() || setPesan(t(b, 'bioGagal', { bio: bioNama })))}
                   disabled={sibuk}
                   aria-label={t(b, 'pakaiBio', { bio: bioNama })}
                   className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/25 bg-white text-[#1E3A8A] disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-blue-200"
@@ -582,6 +658,49 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
   );
 }
 
+function TawarBio({ info, onSelesai }: { info: InfoBio; onSelesai: (nyala: boolean) => void }) {
+  const b = useBahasa();
+  const [sibuk, setSibuk] = useState(false);
+  const [pesan, setPesan] = useState('');
+  const nama = t(b, `bio.${info.jenis}`);
+  const nyalakan = async () => {
+    setSibuk(true);
+    setPesan('');
+    try {
+      const rahasia = await buatRahasiaBio(auth.currentUser?.uid ?? '', info);
+      await cloudflareApi('/api/member/app-lock/bio', { method: 'POST', json: { secret: rahasia } });
+      tandaiBio(true);
+      onSelesai(true);
+    } catch (e) {
+      const batal = e instanceof Error && /NotAllowed|cancel/i.test(`${e.name} ${e.message}`);
+      setPesan(batal ? 'Dibatalkan.' : e instanceof Error && e.message ? e.message : 'Biometrik belum bisa dinyalakan.');
+    } finally {
+      setSibuk(false);
+    }
+  };
+  return (
+    <div className="fixed inset-0 z-[9985] flex items-end justify-center bg-slate-900/50 sm:items-center" role="dialog" aria-modal="true">
+      <div className="w-full max-w-sm rounded-t-3xl bg-white p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] sm:rounded-3xl" style={{ colorScheme: 'light' }}>
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1E3A8A]">
+          <IkonBio jenis={info.jenis} size={24} />
+        </div>
+        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Masuk lebih cepat pakai {nama}?</h2>
+        <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">
+          Tidak perlu mengetik kata sandi tiap membuka Leosiqra. {nama[0].toUpperCase() + nama.slice(1)} juga tetap bisa dipakai saat tidak ada internet,
+          jadi kamu tetap bisa mencatat. Bisa dimatikan kapan saja di Keamanan akun.
+        </p>
+        {pesan && <p className="mt-2 fs-13 font-semibold text-rose-600">{pesan}</p>}
+        <button type="button" onClick={nyalakan} disabled={sibuk} className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-[#1E3A8A] fs-15 font-bold text-white disabled:opacity-50">
+          {sibuk ? <Loader2 size={18} className="animate-spin" /> : `Nyalakan ${nama}`}
+        </button>
+        <button type="button" onClick={() => onSelesai(false)} className="mt-2 w-full py-2.5 fs-14 font-bold text-slate-500">
+          Nanti saja
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function InfoSekali({ onTutup }: { onTutup: () => void }) {
   return (
     <div className="fixed inset-0 z-[9980] flex items-end justify-center bg-slate-900/50 sm:items-center" role="dialog" aria-modal="true">
@@ -591,7 +710,7 @@ function InfoSekali({ onTutup }: { onTutup: () => void }) {
         </div>
         <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Keamanan baru di Leosiqra</h2>
         <ul className="mt-2 space-y-1.5 fs-14 leading-relaxed text-slate-600">
-          <li>• Kunci aplikasi: masuk pakai biometrik (Face ID, wajah, sidik jari) atau kata sandi akun. Boleh dinyalakan, boleh tidak.</li>
+          <li>• Akunmu tetap tersimpan di HP ini seperti aplikasi bank. Leosiqra terkunci saat ditutup atau lama tidak dipakai; masuk lagi cukup pakai biometrik (Face ID, wajah, sidik jari) atau kata sandi akun.</li>
           <li>• Akunmu aktif di satu HP aplikasi saja. Masuk dari website atau HP lain perlu persetujuan dari HP ini.</li>
         </ul>
         <a
