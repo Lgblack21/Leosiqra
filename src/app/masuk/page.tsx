@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
+import { LoginLanjutan, lanjutanDari, type LoginTertunda } from '@/components/auth/LoginLanjutan';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isNativeApp } from '@/lib/pwaInstall';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
@@ -32,6 +33,8 @@ export default function AppLoginPage() {
   const [error, setError] = useState('');
   const [show2FA, setShow2FA] = useState(false);
   const [next, setNext] = useState('/app');
+  // HP/perangkat baru: tunggu persetujuan dari HP lama atau kode email.
+  const [lanjutan, setLanjutan] = useState<LoginTertunda | null>(null);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) void SplashScreen.hide();
@@ -41,6 +44,7 @@ export default function AppLoginPage() {
     // Pesan gagal dari alur Google (diteruskan dari /auth/login).
     const oauthError = params.get('error');
     if (oauthError) setError(oauthError.slice(0, 200));
+    if (params.get('kode') === '1') setLanjutan({ mode: 'cek' });
     // Sudah masuk (mis. tombol back) → langsung ke aplikasi.
     cloudflareApi<{ user?: { id?: string } | null }>('/api/auth/me')
       .then((r) => {
@@ -54,6 +58,15 @@ export default function AppLoginPage() {
   const googleHref = googleAuthHref(next, typeof window === 'undefined' ? null : readSignupSource());
 
   const go = (role?: string) => router.replace(role === 'admin' ? '/admin' : next);
+  type Hasil = {
+    needsTwoFactor?: boolean;
+    needsApproval?: boolean;
+    needsEmailCode?: boolean;
+    angka?: number;
+    target?: 'web' | 'app';
+    email?: string;
+    user?: { role?: string };
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,11 +80,13 @@ export default function AppLoginPage() {
         router.replace('/tim');
         return;
       }
-      const r = await cloudflareApi<{ needsTwoFactor?: boolean; user?: { role?: string } }>('/api/auth/login', {
+      const r = await cloudflareApi<Hasil>('/api/auth/login', {
         method: 'POST',
         json: { email: email.trim().toLowerCase(), password, isPwa: isStandaloneDisplay() || isNativeApp(), scope: loginScope(next) },
       });
+      const tunda = lanjutanDari(r);
       if (r.needsTwoFactor) setShow2FA(true);
+      else if (tunda) setLanjutan(tunda);
       else go(r.user?.role);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Gagal masuk. Periksa email dan sandi.');
@@ -81,7 +96,7 @@ export default function AppLoginPage() {
   };
 
   const verify2FA = async (token: string) => {
-    const r = await cloudflareApi<{ user?: { role?: string } }>('/api/auth/login', {
+    const r = await cloudflareApi<Hasil>('/api/auth/login', {
       method: 'POST',
       json: {
         email: email.trim().toLowerCase(),
@@ -91,7 +106,11 @@ export default function AppLoginPage() {
           scope: loginScope(next),
       },
     });
-    go(r.user?.role);
+    const tunda = lanjutanDari(r);
+    if (tunda) {
+      setShow2FA(false);
+      setLanjutan(tunda);
+    } else go(r.user?.role);
     return true;
   };
 
@@ -184,6 +203,17 @@ export default function AppLoginPage() {
         secret=""
         onVerify={verify2FA}
       />
+
+      {lanjutan && (
+        <LoginLanjutan
+          awal={lanjutan}
+          onBatal={() => setLanjutan(null)}
+          onSelesai={(destination) => {
+            setLanjutan(null);
+            router.replace(destination === '/admin' ? '/admin' : next);
+          }}
+        />
+      )}
     </AppAuthLayout>
   );
 }

@@ -44,6 +44,7 @@ import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { Modal } from '@/components/ui/Modal';
 import { HapusAkunButton } from '@/components/settings/HapusAkun';
+import { KunciAplikasiPengaturan } from '@/components/settings/KunciAplikasiPengaturan';
 import { useFeedback } from '@/components/ui/Feedback';
 import {
   isPushSupported,
@@ -331,6 +332,7 @@ function KeamananView() {
 
   return (
     <div className="space-y-4">
+      <KunciAplikasiPengaturan />
       <Label>Masuk & akses</Label>
       <Group>
         <Row

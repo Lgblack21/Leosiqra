@@ -4,6 +4,8 @@
 <dict>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Leosiqra memakai Face ID untuk membuka kunci aplikasi kalau kamu menyalakannya di Keamanan akun.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Leosiqra butuh akses kamera untuk memindai struk/nota transaksi.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

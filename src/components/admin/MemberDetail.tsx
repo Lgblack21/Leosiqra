@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MessageCircle, ShieldCheck, Smartphone, History } from 'lucide-react';
+import { MessageCircle, ShieldCheck, Smartphone, History, KeyRound, Loader2 } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { Modal } from '@/components/ui/Modal';
 
@@ -163,6 +163,8 @@ function Isi({ row }: { row: MemberDetailRow }) {
             </ul>
           </section>
 
+          <IzinHpBaru userId={row.id} />
+
           {v.riwayatAdmin.length ? (
             <section>
               <h3 className="mb-2 flex items-center gap-1.5 fs-11 font-black uppercase tracking-widest text-slate-400">
@@ -183,5 +185,100 @@ function Isi({ row }: { row: MemberDetailRow }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+// Bantu member yang tidak bisa menerima kode email (mis. HP lama hilang & email tidak bisa dibuka):
+// izin sekali pakai 30 menit untuk masuk dari HP/perangkat baru. Admin wajib mencentang minimal 3
+// pemeriksaan identitas yang cocok dan menulis catatan; semuanya tercatat di riwayat admin.
+const CEK: { id: string; label: string }[] = [
+  { id: 'wa_terdaftar', label: 'Dihubungi lewat nomor WA terdaftar' },
+  { id: 'email_terdaftar', label: 'Member menyebut email terdaftar dengan benar' },
+  { id: 'nama_rekening', label: 'Member menyebut nama rekening/dompet dengan benar' },
+  { id: 'terakhir_mencatat', label: 'Member tahu kira-kira kapan terakhir mencatat' },
+  { id: 'tanggal_daftar', label: 'Member tahu kira-kira kapan mendaftar' },
+];
+
+function IzinHpBaru({ userId }: { userId: string }) {
+  const [buka, setBuka] = useState(false);
+  const [cek, setCek] = useState<string[]>([]);
+  const [catatan, setCatatan] = useState('');
+  const [sibuk, setSibuk] = useState(false);
+  const [hasil, setHasil] = useState<{ ok: boolean; teks: string } | null>(null);
+
+  const kirim = async () => {
+    setSibuk(true);
+    setHasil(null);
+    try {
+      await cloudflareApi(`/api/admin/users/${encodeURIComponent(userId)}/izin-perangkat`, {
+        method: 'POST',
+        json: { cek, catatan },
+      });
+      setHasil({ ok: true, teks: 'Izin aktif 30 menit, sekali pakai. Minta member masuk sekarang dari HP barunya.' });
+      setCek([]);
+      setCatatan('');
+    } catch (e) {
+      setHasil({ ok: false, teks: e instanceof Error ? e.message : 'Gagal memberi izin.' });
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  if (!buka) {
+    return (
+      <button
+        type="button"
+        onClick={() => setBuka(true)}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 py-3 fs-13 font-bold text-amber-800"
+      >
+        <KeyRound size={15} /> Izinkan masuk dari HP baru
+      </button>
+    );
+  }
+  return (
+    <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+      <h3 className="flex items-center gap-1.5 fs-13 font-black text-amber-900">
+        <KeyRound size={14} /> Izinkan masuk dari HP baru
+      </h3>
+      <p className="mt-1 fs-12 leading-relaxed text-amber-900/80">
+        Hanya untuk member yang tidak bisa menyetujui dari HP lama dan tidak bisa menerima kode email. Centang minimal 3 yang cocok.
+        Member tetap harus masuk dengan email & sandinya sendiri.
+      </p>
+      <div className="mt-3 space-y-1.5">
+        {CEK.map((c) => (
+          <label key={c.id} className="flex items-start gap-2 fs-12 font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={cek.includes(c.id)}
+              onChange={(e) => setCek((p) => (e.target.checked ? [...p, c.id] : p.filter((x) => x !== c.id)))}
+              className="mt-0.5"
+            />
+            {c.label}
+          </label>
+        ))}
+      </div>
+      <textarea
+        value={catatan}
+        onChange={(e) => setCatatan(e.target.value)}
+        maxLength={300}
+        rows={2}
+        placeholder="Catatan: lewat apa member menghubungi & apa yang dicek"
+        className="mt-3 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 fs-12 outline-none"
+      />
+      {hasil ? <p className={`mt-2 fs-12 font-bold ${hasil.ok ? 'text-emerald-700' : 'text-rose-600'}`}>{hasil.teks}</p> : null}
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => setBuka(false)} className="flex-1 rounded-xl bg-white py-2.5 fs-12 font-bold text-slate-600">
+          Tutup
+        </button>
+        <button
+          type="button"
+          onClick={kirim}
+          disabled={sibuk || cek.length < 3 || catatan.trim().length < 10}
+          className="flex flex-1 items-center justify-center rounded-xl bg-amber-600 py-2.5 fs-12 font-bold text-white disabled:opacity-50"
+        >
+          {sibuk ? <Loader2 size={14} className="animate-spin" /> : 'Beri izin 30 menit'}
+        </button>
+      </div>
+    </section>
   );
 }

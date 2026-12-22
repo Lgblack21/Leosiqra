@@ -115,6 +115,7 @@ import { InstallBanner } from '@/components/install/InstallBanner';
 import { ApkUpdatePrompt } from '@/components/install/ApkUpdatePrompt';
 import { WebAnalytics } from '@/components/privacy/WebAnalytics';
 import { SignupSourceCatcher } from '@/components/SignupSourceCatcher';
+import KunciAplikasi from '@/components/app/KunciAplikasi';
 
 export default function RootLayout({
   children,
@@ -154,6 +155,7 @@ export default function RootLayout({
         <MaintenanceGuard>{children}</MaintenanceGuard>
         <InstallBanner />
         <ApkUpdatePrompt />
+        <KunciAplikasi />
         <WebAnalytics />
       </body>
     </html>

@@ -42,6 +42,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Kunci aplikasi: sidik jari / wajah (opsional, dinyalakan user di Keamanan akun). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Wajib bersama RECORD_AUDIO: BridgeWebChromeClient Capacitor meminta keduanya untuk getUserMedia
          (perekam suara di WebView); tanpa ini permintaan mikrofon selalu ditolak. -->

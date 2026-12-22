@@ -201,6 +201,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
 | 4.25.0 | 22 Des 2026 | Tetap bisa mencatat tanpa internet |
 | 4.25.1 | 22 Des 2026 | Keamanan: ganti sandi & Input Cepat khusus input |
+| 4.26.0 | 22 Des 2026 | Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -214,6 +215,22 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.26.0 — 2026-12-22 — Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP
+
+- **Satu akun, satu HP aplikasi.** Akun Leosiqra sekarang aktif di satu HP aplikasi (Android/iPhone) saja.
+  Pindah ke HP baru? HP lama otomatis keluar, dan PIN serta sidik jari di HP lama ikut terhapus.
+  Website, PWA, dan Input Cepat tetap boleh dipakai di banyak perangkat.
+- **Masuk dari perangkat baru perlu persetujuan dari HP-mu.** Waktu kamu masuk di website atau HP lain, layar
+  menampilkan satu angka. Buka aplikasi Leosiqra di HP, pilih angka yang sama, lalu izinkan. Angka yang salah
+  otomatis menolak, jadi tidak bisa asal pencet. Perangkat yang sudah pernah dipakai tidak ditanya lagi.
+- **Belum pakai aplikasi, atau HP-nya tidak ada?** Pakai kode 6 angka yang dikirim ke email terdaftar. Daftar
+  akun baru tetap langsung jalan tanpa langkah tambahan. Masuk lewat Google juga tidak perlu kode email.
+- **Kunci aplikasi pakai PIN, sidik jari, atau Face ID.** Opsional, nyalakan di Keamanan akun. Leosiqra
+  terkunci tiap dibuka atau sesudah ditinggal 1 menit, dan tetap terkunci walau tanpa internet. Salah PIN
+  5 kali = keluar dan harus masuk lagi pakai sandi. Lupa PIN? Buka dengan kata sandi akun.
+- Tidak bisa menyetujui dari HP dan tidak bisa buka email? Hubungi admin. Admin membantu setelah mencocokkan
+  identitasmu, dan setiap bantuan tercatat. Admin tidak pernah melihat sandi, PIN, atau kode.
 
 ## 4.25.1 — 2026-12-22 — Keamanan: ganti sandi & Input Cepat khusus input
 

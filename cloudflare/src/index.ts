@@ -94,6 +94,9 @@ export interface Env {
   // Email transaksional (reset password) lewat Resend. Tanpa RESEND_API_KEY
   // fitur Lupa Password menjawab 503 "belum aktif" alih-alih diam-diam gagal.
   RESEND_API_KEY?: string;
+  // Akun demo untuk peninjau Play Store / App Store (email dipisah koma): tidak diminta persetujuan
+  // atau kode email saat masuk dari perangkat baru, karena peninjau tidak punya HP/email akun itu.
+  AKUN_DEMO?: string;
   RESEND_FROM?: string;
 }
 
@@ -889,6 +892,11 @@ async function loginGate(
   opts: { hasTotp: boolean; scope: SessionScope; emailProven?: boolean }
 ): Promise<LoginGate> {
   if (opts.scope === "input") return null;
+  if (env.AKUN_DEMO) {
+    const demo = env.AKUN_DEMO.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+    const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
+    if (u && demo.includes(u.email.toLowerCase())) return null;
+  }
   const deviceId = await deviceIdOf(env, request, userId);
   const isApp = Boolean(appPlatformOf(request));
   if (!isApp && (deviceId || opts.hasTotp)) return null;
@@ -1112,7 +1120,7 @@ async function createLoginApproval(env: Env, request: Request, userId: string, t
       new Date(Date.now() + APPROVAL_TTL_MS).toISOString(), now),
   ]);
   const judul = target === "app" ? "Ada yang mau memakai akunmu di HP lain" : "Ada yang mau masuk ke akunmu";
-  await sendNativePushToUser(env, userId, judul, `${label}${lokasi ? ` · ${lokasi}` : ""}. Buka Leosiqra untuk mengizinkan atau menolak.`, "/app/persetujuan")
+  await sendNativePushToUser(env, userId, judul, `${label}${lokasi ? ` · ${lokasi}` : ""}. Buka Leosiqra untuk mengizinkan atau menolak.`, "/app")
     .catch(() => undefined);
   return { id, angka };
 }
@@ -1296,6 +1304,7 @@ async function handleLoginCode(request: Request, env: Env) {
 // DELETE /api/member/app-lock/bio                               matikan sidik jari/Face ID
 // POST   /api/member/app-lock/unlock     { pin } | { secret }   buka kunci
 // POST   /api/member/app-lock/lock                              kunci sekarang (aplikasi ke latar belakang)
+// POST   /api/member/app-lock/reset      { password }           lupa PIN: buka & matikan kunci pakai kata sandi akun
 const PIN_RE = /^\d{6}$/;
 const BIO_SECRET_RE = /^[A-Za-z0-9_-]{32,128}$/;
 async function handleAppLock(request: Request, env: Env) {
@@ -1323,7 +1332,8 @@ async function handleAppLock(request: Request, env: Env) {
     return json({ ok: true });
   }
 
-  const body = await parseJson<{ pin?: string; currentPin?: string; secret?: string }>(request).catch(() => ({}) as { pin?: string; currentPin?: string; secret?: string });
+  type Body = { pin?: string; currentPin?: string; secret?: string; password?: string };
+  const body = await parseJson<Body>(request).catch(() => ({}) as Body);
 
   if (sub === "/unlock" && method === "POST") {
     if (!(await checkRateLimit(env, [`app-lock:${userId}`]))) {
@@ -1356,6 +1366,21 @@ async function handleAppLock(request: Request, env: Env) {
     }
     await env.DB.prepare("UPDATE app_devices SET pin_fails = 0, unlocked_until = ?, last_seen_at = ? WHERE user_id = ?").bind(until(), nowIso(), userId).run();
     return json({ ok: true });
+  }
+
+  if (sub === "/reset" && method === "POST") {
+    if (!(await checkRateLimit(env, [`app-lock:${userId}`]))) {
+      return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });
+    }
+    const akun = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ?").bind(userId).first<{ password_hash: string }>();
+    const benar =
+      Boolean(akun) && typeof body.password === "string" && !akun!.password_hash.startsWith("oauth$") &&
+      (await verifyPassword(env, body.password, akun!.password_hash)).ok;
+    if (!benar) return json({ error: "Kata sandi salah." }, { status: 401 });
+    await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0, unlocked_until = ? WHERE user_id = ?")
+      .bind(until(), userId)
+      .run();
+    return status({ pin_hash: null, bio_hash: null });
   }
 
   // Mengubah pengaturan kunci hanya saat aplikasi terbuka (tidak terkunci).

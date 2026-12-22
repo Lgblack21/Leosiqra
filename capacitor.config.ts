@@ -18,14 +18,17 @@ const config: CapacitorConfig = {
     // "Login with Google" OAuth redirect flow.
     allowNavigation: ["accounts.google.com", "*.googleusercontent.com"],
   },
-  // Penanda build toko di user agent (dibaca src/lib/storeBuild.ts). Diisi
-  // saat `cap sync` oleh workflow release-play.yml (LEOSIQRA_STORE=play);
-  // APK GitHub tidak memberi penanda. iOS hanya lewat App Store → selalu.
+  // Penanda di user agent:
+  // - "LeosiqraApp/android|ios": request dari aplikasi asli. Dibaca Worker untuk aturan
+  //   1 HP per akun & kunci PIN/sidik jari (cloudflare/src/index.ts, APP_UA_RE).
+  // - "LeosiqraStore/play|appstore": build toko (dibaca src/lib/storeBuild.ts). Diisi
+  //   saat `cap sync` oleh workflow release-play.yml (LEOSIQRA_STORE=play); APK GitHub
+  //   tidak memberi penanda toko. iOS hanya lewat App Store → selalu.
   android: {
-    appendUserAgent: process.env.LEOSIQRA_STORE === "play" ? "LeosiqraStore/play" : undefined,
+    appendUserAgent: process.env.LEOSIQRA_STORE === "play" ? "LeosiqraApp/android LeosiqraStore/play" : "LeosiqraApp/android",
   },
   ios: {
-    appendUserAgent: "LeosiqraStore/appstore",
+    appendUserAgent: "LeosiqraApp/ios LeosiqraStore/appstore",
   },
   plugins: {
     // Android tidak menampilkan notifikasi FCM saat aplikasi sedang dibuka;
