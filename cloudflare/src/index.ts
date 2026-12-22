@@ -1,4 +1,4 @@
-import { verifySync } from "otplib";
+import { generateSecret, generateURI, verifySync } from "otplib";
 import { Composio } from "@composio/core";
 import { DurableObject } from "cloudflare:workers";
 import { Buffer } from "node:buffer";
@@ -592,6 +592,14 @@ const readAppsOpened = (metadataJson: string | null | undefined) => {
   }
 };
 
+// Akun yang dinonaktifkan admin: satu aturan untuk login, sesi, API, akun tim, dan MCP.
+// Pesan jelas hanya diberikan SETELAH identitas terbukti (sandi benar / Google / kode),
+// supaya status akun orang lain tidak bisa diintip dari halaman masuk.
+const isNonaktif = (status: string | null | undefined) => status === "NONAKTIF";
+const AKUN_NONAKTIF = "Akun ini dinonaktifkan. Hubungi admin Leosiqra kalau menurutmu ini keliru.";
+const akunNonaktifResponse = (cookies: string[] = []) =>
+  jsonWithCookies({ error: AKUN_NONAKTIF, code: "akun_nonaktif" }, cookies, { status: 403 });
+
 const readSession = async (env: Env, request: Request) => {
   const token = getCookieValue(request, env.SESSION_COOKIE_NAME);
   if (!token) {
@@ -670,10 +678,20 @@ const readSession = async (env: Env, request: Request) => {
     return null;
   }
 
+  // Dinonaktifkan (lewat panel admin atau langsung di database) → semua sesinya dicabut,
+  // jadi tidak hidup lagi walau akun kelak diaktifkan kembali.
+  if (isNonaktif(result.status)) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(result.user_id),
+      cabutFeedStmt(env, result.user_id),
+    ]);
+    return null;
+  }
+
   // Trial & langganan PRO yang habis disimpan di expired_at; status diturunkan ke GUEST
   // secara lazy di titik tunggal ini (dipakai semua request terautentikasi).
   if (result.status === "AKTIF" && result.expired_at && new Date(result.expired_at).getTime() <= Date.now()) {
-    await env.DB.prepare("UPDATE users SET status = 'GUEST' WHERE id = ?").bind(result.user_id).run();
+    await env.DB.prepare("UPDATE users SET status = 'GUEST' WHERE id = ? AND status = 'AKTIF'").bind(result.user_id).run();
     result.status = "GUEST";
   }
 
@@ -1162,6 +1180,7 @@ const readPendingUser = (env: Env, userId: string) =>
 
 // Login tertunda lolos (kode benar / disetujui): buat sesi, ikat HP aplikasi, pasang cookie.
 async function finishPendingLogin(env: Env, request: Request, user: PendingUser, pending: LoginPending) {
+  if (isNonaktif(user.status)) return akunNonaktifResponse([clearLoginPendingCookie()]);
   const session = await createSession(
     env,
     request,
@@ -1188,6 +1207,7 @@ async function handleLoginApprovalStatus(request: Request, env: Env) {
   if (!pending) return json({ error: "Sesi masuk sudah kedaluwarsa. Ulangi masuk dari awal.", code: "kode_kedaluwarsa" }, { status: 401 });
   const user = await readPendingUser(env, pending.userId);
   if (!user) return json({ error: "Akun tidak ditemukan." }, { status: 401 });
+  if (isNonaktif(user.status)) return akunNonaktifResponse([clearLoginPendingCookie()]);
   if (!pending.approvalId) return json({ mode: "kode", email: maskEmail(user.email) });
   const row = await env.DB.prepare("SELECT id, angka, status, target, expires_at FROM login_approvals WHERE id = ? AND user_id = ?")
     .bind(pending.approvalId, user.id)
@@ -1260,6 +1280,7 @@ async function handleLoginCode(request: Request, env: Env) {
   const payload = await parseJson<{ code?: string; resend?: boolean }>(request).catch(() => ({}) as { code?: string; resend?: boolean });
   const user = await readPendingUser(env, pending.userId);
   if (!user) return json({ error: "Akun tidak ditemukan." }, { status: 401 });
+  if (isNonaktif(user.status)) return akunNonaktifResponse([clearLoginPendingCookie()]);
 
   if (payload.resend) {
     const gagal = await issueLoginCode(env, request, user);
@@ -3395,7 +3416,6 @@ async function handleRegister(request: Request, env: Env) {
     email?: string;
     password?: string;
     whatsapp?: string;
-    twoFactorSecret?: string;
     source?: unknown;
   }>(request);
 
@@ -3463,7 +3483,7 @@ async function handleRegister(request: Request, env: Env) {
       payload.whatsapp ?? null,
       trial.status,
       trial.expiredAt,
-      payload.twoFactorSecret ?? null,
+      null, // 2FA hanya bisa diaktifkan lewat /api/member/2fa (kode dicek server)
       nowIso(),
       nowIso()
     )
@@ -3478,7 +3498,7 @@ async function handleRegister(request: Request, env: Env) {
     plan: "FREE",
     status: trial.status,
     whatsapp: payload.whatsapp ?? null,
-    twoFactorEnabled: Boolean(payload.twoFactorSecret),
+    twoFactorEnabled: false,
   };
 
   const session = await createSession(env, request, user);
@@ -3751,6 +3771,7 @@ async function handleLogin(request: Request, env: Env) {
   if (!user || !passwordVerification.ok) {
     return json({ error: "Email/Username atau password tidak valid." }, { status: 401 });
   }
+  if (isNonaktif(user.status)) return akunNonaktifResponse();
 
   if (passwordVerification.needsRehash) {
     await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?")
@@ -3765,11 +3786,7 @@ async function handleLogin(request: Request, env: Env) {
   if (
     user.two_factor_secret &&
     payload.twoFactorToken &&
-    !verifySync({
-      token: payload.twoFactorToken,
-      secret: user.two_factor_secret,
-      strategy: "totp",
-    }).valid
+    !(await verifySecondFactor(env, user, payload.twoFactorToken))
   ) {
     return json({ error: "Kode 2FA tidak valid." }, { status: 401 });
   }
@@ -3983,6 +4000,14 @@ async function handleGoogleStart(request: Request, env: Env) {
     );
   }
 
+  // Konfirmasi ulang identitas akun Google untuk mengatur 2FA (?reauth=mulai|matikan): tidak
+  // membuat sesi, hanya membuktikan pemilik sesi ini masih bisa masuk ke akun Google-nya.
+  const reauthAksi = url.searchParams.get("reauth");
+  const reauthSession = reauthAksi === "mulai" || reauthAksi === "matikan" ? await readSession(env, request) : null;
+  if (reauthAksi && reauthSession?.scope !== "full") {
+    return Response.redirect(`${url.origin}/auth/login?error=${encodeURIComponent("Masuk dulu untuk mengatur verifikasi 2 langkah.")}`, 302);
+  }
+
   const state = generateId();
   const params = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
@@ -3998,6 +4023,10 @@ async function handleGoogleStart(request: Request, env: Env) {
     location: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
   });
   headers.append("set-cookie", oauthStateCookie(state));
+  if (reauthSession) {
+    headers.append("set-cookie", await signedShortCookie(env, REAUTH_START_COOKIE, [state, reauthSession.sessionId, String(reauthAksi), url.searchParams.get("app") === "1" ? "1" : "0"]));
+    return new Response(null, { status: 302, headers });
+  }
   const next = url.searchParams.get("next");
   if (isAppNext(next)) {
     headers.append("set-cookie", oauthNextCookie(next));
@@ -4009,10 +4038,18 @@ async function handleGoogleStart(request: Request, env: Env) {
 
 async function handleGoogleCallback(request: Request, env: Env) {
   const url = new URL(request.url);
+  // Konfirmasi ulang 2FA: terikat ke state permintaan ini, jadi login Google biasa tidak terpengaruh.
+  const reauthStart = await readSignedShortCookie(env, request, REAUTH_START_COOKIE, 4);
+  const reauth = reauthStart && reauthStart[0] === url.searchParams.get("state")
+    ? { sessionId: reauthStart[1], kembali: `${reauthStart[3] === "1" ? "/app/keamanan?" : "/dashboard?pengaturan=privasi&"}v2l=${reauthStart[2]}` }
+    : null;
   const failRedirect = (message: string) => {
     const headers = new Headers({
-      location: `${url.origin}/auth/login?error=${encodeURIComponent(message)}`,
+      location: reauth
+        ? `${url.origin}${reauth.kembali}&v2l_galat=${encodeURIComponent(message)}`
+        : `${url.origin}/auth/login?error=${encodeURIComponent(message)}`,
     });
+    if (reauth) headers.append("set-cookie", clearShortCookie(REAUTH_START_COOKIE));
     headers.append("set-cookie", clearOauthStateCookie());
     headers.append("set-cookie", clearOauthNextCookie());
     headers.append("set-cookie", clearOauthSrcCookie());
@@ -4066,6 +4103,16 @@ async function handleGoogleCallback(request: Request, env: Env) {
   }
 
   const email = profile.email.toLowerCase();
+  if (reauth) {
+    const session = await readSession(env, request);
+    if (!session || session.sessionId !== reauth.sessionId) return failRedirect("Sesi sudah berakhir. Masuk lagi lalu ulangi.");
+    if (session.user.email.toLowerCase() !== email) return failRedirect("Akun Google yang dipilih berbeda dari akun Leosiqra ini.");
+    const headers = new Headers({ location: `${url.origin}${reauth.kembali}` });
+    headers.append("set-cookie", clearOauthStateCookie());
+    headers.append("set-cookie", clearShortCookie(REAUTH_START_COOKIE));
+    headers.append("set-cookie", await signedShortCookie(env, REAUTH_DONE_COOKIE, [session.user.id, session.sessionId]));
+    return new Response(null, { status: 302, headers });
+  }
   let user = await env.DB.prepare(
     `SELECT id, name, email, role, plan, status, whatsapp, two_factor_secret, photo_url
        FROM users WHERE email = ?`
@@ -4113,6 +4160,8 @@ async function handleGoogleCallback(request: Request, env: Env) {
       two_factor_secret: null,
       photo_url: profile.picture ?? null,
     };
+  } else if (isNonaktif(user.status)) {
+    return failRedirect(AKUN_NONAKTIF);
   } else if (profile.picture && !user.photo_url) {
     await env.DB.prepare("UPDATE users SET photo_url = ? WHERE id = ?")
       .bind(profile.picture, user.id)
@@ -4196,10 +4245,8 @@ async function handleGoogle2fa(request: Request, env: Env) {
       status: "AKTIF" | "NONAKTIF" | "GUEST" | "PENDING"; whatsapp?: string | null; two_factor_secret?: string | null;
     }>();
   if (!user) return json({ error: "Akun tidak ditemukan." }, { status: 401 });
-  if (
-    user.two_factor_secret &&
-    !(payload.twoFactorToken && verifySync({ token: payload.twoFactorToken, secret: user.two_factor_secret, strategy: "totp" }).valid)
-  ) {
+  if (isNonaktif(user.status)) return akunNonaktifResponse([clearGoogle2faCookie()]);
+  if (user.two_factor_secret && !(await verifySecondFactor(env, user, payload.twoFactorToken))) {
     return json({ error: "Kode 2FA tidak valid." }, { status: 401 });
   }
   const g2faScope: SessionScope = isInputNext(pending.next) ? "input" : "full";
@@ -8117,9 +8164,9 @@ async function handleChangeMemberPassword(request: Request, env: Env) {
     return json({ error: "Password baru minimal 8 karakter." }, { status: 400 });
   }
 
-  const user = await env.DB.prepare("SELECT id, password_hash FROM users WHERE id = ?")
+  const user = await env.DB.prepare("SELECT id, password_hash, two_factor_secret FROM users WHERE id = ?")
     .bind(authResult.session.user.id)
-    .first<{ id: string; password_hash: string }>();
+    .first<{ id: string; password_hash: string; two_factor_secret: string | null }>();
   if (!user) {
     return json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
   }
@@ -8129,6 +8176,11 @@ async function handleChangeMemberPassword(request: Request, env: Env) {
   // mereka langsung SET password baru (sesi yang aktif sudah jadi bukti
   // identitas). Akun biasa tetap wajib verifikasi password lama.
   const isOAuthAccount = user.password_hash.startsWith("oauth$");
+  // Akun Google ber-2FA: password baru dari sesi saja akan jadi jalan memutar untuk mematikan
+  // 2FA (cukup password). Lupa Password membuktikan email, jadi jalur itu yang dipakai.
+  if (isOAuthAccount && user.two_factor_secret) {
+    return json({ error: "Verifikasi 2 langkah sedang aktif. Buat kata sandi lewat Lupa Password di halaman masuk, atau matikan dulu verifikasi 2 langkahnya." }, { status: 403 });
+  }
   if (!isOAuthAccount) {
     if (!payload.currentPassword) {
       return json({ error: "Password saat ini wajib diisi." }, { status: 400 });
@@ -8152,41 +8204,219 @@ async function handleChangeMemberPassword(request: Request, env: Env) {
   return json({ ok: true, loggedOutOthers: others.meta?.changes ?? 0 });
 }
 
+// ── Verifikasi 2 langkah (TOTP) ─────────────────────────────────────────────────────────────
+// Kunci dibuat server, disimpan terenkripsi (AES-GCM, kunci turunan SESSION_SECRET, terikat ke id
+// user sehingga tidak bisa dipindah ke baris lain). Kunci lama yang tersimpan apa adanya tetap
+// dibaca dan SENGAJA tidak diubah otomatis: hanya aktivasi baru yang terenkripsi.
+const TOTP_ENC_PREFIX = "enc1.";
+const TOTP_SETUP_TTL_MS = 10 * 60 * 1000;
+const RECOVERY_CODE_COUNT = 8;
+const totpCryptoKey = async (env: Env) => {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SESSION_SECRET), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("leosiqra-totp"), info: new TextEncoder().encode("v1") },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+};
+const encryptTotpSecret = async (env: Env, userId: string, secret: string) => {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(userId) }, await totpCryptoKey(env), new TextEncoder().encode(secret)
+  );
+  return `${TOTP_ENC_PREFIX}${toBase64Url(iv.buffer)}.${toBase64Url(cipher)}`;
+};
+const readTotpSecret = async (env: Env, userId: string, stored: string) => {
+  if (!stored.startsWith(TOTP_ENC_PREFIX)) return stored; // kunci lama
+  const [iv, cipher] = stored.slice(TOTP_ENC_PREFIX.length).split(".");
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: fromBase64Url(iv ?? ""), additionalData: new TextEncoder().encode(userId) }, await totpCryptoKey(env), fromBase64Url(cipher ?? "")
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    console.error("Kunci 2FA tidak bisa didekripsi (SESSION_SECRET berubah?), user", userId);
+    return null;
+  }
+};
+// otplib melempar error untuk kunci/kode yang bentuknya salah → dianggap tidak cocok.
+const totpCocok = (secret: string, token: string) => {
+  try {
+    return verifySync({ token, secret, strategy: "totp" }).valid;
+  } catch {
+    return false;
+  }
+};
+
+const recoveryTableMissing = (error: unknown) => error instanceof Error && /no such table: two_factor_recovery_codes/.test(error.message);
+// Huruf yang mudah tertukar (0/O, 1/I/L) tidak dipakai. 12 karakter acak ≈ 59 bit.
+const RECOVERY_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const generateRecoveryCode = () => {
+  let out = "";
+  while (out.length < 12) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(24))) {
+      if (byte < 248 && out.length < 12) out += RECOVERY_ALPHABET[byte % 31]; // 248 = 8 × 31, tanpa bias
+    }
+  }
+  return `${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8)}`;
+};
+const recoveryCodeHash = (env: Env, userId: string, normalized: string) => signSession(env, `pemulihan:${userId}:${normalized}`);
+async function deleteRecoveryCodes(env: Env, userId: string) {
+  await env.DB.prepare("DELETE FROM two_factor_recovery_codes WHERE user_id = ?").bind(userId).run().catch((error) => {
+    if (!recoveryTableMissing(error)) throw error;
+  });
+}
+
+// Faktor kedua saat login & mematikan 2FA: 6 angka authenticator, atau kode pemulihan (sekali pakai).
+async function verifySecondFactor(env: Env, user: { id: string; two_factor_secret?: string | null }, input: unknown) {
+  if (!user.two_factor_secret || typeof input !== "string") return false;
+  const value = input.toUpperCase().replace(/[\s-]/g, "");
+  if (/^\d{6}$/.test(value)) {
+    const secret = await readTotpSecret(env, user.id, user.two_factor_secret);
+    return Boolean(secret && totpCocok(secret, value));
+  }
+  if (!/^[2-9A-HJKMNP-Z]{12}$/.test(value)) return false;
+  try {
+    const used = await env.DB.prepare(
+      "UPDATE two_factor_recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL RETURNING id"
+    )
+      .bind(nowIso(), user.id, await recoveryCodeHash(env, user.id, value))
+      .first<{ id: string }>();
+    return Boolean(used);
+  } catch (error) {
+    if (recoveryTableMissing(error)) return false;
+    throw error;
+  }
+}
+
+// Cookie pendek bertanda tangan (5 menit) untuk konfirmasi ulang lewat Google.
+const REAUTH_START_COOKIE = "oauth_reauth";
+const REAUTH_DONE_COOKIE = "leosiqra_reauth";
+const signedShortCookie = async (env: Env, name: string, parts: string[]) => {
+  const body = [...parts, String(Date.now() + GOOGLE_2FA_TTL_SECONDS * 1000)].join("|");
+  return `${name}=${encodeURIComponent(`${body}.${await signSession(env, `${name}|${body}`)}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${GOOGLE_2FA_TTL_SECONDS}`;
+};
+const clearShortCookie = (name: string) => `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+const readSignedShortCookie = async (env: Env, request: Request, name: string, count: number) => {
+  const raw = getCookieValue(request, name);
+  if (!raw) return null;
+  let value = "";
+  try { value = decodeURIComponent(raw); } catch { return null; }
+  const dot = value.lastIndexOf(".");
+  if (dot < 0) return null;
+  const body = value.slice(0, dot);
+  if (!constantTimeEqual(value.slice(dot + 1), await signSession(env, `${name}|${body}`))) return null;
+  const parts = body.split("|");
+  return parts.length === count + 1 && Number(parts[count]) > Date.now() ? parts.slice(0, count) : null;
+};
+
+// PATCH /api/member/2fa
+//   { aksi: "mulai", currentPassword? }        → { secret, uri, setupToken }   (belum aktif)
+//   { aksi: "aktifkan", setupToken, code }     → { recoveryCodes }             (aktif kalau kode benar)
+//   { disable: true, currentPassword? | code } → mati
+// Konfirmasi ulang: akun dengan kata sandi → currentPassword. Akun Google saja → Google
+// (/api/auth/google?reauth=…), dan untuk mematikan ditambah kode authenticator/pemulihan karena
+// memilih akun Google di browser yang sudah masuk tidak meminta sandi lagi.
 async function handleUpdateMemberTwoFactor(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
   if (authResult.error) {
     return authResult.error;
   }
+  const { sessionId, user: sessionUser } = authResult.session;
+  const payload = await parseJson<{
+    aksi?: string; disable?: boolean; currentPassword?: string; setupToken?: string; code?: string; secret?: string;
+  }>(request);
+  if (!(await checkRateLimit(env, [`2fa:${payload.aksi === "aktifkan" ? "kode" : "ubah"}:${sessionUser.id}`]))) {
+    return json({ error: "Terlalu banyak percobaan. Coba lagi dalam beberapa saat." }, { status: 429 });
+  }
+  const user = await env.DB.prepare("SELECT id, email, password_hash, two_factor_secret FROM users WHERE id = ?")
+    .bind(sessionUser.id)
+    .first<{ id: string; email: string; password_hash: string; two_factor_secret: string | null }>();
+  if (!user) {
+    return json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
+  }
+  const googleOnly = user.password_hash.startsWith("oauth$");
 
-  const payload = await parseJson<{ secret?: string; disable?: boolean; currentPassword?: string }>(request);
+  const konfirmasiUlang = async (): Promise<Response | null> => {
+    if (googleOnly) {
+      const done = await readSignedShortCookie(env, request, REAUTH_DONE_COOKIE, 2);
+      return done && done[0] === user.id && done[1] === sessionId
+        ? null
+        : json({ error: "Konfirmasi dulu lewat akun Google-mu.", code: "butuh_google" }, { status: 403 });
+    }
+    if (!payload.currentPassword) return json({ error: "Kata sandi saat ini wajib diisi.", code: "butuh_sandi" }, { status: 400 });
+    return (await verifyPassword(env, payload.currentPassword, user.password_hash)).ok
+      ? null
+      : json({ error: "Password saat ini tidak sesuai." }, { status: 401 });
+  };
 
   if (payload.disable) {
-    if (!payload.currentPassword) {
-      return json({ error: "Password saat ini wajib diisi untuk menonaktifkan 2FA." }, { status: 400 });
+    const gagal = await konfirmasiUlang();
+    if (gagal) return gagal;
+    if (googleOnly && user.two_factor_secret && !(await verifySecondFactor(env, user, payload.code))) {
+      return json({ error: "Kode authenticator atau kode pemulihan tidak valid.", code: "kode_salah" }, { status: 401 });
     }
-    const user = await env.DB.prepare("SELECT id, password_hash FROM users WHERE id = ?")
-      .bind(authResult.session.user.id)
-      .first<{ id: string; password_hash: string }>();
-    if (!user) {
-      return json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
-    }
-    const verification = await verifyPassword(env, payload.currentPassword, user.password_hash);
-    if (!verification.ok) {
-      return json({ error: "Password saat ini tidak sesuai." }, { status: 401 });
-    }
-    await env.DB.prepare("UPDATE users SET two_factor_secret = NULL WHERE id = ?")
-      .bind(authResult.session.user.id)
-      .run();
-    return json({ ok: true });
+    await env.DB.prepare("UPDATE users SET two_factor_secret = NULL WHERE id = ?").bind(user.id).run();
+    await deleteRecoveryCodes(env, user.id);
+    return jsonWithCookies({ ok: true }, [clearShortCookie(REAUTH_DONE_COOKIE)]);
   }
 
-  if (!payload.secret) {
-    return json({ error: "Secret 2FA wajib diisi." }, { status: 400 });
+  if (user.two_factor_secret && (payload.aksi === "mulai" || payload.aksi === "aktifkan")) {
+    return json({ error: "Verifikasi 2 langkah sudah aktif. Matikan dulu kalau mau mengganti authenticator." }, { status: 409 });
   }
-  await env.DB.prepare("UPDATE users SET two_factor_secret = ? WHERE id = ?")
-    .bind(payload.secret, authResult.session.user.id)
-    .run();
-  return json({ ok: true });
+
+  if (payload.aksi === "mulai") {
+    const gagal = await konfirmasiUlang();
+    if (gagal) return gagal;
+    const secret = generateSecret();
+    const body = `${Date.now() + TOTP_SETUP_TTL_MS}.${secret}`;
+    const setupToken = `${body}.${await signSession(env, `2fa-setup|${user.id}|${sessionId}|${body}`)}`;
+    return jsonWithCookies(
+      { ok: true, secret, uri: generateURI({ label: user.email, secret, issuer: "Leosiqra" }), setupToken },
+      [clearShortCookie(REAUTH_DONE_COOKIE)],
+      { headers: { "cache-control": "no-store" } }
+    );
+  }
+
+  if (payload.aksi === "aktifkan") {
+    const [exp, secret, sig] = String(payload.setupToken ?? "").split(".");
+    const sah = exp && secret && sig && Number(exp) > Date.now() &&
+      constantTimeEqual(sig, await signSession(env, `2fa-setup|${user.id}|${sessionId}|${exp}.${secret}`));
+    if (!sah) return json({ error: "Waktu pemasangan habis. Ulangi dari awal.", code: "setup_habis" }, { status: 400 });
+    if (!totpCocok(secret, String(payload.code ?? "").trim())) {
+      return json({ error: "Kode OTP salah atau sudah kedaluwarsa.", code: "kode_salah" }, { status: 401 });
+    }
+    const stored = await encryptTotpSecret(env, user.id, secret);
+    const aktifkan = env.DB.prepare("UPDATE users SET two_factor_secret = ? WHERE id = ? AND COALESCE(two_factor_secret, '') = ''").bind(stored, user.id);
+    const milikIni = "EXISTS (SELECT 1 FROM users WHERE id = ? AND two_factor_secret = ?)";
+    let recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, generateRecoveryCode);
+    const now = nowIso();
+    const kodeStmts = await Promise.all(recoveryCodes.map(async (code) =>
+      env.DB.prepare(`INSERT INTO two_factor_recovery_codes (id, user_id, code_hash, created_at) SELECT ?, ?, ?, ? WHERE ${milikIni}`)
+        .bind(generateId(), user.id, await recoveryCodeHash(env, user.id, code.replaceAll("-", "")), now, user.id, stored)
+    ));
+    let changes = 0;
+    try {
+      const [hasil] = await env.DB.batch([
+        aktifkan,
+        env.DB.prepare(`DELETE FROM two_factor_recovery_codes WHERE user_id = ? AND ${milikIni}`).bind(user.id, user.id, stored),
+        ...kodeStmts,
+      ]);
+      changes = hasil.meta.changes;
+    } catch (error) {
+      // Migrasi 0057 belum dijalankan → 2FA tetap bisa aktif, hanya tanpa kode pemulihan.
+      if (!recoveryTableMissing(error)) throw error;
+      recoveryCodes = [];
+      changes = (await aktifkan.run()).meta.changes;
+    }
+    if (!changes) return json({ error: "Verifikasi 2 langkah sudah aktif." }, { status: 409 });
+    return json({ ok: true, recoveryCodes }, { headers: { "cache-control": "no-store" } });
+  }
+
+  // Halaman versi lama mengirim { secret } buatan browser tanpa kode: tidak diterima lagi.
+  return json({ error: "Muat ulang Leosiqra dulu, lalu pasang verifikasi 2 langkah dari awal.", code: "muat_ulang" }, { status: 400 });
 }
 
 // Tabel yang berisi data pribadi pengguna (transaksi, rekening, dst) yang
@@ -9007,7 +9237,7 @@ const applyTierStmt = (
   };
   return env.DB.prepare(
     `UPDATE users
-        SET plan = ?, status = 'AKTIF',
+        SET plan = ?, status = CASE WHEN status = 'NONAKTIF' THEN status ELSE 'AKTIF' END,
             metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.paket', ?),
             expired_at = strftime('%Y-%m-%dT%H:%M:%fZ',
               julianday('now') + MAX(0, COALESCE(julianday(expired_at) - julianday('now'), 0)) *
@@ -10088,9 +10318,9 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     return authResult.error;
   }
 
-  const target = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?")
+  const target = await env.DB.prepare("SELECT id, email, status FROM users WHERE id = ?")
     .bind(userId)
-    .first<{ id: string; email: string }>();
+    .first<{ id: string; email: string; status: string }>();
 
   if (!target) {
     return json({ error: "User tidak ditemukan." }, { status: 404 });
@@ -10156,6 +10386,7 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
       env.DB.prepare("UPDATE users SET two_factor_secret = NULL WHERE id = ?").bind(userId),
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     ]);
+    await deleteRecoveryCodes(env, userId);
     await revokeAllMcpTokens(env, userId);
     await insertAdminLog(
       env,
@@ -10177,6 +10408,9 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
   }
   if (payload.status !== undefined && !["AKTIF", "NONAKTIF", "GUEST", "PENDING"].includes(payload.status)) {
     return json({ error: "Status tidak valid." }, { status: 400 });
+  }
+  if (isNonaktif(payload.status) && target.id === authResult.session.user.id) {
+    return json({ error: "Admin tidak bisa menonaktifkan akun sendiri." }, { status: 400 });
   }
   if (payload.expiredAt && Number.isNaN(Date.parse(payload.expiredAt))) {
     return json({ error: "Tanggal kedaluwarsa tidak valid." }, { status: 400 });
@@ -10205,16 +10439,30 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     values.push(payload.tier ?? payload.plan);
   }
 
-  await env.DB.prepare(`UPDATE users SET ${assignments.join(", ")} WHERE id = ?`)
-    .bind(...values, userId)
-    .run();
+  // Menonaktifkan DAN mengaktifkan kembali sama-sama mencabut sesi, dalam satu transaksi dengan
+  // perubahan statusnya: sesi dari masa sebelum dinonaktifkan tidak pernah bisa dipakai lagi.
+  const cabutSesi = payload.status !== undefined && (isNonaktif(payload.status) || isNonaktif(target.status));
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE users SET ${assignments.join(", ")} WHERE id = ?`).bind(...values, userId),
+    ...(cabutSesi ? [env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId), cabutFeedStmt(env, userId)] : []),
+  ]);
+  if (cabutSesi) {
+    await revokeAllMcpTokens(env, userId);
+    // Login yang masih menunggu kode email / persetujuan HP ikut hangus.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE login_otps SET used_at = ? WHERE user_id = ? AND used_at IS NULL").bind(nowIso(), userId),
+      env.DB.prepare("UPDATE login_approvals SET status = 'ditolak', decided_at = ? WHERE user_id = ? AND status IN ('menunggu', 'disetujui')").bind(nowIso(), userId),
+    ]).catch((error) => {
+      if (!perangkatTableMissing(error)) console.error("Batalkan login tertunda gagal:", error);
+    });
+  }
 
   await insertAdminLog(
     env,
     authResult.session.user.email,
     "UPDATE_USER",
     target.email,
-    `Update user: ${entries.map(([field]) => field).join(", ")}`,
+    `Update user: ${entries.map(([field]) => field).join(", ")}${cabutSesi ? ` (status ${target.status} → ${payload.status}, semua sesi, token AI & tautan feed dicabut)` : ""}`,
     "indigo"
   );
 
@@ -10236,6 +10484,80 @@ async function handleAdminPayments(request: Request, env: Env) {
   return json({ items: rows.results });
 }
 
+// Tiket yang belum pernah disetujui. approved_at ikut dicek supaya tiket lama yang pernah
+// disetujui lalu ditolak (sebelum aturan ini ada) tidak bisa memberi masa aktif kedua.
+const PAYMENT_BELUM_DISETUJUI = "COALESCE(status, '') <> 'DISETUJUI' AND approved_at IS NULL";
+const PAYMENT_PKG = "CASE WHEN json_valid(package_json) THEN package_json ELSE '{}' END";
+const PAKET_USER_JSON = `SELECT json_object('plan', plan, 'paket', ${paketSql()}, 'status', status, 'expiredAt', expired_at) FROM users WHERE id = ?`;
+const paymentSudahDiproses = () =>
+  json({ error: "Pembayaran ini sudah pernah disetujui, jadi statusnya tidak bisa diubah lagi. Masa aktif tidak ditambah.", code: "sudah_disetujui" }, { status: 409 });
+
+// POST /api/admin/payments/:id/batalkan — cabut langganan dari tiket yang terlanjur disetujui.
+// Paket member dikembalikan persis ke keadaan sebelum tiket disetujui. Hanya kalau paketnya belum
+// berubah sejak itu (belum ada pembayaran/penukaran/ubahan admin lain); kalau sudah, ditolak dan
+// admin mengaturnya manual, daripada menebak sisa hari. Tiketnya tetap ada dengan status DIBATALKAN.
+async function handleAdminCancelPayment(request: Request, env: Env, paymentId: string) {
+  const authResult = await requireSession(env, request, "admin");
+  if (authResult.error) return authResult.error;
+  const body = await parseJson<{ alasan?: unknown }>(request).catch(() => ({}) as { alasan?: unknown });
+  const alasan = typeof body.alasan === "string" ? body.alasan.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 300) : "";
+
+  const payment = await env.DB.prepare("SELECT id, user_id, user_email, package_json, status FROM payments WHERE id = ?")
+    .bind(paymentId)
+    .first<{ id: string; user_id: string; user_email: string | null; package_json: string | null; status: string | null }>();
+  if (!payment) return json({ error: "Data pembayaran tidak ditemukan." }, { status: 404 });
+  if (payment.status === "DIBATALKAN") return json({ error: "Pembayaran ini sudah dibatalkan.", code: "sudah_dibatalkan" }, { status: 409 });
+  if (payment.status !== "DISETUJUI") return json({ error: "Hanya pembayaran yang sudah disetujui yang bisa dibatalkan." }, { status: 409 });
+
+  type Keadaan = { plan: string; paket: string | null; status: string; expiredAt: string | null };
+  let pkg: { kind?: string; aktivasi?: { sebelum?: Keadaan; sesudah?: Keadaan } } = {};
+  try { pkg = JSON.parse(payment.package_json ?? "{}"); } catch { pkg = {}; }
+  if (pkg.kind === "coin") return json({ error: "Top up LSQ tidak bisa dibatalkan dari sini." }, { status: 400 });
+  const { sebelum, sesudah } = pkg.aktivasi ?? {};
+  if (!sebelum || !sesudah) {
+    return json({ error: "Tiket ini disetujui sebelum fitur pembatalan ada, jadi paket sebelumnya tidak tercatat. Atur paket member lewat halaman User.", code: "tanpa_catatan" }, { status: 409 });
+  }
+
+  const now = nowIso();
+  const nonce = generateId();
+  const samaSepertiSesudah = `plan IS ? AND ${paketSql()} IS ? AND expired_at IS ?`;
+  const sesudahArgs = [sesudah.plan, sesudah.paket, sesudah.expiredAt];
+  const diklaim = "EXISTS (SELECT 1 FROM payments WHERE id = ? AND json_extract(package_json, '$.dibatalkan.nonce') = ?)";
+  const [claimed] = await env.DB.batch([
+    // Klaim: hanya satu permintaan yang bisa mengubah DISETUJUI → DIBATALKAN; langkah lain
+    // mensyaratkan nonce-nya, jadi dua klik bersamaan tidak mencabut dua kali.
+    env.DB.prepare(
+      `UPDATE payments SET status = 'DIBATALKAN', package_json = json_set(package_json, '$.dibatalkan', json_object('pada', ?, 'nonce', ?))
+        WHERE id = ? AND status = 'DISETUJUI' AND EXISTS (SELECT 1 FROM users WHERE id = ? AND ${samaSepertiSesudah})`
+    ).bind(now, nonce, payment.id, payment.user_id, ...sesudahArgs),
+    env.DB.prepare(
+      `UPDATE users SET plan = ?, expired_at = ?, status = CASE WHEN status = 'NONAKTIF' THEN status ELSE ? END,
+              metadata_json = CASE WHEN ? IS NULL THEN json_remove(metadata_json, '$.paket') ELSE json_set(metadata_json, '$.paket', ?) END
+        WHERE id = ? AND ${diklaim}`
+    ).bind(sebelum.plan, sebelum.expiredAt, isNonaktif(sebelum.status) ? "AKTIF" : sebelum.status, sebelum.paket, sebelum.paket, payment.user_id, payment.id, nonce),
+    // Bonus LSQ tiket ini ditarik, paling banyak sebesar saldo yang tersisa (saldo tidak pernah minus).
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
+       SELECT ?, b.user_id, -MIN(b.amount, s.saldo), 'sub_bonus_batal', 0, ?, 'Bonus langganan ditarik (pembayaran dibatalkan)', ?
+         FROM coin_ledger b, (SELECT COALESCE(SUM(amount), 0) AS saldo FROM coin_ledger WHERE user_id = ?) s
+        WHERE b.idem_key = ? AND s.saldo > 0 AND ${diklaim}`
+    ).bind(generateId(), `sub_bonus_batal:${payment.id}`, now, payment.user_id, `sub_bonus:${payment.id}`, payment.id, nonce),
+    // Log di transaksi yang sama: tidak ada pembatalan tanpa jejak.
+    env.DB.prepare(
+      `INSERT INTO admin_logs (id, admin_email, action, target, note, color, timestamp, created_at)
+       SELECT ?, ?, 'CANCEL_PAYMENT', ?, ?, 'rose', ?, ? WHERE ${diklaim}`
+    ).bind(
+      generateId(), authResult.session.user.email, payment.user_email ?? payment.user_id,
+      `Membatalkan pembayaran ${payment.id}: masa aktif ${sesudah.expiredAt ?? "-"} kembali ke ${sebelum.expiredAt ?? "-"}${alasan ? `. Alasan: ${alasan}` : ""}`,
+      now, now, payment.id, nonce
+    ),
+  ]);
+  if (!claimed.meta.changes) {
+    return json({ error: "Paket member sudah berubah sejak pembayaran ini disetujui, atau tiketnya baru saja dibatalkan. Tidak ada yang diubah. Muat ulang, lalu atur paketnya lewat halaman User kalau perlu.", code: "paket_berubah" }, { status: 409 });
+  }
+  return json({ ok: true, expiredAt: sebelum.expiredAt });
+}
+
 async function handleAdminPaymentById(request: Request, env: Env, paymentId: string) {
   const authResult = await requireSession(env, request, "admin");
   if (authResult.error) {
@@ -10253,12 +10575,13 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
   }
 
   const payment = await env.DB.prepare(
-    `SELECT id, user_id, user_email, user_name, package_json, amount, status, created_at
+    `SELECT id, user_id, user_email, user_name, package_json, amount, status, created_at, approved_at
        FROM payments
       WHERE id = ?`
   )
     .bind(paymentId)
     .first<{
+      approved_at: string | null;
       id: string;
       user_id: string;
       user_email: string;
@@ -10273,11 +10596,15 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
     return json({ error: "Data pembayaran tidak ditemukan." }, { status: 404 });
   }
 
+  // Sekali disetujui = final di jalur ini (approved_at tetap terisi walau dulu sempat ditolak lagi).
+  // Pembatalan punya jalur sendiri: handleAdminCancelPayment.
+  if (payment.status === "DISETUJUI" || payment.approved_at) return paymentSudahDiproses();
+
   if (nextStatus === "DISETUJUI") {
     // Bersyarat belum disetujui → klik ganda / dua admin tidak menambah PRO/koin dua kali.
     let pkgInfo: { kind?: string; coins?: number; accountId?: string; tier?: string; bonus?: number; durationMonths?: number } = {};
     try { pkgInfo = JSON.parse(payment.package_json ?? "{}"); } catch { pkgInfo = {}; }
-    const approveStmt = env.DB.prepare("UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI'")
+    const approveStmt = env.DB.prepare(`UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`)
       .bind(nextStatus, nowIso(), paymentId);
     if (pkgInfo.kind === "coin") {
       // Top up LSQ: jumlah dari package_json yang dibuat server (paket COIN_PACKAGES), 1 LSQ = Rp1.
@@ -10323,7 +10650,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
         ).bind(generateId(), payment.user_id, coins, `topup:${payment.id}`, `Top up ${fmtLsq(coins)}`, nowIso(), payment.id),
         ...txStatements,
       ]);
-      if (!approved.meta.changes) return json({ ok: true, already: true });
+      if (!approved.meta.changes) return paymentSudahDiproses();
       if (txStatements.length) {
         try {
           const durableId = env.REALTIME_ROOM.idFromName(`member:${payment.user_id}`);
@@ -10345,12 +10672,20 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
     const months = Math.max(1, Math.min(120, Math.round(Number(pkgInfo.durationMonths) || 1)));
     const bonus = Math.round(Number(pkgInfo.bonus) || 0);
     const hasBonus = Number.isSafeInteger(bonus) && bonus > 0 && bonus <= LSQ.maxPerEntry;
-    const [, approved] = await env.DB.batch([
+    const [, , approved] = await env.DB.batch([
+      // Keadaan paket sebelum & sesudah dicatat di tiket: dasar pembatalan yang tepat (sekali).
+      env.DB.prepare(
+        `UPDATE payments SET package_json = json_set(${PAYMENT_PKG}, '$.aktivasi', json_object('sebelum', json((${PAKET_USER_JSON}))))
+          WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`
+      ).bind(payment.user_id, payment.id),
       applyTierStmt(env, {
         userId: payment.user_id, tier, months, prices: tierMonthlyPrices(await readProPackages(env)),
-        guard: "EXISTS (SELECT 1 FROM payments WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI')", guardArgs: [payment.id],
+        guard: `EXISTS (SELECT 1 FROM payments WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI})`, guardArgs: [payment.id],
       }),
-      approveStmt,
+      env.DB.prepare(
+        `UPDATE payments SET status = ?, approved_at = ?, package_json = json_set(${PAYMENT_PKG}, '$.aktivasi.sesudah', json((${PAKET_USER_JSON})))
+          WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`
+      ).bind(nextStatus, nowIso(), payment.user_id, payment.id),
       ...(hasBonus
         ? [
             env.DB.prepare(
@@ -10360,7 +10695,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
           ]
         : []),
     ]);
-    if (!approved.meta.changes) return json({ ok: true, already: true });
+    if (!approved.meta.changes) return paymentSudahDiproses();
 
     await insertAdminLog(
       env,
@@ -10380,9 +10715,11 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
     return json({ ok: true });
   }
 
-  await env.DB.prepare("UPDATE payments SET status = ? WHERE id = ?")
+  // Syarat yang sama di SQL: tolak yang berbarengan dengan setuju tidak bisa menimpa persetujuan.
+  const changed = await env.DB.prepare(`UPDATE payments SET status = ? WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`)
     .bind(nextStatus, paymentId)
     .run();
+  if (!changed.meta.changes) return paymentSudahDiproses();
 
   await insertAdminLog(
     env,
@@ -14735,7 +15072,7 @@ const authShopHook = async (request: Request, env: Env, shopId: string, what: st
   if (env.MCP_RATE_LIMITER && !(await env.MCP_RATE_LIMITER.limit({ key: `shop-hook:${shopId}` })).success) return hookErr(429, `Terlalu banyak ${what} dalam semenit. Kirim ulang sebentar lagi.`);
   let row: HookShopRow | null;
   try {
-    row = await env.DB.prepare("SELECT id, user_id, name, hook_hash, hook_account_id, products_json FROM shops WHERE id = ?").bind(shopId).first<HookShopRow>();
+    row = await env.DB.prepare("SELECT id, user_id, name, hook_hash, hook_account_id, products_json FROM shops WHERE id = ? AND EXISTS (SELECT 1 FROM users u WHERE u.id = shops.user_id AND u.status <> 'NONAKTIF')").bind(shopId).first<HookShopRow>();
   } catch (e) {
     if (isMissingColumn(e) || shopsTableMissing(e)) return hookErr(503, "Sambungan website belum aktif di Leosiqra.");
     throw e;
@@ -14863,7 +15200,8 @@ const readStaff = async (env: Env, request: Request): Promise<{ staff: StaffRow;
   const row = await env.DB.prepare(
     `SELECT s.*
        FROM staff_sessions t JOIN shop_staff s ON s.id = t.staff_id
-      WHERE t.id = ? AND t.revoked_at IS NULL AND t.expires_at > ? AND s.disabled_at IS NULL`
+      WHERE t.id = ? AND t.revoked_at IS NULL AND t.expires_at > ? AND s.disabled_at IS NULL
+        AND EXISTS (SELECT 1 FROM users u WHERE u.id = s.owner_id AND u.status <> 'NONAKTIF')`
   ).bind(id, nowIso()).first<StaffRow>();
   return row ? { staff: row, sessionId: id } : null;
 };
@@ -14877,10 +15215,11 @@ async function handleStaffRoutes(request: Request, env: Env, pathname: string) {
       const password = typeof raw.password === "string" ? raw.password : "";
       if (!username || !password) return json({ error: "Username dan sandi wajib diisi." }, { status: 400 });
       if (!(await checkRateLimit(env, [`login:ip:${clientIpOf(request)}`, `login:identifier:${username}`]))) return json({ error: "Terlalu banyak percobaan. Coba lagi dalam beberapa saat." }, { status: 429 });
-      const row = STAFF_USERNAME_RE.test(username) ? await env.DB.prepare("SELECT id, name, password_hash, disabled_at FROM shop_staff WHERE username = ?").bind(username).first<{ id: string; name: string; password_hash: string; disabled_at: string | null }>() : null;
+      const row = STAFF_USERNAME_RE.test(username) ? await env.DB.prepare("SELECT s.id, s.name, s.password_hash, s.disabled_at, u.status AS owner_status FROM shop_staff s JOIN users u ON u.id = s.owner_id WHERE s.username = ?").bind(username).first<{ id: string; name: string; password_hash: string; disabled_at: string | null; owner_status: string }>() : null;
       const ok = row ? (await verifyPassword(env, password, row.password_hash)).ok : (await verifyPassword(env, password, DUMMY_PASSWORD_HASH), false);
       if (!row || !ok) return json({ error: "Username atau sandi salah." }, { status: 401 });
       if (row.disabled_at) return json({ error: "Akun tim ini dinonaktifkan pemilik usaha." }, { status: 403 });
+      if (isNonaktif(row.owner_status)) return json({ error: "Akun pemilik usaha sedang tidak aktif, jadi akun tim belum bisa dipakai." }, { status: 403 });
       const sid = generateId();
       const now = nowIso();
       await env.DB.batch([
@@ -16793,9 +17132,11 @@ async function handleCollectibleRoutes(request: Request, env: Env, pathname: str
 const FEED_KINDS = ["sheets", "calendar"] as const;
 type FeedKind = (typeof FEED_KINDS)[number];
 
+// Akun NONAKTIF dibaca seolah tidak punya tautan, jadi jawabannya persis sama dengan token salah.
 const readFeedTokens = async (env: Env, userId: string) => {
   const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.feeds') END AS v FROM users WHERE id = ?`
+    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.feeds') END AS v
+       FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'`
   )
     .bind(userId)
     .first<{ v: string | null }>();
@@ -16806,6 +17147,10 @@ const readFeedTokens = async (env: Env, userId: string) => {
     return {};
   }
 };
+
+// Hapus semua tautan feed: tautan dari masa sebelum dinonaktifkan tidak hidup lagi kalau akun diaktifkan kembali.
+const cabutFeedStmt = (env: Env, userId: string) =>
+  env.DB.prepare("UPDATE users SET metadata_json = json_remove(metadata_json, '$.feeds') WHERE id = ? AND json_valid(metadata_json)").bind(userId);
 
 const feedUrl = (request: Request, kind: FeedKind, token: string) =>
   `${new URL(request.url).origin}/api/feed/${kind}/${token}.${kind === "sheets" ? "csv" : "ics"}`;
@@ -16906,15 +17251,29 @@ async function handlePublicFeed(request: Request, env: Env, pathname: string) {
   const kind = match[1] as FeedKind;
   const userId = match[2];
   const token = `${userId}.${match[3]}`;
-  const stored = (await readFeedTokens(env, userId))[kind]?.token;
-  // Jawaban sama untuk "tidak ada" & "salah" supaya tautan tidak bisa ditebak-tebak.
-  if (!stored || !timingSafeEqualStr(stored, token)) return text("Tautan tidak berlaku. Buat tautan baru di Leosiqra → Aplikasi terhubung.", { status: 404 });
+  const berlaku = async () => {
+    const stored = (await readFeedTokens(env, userId))[kind]?.token;
+    return Boolean(stored && timingSafeEqualStr(stored, token));
+  };
+  // Jawaban sama untuk "tidak ada", "salah" & akun nonaktif supaya tautan tidak bisa ditebak-tebak.
+  const tidakBerlaku = () => text("Tautan tidak berlaku. Buat tautan baru di Leosiqra → Aplikasi terhubung.", { status: 404 });
+  if (!(await berlaku())) {
+    // Dinonaktifkan langsung di database (tanpa panel admin) → tautannya dicabut di sini.
+    // Dijalankan untuk semua token yang ditolak, jadi lama jawabannya tidak membedakan sebabnya.
+    await env.DB.prepare(
+      `UPDATE users SET metadata_json = json_remove(metadata_json, '$.feeds')
+        WHERE id = ? AND status = 'NONAKTIF' AND json_valid(metadata_json) AND json_extract(metadata_json, '$.feeds') IS NOT NULL`
+    ).bind(userId).run();
+    return tidakBerlaku();
+  }
 
   const baseHeaders = { "cache-control": "private, max-age=300", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
 
   if (kind === "sheets") {
     const rows = await transactionExportRows(env, userId);
     const lines = rows.map((row) => row.map(csvCell).join(","));
+    // Dicek lagi tepat sebelum data dikirim: akun bisa dinonaktifkan / tautan diputus selagi data disusun.
+    if (!(await berlaku())) return tidakBerlaku();
     return new Response(lines.join("\r\n"), { headers: { ...baseHeaders, "content-type": "text/csv; charset=utf-8" } });
   }
 
@@ -16990,6 +17349,7 @@ async function handlePublicFeed(request: Request, env: Env, pathname: string) {
     ...events,
     "END:VCALENDAR",
   ].join("\r\n");
+  if (!(await berlaku())) return tidakBerlaku();
   return new Response(body, { headers: { ...baseHeaders, "content-type": "text/calendar; charset=utf-8" } });
 }
 
@@ -17045,6 +17405,39 @@ const composioErrorResponse = (error: unknown, where: string) => {
 // membuat acara dobel: yang berubah diganti, yang hilang dihapus, yang sama
 // dilewati (tanpa memanggil tool → hemat kuota Composio).
 type ComposioSession = Awaited<ReturnType<InstanceType<typeof Composio>["sessions"]["create"]>>;
+
+// Sinkron ke/dari layanan luar berhenti begitu akunnya dinonaktifkan, juga yang sedang berjalan:
+// status dibaca ulang di antara panggilan keluar, dan catatan sinkron dirapikan supaya tidak ada
+// acara/halaman dobel kalau akun kelak diaktifkan lagi.
+class SinkronDihentikan extends Error {
+  constructor() {
+    super("Sinkron dihentikan.");
+    this.name = "SinkronDihentikan";
+  }
+}
+// Paket Workers Free: maks 50 query D1 per proses (satu batch = satu query), dan semua tugas cron di
+// menit yang sama berbagi jatah itu. Jadi cek status ditumpangkan ke query yang memang sudah ada.
+const statusSinkronStmt = (env: Env, userId: string) =>
+  env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'").bind(userId);
+const pastikanBolehSinkron = async (env: Env, userId: string) => {
+  if (!(await statusSinkronStmt(env, userId).first())) throw new SinkronDihentikan();
+};
+// Baca catatan sinkron + status sekaligus.
+const bacaSinkronAktif = async <T extends object>(env: Env, userId: string, kunci: "calendarSync" | "sheetsSync" | "slackInbox"): Promise<Partial<T>> => {
+  const row = await env.DB.prepare(
+    "SELECT status, CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END AS v FROM users WHERE id = ?"
+  )
+    .bind(`$.${kunci}`, userId)
+    .first<{ status: string | null; v: string | null }>();
+  if (!row || isNonaktif(row.status)) throw new SinkronDihentikan();
+  try {
+    const parsed = row.v ? (JSON.parse(row.v) as Partial<T>) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
 type CalendarSyncEvent = { id: string | null; hash: string; summary?: string; start?: string; freq?: string; link?: string | null };
 type CalendarSyncState = { enabled?: boolean; lastSyncAt?: string; events?: Record<string, CalendarSyncEvent> };
 const CALENDAR_SYNC_MAX_EVENTS = 60;
@@ -17171,9 +17564,25 @@ const calendarEventLink = (data: Record<string, unknown> | undefined) => {
   return typeof link === "string" && /^https:\/\/(www\.)?(calendar\.)?google\.com\//.test(link) ? link : null;
 };
 
-const syncGoogleCalendar = async (env: Env, session: ComposioSession, userId: string) => {
-  const state = await readCalendarSync(env, userId);
+const syncGoogleCalendar = async (env: Env, asal: ComposioSession, userId: string) => {
+  const state = await bacaSinkronAktif<CalendarSyncState>(env, userId, "calendarSync");
   const current = { ...(state.events ?? {}) };
+  // Panggilan pertama tepat setelah status dibaca di atas. Berikutnya dicek tiap panggilan sampai
+  // yang ke-10, lalu tiap 5: sinkron besar (maks 60 acara) hanya menambah belasan query.
+  let panggilan = 0;
+  const jalankan = async (...args: Parameters<ComposioSession["execute"]>) => {
+    const ke = panggilan++;
+    if (ke > 0 && (ke < 10 || ke % 5 === 0)) {
+      try {
+        await pastikanBolehSinkron(env, userId);
+      } catch (error) {
+        // Berhenti di tengah: acara yang sudah terlanjur dibuat/dihapus tetap tercatat.
+        if (error instanceof SinkronDihentikan) await writeCalendarSync(env, userId, { ...state, events: current });
+        throw error;
+      }
+    }
+    return asal.execute(...args);
+  };
   const desired = await desiredCalendarEvents(env, userId);
   const desiredKeys = new Set(desired.map((e) => e.key));
   const stats = { created: 0, updated: 0, deleted: 0, unchanged: 0, failed: 0 };
@@ -17181,7 +17590,7 @@ const syncGoogleCalendar = async (env: Env, session: ComposioSession, userId: st
   const removeEvent = async (key: string) => {
     const eventId = current[key]?.id;
     if (eventId) {
-      const res = await session.execute("GOOGLECALENDAR_DELETE_EVENT", { event_id: eventId, calendar_id: "primary", send_updates: "none" });
+      const res = await jalankan("GOOGLECALENDAR_DELETE_EVENT", { event_id: eventId, calendar_id: "primary", send_updates: "none" });
       // Sudah dihapus user dari kalender = tujuan tercapai; gagal lain dicoba lagi lain kali.
       if (res.resultType !== "completed" && !/not ?found|deleted|410|404/i.test(String(res.error ?? ""))) {
         console.error(`Hapus acara kalender gagal (logId ${res.logId}):`, res.error);
@@ -17206,7 +17615,7 @@ const syncGoogleCalendar = async (env: Env, session: ComposioSession, userId: st
       continue;
     }
     if (existing && !(await removeEvent(event.key))) continue;
-    const res = await session.execute("GOOGLECALENDAR_CREATE_EVENT", {
+    const res = await jalankan("GOOGLECALENDAR_CREATE_EVENT", {
       ...event.args,
       calendar_id: "primary",
       timezone: "Asia/Jakarta",
@@ -17235,7 +17644,7 @@ const syncAllGoogleCalendars = async (env: Env) => {
   const setup = composioClient(env);
   if ("error" in setup) return;
   const { results } = await env.DB.prepare(
-    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.calendarSync.enabled') = 1 LIMIT 500`
+    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.calendarSync.enabled') = 1 AND COALESCE(status, '') <> 'NONAKTIF' LIMIT 500`
   ).all<{ id: string }>();
   for (const { id } of results ?? []) {
     try {
@@ -17244,6 +17653,7 @@ const syncAllGoogleCalendars = async (env: Env) => {
       const session = await setup.client.sessions.create(id, { toolkits: ["googlecalendar"] });
       await syncGoogleCalendar(env, session, id);
     } catch (error) {
+      if (error instanceof SinkronDihentikan) continue;
       console.error("Sinkron kalender harian gagal:", error instanceof Error ? error.message : error);
     }
   }
@@ -17289,9 +17699,9 @@ const createdSpreadsheetId = (data: Record<string, unknown> | undefined) => {
   return typeof id === "string" && /^[A-Za-z0-9_-]{20,}$/.test(id) ? id : null;
 };
 
-const syncGoogleSheets = async (env: Env, session: ComposioSession, userId: string, opts: { force?: boolean } = {}) => {
-  const state = await readSheetsSync(env, userId);
-  const rows = await transactionExportRows(env, userId);
+const syncGoogleSheets = async (env: Env, session: ComposioSession, userId: string, opts: { force?: boolean; rows?: (string | number)[][] } = {}) => {
+  const state = await bacaSinkronAktif<SheetsSyncState>(env, userId, "sheetsSync");
+  const rows = opts.rows ?? (await transactionExportRows(env, userId));
   const hash = await sha256Hex(JSON.stringify(rows));
   if (!opts.force && state.spreadsheetId && state.hash === hash) {
     return { ok: true, unchanged: true, rows: rows.length - 1, url: state.url ?? null, created: false };
@@ -17309,6 +17719,14 @@ const syncGoogleSheets = async (env: Env, session: ComposioSession, userId: stri
   const write = async (spreadsheetId: string) => {
     const cleared = await session.execute("GOOGLESHEETS_CLEAR_VALUES", { spreadsheet_id: spreadsheetId, range: "A:J" });
     if (cleared.resultType !== "completed") return { ok: false as const, error: String(cleared.error ?? ""), logId: cleared.logId };
+    // Cek terakhir sebelum transaksi dikirim. Kalau pengecekannya sendiri yang gagal (mis. jatah query
+    // habis), tetap lanjut: sheet sudah dikosongkan dan status baru saja dipastikan di awal.
+    const boleh = await statusSinkronStmt(env, userId).first().then(Boolean, () => true);
+    if (!boleh) {
+      // Sheet terlanjur kosong → lupakan hash supaya ditulis ulang kalau akun aktif lagi.
+      await writeSheetsSync(env, userId, { ...state, spreadsheetId, hash: undefined });
+      throw new SinkronDihentikan();
+    }
     const updated = await session.execute("GOOGLESHEETS_VALUES_UPDATE", {
       spreadsheet_id: spreadsheetId,
       range: `A1:J${rows.length}`,
@@ -17348,17 +17766,19 @@ const syncAllGoogleSheets = async (env: Env) => {
   const setup = composioClient(env);
   if ("error" in setup) return;
   const { results } = await env.DB.prepare(
-    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.sheetsSync.enabled') = 1 LIMIT 500`
+    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.sheetsSync.enabled') = 1 AND COALESCE(status, '') <> 'NONAKTIF' LIMIT 500`
   ).all<{ id: string }>();
   for (const { id } of results ?? []) {
     try {
       if (!(await readAppAccess(env, id, "googlesheets")).active) continue;
       // Data sama dengan salinan terakhir → tidak perlu sesi Composio sama sekali.
       const state = await readSheetsSync(env, id);
-      if (state.spreadsheetId && state.hash === (await sha256Hex(JSON.stringify(await transactionExportRows(env, id))))) continue;
+      const rows = await transactionExportRows(env, id);
+      if (state.spreadsheetId && state.hash === (await sha256Hex(JSON.stringify(rows)))) continue;
       const session = await setup.client.sessions.create(id, { toolkits: ["googlesheets"] });
-      await syncGoogleSheets(env, session, id);
+      await syncGoogleSheets(env, session, id, { rows });
     } catch (error) {
+      if (error instanceof SinkronDihentikan) continue;
       console.error("Sinkron Sheets harian gagal:", error instanceof Error ? error.message : error);
     }
   }
@@ -17472,7 +17892,14 @@ const writeNotionMonthlyReport = async (env: Env, session: ComposioSession, user
   const report = await buildMonthlyReport(env, userId, period);
   if (report.txCount === 0) return { ok: true as const, already: false, url: null, empty: true };
   // Klaim periode dulu (cron & tombol bersamaan tidak membuat dua halaman).
-  await writeNotionReport(env, userId, { ...state, lastPeriod: period });
+  // Klaimnya bersyarat status, jadi akun yang baru saja dinonaktifkan berhenti di sini.
+  const klaim = await env.DB.prepare(
+    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.notionReport', json(?))
+      WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'`
+  )
+    .bind(JSON.stringify({ ...state, lastPeriod: period }), userId)
+    .run();
+  if (!klaim.meta.changes) throw new SinkronDihentikan();
   const { title, markdown } = notionReportMarkdown(period, report);
   const res = await session.execute("NOTION_CREATE_NOTION_PAGE", { parent_id: state.parentId, title, icon: "🦁", markdown });
   if (res.resultType !== "completed") {
@@ -17494,6 +17921,7 @@ const writeAllNotionReports = async (env: Env) => {
   const { results } = await env.DB.prepare(
     `SELECT id FROM users
       WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.notionReport.enabled') = 1
+        AND COALESCE(status, '') <> 'NONAKTIF'
         AND COALESCE(json_extract(metadata_json, '$.notionReport.lastPeriod'), '') <> ?
       LIMIT 200`
   )
@@ -17505,6 +17933,7 @@ const writeAllNotionReports = async (env: Env) => {
       const session = await setup.client.sessions.create(id, { toolkits: ["notion"] });
       await writeNotionMonthlyReport(env, session, id, period);
     } catch (error) {
+      if (error instanceof SinkronDihentikan) continue;
       console.error("Laporan Notion bulanan gagal:", error instanceof Error ? error.message : error);
     }
   }
@@ -17528,15 +17957,16 @@ const readAppAccess = async (env: Env, userId: string, toolkit: ComposioToolkit)
   const cfg = APP_ACTIVATION[toolkit];
   if (!cfg) return { active: true, reason: null, until: null, price: 0, days: 0 };
   const row = await env.DB.prepare(
-    `SELECT plan, expired_at,
+    `SELECT plan, status, expired_at,
             CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END AS until
        FROM users WHERE id = ?`
   )
     .bind(`$.appActive.${toolkit}`, userId)
-    .first<{ plan: string | null; expired_at: string | null; until: string | null }>();
+    .first<{ plan: string | null; status: string | null; expired_at: string | null; until: string | null }>();
   const now = nowIso();
   const until = typeof row?.until === "string" ? row.until : null;
   const base = { until, price: cfg.price, days: cfg.days };
+  if (isNonaktif(row?.status)) return { ...base, active: false, reason: null };
   if (cfg.beta) return { ...base, active: true, reason: "beta" };
   if (row?.plan === "PRO" && (!row.expired_at || row.expired_at > now)) return { ...base, active: true, reason: "pro" };
   if (until && until > now) return { ...base, active: true, reason: "coins" };
@@ -17701,6 +18131,7 @@ const normalizeGmailMessages = (data: Record<string, unknown> | undefined): Gmai
 // (tanpa isi email) supaya kalau format Composio berubah, langsung kelihatan.
 const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
   const session = await client.sessions.create(userId, { toolkits: ["gmail"] });
+  await pastikanBolehSinkron(env, userId);
   const res = await session.execute("GMAIL_FETCH_EMAILS", { query: GMAIL_PAYMENT_QUERY, max_results: 15, verbose: true, include_payload: true, user_id: "me" });
   const stats = { fetched: 0, newItems: 0, suggested: 0, notTransaction: 0, noText: 0, aiStopped: false, logId: res.logId as string | undefined };
   if (res.resultType !== "completed") {
@@ -17709,24 +18140,29 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
   }
   const messages = normalizeGmailMessages(res.data);
   stats.fetched = messages.length;
-  const state = await readGmailInbox(env, userId);
 
   if (messages.length) {
-    const known = await env.DB.prepare(
-      `SELECT source_ref FROM inbox_items WHERE user_id = ? AND source = 'gmail' AND source_ref IN (${messages.map(() => "?").join(",")})`
-    )
-      .bind(userId, ...messages.map((m) => m.id))
-      .all<{ source_ref: string }>();
-    const seen = new Set((known.results ?? []).map((r) => r.source_ref));
+    const [known, status] = await env.DB.batch([
+      env.DB.prepare(
+        `SELECT source_ref FROM inbox_items WHERE user_id = ? AND source = 'gmail' AND source_ref IN (${messages.map(() => "?").join(",")})`
+      ).bind(userId, ...messages.map((m) => m.id)),
+      statusSinkronStmt(env, userId),
+    ]);
+    let boleh = Boolean(status.results?.length);
+    const seen = new Set(((known.results ?? []) as { source_ref: string }[]).map((r) => r.source_ref));
     for (const m of messages.filter((x) => !seen.has(x.id)).slice(0, INBOX_MAX_PER_RUN)) {
+      if (!boleh) throw new SinkronDihentikan(); // isi email berikutnya tidak dikirim ke AI
       stats.newItems++;
-      const insert = (status: "BARU" | "BUKAN", suggestion: unknown) =>
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-           VALUES (?, ?, 'gmail', ?, ?, ?, ?, ?, ?, ?)`
-        )
-          .bind(generateId(), userId, m.id, status, m.subject || null, m.sender || null, suggestion ? JSON.stringify(suggestion) : null, m.receivedAt, nowIso())
-          .run();
+      const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
+        const [, cek] = await env.DB.batch([
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
+             VALUES (?, ?, 'gmail', ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(generateId(), userId, m.id, status, m.subject || null, m.sender || null, suggestion ? JSON.stringify(suggestion) : null, m.receivedAt, nowIso()),
+          statusSinkronStmt(env, userId),
+        ]);
+        boleh = Boolean(cek.results?.length);
+      };
       if (!m.text && !m.subject) {
         stats.noText++;
         await insert("BUKAN", null);
@@ -17746,7 +18182,14 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
       }
     }
   }
-  await writeGmailInbox(env, userId, { ...state, lastCheckAt: nowIso() });
+  // Tulis waktu cek saja: pengaturan yang diubah user selama proses tetap utuh.
+  await env.DB.prepare(
+    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.gmailInbox',
+              json(json_set(COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.gmailInbox') END, '{}'), '$.lastCheckAt', ?)))
+      WHERE id = ?`
+  )
+    .bind(nowIso(), userId)
+    .run();
   return stats;
 };
 
@@ -17758,6 +18201,7 @@ const processAllGmailInboxes = async (env: Env) => {
     const { results } = await env.DB.prepare(
       `SELECT id FROM users
         WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.gmailInbox.enabled') = 1
+          AND COALESCE(status, '') <> 'NONAKTIF'
           AND COALESCE(json_extract(metadata_json, '$.gmailInbox.lastCheckAt'), '') < ?
         LIMIT 20`
     )
@@ -17769,6 +18213,7 @@ const processAllGmailInboxes = async (env: Env) => {
         await processGmailInbox(env, setup.client, id);
       } catch (error) {
         if (inboxTableMissing(error)) return;
+        if (error instanceof SinkronDihentikan) continue;
         console.error("Kotak Masuk otomatis gagal:", error instanceof Error ? error.message : error);
       }
     }
@@ -17836,10 +18281,10 @@ const slackTsKey = (ts: string) => {
 };
 
 const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const state = await readSlackInbox(env, userId);
   const stats = { fetched: 0, suggested: 0, notTransaction: 0, skipped: 0, aiStopped: false };
-  if (!state.channelId) return stats;
   const session = await client.sessions.create(userId, { toolkits: ["slack"] });
+  const state = await bacaSinkronAktif<SlackInboxState>(env, userId, "slackInbox"); // tepat sebelum pesan dibaca
+  if (!state.channelId) return stats;
   const oldest = state.lastTs ?? slackNowTs();
   const res = await session.execute("SLACK_FETCH_CONVERSATION_HISTORY", { channel: state.channelId, oldest, limit: 50, inclusive: false });
   if (res.resultType !== "completed") {
@@ -17853,6 +18298,7 @@ const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>
     .sort((a, b) => slackTsKey(a.ts).localeCompare(slackTsKey(b.ts)));
   stats.fetched = messages.length;
   let lastTs = oldest;
+  let boleh: boolean | null = null; // status terakhir; null = belum dicek sejak pesan diambil
 
   // lastTs hanya maju setelah pesan selesai diproses; sisanya (>10) di putaran berikut.
   for (const m of messages.slice(0, SLACK_MAX_PER_RUN)) {
@@ -17862,17 +18308,23 @@ const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>
       continue;
     }
     const ref = `${state.channelId}:${m.ts}`;
-    const insert = (status: "BARU" | "BUKAN", suggestion: unknown) =>
-      env.DB.prepare(
-        `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-         VALUES (?, ?, 'slack', ?, ?, ?, ?, ?, ?, ?)`
-      )
-        .bind(generateId(), userId, ref, status, m.text.slice(0, 200), `Slack #${state.channelName ?? "channel"}`, suggestion ? JSON.stringify(suggestion) : null, new Date(Number(m.ts) * 1000).toISOString(), nowIso())
-        .run();
+    const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
+      const [, cek] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
+           VALUES (?, ?, 'slack', ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(generateId(), userId, ref, status, m.text.slice(0, 200), `Slack #${state.channelName ?? "channel"}`, suggestion ? JSON.stringify(suggestion) : null, new Date(Number(m.ts) * 1000).toISOString(), nowIso()),
+        statusSinkronStmt(env, userId),
+      ]);
+      boleh = Boolean(cek.results?.length);
+    };
+    if (boleh === null) await pastikanBolehSinkron(env, userId);
+    else if (!boleh) throw new SinkronDihentikan(); // isi pesan berikutnya tidak dikirim ke AI
     const ai = await aiExtractTransaction(env, userId, { text: m.text.slice(0, 1000) });
     if (ai.ok) {
       stats.suggested++;
       await insert("BARU", ai.suggestion);
+      if (!boleh) throw new SinkronDihentikan();
       await session.execute("SLACK_ADD_REACTION_TO_AN_ITEM", { channel: state.channelId, timestamp: m.ts, name: "white_check_mark" }).catch(() => undefined);
     } else if (aiSaysNotTransaction(ai)) {
       stats.notTransaction++;
@@ -17901,6 +18353,7 @@ const processAllSlackInboxes = async (env: Env) => {
     const { results } = await env.DB.prepare(
       `SELECT id FROM users
         WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.slackInbox.enabled') = 1
+          AND COALESCE(status, '') <> 'NONAKTIF'
           AND COALESCE(json_extract(metadata_json, '$.slackInbox.lastCheckAt'), '') < ?
         LIMIT 30`
     )
@@ -17912,6 +18365,7 @@ const processAllSlackInboxes = async (env: Env) => {
         await processSlackInbox(env, setup.client, id);
       } catch (error) {
         if (inboxTableMissing(error)) return;
+        if (error instanceof SinkronDihentikan) continue;
         console.error("Kotak Masuk Slack gagal:", error instanceof Error ? error.message : error);
       }
     }
@@ -25499,7 +25953,7 @@ const requireMcpToken = async (env: Env, request: Request): Promise<McpAuth | nu
   )
     .bind(await sha256Hex(match[1]), now)
     .first<{ id: string; user_id: string; scopes: string; last_used_at: string | null; plan: string; status: string }>();
-  if (!row || row.status === "NONAKTIF") return null;
+  if (!row || isNonaktif(row.status)) return null;
   // last_used_at cukup akurat per 5 menit — hemat tulis D1 di setiap panggilan.
   if (!row.last_used_at || Date.now() - new Date(row.last_used_at).getTime() > 5 * 60 * 1000) {
     await env.DB.prepare("UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?").bind(now, row.id).run();
@@ -27186,7 +27640,7 @@ async function handleMcpOAuthToken(request: Request, env: Env) {
       return oauthError("invalid_target", "resource harus server MCP Leosiqra.");
     }
     const owner = await env.DB.prepare("SELECT status FROM users WHERE id = ?").bind(row.user_id).first<{ status: string }>();
-    if (!owner || owner.status === "NONAKTIF") return oauthError("invalid_grant", "Akun tidak aktif.");
+    if (!owner || isNonaktif(owner.status)) return oauthError("invalid_grant", "Akun tidak aktif.");
 
     const familyId = generateId();
     const accessToken = mcpRandomSecret(MCP_TOKEN_PREFIX);
@@ -27238,7 +27692,7 @@ async function handleMcpOAuthToken(request: Request, env: Env) {
       .run();
     if ((claim.meta?.changes ?? 0) === 0) return oauthError("invalid_grant", "Refresh token sudah dipakai.");
     const owner = await env.DB.prepare("SELECT status FROM users WHERE id = ?").bind(row.user_id).first<{ status: string }>();
-    if (!owner || owner.status === "NONAKTIF") return oauthError("invalid_grant", "Akun tidak aktif.");
+    if (!owner || isNonaktif(owner.status)) return oauthError("invalid_grant", "Akun tidak aktif.");
 
     const accessToken = mcpRandomSecret(MCP_TOKEN_PREFIX);
     const refreshToken = mcpRandomSecret(MCP_REFRESH_PREFIX);
@@ -28044,6 +28498,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
 
       if (url.pathname.startsWith("/api/admin/payments/")) {
         const paymentId = url.pathname.slice("/api/admin/payments/".length);
+        if (request.method === "POST" && paymentId.endsWith("/batalkan")) {
+          return await handleAdminCancelPayment(request, env, paymentId.slice(0, -"/batalkan".length));
+        }
         if (request.method === "PATCH") {
           return await handleAdminPaymentById(request, env, paymentId);
         }

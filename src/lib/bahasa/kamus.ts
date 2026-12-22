@@ -1619,6 +1619,34 @@ export const KAMUS = {
     'Permanently deletes your account with all data, LSQ balance, and PRO time. This can’t be undone.',
     '永久删除账号及全部数据、LSQ 余额和 PRO 时长，无法撤销。',
   ],
+  'Gagal mengaktifkan 2FA.': ['Couldn’t turn on 2FA.', '两步验证开启失败。'],
+  'Konfirmasi dulu': ['Confirm it’s you', '请先确认身份'],
+  'Akun ini masuk dengan Google. Buka leosiqra.com di browser untuk mengatur verifikasi 2 langkah.': [
+    'This account logs in with Google. Open leosiqra.com in a browser to manage 2-step verification.',
+    '此账号使用 Google 登录。请在浏览器打开 leosiqra.com 管理两步验证。',
+  ],
+  'Pastikan ini kamu: pilih lagi akun Google yang kamu pakai di Leosiqra.': [
+    'Make sure it’s you: choose the Google account you use with Leosiqra again.',
+    '请确认是你本人：再次选择你在 Leosiqra 使用的 Google 账号。',
+  ],
+  'Masukkan kode dari aplikasi authenticator, atau satu kode pemulihan.': [
+    'Enter the code from your authenticator app, or one recovery code.',
+    '请输入验证器应用中的代码，或一个恢复代码。',
+  ],
+  'Masukkan kata sandi saat ini untuk memasang verifikasi 2 langkah.': [
+    'Enter your current password to set up 2-step verification.',
+    '请输入当前密码以设置两步验证。',
+  ],
+  'Lanjutkan dengan Google': ['Continue with Google', '使用 Google 继续'],
+  Kode: ['Code', '代码'],
+  'Simpan kode pemulihan': ['Save your recovery codes', '保存恢复代码'],
+  '2FA sudah aktif. Kalau HP authenticator hilang, satu kode ini bisa dipakai untuk masuk. Tiap kode hanya berlaku sekali, dan daftar ini tidak ditampilkan lagi.':
+    [
+      '2FA is on. If you lose your authenticator phone, you can log in with one of these codes. Each code works once, and this list won’t be shown again.',
+      '两步验证已开启。如果验证器手机丢失，可用其中一个代码登录。每个代码只能使用一次，此列表不会再次显示。',
+    ],
+  'Salin semua kode': ['Copy all codes', '复制全部代码'],
+  'Sudah kusimpan': ['I’ve saved them', '我已保存'],
   'Nonaktifkan 2FA': ['Turn off 2FA', '关闭两步验证'],
   'Menonaktifkan 2FA mengurangi keamanan akun. Masukkan kata sandi saat ini untuk melanjutkan.': [
     'Turning off 2FA makes your account less secure. Enter your current password to continue.',
@@ -2236,6 +2264,8 @@ export const KAMUS = {
   'Hadiah selamat datang': ['Welcome gift', '欢迎礼'],
   'Teman aktif mencatat': ['Friend records actively', '朋友积极记账'],
   'Bonus dari kode teman': ['Bonus from a friend’s code', '朋友代码奖励'],
+  'Bonus langganan ditarik': ['Subscription bonus taken back', '订阅奖励已收回'],
+  Dibatalkan: ['Cancelled', '已取消'],
   'Bonus langganan': ['Subscription bonus', '订阅奖励'],
   'Tukar paket': ['Exchange for a plan', '兑换套餐'],
   'Tarik tunai': ['Cash out', '提现'],

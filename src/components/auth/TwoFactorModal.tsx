@@ -13,45 +13,35 @@ interface TwoFactorModalProps {
   onClose: () => void;
   mode: 'setup' | 'verify';
   email: string;
+  // Menerima kode yang diketik; server yang mengecek. false / error = kode ditolak.
   onVerify: (value: string) => void | boolean | Promise<void | boolean>;
-  secret?: string; // Only required for verify mode
+  setup?: { secret: string; uri: string }; // Mode setup: kunci dari server
 }
 
-export function TwoFactorModal({
-  isOpen,
-  onClose,
-  mode,
-  email,
-  onVerify,
-  secret: providedSecret,
-}: TwoFactorModalProps) {
+export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFactorModalProps) {
   const [token, setToken] = useState(['', '', '', '', '', '']);
-  const [internalSecret, setInternalSecret] = useState('');
   const [qrCodeUrl, setQrCodeUrl] = useState('');
-  const [uri, setUri] = useState('');
   const [error, setError] = useState('');
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [copiedUri, setCopiedUri] = useState(false);
+  const [pakaiPemulihan, setPakaiPemulihan] = useState(false);
+  const [kodePemulihan, setKodePemulihan] = useState('');
+  const internalSecret = setup?.secret ?? '';
+  const uri = setup?.uri ?? '';
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
     if (isOpen) {
-      if (mode === 'setup') {
-        const newSecret = twoFactorService.generateSecret();
-        const newUri = twoFactorService.generateURI(email, newSecret);
-        setInternalSecret(newSecret);
-        setUri(newUri);
-        twoFactorService.generateQRCode(newUri).then(setQrCodeUrl);
-      } else if (mode === 'verify' && providedSecret) {
-        setInternalSecret(providedSecret);
-      }
+      if (uri) twoFactorService.generateQRCode(uri).then(setQrCodeUrl);
 
+      setPakaiPemulihan(false);
+      setKodePemulihan('');
       setToken(['', '', '', '', '', '']);
       setError('');
       setTimeout(() => inputRefs.current[0]?.focus(), 100);
     }
-  }, [isOpen, mode, email, providedSecret]);
+  }, [isOpen, uri]);
 
   const handleInputChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
@@ -92,24 +82,13 @@ export function TwoFactorModal({
     setError('');
 
     try {
-      const isLocalVerification = mode === 'setup' || Boolean(providedSecret);
-      const isValid = isLocalVerification ? twoFactorService.verifyToken(fullToken, internalSecret) : true;
-
-      if (isValid) {
-        const result = await onVerify(mode === 'setup' ? internalSecret : fullToken);
-        if (result === false) {
-          setError('Kode OTP salah atau sudah kedaluwarsa.');
-          setToken(['', '', '', '', '', '']);
-          inputRefs.current[0]?.focus();
-        }
-      } else {
-        setError('Kode OTP salah atau sudah kedaluwarsa.');
-        setToken(['', '', '', '', '', '']);
-        inputRefs.current[0]?.focus();
-      }
-    } catch {
-      setError('Terjadi kesalahan saat verifikasi.');
+      if ((await onVerify(fullToken)) !== false) return;
+      setError('Kode OTP salah atau sudah kedaluwarsa.');
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Terjadi kesalahan saat verifikasi.');
     }
+    setToken(['', '', '', '', '', '']);
+    inputRefs.current[0]?.focus();
   };
 
   const copyToClipboard = async (text: string, type: 'secret' | 'uri') => {
@@ -161,33 +140,71 @@ export function TwoFactorModal({
               <p className="text-slate-400 font-medium fs-13">
                 {mode === 'setup'
                   ? 'Scan QR lalu masukkan 6 digit kode aktif.'
-                  : 'Masukkan 6 digit kode dari aplikasi Authenticator Anda.'}
+                  : pakaiPemulihan
+                    ? 'Masukkan satu kode pemulihan yang kamu simpan.'
+                    : 'Masukkan 6 digit kode dari aplikasi Authenticator Anda.'}
               </p>
             </div>
 
-            <div className="flex gap-2.5 pt-4">
-              {token.map((digit, i) => (
+            {pakaiPemulihan ? (
+              <form
+                className="w-full space-y-3 pt-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (kodePemulihan.trim()) void handleVerify(kodePemulihan);
+                }}
+              >
                 <input
-                  key={i}
-                  ref={(el) => {
-                    inputRefs.current[i] = el;
-                  }}
-                  type="text"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleInputChange(i, e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(i, e)}
-                  onPaste={handlePaste}
-                  className={cn(
-                    'w-12 h-16 sm:w-14 sm:h-20 bg-slate-50 border-2 border-slate-100 rounded-2xl text-center text-2xl font-black text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white focus:shadow-xl focus:shadow-indigo-500/10 transition-all',
-                    digit && 'border-indigo-500 bg-white shadow-lg shadow-indigo-500/5',
-                    error && 'border-red-500 bg-red-50',
-                  )}
+                  autoFocus
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  value={kodePemulihan}
+                  onChange={(e) => setKodePemulihan(e.target.value)}
+                  placeholder="XXXX-XXXX-XXXX"
+                  aria-label="Kode pemulihan"
+                  className="w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-4 text-center font-mono text-lg font-black uppercase text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
-              ))}
-            </div>
+                <button type="submit" className="w-full rounded-2xl bg-indigo-600 py-3.5 fs-13 font-black text-white">
+                  Masuk
+                </button>
+              </form>
+            ) : (
+              <div className="flex gap-2.5 pt-4">
+                {token.map((digit, i) => (
+                  <input
+                    key={i}
+                    ref={(el) => {
+                      inputRefs.current[i] = el;
+                    }}
+                    type="text"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleInputChange(i, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(i, e)}
+                    onPaste={handlePaste}
+                    className={cn(
+                      'w-12 h-16 sm:w-14 sm:h-20 bg-slate-50 border-2 border-slate-100 rounded-2xl text-center text-2xl font-black text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white focus:shadow-xl focus:shadow-indigo-500/10 transition-all',
+                      digit && 'border-indigo-500 bg-white shadow-lg shadow-indigo-500/5',
+                      error && 'border-red-500 bg-red-50',
+                    )}
+                  />
+                ))}
+              </div>
+            )}
 
             {error && <p className="text-red-500 fs-11 font-bold uppercase tracking-wider">{error}</p>}
+            {mode === 'verify' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPakaiPemulihan((v) => !v);
+                  setError('');
+                }}
+                className="fs-13 font-bold text-indigo-600 hover:underline"
+              >
+                {pakaiPemulihan ? 'Pakai kode authenticator' : 'Pakai kode pemulihan'}
+              </button>
+            )}
           </div>
 
           <div className="p-8 space-y-6">
@@ -275,7 +292,7 @@ export function TwoFactorModal({
               <p className="fs-10 text-slate-400 font-medium leading-relaxed">
                 {mode === 'setup'
                   ? 'Pastikan Anda telah menyimpan secret di atas secara aman sebelum melanjutkan. Kode 2FA akan dibutuhkan setiap kali Anda login.'
-                  : 'Jika Anda kehilangan akses ke aplikasi Authenticator, hubungi admin untuk melakukan reset 2FA manual.'}
+                  : 'Jika Anda kehilangan akses ke aplikasi Authenticator, pakai kode pemulihan atau hubungi admin untuk melakukan reset 2FA manual.'}
               </p>
             </div>
           </div>

@@ -242,7 +242,6 @@ export default function AppLoginPage() {
         onClose={() => setShow2FA(false)}
         mode="verify"
         email={email}
-        secret=""
         onVerify={verify2FA}
       />
 

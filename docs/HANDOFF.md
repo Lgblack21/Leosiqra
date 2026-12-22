@@ -18,6 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA), BELUM merge/deploy, menunggu persetujuan Bos.** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. Versi web 4.36.1. Jalankan SQL 0057 dulu, lalu Deploy main dengan kolom migrasi kosong.
+  SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
+  NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
+  R1/R2 dari pre-deploy review: feed `/api/feed/*` akun NONAKTIF ditolak sama seperti token salah & tautannya dihapus (akun yang diaktifkan lagi membuat tautan baru); lima sinkron Composio menyaring NONAKTIF dan membaca ulang status di antara panggilan keluar, ditumpangkan ke query yang sudah ada (Cloudflare paket Free: 50 query D1 per proses).
+  2FA: kunci dari server, `enc1.` = AES-GCM turunan SESSION_SECRET (**ganti SESSION_SECRET = kunci baru tidak terbaca**), kunci lama polos tetap dibaca. Rollback Worker: akun dengan kunci `enc1.` tidak bisa login di Worker lama → lihat laporan `IMPLEMENTASI_TAHAP_1.md` di berkas project.
 - **2026-12-22 — 4.36.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
   `SUDAH` ditambah `ai-leosiqra|kotak-masuk|fitur|onboarding|saran`. `UnduhAplikasi` & `FeatureDemo` dipakai juga di `/`, `/install`, `/panduan-fitur`: di sana tetap Indonesia. Popup `LeoGuide` baru topik investasi (topik lain tahap 4).
   Bug lama diperbaiki: `OnboardingTour` tidak dipasang di layout layar penuh, jadi turnya hilang di `/investment` (langkah 4 dari 9).

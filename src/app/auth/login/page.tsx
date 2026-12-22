@@ -347,7 +347,6 @@ export default function LoginPage() {
         onClose={() => setShow2FA(false)}
         mode="verify"
         email={email}
-        secret=""
         onVerify={handleVerify2FA}
       />
 
