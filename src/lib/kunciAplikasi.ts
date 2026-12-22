@@ -82,14 +82,15 @@ export async function hapusKunciLokal() {
 }
 
 // ── Sidik jari / Face ID ────────────────────────────────────────────────────
-const plugin = async () => (await import('@capgo/capacitor-native-biometric')).NativeBiometric;
+// Catatan: proxy plugin Capacitor tidak boleh dikembalikan dari fungsi async (Promise akan memanggil
+// `.then` di proxy → "NativeBiometric.then() is not implemented"). Ambil modulnya, lalu panggil langsung.
+const modul = () => import('@capgo/capacitor-native-biometric');
 
 export async function bioTersedia(): Promise<{ ada: boolean; jenis: 'wajah' | 'jari' }> {
   if (!asliAplikasi()) return { ada: false, jenis: 'jari' };
   try {
-    const nb = await plugin();
-    const { BiometryType } = await import('@capgo/capacitor-native-biometric');
-    const r = await nb.isAvailable({ useFallback: false });
+    const { NativeBiometric, BiometryType } = await modul();
+    const r = await NativeBiometric.isAvailable({ useFallback: false });
     const wajah = r.biometryType === BiometryType.FACE_ID || r.biometryType === BiometryType.FACE_AUTHENTICATION;
     return { ada: r.isAvailable, jenis: wajah ? 'wajah' : 'jari' };
   } catch {
@@ -99,13 +100,12 @@ export async function bioTersedia(): Promise<{ ada: boolean; jenis: 'wajah' | 'j
 
 /** Buat rahasia acak, simpan di Keystore/Keychain yang terkunci biometrik. Mengembalikan rahasianya untuk didaftarkan ke server. */
 export async function buatRahasiaBio(uid: string): Promise<string> {
-  const nb = await plugin();
-  const { AccessControl } = await import('@capgo/capacitor-native-biometric');
+  const { NativeBiometric, AccessControl } = await modul();
   const rahasia = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
-  await nb.setCredentials({
+  await NativeBiometric.setCredentials({
     server: SERVER_BIO,
     username: uid,
     password: rahasia,
@@ -119,8 +119,8 @@ export async function buatRahasiaBio(uid: string): Promise<string> {
 /** Minta sidik jari/Face ID lalu ambil rahasianya. null kalau dibatalkan/gagal. */
 export async function ambilRahasiaBio(): Promise<string | null> {
   try {
-    const nb = await plugin();
-    const c = await nb.getSecureCredentials({
+    const { NativeBiometric } = await modul();
+    const c = await NativeBiometric.getSecureCredentials({
       server: SERVER_BIO,
       title: 'Buka Leosiqra',
       reason: 'Buka Leosiqra',
@@ -135,7 +135,8 @@ export async function ambilRahasiaBio(): Promise<string | null> {
 export async function hapusRahasiaBio() {
   if (!asliAplikasi()) return;
   try {
-    await (await plugin()).deleteCredentials({ server: SERVER_BIO });
+    const { NativeBiometric } = await modul();
+    await NativeBiometric.deleteCredentials({ server: SERVER_BIO });
   } catch {
     // belum pernah disimpan
   }
