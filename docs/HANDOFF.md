@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.25.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.26.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,11 +18,18 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.26.0 (web) PR, belum di-deploy (branch claude/project-thread-x2zkbh), tanpa SQL, Worker & native tidak berubah: arahkan ke aplikasi dari website.**
+- **2026-12-22 — 4.26.0 (web) DI-DEPLOY 22 Des setelah "gas", satu deploy dengan 4.25.1 (PR #58 + #57, pastikan di run Deploy main terakhir), tanpa SQL, native tidak berubah: arahkan ke aplikasi dari website.**
   `components/install/UnduhAplikasi.tsx`: bagian `#unduh` di landing, tombol di hero & `/mulai`, dan layar `PasangSetelahDaftar` setelah setup di
   `/onboarding` dan `/app/onboarding`. Android = APK, iPhone = PWA lewat Safari (sementara), komputer = QR ke `/install`. Selalu bisa dilewati, APK TIDAK wajib.
   Tidak tampil di PWA/APK (`isAppMode`). Akun Google diminta membuat password dulu karena APK tidak punya login Google.
-  Teruji Playwright + API tiruan. BELUM dicek: unduh & pasang di HP asli. PR #57 (4.25.1) juga menunggu: yang masuk belakangan perlu merapikan versi/CHANGELOG.
+  Teruji Playwright + API tiruan. BELUM dicek: unduh & pasang di HP asli.
+- **2026-12-22 — 4.25.1 (web) DI-DEPLOY 22 Des bersama 4.26.0 (PR #57), Worker BERUBAH, tanpa SQL: keamanan tahap (a).** Ganti sandi → `DELETE FROM sessions WHERE user_id=? AND id<>?`.
+  Sesi Input Cepat = token `<id>.i.<HMAC("input:"+id)>` (cakupan di tanda tangan, tanpa kolom DB); `requireSession` default tolak
+  kecuali `INPUT_SCOPE_ROUTES`; PUT/DELETE tx hanya <30 menit sejak `created_at`; GET transaksi 2 hari; `/api/auth/me` hanya kenal
+  sesi input kalau header `x-leosiqra-halaman: input-cepat` (dipasang cloudflareApi di /input-cepat). Diuji wrangler dev lokal
+  (+ Playwright: /app & /dashboard minta login). Tahap (b) menyusul: PIN/biometrik opsional, 1 HP per akun APK (wajib), OTP email,
+  buka bantuan admin + log, data member + WA di admin.
+
 - **2026-12-22 — 4.25.0 (web, sekalian 4.24.1) DI-DEPLOY 22 Des setelah "gas" (PR #56 + #55, pastikan di run Deploy main terakhir), Worker BERUBAH, tanpa SQL, native tidak berubah: input offline + sinkron otomatis (PWA/APK).**
   Branch claude/project-thread-nesnux. Kode di `src/lib/offline/` (simpanan IndexedDB, antrean, tempelan ke daftar/saldo), `SinkronOtomatis.tsx`
   (root layout), `public/sw.js` (berkas aplikasi, jaringan dulu), `scripts/tulis-offline.mjs` → `out/offline-aset.json`. Hanya aktif di aplikasi
