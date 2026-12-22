@@ -436,8 +436,17 @@ html.no-zoom {
     transform: translateX(-50%);
   }
 }
+.melayang {
+  animation: melayang 6s ease-in-out infinite;
+}
+@keyframes melayang {
+  50% {
+    transform: translateY(-7px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .gelombang-lapis {
+  .gelombang-lapis,
+  .melayang {
     animation: none;
   }
 }

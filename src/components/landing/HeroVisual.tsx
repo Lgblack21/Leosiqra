@@ -1,25 +1,79 @@
-// Foto hero: laptop dan HP dengan ilustrasi tampilan Leosiqra (angka contoh).
-// <img> biasa karena situs diekspor statis: next/image tidak membuat ukuran kecil untuk HP.
+import Image from 'next/image';
+import { Check, Mic } from 'lucide-react';
+import { Gelombang } from '@/components/situs/Gelombang';
+
+const kartuKecil =
+  'melayang absolute z-20 hidden items-center gap-3 rounded-2xl bg-white/95 py-2.5 pl-2.5 pr-4 shadow-[0_20px_40px_-16px_rgba(7,27,89,0.55)] ring-1 ring-white sm:flex';
+
+// Tampilan asli aplikasi (tema Astronot, data contoh) di laptop dan HP, di atas panel biru.
+// Tangkapan layarnya di public/images/situs. Ukuran memakai cqw supaya proporsinya sama di semua lebar.
 export function HeroVisual() {
   return (
-    <figure className="relative mx-auto w-full max-w-[760px]">
-      <div
-        aria-hidden
-        className="absolute -inset-x-6 -inset-y-8 rounded-[40px] bg-[radial-gradient(70%_60%_at_60%_40%,rgba(72,165,255,0.28),transparent_75%)]"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/situs/hero-1800.webp"
-        srcSet="/images/situs/hero-960.webp 960w, /images/situs/hero-1800.webp 1800w"
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        width={1800}
-        height={1285}
-        alt="Seseorang memegang HP dan memakai laptop yang menampilkan Leosiqra: total aset, arus keuangan, dan ringkasan bulan ini"
-        fetchPriority="high"
-        decoding="async"
-        className="relative block h-auto w-full rounded-2xl shadow-[0_40px_80px_-36px_rgba(7,27,89,0.5)] ring-1 ring-brand-navy/10 sm:rounded-3xl"
-      />
-      <figcaption className="relative mt-3 text-center fs-13 text-slate-600">Ilustrasi tampilan, angka hanya contoh.</figcaption>
-    </figure>
+    <div className="@container relative mx-auto w-full max-w-[760px]">
+      <div className="absolute inset-x-0 bottom-0 top-[9%] overflow-hidden rounded-[28px] bg-[linear-gradient(145deg,#0b3fae_0%,#0865e9_48%,#48a5ff_100%)] shadow-[0_40px_80px_-40px_rgba(8,101,233,0.7)] sm:rounded-[36px]">
+        <div aria-hidden className="absolute -right-[12%] -top-[30%] aspect-square w-[70%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.32),transparent_68%)]" />
+        <Gelombang className="h-[42%]" />
+      </div>
+
+      <div className="relative px-[6cqw] pb-[10.5cqw]">
+        {/* Laptop */}
+        <div className="relative mr-[5cqw]">
+          <div className="rounded-t-[2.4cqw] bg-[linear-gradient(160deg,#eef2f8,#9aa6ba_45%,#dfe5ee)] p-[0.35cqw] pb-0 shadow-[0_4cqw_7cqw_-3cqw_rgba(4,16,56,0.7)]">
+            <div className="relative rounded-t-[2.1cqw] bg-[#0b0d13] p-[1.3cqw] pt-[2.1cqw]">
+              <span aria-hidden className="absolute left-1/2 top-[0.8cqw] h-[0.55cqw] w-[0.55cqw] -translate-x-1/2 rounded-full bg-[#2b3345]" />
+              <div className="relative overflow-hidden rounded-[0.6cqw]">
+                <Image
+                  src="/images/situs/dasbor-web.webp"
+                  alt="Dashboard Leosiqra di laptop: saldo bersih, pengeluaran, dan pemasukan bulan ini (data contoh)"
+                  width={1600}
+                  height={1000}
+                  priority
+                  className="block h-auto w-full"
+                />
+                <span aria-hidden className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.16)_0%,rgba(255,255,255,0.03)_26%,transparent_26.2%)]" />
+              </div>
+            </div>
+          </div>
+          <div aria-hidden className="relative -mx-[4.2cqw]">
+            <div className="h-[1.5cqw] rounded-t-[0.3cqw] bg-[linear-gradient(90deg,#8d99ad,#e9edf4_7%,#cfd7e3_50%,#e9edf4_93%,#8d99ad)]">
+              <span className="absolute left-1/2 top-0 h-[0.75cqw] w-[13cqw] -translate-x-1/2 rounded-b-[0.7cqw] bg-[#a3aec0]" />
+            </div>
+            <div className="h-[0.9cqw] rounded-b-[2cqw] bg-[linear-gradient(#aab5c6,#6f7c92)]" />
+            <div className="mx-[3cqw] h-[2.4cqw] rounded-[50%] bg-[#041038]/45 blur-[1.2cqw]" />
+          </div>
+        </div>
+
+        {/* HP */}
+        <div className="absolute bottom-[4.5cqw] right-[3.5cqw] z-10 w-[23.5cqw] rounded-[4cqw] bg-[linear-gradient(140deg,#f4f7fb,#8794aa_38%,#d9e0ea_70%,#77849a)] p-[0.35cqw] shadow-[0_5cqw_7cqw_-2cqw_rgba(4,16,56,0.75)]">
+          <span aria-hidden className="absolute -right-[0.35cqw] top-[24%] h-[11%] w-[0.4cqw] rounded-r-full bg-[#8794aa]" />
+          <div className="rounded-[3.7cqw] bg-[#0b0d13] p-[0.75cqw]">
+            <div className="relative overflow-hidden rounded-[3cqw]">
+              <Image
+                src="/images/situs/aplikasi-hp.webp"
+                alt="Aplikasi Leosiqra di HP: total saldo dan menu utama (data contoh)"
+                width={560}
+                height={1212}
+                priority
+                className="block h-auto w-full"
+              />
+              <span aria-hidden className="absolute inset-0 bg-[linear-gradient(120deg,rgba(255,255,255,0.18)_0%,transparent_30%)]" />
+            </div>
+          </div>
+        </div>
+
+        {/* Contoh yang terjadi di dalam aplikasi */}
+        <div aria-hidden className={`${kartuKecil} bottom-[1.8cqw] left-[4cqw]`}>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-blue text-white">
+            <Mic size={19} />
+          </span>
+          <span className="leading-tight">
+            <span className="block fs-14 font-bold text-brand-ink">Makan siang Rp35.000</span>
+            <span className="mt-1 flex items-center gap-1 fs-12 font-semibold text-emerald-700">
+              <Check size={13} strokeWidth={3} /> Tercatat dari suara
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
