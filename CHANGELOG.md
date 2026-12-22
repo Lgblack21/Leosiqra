@@ -200,10 +200,10 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.24.0 | 22 Des 2026 | Perapian Usahaku dan aplikasi Tim |
 | 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
 | 4.25.0 | 22 Des 2026 | Tetap bisa mencatat tanpa internet |
-| 4.26.0 | 22 Des 2026 | Unduh aplikasi dari website |
-
 | 4.25.1 | 22 Des 2026 | Keamanan: ganti sandi & Input Cepat khusus input |
-| 4.26.0 | 22 Des 2026 | Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP |
+| 4.26.0 | 22 Des 2026 | Unduh aplikasi dari website |
+| 4.27.0 | 22 Des 2026 | Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP |
+| 4.28.0 | 22 Des 2026 | Layar depan baru & kunci aplikasi tanpa PIN |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -217,6 +217,28 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.28.0 — 2026-12-22 — Layar depan baru & kunci aplikasi tanpa PIN
+
+- **Layar depan aplikasi baru.** Ada banner yang bisa digeser (ketuk untuk membuka website Leosiqra),
+  tombol **Pusat Bantuan**, daftar **Layanan Lainnya** (Olahragaku, Usahaku, Input Cepat), dan **Tentang
+  Leosiqra** berisi versi aplikasi. Tampil di layar kunci dan saat belum masuk (pilih Masuk atau Buat Akun).
+- **Latar baru khas Leosiqra.** Layar pembuka, layar depan, masuk, daftar, dan kata sandi sekarang memakai
+  motif daun dari logo Leosiqra. Warnanya ikut tema warna pilihanmu, dan ikut gelap kalau mode gelap dinyalakan.
+- **Pilih bahasa: Indonesia, English, atau 中文.** Untuk sekarang berlaku di layar depan, layar masuk, dan
+  halaman kata sandi. Isi aplikasi lainnya masih bahasa Indonesia.
+
+- **Layar kunci baru, tanpa PIN.** Tiap Leosiqra dibuka kamu disapa "Halo, NAMAMU" dengan username yang
+  disensor (contoh LE*********1). Ketuk **Masuk**, lalu pakai biometrik. Kalau biometrik gagal atau belum
+  dinyalakan, masuk pakai kata sandi akun. Ada tombol lihat sandi dan **Reset Password** juga.
+- **"Sidik jari" sekarang jadi "Biometrik".** Ikon dan tulisannya ikut HP-mu: Face ID, Touch ID, wajah,
+  sidik jari, atau keduanya kalau HP-mu punya dua-duanya. APK Android sekarang juga bisa dibuka pakai wajah.
+- **Leosiqra di layar utama iPhone (PWA) sekarang bisa dikunci** pakai Face ID dan kata sandi. Opsional,
+  atur di Keamanan akun.
+- Sudah sempat pasang PIN? Kuncinya tetap aktif, sekarang dibuka pakai biometrik atau kata sandi akun.
+- Biometrik tetap jalan tanpa internet. Kata sandi dicek ke server, jadi butuh internet. Salah kata sandi
+  5 kali = keluar dan harus masuk lagi dari awal.
+- Akun yang masuk pakai Google perlu membuat kata sandi dulu sebelum menyalakan kunci aplikasi.
 
 ## 4.27.0 — 2026-12-22 — Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP
 

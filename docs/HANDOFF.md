@@ -18,7 +18,19 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.27.0 (web) + aplikasi 1.1.0, BELUM digabung, PERLU SQL `cloudflare/migrations/0056_keamanan_perangkat.sql` di D1 Console: keamanan tahap (b).**
+- **2026-12-22 — 4.28.0 (web saja), digabung & di-deploy 22 Des setelah "gas" (PR 60): kunci aplikasi tanpa PIN (gaya myBCA) + layar depan + latar daun + bahasa id/en/zh.**
+  Layar kunci "Halo, NAMA · username disensor (`sensorLabel`, fallback depan email) · Ganti akun · Masuk"; Masuk = biometrik,
+  gagal → halaman kata sandi akun (show/hide, Reset Password → logout + /masuk/lupa-sandi). Sandi SELALU dicek server
+  (tidak ada hash sandi di HP), jadi offline cuma biometrik. Endpoint: `/api/member/app-lock` (`/aktif` POST/DELETE {password},
+  `/unlock` {password}|{secret}, `/bio`, `/lock`; `/pin` & `/reset` dihapus) + `/api/member/kunci-web` (PWA iPhone cek sandi).
+  `app_devices.pin_hash` = penanda aktif ('sandi'); hash PIN 1.1.0 tetap dianggap aktif (dibuka pakai sandi), kecuali akun
+  Google tanpa sandi → dimatikan otomatis. Salah 5x (sandi/biometrik) = sesi HP diputus. Android wajah kelas 2 → jalur
+  verifyIdentity (bukan Keystore). PWA iPhone: passkey Face ID dicek di HP + sandi via server, salah 5x → logout.
+  Layar depan gaya myBCA (`BerandaDepan`, dipakai layar kunci + /masuk sebelum form): banner tetap di kode (fitur/panduan,
+  tanpa harga — aturan toko), tautan ke `https://leosiqra.com/...` supaya APK membukanya di browser HP; Layanan Lainnya
+  tidak bisa diklik; bahasa id/en/zh (`src/lib/bahasaDepan.ts`) baru untuk layar depan/masuk/sandi, sisanya belum.
+  Diuji: Worker lokal (/tmp/uji/uji3.mjs) + Playwright PWA (passkey virtual). Belum diuji di HP asli.
+- **2026-12-22 — 4.27.0 (web) + aplikasi 1.1.0, LIVE 22 Des (Deploy main 51069564662). SQL 0056 sudah dikirim ke Bos (cek sudah dijalankan atau belum): keamanan tahap (b).**
   Tabel `app_devices` (1 HP aplikasi per akun, PIN/bio hash), `login_otps` (kode email + izin admin), `login_approvals` (persetujuan masuk).
   Tanpa tabel = semua fitur ini mati (perilaku lama), jadi aman deploy dulu baru SQL. Request aplikasi dikenali UA `LeosiqraApp/android|ios`
   (capacitor.config.ts) → APK lama tanpa penanda = dianggap web. `loginGate`: perangkat tidak dikenal (cookie `_dev`) → persetujuan dari

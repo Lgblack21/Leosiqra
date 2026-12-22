@@ -2,64 +2,70 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
-import { AlertTriangle, Loader2, MapPin, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Eye, EyeOff, Loader2, MapPin, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { cloudflareApi, GagalJaringan, KUNCI_EVENT } from '@/lib/cloudflare-api';
 import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, type User } from '@/lib/cf-auth';
 import { refreshAllData } from '@/lib/cf-firestore';
-import { EntranceBackdrop, Wordmark } from '@/components/app/AppEntrance';
-import { PinPad } from '@/components/app/PinPad';
+import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
+import { appField, appInput, appPrimaryBtn } from '@/components/app/AppAuthLayout';
+import { BerandaDepan } from '@/components/app/BerandaDepan';
+import { t, useBahasa } from '@/lib/bahasaDepan';
+import { IkonBio } from '@/components/app/IkonBio';
 import {
   KUNCI_SETELAH_MS,
   ambilRahasiaBio,
-  asliAplikasi,
   bacaKunci,
   bioTersedia,
-  cocokPinLokal,
+  bukaPasskey,
+  catatSalah,
   hapusKunciLokal,
-  samarkanEmail,
-  simpanPinLokal,
+  nolkanSalah,
+  simpanKunciLokal,
+  tandaiBio,
+  tempatKunci,
+  type JenisBio,
 } from '@/lib/kunciAplikasi';
 import { cn } from '@/lib/utils';
 
-// Lapisan keamanan aplikasi (APK/iOS saja), dipasang sekali di root layout supaya ikut
-// menutupi tampilan web di tablet:
-// - Layar kunci "Halo, nama" + PIN / sidik jari / Face ID (kalau user menyalakannya).
-// - Permintaan masuk dari perangkat lain (angka pencocok) → izinkan / tolak.
+// Lapisan keamanan aplikasi, dipasang sekali di root layout supaya ikut menutupi tampilan web di tablet:
+// - Layar kunci gaya aplikasi bank (kalau user menyalakannya): "Halo, NAMA", username disensor,
+//   Masuk = biometrik; gagal → kata sandi akun. Tanpa PIN/pola (keputusan Bos 22 Des 2026).
+// - Permintaan masuk dari perangkat lain (angka pencocok) → izinkan / tolak. (APK/iOS)
 // - Pesan saat akun dipakai di HP lain (HP ini dikeluarkan).
 // - Info sekali tentang fitur keamanan (tanpa paksaan, diatur di Keamanan akun).
-type Pemilik = { uid: string; displayName: string | null; email: string | null };
-type StatusKunci = { pin: boolean; bio: boolean; terkunci: boolean; hp: string | null };
+type StatusKunci = { aktif: boolean; bio: boolean; terkunci: boolean; hp: string | null; nama?: string; label?: string };
 type Permintaan = { id: string; pilihan: number[]; target: 'web' | 'app'; label: string | null; lokasi: string | null; createdAt: string };
 const INFO_KEY = 'leosiqra_info_keamanan_v1';
 
 const tanpaLangganan = () => () => {};
 export default function KunciAplikasi() {
-  // Hanya di aplikasi asli; server render & hidrasi selalu kosong.
-  const aktif = useSyncExternalStore(tanpaLangganan, asliAplikasi, () => false);
+  // APK/iOS ('asli') atau PWA terpasang di iPhone ('pwa', kunci di perangkat). Server render & hidrasi kosong.
+  const aktif = useSyncExternalStore(tanpaLangganan, tempatKunci, () => null);
   if (!aktif) return null;
-  return <Lapisan />;
+  return <Lapisan tempat={aktif} />;
 }
 
-function Lapisan() {
+function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
+  const pwa = tempat === 'pwa';
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<StatusKunci | null>(null);
-  // Ada salinan PIN di HP → langsung terkunci sejak dibuka (isi aplikasi tidak sempat terlihat).
+  // Ada catatan kunci di HP → langsung terkunci sejak dibuka (isi aplikasi tidak sempat terlihat).
   const [terkunci, setTerkunci] = useState(() => Boolean(bacaKunci()));
   const [pindah, setPindah] = useState<string | null>(null);
   const [permintaan, setPermintaan] = useState<Permintaan | null>(null);
   const [info, setInfo] = useState(false);
   const latarSejak = useRef<number | null>(null);
   const awal = useRef(true);
-  // PIN/rahasia yang dipakai membuka kunci tanpa internet, dikirim ke server begitu online.
-  const tertunda = useRef<{ pin?: string; secret?: string } | null>(null);
+  // Rahasia biometrik yang dipakai membuka kunci tanpa internet, dikirim ke server begitu online.
+  const tertunda = useRef<{ secret: string } | null>(null);
 
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
         setUser(u);
         if (!u) setTerkunci(false); // belum masuk: layar masuk yang tampil
-        // Salinan PIN milik akun lain (ganti akun di HP ini) → buang, tunggu status dari server.
+        // Catatan kunci milik akun lain (ganti akun di HP ini) → buang, tunggu status dari server.
         const k = bacaKunci();
         if (u && k && k.uid !== u.uid) {
           void hapusKunciLokal();
@@ -68,38 +74,44 @@ function Lapisan() {
       }),
     [],
   );
-  const lokal = bacaKunci();
-  const pemilik: Pemilik | null = user
-    ? { uid: user.uid, displayName: user.displayName ?? null, email: user.email }
-    : lokal
-      ? { uid: lokal.uid, displayName: lokal.nama, email: lokal.email }
-      : null;
 
   const kunciSekarang = useCallback(() => {
     setTerkunci(true);
+    if (pwa) return;
     void cloudflareApi('/api/member/app-lock/lock', { method: 'POST' }).catch(() => undefined);
-  }, []);
+  }, [pwa]);
 
-  // Cek status kunci di server. Dibuka pertama kali / kembali dari latar belakang ≥ 1 menit → kunci.
+  // Cek status kunci. Dibuka pertama kali / kembali dari latar belakang ≥ 1 menit → kunci.
   const periksa = useCallback(
     async (harusKunci: boolean) => {
+      if (pwa) {
+        const k = bacaKunci();
+        setStatus({ aktif: Boolean(k), bio: Boolean(k?.passkey), terkunci: false, hp: null });
+        if (k && harusKunci) setTerkunci(true);
+        return;
+      }
       try {
         const s = await cloudflareApi<StatusKunci>('/api/member/app-lock', { cache: 'no-store', tanpaSalinan: true });
         setStatus(s);
-        if (!s.pin) {
-          if (bacaKunci()) await hapusKunciLokal(); // dimatikan dari tempat lain / sesudah lupa PIN
+        const u = auth.currentUser;
+        if (!s.aktif) {
+          if (bacaKunci()) await hapusKunciLokal(); // dimatikan dari tempat lain
           setTerkunci(false);
           if (!localStorage.getItem(INFO_KEY)) setInfo(true);
-        } else if (s.terkunci || harusKunci) {
+          return;
+        }
+        if (u) simpanKunciLokal({ uid: u.uid, nama: s.nama ?? u.displayName ?? '', label: s.label ?? '' });
+        if (!s.bio && bacaKunci()?.bio) tandaiBio(false);
+        if (s.terkunci || harusKunci) {
           if (harusKunci && !s.terkunci) kunciSekarang();
           else setTerkunci(true);
         }
       } catch (e) {
-        // Tanpa internet: kunci tetap jalan memakai salinan PIN di HP.
+        // Tanpa internet: kunci tetap jalan memakai catatan di HP.
         if (e instanceof GagalJaringan && harusKunci && bacaKunci()) setTerkunci(true);
       }
     },
-    [kunciSekarang],
+    [kunciSekarang, pwa],
   );
 
   useEffect(() => {
@@ -110,7 +122,7 @@ function Lapisan() {
 
   // Latar belakang ↔ aktif lagi.
   useEffect(() => {
-    const h = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+    const ubah = (isActive: boolean) => {
       if (!isActive) {
         latarSejak.current = Date.now();
         return;
@@ -118,13 +130,19 @@ function Lapisan() {
       const lama = latarSejak.current ? Date.now() - latarSejak.current : 0;
       latarSejak.current = null;
       if (auth.currentUser) void periksa(lama >= KUNCI_SETELAH_MS);
-    });
+    };
+    if (pwa) {
+      const lihat = () => ubah(document.visibilityState === 'visible');
+      document.addEventListener('visibilitychange', lihat);
+      return () => document.removeEventListener('visibilitychange', lihat);
+    }
+    const h = CapacitorApp.addListener('appStateChange', ({ isActive }) => ubah(isActive));
     return () => {
       void h.then((l) => l.remove());
     };
-  }, [periksa]);
+  }, [periksa, pwa]);
 
-  // Server menolak karena terkunci / HP dipindah.
+  // Server menolak karena terkunci / HP dipindah / sandi salah 5x.
   useEffect(() => {
     const onKunci = (e: Event) => {
       const { code, pesan } = (e as CustomEvent<{ code: string; pesan?: string }>).detail;
@@ -146,7 +164,7 @@ function Lapisan() {
     return () => window.removeEventListener(KUNCI_EVENT, onKunci);
   }, []);
 
-  // Online lagi setelah dibuka tanpa internet → kirim PIN/rahasia ke server.
+  // Online lagi setelah dibuka dengan biometrik tanpa internet → kirim rahasianya ke server.
   useEffect(() => {
     const online = () => {
       const t = tertunda.current;
@@ -171,7 +189,7 @@ function Lapisan() {
     }
   }, []);
   useEffect(() => {
-    if (!user || !status || terkunci) return;
+    if (pwa || !user || !status || terkunci) return;
     const segera = setTimeout(cekPermintaan, 0);
     const t = setInterval(cekPermintaan, 10_000);
     document.addEventListener('visibilitychange', cekPermintaan);
@@ -180,27 +198,30 @@ function Lapisan() {
       clearInterval(t);
       document.removeEventListener('visibilitychange', cekPermintaan);
     };
-  }, [user, status, terkunci, cekPermintaan]);
+  }, [pwa, user, status, terkunci, cekPermintaan]);
+
+  const lokal = bacaKunci();
+  const nama = status?.nama || lokal?.nama || user?.displayName || '';
+  const label = status?.label || lokal?.label || '';
 
   return (
     <>
-      {terkunci && pemilik && (
+      {terkunci && (user || lokal) && (
         <LayarKunci
-          user={pemilik}
-          bioAktif={Boolean(status?.bio ?? bacaKunci()?.bio)}
+          pwa={pwa}
+          nama={nama}
+          label={label}
+          bioAktif={Boolean(status?.bio ?? lokal?.bio)}
           onTerbuka={(t) => {
             tertunda.current = t ?? null;
             setTerkunci(false);
             // Data yang tadi ditolak server (423) dimuat ulang; antrean offline ikut terkirim.
             if (!t) void refreshAllData().catch(() => undefined);
           }}
-          onPinDimatikan={() => setStatus((s) => (s ? { ...s, pin: false, bio: false } : s))}
         />
       )}
       {pindah && <Dikeluarkan pesan={pindah} />}
-      {!terkunci && !pindah && permintaan && (
-        <SheetPermintaan p={permintaan} onSelesai={() => setPermintaan(null)} />
-      )}
+      {!terkunci && !pindah && permintaan && <SheetPermintaan p={permintaan} onSelesai={() => setPermintaan(null)} />}
       {!terkunci && !pindah && !permintaan && info && (
         <InfoSekali
           onTutup={() => {
@@ -213,152 +234,240 @@ function Lapisan() {
   );
 }
 
+/** Keluar dari akun di HP ini, lalu ke halaman tujuan. Tanpa internet sesi belum bisa diputus → kunci tetap. */
+async function keluarLalu(tujuan: string): Promise<boolean> {
+  try {
+    await cloudflareApi('/api/auth/logout', { method: 'POST' });
+  } catch (e) {
+    if (e instanceof GagalJaringan) return false;
+  }
+  await hapusKunciLokal();
+  window.location.replace(tujuan);
+  return true;
+}
+
 function LayarKunci({
-  user,
+  pwa,
+  nama,
+  label,
   bioAktif,
   onTerbuka,
-  onPinDimatikan,
 }: {
-  user: Pemilik;
+  pwa: boolean;
+  nama: string;
+  label: string;
   bioAktif: boolean;
-  onTerbuka: (tertunda?: { pin?: string; secret?: string }) => void;
-  onPinDimatikan: () => void;
+  onTerbuka: (tertunda?: { secret: string }) => void;
 }) {
+  const b = useBahasa();
+  const [tahap, setTahap] = useState<'awal' | 'sandi'>('awal');
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
-  const [jenisBio, setJenisBio] = useState<'jari' | 'wajah' | null>(null);
-  const [lupa, setLupa] = useState(false);
+  const [jenisBio, setJenisBio] = useState<JenisBio | null>(null);
   const [sandi, setSandi] = useState('');
-  const nama = (user.displayName || 'Sobat Leosiqra').split(' ')[0];
-  const email = user.email ? samarkanEmail(user.email) : '';
-  const bioDicoba = useRef(false);
-
-  const buka = useCallback(
-    async (kirim: { pin?: string; secret?: string }) => {
-      setSibuk(true);
-      setPesan('');
-      try {
-        await cloudflareApi('/api/member/app-lock/unlock', { method: 'POST', json: kirim });
-        if (kirim.pin) await simpanPinLokal({ uid: user.uid, nama: user.displayName ?? '', email: user.email ?? '' }, kirim.pin);
-        onTerbuka();
-        return true;
-      } catch (e) {
-        if (e instanceof GagalJaringan) {
-          // Tanpa internet: cocokkan dengan salinan di HP.
-          if (kirim.secret) {
-            onTerbuka(kirim);
-            return true;
-          }
-          const hasil = await cocokPinLokal(kirim.pin ?? '');
-          if (hasil === 'cocok') {
-            onTerbuka(kirim);
-            return true;
-          }
-          setPesan(hasil === 'habis' ? 'PIN salah terlalu sering. Sambungkan internet lalu masuk lagi dengan sandi.' : 'PIN salah.');
-          return false;
-        }
-        setPesan(e instanceof Error ? e.message : 'Gagal membuka kunci.');
-        return false;
-      } finally {
-        setSibuk(false);
-      }
-    },
-    [user, onTerbuka],
-  );
-
-  const pakaiBio = useCallback(async () => {
-    const secret = await ambilRahasiaBio();
-    if (secret) await buka({ secret });
-  }, [buka]);
+  const [lihat, setLihat] = useState(false);
+  const [goyang, setGoyang] = useState(false);
+  const namaBesar = (nama || 'Sobat Leosiqra').toUpperCase();
+  const bioNama = jenisBio ? t(b, `bio.${jenisBio}`) : '';
+  const gelap = useGelapDepan();
+  useBarDepan();
 
   useEffect(() => {
     if (!bioAktif) return;
-    void bioTersedia().then((b) => {
-      if (!b.ada) return;
-      setJenisBio(b.jenis);
-      if (!bioDicoba.current) {
-        bioDicoba.current = true;
-        void pakaiBio();
-      }
-    });
-  }, [bioAktif, pakaiBio]);
+    void bioTersedia().then((x) => setJenisBio(x.ada ? x.jenis : null));
+  }, [bioAktif]);
 
-  const resetPin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSibuk(true);
+  const salah = (teks: string) => {
+    setPesan(teks);
+    setGoyang(true);
+    setTimeout(() => setGoyang(false), 450);
+  };
+
+  /** Biometrik: true kalau terbuka. */
+  const pakaiBio = async (): Promise<boolean> => {
     setPesan('');
+    if (pwa) {
+      if (await bukaPasskey()) {
+        nolkanSalah();
+        onTerbuka();
+        return true;
+      }
+      return false;
+    }
+    const secret = await ambilRahasiaBio();
+    if (!secret) return false;
+    setSibuk(true);
     try {
-      await cloudflareApi('/api/member/app-lock/reset', { method: 'POST', json: { password: sandi } });
-      await hapusKunciLokal();
-      onPinDimatikan();
+      await cloudflareApi('/api/member/app-lock/unlock', { method: 'POST', json: { secret } });
       onTerbuka();
-    } catch (err) {
-      setPesan(err instanceof Error ? err.message : 'Gagal.');
+      return true;
+    } catch (e) {
+      // Tanpa internet: biometrik di HP sudah lolos → buka, rahasianya dikirim begitu online.
+      if (e instanceof GagalJaringan) {
+        onTerbuka({ secret });
+        return true;
+      }
+      setPesan(e instanceof Error ? e.message : t(b, 'bioGagal', { bio: bioNama }));
+      return false;
     } finally {
       setSibuk(false);
     }
   };
 
-  const gantiAkun = async () => {
-    setSibuk(true);
-    await cloudflareApi('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
-    await hapusKunciLokal();
-    window.location.replace('/masuk');
+  const masuk = async () => {
+    if (jenisBio && (await pakaiBio())) return;
+    setTahap('sandi');
   };
 
+  const kirimSandi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sandi || sibuk) return;
+    setSibuk(true);
+    setPesan('');
+    try {
+      if (pwa) {
+        await cloudflareApi('/api/member/kunci-web', { method: 'POST', json: { password: sandi } });
+        nolkanSalah();
+      } else {
+        await cloudflareApi('/api/member/app-lock/unlock', { method: 'POST', json: { password: sandi } });
+      }
+      setSandi('');
+      onTerbuka();
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (err instanceof GagalJaringan) {
+        setPesan(jenisBio ? t(b, 'sandiButuhNetBio', { bio: bioNama }) : t(b, 'sandiButuhNet'));
+      } else if (pwa && status === 401) {
+        const sisa = catatSalah();
+        if (sisa <= 0) {
+          setPesan(t(b, 'dikeluarkan5x'));
+          await keluarLalu('/masuk');
+          return;
+        }
+        salah(t(b, 'sandiSalahSisa', { n: sisa }));
+      } else {
+        const sisa = (err as { sisa?: number }).sisa;
+        // Pesan server berbahasa Indonesia; untuk bahasa lain pakai terjemahan kalau polanya dikenal.
+        salah(status === 401 && b !== 'id' && typeof sisa === 'number' ? t(b, 'sandiSalahSisa', { n: sisa }) : err instanceof Error ? err.message : 'Gagal.');
+      }
+      setSandi('');
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const pergi = async (tujuan: string) => {
+    setSibuk(true);
+    if (!(await keluarLalu(tujuan))) {
+      setSibuk(false);
+      setPesan(t(b, 'butuhNet'));
+    }
+  };
+
+  const kepala = (
+    <>
+      <p className="fs-14 font-medium text-slate-600 dark:text-slate-300">{t(b, 'halo')}</p>
+      <p className="mt-0.5 max-w-xs text-center fs-17 font-extrabold uppercase leading-tight tracking-wide text-slate-800 dark:text-white">{namaBesar}</p>
+      {label && <p className="mt-0.5 fs-13 font-semibold tracking-wider text-slate-500 dark:text-slate-400">{label}</p>}
+    </>
+  );
+
   return (
-    <div className="fixed inset-0 z-[9998] flex flex-col overflow-y-auto" style={{ colorScheme: 'light' }} role="dialog" aria-modal="true" aria-label="Aplikasi terkunci">
-      <EntranceBackdrop className="fixed" />
-      <div className="relative flex flex-1 flex-col items-center px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+7vh)]">
-        <Wordmark size={48} tagline={false} />
-        <p className="mt-6 fs-22 font-extrabold text-slate-900">Halo, {nama}</p>
-        {email && <p className="mt-0.5 fs-13 font-medium text-slate-500">{email}</p>}
+    <div className={cn('fixed inset-0 z-[10000] overflow-y-auto', gelap && 'dark')} style={{ colorScheme: gelap ? 'dark' : 'light' }} role="dialog" aria-modal="true" aria-label="Aplikasi terkunci">
+      {tahap === 'awal' ? (
+        <BerandaDepan
+          tengah={
+            <>
+              {kepala}
+              <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-1.5 py-1 fs-14 font-extrabold text-[#1E3A8A] disabled:opacity-50 dark:text-blue-200">
+                {t(b, 'gantiAkun')}
+              </button>
+              {pesan && (
+                <p role="alert" className="mt-2 max-w-sm fs-13 font-semibold text-rose-600">
+                  {pesan}
+                </p>
+              )}
+            </>
+          }
+          aksi={
+            <>
+              <button type="button" onClick={masuk} disabled={sibuk} className={cn(appPrimaryBtn, 'h-12 fs-15')}>
+                {sibuk ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
+              </button>
+              {jenisBio && (
+                <p className="mt-2.5 flex items-center justify-center gap-1.5 fs-12 font-medium text-slate-500 dark:text-slate-400">
+                  <IkonBio jenis={jenisBio} size={14} /> {t(b, 'pakaiBio', { bio: bioNama })}
+                </p>
+              )}
+            </>
+          }
+        />
+      ) : (
+        <div className="relative flex min-h-full flex-col items-center px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+16px)]" lang={b === 'zh' ? 'zh-Hans' : b}>
+          <EntranceBackdrop className="fixed" />
+          <form onSubmit={kirimSandi} className="relative flex w-full max-w-sm flex-1 flex-col">
+            <div className="relative flex h-11 items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setTahap('awal');
+                  setPesan('');
+                }}
+                aria-label={t(b, 'kembali')}
+                className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm ring-1 ring-white dark:bg-white/10 dark:text-slate-200 dark:ring-white/10"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <p className="fs-17 font-bold text-slate-900 dark:text-white">{t(b, 'masuk')}</p>
+            </div>
+            <div className="mt-10 flex flex-col items-center">{kepala}</div>
 
-        {lupa ? (
-          <form onSubmit={resetPin} className="mt-8 w-full max-w-sm rounded-3xl bg-white p-5 shadow-lg">
-            <p className="fs-15 font-bold text-slate-900">Lupa PIN?</p>
-            <p className="mt-1 fs-13 leading-relaxed text-slate-500">
-              Masukkan kata sandi akunmu. Kunci PIN & sidik jari akan dimatikan, lalu kamu bisa membuat PIN baru di Keamanan akun.
-            </p>
-            <input
-              type="password"
-              value={sandi}
-              onChange={(e) => setSandi(e.target.value)}
-              autoComplete="current-password"
-              placeholder="Kata sandi"
-              className="mt-4 w-full rounded-2xl border border-slate-200 px-4 py-3 fs-15 outline-none focus:border-indigo-400"
-            />
-            <button type="submit" disabled={!sandi || sibuk} className="mt-3 flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 fs-15 font-bold text-white disabled:opacity-50">
-              {sibuk ? <Loader2 size={18} className="animate-spin" /> : 'Buka dengan sandi'}
+            <label className="mt-9 block fs-13 font-semibold text-slate-600 dark:text-slate-300" htmlFor="sandi-kunci">
+              {t(b, 'kataSandi')}
+            </label>
+            <div className={cn(appField, 'mt-1.5 bg-white dark:bg-white/5', goyang && 'animate-[goyang_0.4s_ease-in-out]')}>
+              <input
+                id="sandi-kunci"
+                type={lihat ? 'text' : 'password'}
+                value={sandi}
+                onChange={(e) => setSandi(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                placeholder={t(b, 'sandiPlaceholder')}
+                className={appInput}
+              />
+              <button type="button" onClick={() => setLihat((v) => !v)} aria-label={t(b, lihat ? 'sembunyiSandi' : 'lihatSandi')} className="shrink-0 p-1 text-slate-400">
+                {lihat ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+            <button type="button" onClick={() => pergi('/masuk/lupa-sandi')} disabled={sibuk} className="mt-2 self-end py-1 fs-13 font-extrabold text-[#1E3A8A] disabled:opacity-50 dark:text-blue-200">
+              {t(b, 'resetSandi')}
             </button>
-            <button type="button" onClick={() => setLupa(false)} className="mt-2 w-full py-2 fs-13 font-bold text-slate-500">
-              Kembali ke PIN
-            </button>
+            {pesan && (
+              <p role="alert" className="mt-2 text-center fs-13 font-semibold text-rose-600">
+                {pesan}
+              </p>
+            )}
+
+            <div className="mt-auto flex items-center gap-3 pt-10">
+              <button type="submit" disabled={!sandi || sibuk} className={cn(appPrimaryBtn, 'flex-1')}>
+                {sibuk ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
+              </button>
+              {jenisBio && (
+                <button
+                  type="button"
+                  onClick={() => void pakaiBio().then((ok) => ok || setPesan(t(b, 'bioGagal', { bio: bioNama })))}
+                  disabled={sibuk}
+                  aria-label={t(b, 'pakaiBio', { bio: bioNama })}
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/25 bg-white text-[#1E3A8A] disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-blue-200"
+                >
+                  <IkonBio jenis={jenisBio} size={jenisBio === 'keduanya' ? 20 : 26} />
+                </button>
+              )}
+            </div>
           </form>
-        ) : (
-          <div className="mt-10 w-full">
-            <p className="mb-5 text-center fs-14 font-semibold text-slate-600">Masukkan PIN Leosiqra</p>
-            <PinPad onSelesai={(pin) => buka({ pin })} sibuk={sibuk} bio={jenisBio} onBio={pakaiBio} />
-          </div>
-        )}
-
-        {pesan && (
-          <p role="alert" className="mt-4 max-w-sm text-center fs-13 font-semibold text-rose-600">
-            {pesan}
-          </p>
-        )}
-
-        <div className="mt-auto flex w-full max-w-sm justify-between pt-8 fs-13 font-bold text-indigo-700">
-          <button type="button" onClick={gantiAkun} disabled={sibuk} className="py-2">
-            Ganti akun
-          </button>
-          {!lupa && (
-            <button type="button" onClick={() => setLupa(true)} className="py-2">
-              Lupa PIN?
-            </button>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -373,7 +482,7 @@ function Dikeluarkan({ pesan }: { pesan: string }) {
         <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Kamu keluar dari HP ini</h2>
         <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">{pesan}</p>
         <p className="mt-2 fs-13 leading-relaxed text-slate-500">
-          Satu akun hanya aktif di satu HP aplikasi. PIN dan sidik jari di HP ini sudah dihapus. Kalau bukan kamu yang pindah, segera ganti kata sandi.
+          Satu akun hanya aktif di satu HP aplikasi. Kunci aplikasi dan biometrik di HP ini sudah dihapus. Kalau bukan kamu yang pindah, segera ganti kata sandi.
         </p>
         <button
           type="button"
@@ -457,7 +566,7 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
                 </button>
               ))}
             </div>
-            {p.target === 'app' && <p className="mt-3 fs-12 text-amber-700">Setelah diizinkan, HP ini akan keluar dan PIN/sidik jarinya dihapus.</p>}
+            {p.target === 'app' && <p className="mt-3 fs-12 text-amber-700">Setelah diizinkan, HP ini akan keluar dan kunci aplikasinya dihapus.</p>}
             <button
               type="button"
               disabled={sibuk}
@@ -482,7 +591,7 @@ function InfoSekali({ onTutup }: { onTutup: () => void }) {
         </div>
         <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Keamanan baru di Leosiqra</h2>
         <ul className="mt-2 space-y-1.5 fs-14 leading-relaxed text-slate-600">
-          <li>• Kunci aplikasi pakai PIN, sidik jari, atau Face ID. Boleh dinyalakan, boleh tidak.</li>
+          <li>• Kunci aplikasi: masuk pakai biometrik (Face ID, wajah, sidik jari) atau kata sandi akun. Boleh dinyalakan, boleh tidak.</li>
           <li>• Akunmu aktif di satu HP aplikasi saja. Masuk dari website atau HP lain perlu persetujuan dari HP ini.</li>
         </ul>
         <a

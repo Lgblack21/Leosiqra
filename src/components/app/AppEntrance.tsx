@@ -1,37 +1,88 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { readResolvedTheme } from '@/context/ThemeContext';
+import { useTema } from '@/lib/tema';
+import { applyBarColor } from '@/lib/themeColor';
 import { cn } from '@/lib/utils';
 
 // Bahan bersama layar pembuka & masuk/daftar khusus aplikasi (PWA + APK):
-// latar biru-muda berlapis gelombang lembut, logo + tulisan Leosiqra, dan
+// latar daun Leosiqra (ikut tema warna & mode gelap), logo + tulisan Leosiqra, dan
 // catatan kecil di bawah. Sengaja selalu terang (tidak ikut mode gelap) supaya
 // splash → layar masuk terasa satu aplikasi yang sama, bukan halaman website.
 
-export const ENTRANCE_TOP = '#E3ECFA';
-/** Warna tepi atas latar setelah tertimpa gelombang putih — untuk bilah status supaya tidak ada garis sambungan. */
-export const ENTRANCE_BAR = '#EBF1FB';
+export const ENTRANCE_TOP = '#EEF3FB';
+/** Warna tepi atas latar bawaan — untuk bilah status supaya tidak ada garis sambungan. */
+export const ENTRANCE_BAR = '#EEF3FB';
 
-// Semua cahaya & bayangan di sini gradien/box-shadow biasa, BUKAN filter (blur/drop-shadow): Safari iPhone
-// menggambar elemen berfilter di lapisan terpisah, dan lapisan itu tampak sebagai kotak pucat di belakang logo.
-export function EntranceBackdrop({ className }: { className?: string }) {
+// ── Latar daun Leosiqra ──────────────────────────────────────────────────────
+// Bentuk daun diambil dari daun di logo (bukan gelombang). Warnanya ikut tema warna member
+// (lib/tema.ts) dan mode gelap; tanpa tema (Default) pakai biru tua & biru logo.
+// Layar pembuka (SplashDiam) selalu memakai palet bawaan terang supaya sama dengan gambar
+// pembuka iPhone (public/splash) dan splash Android.
+type Palet = { atas: string; bawah: string; d1: string; d2: string; d3: string; gelap: boolean };
+const BAWAAN_TERANG: Palet = { atas: '#EEF3FB', bawah: '#FFFFFF', d1: '#1E3A8A', d2: '#2563EB', d3: '#38BDF8', gelap: false };
+const BAWAAN_GELAP: Palet = { atas: '#0B1222', bawah: '#070B16', d1: '#3B5BDB', d2: '#2563EB', d3: '#38BDF8', gelap: true };
+
+const langgananGelap = (cb: () => void) => {
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  mql.addEventListener('change', cb);
+  window.addEventListener('storage', cb);
+  return () => {
+    mql.removeEventListener('change', cb);
+    window.removeEventListener('storage', cb);
+  };
+};
+/** Mode gelap pilihan member (Pengaturan › Tampilan; bawaan ikut sistem HP). */
+export const useGelapDepan = () => useSyncExternalStore(langgananGelap, () => readResolvedTheme() === 'dark', () => false);
+
+/** Palet latar layar depan/masuk sesuai tema warna & mode gelap. */
+export function usePaletDepan(): Palet {
+  const gelap = useGelapDepan();
+  const { tema, info } = useTema();
+  if (tema === 'bawaan') return gelap ? BAWAAN_GELAP : BAWAAN_TERANG;
+  const [latar, utama, kedua] = info.warna;
+  return gelap
+    ? { atas: info.bar.dark, bawah: info.bar.dark, d1: utama, d2: kedua, d3: info.pita.light, gelap: true }
+    : { atas: latar, bawah: '#FFFFFF', d1: utama, d2: kedua, d3: info.pita.light, gelap: false };
+}
+
+/** Bilah status/navigasi HP ikut warna atas latar. */
+export function useBarDepan() {
+  const p = usePaletDepan();
+  useEffect(() => applyBarColor(p.atas), [p.atas]);
+}
+
+// Satu daun (ujung di kanan, pangkal di 0,0), mirip daun pada logo.
+const DAUN = 'M0 0 C 22 -36, 78 -44, 120 0 C 78 44, 22 36, 0 0 Z';
+
+export function EntranceBackdrop({ className, tetap }: { className?: string; tetap?: boolean }) {
+  const dinamis = usePaletDepan();
+  const p = tetap ? BAWAAN_TERANG : dinamis;
+  const o = p.gelap ? 1.7 : 1; // daun sedikit lebih terang di latar gelap
+  const tulang = p.gelap ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)';
+  const daun = (tr: string, warna: string, op: number, k: string) => (
+    <g key={k} transform={tr}>
+      <path d={DAUN} fill={warna} fillOpacity={Math.min(0.5, op * o)} />
+      <path d="M4 0 C 40 -4, 80 -3, 116 0" stroke={tulang} strokeWidth={1.4} fill="none" />
+    </g>
+  );
   return (
     <div
       aria-hidden
       className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
-      style={{
-        background: [
-          'radial-gradient(circle 240px at 48px calc(30% + 144px), rgba(59,130,246,0.14), rgba(59,130,246,0.07) 45%, transparent)',
-          'radial-gradient(circle 230px at calc(100% - 48px) calc(8% + 128px), rgba(56,189,248,0.12), rgba(56,189,248,0.06) 45%, transparent)',
-          `linear-gradient(180deg, ${ENTRANCE_TOP} 0%, #EAF1FC 38%, #F4F8FE 62%, #FFFFFF 82%)`,
-        ].join(', '),
-      }}
+      style={{ background: `linear-gradient(180deg, ${p.atas} 0%, ${p.bawah} 78%)` }}
     >
-      {/* Gelombang besar seperti kain tipis — putih transparan di atas biru muda. */}
-      <svg className="absolute inset-x-0 top-0 h-[78%] w-full" viewBox="0 0 400 640" preserveAspectRatio="none">
-        <path d="M-40 250 C 60 170, 150 330, 260 300 S 420 150, 460 190 L 460 -20 L -40 -20 Z" fill="#FFFFFF" fillOpacity="0.28" />
-        <path d="M-40 420 C 40 330, 170 300, 250 360 S 380 470, 460 380 L 460 640 L -40 640 Z" fill="#FFFFFF" fillOpacity="0.32" />
-        <path d="M300 -20 C 420 80, 440 260, 380 420 S 420 600, 460 640 L 460 -20 Z" fill="#FFFFFF" fillOpacity="0.18" />
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+        {daun('translate(318 -20) rotate(118) scale(2.3)', p.d1, 0.1, 'a')}
+        {daun('translate(398 150) rotate(165) scale(1.35)', p.d3, 0.16, 'b')}
+        {daun('translate(250 40) rotate(80) scale(0.75)', p.d2, 0.1, 'c')}
+        {daun('translate(-40 790) rotate(-38) scale(2.5)', p.d1, 0.1, 'd')}
+        {daun('translate(30 640) rotate(-70) scale(1.1)', p.d3, 0.12, 'e')}
+        {daun('translate(-10 360) rotate(-15) scale(0.7)', p.d2, 0.09, 'f')}
+        {daun('translate(430 470) rotate(152) scale(1.9)', p.d1, 0.09, 'g')}
+        {daun('translate(285 560) rotate(-28) scale(0.6)', p.d3, 0.18, 'h')}
+        {daun('translate(40 470) rotate(25) scale(0.5)', p.d2, 0.12, 'i')}
       </svg>
     </div>
   );
@@ -45,7 +96,7 @@ export function EntranceBackdrop({ className }: { className?: string }) {
 export function SplashDiam({ bawah }: { bawah?: ReactNode }) {
   return (
     <>
-      <EntranceBackdrop />
+      <EntranceBackdrop tetap />
       <div className="relative flex h-full flex-col items-center justify-center px-6 text-center">
         <div className="relative">
           <Wordmark size={84} />
@@ -62,7 +113,7 @@ export function SplashDiam({ bawah }: { bawah?: ReactNode }) {
 }
 
 /** Lambang L + logo tulisan Leosiqra (biru tua, untuk latar terang). `size` = tinggi lambang dalam px. */
-export function Wordmark({ size = 76, tagline = true }: { size?: number; tagline?: boolean }) {
+export function Wordmark({ size = 76, tagline = true, putih = false }: { size?: number; tagline?: boolean; putih?: boolean }) {
   return (
     <div className="flex flex-col items-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil di HTML statis sebelum JS jalan */}
@@ -76,7 +127,7 @@ export function Wordmark({ size = 76, tagline = true }: { size?: number; tagline
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- sama: harus tampil sebelum JS jalan */}
       <img
-        src="/images/ikon/tulisan-biru.png"
+        src={putih ? '/images/ikon/tulisan-putih.png' : '/images/ikon/tulisan-biru.png'}
         alt="Leosiqra"
         width={Math.round(size * 1.9)}
         height={Math.round((size * 1.9 * 523) / 1943)}
@@ -84,7 +135,7 @@ export function Wordmark({ size = 76, tagline = true }: { size?: number; tagline
         style={{ width: Math.round(size * 1.9), height: 'auto' }}
       />
       {tagline && (
-        <p className="mt-2 fs-11 font-bold uppercase tracking-[0.34em] text-[#1E3A8A]/70">Catatan Keuangan</p>
+        <p className={`mt-2 fs-11 font-bold uppercase tracking-[0.34em] ${putih ? 'text-white/70' : 'text-[#1E3A8A]/70'}`}>Catatan Keuangan</p>
       )}
     </div>
   );

@@ -2658,7 +2658,7 @@ html .web-dark .qc-bawah {
   }
 }
 
-/* Papan PIN (kunci aplikasi): titik bergoyang saat PIN salah. */
+/* Kunci aplikasi: kolom kata sandi bergoyang saat salah. */
 @keyframes goyang {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-10px); }
