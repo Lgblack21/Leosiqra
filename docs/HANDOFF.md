@@ -18,7 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.29.0 (web saja), MENUNGGU "gas": 3 bahasa (id/en/zh) tahap 1 = /app Beranda, menu bawah, Catat, Transaksi, Statistik + /input-cepat.** Tanpa SQL, native tidak berubah.
+- **2026-12-22 — 4.29.1 (web saja), LIVE bareng 4.29.0 (Bos bilang "gas"): celah kunci lewat banner ditutup.** Penyebab: banner layar depan
+  membuka https://leosiqra.com → di Android tautan itu bisa terbuka di PWA Leosiqra terpasang (WebAPK, berbagi cookie dengan Chrome)
+  → `/` di PWA dialihkan ke `/app` → sudah masuk & tanpa kunci (kunci PWA dulu khusus iPhone). Bukan bug server: sesi APK yang terkunci
+  tetap ditolak 423; datanya datang dari sesi Chrome/PWA yang memang tidak dikunci. Perbaikan: banner & Pusat Bantuan = halaman info
+  di dalam BerandaDepan (tidak ada tautan ke website lagi), `tempatKunci` 'pwa' untuk semua PWA terpasang (Android juga, tetap opsional).
+  Tes: /tmp-style Playwright 15 rute + kembali + tab baru + notifikasi + muat ulang, Android & iPhone PWA.
+- **2026-12-22 — 4.29.0 (web saja), LIVE bareng 4.29.1: 3 bahasa (id/en/zh) tahap 1 = /app Beranda, menu bawah, Catat, Transaksi, Statistik + /input-cepat.** Tanpa SQL, native tidak berubah.
   Pilihan bahasa tetap satu: `src/lib/bahasaDepan.ts`. Isi aplikasi: `const { tr } = useTeks()` (`src/lib/bahasa/teks.ts`), kuncinya teks Indonesia,
   kamus `src/lib/bahasa/kamus.ts` (teks yang belum ada = tsc gagal). `kat()`/`libur()` menerjemahkan nama BAWAAN saat tampil saja; yang disimpan tetap
   nama asli karena dicocokkan di kode. Aktif hanya di rute pada regex `SUDAH`; komponen bersama di web tetap Indonesia. Halaman baru: bungkus `tr()`, isi kamus.
