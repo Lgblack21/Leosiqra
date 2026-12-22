@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.25.1 PR (a) keamanan, belum merge, tanpa SQL, web saja.** Ganti sandi → `DELETE FROM sessions WHERE user_id=? AND id<>?`.
+  Sesi Input Cepat = token `<id>.i.<HMAC("input:"+id)>` (cakupan di tanda tangan, tanpa kolom DB); `requireSession` default tolak
+  kecuali `INPUT_SCOPE_ROUTES`; PUT/DELETE tx hanya <30 menit sejak `created_at`; GET transaksi 2 hari; `/api/auth/me` hanya kenal
+  sesi input kalau header `x-leosiqra-halaman: input-cepat` (dipasang cloudflareApi di /input-cepat). Diuji wrangler dev lokal
+  (+ Playwright: /app & /dashboard minta login). Tahap (b) menyusul: PIN/biometrik opsional, 1 HP per akun APK (wajib), OTP email,
+  buka bantuan admin + log, data member + WA di admin.
+
 - **2026-12-22 — 4.25.0 (web, sekalian 4.24.1) DI-DEPLOY 22 Des setelah "gas" (PR #56 + #55, pastikan di run Deploy main terakhir), Worker BERUBAH, tanpa SQL, native tidak berubah: input offline + sinkron otomatis (PWA/APK).**
   Branch claude/project-thread-nesnux. Kode di `src/lib/offline/` (simpanan IndexedDB, antrean, tempelan ke daftar/saldo), `SinkronOtomatis.tsx`
   (root layout), `public/sw.js` (berkas aplikasi, jaringan dulu), `scripts/tulis-offline.mjs` → `out/offline-aset.json`. Hanya aktif di aplikasi

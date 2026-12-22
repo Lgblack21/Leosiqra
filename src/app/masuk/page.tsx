@@ -11,7 +11,7 @@ import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isNativeApp } from '@/lib/pwaInstall';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
-import { sanitizeNext, withNext } from '@/lib/authNext';
+import { loginScope, sanitizeNext, withNext } from '@/lib/authNext';
 import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
 import { googleAuthHref, readSignupSource } from '@/lib/signupSource';
@@ -69,7 +69,7 @@ export default function AppLoginPage() {
       }
       const r = await cloudflareApi<{ needsTwoFactor?: boolean; user?: { role?: string } }>('/api/auth/login', {
         method: 'POST',
-        json: { email: email.trim().toLowerCase(), password, isPwa: isStandaloneDisplay() || isNativeApp() },
+        json: { email: email.trim().toLowerCase(), password, isPwa: isStandaloneDisplay() || isNativeApp(), scope: loginScope(next) },
       });
       if (r.needsTwoFactor) setShow2FA(true);
       else go(r.user?.role);
@@ -88,6 +88,7 @@ export default function AppLoginPage() {
         password,
         twoFactorToken: token,
         isPwa: isStandaloneDisplay() || isNativeApp(),
+          scope: loginScope(next),
       },
     });
     go(r.user?.role);
