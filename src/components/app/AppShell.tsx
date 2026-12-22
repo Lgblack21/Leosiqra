@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -10,7 +10,10 @@ import { onAuthStateChanged } from '@/lib/cf-auth';
 import { ThemeProvider, readResolvedTheme, useTheme } from '@/context/ThemeContext';
 import { useTema } from '@/lib/tema';
 import { StatusBarShield, usePitaColor } from '@/components/app/AppTopBand';
-import { APP_BAR } from '@/lib/themeColor';
+import { APP_BAR, applyBarColor } from '@/lib/themeColor';
+import { ENTRANCE_BAR } from '@/components/app/AppEntrance';
+import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
+import { teruskanSplash } from '@/lib/splashLanjut';
 import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
 import { BrandSplash } from '@/components/app/BrandSplash';
@@ -96,6 +99,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       // Tablet (layar sentuh ≥ 600dp — APK, PWA, atau browser): pakai tampilan
       // web lengkap web member yang dirancang untuk layar lebar; HP tetap /app.
       if (prefersWebLayout()) {
+        teruskanSplash(); // halaman web melanjutkan splash yang sama, bukan layar kosong
         window.location.replace(webPathFor(pathname));
         return;
       }
@@ -145,12 +149,10 @@ function ThemedShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-const noSubscribe = () => () => {};
-
-/** Selama splash (sebelum ThemeProvider), di atas splash putih supaya jam tetap terbaca. */
+/** Bilah status selama splash: iPhone PWA (jam putih) diberi warna pita, selain itu menyatu dengan latar splash. */
 function SplashStatusBar() {
   const { info } = useTema();
-  const mode = useSyncExternalStore(noSubscribe, readResolvedTheme, () => null);
-  if (!mode) return null;
-  return <StatusBarShield color={info.pita[mode]} className="z-[10000]" />;
+  const ios = useIosStandaloneShield();
+  useEffect(() => applyBarColor(ENTRANCE_BAR), []);
+  return ios ? <StatusBarShield color={info.pita[readResolvedTheme()]} className="z-[10000]" /> : null;
 }

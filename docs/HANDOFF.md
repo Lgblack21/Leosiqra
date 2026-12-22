@@ -18,6 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.18.1 (web) + app 1.0.3 SIAP, BELUM di-deploy, PR #48, tanpa SQL, native BERUBAH (splash).**
+  Kotak pucat di belakang logo splash (Safari iPhone): semua filter blur/drop-shadow & teks memudar di splash diganti
+  gradien/box-shadow diam (`SplashDiam` di AppEntrance). Tablet: /app → web member menitip tanda (`lib/splashLanjut.ts`),
+  kerangka member melanjutkan splash yang sama lewat `html[data-splash]`. Android: `windowSplashScreenAnimatedIcon` =
+  `drawable-xxxhdpi/splash_ikon.png` (dibuat buat-splash.mjs). BELUM dicek di iPhone/tablet asli.
 - **2026-12-22 — 4.18.0 (web) + app 1.0.2 LIVE (deploy main #289, APK di Release app-v1.0.2), PR #47, tanpa SQL, native BERUBAH (ikon, splash).**
   Logo baru Leosiqra (huruf L daun, biru tua). Semua ikon dibuat dari `scripts/logo/buat-ikon.mjs` (sumber di
   `scripts/logo/sumber/`) → `public/images/ikon/`, favicon, mipmap Android, AppIcon iOS. Gambar pembuka dari

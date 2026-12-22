@@ -31,6 +31,11 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.0.3 — 2026-12-22 — Layar pembuka Android menyatu
+
+- Begitu ikon diketuk, logo langsung tampil di tempat yang sama dengan layar pembuka berikutnya,
+  jadi tidak ada lagi logo yang bertumpuk atau melompat.
+
 ## 1.0.2 — 2026-12-22 — Ikon dan layar pembuka baru
 
 - Ikon aplikasi memakai logo Leosiqra yang baru (Android dan iOS).
