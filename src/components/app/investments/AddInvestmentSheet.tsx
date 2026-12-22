@@ -54,7 +54,7 @@ const daysBetween = (a: string, b: string) => Math.max(0, Math.round((Date.parse
 // Catat posisi baru — nilai & efek uang (saldo, riwayat, ringkasan) dihitung dan
 // disimpan server dalam satu batch atomik lewat investmentService.entry.
 export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'Saham' }: Props) {
-  const { tr, trBebas, tgl } = useTeks();
+  const { tr, trBebas, kat, tgl } = useTeks();
   const pilihan = <T extends string>(o: ReadonlyArray<readonly [T, Teks]>) => o.map(([v, l]) => [v, tr(l)] as const);
   const [kind, setKind] = useState<Kind>(initialKind);
   const [name, setName] = useState('');
@@ -248,7 +248,7 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
                 kind === k ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500',
               )}
             >
-              <Icon size={14} /> {tr(label)}
+              <Icon size={14} /> {label === 'Lainnya' ? kat(label) : tr(label)}
             </button>
           ))}
         </div>

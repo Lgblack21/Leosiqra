@@ -19,7 +19,7 @@ import { WebViewFrame } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
 
 export default function AppCardsPage() {
-  const { tr, tgl } = useTeks();
+  const { tr, kat, tgl } = useTeks();
   const fmtDate = (d: string | Date) =>
     tgl(typeof d === 'string' ? new Date(`${d}T00:00:00`) : d, { day: 'numeric', month: 'short' });
   const dueLabel = (days: number) =>
@@ -201,7 +201,7 @@ export default function AppCardsPage() {
                       <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
                         <span className="min-w-0">
                           <span className="block text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                            {txTitle(t)}
+                            {txTitle(t, kat)}
                           </span>
                           <span className="block fs-11 text-slate-400">{fmtDate(new Date(t.date))}</span>
                         </span>

@@ -43,7 +43,7 @@ const formatIDR = (n: number) =>
 const canAdjust = (a: Account) => Boolean(a.id) && !isCreditAccountType(a.type);
 
 export default function WalletPage() {
-  const { tr, trBebas } = useTeks();
+  const { tr, trBebas, kat } = useTeks();
   const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -136,7 +136,7 @@ export default function WalletPage() {
           grouped.map((group) => (
             <div key={group.key}>
               <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 px-1">
-                {tr(group.label)}
+                {group.key === 'Lainnya' ? kat('Lainnya') : tr(group.label)}
               </h2>
               <StaggerList className="overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                 {group.accounts.map((acc) => (

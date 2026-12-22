@@ -7,6 +7,7 @@ import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, type User as AuthUser } from '@/lib/cf-auth';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { Modal } from '@/components/ui/Modal';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Hapus akun sendiri (POST /api/member/account/delete). Wajib ada di dalam
 // aplikasi untuk Google Play & App Store. Dipasang di Pengaturan web (Lainnya →
@@ -14,6 +15,7 @@ import { Modal } from '@/components/ui/Modal';
 const CONFIRM_WORD = 'HAPUS AKUN';
 
 export function HapusAkunButton({ className, afterPath = '/' }: { className?: string; afterPath?: string }) {
+  const { tr } = useTeks();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState('');
@@ -37,11 +39,11 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
   const submit = async () => {
     setError('');
     if (needsPassword && !pw) {
-      setError('Masukkan kata sandi saat ini.');
+      setError(tr('Masukkan kata sandi saat ini.'));
       return;
     }
     if (confirmText.trim().toUpperCase() !== CONFIRM_WORD) {
-      setError(`Ketik persis "${CONFIRM_WORD}" untuk konfirmasi.`);
+      setError(tr('Ketik persis "{a}" untuk konfirmasi.', { a: CONFIRM_WORD }));
       return;
     }
     setLoading(true);
@@ -61,7 +63,7 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
         window.location.replace(afterPath);
       }, 2500);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menghapus akun. Coba lagi.');
+      setError(e instanceof Error ? e.message : tr('Gagal menghapus akun. Coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -77,21 +79,22 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
           className,
         )}
       >
-        <UserX size={16} /> Hapus akun
+        <UserX size={16} /> {tr('Hapus akun')}
       </button>
 
-      <Modal isOpen={open} onClose={close} title="Hapus Akun" maxWidth="max-w-md">
+      <Modal isOpen={open} onClose={close} title={tr('Hapus Akun')} maxWidth="max-w-md">
         {done ? (
           <p className="rounded-xl bg-emerald-50 p-5 text-center text-sm text-emerald-700">
-            Akunmu sudah dihapus. Terima kasih sudah memakai Leosiqra.
+            {tr('Akunmu sudah dihapus. Terima kasih sudah memakai Leosiqra.')}
           </p>
         ) : (
           <div className="space-y-4">
             <div className="flex items-start gap-3 rounded-xl bg-rose-50 p-4">
               <AlertTriangle size={18} className="mt-0.5 shrink-0 text-rose-500" />
               <p className="text-xs leading-relaxed text-rose-600">
-                Akun dan <strong>semua datanya</strong> (transaksi, rekening, tabungan, investasi, lampiran, saldo LSQ,
-                masa PRO) dihapus <strong>permanen</strong> dan tidak bisa dikembalikan. Saldo LSQ yang tersisa hangus.
+                {tr('Akun dan')} <strong>{tr('semua datanya')}</strong>{' '}
+                {tr('(transaksi, rekening, tabungan, investasi, lampiran, saldo LSQ, masa PRO) dihapus')}{' '}
+                <strong>{tr('permanen')}</strong> {tr('dan tidak bisa dikembalikan. Saldo LSQ yang tersisa hangus.')}
               </p>
             </div>
             {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{error}</p>}
@@ -102,13 +105,13 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
                   value={pw}
                   onChange={(e) => setPw(e.target.value)}
                   autoComplete="current-password"
-                  placeholder="Kata sandi saat ini"
+                  placeholder={tr('Kata sandi saat ini')}
                   className="w-full rounded-xl bg-slate-50 px-4 py-3 pr-11 text-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-rose-200"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  aria-label={showPw ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 >
                   {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -116,11 +119,13 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
               </div>
             ) : (
               <p className="rounded-xl bg-slate-50 p-4 fs-12 leading-relaxed text-slate-500">
-                Akun ini masuk pakai Google, jadi sesi yang aktif jadi bukti identitas. Ketik frasa konfirmasi di bawah.
+                {tr(
+                  'Akun ini masuk pakai Google, jadi sesi yang aktif jadi bukti identitas. Ketik frasa konfirmasi di bawah.',
+                )}
               </p>
             )}
             <label className="block fs-12 text-slate-500">
-              Ketik &quot;{CONFIRM_WORD}&quot; untuk konfirmasi
+              {tr('Ketik "{a}" untuk konfirmasi', { a: CONFIRM_WORD })}
               <input
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
@@ -134,7 +139,7 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
               disabled={loading}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-rose-600 py-3.5 text-sm font-bold text-white disabled:bg-slate-300"
             >
-              {loading ? 'Menghapus…' : 'Hapus akun permanen'}
+              {loading ? tr('Menghapus…') : tr('Hapus akun permanen')}
             </button>
           </div>
         )}

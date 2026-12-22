@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TEMAS, useTema, type Tema } from '@/lib/tema';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pemilih Tema warna — dipakai panel Pengaturan web (Tampilan & menu utama) dan
 // Profil di aplikasi HP. Tiap kartu memakai data-tema-pratinjau, jadi warna &
@@ -74,6 +75,7 @@ export function TemaGrid({ onPick }: { onPick?: () => void }) {
 
 /** Deret bulatan tema yang bisa digeser (menu utama Pengaturan, Profil HP). */
 export function TemaStrip({ className }: { className?: string }) {
+  const { tr } = useTeks();
   const { tema, setTema } = useTema();
   return (
     <div className={cn('no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 py-1', className)}>
@@ -84,7 +86,7 @@ export function TemaStrip({ className }: { className?: string }) {
             key={t.id}
             type="button"
             aria-pressed={on}
-            aria-label={`Tema ${t.nama}`}
+            aria-label={tr('Tema {x}', { x: t.nama })}
             onClick={() => {
               lightTap();
               setTema(t.id);

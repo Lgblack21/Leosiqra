@@ -10,6 +10,7 @@ import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
 import { Capacitor } from '@capacitor/core';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { useFeedback } from '@/components/ui/Feedback';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Pengaturan → Pengingat. Dikirim sebagai notifikasi push oleh cron Worker
 // (±10 menit dari waktunya). Kalau ada nominal, mengetuk notifikasi membuka
@@ -19,7 +20,7 @@ import { useFeedback } from '@/components/ui/Feedback';
 // Web/PWA: izin sudah diberi → langganan dipasang otomatis (syncPushSubscription),
 // banner cuma muncul kalau memang butuh ketukan / izin diblokir.
 
-const REPEATS: { id: ReminderRepeat; label: string }[] = [
+const REPEATS: { id: ReminderRepeat; label: Teks }[] = [
   { id: 'none', label: 'Sekali' },
   { id: 'weekly', label: 'Tiap minggu' },
   { id: 'monthly', label: 'Tiap bulan' },
@@ -35,7 +36,7 @@ const at = (days: number, h: number, m = 0) => {
   d.setHours(h, m, 0, 0);
   return d;
 };
-const QUICK = [
+const QUICK: { label: Teks; make: () => Date }[] = [
   { label: 'Nanti malam 20.00', make: () => at(0, 20) },
   { label: 'Besok 09.00', make: () => at(1, 9) },
   {
@@ -47,24 +48,19 @@ const QUICK = [
     },
   },
 ];
-const fmtWhen = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(iso));
-const relative = (iso: string) => {
+const fmtWhen = (iso: string, { tgl }: AlatTeks) =>
+  tgl(new Date(iso), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const relative = (iso: string, { tr }: AlatTeks) => {
   const mins = Math.round((Date.parse(iso) - Date.now()) / 60000);
-  if (mins < 1) return 'sebentar lagi';
-  if (mins < 60) return `${mins} menit lagi`;
+  if (mins < 1) return tr('sebentar lagi');
+  if (mins < 60) return tr('{n} menit lagi', { n: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} jam lagi`;
-  return `${Math.round(hours / 24)} hari lagi`;
+  if (hours < 24) return tr('{n} jam lagi', { n: hours });
+  return tr('{n} hari lagi', { n: Math.round(hours / 24) });
 };
 
 function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) {
+  const { tr } = useTeks();
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState(() =>
     toLocalInput(QUICK[0].make().getTime() > Date.now() ? QUICK[0].make() : QUICK[1].make()),
@@ -77,9 +73,9 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
   const save = async () => {
     setError('');
     const due = new Date(when);
-    if (!title.trim()) return setError('Isi nama pengingatnya dulu.');
-    if (Number.isNaN(due.getTime())) return setError('Tanggal & waktu belum benar.');
-    if (due.getTime() < Date.now()) return setError('Waktunya sudah lewat — pilih waktu yang akan datang.');
+    if (!title.trim()) return setError(tr('Isi nama pengingatnya dulu.'));
+    if (Number.isNaN(due.getTime())) return setError(tr('Tanggal & waktu belum benar.'));
+    if (due.getTime() < Date.now()) return setError(tr('Waktunya sudah lewat — pilih waktu yang akan datang.'));
     setSaving(true);
     try {
       await reminderService.create({
@@ -90,7 +86,7 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
       });
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan pengingat.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan pengingat.'));
     } finally {
       setSaving(false);
     }
@@ -99,11 +95,11 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
   return (
     <div className="space-y-3 rounded-[24px] bg-white p-4 ring-2 ring-indigo-200 dark:bg-slate-900 dark:ring-indigo-500/40">
       <div className="flex items-center justify-between">
-        <p className="fs-15 font-bold text-slate-900 dark:text-white">Pengingat baru</p>
+        <p className="fs-15 font-bold text-slate-900 dark:text-white">{tr('Pengingat baru')}</p>
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Tutup form"
+          aria-label={tr('Tutup form')}
           className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <X size={16} />
@@ -113,20 +109,20 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
         autoFocus
         value={title}
         onChange={(e) => setTitle(e.target.value.slice(0, 80))}
-        placeholder="Bayar kos, perpanjang STNK, kirim ke ortu…"
-        aria-label="Nama pengingat"
+        placeholder={tr('Bayar kos, perpanjang STNK, kirim ke ortu…')}
+        aria-label={tr('Nama pengingat')}
         className="w-full rounded-2xl bg-slate-50 px-4 py-3 fs-15 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-300 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:placeholder:text-slate-500"
       />
       <div>
         <div className="flex flex-wrap gap-1.5">
           {QUICK.map((q) => (
             <button
-              key={q.label}
+              key={tr(q.label)}
               type="button"
               onClick={() => setWhen(toLocalInput(q.make()))}
               className="rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-semibold text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
-              {q.label}
+              {tr(q.label)}
             </button>
           ))}
         </div>
@@ -134,7 +130,7 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
           type="datetime-local"
           value={when}
           onChange={(e) => setWhen(e.target.value)}
-          aria-label="Tanggal & waktu"
+          aria-label={tr('Tanggal & waktu')}
           className="mt-2 w-full rounded-2xl bg-slate-50 px-4 py-3 fs-15 font-semibold text-slate-900 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-300 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:[color-scheme:dark]"
         />
       </div>
@@ -151,25 +147,25 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
                 : 'text-slate-500 dark:text-slate-400',
             )}
           >
-            {r.label}
+            {tr(r.label)}
           </button>
         ))}
       </div>
       <label className="block rounded-2xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-        <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">Nominal (opsional)</span>
+        <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">{tr('Nominal (opsional)')}</span>
         <span className="flex items-center gap-1.5">
-          <span className="fs-15 font-semibold text-slate-400">Rp</span>
+          <span className="fs-15 font-semibold text-slate-400">{tr('Rp')}</span>
           <NumberInput
             value={amount}
             onChange={setAmount}
             placeholder="0"
-            aria-label="Nominal"
+            aria-label={tr('Nominal')}
             className="w-full bg-transparent fs-18 font-bold tabular-nums text-slate-900 outline-none dark:text-white"
           />
         </span>
       </label>
       <p className="px-1 fs-12 leading-snug text-slate-500 dark:text-slate-400">
-        Kalau diisi, notifikasinya langsung membuka Input Cepat dengan nominal ini — tinggal cek lalu simpan.
+        {tr('Kalau diisi, notifikasinya langsung membuka Input Cepat dengan nominal ini — tinggal cek lalu simpan.')}
       </p>
       {error && <p className="px-1 fs-13 font-semibold text-rose-600">{error}</p>}
       <button
@@ -178,13 +174,15 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
         disabled={saving}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-15 font-bold text-white disabled:opacity-50 dark:bg-indigo-600"
       >
-        {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Simpan pengingat
+        {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {tr('Simpan pengingat')}
       </button>
     </div>
   );
 }
 
 export function RemindersView() {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const { confirm } = useFeedback();
   const [items, setItems] = useState<Reminder[] | null>(null);
   const [error, setError] = useState('');
@@ -204,9 +202,9 @@ export function RemindersView() {
       })
       .catch((e) => {
         setItems([]);
-        setError(e instanceof Error ? e.message : 'Gagal memuat pengingat.');
+        setError(e instanceof Error ? e.message : tr('Gagal memuat pengingat.'));
       });
-  }, []);
+  }, [tr]);
   useEffect(() => {
     load();
     if (isNativeApp()) void nativePushStatus().then(setNative);
@@ -219,16 +217,16 @@ export function RemindersView() {
       await reminderService.update(r.id, { active: !r.active });
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal mengubah pengingat.');
+      setError(e instanceof Error ? e.message : tr('Gagal mengubah pengingat.'));
     } finally {
       setBusy('');
     }
   };
   const remove = async (r: Reminder) => {
     const ok = await confirm({
-      title: 'Hapus pengingat?',
-      message: `"${r.title}" tidak akan diingatkan lagi.`,
-      confirmLabel: 'Hapus',
+      title: tr('Hapus pengingat?'),
+      message: tr('"{x}" tidak akan diingatkan lagi.', { x: r.title }),
+      confirmLabel: tr('Hapus'),
       danger: true,
     });
     if (!ok) return;
@@ -252,7 +250,7 @@ export function RemindersView() {
       }
     } catch (e) {
       if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setPush('diblokir');
-      else setError(e instanceof Error ? e.message : 'Gagal menyalakan notifikasi.');
+      else setError(e instanceof Error ? e.message : tr('Gagal menyalakan notifikasi.'));
     } finally {
       setEnabling(false);
     }
@@ -267,36 +265,42 @@ export function RemindersView() {
       {native ? (
         native === 'granted' ? null : native === 'prompt' ? (
           <PushBanner onTap={enablePush} busy={enabling}>
-            <b>Pop-up notifikasi belum diizinkan.</b> Ketuk untuk mengizinkan Leosiqra mengirim notifikasi ke HP ini.
+            <b>{tr('Pop-up notifikasi belum diizinkan.')}</b>{' '}
+            {tr('Ketuk untuk mengizinkan Leosiqra mengirim notifikasi ke HP ini.')}
           </PushBanner>
         ) : (
           <div className="flex items-start gap-3 rounded-2xl bg-indigo-50 p-3 ring-1 ring-indigo-100 dark:bg-indigo-500/10 dark:ring-indigo-500/20">
             <BellRing size={18} className="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
             <span className="fs-13 leading-snug text-indigo-900 dark:text-indigo-200">
-              Saat waktunya, pengingat muncul di tab <b>Notifikasi</b> (lonceng di Beranda).{' '}
+              {tr('Saat waktunya, pengingat muncul di tab Notifikasi (lonceng di Beranda).')}{' '}
               {native === 'denied'
-                ? 'Supaya juga muncul sebagai pop-up, izinkan notifikasi Leosiqra di Pengaturan HP → Aplikasi → Leosiqra → Notifikasi.'
+                ? tr(
+                    'Supaya juga muncul sebagai pop-up, izinkan notifikasi Leosiqra di Pengaturan HP → Aplikasi → Leosiqra → Notifikasi.',
+                  )
                 : Capacitor.getPlatform() === 'ios'
-                  ? 'Pop-up di aplikasi iPhone belum tersedia.'
-                  : 'Pop-up di HP butuh versi aplikasi terbaru.'}
+                  ? tr('Pop-up di aplikasi iPhone belum tersedia.')
+                  : tr('Pop-up di HP butuh versi aplikasi terbaru.')}
             </span>
           </div>
         )
       ) : push === 'perlu-ketuk' ? (
         <PushBanner onTap={enablePush} busy={enabling}>
-          <b>Notifikasi push belum aktif di perangkat ini.</b> Pengingat tetap tersimpan &amp; muncul di Notifikasi,
-          tapi tidak muncul sebagai pop-up. Ketuk sekali untuk menyalakan, setelah itu aktif otomatis.
+          <b>{tr('Notifikasi push belum aktif di perangkat ini.')}</b>{' '}
+          {tr(
+            'Pengingat tetap tersimpan & muncul di Notifikasi, tapi tidak muncul sebagai pop-up. Ketuk sekali untuk menyalakan, setelah itu aktif otomatis.',
+          )}
         </PushBanner>
       ) : push === 'diblokir' ? (
         <PushBanner>
-          <b>Notifikasi diblokir untuk Leosiqra di browser ini.</b> Buka ikon gembok/pengaturan situs di samping
-          alamat (atau info aplikasi untuk PWA) → Notifikasi → Izinkan. Setelah itu buka halaman ini lagi, push
-          langsung aktif sendiri.
+          <b>{tr('Notifikasi diblokir untuk Leosiqra di browser ini.')}</b>{' '}
+          {tr(
+            'Buka ikon gembok/pengaturan situs di samping alamat (atau info aplikasi untuk PWA) → Notifikasi → Izinkan. Setelah itu buka halaman ini lagi, push langsung aktif sendiri.',
+          )}
         </PushBanner>
       ) : push === 'pasang-dulu' ? (
         <PushBanner>
-          <b>Di iPhone, pop-up butuh Leosiqra di Home Screen.</b> Safari → Share → &quot;Add to Home Screen&quot;, lalu
-          buka dari ikon itu.
+          <b>{tr('Di iPhone, pop-up butuh Leosiqra di Home Screen.')}</b>{' '}
+          {tr('Safari → Share → "Add to Home Screen", lalu buka dari ikon itu.')}
         </PushBanner>
       ) : null}
 
@@ -304,11 +308,11 @@ export function RemindersView() {
         <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white">
           <AlarmClock size={90} className="absolute -right-4 -top-3 text-white/10" />
           <p className="fs-12 font-semibold uppercase tracking-wider text-white/70">
-            Berikutnya · {relative(next.dueAt)}
+            {tr('Berikutnya')} · {relative(next.dueAt, teks)}
           </p>
           <p className="mt-1 fsh-20 font-extrabold leading-tight">{next.title}</p>
           <p className="mt-1 fs-14 text-white/85">
-            {fmtWhen(next.dueAt)}
+            {fmtWhen(next.dueAt, teks)}
             {next.amount ? ` · ${formatMoney(next.amount, 'IDR')}` : ''}
           </p>
         </div>
@@ -328,7 +332,7 @@ export function RemindersView() {
           onClick={() => setAdding(true)}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white dark:bg-indigo-600"
         >
-          <Plus size={17} /> Tambah pengingat
+          <Plus size={17} /> {tr('Tambah pengingat')}
         </button>
       )}
 
@@ -339,19 +343,19 @@ export function RemindersView() {
       )}
 
       {items === null ? (
-        <p className="py-6 text-center fs-14 text-slate-400 dark:text-slate-500">Memuat…</p>
+        <p className="py-6 text-center fs-14 text-slate-400 dark:text-slate-500">{tr('Memuat…')}</p>
       ) : items.length === 0 && !error ? (
         <div className="rounded-[22px] border-2 border-dashed border-slate-200 px-5 py-8 text-center dark:border-slate-700">
           <AlarmClock size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="mt-2 fs-15 font-semibold text-slate-800 dark:text-slate-100">Belum ada pengingat</p>
+          <p className="mt-2 fs-15 font-semibold text-slate-800 dark:text-slate-100">{tr('Belum ada pengingat')}</p>
           <p className="mt-0.5 fs-13 text-slate-500 dark:text-slate-400">
-            Tagihan bulanan, jatuh tempo, atau hal kecil yang sering lupa.
+            {tr('Tagihan bulanan, jatuh tempo, atau hal kecil yang sering lupa.')}
           </p>
         </div>
       ) : (
         [
-          { label: 'Akan datang', list: upcoming },
-          { label: 'Selesai & dijeda', list: done },
+          { label: tr('Akan datang'), list: upcoming },
+          { label: tr('Selesai & dijeda'), list: done },
         ].map((g) =>
           g.list.length ? (
             <div key={g.label}>
@@ -374,8 +378,9 @@ export function RemindersView() {
                         {r.title}
                       </span>
                       <span className="block fs-12 text-slate-500 dark:text-slate-400">
-                        {fmtWhen(r.dueAt)}
-                        {r.repeat !== 'none' && ` · ${REPEATS.find((x) => x.id === r.repeat)?.label.toLowerCase()}`}
+                        {fmtWhen(r.dueAt, teks)}
+                        {r.repeat !== 'none' &&
+                          ` · ${trBebas(REPEATS.find((x) => x.id === r.repeat)?.label ?? '').toLowerCase()}`}
                         {r.amount ? ` · ${formatMoney(r.amount, 'IDR')}` : ''}
                       </span>
                     </span>
@@ -386,14 +391,14 @@ export function RemindersView() {
                         disabled={busy === r.id}
                         className="rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-semibold text-slate-600 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                       >
-                        {r.active ? 'Jeda' : 'Lanjut'}
+                        {r.active ? tr('Jeda') : tr('Lanjut')}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => void remove(r)}
                       disabled={busy === r.id}
-                      aria-label={`Hapus ${r.title}`}
+                      aria-label={tr('Hapus {a}', { a: r.title })}
                       className="rounded-full p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/10"
                     >
                       <Trash2 size={16} />

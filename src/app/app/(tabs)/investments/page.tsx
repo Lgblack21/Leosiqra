@@ -30,7 +30,7 @@ const GROUPS = [
 const groupOf = (i: Investment) => (i.type === 'Saham' || i.type === 'Deposito' ? i.type : 'Lainnya');
 
 export default function AppInvestmentsPage() {
-  const { tr, trBebas, tgl } = useTeks();
+  const { tr, trBebas, kat, tgl } = useTeks();
   const fmtDate = (d: Date) => tgl(d, { day: 'numeric', month: 'short', year: 'numeric' });
   const [items, setItems] = useState<Investment[] | null>(null);
   const [filter, setFilter] = useState<string>('Semua');
@@ -134,8 +134,8 @@ export default function AppInvestmentsPage() {
                 .filter((a) => a.value > 0)
                 .map((a) => (
                   <span key={a.key} className="flex items-center gap-1.5">
-                    <span className={cn('w-2 h-2 rounded-full', a.bar)} /> {tr(a.label)}{' '}
-                    {Math.round((a.value / aset) * 100)}%
+                    <span className={cn('w-2 h-2 rounded-full', a.bar)} />{' '}
+                    {a.label === 'Lainnya' ? kat(a.label) : tr(a.label)} {Math.round((a.value / aset) * 100)}%
                   </span>
                 ))}
             </div>
@@ -179,7 +179,7 @@ export default function AppInvestmentsPage() {
                 : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800',
             )}
           >
-            {trBebas(f)}
+            {f === 'Lainnya' ? kat(f) : trBebas(f)}
           </button>
         ))}
       </div>

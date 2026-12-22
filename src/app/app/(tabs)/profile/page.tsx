@@ -383,7 +383,7 @@ export default function ProfilePage() {
           className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-500/20 text-rose-500 font-bold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform"
         >
           <LogOut size={16} />
-          {loggingOut ? tr('Keluar...') : tr('Keluar')}
+          {loggingOut ? tr('Keluar...') : tr('Keluar akun')}
         </button>
       </FadeIn>
       <FadeIn delay={0.11}>

@@ -6,6 +6,7 @@ import { BookOpen, Bot, Check, Copy, KeyRound, Loader2, Plus, Trash2 } from 'luc
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { refreshMcpStatus } from '@/lib/mcpStatus';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Hubungkan akun ke AI agent — Leosiqra MCP (docs/rancangan/mcp.md): token
 // manual untuk Claude Code & klien MCP lain (tahap 1+2), dan koneksi login
@@ -33,14 +34,11 @@ interface McpActivity {
   createdAt: string;
 }
 
-const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
-const formatDateTime = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-    new Date(iso),
-  );
-
 export function McpConnectCard() {
+  const { tr, tgl } = useTeks();
+  const formatDate = (iso: string) => tgl(new Date(iso), { day: '2-digit', month: 'short', year: 'numeric' });
+  const formatDateTime = (iso: string) =>
+    tgl(new Date(iso), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const [tokens, setTokens] = useState<McpToken[]>([]);
   const [activity, setActivity] = useState<McpActivity[]>([]);
   const [canWrite, setCanWrite] = useState(false);
@@ -69,11 +67,11 @@ export function McpConnectCard() {
       setActivity(a.items);
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat token.');
+      setError(e instanceof Error ? e.message : tr('Gagal memuat token.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     load();
@@ -93,20 +91,20 @@ export function McpConnectCard() {
       setWrite(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal membuat token.');
+      setError(e instanceof Error ? e.message : tr('Gagal membuat token.'));
     } finally {
       setCreating(false);
     }
   };
 
   const handleRevoke = async (id: string) => {
-    if (!confirm('Cabut akses ini? AI yang memakainya langsung tidak bisa mengakses akun Anda.')) return;
+    if (!confirm(tr('Cabut akses ini? AI yang memakainya langsung tidak bisa mengakses akun Anda.'))) return;
     setRevokingId(id);
     try {
       await cloudflareApi(`/api/member/mcp/tokens/${id}`, { method: 'DELETE' });
       setTokens((prev) => prev.filter((t) => t.id !== id));
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Gagal mencabut token.');
+      alert(e instanceof Error ? e.message : tr('Gagal mencabut token.'));
     } finally {
       setRevokingId(null);
     }
@@ -135,10 +133,10 @@ export function McpConnectCard() {
           </div>
           <div className="min-w-0">
             <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-              Hubungkan ke AI
+              {tr('Hubungkan ke AI')}
             </h2>
             <p className="fs-10 font-bold text-slate-400 mt-0.5">
-              Tanya &amp; catat keuangan dari Claude, ChatGPT &amp; klien MCP lain
+              {tr('Tanya & catat keuangan dari Claude, ChatGPT & klien MCP lain')}
             </p>
           </div>
         </div>
@@ -150,7 +148,7 @@ export function McpConnectCard() {
             }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 text-white fs-11 font-black shrink-0 hover:bg-indigo-700 transition-colors"
           >
-            <Plus size={14} /> Token
+            <Plus size={14} /> {tr('Token')}
           </button>
         )}
       </div>
@@ -167,12 +165,13 @@ export function McpConnectCard() {
                 className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${writers.length ? 'bg-emerald-500' : 'bg-amber-500'}`}
               />
               <span className="min-w-0 flex-1">
-                <b>{tokens.length} AI tersambung</b>: {[...new Set(tokens.map((t) => t.name))].join(', ')}.
+                <b>{tr('{n} AI tersambung', { n: tokens.length })}</b>:{' '}
+                {[...new Set(tokens.map((t) => t.name))].join(', ')}.
                 {writers.length
-                  ? ' Izin mengubah aktif (Usahaku bisa diatur AI).'
-                  : ' Semua izin baca saja — sambungkan ulang & centang izin mengubah supaya AI bisa menyimpan.'}
+                  ? ` ${tr('Izin mengubah aktif (Usahaku bisa diatur AI).')}`
+                  : ` ${tr('Semua izin baca saja — sambungkan ulang & centang izin mengubah supaya AI bisa menyimpan.')}`}
                 <span className="block opacity-80">
-                  Mau tambah AI lain? Tambahkan connector di aplikasinya (URL di bawah) atau tekan + Token.
+                  {tr('Mau tambah AI lain? Tambahkan connector di aplikasinya (URL di bawah) atau tekan + Token.')}
                 </span>
               </span>
             </div>
@@ -180,19 +179,22 @@ export function McpConnectCard() {
         })()}
 
       <p className="fs-11 font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
-        Data yang dibaca AI dikirim ke penyedia AI pilihan Anda. Token bisa dicabut kapan saja dan otomatis dicabut saat
-        password diganti/direset.
+        {tr(
+          'Data yang dibaca AI dikirim ke penyedia AI pilihan Anda. Token bisa dicabut kapan saja dan otomatis dicabut saat password diganti/direset.',
+        )}
       </p>
       <p className="fs-11 font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
-        <b>claude.ai / ChatGPT:</b> tambahkan custom connector dengan URL{' '}
-        <code className="text-slate-700 dark:text-slate-200 break-all">{MCP_URL}</code>, lalu login Leosiqra &amp; pilih
-        Izinkan — tidak perlu token. Token di bawah untuk Claude Code &amp; klien yang memakai header.
+        <b>{tr('claude.ai / ChatGPT:')}</b> {tr('tambahkan custom connector dengan URL')}{' '}
+        <code className="text-slate-700 dark:text-slate-200 break-all">{MCP_URL}</code>
+        {tr(
+          ', lalu login Leosiqra & pilih Izinkan — tidak perlu token. Token di bawah untuk Claude Code & klien yang memakai header.',
+        )}
       </p>
       <Link
         href="/panduan/mcp"
         className="inline-flex items-center gap-1.5 fs-11 font-black text-indigo-600 dark:text-indigo-400 hover:underline"
       >
-        <BookOpen size={13} /> Panduan langkah demi langkah
+        <BookOpen size={13} /> {tr('Panduan langkah demi langkah')}
       </Link>
 
       {error && <p className="fs-11 font-bold text-rose-500">{error}</p>}
@@ -203,11 +205,11 @@ export function McpConnectCard() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={60}
-            placeholder='Nama token, mis. "Claude di laptop"'
+            placeholder={tr('Nama token, mis. "Claude di laptop"')}
             className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="fs-11 font-bold text-slate-500 shrink-0">Berlaku</span>
+            <span className="fs-11 font-bold text-slate-500 shrink-0">{tr('Berlaku')}</span>
             {[30, 90, 365].map((d) => (
               <button
                 key={d}
@@ -219,7 +221,7 @@ export function McpConnectCard() {
                     : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700',
                 )}
               >
-                {d} hari
+                {tr('{n} hari', { n: d })}
               </button>
             ))}
           </div>
@@ -237,9 +239,12 @@ export function McpConnectCard() {
               className="mt-0.5"
             />
             <span>
-              Izinkan AI <b>mengubah</b>: Usahaku (usaha, katalog, tampilan kasir)
-              {canWriteMoney ? ', mencatat transaksi & mengatur budget' : ' — mencatat transaksi & budget khusus PRO'}.
-              Tanpa ini AI hanya bisa membaca. AI tidak pernah bisa menghapus data.
+              {tr(
+                canWriteMoney
+                  ? 'Izinkan AI mengubah: Usahaku (usaha, katalog, tampilan kasir), mencatat transaksi & mengatur budget.'
+                  : 'Izinkan AI mengubah: Usahaku (usaha, katalog, tampilan kasir) — mencatat transaksi & budget khusus PRO.',
+              )}{' '}
+              {tr('Tanpa ini AI hanya bisa membaca. AI tidak pernah bisa menghapus data.')}
             </span>
           </label>
           <div className="flex gap-2">
@@ -248,10 +253,10 @@ export function McpConnectCard() {
               disabled={creating || !name.trim()}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white fs-11 font-black disabled:opacity-50"
             >
-              {creating ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Buat token
+              {creating ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} {tr('Buat token')}
             </button>
             <button onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl fs-11 font-black text-slate-500">
-              Batal
+              {tr('Batal')}
             </button>
           </div>
         </div>
@@ -260,7 +265,7 @@ export function McpConnectCard() {
       {newToken && (
         <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20 rounded-2xl space-y-3">
           <p className="fs-11 font-black text-emerald-800">
-            Salin token sekarang — token ini hanya ditampilkan sekali.
+            {tr('Salin token sekarang — token ini hanya ditampilkan sekali.')}
           </p>
           {[
             { label: 'token', title: 'Token', value: newToken },
@@ -275,7 +280,7 @@ export function McpConnectCard() {
                 </code>
                 <button
                   onClick={() => copy(row.label, row.value)}
-                  aria-label={`Salin ${row.title}`}
+                  aria-label={tr('Salin {a}', { a: row.title })}
                   className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 shrink-0"
                 >
                   {copied === row.label ? <Check size={14} /> : <Copy size={14} />}
@@ -284,16 +289,16 @@ export function McpConnectCard() {
             </div>
           ))}
           <p className="fs-10 font-medium text-emerald-800 leading-relaxed">
-            Klien MCP lain yang mendukung header: pakai URL di atas + header{' '}
+            {tr('Klien MCP lain yang mendukung header: pakai URL di atas + header')}{' '}
             <code>Authorization: Bearer &lt;token&gt;</code>.
           </p>
         </div>
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-400 text-center py-4">Memuat...</p>
+        <p className="text-sm text-slate-400 text-center py-4">{tr('Memuat...')}</p>
       ) : tokens.length === 0 ? (
-        !showForm && <p className="text-sm text-slate-400 text-center py-2">Belum ada token.</p>
+        !showForm && <p className="text-sm text-slate-400 text-center py-2">{tr('Belum ada token.')}</p>
       ) : (
         <div className="space-y-3">
           {tokens.map((t) => (
@@ -306,7 +311,7 @@ export function McpConnectCard() {
                   <p className="text-xs font-black text-slate-900 dark:text-white truncate">{t.name}</p>
                   {t.source === 'oauth' ? (
                     <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 fs-9 font-black rounded-full shrink-0">
-                      Login AI
+                      {tr('Login AI')}
                     </span>
                   ) : (
                     <span className="px-2 py-0.5 bg-slate-200 text-slate-600 fs-9 font-black rounded-full shrink-0">
@@ -319,20 +324,20 @@ export function McpConnectCard() {
                       t.scopes.includes('write') ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700',
                     )}
                   >
-                    {t.scopes.includes('write') ? 'Baca + catat' : 'Baca'}
+                    {t.scopes.includes('write') ? tr('Baca + catat') : tr('Baca')}
                   </span>
                 </div>
                 <p className="fs-10 font-medium text-slate-400 mt-1">
-                  {t.lastUsedAt ? `Dipakai ${formatDateTime(t.lastUsedAt)}` : 'Belum dipakai'} ·{' '}
+                  {t.lastUsedAt ? tr('Dipakai {a}', { a: formatDateTime(t.lastUsedAt) }) : tr('Belum dipakai')} ·{' '}
                   {t.source === 'oauth'
-                    ? `tersambung s.d. ${formatDate(t.expiresAt)} (diperpanjang otomatis saat dipakai)`
-                    : `berlaku s.d. ${formatDate(t.expiresAt)}`}
+                    ? tr('tersambung s.d. {a} (diperpanjang otomatis saat dipakai)', { a: formatDate(t.expiresAt) })
+                    : tr('berlaku s.d. {a}', { a: formatDate(t.expiresAt) })}
                 </p>
               </div>
               <button
                 onClick={() => handleRevoke(t.id)}
                 disabled={revokingId === t.id}
-                title={t.source === 'oauth' ? 'Putuskan koneksi' : 'Cabut token'}
+                title={t.source === 'oauth' ? tr('Putuskan koneksi') : tr('Cabut token')}
                 className="p-2 rounded-lg bg-white dark:bg-slate-900 text-slate-400 hover:bg-rose-500 hover:text-white transition-all shrink-0 disabled:opacity-50"
               >
                 {revokingId === t.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
@@ -344,7 +349,9 @@ export function McpConnectCard() {
 
       {activity.length > 0 && (
         <div className="pt-2">
-          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2">Aktivitas AI terakhir</p>
+          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2">
+            {tr('Aktivitas AI terakhir')}
+          </p>
           <ul className="space-y-1.5">
             {activity.slice(0, 8).map((a, i) => (
               <li key={`${a.createdAt}-${i}`} className="flex items-center justify-between gap-3 fs-11">
