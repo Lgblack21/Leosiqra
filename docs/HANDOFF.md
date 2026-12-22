@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.28.0 (web saja), BELUM digabung: kunci aplikasi tanpa PIN (gaya myBCA, keputusan Bos).**
+- **2026-12-22 — 4.28.0 (web saja), digabung & di-deploy 22 Des setelah "gas" (PR 60): kunci aplikasi tanpa PIN (gaya myBCA) + layar depan + latar daun + bahasa id/en/zh.**
   Layar kunci "Halo, NAMA · username disensor (`sensorLabel`, fallback depan email) · Ganti akun · Masuk"; Masuk = biometrik,
   gagal → halaman kata sandi akun (show/hide, Reset Password → logout + /masuk/lupa-sandi). Sandi SELALU dicek server
   (tidak ada hash sandi di HP), jadi offline cuma biometrik. Endpoint: `/api/member/app-lock` (`/aktif` POST/DELETE {password},
