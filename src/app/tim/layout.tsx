@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   description: 'Aplikasi tim usaha: kasir, petugas, dan penagih.',
   manifest: '/tim-manifest.json',
   icons: {
-    icon: '/images/tim-192.png',
-    apple: '/images/tim-180.png',
+    icon: '/images/ikon/tim-192.png',
+    apple: '/images/ikon/tim-180.png',
   },
   appleWebApp: {
     capable: true,

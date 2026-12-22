@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/catatan-keuangan-harian',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Catatan Keuangan Harian: Contoh Format & Cara Konsisten',
     description: 'Contoh format, tips konsisten, dan cara cepat mencatat pemasukan & pengeluaran harian.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

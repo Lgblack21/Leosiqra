@@ -20,7 +20,7 @@ function InstallBody({ platform }: { platform: Platform }) {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[14px] shadow-md">
-          <Image src="/images/olahragaku-maskable-192.png" alt="" fill sizes="48px" className="object-cover" />
+          <Image src="/images/ikon/olahragaku-maskable-192.png" alt="" fill sizes="48px" className="object-cover" />
         </span>
         <p className="text-sm leading-snug text-slate-600 dark:text-slate-300">
           Pasang <b>Olahragaku</b> di layar utama sebagai aplikasi sendiri. Akunnya sama dengan Leosiqra, tapi isinya
@@ -84,7 +84,7 @@ export function OlahragakuInstall() {
         className="mx-auto flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-12 font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800"
       >
         <span className="relative h-5 w-5 overflow-hidden rounded-md">
-          <Image src="/images/olahragaku-maskable-192.png" alt="" fill sizes="20px" className="object-cover" />
+          <Image src="/images/ikon/olahragaku-maskable-192.png" alt="" fill sizes="20px" className="object-cover" />
         </span>
         Pasang Olahragaku di layar utama
       </button>

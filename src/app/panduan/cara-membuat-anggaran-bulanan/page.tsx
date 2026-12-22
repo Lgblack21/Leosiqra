@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-membuat-anggaran-bulanan',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Membuat Anggaran Bulanan yang Benar-Benar Dipakai',
     description:
       'Mulai dari pengeluaran nyata, sisihkan tabungan di depan, beri batas tiap kategori, lalu cek lajunya di tengah bulan.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

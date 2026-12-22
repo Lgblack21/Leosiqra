@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/catat-keuangan-usaha-kecil',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mencatat Pemasukan & Pengeluaran Jualan (UMKM)',
     description:
       'Pisahkan uang usaha, catat modal, omzet, biaya, dan stok, lalu hitung untung bersih dengan contoh sederhana.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

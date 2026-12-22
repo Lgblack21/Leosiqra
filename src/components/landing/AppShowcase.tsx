@@ -774,7 +774,7 @@ export function AppShowcase() {
               >
                 <div className="flex items-center gap-2 px-2 py-2">
                   {/* eslint-disable-next-line @next/next/no-img-element -- ikon kecil statis di mockup */}
-                  <img src="/images/logo-emblem.png" alt="" className="h-7 w-7 object-contain" />
+                  <img src="/images/ikon/lambang.png" alt="" className="h-7 w-7 object-contain" />
                   <span className="fs-14 font-extrabold tracking-tight text-slate-900">Leosiqra</span>
                 </div>
                 <nav className="mt-4 space-y-1">

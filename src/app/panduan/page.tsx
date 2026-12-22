@@ -31,13 +31,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan',
     type: 'website',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Panduan Keuangan Pribadi | Leosiqra',
     description: 'Panduan praktis: catatan keuangan, mengatur gaji, dana darurat, dan melunasi utang.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

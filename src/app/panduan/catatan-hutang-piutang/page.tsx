@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/catatan-hutang-piutang',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Catatan Hutang Piutang: Cara Mencatat dan Contohnya',
     description:
       'Kolom wajib, contoh tabel, cara mencatat cicilan dan pelunasan, dan kesalahan yang membuat sisa hutang salah.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

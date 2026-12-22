@@ -168,14 +168,14 @@ export function InstallBanner() {
   const ad =
     variant === 'input-cepat'
       ? {
-          icons: ['/images/input-cepat-192.png'],
+          icons: ['/images/ikon/input-cepat-192.png'],
           title: 'Pasang juga Input Cepat',
           text: 'Catat transaksi dalam hitungan detik langsung dari layar utama — ikonnya beda, tidak tertukar.',
           cta: 'Pasang Input Cepat',
           href: '/input-cepat?install=1',
         }
       : {
-          icons: ['/images/Logo-new.png', '/images/input-cepat-192.png'],
+          icons: ['/images/ikon/leosiqra-192.png', '/images/ikon/input-cepat-192.png'],
           title: isPhone
             ? 'Pasang Leosiqra di HP ini'
             : isTablet

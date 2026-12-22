@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/catat-keuangan-rumah-tangga',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mencatat Keuangan Rumah Tangga (Contoh & Template)',
     description: 'Kategori yang perlu dicatat, contoh tabel sebulan, dan cara mencatat berdua tanpa ribut.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

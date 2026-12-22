@@ -29,7 +29,7 @@ export function AuthCard({
       <div className="relative flex min-h-screen flex-col items-center px-5 py-8 sm:justify-center">
         <div style={d(0)} className="auth-enter">
           <Link href="/" className="flex items-center gap-2.5 text-slate-900">
-            <Image src="/images/Logo-new.png" alt="Leosiqra" width={32} height={32} />
+            <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={32} height={32} />
             <span className="text-xl font-extrabold tracking-tight">Leosiqra</span>
           </Link>
         </div>

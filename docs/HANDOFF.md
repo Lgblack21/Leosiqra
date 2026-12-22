@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.18.0 (web) + app 1.0.2 SIAP, BELUM di-deploy, tanpa SQL, native BERUBAH (ikon, splash).**
+  Logo baru Leosiqra (huruf L daun, biru tua). Semua ikon dibuat dari `scripts/logo/buat-ikon.mjs` (sumber di
+  `scripts/logo/sumber/`) → `public/images/ikon/`, favicon, mipmap Android, AppIcon iOS. Gambar pembuka dari
+  `scripts/logo/buat-splash.mjs` (setelah build). Ikon aplikasi memuat tulisan "Leosiqra" (permintaan Bos); di sebelah nama
+  dan tab browser pakai `lambang.png` (L saja). Input Cepat, Olahragaku, Tim satu gaya, gelombang beda warna.
+  Nama file ikon baru sengaja (PWA/CDN cache per URL); `Logo-new.png` ditimpa logo baru untuk tautan lama.
+  Teruji Playwright (mock API). BELUM dicek di HP asli (ikon adaptif Android, ikon iPhone).
 - **2026-12-22 — 4.17.0 (web) + app 1.0.1 LIVE (deploy main #288, APK di Release app-v1.0.1), PR #46, tanpa SQL, native BERUBAH (splash).**
   Aplikasi HP lebih halus: tab utama (/app, transactions, wallet, more) tanpa fade (template.tsx); `lib/lastData.ts`
   = cache memori hasil fetch terakhir per uid, dipakai `cachedUserTransactions/cachedUserAccounts` sebagai isi awal

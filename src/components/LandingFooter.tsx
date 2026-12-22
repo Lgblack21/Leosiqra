@@ -21,7 +21,7 @@ export const LandingFooter = ({ variant = 'light' }: { variant?: 'light' | 'dark
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 lg:gap-12">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <Image src="/images/Logo-new.png" alt="Leosiqra Logo" width={32} height={32} className="object-contain" />
+              <Image src="/images/ikon/lambang.png" alt="Leosiqra Logo" width={32} height={32} className="object-contain" />
               <h3 className={`font-serif font-black text-xl tracking-tight ${title}`}>Leosiqra</h3>
             </div>
             <p className={`${text} font-medium leading-relaxed text-xs max-w-[240px]`}>

@@ -9,9 +9,9 @@
   "background_color": "#f8fafc",
   "theme_color": "#f8fafc",
   "icons": [
-    { "src": "/images/olahragaku-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/images/olahragaku-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/images/olahragaku-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/images/olahragaku-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/images/ikon/olahragaku-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/ikon/olahragaku-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/ikon/olahragaku-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/images/ikon/olahragaku-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

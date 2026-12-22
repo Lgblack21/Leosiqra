@@ -19,7 +19,7 @@ function InstallBody({ platform }: { platform: Platform }) {
     <div className="space-y-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
       <div className="flex items-center gap-3">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[14px] shadow-md">
-          <Image src="/images/tim-192.png" alt="" fill sizes="48px" className="object-cover" />
+          <Image src="/images/ikon/tim-192.png" alt="" fill sizes="48px" className="object-cover" />
         </span>
         <p className="fs-13 leading-snug text-slate-600">
           Pasang <b>Tim</b> di layar utama HP supaya bisa langsung dibuka seperti aplikasi, tanpa ketik alamat lagi.
@@ -116,7 +116,7 @@ export function TimInstall() {
           >
             <div className="flex items-start gap-3 rounded-[22px] bg-white/95 p-3.5 shadow-2xl shadow-slate-900/20 ring-1 ring-slate-200/70 backdrop-blur-xl">
               <span className="relative mt-0.5 h-11 w-11 shrink-0 overflow-hidden rounded-[12px] shadow-sm">
-                <Image src="/images/tim-192.png" alt="" fill sizes="44px" className="object-cover" />
+                <Image src="/images/ikon/tim-192.png" alt="" fill sizes="44px" className="object-cover" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 fs-11 font-semibold uppercase tracking-wide text-slate-400">

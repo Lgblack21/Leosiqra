@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   description: 'Program diet, latihan, catat makan, dan timbangan dalam satu aplikasi.',
   manifest: '/olahragaku-manifest.json',
   icons: {
-    icon: '/images/olahragaku-192.png',
-    apple: '/images/olahragaku-180.png',
+    icon: '/images/ikon/olahragaku-192.png',
+    apple: '/images/ikon/olahragaku-180.png',
   },
   appleWebApp: {
     capable: true,

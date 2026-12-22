@@ -69,7 +69,7 @@ export function OlahragakuShell() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <span className="relative h-20 w-20 overflow-hidden rounded-[24px] shadow-xl shadow-emerald-500/20">
-          <Image src="/images/olahragaku-192.png" alt="Olahragaku" fill sizes="80px" priority />
+          <Image src="/images/ikon/olahragaku-192.png" alt="Olahragaku" fill sizes="80px" priority />
         </span>
       </div>
     );
@@ -79,7 +79,7 @@ export function OlahragakuShell() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-6 text-center">
         <span className="relative h-16 w-16 overflow-hidden rounded-2xl shadow-lg shadow-emerald-500/20">
-          <Image src="/images/olahragaku-192.png" alt="" fill sizes="64px" priority />
+          <Image src="/images/ikon/olahragaku-192.png" alt="" fill sizes="64px" priority />
         </span>
         <div>
           <h1 className="text-xl font-black text-slate-900">Masuk dulu</h1>

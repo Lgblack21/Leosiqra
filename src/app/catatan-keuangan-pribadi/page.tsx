@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/catatan-keuangan-pribadi',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Catatan Keuangan Pribadi: Cara Membuat & Contohnya',
     description: 'Apa saja yang dicatat, contoh format, dan cara memulai catatan keuangan pribadi yang rapi.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

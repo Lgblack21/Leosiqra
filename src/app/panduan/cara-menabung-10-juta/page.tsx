@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-menabung-10-juta',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Menabung 10 Juta dalam 3 Bulan (Hitungan Realistis)',
     description:
       'Jatah per bulan, minggu, dan hari, cara mengecek apakah targetnya masuk akal, dan alternatif 6 atau 12 bulan.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

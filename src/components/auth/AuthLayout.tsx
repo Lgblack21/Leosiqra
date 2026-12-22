@@ -37,8 +37,8 @@ export function Aurora() {
 
 const Brand = ({ light = false }: { light?: boolean }) => (
   <Link href="/" className="flex items-center gap-3">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-white p-1 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)] ring-1 ring-black/5">
-      <Image src="/images/logo-emblem.png" alt="Leosiqra" width={32} height={32} className="h-8 w-8 object-contain" />
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)]">
+      <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={40} height={40} className="h-10 w-10 object-contain" />
     </span>
     <span className={`fsh-21 font-extrabold tracking-tight ${light ? 'text-white' : 'text-slate-900'}`}>Leosiqra</span>
   </Link>

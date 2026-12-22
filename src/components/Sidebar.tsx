@@ -240,7 +240,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             className="flex select-none items-center gap-2.5"
             title="Ringkasan"
           >
-            <Image src="/images/Logo-new.png" alt="" width={34} height={34} className="wm-logo object-contain" />
+            <Image src="/images/ikon/lambang.png" alt="" width={34} height={34} className="wm-logo object-contain" />
             <Wordmark className={cn('fs-19 font-extrabold tracking-tight text-slate-900', fullOnly)} />
           </Link>
           <div className={cn('flex items-center gap-1', fullOnly)}>

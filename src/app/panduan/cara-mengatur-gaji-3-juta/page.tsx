@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mengatur-gaji-3-juta',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mengatur Gaji 3 Juta per Bulan (Contoh Rinci)',
     description: 'Contoh pembagian gaji 3 juta, jatah makan per hari, dan cara tetap menabung walau sedikit.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

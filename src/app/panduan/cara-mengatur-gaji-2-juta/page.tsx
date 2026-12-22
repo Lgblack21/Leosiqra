@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mengatur-gaji-2-juta',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mengatur Gaji 2 Juta per Bulan (Contoh Rinci)',
     description: 'Dua contoh pembagian gaji 2 juta: tinggal dengan orang tua dan ngekos, plus saat ada cicilan.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

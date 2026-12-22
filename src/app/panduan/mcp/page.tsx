@@ -27,14 +27,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/mcp',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Hubungkan Leosiqra ke Claude & ChatGPT (MCP)',
     description:
       'Tanya keuangan dan catat transaksi langsung dari Claude atau ChatGPT, dengan izin yang bisa dicabut kapan saja.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

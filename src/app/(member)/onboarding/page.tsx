@@ -245,7 +245,7 @@ export default function OnboardingPage() {
       <div className="min-h-full lg:grid lg:grid-cols-[288px_minmax(0,1fr)]">
         <aside className="hidden lg:flex flex-col sticky top-0 h-screen border-r border-slate-200/70 bg-[#efeff2]/80 backdrop-blur px-4 py-6">
           <div className="flex items-center gap-2.5 px-2">
-            <Image src="/images/Logo-new.png" alt="Leosiqra" width={28} height={28} />
+            <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={28} height={28} />
             <span className="font-black fs-17 tracking-tight text-slate-900">Leosiqra</span>
           </div>
           <p className="mt-8 mb-2 px-3 fs-11 font-bold text-slate-400">Siapkan akun</p>
@@ -286,7 +286,7 @@ export default function OnboardingPage() {
           <header className="lg:hidden sticky top-0 z-10 bg-[#f5f5f7]/85 backdrop-blur border-b border-slate-200/60 px-5 py-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Image src="/images/Logo-new.png" alt="Leosiqra" width={24} height={24} />
+                <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={24} height={24} />
                 <span className="font-black fs-15 tracking-tight text-slate-900">Leosiqra</span>
               </div>
               {step > 0 && (

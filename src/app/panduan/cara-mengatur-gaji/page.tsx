@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mengatur-gaji',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mengatur Gaji Bulanan: Contoh Gaji 5 Juta',
     description: 'Metode 50/30/20 dengan contoh angka nyata dan urutan prioritasnya.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

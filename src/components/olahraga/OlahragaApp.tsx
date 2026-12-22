@@ -182,7 +182,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
         {mandiri ? (
           <div className="flex items-center gap-2">
             <span className="relative h-11 w-11 overflow-hidden rounded-[14px] shadow-sm" aria-hidden>
-              <Image src="/images/olahragaku-maskable-192.png" alt="" fill sizes="44px" />
+              <Image src="/images/ikon/olahragaku-maskable-192.png" alt="" fill sizes="44px" />
             </span>
             <TemaToggle />
           </div>

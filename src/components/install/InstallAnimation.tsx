@@ -10,10 +10,10 @@ import type { Platform } from '@/lib/pwaInstall';
 export type InstallApp = 'leosiqra' | 'input-cepat' | 'tim' | 'olahragaku';
 
 export const APP_INFO: Record<InstallApp, { name: string; path: string; icon: string }> = {
-  leosiqra: { name: 'Leosiqra', path: '/app', icon: '/images/Logo-new.png' },
-  'input-cepat': { name: 'Input Cepat', path: '/input-cepat', icon: '/images/input-cepat-192.png' },
-  tim: { name: 'Tim', path: '/tim', icon: '/images/tim-192.png' },
-  olahragaku: { name: 'Olahragaku', path: '/olahragaku', icon: '/images/olahragaku-192.png' },
+  leosiqra: { name: 'Leosiqra', path: '/app', icon: '/images/ikon/leosiqra-192.png' },
+  'input-cepat': { name: 'Input Cepat', path: '/input-cepat', icon: '/images/ikon/input-cepat-192.png' },
+  tim: { name: 'Tim', path: '/tim', icon: '/images/ikon/tim-192.png' },
+  olahragaku: { name: 'Olahragaku', path: '/olahragaku', icon: '/images/ikon/olahragaku-192.png' },
 };
 
 const STEPS: Record<'ios' | 'android', (app: InstallApp) => string[]> = {

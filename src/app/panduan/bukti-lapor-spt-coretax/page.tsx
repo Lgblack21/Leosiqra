@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/bukti-lapor-spt-coretax',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Bukti Lapor SPT Tahunan Coretax (BPE): Cara Mendapatkan & Menyimpan',
     description: 'Di mana BPE SPT Tahunan Coretax bisa ditemukan, cara menyimpannya, dan langkah kalau belum muncul.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

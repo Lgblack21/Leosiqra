@@ -22,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mencatat-uang-kas',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mencatat Uang Kas (Kelas, RT, Arisan, Komunitas) + Contoh Tabel',
     description:
       'Kolom buku kas yang wajib ada, contoh tabel sebulan, dan cara melapor ke anggota supaya kas tetap dipercaya.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils';
 
 // Bahan bersama layar pembuka & masuk/daftar khusus aplikasi (PWA + APK):
-// latar biru-muda berlapis gelombang lembut, logo + tulisan LEOSIQRA, dan
+// latar biru-muda berlapis gelombang lembut, logo + tulisan Leosiqra, dan
 // catatan kecil di bawah. Sengaja selalu terang (tidak ikut mode gelap) supaya
 // splash → layar masuk terasa satu aplikasi yang sama, bukan halaman website.
 
@@ -28,42 +28,34 @@ export function EntranceBackdrop({ className }: { className?: string }) {
       />
       <div
         className="absolute -right-20 top-[8%] h-64 w-64 rounded-full blur-3xl"
-        style={{ background: 'rgba(202,138,4,0.10)' }}
+        style={{ background: 'rgba(56,189,248,0.12)' }}
       />
     </div>
   );
 }
 
-/** Logo + tulisan LEO(biru)SIQRA(emas). `size` = tinggi emblem dalam px. */
+/** Lambang L + logo tulisan Leosiqra (biru tua, untuk latar terang). `size` = tinggi lambang dalam px. */
 export function Wordmark({ size = 76, tagline = true }: { size?: number; tagline?: boolean }) {
   return (
     <div className="flex flex-col items-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil di HTML statis sebelum JS jalan */}
       <img
-        src="/images/logo-emblem.png"
+        src="/images/ikon/lambang.png"
         alt=""
         width={size}
         height={size}
         style={{ width: size, height: size }}
         className="object-contain drop-shadow-[0_10px_22px_rgba(30,58,138,0.22)]"
       />
-      <p
-        className="mt-3 font-black leading-none tracking-[0.06em]"
-        style={{ fontSize: Math.round(size * 0.42) }}
-        aria-label="Leosiqra"
-      >
-        <span style={{ color: '#1E3A8A' }}>LEO</span>
-        <span
-          style={{
-            background: 'linear-gradient(180deg, #E0A526 0%, #B7791F 100%)',
-            WebkitBackgroundClip: 'text',
-            backgroundClip: 'text',
-            color: 'transparent',
-          }}
-        >
-          SIQRA
-        </span>
-      </p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- sama: harus tampil sebelum JS jalan */}
+      <img
+        src="/images/ikon/tulisan-biru.png"
+        alt="Leosiqra"
+        width={Math.round(size * 1.9)}
+        height={Math.round((size * 1.9 * 523) / 1943)}
+        className="mt-3.5"
+        style={{ width: Math.round(size * 1.9), height: 'auto' }}
+      />
       {tagline && (
         <p className="mt-2 fs-11 font-bold uppercase tracking-[0.34em] text-[#1E3A8A]/70">Catatan Keuangan</p>
       )}

@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/catat-pengeluaran-di-excel',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Catat Pengeluaran di Excel vs Aplikasi: Mana yang Cocok?',
     description: 'Template Excel sederhana, rumus yang dipakai, dan tanda kapan sebaiknya pindah ke aplikasi.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

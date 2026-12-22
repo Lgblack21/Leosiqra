@@ -34,8 +34,8 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
 
   return (
     <div className="flex flex-col px-6 pt-12">
-      <span className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-sm">
-        <Image src="/images/Logo-new.png" alt="Leosiqra" width={34} height={34} className="object-contain" />
+      <span className="w-12 h-12 flex items-center justify-center">
+        <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={48} height={48} className="object-contain" />
       </span>
       <p className="mt-8 fs-15 font-semibold text-indigo-600 dark:text-indigo-400">
         {name ? `Halo, ${name}` : 'Selamat datang'}

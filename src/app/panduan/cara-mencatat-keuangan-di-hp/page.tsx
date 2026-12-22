@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mencatat-keuangan-di-hp',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mencatat Pengeluaran dan Pemasukan di HP',
     description:
       'Tiga cara mencatat keuangan di HP, format catatan singkat, contoh sehari, dan kebiasaan agar tidak lupa.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

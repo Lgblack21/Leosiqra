@@ -20,14 +20,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/aplikasi-pencatat-pengeluaran',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Aplikasi Pencatat Pengeluaran: 7 Hal yang Perlu Dicek',
     description:
       'Checklist memilih aplikasi pencatat pengeluaran yang benar-benar dipakai, bukan dihapus setelah seminggu.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   // dan ikonnya beda supaya tidak tertukar di layar utama.
   manifest: '/input-cepat-manifest.json',
   icons: {
-    icon: '/images/input-cepat-192.png',
-    apple: '/images/input-cepat-180.png',
+    icon: '/images/ikon/input-cepat-192.png',
+    apple: '/images/ikon/input-cepat-180.png',
   },
   // Status bar tembus (sama dengan /app): warna pita tema sampai ke area jam iPhone
   // (diisi StatusBarShield, karena iOS tidak mengikuti theme-color untuk PWA terpasang).

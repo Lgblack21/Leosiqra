@@ -55,8 +55,8 @@ async function notify(title: string, body: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !document.hidden) return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, icon: '/images/Logo-new.png', tag: 'leosiqra-focus' });
-    else new Notification(title, { body, icon: '/images/Logo-new.png', tag: 'leosiqra-focus' });
+    if (reg) await reg.showNotification(title, { body, icon: '/images/ikon/leosiqra-192.png', tag: 'leosiqra-focus' });
+    else new Notification(title, { body, icon: '/images/ikon/leosiqra-192.png', tag: 'leosiqra-focus' });
   } catch {
     /* notifikasi tidak tersedia */
   }

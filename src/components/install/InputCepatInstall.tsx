@@ -21,7 +21,7 @@ function InstallBody({ platform }: { platform: Platform }) {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[14px] shadow-md">
-          <Image src="/images/input-cepat-192.png" alt="" fill sizes="48px" className="object-cover" />
+          <Image src="/images/ikon/input-cepat-192.png" alt="" fill sizes="48px" className="object-cover" />
         </span>
         <p className="text-sm leading-snug text-slate-600">
           Pasang <b>Input Cepat</b> di layar utama supaya bisa mencatat transaksi dalam hitungan detik — ikonnya berbeda
@@ -91,7 +91,7 @@ export function InputCepatInstall() {
         className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-11 font-bold text-slate-500 shadow-sm ring-1 ring-slate-100"
       >
         <span className="relative h-5 w-5 overflow-hidden rounded-md">
-          <Image src="/images/input-cepat-192.png" alt="" fill sizes="20px" className="object-cover" />
+          <Image src="/images/ikon/input-cepat-192.png" alt="" fill sizes="20px" className="object-cover" />
         </span>
         Pasang Input Cepat di layar utama HP
       </button>

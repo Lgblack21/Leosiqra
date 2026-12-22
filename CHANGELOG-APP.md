@@ -31,6 +31,11 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.0.2 — 2026-12-22 — Ikon dan layar pembuka baru
+
+- Ikon aplikasi memakai logo Leosiqra yang baru (Android dan iOS).
+- Layar pembuka ikut logo baru, sama dengan layar pembuka di dalam aplikasi.
+
 ## 1.0.1 — 2026-12-22 — Layar pembuka Android baru
 
 - Layar pembuka Android sekarang sama persis dengan layar pembuka di dalam aplikasi (latar biru muda,

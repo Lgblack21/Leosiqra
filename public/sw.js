@@ -12,8 +12,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Leosiqra";
   const options = {
     body: data.body || "",
-    icon: "/images/Logo-new.png",
-    badge: "/images/Logo-new.png",
+    icon: "/images/ikon/leosiqra-192.png",
+    badge: "/images/ikon/badge.png",
     data: { url: data.url || "/dashboard" },
   };
 

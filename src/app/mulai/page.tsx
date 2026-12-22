@@ -179,13 +179,13 @@ export default function MulaiPage() {
         <header className="flex h-12 items-center justify-between">
           {step === 0 ? (
             <Link href="/" className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-[0_6px_16px_-8px_rgba(15,23,42,0.5)] ring-1 ring-slate-200/70">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg shadow-[0_6px_16px_-8px_rgba(15,23,42,0.5)]">
                 <Image
-                  src="/images/logo-emblem.png"
+                  src="/images/ikon/lambang.png"
                   alt="Leosiqra"
-                  width={28}
-                  height={28}
-                  className="h-7 w-7 object-contain"
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 object-contain"
                 />
               </span>
               <span className="fs-19 font-extrabold tracking-tight">Leosiqra</span>
@@ -805,7 +805,7 @@ function PhoneLock({ on, time, now }: { on: boolean; time: string; now: Date | n
       >
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
-            <Image src="/images/Logo-new.png" alt="" width={24} height={24} />
+            <Image src="/images/ikon/lambang.png" alt="" width={24} height={24} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="flex justify-between fs-11 text-white/70">

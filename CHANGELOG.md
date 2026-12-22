@@ -189,6 +189,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.15.0 | 21 Des 2026 | Tambah kategori langsung dari HP, dan lebih cepat |
 | 4.16.0 | 22 Des 2026 | Layar pembuka & masuk khusus aplikasi |
 | 4.17.0 | 22 Des 2026 | Aplikasi HP lebih halus, tanpa glitch |
+| 4.18.0 | 22 Des 2026 | Logo baru Leosiqra |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -202,6 +203,16 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.18.0 — 2026-12-22 — Logo baru Leosiqra
+
+Leosiqra punya wajah baru: huruf L dari dua helai daun, biru tua dengan gelombang biru.
+
+- **Logo baru di semua tempat**: situs, menu samping, halaman masuk, layar pembuka, dan tab browser.
+- **Input Cepat, Olahragaku, dan Tim ikut serasi.** Latarnya sama-sama biru tua bergelombang, warna
+  gelombangnya beda (ungu, hijau, biru muda) supaya gampang dibedakan di layar utama.
+- **Ikon di layar utama:** di iPhone, hapus lalu tambahkan lagi ke Layar Utama supaya ikonnya berganti.
+  Di Android, ikon PWA berganti sendiri setelah beberapa waktu.
 
 ## 4.17.0 — 2026-12-22 — Aplikasi HP lebih halus, tanpa glitch
 

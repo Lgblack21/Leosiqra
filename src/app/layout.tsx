@@ -48,8 +48,8 @@ export const metadata: Metadata = {
     'aplikasi budgeting Indonesia',
   ],
   icons: {
-    icon: '/images/Logo-new.png',
-    apple: '/images/Logo-new.png',
+    icon: '/images/ikon/lambang.png',
+    apple: '/images/ikon/leosiqra-180.png',
   },
   manifest: '/manifest.json',
   // Diperlukan supaya "Add to Home Screen" di iOS jadi PWA standalone yang
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: 'https://www.leosiqra.com',
     siteName: 'Leosiqra',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
     locale: 'id_ID',
     type: 'website',
   },
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
     card: 'summary',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

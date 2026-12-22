@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-// Animasi pembuka aplikasi Tim: logo lencana muncul membesar, cincin emas berkilau, lalu memudar ke aplikasi.
+// Animasi pembuka aplikasi Tim: logo lencana muncul membesar, kilau lewat, lalu memudar ke aplikasi.
 // Sekali per sesi (tiap kali aplikasi dibuka dari layar utama = sesi baru), tidak muncul lagi saat pindah layar.
 // Hormati "kurangi gerakan" di HP: tampil singkat tanpa animasi besar.
 const KEY = 'tim-splash';
@@ -55,11 +55,11 @@ export function TimSplash() {
       `}</style>
       <div className="logo relative h-36 w-36 overflow-hidden rounded-[34px] shadow-[0_20px_60px_rgba(0,0,0,.45)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/tim-512.png" alt="" className="h-full w-full" />
+        <img src="/images/ikon/tim-512.png" alt="" className="h-full w-full" />
         <span className="kilau pointer-events-none absolute inset-y-[-20%] left-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent" />
       </div>
       <p className="teks mt-6 text-[22px] font-black tracking-wide text-white">Leosiqra Tim</p>
-      <p className="teks mt-1 text-[13px] font-semibold text-[#e8cf7a]">Kerja tim, catatan rapi</p>
+      <p className="teks mt-1 text-[13px] font-semibold text-[#9ad4ff]">Kerja tim, catatan rapi</p>
       <div className="mt-8 flex gap-1.5">
         {[0, 1, 2].map((i) => (
           <span key={i} className="dot h-1.5 w-1.5 rounded-full bg-white/80" style={{ animationDelay: `${i * 160}ms` }} />

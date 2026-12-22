@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/mengatur-gaji-mingguan',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Mengatur Gaji Mingguan & Penghasilan Harian',
     description:
       'Ubah tagihan bulanan jadi jatah mingguan, manfaatkan bulan 5 minggu, dan atur penghasilan yang naik-turun — dengan contoh 500 ribu per minggu.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

@@ -109,7 +109,7 @@ export default function ContohPage() {
     <div className="min-h-screen bg-[#f6f7fb] font-sans text-slate-900 lg:flex">
       <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-slate-200/70 bg-white px-4 py-6 lg:flex">
         <Link href="/" className="flex items-center gap-2.5 px-2">
-          <Image src="/images/Logo-new.png" alt="Leosiqra" width={30} height={30} />
+          <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={30} height={30} />
           <span className="fs-19 font-extrabold tracking-tight">Leosiqra</span>
         </Link>
         <span className="mx-2 mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 fs-11 font-bold text-amber-700">

@@ -58,9 +58,9 @@ export const Navbar = ({ variant = 'light' }: { variant?: 'light' | 'clean' }) =
       >
         {dark ? (
           <Link href="/" className="group flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200 transition-transform group-hover:rotate-6 sm:h-10 sm:w-10">
+            <span className="flex h-9 w-9 items-center justify-center transition-transform group-hover:rotate-6 sm:h-10 sm:w-10">
               <Image
-                src="/images/logo-emblem.png"
+                src="/images/ikon/lambang.png"
                 alt="Leosiqra"
                 width={32}
                 height={32}
@@ -72,7 +72,7 @@ export const Navbar = ({ variant = 'light' }: { variant?: 'light' | 'clean' }) =
         ) : (
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0">
             <div className="w-8 h-8 sm:w-10 sm:h-10 relative group-hover:rotate-6 transition-transform">
-              <Image src="/images/Logo-new.png" alt="Leosiqra Logo" fill sizes="40px" className="object-contain" />
+              <Image src="/images/ikon/lambang.png" alt="Leosiqra Logo" fill sizes="40px" className="object-contain" />
             </div>
             <span className="font-serif font-black text-xl sm:text-2xl tracking-tight text-[#1E293B]">Leosiqra</span>
           </Link>

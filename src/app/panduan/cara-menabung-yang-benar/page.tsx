@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-menabung-yang-benar',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
   twitter: {
     card: 'summary',
     title: 'Cara Menabung yang Benar: Urutan Prioritas dari Gaji',
     description:
       'Sisihkan di awal, isi dana darurat, lunasi utang berbunga tinggi, lalu tabung untuk tujuan — dengan contoh gaji 5 juta.',
-    images: ['/images/Logo-new.png'],
+    images: ['/images/ikon/leosiqra-1024.png'],
   },
 };
 

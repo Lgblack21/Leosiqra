@@ -789,8 +789,8 @@ function InstallDemo() {
   return (
     <Frame className="flex items-center justify-center gap-5 bg-gradient-to-b from-indigo-300 via-violet-300 to-rose-200">
       {[
-        ['/images/Logo-new.png', 'Leosiqra'],
-        ['/images/input-cepat-192.png', 'Input Cepat'],
+        ['/images/ikon/leosiqra-192.png', 'Leosiqra'],
+        ['/images/ikon/input-cepat-192.png', 'Input Cepat'],
       ].map(([src, name], i) => (
         <motion.div
           key={name}
