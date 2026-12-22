@@ -38,7 +38,7 @@ export function GuideLayout({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f8fb] text-slate-900">
+    <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}

@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — Web 4.39.0 (belum deploy, menunggu "gas"): desain ulang website publik + `/auth/*`.** Branch `claude/project-thread-k99li8`. Frontend saja: tanpa SQL, Worker & native tidak berubah. Nomor 4.38.0 dipakai PR 73.
+  Warna publik lewat kelas `.situs` di akar halaman (`globals.css`): memetakan indigo/violet/slate ke biru merek, jadi komponen bersama ikut biru tanpa diubah. Area member, `/app`, `/masuk` tidak memakainya. Komponen baru di `components/situs/*` dan `components/landing/{HeroVisual,HargaSection,FaqSection}`; `AppShowcase` & `CountUp` dihapus.
+  Harga pengunjung = daftar standar `lib/paket.ts` (tidak ada endpoint harga publik); yang sudah login melihat paket dari admin. Kata "Koperasi" dan fitur pinjaman uang tidak dipromosikan (keputusan Bos).
+  Belum: foto asli di hero (`HeroVisual` sementara memakai bingkai CSS), uji di HP asli, login Google sungguhan, `/terms` masih menyebut paket lama.
 - **2026-12-23 — 4.37.0 (web saja), "gas" 23 Des (PR 71): 3 bahasa tahap 4A = Pajak Center, Langgananku, Dompet Bersama (web + `/app/langganan`, `/app/dompet-bersama`).** Tanpa SQL, native & Worker tidak berubah; hitungan pajak dan data tersimpan tidak berubah.
   `SUDAH` ditambah `pajak-center|langganan|dompet-bersama`. Teks salin-ke-Coretax, ekspor Excel, dan `lib/pajak/*` sengaja tetap Indonesia; judul tenggat disusun ulang saat tampil (`judulTenggat`).
   Pesan error di state disimpan dalam Bahasa Indonesia, diterjemahkan saat tampil lewat `trBebas()`. Sekalian: perbaikan mode gelap tombol Tambah Langgananku & teks kartu ungu Dompet Bersama.

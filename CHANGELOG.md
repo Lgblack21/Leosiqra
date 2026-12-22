@@ -216,6 +216,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.36.1 | 23 Des 2026 | Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran |
 | 4.36.2 | 23 Des 2026 | Aplikasi tidak lagi terkunci saat pindah halaman |
 | 4.37.0 | 23 Des 2026 | Pajak, Langganan & Dompet Bersama 3 bahasa |
+| 4.39.0 | 23 Des 2026 | Website, halaman masuk, dan halaman daftar tampil baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -229,6 +230,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.39.0 — 2026-12-23 — Website, halaman masuk, dan halaman daftar tampil baru
+
+- Halaman depan leosiqra.com didesain ulang: lebih terang, lebih ringkas, dan langsung menunjukkan tampilan aplikasinya.
+- Harga paket Basic, PRO, dan MAX sekarang tampil di halaman depan, lengkap dengan batas tiap paket dan pilihan lama langganan.
+- Ada bagian tanya jawab untuk pertanyaan yang paling sering muncul sebelum mendaftar.
+- Halaman masuk dan daftar tampil baru. Saat mendaftar, kata sandi diketik dua kali dan kekuatannya langsung terlihat.
+- Halaman lupa kata sandi dan buat kata sandi baru lebih jelas, termasuk saat tautan dari email sudah tidak berlaku.
+- Tombol dan tulisan di website lebih besar sehingga lebih nyaman dipakai di HP.
 
 ## 4.37.0 — 2026-12-23 — Pajak, Langganan & Dompet Bersama 3 bahasa
 

@@ -39,11 +39,18 @@ export function QuickInputShowcase() {
   const inView = useInView(ref, { margin: '-120px' });
   const reduce = useReducedMotion();
   const [demo, setDemo] = useState(0);
-  const [typed, setTyped] = useState(reduce ? DEMOS[0].text : '');
-  const [filled, setFilled] = useState(Boolean(reduce));
+  const [typed, setTyped] = useState('');
+  const [filled, setFilled] = useState(false);
 
   useEffect(() => {
-    if (!inView || reduce) return;
+    if (reduce) {
+      const t = setTimeout(() => {
+        setTyped(DEMOS[0].text);
+        setFilled(true);
+      });
+      return () => clearTimeout(t);
+    }
+    if (!inView) return;
     const d = DEMOS[demo];
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
@@ -73,10 +80,10 @@ export function QuickInputShowcase() {
     <div ref={ref} className="relative mx-auto w-[290px] sm:w-[320px]">
       <div
         aria-hidden
-        className="absolute -inset-10 rounded-[60px] bg-[radial-gradient(closest-side,rgba(214,182,126,0.22),transparent)] blur-2xl"
+        className="absolute -inset-10 rounded-[60px] bg-[radial-gradient(closest-side,rgba(72,165,255,0.28),transparent)] blur-2xl"
       />
-      <div className="relative rounded-[46px] border border-white/10 bg-[#0d0f14] p-2.5 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]">
-        <div className="relative overflow-hidden rounded-[38px] bg-[#f7f5f0] px-4 pb-6 pt-9 text-slate-900">
+      <div className="relative rounded-[46px] border border-white/10 bg-[#0d0f14] p-2.5 shadow-[0_40px_70px_-36px_rgba(7,27,89,0.6)]">
+        <div className="relative overflow-hidden rounded-[38px] bg-[#f6f9fd] px-4 pb-6 pt-9 text-slate-900">
           <div aria-hidden className="absolute left-1/2 top-2.5 h-5 w-24 -translate-x-1/2 rounded-full bg-[#0d0f14]" />
           <p className="fs-13 font-black">Input Cepat</p>
           <p className="fs-10 font-bold text-slate-400">Halo, Leo</p>

@@ -107,7 +107,7 @@ export default function ContohPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f7fb] font-sans text-slate-900 lg:flex">
+    <div className="situs min-h-screen bg-[#f6f7fb] font-sans text-slate-900 lg:flex">
       <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-slate-200/70 bg-white px-4 py-6 lg:flex">
         <Link href="/" className="flex items-center gap-2.5 px-2">
           <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={30} height={30} />
