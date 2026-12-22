@@ -206,6 +206,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.28.0 | 22 Des 2026 | Layar depan baru & kunci aplikasi tanpa PIN |
 | 4.29.0 | 22 Des 2026 | Leosiqra dalam 3 bahasa (tahap 1) |
 | 4.29.1 | 22 Des 2026 | Kunci aplikasi tidak bisa dilewati lewat iklan |
+| 4.30.0 | 22 Des 2026 | Kunci otomatis di aplikasi Android & banner baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -219,6 +220,20 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.30.0 — 2026-12-22 — Kunci otomatis di aplikasi Android & banner baru
+
+- **Aplikasi Android sekarang terkunci otomatis, seperti aplikasi bank.** Akunmu tetap tersimpan di HP. Leosiqra
+  terkunci lagi kalau ditutup, kalau ditinggal di latar lebih dari 1 menit, atau kalau tidak disentuh selama
+  beberapa menit. Waktunya bisa kamu pilih di Profil › Keamanan: 1, 2, 5 (bawaan), atau 10 menit. Buka lagi pakai
+  biometrik atau kata sandi akun. Di website dan PWA, kunci tetap pilihan.
+- **Biometrik gagal beberapa kali → wajib kata sandi.** Setelah itu tombol biometrik disembunyikan sampai kamu
+  masuk dengan kata sandi.
+- **Pesan kata sandi salah tidak lagi menyebut sisa percobaan.**
+- **Banner di layar depan lebih besar**, satu banner selebar layar, dengan gambar baru. Ketuk untuk membaca info
+  fiturnya di dalam aplikasi.
+- **Logo pembuka tampil sekitar 2,5 detik**, tidak lagi sekelebat.
+- Akun Google yang belum punya kata sandi belum ikut terkunci otomatis sampai membuat kata sandi.
 
 ## 4.29.1 — 2026-12-22 — Kunci aplikasi tidak bisa dilewati lewat iklan
 

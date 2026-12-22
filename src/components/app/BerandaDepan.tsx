@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Dumbbell, Globe, Headphones, Info, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Globe, Headphones, Info, Loader2, X } from 'lucide-react';
 import { getPublicContact, type PublicContact } from '@/lib/services/publicContactService';
 import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
 import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
@@ -11,28 +11,30 @@ import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import { cn } from '@/lib/utils';
 
 // Layar depan aplikasi (APK/iOS + PWA) gaya aplikasi bank: tulisan Leosiqra di kiri atas,
-// Pusat Bantuan + bahasa di kanan atas, banner promosi Leosiqra yang bisa digeser (ketuk = halaman
-// info di dalam aplikasi), sapaan / tombol di tengah, Layanan Lainnya (logo saja), dan Tentang Leosiqra.
+// Pusat Bantuan + bahasa di kanan atas, banner promosi Leosiqra yang bisa digeser (ketuk = buka
+// website), sapaan / tombol di tengah, Layanan Lainnya (logo saja), dan Tentang Leosiqra.
 // Dipakai layar kunci (sudah masuk) dan layar /masuk (belum masuk). Semua bahan ada di bundle
 // (tanpa gambar dari internet) supaya tetap tampil tanpa internet.
 //
 // Banner & Pusat Bantuan dibuka sebagai halaman info DI DALAM layar ini (seperti aplikasi bank), tanpa data
 // member dan tanpa keluar aplikasi. Dulu banner membuka website: di Android tautan leosiqra.com bisa
-// terbuka di PWA Leosiqra yang terpasang (berbagi login dengan Chrome, tanpa kunci), jadi terlihat seperti
-// melewati kunci aplikasi (dilaporkan Bos 22 Des 2026). Jangan tautkan ke website dari layar ini.
+// terbuka di PWA/Chrome yang sudah masuk & tidak terkunci, jadi terlihat seperti melewati kunci (22 Des 2026).
 // Banner sengaja hanya berisi fitur & panduan, tanpa harga/pembelian (aturan Play Store & App Store
 // untuk barang digital), dan untuk sekarang tetap di kode (belum diatur dari panel admin).
 
 type Banner = {
   url: string;
-  ikon: typeof Sparkles;
   latar: string;
+  warnaTombol: string;
   aksen: string;
   judul: Record<Bahasa, string>;
   sub: Record<Bahasa, string>;
+  tombol: Record<Bahasa, string>;
   /** Isi halaman info (dibuka di dalam aplikasi, tanpa data member). */
   isi: Record<Bahasa, string[]>;
 };
+const LIHAT = { id: 'Lihat', en: 'See more', zh: '查看' };
+const BACA = { id: 'Baca', en: 'Read', zh: '阅读' };
 const BANNER: Banner[] = [
   {
     url: '/',
@@ -59,7 +61,8 @@ const BANNER: Banner[] = [
         '没有网络也能记账，联网后自动同步。',
       ],
     },
-    ikon: Sparkles,
+    warnaTombol: '#1E3A8A',
+    tombol: LIHAT,
     latar: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #38BDF8 100%)',
     aksen: '#93C5FD',
     judul: { id: 'Catat keuangan tanpa ribet', en: 'Money tracking, made easy', zh: '轻松记账' },
@@ -87,7 +90,8 @@ const BANNER: Banner[] = [
         '从小处开始：坚持比完美更重要。',
       ],
     },
-    ikon: CalendarCheck,
+    warnaTombol: '#047857',
+    tombol: BACA,
     latar: 'linear-gradient(135deg, #065F46 0%, #059669 55%, #34D399 100%)',
     aksen: '#A7F3D0',
     judul: { id: 'Biasakan catat tiap hari', en: 'Build a daily money habit', zh: '养成每天记账的习惯' },
@@ -112,7 +116,8 @@ const BANNER: Banner[] = [
         '登录 Leosiqra 后，从“其他服务”打开。',
       ],
     },
-    ikon: Dumbbell,
+    warnaTombol: '#C2410C',
+    tombol: LIHAT,
     latar: 'linear-gradient(135deg, #9A3412 0%, #EA580C 55%, #FBBF24 100%)',
     aksen: '#FED7AA',
     judul: { id: 'Olahragaku', en: 'Olahragaku', zh: 'Olahragaku 运动' },
@@ -140,7 +145,8 @@ const BANNER: Banner[] = [
         '先用简单的分类，之后再慢慢调整。',
       ],
     },
-    ikon: BookOpen,
+    warnaTombol: '#6D28D9',
+    tombol: BACA,
     latar: 'linear-gradient(135deg, #581C87 0%, #7C3AED 55%, #C084FC 100%)',
     aksen: '#E9D5FF',
     judul: { id: 'Panduan pencatat pengeluaran', en: 'Expense tracking guide', zh: '支出记录指南' },
@@ -242,10 +248,99 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
   );
 }
 
+// Gambar banner: ilustrasi sederhana buatan sendiri (SVG, tanpa gambar dari internet), kanan bawah.
+function GambarBanner({ jenis, aksen }: { jenis: number; aksen: string }) {
+  const p = { fill: '#FFFFFF' };
+  return (
+    <svg aria-hidden viewBox="0 0 170 150" className="absolute bottom-0 right-1 h-[88%] w-auto">
+      {jenis === 0 && (
+        <g>
+          {/* HP dengan grafik & koin */}
+          <rect x="52" y="14" width="78" height="136" rx="14" fill="#0F172A" fillOpacity="0.25" />
+          <rect x="58" y="20" width="66" height="124" rx="10" {...p} fillOpacity="0.95" />
+          <rect x="66" y="30" width="34" height="6" rx="3" fill={aksen} />
+          <rect x="66" y="42" width="50" height="10" rx="3" fill="#1E3A8A" fillOpacity="0.85" />
+          <rect x="68" y="96" width="9" height="24" rx="2" fill="#2563EB" />
+          <rect x="82" y="82" width="9" height="38" rx="2" fill="#38BDF8" />
+          <rect x="96" y="70" width="9" height="50" rx="2" fill="#1E3A8A" />
+          <polyline points="66,78 80,70 92,62 112,52" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="30" cy="108" r="20" fill="#FBBF24" />
+          <circle cx="30" cy="108" r="14" fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="2" />
+          <text x="30" y="113" textAnchor="middle" fontSize="13" fontWeight="800" fill="#92400E">Rp</text>
+          <circle cx="146" cy="40" r="12" fill="#FBBF24" fillOpacity="0.9" />
+          <path d="M136 120 C 146 98, 164 96, 170 100 C 164 116, 150 124, 136 120 Z" fill="#A7F3D0" />
+        </g>
+      )}
+      {jenis === 1 && (
+        <g>
+          {/* Kalender dengan centang tiap hari */}
+          <rect x="34" y="24" width="112" height="112" rx="16" {...p} fillOpacity="0.95" />
+          <rect x="34" y="24" width="112" height="28" rx="14" fill="#065F46" />
+          <rect x="34" y="40" width="112" height="12" fill="#065F46" />
+          <rect x="58" y="14" width="8" height="20" rx="4" fill="#FFFFFF" />
+          <rect x="114" y="14" width="8" height="20" rx="4" fill="#FFFFFF" />
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3].map((c) => {
+              const x = 46 + c * 24;
+              const y = 60 + r * 18;
+              const centang = r * 4 + c < 11;
+              return centang ? (
+                <g key={`${r}${c}`}>
+                  <rect x={x} y={y} width="18" height="13" rx="4" fill="#34D399" />
+                  <path d={`M${x + 5} ${y + 7} l3 3 l6 -6`} stroke="#FFFFFF" strokeWidth="2" fill="none" strokeLinecap="round" />
+                </g>
+              ) : (
+                <rect key={`${r}${c}`} x={x} y={y} width="18" height="13" rx="4" fill="#D1FAE5" />
+              );
+            }),
+          )}
+          <path d="M140 128 C 150 104, 168 102, 170 106 C 166 122, 154 132, 140 128 Z" fill="#FDE68A" />
+        </g>
+      )}
+      {jenis === 2 && (
+        <g>
+          {/* Barbel, garis detak jantung, medali */}
+          <rect x="20" y="70" width="110" height="10" rx="5" fill="#FFFFFF" fillOpacity="0.9" />
+          <rect x="28" y="48" width="16" height="54" rx="6" fill="#7C2D12" />
+          <rect x="44" y="56" width="10" height="38" rx="4" fill="#9A3412" />
+          <rect x="106" y="48" width="16" height="54" rx="6" fill="#7C2D12" />
+          <rect x="96" y="56" width="10" height="38" rx="4" fill="#9A3412" />
+          <polyline points="8,124 50,124 62,108 74,140 86,116 98,124 160,124" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M132 8 L142 30 L152 8 Z" fill="#2563EB" />
+          <circle cx="142" cy="40" r="16" fill="#FBBF24" />
+          <path d="M142 31 l3 6 l6 1 l-4.5 4 l1 6 l-5.5 -3 l-5.5 3 l1 -6 l-4.5 -4 l6 -1 Z" fill="#FFFFFF" />
+        </g>
+      )}
+      {jenis === 3 && (
+        <g>
+          {/* Buku terbuka & kaca pembesar */}
+          <path d="M20 46 C 46 36, 70 38, 86 50 L 86 132 C 70 120, 46 118, 20 128 Z" {...p} fillOpacity="0.95" />
+          <path d="M152 46 C 126 36, 102 38, 86 50 L 86 132 C 102 120, 126 118, 152 128 Z" fill="#EDE9FE" />
+          {[0, 1, 2, 3].map((i) => (
+            <g key={i}>
+              <rect x="32" y={60 + i * 14} width="42" height="4" rx="2" fill="#7C3AED" fillOpacity="0.45" />
+              <rect x="98" y={60 + i * 14} width="42" height="4" rx="2" fill="#7C3AED" fillOpacity="0.3" />
+            </g>
+          ))}
+          <circle cx="132" cy="102" r="20" fill="none" stroke="#FFFFFF" strokeWidth="6" />
+          <circle cx="132" cy="102" r="14" fill="#FFFFFF" fillOpacity="0.35" />
+          <rect x="146" y="116" width="8" height="26" rx="4" transform="rotate(-45 150 129)" fill="#FFFFFF" />
+          <path d="M40 18 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z" fill="#FDE68A" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [aktif, setAktif] = useState(0);
   const disentuh = useRef(false);
+  const JARAK = 10; // gap-2.5
+  const indeks = (el: HTMLDivElement) => {
+    const lebar = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.clientWidth;
+    return Math.round(el.scrollLeft / (lebar + JARAK));
+  };
 
   // Geser sendiri tiap 5 detik, berhenti sebentar kalau sedang disentuh.
   useEffect(() => {
@@ -253,56 +348,48 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
       const el = ref.current;
       if (!el || disentuh.current || document.visibilityState !== 'visible') return;
       const lebar = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.clientWidth;
-      const berikut = (Math.round(el.scrollLeft / (lebar + 12)) + 1) % BANNER.length;
-      el.scrollTo({ left: berikut * (lebar + 12), behavior: 'smooth' });
+      const berikut = (indeks(el) + 1) % BANNER.length;
+      el.scrollTo({ left: berikut * (lebar + JARAK), behavior: 'smooth' });
     }, 5000);
     return () => clearInterval(id);
   }, []);
 
   return (
-    <div className="mt-5">
+    <div className="mt-4">
+      {/* Satu banner selebar layar (ala aplikasi bank), sisi banner berikutnya sedikit mengintip. */}
       <div
         ref={ref}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          const lebar = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.clientWidth;
-          setAktif(Math.min(BANNER.length - 1, Math.round(el.scrollLeft / (lebar + 12))));
-        }}
+        onScroll={(e) => setAktif(Math.min(BANNER.length - 1, indeks(e.currentTarget)))}
         onTouchStart={() => (disentuh.current = true)}
         onTouchEnd={() => setTimeout(() => (disentuh.current = false), 4000)}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {BANNER.map((x, i) => {
-          const Ikon = x.ikon;
-          return (
-            <button
-              type="button"
-              key={x.url}
-              onClick={() => onBuka(i)}
-              className="relative h-[124px] text-left w-[84%] shrink-0 snap-start overflow-hidden rounded-[22px] p-4 text-white shadow-lg shadow-blue-900/15"
-              style={{ background: x.latar }}
-            >
-              {/* Hiasan bentuk sendiri (tanpa gambar dari internet). */}
-              <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 320 124" preserveAspectRatio="xMaxYMid slice">
-                <circle cx="275" cy="30" r="70" fill="#FFFFFF" fillOpacity="0.10" />
-                <circle cx="300" cy="135" r="52" fill={x.aksen} fillOpacity="0.22" />
-                <path d="M0 100 C 80 80, 150 126, 320 92 L 320 124 L 0 124 Z" fill="#FFFFFF" fillOpacity="0.10" />
-              </svg>
-              <div className="absolute right-5 top-1/2 flex h-[60px] w-[60px] -translate-y-1/2 items-center justify-center rounded-[18px] bg-white/15 ring-1 ring-white/30">
-                <Ikon size={30} strokeWidth={1.8} />
+        {BANNER.map((x, i) => (
+          <button
+            type="button"
+            key={x.url}
+            onClick={() => onBuka(i)}
+            className="relative aspect-[7/3.3] text-left max-h-[190px] w-[calc(100%-12px)] shrink-0 snap-center overflow-hidden rounded-[24px] text-white shadow-lg shadow-blue-900/15"
+            style={{ background: x.latar }}
+          >
+            <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 350 165" preserveAspectRatio="xMaxYMid slice">
+              <circle cx="300" cy="20" r="90" fill="#FFFFFF" fillOpacity="0.09" />
+              <circle cx="330" cy="170" r="70" fill={x.aksen} fillOpacity="0.2" />
+              <path d="M0 140 C 90 112, 170 170, 350 128 L 350 165 L 0 165 Z" fill="#FFFFFF" fillOpacity="0.08" />
+            </svg>
+            <GambarBanner jenis={i} aksen={x.aksen} />
+            <div className="relative flex h-full max-w-[56%] flex-col justify-between p-4">
+              <span className="w-fit rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide">LEOSIQRA</span>
+              <div>
+                <p className="fs-17 font-extrabold leading-snug">{x.judul[b]}</p>
+                <p className="mt-1 fs-11 font-medium leading-snug text-white/85">{x.sub[b]}</p>
+                <span className="mt-2.5 inline-flex items-center gap-0.5 rounded-full bg-white px-3 py-1 fs-11 font-bold" style={{ color: x.warnaTombol }}>
+                  {x.tombol[b]} <ChevronRight size={13} />
+                </span>
               </div>
-              <div className="relative flex h-full max-w-[64%] flex-col justify-between">
-                <span className="w-fit rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide">LEOSIQRA</span>
-                <div>
-                  <p className="fs-15 font-extrabold leading-snug">{x.judul[b]}</p>
-                  <p className="mt-0.5 flex items-center gap-0.5 fs-11 font-semibold text-white/85">
-                    {x.sub[b]} <ChevronRight size={14} />
-                  </p>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+            </div>
+          </button>
+        ))}
       </div>
       <div className="mt-2.5 flex justify-center gap-1.5" aria-hidden>
         {BANNER.map((x, i) => (
@@ -385,14 +472,11 @@ function HalamanInfo({ judul, onTutup, kembali, children }: { judul: string; onT
 
 function InfoBanner({ b, i, onTutup }: { b: Bahasa; i: number; onTutup: () => void }) {
   const x = BANNER[i];
-  const Ikon = x.ikon;
   return (
     <HalamanInfo judul={x.judul[b]} onTutup={onTutup} kembali={t(b, 'kembali')}>
-      <div className="relative mt-4 h-[140px] overflow-hidden rounded-[24px] text-white" style={{ background: x.latar }}>
-        <div className="absolute right-5 top-1/2 flex h-[64px] w-[64px] -translate-y-1/2 items-center justify-center rounded-[18px] bg-white/15 ring-1 ring-white/30">
-          <Ikon size={32} strokeWidth={1.8} />
-        </div>
-        <div className="relative max-w-[64%] p-4">
+      <div className="relative mt-4 aspect-[7/3.3] overflow-hidden rounded-[24px] text-white" style={{ background: x.latar }}>
+        <GambarBanner jenis={i} aksen={x.aksen} />
+        <div className="relative max-w-[56%] p-4">
           <span className="rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide">LEOSIQRA</span>
           <p className="mt-3 fs-17 font-extrabold leading-snug">{x.judul[b]}</p>
         </div>

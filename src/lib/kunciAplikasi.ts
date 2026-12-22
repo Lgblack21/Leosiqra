@@ -12,6 +12,26 @@ import { Capacitor } from '@capacitor/core';
 const KEY = 'leosiqra_kunci_v1';
 const SERVER_BIO = 'kunci.leosiqra.com';
 export const KUNCI_SETELAH_MS = 60_000; // aplikasi di latar belakang ≥ 1 menit → terkunci lagi
+
+// Kunci otomatis saat layar dibiarkan (tidak disentuh). Disimpan per HP. Maksimal 10 menit karena
+// server juga mengunci sesi yang 10 menit tidak dipakai (APP_UNLOCK_WINDOW_MS di Worker).
+export const PILIHAN_JEDA_MENIT = [1, 2, 5, 10] as const;
+const JEDA_KEY = 'leosiqra_kunci_jeda_menit';
+export const bacaJedaMenit = (): number => {
+  try {
+    const v = Number(localStorage.getItem(JEDA_KEY));
+    return (PILIHAN_JEDA_MENIT as readonly number[]).includes(v) ? v : 5;
+  } catch {
+    return 5;
+  }
+};
+export const simpanJedaMenit = (m: number) => {
+  try {
+    localStorage.setItem(JEDA_KEY, String(m));
+  } catch {
+    // penyimpanan diblokir: pakai bawaan
+  }
+};
 export const MAKS_SALAH = 5;
 
 export type KunciLokal = {
@@ -26,6 +46,10 @@ export type KunciLokal = {
   bioKuat?: boolean;
   /** PWA iPhone: passkey untuk Face ID. */
   passkey?: { id: string; spki: string };
+  /** Biometrik gagal berulang → wajib kata sandi dulu (bertahan walau aplikasi ditutup). */
+  wajibSandi?: boolean;
+  /** PWA: jumlah Face ID yang tidak berhasil (WebAuthn tidak membedakan batal & gagal). */
+  gagalBio?: number;
 };
 
 export const asliAplikasi = () => typeof window !== 'undefined' && Capacitor.isNativePlatform();
@@ -35,7 +59,17 @@ export const bacaKunci = (): KunciLokal | null => {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as (KunciLokal & { email?: string; hash?: string }) | null;
     if (!v || typeof v.uid !== 'string') return null;
     // Catatan lama (PIN, aplikasi 1.1.0): tetap dianggap kunci aktif, PIN-nya dibuang.
-    return { uid: v.uid, nama: v.nama ?? '', label: v.label ?? '', bio: Boolean(v.bio), salah: v.salah ?? 0, bioKuat: v.bioKuat, passkey: v.passkey };
+    return {
+      uid: v.uid,
+      nama: v.nama ?? '',
+      label: v.label ?? '',
+      bio: Boolean(v.bio),
+      salah: v.salah ?? 0,
+      bioKuat: v.bioKuat,
+      passkey: v.passkey,
+      wajibSandi: v.wajibSandi,
+      gagalBio: v.gagalBio,
+    };
   } catch {
     return null;
   }
@@ -53,7 +87,7 @@ export function simpanKunciLokal(user: { uid: string; nama: string; label: strin
     ...user,
     bio: sama ? lama.bio : false,
     salah: 0,
-    ...(sama ? { bioKuat: lama.bioKuat, passkey: lama.passkey } : {}),
+    ...(sama ? { bioKuat: lama.bioKuat, passkey: lama.passkey, wajibSandi: lama.wajibSandi, gagalBio: lama.gagalBio } : {}),
   });
 }
 
@@ -67,8 +101,21 @@ export function catatSalah(): number {
 }
 export const nolkanSalah = () => {
   const k = bacaKunci();
-  if (k && k.salah) tulis({ ...k, salah: 0 });
+  if (k && (k.salah || k.wajibSandi || k.gagalBio)) tulis({ ...k, salah: 0, wajibSandi: false, gagalBio: 0 });
 };
+
+// Biometrik gagal 3 kali → wajib kata sandi (seperti aplikasi bank; angkanya tidak ditampilkan).
+// APK Android: prompt sistem diberi maxAttempts 3, jadi satu prompt yang gagal = 3 kali salah.
+// iPhone: Face ID/Touch ID mengatur percobaannya sendiri; begitu prompt berakhir gagal → wajib sandi.
+// PWA: WebAuthn tidak membedakan batal & gagal, jadi tiap Face ID yang tidak berhasil dihitung; 3 → wajib sandi.
+export const MAKS_GAGAL_BIO = 3;
+export const wajibSandi = () => Boolean(bacaKunci()?.wajibSandi);
+export function catatGagalBio(langsungWajib: boolean) {
+  const k = bacaKunci();
+  if (!k) return;
+  const gagalBio = (k.gagalBio ?? 0) + 1;
+  tulis({ ...k, gagalBio, wajibSandi: langsungWajib || gagalBio >= MAKS_GAGAL_BIO });
+}
 
 export const tandaiBio = (bio: boolean) => {
   const k = bacaKunci();
@@ -180,24 +227,34 @@ export async function buatRahasiaBio(uid: string, info: InfoBio): Promise<string
   return rahasia;
 }
 
-/** APK/iOS: minta biometrik lalu ambil rahasianya. null kalau dibatalkan/gagal. */
-export async function ambilRahasiaBio(): Promise<string | null> {
+/**
+ * APK/iOS: minta biometrik lalu ambil rahasianya.
+ * 'batal' = dibatalkan user/sistem (tidak dihitung), 'gagal' = biometrik tidak cocok / terkunci sistem.
+ */
+export async function ambilRahasiaBio(): Promise<{ rahasia: string } | 'batal' | 'gagal'> {
   try {
     const { NativeBiometric } = await modul();
     if (bacaKunci()?.bioKuat === false) {
-      await NativeBiometric.verifyIdentity({ title: 'Buka Leosiqra', negativeButtonText: 'Pakai kata sandi', maxAttempts: 5 });
+      await NativeBiometric.verifyIdentity({ title: 'Buka Leosiqra', negativeButtonText: 'Pakai kata sandi', maxAttempts: MAKS_GAGAL_BIO });
       const c = await NativeBiometric.getCredentials({ server: SERVER_BIO });
-      return c.password || null;
+      return c.password ? { rahasia: c.password } : 'batal';
     }
     const c = await NativeBiometric.getSecureCredentials({
       server: SERVER_BIO,
       title: 'Buka Leosiqra',
       reason: 'Buka Leosiqra',
       negativeButtonText: 'Pakai kata sandi',
+      maxAttempts: MAKS_GAGAL_BIO,
     });
-    return c.password || null;
-  } catch {
-    return null;
+    return c.password ? { rahasia: c.password } : 'batal';
+  } catch (e) {
+    // Kode plugin: 10 gagal, 2 / 4 terkunci karena terlalu sering salah. Lainnya (batal, pakai sandi) tidak dihitung.
+    const kode = Number((e as { code?: string | number }).code);
+    if (kode === 10 || kode === 2 || kode === 4) {
+      catatGagalBio(true);
+      return 'gagal';
+    }
+    return 'batal';
   }
 }
 

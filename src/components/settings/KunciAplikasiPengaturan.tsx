@@ -2,12 +2,15 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, EyeOff, Loader2, LockKeyhole, Smartphone, X } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LockKeyhole, Smartphone, Timer, X } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { auth } from '@/lib/cf-client';
 import { IkonBio } from '@/components/app/IkonBio';
 import {
+  PILIHAN_JEDA_MENIT,
+  bacaJedaMenit,
   bacaKunci,
+  simpanJedaMenit,
   bioTersedia,
   buatPasskey,
   buatRahasiaBio,
@@ -24,7 +27,7 @@ import { cn } from '@/lib/utils';
 // Keamanan akun › "Kunci aplikasi": APK/iOS (ditegakkan server) dan PWA terpasang di iPhone
 // (kunci di perangkat, Face ID lewat passkey). Tanpa PIN: dibuka dengan biometrik atau kata sandi akun.
 // Semua opsional — kecuali aturan 1 HP per akun yang memang berlaku untuk semua akun aplikasi.
-type Status = { aktif: boolean; bio: boolean; hp: string | null; nama: string; label: string; punyaSandi: boolean };
+type Status = { aktif: boolean; bio: boolean; hp: string | null; nama: string; label: string; punyaSandi: boolean; wajib?: boolean };
 
 const tanpaLangganan = () => () => {};
 
@@ -40,6 +43,7 @@ function Isi({ pwa }: { pwa: boolean }) {
   const [bio, setBio] = useState<InfoBio>({ ada: false, jenis: 'jari', kuat: true });
   const [tanya, setTanya] = useState<'nyalakan' | 'matikan' | null>(null);
   const [sibuk, setSibuk] = useState(false);
+  const [jeda, setJeda] = useState(bacaJedaMenit);
 
   useEffect(() => {
     void bioTersedia().then(setBio);
@@ -144,13 +148,17 @@ function Isi({ pwa }: { pwa: boolean }) {
               {!status
                 ? 'Memuat…'
                 : !status.punyaSandi
-                  ? 'Akunmu masuk dengan Google. Buat kata sandi dulu di bawah, baru kunci bisa dinyalakan.'
+                  ? status.wajib
+                    ? 'Akunmu masuk dengan Google. Buat kata sandi di bawah; sesudah itu kunci aplikasi langsung aktif.'
+                    : 'Akunmu masuk dengan Google. Buat kata sandi dulu di bawah, baru kunci bisa dinyalakan.'
+                  : status.wajib && status.aktif
+                    ? 'Selalu aktif di aplikasi. Akunmu tetap tersimpan di HP ini; tiap dibuka cukup biometrik atau kata sandi.'
                   : status.aktif
-                    ? 'Aktif. Tiap Leosiqra dibuka, masuk pakai biometrik atau kata sandi akun.'
+                    ? 'Aktif. Akunmu tetap tersimpan di HP ini; tiap dibuka cukup biometrik atau kata sandi.'
                     : 'Mati. Nyalakan supaya HP yang dipinjam orang tidak bisa membuka keuanganmu.'}
             </p>
           </div>
-          {status && (
+          {status && !status.wajib && (
             <Saklar
               on={status.aktif}
               disabled={sibuk || (!status.punyaSandi && !status.aktif)}
@@ -159,6 +167,39 @@ function Isi({ pwa }: { pwa: boolean }) {
             />
           )}
         </div>
+
+        {status?.aktif && (
+          <div className="px-5 py-4">
+            <div className="flex items-start gap-4">
+              <Timer size={20} className="mt-0.5 shrink-0 text-slate-500" strokeWidth={1.8} />
+              <div className="min-w-0 flex-1">
+                <p className="fs-16 font-medium text-slate-900">Kunci otomatis</p>
+                <p className="fs-13 leading-relaxed text-slate-500">
+                  Terkunci saat aplikasi ditutup, ditinggal ke aplikasi lain lebih dari 1 menit, atau layar tidak disentuh selama:
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-4 gap-2 pl-9">
+              {PILIHAN_JEDA_MENIT.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={jeda === m}
+                  onClick={() => {
+                    simpanJedaMenit(m);
+                    setJeda(m);
+                  }}
+                  className={cn(
+                    'h-10 rounded-xl fs-14 font-semibold',
+                    jeda === m ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200',
+                  )}
+                >
+                  {m} mnt
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {bio.ada && (
           <div className="flex items-center gap-4 px-5 py-4">
