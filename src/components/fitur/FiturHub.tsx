@@ -8,6 +8,7 @@ import { sidebarFeatures } from '@/lib/features';
 import { keuanganNav } from '@/lib/navigation';
 import { APP_VERSION } from '@/lib/version';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Fitur lainnya: fitur yang belum ada di menu samping, ikon + nama saja, rapi seperti
 // menu aplikasi bank, dikelompokkan per tujuan.
@@ -15,12 +16,13 @@ import { cn } from '@/lib/utils';
 const SIDEBAR_KEUANGAN = [...keuanganNav.map((n) => n.href), '/transactions/input'];
 
 function FiturIcon({ f, to }: { f: Fitur; to: string }) {
+  const { tr, trBebas } = useTeks();
   const t = TONE[GOALS.find((g) => g.id === f.goal)?.tone ?? 'slate'];
   const Icon = f.icon;
   return (
     <Link
       href={to}
-      title={f.sub}
+      title={trBebas(f.sub)}
       className="group relative flex flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2 text-center"
     >
       <span
@@ -33,17 +35,18 @@ function FiturIcon({ f, to }: { f: Fitur; to: string }) {
       </span>
       {isNew(f, APP_VERSION) ? (
         <span className="absolute right-1 top-0 rounded-full bg-gradient-to-r from-fuchsia-500 to-orange-400 px-1.5 py-px fs-9 font-black uppercase text-white">
-          Baru
+          {tr('Baru')}
         </span>
       ) : null}
       <span className="line-clamp-2 fs-11.5 font-semibold leading-tight text-slate-700 md:fs-12.5 dark:text-slate-200">
-        {f.label}
+        {trBebas(f.label)}
       </span>
     </Link>
   );
 }
 
 export function FiturHub({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const { tr, trBebas } = useTeks();
   const { active } = useFeatures();
   // Yang sudah ada di menu samping tidak diulang: menu Keuangan, tombol Catat, dan fitur yang tampil di sana.
   const inSidebar = new Set<string>([...SIDEBAR_KEUANGAN, ...sidebarFeatures(active).map((f) => f.href)]);
@@ -57,8 +60,8 @@ export function FiturHub({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     <div className={cn('mx-auto max-w-4xl pb-14 text-slate-900 dark:text-white', variant === 'app' && 'px-4 pt-2')}>
       <div className="mb-4 flex md:mb-6 items-start justify-between gap-3">
         <div>
-          <h1 className="fsh-30 font-black tracking-tight md:fsh-36">Fitur lainnya</h1>
-          <p className="fs-14 text-slate-500 dark:text-slate-400">Fitur yang belum ada di menu samping.</p>
+          <h1 className="fsh-30 font-black tracking-tight md:fsh-36">{tr('Fitur lainnya')}</h1>
+          <p className="fs-14 text-slate-500 dark:text-slate-400">{tr('Fitur yang belum ada di menu samping.')}</p>
         </div>
         {variant === 'web' ? <HeaderSlot /> : null}
       </div>
@@ -70,7 +73,7 @@ export function FiturHub({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             key={g.id}
             className="rounded-[22px] bg-white px-3 pb-2 pt-3.5 ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800"
           >
-            <h2 className="mb-1 px-2 fs-13 font-black text-slate-800 dark:text-slate-100">{g.label}</h2>
+            <h2 className="mb-1 px-2 fs-13 font-black text-slate-800 dark:text-slate-100">{trBebas(g.label)}</h2>
             <div className="grid grid-cols-4">
               {g.items.map((f) => (
                 <FiturIcon key={f.key} f={f} to={href(f)} />

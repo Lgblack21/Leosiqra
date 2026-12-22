@@ -20,6 +20,7 @@ import {
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { FeatureDemo, HowTo, type DemoKind } from '@/components/tour/FeatureDemo';
+import { BahasaSelalu, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Kunci localStorage — dipakai supaya tur tetap jalan walau user reload halaman
 // di tengah-tengah walkthrough (state React di layout hilang saat full reload,
@@ -34,10 +35,10 @@ export const START_TOUR_EVENT = 'leosiqra:start-tour';
 interface TourStop {
   path: string;
   icon: React.ElementType;
-  title: string;
-  content: string;
+  title: Teks;
+  content: Teks;
   demo: DemoKind;
-  how: string[];
+  how: Teks[];
 }
 
 // Urutan "keliling halaman" — tiap langkah benar-benar memindahkan user ke
@@ -163,6 +164,7 @@ const STOPS: TourStop[] = [
 ];
 
 export const OnboardingTour = () => {
+  const { tr } = useTeks(true);
   const router = useRouter();
   const pathname = usePathname();
   const [active, setActive] = useState(false);
@@ -214,7 +216,7 @@ export const OnboardingTour = () => {
   const Icon = stop.icon;
 
   return (
-    <>
+    <BahasaSelalu.Provider value={true}>
       {/* Backdrop lembut — tidak menutup halaman sepenuhnya supaya user tetap
           bisa melihat halaman yang sedang dijelaskan di baliknya. */}
       <div
@@ -228,7 +230,7 @@ export const OnboardingTour = () => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={stop.title}
+        aria-label={tr(stop.title)}
         className={cn(
           'fixed z-[9999] bg-white shadow-2xl border border-slate-100 animate-in slide-in-from-bottom-4 fade-in duration-300',
           'inset-x-0 bottom-0 rounded-t-[28px] p-6 pb-8',
@@ -241,30 +243,30 @@ export const OnboardingTour = () => {
               {isLast ? <PartyPopper size={20} /> : <Icon size={20} />}
             </div>
             <p className="fs-10 font-black text-indigo-500 uppercase tracking-widest">
-              Keliling Aplikasi · {step + 1}/{STOPS.length}
+              {tr('Keliling Aplikasi')} · {step + 1}/{STOPS.length}
             </p>
           </div>
           <button
             onClick={finish}
-            aria-label="Tutup tur"
+            aria-label={tr('Tutup tur')}
             className="text-slate-300 hover:text-slate-500 transition-colors shrink-0 -mt-1 -mr-1 p-1"
           >
             <X size={18} />
           </button>
         </div>
 
-        <h3 className="text-lg font-black text-slate-900 mb-2 leading-tight">{stop.title}</h3>
-        <p className="fs-13 font-medium text-slate-500 leading-relaxed mb-3">{stop.content}</p>
+        <h3 className="text-lg font-black text-slate-900 mb-2 leading-tight">{tr(stop.title)}</h3>
+        <p className="fs-13 font-medium text-slate-500 leading-relaxed mb-3">{tr(stop.content)}</p>
         <FeatureDemo kind={stop.demo} />
-        <p className="mt-3 mb-1.5 fs-10 font-black uppercase tracking-widest text-slate-400">Cara pakai</p>
-        <HowTo steps={stop.how} />
+        <p className="mt-3 mb-1.5 fs-10 font-black uppercase tracking-widest text-slate-400">{tr('Cara pakai')}</p>
+        <HowTo steps={stop.how.map((s) => tr(s))} />
         {isLast && (
           <Link
             href="/install"
             onClick={finish}
             className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-indigo-50 py-3 fs-13 font-black text-indigo-700 hover:bg-indigo-100"
           >
-            📱 Pasang Leosiqra & Input Cepat di HP
+            {tr('📱 Pasang Leosiqra & Input Cepat di HP')}
           </Link>
         )}
 
@@ -280,13 +282,13 @@ export const OnboardingTour = () => {
             onClick={finish}
             className="fs-12 font-bold text-slate-400 hover:text-slate-600 transition-colors px-2 py-2"
           >
-            Lewati
+            {tr('Lewati')}
           </button>
           <div className="flex items-center gap-2">
             {!isFirst && (
               <button
                 onClick={() => goTo(step - 1)}
-                aria-label="Kembali"
+                aria-label={tr('Kembali')}
                 className="w-11 h-11 rounded-xl bg-slate-50 text-slate-500 flex items-center justify-center hover:bg-slate-100 active:scale-95 transition-all"
               >
                 <ChevronLeft size={18} />
@@ -296,12 +298,12 @@ export const OnboardingTour = () => {
               onClick={() => (isLast ? finish() : goTo(step + 1))}
               className="px-5 h-11 rounded-xl fs-13 font-black text-white flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-600/20"
             >
-              {isLast ? 'Selesai' : 'Lanjut'}
+              {isLast ? tr('Selesai') : tr('Lanjut')}
               {!isLast && <ChevronRight size={16} />}
             </button>
           </div>
         </div>
       </div>
-    </>
+    </BahasaSelalu.Provider>
   );
 };

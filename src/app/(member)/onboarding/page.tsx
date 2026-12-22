@@ -25,12 +25,14 @@ import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { START_TOUR_EVENT } from '@/components/onboarding/OnboardingTour';
 import { cn } from '@/lib/utils';
+import { DAFTAR_BAHASA, setBahasa } from '@/lib/bahasaDepan';
 import { DEFAULT_CATEGORY_GROUPS } from '@/lib/defaultCategories';
 import { loadGuest } from '@/lib/guestOnboarding';
 import { GuestCarryOver } from '@/components/onboarding/GuestCarryOver';
 import { PasangSetelahDaftar } from '@/components/install/UnduhAplikasi';
 import { isAppMode } from '@/lib/authNext';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 interface CurrencyOption {
   code: string;
@@ -74,7 +76,7 @@ const BANK_OPTIONS: BankOption[] = [
 const TOTAL_STEPS = 5; // 0 Welcome, 1 Profil, 2 Mata Uang, 3 Kategori, 4 Rekening
 
 // Tampilan tiap langkah: nama di menu samping, warna ikon, judul besar & penjelasan.
-const STEPS = [
+const STEPS: { title: Teks; icon: React.ElementType; tile: string; headline: Teks | ''; subtitle: Teks | '' }[] = [
   { title: 'Selamat datang', icon: Sparkles, tile: 'bg-indigo-600', headline: '', subtitle: '' },
   {
     title: 'Profil',
@@ -104,9 +106,9 @@ const STEPS = [
     headline: 'Rekening pertama.',
     subtitle: 'Pilih bank atau e-wallet lalu isi saldo saat ini. Boleh dilewati kalau belum siap.',
   },
-] as const;
+];
 
-const WELCOME_TILES = [
+const WELCOME_TILES: { title: Teks; desc: Teks; icon: React.ElementType; tile: string }[] = [
   {
     title: 'Catat dalam hitungan detik',
     desc: 'Ketik “25rb kopi”, ucapkan, atau foto struk.',
@@ -125,9 +127,10 @@ const WELCOME_TILES = [
     icon: FileCheck,
     tile: 'bg-emerald-500',
   },
-] as const;
+];
 
 export default function OnboardingPage() {
+  const { b, tr, trBebas, kat } = useTeks();
   const router = useRouter();
   const [uid, setUid] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -207,7 +210,7 @@ export default function OnboardingPage() {
   // Simpan semua ke server sekaligus di akhir, lalu mulai tur keliling halaman.
   const finish = async (withBank: boolean) => {
     if (!uid) {
-      setError('Sesi belum siap, coba sesaat lagi.');
+      setError(tr('Sesi belum siap, coba sesaat lagi.'));
       return;
     }
     setSubmitting(true);
@@ -246,7 +249,7 @@ export default function OnboardingPage() {
       selesaiSetup();
     } catch (e) {
       console.error(e);
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan setup. Coba lagi ya.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan setup. Coba lagi ya.'));
       setSubmitting(false);
     }
   };
@@ -261,10 +264,10 @@ export default function OnboardingPage() {
       <div className="min-h-full lg:grid lg:grid-cols-[288px_minmax(0,1fr)]">
         <aside className="hidden lg:flex flex-col sticky top-0 h-screen border-r border-slate-200/70 bg-[#efeff2]/80 backdrop-blur px-4 py-6">
           <div className="flex items-center gap-2.5 px-2">
-            <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={28} height={28} />
+            <Image src="/images/ikon/lambang.png" alt={tr('Leosiqra')} width={28} height={28} />
             <LogoTulisan tinggi={24} />
           </div>
-          <p className="mt-8 mb-2 px-3 fs-11 font-bold text-slate-400">Siapkan akun</p>
+          <p className="mt-8 mb-2 px-3 fs-11 font-bold text-slate-400">{tr('Siapkan akun')}</p>
           <nav className="space-y-1">
             {STEPS.map((s, i) => {
               const done = i < step || pasang;
@@ -288,13 +291,13 @@ export default function OnboardingPage() {
                   >
                     {done ? <Check size={15} /> : <s.icon size={15} />}
                   </span>
-                  <span className="truncate">{s.title}</span>
+                  <span className="truncate">{tr(s.title)}</span>
                 </button>
               );
             })}
           </nav>
           <div className="mt-auto px-3 fs-12 font-medium text-slate-400 leading-relaxed">
-            Kurang dari 2 menit. Semua bisa diubah lagi nanti di Pengaturan.
+            {tr('Kurang dari 2 menit. Semua bisa diubah lagi nanti di Pengaturan.')}
           </div>
         </aside>
 
@@ -302,12 +305,12 @@ export default function OnboardingPage() {
           <header className="lg:hidden sticky top-0 z-10 bg-[#f5f5f7]/85 backdrop-blur border-b border-slate-200/60 px-5 py-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={24} height={24} />
+                <Image src="/images/ikon/lambang.png" alt={tr('Leosiqra')} width={24} height={24} />
                 <LogoTulisan tinggi={21} />
               </div>
               {step > 0 && !pasang && (
                 <span className="fs-12 font-semibold text-slate-500">
-                  Langkah {step} dari {TOTAL_STEPS - 1}
+                  {tr('Langkah {i} dari {n}', { i: step, n: TOTAL_STEPS - 1 })}
                 </span>
               )}
             </div>
@@ -332,11 +335,11 @@ export default function OnboardingPage() {
             ) : carry ? (
               <div className="animate-in fade-in slide-in-from-bottom-3 duration-500">
                 <StepHead
-                  eyebrow="Akun siap"
+                  eyebrow={tr('Akun siap')}
                   tile="bg-emerald-500"
                   icon={Check}
-                  title="Hampir selesai."
-                  subtitle="Pilihanmu dari tadi sudah tersimpan di akun. Tinggal dua hal kecil ini."
+                  title={tr('Hampir selesai.')}
+                  subtitle={tr('Pilihanmu dari tadi sudah tersimpan di akun. Tinggal dua hal kecil ini.')}
                 />
                 <GuestCarryOver onDone={selesaiSetup} />
               </div>
@@ -344,17 +347,37 @@ export default function OnboardingPage() {
               <div key={step} className="animate-in fade-in slide-in-from-bottom-3 duration-500">
                 {step === 0 && (
                   <>
+                    <div className="mb-6 flex flex-wrap gap-2">
+                      {DAFTAR_BAHASA.map(({ kode, nama }) => (
+                        <button
+                          key={kode}
+                          type="button"
+                          lang={kode === 'zh' ? 'zh-Hans' : kode}
+                          aria-pressed={b === kode}
+                          onClick={() => setBahasa(kode)}
+                          className={cn(
+                            'rounded-full px-4 py-2 fs-13 font-semibold transition-colors',
+                            b === kode
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
+                          )}
+                        >
+                          {nama}
+                        </button>
+                      ))}
+                    </div>
                     <p className="fs-15 font-semibold text-indigo-600">
-                      Selamat datang{name ? `, ${name.split(' ')[0]}` : ''}
+                      {name ? tr('Selamat datang, {a}', { a: name.split(' ')[0] }) : tr('Selamat datang')}
                     </p>
                     <h1 className="mt-2 fsh-40 sm:fsh-56 leading-[1.02] font-black tracking-[-0.03em] text-slate-900">
-                      Keuangan rapi,
+                      {tr('Keuangan rapi,')}
                       <br />
-                      mulai di sini.
+                      {tr('mulai di sini.')}
                     </h1>
                     <p className="mt-5 fs-17 leading-relaxed text-slate-500">
-                      Empat langkah singkat untuk menyiapkan akunmu. Setelah itu kami antar keliling fitur biar nggak
-                      bingung.
+                      {tr(
+                        'Empat langkah singkat untuk menyiapkan akunmu. Setelah itu kami antar keliling fitur biar nggak bingung.',
+                      )}
                     </p>
                     <div className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {WELCOME_TILES.map((t) => (
@@ -367,8 +390,8 @@ export default function OnboardingPage() {
                           >
                             <t.icon size={17} />
                           </span>
-                          <p className="mt-4 fs-15 font-bold text-slate-900 leading-snug">{t.title}</p>
-                          <p className="mt-1 fs-13 text-slate-500 leading-relaxed">{t.desc}</p>
+                          <p className="mt-4 fs-15 font-bold text-slate-900 leading-snug">{tr(t.title)}</p>
+                          <p className="mt-1 fs-13 text-slate-500 leading-relaxed">{tr(t.desc)}</p>
                         </div>
                       ))}
                     </div>
@@ -377,11 +400,11 @@ export default function OnboardingPage() {
 
                 {step > 0 && (
                   <StepHead
-                    eyebrow={`Langkah ${step} · ${meta.title}`}
+                    eyebrow={tr('Langkah {i} · {t}', { i: step, t: tr(meta.title) })}
                     tile={meta.tile}
                     icon={meta.icon}
-                    title={meta.headline}
-                    subtitle={meta.subtitle}
+                    title={trBebas(meta.headline)}
+                    subtitle={trBebas(meta.subtitle)}
                   />
                 )}
 
@@ -389,19 +412,19 @@ export default function OnboardingPage() {
                   <div className="bg-white rounded-[22px] p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                     <div>
                       <label className="block fs-13 font-semibold text-slate-600 mb-2">
-                        Nama lengkap <span className="text-rose-400">*</span>
+                        {tr('Nama lengkap')} <span className="text-rose-400">*</span>
                       </label>
                       <input
                         className={inputClass}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="mis. Leo Wendry"
+                        placeholder={tr('mis. Leo Wendry')}
                         autoFocus
                       />
                     </div>
                     <div>
                       <label className="block fs-13 font-semibold text-slate-600 mb-2">
-                        Nomor WhatsApp <span className="text-slate-400 font-medium">(opsional)</span>
+                        {tr('Nomor WhatsApp')} <span className="text-slate-400 font-medium">{tr('(opsional)')}</span>
                       </label>
                       <input
                         className={inputClass}
@@ -439,7 +462,7 @@ export default function OnboardingPage() {
                           </span>
                           <span className="min-w-0">
                             <span className="block fs-15 font-bold text-slate-900">{c.code}</span>
-                            <span className="block fs-12 text-slate-400 truncate">{c.name}</span>
+                            <span className="block fs-12 text-slate-400 truncate">{trBebas(c.name)}</span>
                           </span>
                           {activeSel && (
                             <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center">
@@ -464,8 +487,8 @@ export default function OnboardingPage() {
                           className="w-full flex items-center gap-3 px-4 sm:px-5 py-4 text-left hover:bg-slate-50 transition-colors"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block fs-15 font-bold text-slate-900">{g.category}</span>
-                            <span className="block fs-12 text-slate-400 truncate">{g.subs.join(' · ')}</span>
+                            <span className="block fs-15 font-bold text-slate-900">{kat(g.category)}</span>
+                            <span className="block fs-12 text-slate-400 truncate">{g.subs.map(kat).join(' · ')}</span>
                           </span>
                           <span
                             className={cn(
@@ -489,15 +512,15 @@ export default function OnboardingPage() {
                 {step === 4 && (
                   <div className="space-y-4">
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {BANK_OPTIONS.map((b) => {
-                        const on = bankName === b.name && bankType === b.type;
-                        const logo = b.type === 'Cash' ? '' : (matchIndonesianInstitutionLogo(b.name, b.type) ?? '');
+                      {BANK_OPTIONS.map((o) => {
+                        const on = bankName === o.name && bankType === o.type;
+                        const logo = o.type === 'Cash' ? '' : (matchIndonesianInstitutionLogo(o.name, o.type) ?? '');
                         return (
                           <button
-                            key={`${b.name}-${b.type}`}
+                            key={`${o.name}-${o.type}`}
                             onClick={() => {
-                              setBankName(b.name);
-                              setBankType(b.type);
+                              setBankName(o.name);
+                              setBankType(o.type);
                             }}
                             className={cn(
                               'flex flex-col items-center gap-2 p-3 rounded-[18px] bg-white transition-all active:scale-95',
@@ -505,15 +528,15 @@ export default function OnboardingPage() {
                             )}
                           >
                             <span className="w-9 h-9 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden">
-                              {b.type === 'Cash' ? (
+                              {o.type === 'Cash' ? (
                                 <Banknote size={18} className="text-emerald-500" />
                               ) : (
                                 <LogoImage
                                   src={logo}
-                                  alt={b.name}
-                                  fallbackText={b.name.slice(0, 2)}
+                                  alt={o.name}
+                                  fallbackText={o.name.slice(0, 2)}
                                   fallbackIcon={
-                                    b.type === 'E-Wallet' ? (
+                                    o.type === 'E-Wallet' ? (
                                       <Wallet size={16} className="text-indigo-500" />
                                     ) : (
                                       <Building2 size={16} className="text-blue-500" />
@@ -524,7 +547,7 @@ export default function OnboardingPage() {
                               )}
                             </span>
                             <span className="fs-11 font-semibold text-slate-600 text-center leading-tight truncate w-full">
-                              {b.name}
+                              {trBebas(o.name)}
                             </span>
                           </button>
                         );
@@ -533,17 +556,17 @@ export default function OnboardingPage() {
 
                     <div className="bg-white rounded-[22px] p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                       <div>
-                        <label className="block fs-13 font-semibold text-slate-600 mb-2">Nama rekening</label>
+                        <label className="block fs-13 font-semibold text-slate-600 mb-2">{tr('Nama rekening')}</label>
                         <input
                           className={inputClass}
                           value={bankName}
                           onChange={(e) => setBankName(e.target.value)}
-                          placeholder="mis. BCA / OVO / Dompet"
+                          placeholder={tr('mis. BCA / OVO / Dompet')}
                         />
                       </div>
                       <div>
                         <label className="block fs-13 font-semibold text-slate-600 mb-2">
-                          Saldo saat ini ({currencyMeta.symbol})
+                          {tr('Saldo saat ini ({a})', { a: currencyMeta.symbol })}
                         </label>
                         <input
                           className={inputClass}
@@ -574,7 +597,7 @@ export default function OnboardingPage() {
                   <button
                     onClick={back}
                     className="w-12 h-12 rounded-full bg-white ring-1 ring-slate-200 text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-95 transition-all shrink-0"
-                    aria-label="Kembali"
+                    aria-label={tr('Kembali')}
                   >
                     <ArrowLeft size={19} />
                   </button>
@@ -586,7 +609,7 @@ export default function OnboardingPage() {
                     disabled={!canNext()}
                     className="flex-1 h-12 rounded-full bg-indigo-600 text-white fs-15 font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 active:scale-[0.98] transition-all disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {step === 0 ? 'Mulai setup' : 'Lanjut'}
+                    {step === 0 ? tr('Mulai setup') : tr('Lanjut')}
                     <ArrowRight size={17} />
                   </button>
                 ) : (
@@ -596,7 +619,7 @@ export default function OnboardingPage() {
                         onClick={() => finish(false)}
                         className="h-12 px-4 rounded-full fs-14 font-semibold text-slate-500 hover:text-slate-700 hover:bg-white transition-colors"
                       >
-                        Lewati
+                        {tr('Lewati')}
                       </button>
                     )}
                     <button
@@ -605,7 +628,7 @@ export default function OnboardingPage() {
                       className="flex-1 h-12 rounded-full bg-indigo-600 text-white fs-15 font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 active:scale-[0.98] transition-all disabled:opacity-40 disabled:pointer-events-none"
                     >
                       {submitting ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}
-                      {submitting ? 'Menyimpan…' : 'Selesai & mulai'}
+                      {submitting ? tr('Menyimpan…') : tr('Selesai & mulai')}
                     </button>
                   </div>
                 )}
