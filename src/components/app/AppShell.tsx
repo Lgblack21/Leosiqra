@@ -16,7 +16,7 @@ import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
 import { teruskanSplash } from '@/lib/splashLanjut';
 import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
-import { BrandSplash } from '@/components/app/BrandSplash';
+import { BrandSplash, sisaSplashMs } from '@/components/app/BrandSplash';
 import { initNativePush } from '@/lib/nativePush';
 import { syncPushSubscription } from '@/lib/pushNotifications';
 import { prefersWebLayout, webPathFor } from '@/lib/device';
@@ -86,14 +86,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     // selesai (network macet, dll), splash jangan nyangkut permanen; blank
     // putih masih lebih baik daripada splash yang gak bisa hilang.
     const safetyTimer = setTimeout(hideSplash, 8000);
+    let pindahTimer: ReturnType<typeof setTimeout> | undefined;
 
     const unsub = onAuthStateChanged(auth, (user) => {
       clearTimeout(safetyTimer);
       if (!user) {
         // Dibuka sebagai aplikasi (APK atau PWA terpasang) → layar masuk aplikasi;
         // /app di browser biasa tetap ke perkenalan /mulai.
-        router.replace(`${isAppMode() ? '/masuk' : '/mulai'}?next=${encodeURIComponent(pathname)}`);
+        // Logo pembuka tetap terlihat sebentar dulu (sama seperti saat sudah masuk), baru pindah.
+        const tujuan = `${isAppMode() ? '/masuk' : '/mulai'}?next=${encodeURIComponent(pathname)}`;
         hideSplash();
+        clearTimeout(pindahTimer);
+        pindahTimer = setTimeout(() => router.replace(tujuan), sisaSplashMs());
         return;
       }
       // Tablet (layar sentuh ≥ 600dp — APK, PWA, atau browser): pakai tampilan
@@ -118,6 +122,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       unsub();
       clearTimeout(safetyTimer);
+      clearTimeout(pindahTimer);
     };
   }, [router, pathname]);
 

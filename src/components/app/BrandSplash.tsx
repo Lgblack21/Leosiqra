@@ -10,8 +10,16 @@ import { SplashDiam } from '@/components/app/AppEntrance';
 // dengan layar masuk (/masuk) supaya perpindahannya mulus. Tampil minimal
 // sebentar supaya animasinya terlihat, dan dibatasi maksimal supaya tidak
 // menggantung kalau jaringan lambat.
-const MIN_VISIBLE_MS = 1100;
+// Logo terlihat ±1,6 detik sejak aplikasi mulai dimuat (seperti aplikasi lain), dihitung dari
+// awal navigasi — bukan dari saat JS siap — supaya HP lambat tidak menunggu lebih lama lagi.
+// Paling sedikit 0,7 detik setelah halaman hidup, supaya tidak hilang sekilas.
+const TARGET_LOGO_MS = 1600;
+const MIN_SETELAH_SIAP_MS = 700;
 const MAX_VISIBLE_MS = 6000;
+
+/** Sisa waktu (ms) sampai logo pembuka boleh hilang. Dipakai juga sebelum pindah ke /masuk. */
+export const sisaSplashMs = () =>
+  Math.max(MIN_SETELAH_SIAP_MS, TARGET_LOGO_MS - (typeof performance === 'undefined' ? 0 : performance.now()));
 
 interface BrandSplashProps {
   /** true kalau konten di belakangnya sudah siap ditampilkan. */
@@ -27,7 +35,7 @@ export function BrandSplash({ ready, badge, greetingName }: BrandSplashProps) {
   const [forceHide, setForceHide] = useState(false);
 
   useEffect(() => {
-    const minTimer = setTimeout(() => setMinElapsed(true), MIN_VISIBLE_MS);
+    const minTimer = setTimeout(() => setMinElapsed(true), sisaSplashMs());
     const maxTimer = setTimeout(() => setForceHide(true), MAX_VISIBLE_MS);
     return () => {
       clearTimeout(minTimer);

@@ -198,6 +198,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.22.0 | 22 Des 2026 | Usahaku: invoice, pelanggan, foto nota, varian & barcode |
 | 4.23.0 | 22 Des 2026 | Tampilan baru Tim Usahaku |
 | 4.24.0 | 22 Des 2026 | Perapian Usahaku dan aplikasi Tim |
+| 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -211,6 +212,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.24.1 — 2026-12-22 — Logo pembuka tampil sebentar dulu
+
+- (tulis perubahan yang terasa user di sini)
 
 ## 4.24.0 — 2026-12-22 — Perapian Usahaku dan aplikasi Tim
 
