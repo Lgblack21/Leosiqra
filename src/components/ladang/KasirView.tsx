@@ -9,11 +9,13 @@ import {
   BadgeDollarSign,
   Check,
   Copy,
+  FileText,
   Loader2,
   Minus,
   Palette,
   Plus,
   ReceiptText,
+  ScanBarcode,
   Search,
   Settings2,
   Package,
@@ -48,6 +50,10 @@ import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { isCreditAccountType } from '@/lib/creditCard';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { shopBookService, type ShopAccount, type ShopBook } from '@/lib/services/shopBookService';
+import { shopSalesService, type Pelanggan } from '@/lib/services/shopSalesService';
+import { InvoiceSheet } from '@/components/usahaku/Invoice';
+import { PindaiBarcode } from '@/components/usahaku/PindaiBarcode';
+import { UsahaSheet } from '@/components/usahaku/UsahaSheet';
 import { CalendarClock, History, MoreHorizontal } from 'lucide-react';
 import { FEE_CHIPS, PAY_METHODS, accountEmoji, channelsOf } from '@/lib/usaha/jenis';
 import { ShopDetail, amt, fieldCls, initials, labelCls, monthKey, productLabel, short, toneOf } from './UsahaView';
@@ -91,6 +97,7 @@ export function KasirView({
   const [flash, setFlash] = useState('');
   const [more, setMore] = useState(false); // kasir penuh: menu ⋯
   const [recentOpen, setRecentOpen] = useState(false);
+  const [invoice, setInvoice] = useState<string | null>(null);
   const say = (m: string) => {
     if (onToast) onToast(m);
     else {
@@ -322,6 +329,7 @@ export function KasirView({
   };
   const saveExpense = (input: ShopExpenseInput & { accountId?: string; date?: string }) =>
     shopService.expense(shop.id, { ...input, accountId: input.accountId ?? '', book: Boolean(book) });
+  const saveNota = book ? (entryId: string, foto: string) => shopSalesService.simpanNota(shop.id, entryId, foto) : undefined;
   const kasList = book ? book.accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name })) : undefined;
   const strukLeft = shop.style.strukSide === 'kiri';
   const strukFor = (inSheet: boolean, panel = false) => (
@@ -338,6 +346,14 @@ export function KasirView({
       panel={panel}
       onNew={() => setSheet(false)}
       onSaved={() => setLines([])}
+      onInvoice={
+        book?.bonReady
+          ? (entryId) => {
+              setSheet(false);
+              setInvoice(entryId);
+            }
+          : undefined
+      }
       book={book ? { accounts: book.accounts.filter((a) => !a.archived), bonReady: book.bonReady } : undefined}
       reseller={shop.products.some((p) => p.resellerPrice) ? { on: reseller, set: toggleReseller } : undefined}
     />
@@ -345,6 +361,7 @@ export function KasirView({
 
   const overlays = (
     <>
+    <InvoiceSheet shop={shop} entryId={invoice} variant={variant} onClose={() => setInvoice(null)} onToast={say} />
     {app ? (
       <>
         <BottomSheet isOpen={sheet} onClose={() => setSheet(false)} title={onExit ? 'Pembayaran' : 'Struk'}>
@@ -373,6 +390,7 @@ export function KasirView({
               initialMaterialId={buyMat}
               kasList={kasList}
               onSave={saveExpense}
+              onNota={saveNota}
               onDone={(m) => {
                 setSpending(false);
                 say(m);
@@ -437,6 +455,7 @@ export function KasirView({
             initialMaterialId={buyMat}
             kasList={kasList}
             onSave={saveExpense}
+            onNota={saveNota}
             onDone={(m) => {
               setSpending(false);
               say(m);
@@ -639,7 +658,7 @@ export function KasirView({
 
         <div className="flex min-h-0 flex-1">
           <main className={cn('min-w-0 flex-1 overflow-y-auto p-3 md:p-5', has ? 'pb-28 md:pb-5' : '')}>
-            {!has ? emptyCatalog : custom ? customFrame : <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} />}
+            {!has ? emptyCatalog : custom ? customFrame : <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} variant={variant} />}
           </main>
           {has && (
             // Keranjang: hanya item + total. Detail bayar (cara bayar, kas, pembeli) & struk muncul setelah "Bayar".
@@ -830,7 +849,7 @@ export function KasirView({
           {custom ? (
             customFrame
           ) : (
-            <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} />
+            <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} variant={variant} />
           )}
           {!app && (
             <aside
@@ -875,12 +894,42 @@ const CARD: Record<string, string> = {
     'bg-white shadow-md shadow-slate-200/70 ring-1 ring-slate-100 hover:shadow-lg dark:bg-slate-800 dark:shadow-none dark:ring-slate-700',
 };
 export const KATALOG_LANGSUNG_MAX = 40;
+const samaKode = (p: ShopProduct, kode: string) => {
+  const k = kode.trim().toLowerCase();
+  return Boolean(k) && (p.barcode?.toLowerCase() === k || p.sku?.toLowerCase() === k);
+};
+// Satu kartu kasir: produk biasa, atau beberapa varian dari induk yang sama (opsi).
+type Kartu = { p: ShopProduct; i: number; opsi?: ShopProduct[] };
+const jadikanKartu = (items: { p: ShopProduct; i: number }[]): Kartu[] => {
+  const induk = (p: ShopProduct) => (p.base && p.variant ? p.base.toLowerCase() : '');
+  const out: Kartu[] = [];
+  const at = new Map<string, Kartu>();
+  for (const { p, i } of items) {
+    const k = induk(p);
+    const ada = k ? at.get(k) : undefined;
+    if (ada) {
+      ada.opsi!.push(p);
+      continue;
+    }
+    const kartu: Kartu = k ? { p, i, opsi: [p] } : { p, i };
+    if (k) at.set(k, kartu);
+    out.push(kartu);
+  }
+  return out.map((c) =>
+    !c.opsi || c.opsi.length < 2
+      ? { p: c.p, i: c.i }
+      : { ...c, p: { ...c.p, name: c.p.base!, image: c.opsi.find((o) => o.image)?.image, price: Math.min(...c.opsi.map((o) => o.price)) } },
+  );
+};
+
 export function Catalog({
   products,
   style,
   lines,
   onAdd,
+  variant = 'app',
 }: {
+  variant?: 'web' | 'app';
   products: ShopProduct[];
   style: KasirStyle;
   lines: Line[];
@@ -902,13 +951,72 @@ export function Catalog({
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const qtyOf = (p: ShopProduct) => lines.find((l) => l.key === lineKey(p))?.qty ?? 0;
+  const qtyKartu = (c: Kartu) => (c.opsi ?? [c.p]).reduce((a, p) => a + qtyOf(p), 0);
+  const bedaHarga = (c: Kartu) => Boolean(c.opsi?.some((o) => o.price !== c.opsi![0].price));
+  const [pilih, setPilih] = useState<Kartu | null>(null); // varian yang sedang dipilih
+  const ketuk = (c: Kartu) => (c.opsi ? setPilih(c) : onAdd(c.p));
+  // Barcode / SKU: kamera, alat scan USB/Bluetooth (mengetik lalu Enter), atau ketik manual.
+  const adaKode = products.some((p) => p.barcode || p.sku);
+  const [kamera, setKamera] = useState(false);
+  const [kabar, setKabar] = useState('');
+  const terimaKode = (kode: string) => {
+    const p = products.find((x) => samaKode(x, kode));
+    if (p) onAdd(p);
+    setPilih(null);
+    const pesan = p ? `${p.name} masuk struk` : `Kode ${kode.trim().slice(0, 48)} belum ada di produk`;
+    setKabar(pesan);
+    return pesan;
+  };
+  const terima = useRef(terimaKode);
+  const pilihBuka = useRef(false);
+  useEffect(() => {
+    terima.current = terimaKode;
+    pilihBuka.current = pilih !== null;
+  });
+  // Alat scan tanpa kolom aktif: ketikannya sangat cepat dan ditutup Enter. Ketikan orang diabaikan.
+  useEffect(() => {
+    if (!adaKode) return;
+    let buf = '';
+    let last = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || el?.closest?.('input, textarea, select')) return;
+      const cepat = e.timeStamp - last < 60;
+      last = e.timeStamp;
+      if (e.key === 'Enter') {
+        if (cepat && buf.length >= 4) {
+          e.preventDefault(); // jangan ikut menekan tombol yang sedang aktif
+          e.stopPropagation();
+          // Jendela pembayaran/biaya terbuka: pindaian ditelan saja, struk jangan berubah diam-diam.
+          if (!document.querySelector('[role="dialog"]') || pilihBuka.current) terima.current(buf);
+        }
+        buf = '';
+      } else if (e.key.length === 1) buf = cepat ? buf + e.key : e.key;
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [adaKode]);
   const shown = groups
     .filter((g) => active === null || g.group === active)
     .map((g) => ({
       ...g,
-      items: q ? g.items.filter(({ p }) => `${g.group} ${p.name}`.toLowerCase().includes(q)) : g.items,
+      items: q
+        ? g.items.filter(({ p }) => `${g.group} ${p.name} ${p.sku ?? ''} ${p.barcode ?? ''}`.toLowerCase().includes(q))
+        : g.items,
     }))
-    .filter((g) => g.items.length);
+    .filter((g) => g.items.length)
+    // Saat mencari, varian tampil satu-satu supaya langsung bisa diketuk.
+    .map((g) => ({ ...g, kartu: q ? (g.items as Kartu[]) : jadikanKartu(g.items) }));
+  const enterCari = () => {
+    if (!q) return;
+    const hasil = shown.flatMap((g) => g.items);
+    if (products.some((p) => samaKode(p, query))) terimaKode(query);
+    else if (hasil.length === 1) {
+      onAdd(hasil[0].p);
+      setKabar(`${hasil[0].p.name} masuk struk`);
+    } else return;
+    setQuery('');
+  };
   // Mode katalog: kotak kategori dulu → ketuk = halaman daftar harga (+ Kembali ke katalog).
   // Katalog kecil langsung tampil semua (hemat satu ketukan); kotak kategori hanya untuk katalog panjang.
   const folder = named && style.browse === 'katalog' && products.length > KATALOG_LANGSUNG_MAX;
@@ -959,8 +1067,16 @@ export function Catalog({
           <Search size={16} className="shrink-0 text-slate-400" />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari produk…"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setKabar('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              enterCari();
+            }}
+            placeholder={adaKode ? 'Cari nama, SKU, atau barcode…' : 'Cari produk…'}
             aria-label="Cari produk"
             className="min-w-0 flex-1 bg-transparent fs-14 font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400 dark:text-white"
           />
@@ -969,8 +1085,51 @@ export function Catalog({
               <X size={15} />
             </button>
           )}
+          {adaKode && (
+            <button type="button" onClick={() => setKamera(true)} aria-label="Pindai barcode dengan kamera" title="Pindai barcode" className="-my-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200">
+              <ScanBarcode size={18} />
+            </button>
+          )}
         </div>
       )}
+      {!style.showSearch && adaKode && (
+        <button type="button" onClick={() => setKamera(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 fs-14 font-bold text-slate-700 ring-1 ring-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800">
+          <ScanBarcode size={18} /> Pindai barcode
+        </button>
+      )}
+      {adaKode && kabar && (
+        <p role="status" className="px-1 fs-13 font-semibold text-slate-600 dark:text-slate-300">
+          {kabar}
+        </p>
+      )}
+      {kamera && <PindaiBarcode beruntun onKode={terimaKode} onClose={() => setKamera(false)} />}
+      <UsahaSheet variant={variant} open={pilih !== null} onClose={() => setPilih(null)} title={pilih?.p.name ?? 'Pilih varian'}>
+        <ul className="grid grid-cols-2 gap-2">
+          {pilih?.opsi?.map((o) => {
+            const n = qtyOf(o);
+            return (
+              <li key={lineKey(o)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAdd(o);
+                    setPilih(null);
+                    (document.activeElement as HTMLElement | null)?.blur(); // Enter dari alat scan jangan menekan tombol ini lagi
+                  }}
+                  className={cn(
+                    'relative flex h-full w-full flex-col items-start rounded-2xl p-3 text-left active:scale-[0.98]',
+                    n ? 'bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-500/10' : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700',
+                  )}
+                >
+                  <span className="fs-15 font-bold text-slate-900 dark:text-white">{o.variant}</span>
+                  <span className="fs-14 font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{formatIDR(o.price)}</span>
+                  {n > 0 && <span className="absolute right-2 top-2 rounded-full bg-emerald-600 px-1.5 fs-11 font-extrabold text-white">×{n}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </UsahaSheet>
 
       {folder && active !== null && !q && (
         <div className="flex items-center gap-3 rounded-2xl bg-white p-2 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
@@ -1087,7 +1246,7 @@ export function Catalog({
               Tidak ada yang cocok dengan &ldquo;{query}&rdquo;.
             </p>
           )}
-          {shown.map(({ group, items }) => (
+          {shown.map(({ group, items, kartu }) => (
             <div
               key={group || 'lain'}
               className="rounded-[26px] bg-white p-3 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800 md:p-4"
@@ -1101,14 +1260,15 @@ export function Catalog({
               )}
               {style.layout === 'list' ? (
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {items.map(({ p, i }) => {
-                    const n = qtyOf(p);
+                  {kartu.map((c) => {
+                    const { p, i } = c;
+                    const n = qtyKartu(c);
                     return (
                       <li key={i}>
                         <button
                           type="button"
-                          onClick={() => onAdd(p)}
-                          aria-label={`Tambah ${productLabel(p)} ke struk`}
+                          onClick={() => ketuk(c)}
+                          aria-label={c.opsi ? `Pilih varian ${productLabel(p)}` : `Tambah ${productLabel(p)} ke struk`}
                           className={cn(
                             'flex w-full items-center gap-3 rounded-xl px-2 text-left transition-colors',
                             style.size === 'besar' ? 'py-4 fs-16' : 'py-3',
@@ -1120,11 +1280,14 @@ export function Catalog({
                             <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">
                               {p.name}
                             </span>
-                            {style.showUnit && p.unit && (
+                            {c.opsi ? (
+                              <span className="block fs-11 text-slate-500 dark:text-slate-400">{c.opsi.length} varian</span>
+                            ) : style.showUnit && p.unit && (
                               <span className="block fs-11 text-slate-500 dark:text-slate-400">{p.unit}</span>
                             )}
                           </span>
                           <span className="shrink-0 fs-14 font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
+                            {bedaHarga(c) && <span className="fs-11 font-semibold">mulai </span>}
                             {formatIDR(p.price)}
                           </span>
                           <span
@@ -1147,16 +1310,17 @@ export function Catalog({
                     style.layout === 'compact' ? COLS_COMPACT[style.columns] : cn('grid-cols-2', COLS[style.columns]),
                   )}
                 >
-                  {items.map(({ p, i }) => {
-                    const n = qtyOf(p);
+                  {kartu.map((c) => {
+                    const { p, i } = c;
+                    const n = qtyKartu(c);
                     const compact = style.layout === 'compact';
                     const big = style.size === 'besar' && !compact;
                     return (
                       <li key={i}>
                         <button
                           type="button"
-                          onClick={() => onAdd(p)}
-                          aria-label={`Tambah ${productLabel(p)} ke struk`}
+                          onClick={() => ketuk(c)}
+                          aria-label={c.opsi ? `Pilih varian ${productLabel(p)}` : `Tambah ${productLabel(p)} ke struk`}
                           className={cn(
                             'relative flex h-full w-full flex-col items-start rounded-2xl text-left transition-all active:scale-[0.97]',
                             compact ? 'p-2' : big ? 'min-h-[104px] p-4' : 'p-3',
@@ -1189,7 +1353,8 @@ export function Catalog({
                           >
                             {p.name}
                           </span>
-                          {style.showUnit && p.unit && !compact && (
+                          {c.opsi && <span className="mt-0.5 fs-11 text-slate-500 dark:text-slate-400">{c.opsi.length} varian</span>}
+                          {!c.opsi && style.showUnit && p.unit && !compact && (
                             <span className="mt-0.5 fs-11 text-slate-500 dark:text-slate-400">{p.unit}</span>
                           )}
                           <span
@@ -1198,6 +1363,7 @@ export function Catalog({
                               compact ? 'pt-1 fs-12' : big ? 'pt-3 fs-19' : 'pt-2 fs-15',
                             )}
                           >
+                            {bedaHarga(c) && <span className="fs-11 font-semibold">mulai </span>}
                             {formatIDR(p.price)}
                           </span>
                         </button>
@@ -1237,6 +1403,7 @@ export function Struk({
   panel = false,
   onNew,
   onSaved,
+  onInvoice,
   staff,
   book,
   reseller,
@@ -1255,6 +1422,8 @@ export function Struk({
   /** Dipanggil setelah penjualan tercatat: keranjang langsung dikosongkan supaya tidak bisa tercatat dua kali
    *  (mis. jendela pembayaran ditutup pakai × lalu dibuka lagi). Struk yang tampil sudah disimpan di `done`. */
   onSaved?: () => void;
+  /** Buku usaha: buka invoice penjualan yang baru dicatat. */
+  onInvoice?: (entryId: string) => void;
   staff?: { accountName: string | null; sell: StaffSell };
   /** Usaha dengan kas usaha: pilih jalur jualan (langsung / marketplace + biaya), cara bayar, kas tujuan. */
   book?: { accounts: ShopAccount[]; bonReady?: boolean };
@@ -1296,8 +1465,26 @@ export function Struk({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const [done, setDone] = useState<{ text: string; amount: number; buyer: string } | null>(null);
+  const [done, setDone] = useState<{ text: string; amount: number; buyer: string; entryId?: string } | null>(null);
   const [manual, setManual] = useState<{ name: string; price: string } | null>(null);
+  // Saran nama pelanggan (pemilik saja): namanya sama persis → riwayat & bon terkumpul di satu orang.
+  const [kenalan, setKenalan] = useState<Pelanggan[]>([]);
+  const adaBuku = Boolean(book?.bonReady);
+  useEffect(() => {
+    if (!adaBuku) return;
+    let alive = true;
+    shopSalesService
+      .pelanggan(shop.id)
+      .then((r) => alive && setKenalan(r.items))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [shop.id, adaBuku]);
+  const saranId = `pelanggan-${shop.id}-${inSheet}`;
+  const waOrang = (nama: string) => kenalan.find((c) => c.name.toLowerCase() === nama.trim().toLowerCase())?.wa ?? '';
+  /** Ganti nama → WA ikut pelanggan itu, kecuali WA-nya diketik sendiri. */
+  const waIkut = (lama: { party: string; wa: string }, nama: string) => (!lama.wa || lama.wa === waOrang(lama.party) ? waOrang(nama) : lama.wa);
 
   useEffect(() => {
     if (staff) return; // akun tim tidak memilih rekening
@@ -1383,9 +1570,10 @@ export function Struk({
           key: l.key,
         })),
       };
+      let entryId = '';
       if (staff) await staff.sell(base);
       else if (book && isOrder) {
-        await shopBookService.createOrder(shop.id, {
+        const r = await shopBookService.createOrder(shop.id, {
           requestId,
           amount: total,
           party: order.party.trim(),
@@ -1396,8 +1584,9 @@ export function Struk({
           dp: Number(order.dp || 0),
           accountId: Number(order.dp || 0) > 0 ? kas : null,
         });
+        entryId = r.id;
       } else if (book) {
-        await shopService.sale(shop.id, {
+        const r = await shopService.sale(shop.id, {
           ...base,
           accountId: '',
           date,
@@ -1419,6 +1608,7 @@ export function Struk({
           },
           modal: isPro && modalOpen && modal !== '' ? Number(modal) : null,
         });
+        entryId = r.id;
       } else {
         await shopService.sale(shop.id, { ...base, accountId, date });
         try {
@@ -1441,7 +1631,7 @@ export function Struk({
         '',
         shop.style.receiptFooter || 'Terima kasih sudah belanja! 🙏',
       ].join('\n');
-      setDone({ text, amount: total, buyer: buyer.trim() });
+      setDone({ text, amount: total, buyer: buyer.trim() || (isBon ? bon.party.trim() : isOrder ? order.party.trim() : ''), entryId });
       onSaved?.();
       onDone(
         book
@@ -1493,6 +1683,15 @@ export function Struk({
           {done.text}
         </pre>
         <div className="grid grid-cols-2 gap-2">
+          {onInvoice && done.entryId && (
+            <button
+              type="button"
+              onClick={() => onInvoice(done.entryId!)}
+              className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3 fs-13 font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
+            >
+              <FileText size={14} /> Buat invoice
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -1635,10 +1834,17 @@ export function Struk({
         </button>
       )}
 
+      <datalist id={saranId}>
+        {kenalan.slice(0, 300).map((c) => (
+          <option key={c.name} value={c.name} />
+        ))}
+      </datalist>
       <label className="block">
         <span className={labelCls}>{needBuyer ? 'Data pembeli' : 'Pembeli (opsional)'}</span>
         <input
           value={buyer}
+          list={saranId}
+          autoComplete="off"
           onChange={(e) => {
             setBuyer(e.target.value);
             setError('');
@@ -1684,7 +1890,7 @@ export function Struk({
           </p>
           <label className="block">
             <span className={labelCls}>Nama pemesan</span>
-            <input value={order.party} onChange={(e) => setOrder({ ...order, party: e.target.value })} maxLength={60} placeholder="Mis. Bu Ani" className={fieldCls} />
+            <input value={order.party} list={saranId} autoComplete="off" onChange={(e) => setOrder({ ...order, party: e.target.value, wa: waIkut(order, e.target.value) })} maxLength={60} placeholder="Mis. Bu Ani" className={fieldCls} />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
@@ -1749,7 +1955,8 @@ export function Struk({
           setDate={setDate}
           bonReady={Boolean(book.bonReady)}
           bon={bon}
-          setBon={setBon}
+          setBon={(b) => setBon(b.party !== bon.party ? { ...b, wa: waIkut(bon, b.party) } : b)}
+          saranId={saranId}
           extra={
             <>
             {isPro && book.bonReady && (
@@ -1895,6 +2102,8 @@ function BookSaleFields(p: {
   bonReady: boolean;
   bon: { party: string; wa: string; due: string };
   setBon: (b: { party: string; wa: string; due: string }) => void;
+  /** Id datalist nama pelanggan. */
+  saranId: string;
 }) {
   const list = p.chType === 'langsung' ? p.channels.langsung : p.channels.marketplace;
   const chip = (on: boolean) =>
@@ -1974,6 +2183,8 @@ function BookSaleFields(p: {
                 <span className={labelCls}>Nama pelanggan</span>
                 <input
                   value={p.bon.party}
+                  list={p.saranId}
+                  autoComplete="off"
                   onChange={(e) => p.setBon({ ...p.bon, party: e.target.value })}
                   maxLength={60}
                   placeholder="Mis. Bu Rina warung sebelah"

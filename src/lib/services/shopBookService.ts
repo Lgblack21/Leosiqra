@@ -54,6 +54,8 @@ export type BookEntry = {
   dueDate: string | null;
   party: string | null;
   wa: string | null;
+  /** Foto nota pada catatan biaya (kunci berkas; berubah kalau fotonya diganti). */
+  nota: string | null;
 };
 /** omzet sudah dikurangi retur; selisih = uang lebih/kurang dari tutup kasir. */
 export type BookSum = { omzet: number; fee: number; biaya: number; selisih: number; nota: number };
@@ -84,7 +86,7 @@ const accountFromRow = (r: Row): ShopAccount => ({
   isDefault: num(r.is_default) === 1,
   archived: Boolean(r.archived_at),
 });
-const entryFromRow = (r: Row): BookEntry => {
+export const entryFromRow = (r: Row): BookEntry => {
   let p: Row = {};
   try {
     const v = typeof r.payload_json === 'string' ? JSON.parse(r.payload_json) : null;
@@ -119,6 +121,7 @@ const entryFromRow = (r: Row): BookEntry => {
     dueDate: txt(r.due_date),
     party: txt(r.party),
     wa: txt(p.wa),
+    nota: txt(p.nota),
   };
 };
 const sumOf = (v: unknown): BookSum => {

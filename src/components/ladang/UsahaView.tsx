@@ -15,6 +15,8 @@ import {
   Loader2,
   MessageCircle,
   Plus,
+  ScanBarcode,
+  Search,
   Sparkles,
   Store,
   Trash2,
@@ -32,6 +34,7 @@ import {
   groupProducts,
   prettyWa,
   websiteBrief,
+  PRODUCTS_MAX,
   PABRIK_AI_URL,
   type Shop,
   type ShopIdea,
@@ -43,6 +46,7 @@ import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { AiMcpCard } from './AiMcpCard';
 import { HookSection } from './HookSection';
 import { CatalogImage } from './CatalogImage';
+import { PindaiBarcode } from '@/components/usahaku/PindaiBarcode';
 import { kindOf } from '@/lib/usaha/jenis';
 import { TeamManager } from './TeamManager';
 import { usePlan } from '@/lib/usePlan';
@@ -52,7 +56,6 @@ import { uploadToCloudinary } from '@/lib/cloudinary';
 
 const STARTERS = ['Masakan rumahan', 'Desain', 'Les privat', 'Preloved', 'Kerajinan', 'Foto', 'Top up game'];
 const STAGES = ['Rencana', 'Katalog', 'Online', 'Jualan'] as const;
-const PRODUCTS_MAX = 120; // = SHOP_PRODUCTS_MAX di Worker
 // Toko dibuka di layar Usahaku (Beranda · Kasir · Stok · Laporan); #kasir langsung ke kasir.
 export const usahakuHref = (variant: 'web' | 'app', id: string, tab?: 'kasir' | 'laporan' | 'stok') =>
   `${variant === 'app' ? '/app' : ''}/usahaku?id=${encodeURIComponent(id)}${tab ? `#${tab}` : ''}`;
@@ -1179,9 +1182,18 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
       group: p.group ?? '',
       resellerPrice: p.resellerPrice ? String(p.resellerPrice) : '',
       cost: '', // harga modal manual (PRO) — dimuat dari /costs, disimpan terpisah dari katalog
+      cost0: '', // nilai awal: hanya modal yang berubah yang dikirim
       costKey: `${p.group ?? ''}|${p.name}`,
+      sku: p.sku ?? '',
+      barcode: p.barcode ?? '',
+      base: p.base ?? '',
+      variant: p.variant ?? '',
     })),
   );
+  const [cari, setCari] = useState('');
+  const [rinci, setRinci] = useState<number | null>(null); // baris yang membuka kode & varian
+  const [varianBaru, setVarianBaru] = useState('');
+  const [pindai, setPindai] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const isPro = usePlan();
@@ -1195,14 +1207,14 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
       .then((c) => {
         if (!alive) return;
         setCosts({ ready: c.ready, recipe: c.recipe });
-        setList((l) => l.map((p) => (c.manual[p.costKey] !== undefined ? { ...p, cost: String(Math.round(c.manual[p.costKey])) } : p)));
+        setList((l) => l.map((p) => (c.manual[p.costKey] !== undefined ? { ...p, cost: String(Math.round(c.manual[p.costKey])), cost0: String(Math.round(c.manual[p.costKey])) } : p)));
       })
       .catch(() => alive && setCosts(null));
     return () => {
       alive = false;
     };
   }, [isPro, shop.id]);
-  const set = (i: number, k: 'name' | 'price' | 'unit' | 'group' | 'resellerPrice' | 'cost', v: string) =>
+  const set = (i: number, k: 'name' | 'price' | 'unit' | 'group' | 'resellerPrice' | 'cost' | 'sku' | 'barcode' | 'base' | 'variant', v: string) =>
     setList((l) =>
       l.map((p, j) =>
         j === i
@@ -1210,6 +1222,30 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
           : p,
       ),
     );
+  // Satu produk → beberapa varian: harga, kategori, foto ikut disalin; tiap varian punya stok, modal, dan kode sendiri.
+  const buatVarian = (i: number) => {
+    const asal = list[i];
+    const base = (asal.variant.trim() ? asal.base : asal.name).trim().slice(0, 60);
+    const nama = (v: string) => `${base} ${v}`.slice(0, 80);
+    const terpakai = new Set(list.map((p) => `${p.group.trim()}|${p.name.trim()}`.toLowerCase()));
+    const baru = [...new Set(varianBaru.split(/[,\n]/).map((v) => v.trim().slice(0, 40)).filter(Boolean))].filter(
+      (v) => !terpakai.has(`${asal.group.trim()}|${nama(v)}`.toLowerCase()),
+    );
+    if (!base) return setError('Isi nama produknya dulu.');
+    if (!baru.length) return setError('Tulis variannya, pisahkan dengan koma. Varian yang sudah ada dilewati.');
+    if (list.length + baru.length > PRODUCTS_MAX) return setError(`Maksimal ${PRODUCTS_MAX} produk, termasuk varian.`);
+    setError('');
+    const rows = baru.map((v) => ({ ...asal, name: nama(v), base, variant: v, sku: '', barcode: '', cost0: '', costKey: '' }));
+    // Produk asal tetap ada kalau sudah pernah disimpan: riwayat & stoknya menempel di nama lamanya.
+    const ganti = !asal.variant.trim() && !asal.costKey;
+    setList((l) => [...l.slice(0, ganti ? i : i + 1), ...rows, ...l.slice(i + 1)]);
+    setVarianBaru('');
+    setRinci(null);
+  };
+  const cocok = (p: (typeof list)[number]) => {
+    const q = cari.trim().toLowerCase();
+    return !q || !p.name || `${p.group} ${p.name} ${p.sku} ${p.barcode}`.toLowerCase().includes(q);
+  };
   const groups = [...new Set(list.map((p) => p.group.trim()).filter(Boolean))];
   // Foto produk: diunggah ke Cloudinary (sama seperti logo toko), yang disimpan cuma tautannya.
   const [photoAt, setPhotoAt] = useState<number | null>(null);
@@ -1242,6 +1278,9 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
         ...(p.group.trim() ? { group: p.group.trim() } : {}),
         ...(Number(p.resellerPrice) > 0 ? { resellerPrice: Number(p.resellerPrice) } : {}),
         ...(p.image ? { image: p.image } : {}),
+        ...(p.sku.trim() ? { sku: p.sku.trim() } : {}),
+        ...(p.barcode.trim() ? { barcode: p.barcode.trim() } : {}),
+        ...(p.base.trim() && p.variant.trim() ? { base: p.base.trim(), variant: p.variant.trim() } : {}),
       }))
       .filter((p) => p.name);
     setBusy(true);
@@ -1251,7 +1290,9 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
       if (isPro && costs?.ready) {
         const entries = list
           .filter((p) => p.name.trim())
-          .map((p) => ({ key: `${p.group.trim()}|${p.name.trim()}`, cost: p.cost === '' ? null : Number(p.cost) }));
+          .map((p) => ({ key: `${p.group.trim()}|${p.name.trim()}`, cost: p.cost === '' ? null : Number(p.cost), berubah: p.cost !== p.cost0, lama: p.costKey }))
+          .filter((x) => x.berubah || x.key !== x.lama)
+          .map(({ key, cost }) => ({ key, cost }));
         try {
           if (entries.length) await shopService.saveCosts(shop.id, entries);
         } catch (e) {
@@ -1289,8 +1330,15 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
           <option key={g} value={g} />
         ))}
       </datalist>
+      {list.length > 12 && (
+        <label className="flex items-center gap-2 rounded-2xl bg-slate-100 px-3 py-2 focus-within:ring-2 focus-within:ring-violet-500 dark:bg-slate-800">
+          <Search size={15} className="shrink-0 text-slate-400" />
+          <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={`Cari di ${list.length} produk`} aria-label="Cari produk" className="min-w-0 flex-1 bg-transparent fs-13 font-semibold text-slate-900 outline-none dark:text-white" />
+        </label>
+      )}
+      {pindai !== null && <PindaiBarcode onKode={(k) => set(pindai, 'barcode', k)} onClose={() => setPindai(null)} />}
       <div className="max-h-[60vh] space-y-2 overflow-y-auto">
-        {list.map((p, i) => (
+        {list.map((p, i) => !cocok(p) ? null : (
           <div key={i} className="space-y-1.5 rounded-2xl bg-slate-50 p-2 dark:bg-slate-800/50">
             <div className="grid grid-cols-[40px_1fr_96px_28px] gap-1.5 sm:grid-cols-[40px_1fr_110px_28px]">
               <span className="relative">
@@ -1338,7 +1386,10 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
               />
               <button
                 type="button"
-                onClick={() => setList((l) => l.filter((_, j) => j !== i))}
+                onClick={() => {
+                  setList((l) => l.filter((_, j) => j !== i));
+                  setRinci(null);
+                }}
                 aria-label="Hapus produk"
                 className="flex items-center justify-center text-slate-400 hover:text-rose-500"
               >
@@ -1394,6 +1445,74 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
                 />
               )}
             </div>
+            <button
+              type="button"
+              aria-expanded={rinci === i}
+              onClick={() => {
+                setRinci(rinci === i ? null : i);
+                setVarianBaru('');
+              }}
+              className="flex max-w-full items-center gap-1.5 px-1 py-0.5 fs-12 font-bold text-violet-600 dark:text-violet-300"
+            >
+              <ScanBarcode size={14} className="shrink-0" />
+              <span className="truncate">
+                {[p.variant && `Varian ${p.variant}`, p.sku, p.barcode].filter(Boolean).join(' · ') || 'Barcode, SKU, varian'}
+              </span>
+            </button>
+            {rinci === i && (
+              <div className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="block">
+                    <span className={labelCls}>Barcode</span>
+                    <span className="flex gap-1.5">
+                      <input value={p.barcode} onChange={(e) => set(i, 'barcode', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} maxLength={48} placeholder="Ketik atau pindai" className={cn(fieldCls, 'min-w-0 flex-1 px-3 py-2 fs-13')} />
+                      <button type="button" onClick={() => setPindai(i)} aria-label="Pindai barcode dengan kamera" className="flex w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                        <ScanBarcode size={17} />
+                      </button>
+                    </span>
+                  </label>
+                  <label className="block">
+                    <span className={labelCls}>SKU (kode buatanmu)</span>
+                    <input value={p.sku} onChange={(e) => set(i, 'sku', e.target.value)} maxLength={40} placeholder="mis. KAOS-HTM-L" className={cn(fieldCls, 'px-3 py-2 fs-13')} />
+                  </label>
+                </div>
+                {(p.base || p.variant) && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block">
+                      <span className={labelCls}>Nama kelompok</span>
+                      <input value={p.base} onChange={(e) => set(i, 'base', e.target.value)} maxLength={60} className={cn(fieldCls, 'px-3 py-2 fs-13')} />
+                    </label>
+                    <label className="block">
+                      <span className={labelCls}>Varian</span>
+                      <input value={p.variant} onChange={(e) => set(i, 'variant', e.target.value)} maxLength={40} className={cn(fieldCls, 'px-3 py-2 fs-13')} />
+                    </label>
+                  </div>
+                )}
+                <label className="block">
+                  <span className={labelCls}>{p.variant ? 'Tambah varian lain' : 'Buat varian (ukuran, warna, rasa)'}</span>
+                  <span className="flex gap-1.5">
+                    <input
+                      value={varianBaru}
+                      onChange={(e) => setVarianBaru(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        e.preventDefault();
+                        buatVarian(i);
+                      }}
+                      placeholder="mis. S, M, L, XL"
+                      className={cn(fieldCls, 'min-w-0 flex-1 px-3 py-2 fs-13')}
+                    />
+                    <button type="button" onClick={() => buatVarian(i)} className="shrink-0 rounded-xl bg-slate-100 px-3 fs-13 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      Buat
+                    </button>
+                  </span>
+                </label>
+                <p className="fs-12 text-slate-500 dark:text-slate-400">
+                  Tiap varian punya harga, stok, dan barcode sendiri. Di kasir tampil sebagai satu kartu.
+                  {!p.variant && p.costKey ? ' Produk aslinya tetap ada; hapus sendiri kalau sudah tidak dijual tanpa varian.' : ''}
+                </p>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -1403,7 +1522,7 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
           onClick={() =>
             setList((l) => [
               ...l,
-              { name: '', price: '', unit: '', group: l[l.length - 1]?.group ?? '', resellerPrice: '', cost: '', costKey: '' },
+              { name: '', price: '', unit: '', group: l[l.length - 1]?.group ?? '', resellerPrice: '', cost: '', cost0: '', costKey: '', sku: '', barcode: '', base: '', variant: '' },
             ])
           }
           className="flex items-center gap-1 fs-12 font-bold text-violet-600 dark:text-violet-300"

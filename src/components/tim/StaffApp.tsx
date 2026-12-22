@@ -779,6 +779,7 @@ function StaffKasir({
             materials={materials}
             locked={{ accountName: me.account }}
             onSave={(input) => staffService.expense(shop.id, input)}
+              onNota={me.kasNames[shop.id] ? (id, foto) => staffService.nota(shop.id, id, foto) : undefined}
             onDone={(m) => {
               setSpending(false);
               onSold(m);
@@ -945,6 +946,7 @@ function StaffStock({
               initialMaterialId={buy.id}
               locked={{ accountName: me.account }}
               onSave={(input) => staffService.expense(shop.id, input)}
+              onNota={me.kasNames[shop.id] ? (id, foto) => staffService.nota(shop.id, id, foto) : undefined}
               onDone={(m) => {
                 setBuy(null);
                 say(m);

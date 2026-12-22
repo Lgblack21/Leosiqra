@@ -75,7 +75,7 @@ export const staffService = {
     });
   },
   async expense(shopId: string, input: ShopExpenseInput) {
-    await cloudflareApi(`/api/staff/shops/${shopId}/expense`, {
+    return cloudflareApi<{ id: string }>(`/api/staff/shops/${shopId}/expense`, {
       method: 'POST',
       json: {
         request_id: input.requestId,
@@ -85,6 +85,10 @@ export const staffService = {
         ...(input.stock ? { stock: { material_id: input.stock.materialId, qty: input.stock.qty } } : {}),
       },
     });
+  },
+  /** Foto nota untuk biaya yang baru dicatat akun ini. */
+  async nota(shopId: string, entryId: string, imageBase64: string) {
+    await cloudflareApi(`/api/staff/shops/${shopId}/nota/${entryId}`, { method: 'PUT', json: { imageBase64 } });
   },
   /** Tutup kasir akun tim: alasan = kenapa belum bisa (null = bisa). Saldo seharusnya sengaja tidak dikirim. */
   async tutupInfo(shopId: string) {

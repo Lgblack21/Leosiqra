@@ -8,6 +8,7 @@ import { fmtQty, type StockMaterial } from '@/lib/services/stockService';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { parseQty } from './StockView';
 import { fieldCls, labelCls } from './UsahaView';
+import { PilihNota } from '@/components/usahaku/FotoNota';
 
 // Masuk sebagai pengeluaran "Biaya Usaha" tertaut ke usaha — omzet tidak berkurang. Akun tim: rekening & tanggal dikunci.
 
@@ -28,6 +29,7 @@ const ACC_KEY = 'leosiqra-usaha-biaya-acc';
 export function ExpenseForm({
   shop,
   onSave,
+  onNota,
   locked,
   allowTempo = false,
   onDone,
@@ -43,7 +45,9 @@ export function ExpenseForm({
   materials?: StockMaterial[];
   /** Buka dari Stok › Beli: bahan ini langsung dipilih. */
   initialMaterialId?: string;
-  onSave: (input: ShopExpenseInput & { accountId?: string; date?: string }) => Promise<void>;
+  onSave: (input: ShopExpenseInput & { accountId?: string; date?: string }) => Promise<{ id: string }>;
+  /** Toko dengan buku usaha: simpan foto nota ke biaya yang baru dicatat. */
+  onNota?: (entryId: string, imageBase64: string) => Promise<void>;
   /** Akun tim: rekening dikunci pemilik, tanggal hari ini. */
   locked?: { accountName: string | null };
   /** Buku usaha + PRO: boleh dicatat "belum dibayar" (utang ke supplier). */
@@ -65,6 +69,7 @@ export function ExpenseForm({
   const [stockQty, setStockQty] = useState('');
   const mat = materials.find((m) => m.id === stockId);
   const [tempo, setTempo] = useState({ on: false, party: '', due: '' });
+  const [nota, setNota] = useState<string | null>(null);
 
   useEffect(() => {
     if (locked) return;
@@ -122,7 +127,7 @@ export function ExpenseForm({
     setBusy(true);
     setError('');
     try {
-      await onSave({
+      const saved = await onSave({
         requestId,
         amount: value,
         item: item.trim(),
@@ -138,11 +143,21 @@ export function ExpenseForm({
           /* abaikan */
         }
       }
+      // Biayanya sudah tercatat; foto yang gagal tidak boleh membuat orang mencatat ulang.
+      let fotoGagal = '';
+      if (nota && onNota) {
+        try {
+          await onNota(saved.id, nota);
+        } catch {
+          fotoGagal = ' Foto notanya gagal tersimpan, tambahkan lagi dari riwayat biaya.';
+        }
+      }
       onDone(
-        tempo.on
+        (tempo.on
           ? `Utang ke ${tempo.party.trim()} ${formatIDR(value)} tercatat (${item.trim()})${mat ? ` · stok ${mat.name} +${fmtQty(sq)} ${mat.unit}` : ''}.`
-          : `Pengeluaran ${formatIDR(value)} (${item.trim()}) tercatat${mat ? ` · stok ${mat.name} +${fmtQty(sq)} ${mat.unit}` : ''}.`,
+          : `Pengeluaran ${formatIDR(value)} (${item.trim()}) tercatat${mat ? ` · stok ${mat.name} +${fmtQty(sq)} ${mat.unit}` : ''}.`) + fotoGagal,
       );
+      setNota(null);
       setTempo({ on: false, party: '', due: '' });
       setItem('');
       setAmount('');
@@ -359,6 +374,7 @@ export function ExpenseForm({
           </label>
         </div>
       )}
+      {onNota && <PilihNota value={nota} onChange={setNota} />}
       <div className="flex gap-2">
         {onCancel && (
           <button

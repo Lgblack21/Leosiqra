@@ -5,8 +5,10 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  Camera,
   Check,
   Clock,
+  FileText,
   Loader2,
   CalendarClock,
   ChevronRight,
@@ -30,6 +32,9 @@ import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { UsahaSheet } from './UsahaSheet';
 import { BiayaRutin } from './BiayaRutin';
 import { ReturForm } from './ReturForm';
+import { InvoiceSheet } from './Invoice';
+import { LihatNota } from './FotoNota';
+import { shopSalesService } from '@/lib/services/shopSalesService';
 import { GrafikOmzet, ProdukTerlaris, useRingkasanToko } from './RingkasanGrafik';
 import { reminderText } from '@/components/ladang/TagihView';
 import { usePlan } from '@/lib/usePlan';
@@ -153,7 +158,7 @@ type Form =
   | { k: 'setor' }
   | { k: 'ambil' }
   | { k: 'pindah' }
-  | { k: 'cair' | 'retur'; entry: BookEntry }
+  | { k: 'cair' | 'retur' | 'nota'; entry: BookEntry }
   | { k: 'bon' | 'utang'; entry: BookEntry; sisa: number }
   | { k: 'o_dp' | 'o_ambil' | 'o_batal'; entry: BookEntry; dp: number };
 export type BerandaView = 'ringkasan' | 'kas' | 'biaya' | 'tagihan';
@@ -197,6 +202,7 @@ export function BerandaUsaha({
   onNav?: (v: Exclude<BerandaView, 'ringkasan'> | 'laporan') => void;
 }) {
   const [form, setForm] = useState<Form | null>(null);
+  const [invoice, setInvoice] = useState<string | null>(null);
   const [kasFilter, setKasFilter] = useState('semua');
   const [materials, setMaterials] = useState<StockMaterial[]>([]);
   const kas = book.accounts.filter((a) => !a.archived);
@@ -206,6 +212,8 @@ export function BerandaUsaha({
   const utangs = book.pending.filter((e) => e.type === 'biaya' && e.payMethod === 'tempo').sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'));
   const sisaUtang = (e: BookEntry) => Math.max(0, e.amount - (book.paid[e.id] ?? 0));
   const utangTotal = utangs.reduce((a, e) => a + sisaUtang(e), 0);
+  // Retur, invoice, dan foto nota hanya untuk toko; usaha pinjaman tidak ikut.
+  const toko = book.bonReady && shop.kind !== 'pinjaman';
   const isPro = usePlan();
   const orders = book.pending.filter((e) => e.type === 'pesanan').sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
   const dpOf = (e: BookEntry) => book.paid[e.id] ?? 0;
@@ -310,7 +318,9 @@ export function BerandaUsaha({
             entries={book.entries}
             accName={accName}
             onRemove={remove}
-            onRetur={book.bonReady && shop.kind !== 'pinjaman' ? (entry) => setForm({ k: 'retur', entry }) : undefined}
+            onRetur={toko ? (entry) => setForm({ k: 'retur', entry }) : undefined}
+            onInvoice={toko ? (entry) => setInvoice(entry.id) : undefined}
+            onNota={toko ? (entry) => setForm({ k: 'nota', entry }) : undefined}
             label={label}
             truncated={book.truncated}
             perHari
@@ -471,7 +481,7 @@ export function BerandaUsaha({
 
           <BiayaRutin shop={shop} book={book} variant={variant} onToast={onToast} />
           <PeriodPicker range={book.range} onRange={onRange} />
-          <Riwayat entries={book.entries.filter((e) => e.type === 'biaya' || e.type === 'bayar_utang')} accName={accName} onRemove={remove} label={label} truncated={book.truncated} perHari />
+          <Riwayat entries={book.entries.filter((e) => e.type === 'biaya' || e.type === 'bayar_utang')} accName={accName} onRemove={remove} label={label} truncated={book.truncated} perHari onNota={toko ? (entry) => setForm({ k: 'nota', entry }) : undefined} />
         </>
       )}
 
@@ -511,6 +521,13 @@ export function BerandaUsaha({
                           className="rounded-full px-3 py-1.5 fs-12 font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
                           Batal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInvoice(e.id)}
+                          className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <FileText size={13} /> Invoice
                         </button>
                         {dp < e.amount && (
                           <button
@@ -569,7 +586,14 @@ export function BerandaUsaha({
                         </span>
                         <span className="fs-14 font-extrabold tabular-nums text-amber-700 dark:text-amber-300">{formatIDR(sisa)}</span>
                       </div>
-                      <div className="mt-2 flex justify-end gap-2">
+                      <div className="mt-2 flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setInvoice(e.id)}
+                          className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <FileText size={13} /> Invoice
+                        </button>
                         <a
                           href={waLink(e.wa, reminderText('sopan', who, sisa, e.product || undefined))}
                           target="_blank"
@@ -656,6 +680,8 @@ export function BerandaUsaha({
                           ? 'Batalkan pesanan'
                           : form?.k === 'retur'
                             ? 'Retur barang'
+                          : form?.k === 'nota'
+                            ? 'Foto nota'
                           : 'Uang sudah cair'
         }
       >
@@ -665,6 +691,7 @@ export function BerandaUsaha({
             materials={materials}
             kasList={kas.map((a) => ({ id: a.id, name: a.name }))}
             onSave={(input) => shopService.expense(shop.id, { ...input, accountId: input.accountId ?? '', book: true })}
+            onNota={toko ? (entryId, foto) => shopSalesService.simpanNota(shop.id, entryId, foto) : undefined}
             allowTempo={Boolean(isPro && book.bonReady)}
             onDone={(m) => {
               setForm(null);
@@ -725,6 +752,16 @@ export function BerandaUsaha({
             }}
           />
         )}
+        {form?.k === 'nota' && (
+          <LihatNota
+            shopId={shop.id}
+            entry={form.entry}
+            onDone={(m) => {
+              setForm(null);
+              onToast(m);
+            }}
+          />
+        )}
         {form?.k === 'cair' && (
           <SettleForm
             shop={shop}
@@ -737,6 +774,7 @@ export function BerandaUsaha({
           />
         )}
       </UsahaSheet>
+      {toko && <InvoiceSheet shop={shop} entryId={invoice} variant={variant} onClose={() => setInvoice(null)} onToast={onToast} />}
     </div>
   );
 }
@@ -873,6 +911,8 @@ function Riwayat({
   accName,
   onRemove,
   onRetur,
+  onInvoice,
+  onNota,
   label,
   truncated,
   perHari = false,
@@ -882,6 +922,8 @@ function Riwayat({
   onRemove: (e: BookEntry) => void;
   /** Penjualan punya tombol Retur (toko dengan buku usaha). */
   onRetur?: (e: BookEntry) => void;
+  onInvoice?: (e: BookEntry) => void;
+  onNota?: (e: BookEntry) => void;
   label: string;
   truncated: boolean;
   /** Dikelompokkan per tanggal & ringkas (toko). Usaha pinjaman tetap memakai daftar lama. */
@@ -973,6 +1015,33 @@ function Riwayat({
                 {neutral ? '' : plus ? '+' : '−'}
                 {formatIDR(cair ? e.net : e.type === 'tutup_kas' ? Math.abs(e.net) : e.amount)}
               </span>
+              {onNota && e.type === 'biaya' && (
+                <button
+                  type="button"
+                  onClick={() => onNota(e)}
+                  aria-label={`${e.nota ? 'Lihat' : 'Tambah'} foto nota ${e.note || 'biaya'}`}
+                  title={e.nota ? 'Lihat foto nota' : 'Tambah foto nota'}
+                  className={cn(
+                    '-mr-2 shrink-0 rounded-full p-1.5',
+                    e.nota
+                      ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800',
+                  )}
+                >
+                  <Camera size={15} />
+                </button>
+              )}
+              {onInvoice && (e.type === 'jual' || (e.type === 'pesanan' && e.status !== 'batal')) && (
+                <button
+                  type="button"
+                  onClick={() => onInvoice(e)}
+                  aria-label={`Invoice ${e.product || e.note || 'penjualan'}`}
+                  title="Invoice"
+                  className="-mr-2 shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                >
+                  <FileText size={15} />
+                </button>
+              )}
               {onRetur && e.type === 'jual' && e.payMethod !== 'dp' && (
                 <button
                   type="button"

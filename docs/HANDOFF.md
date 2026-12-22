@@ -18,6 +18,15 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.22.0 (web) SIAP, MENUNGGU "gas" (belum di-merge/deploy), Worker BERUBAH, SQL 0054, native tidak berubah: Usahaku Tahap 2 (invoice, pelanggan, foto nota, varian/SKU/barcode).**
+  Worker `handleShopSales`: `/api/member/shops/:id/(pelanggan|invoice|nota)` + `/api/staff/shops/:id/nota/:entryId`, 404 untuk usaha `pinjaman`.
+  Pelanggan = nama di penjualan (party/buyer); `shop_customers` hanya kontak. Invoice: satu nomor per penjualan/pesanan, isinya selalu dibaca dari
+  penjualannya; nomor tidak dipakai ulang. Foto nota di R2 `nota/{owner}/{shop}/`, kunci di `payload_json.nota` (tanpa SQL).
+  Varian = baris produk biasa + `base`/`variant` (kasir mengelompokkan). Pemindai kamera: `@zxing/browser` (diunduh saat kamera dibuka).
+  SQL 0054 boleh sebelum/sesudah deploy; sebelum jalan, invoice & simpan kontak menjawab "menunggu pembaruan database", sisanya tetap jalan.
+  D1 Console menolak file berkomentar: tempel per kalimat, tanpa komentar.
+  Teruji di Worker + D1 lokal dan Playwright (termasuk kamera tiruan); 28 layar pinjaman identik. BELUM dicek: D1/R2 asli, kamera & cetak di HP/APK asli.
+
 - **2026-12-22 — 4.21.0 (web) DI-DEPLOY 22 Des setelah "gas", satu deploy untuk 4.19.0–4.21.0 (pastikan di run Deploy main terakhir), tanpa SQL, native tidak berubah: paket Basic / PRO / MAX + bonus LSQ.**
   Kolom `users.plan` ber-CHECK FREE/PRO → paket disimpan di `metadata_json $.paket`: BASIC = plan FREE + BASIC, MAX = plan PRO + MAX
   (`tierOf`/`userTier`/`limitTier` di Worker; `src/lib/paket.ts` di klien, batasnya harus sama di dua tempat). Harga di admin ›

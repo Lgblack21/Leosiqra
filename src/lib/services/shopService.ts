@@ -7,7 +7,22 @@ import type { SaleBookInput } from './shopBookService';
 
 // group = kategori, mis. "Free Fire"; resellerPrice = harga khusus reseller (opsional).
 // image = foto produk (https, mis. hasil unggah Cloudinary) untuk kartu kasir — opsional.
-export type ShopProduct = { name: string; price: number; unit: string; group?: string; resellerPrice?: number; image?: string };
+// sku & barcode = kode untuk dicari/dipindai di kasir (opsional).
+// base + variant = varian ("Kaos Polos" + "L"): tiap varian tetap satu produk sendiri (stok, modal, laporan
+// terpisah), kasir hanya mengelompokkannya jadi satu kartu.
+export type ShopProduct = {
+  name: string;
+  price: number;
+  unit: string;
+  group?: string;
+  resellerPrice?: number;
+  image?: string;
+  sku?: string;
+  barcode?: string;
+  base?: string;
+  variant?: string;
+};
+export const PRODUCTS_MAX = 500; // = SHOP_PRODUCTS_MAX di Worker
 export type ShopPlan = {
   modal: number | null;
   waktu: string;
@@ -242,7 +257,7 @@ export const shopService = {
   },
   /** accountId = rekening pribadi (usaha tanpa kas usaha) ATAU id kas usaha (usaha dengan buku usaha). */
   async expense(id: string, input: ShopExpenseInput & { accountId: string; date?: string; book?: boolean }) {
-    await cloudflareApi(`/api/member/shops/${id}/expense`, {
+    const r = await cloudflareApi<{ id: string }>(`/api/member/shops/${id}/expense`, {
       method: 'POST',
       json: {
         request_id: input.requestId,
@@ -259,6 +274,7 @@ export const shopService = {
     notifyCollectionChanged('transactions');
     notifyCollectionChanged('accounts');
     notifyCollectionChanged('shop_book');
+    return r;
   },
   /** Harga modal per produk (key "kategori|nama"): manual (diisi pemilik) + perkiraan dari resep. */
   async costs(id: string) {
@@ -288,7 +304,7 @@ export const shopService = {
     },
   ) {
     const b = input.book;
-    await cloudflareApi(`/api/member/shops/${id}/sale`, {
+    const r = await cloudflareApi<{ id: string }>(`/api/member/shops/${id}/sale`, {
       method: 'POST',
       json: {
         request_id: input.requestId,
@@ -316,6 +332,7 @@ export const shopService = {
     notifyCollectionChanged('transactions');
     notifyCollectionChanged('accounts');
     notifyCollectionChanged('shop_book');
+    return r;
   },
 };
 
