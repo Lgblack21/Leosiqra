@@ -214,6 +214,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.35.0 | 23 Des 2026 | Pengaturan dan Impor dalam 3 bahasa |
 | 4.36.0 | 23 Des 2026 | AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa |
 | 4.36.1 | 23 Des 2026 | Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran |
+| 4.36.2 | 23 Des 2026 | Aplikasi tidak lagi terkunci saat pindah halaman |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -227,6 +228,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.36.2 — 2026-12-23 — Aplikasi tidak lagi terkunci saat pindah halaman
+
+- **Diperbaiki:** aplikasi Android bisa tiba-tiba meminta kata sandi atau sidik jari lagi padahal baru dibuka, misalnya saat melihat Riwayat versi sesudah ada pembaruan. Sekarang kunci yang sudah dibuka tetap terbuka selama aplikasi dipakai.
+- Leosiqra tetap terkunci saat aplikasi ditutup, ditinggal lebih dari 1 menit, atau lama tidak disentuh.
 
 ## 4.36.1 — 2026-12-23 — Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran
 
