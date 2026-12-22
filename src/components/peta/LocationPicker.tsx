@@ -5,6 +5,7 @@ import { LocateFixed, Search, X } from 'lucide-react';
 import { PlaceMap } from '@/components/peta/PlaceMap';
 import { currentPosition, placeService, type PlaceSource, type SearchHit } from '@/lib/places';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type PickedPlace = {
   lat: number;
@@ -31,6 +32,7 @@ export function LocationPicker({
   onSave: (p: PickedPlace) => Promise<void>;
   onClose: () => void;
 }) {
+  const { tr } = useTeks();
   const [name, setName] = useState(defaultName);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -55,34 +57,34 @@ export function LocationPicker({
     try {
       go(await currentPosition(), 'gps');
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Lokasi belum bisa didapat.');
+      setErr(e instanceof Error ? e.message : tr('Lokasi belum bisa didapat.'));
     } finally {
       setBusy(null);
     }
   };
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (q.trim().length < 3) return setErr('Ketik minimal 3 huruf nama tempat.');
+    if (q.trim().length < 3) return setErr(tr('Ketik minimal 3 huruf nama tempat.'));
     setBusy('cari');
     setErr('');
     try {
       const r = await placeService.search(q.trim());
       setHits(r.items);
-      if (!r.items.length) setErr('Tempat tidak ditemukan. Coba nama lain, atau geser peta ke lokasinya.');
+      if (!r.items.length) setErr(tr('Tempat tidak ditemukan. Coba nama lain, atau geser peta ke lokasinya.'));
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : 'Pencarian gagal.');
+      setErr(e2 instanceof Error ? e2.message : tr('Pencarian gagal.'));
     } finally {
       setBusy(null);
     }
   };
   const save = async () => {
-    if (!center) return setErr('Pilih lokasi dulu: pakai lokasimu, cari tempat, atau geser peta.');
+    if (!center) return setErr(tr('Pilih lokasi dulu: pakai lokasimu, cari tempat, atau geser peta.'));
     setBusy('simpan');
     setErr('');
     try {
       await onSave({ ...center, name: name.trim() || null, address, source });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan lokasi.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan lokasi.'));
       setBusy(null);
     }
   };
@@ -99,13 +101,13 @@ export function LocationPicker({
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
           <div className="min-w-0 flex-1">
             <p className="fs-11 font-black uppercase tracking-[0.18em] text-slate-400">
-              {zone ? 'Zona privat' : 'Tandai lokasi'}
+              {zone ? tr('Zona privat') : tr('Tandai lokasi')}
             </p>
             <p className="truncate fs-16 font-black text-slate-900 dark:text-white">{title}</p>
           </div>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
           >
@@ -114,11 +116,11 @@ export function LocationPicker({
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           <label className={cn('block', zone && 'hidden')}>
-            <span className="fs-12 font-bold text-slate-500">Nama tempat</span>
+            <span className="fs-12 font-bold text-slate-500">{tr('Nama tempat')}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value.slice(0, 120))}
-              placeholder="mis. Kopi Kenangan Cipete"
+              placeholder={tr('mis. Kopi Kenangan Cipete')}
               className="mt-1 h-11 w-full rounded-xl bg-slate-50 px-3 fs-14 font-semibold outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-400 dark:bg-slate-900 dark:ring-slate-700"
             />
           </label>
@@ -128,13 +130,13 @@ export function LocationPicker({
             disabled={busy !== null}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 fs-14 font-bold text-white disabled:opacity-60"
           >
-            <LocateFixed size={17} /> {busy === 'gps' ? 'Mencari lokasimu…' : 'Pakai lokasiku sekarang'}
+            <LocateFixed size={17} /> {busy === 'gps' ? tr('Mencari lokasimu…') : tr('Pakai lokasiku sekarang')}
           </button>
           <form onSubmit={(e) => void search(e)} className="flex gap-2">
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari tempat, mis. Senayan City"
+              placeholder={tr('Cari tempat, mis. Senayan City')}
               className="h-11 min-w-0 flex-1 rounded-xl bg-slate-50 px-3 fs-14 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-400 dark:bg-slate-900 dark:ring-slate-700"
             />
             <button
@@ -142,7 +144,7 @@ export function LocationPicker({
               disabled={busy !== null}
               className="flex h-11 items-center gap-1.5 rounded-xl bg-slate-900 px-4 fs-14 font-bold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
             >
-              <Search size={16} /> {busy === 'cari' ? '…' : 'Cari'}
+              <Search size={16} /> {busy === 'cari' ? '…' : tr('Cari')}
             </button>
           </form>
           {hits && hits.length ? (
@@ -182,8 +184,12 @@ export function LocationPicker({
           </div>
           <p className="fs-11.5 text-slate-400">
             {zone
-              ? 'Geser peta sampai pin 📍 tepat di tengah zona. Titik ini hanya disimpan di perangkat ini, tidak dikirim ke server.'
-              : 'Geser peta sampai pin 📍 tepat di tempatnya. Lokasi hanya disimpan untuk transaksi ini — Leosiqra tidak melacak posisimu.'}
+              ? tr(
+                  'Geser peta sampai pin 📍 tepat di tengah zona. Titik ini hanya disimpan di perangkat ini, tidak dikirim ke server.',
+                )
+              : tr(
+                  'Geser peta sampai pin 📍 tepat di tempatnya. Lokasi hanya disimpan untuk transaksi ini — Leosiqra tidak melacak posisimu.',
+                )}
           </p>
         </div>
         <div className="border-t border-slate-100 px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 dark:border-slate-800">
@@ -196,7 +202,7 @@ export function LocationPicker({
               center ? 'bg-emerald-600' : 'bg-slate-400',
             )}
           >
-            {busy === 'simpan' ? 'Menyimpan…' : zone ? 'Simpan zona' : 'Simpan lokasi'}
+            {busy === 'simpan' ? tr('Menyimpan…') : zone ? tr('Simpan zona') : tr('Simpan lokasi')}
           </button>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { categoryService } from '@/lib/services/categoryService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface LedgerModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ interface LedgerModalProps {
 }
 
 export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerModalProps) => {
+  const { tr, kat } = useTeks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
@@ -55,7 +57,9 @@ export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerM
       setError(
         error instanceof Error
           ? error.message
-          : 'Gagal menyimpan kategori. Sebagian mungkin sudah tersimpan — periksa daftar kategori lalu coba lagi untuk sisanya.',
+          : tr(
+              'Gagal menyimpan kategori. Sebagian mungkin sudah tersimpan — periksa daftar kategori lalu coba lagi untuk sisanya.',
+            ),
       );
     } finally {
       setLoading(false);
@@ -66,7 +70,9 @@ export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerM
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={presetCategory ? `Tambah Subkategori — ${presetCategory}` : 'Konfigurasi Ledger Baru'}
+      title={
+        presetCategory ? tr('Tambah Subkategori — {x}', { x: kat(presetCategory) }) : tr('Konfigurasi Ledger Baru')
+      }
     >
       <div className="space-y-6">
         {error && (
@@ -76,24 +82,28 @@ export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerM
         )}
 
         <div className="space-y-3">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Kategori Utama</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Kategori Utama')}
+          </label>
           <input
             type="text"
             value={formData.category}
             disabled={Boolean(presetCategory)}
             onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            placeholder="Contoh: Kebutuhan Hiburan"
+            placeholder={tr('Contoh: Kebutuhan Hiburan')}
             className="w-full bg-[#e9f0f4] border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-4 px-5 text-sm font-bold text-slate-700 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </div>
         <div className="space-y-3">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Subkategori Spesifik</label>
-          <p className="fs-10 text-slate-400 pl-1">Bisa isi lebih dari satu, pisahkan dengan koma.</p>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Subkategori Spesifik')}
+          </label>
+          <p className="fs-10 text-slate-400 pl-1">{tr('Bisa isi lebih dari satu, pisahkan dengan koma.')}</p>
           <input
             type="text"
             value={formData.subCategory}
             onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })}
-            placeholder="Contoh: Bensin Kendaraan, Parkir, Tol"
+            placeholder={tr('Contoh: Bensin Kendaraan, Parkir, Tol')}
             className="w-full bg-[#e9f0f4] border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-4 px-5 text-sm font-bold text-slate-700 transition-all"
           />
         </div>
@@ -103,7 +113,7 @@ export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerM
           className="w-full bg-slate-900 disabled:bg-slate-300 text-white flex items-center justify-center gap-3 py-4 rounded-xl text-xs font-black transition-all mt-6 shadow-xl shadow-slate-200"
         >
           <Save size={16} />
-          {loading ? 'Menyimpan...' : 'Simpan Konfigurasi'}
+          {loading ? tr('Menyimpan...') : tr('Simpan Konfigurasi')}
         </button>
       </div>
     </Modal>

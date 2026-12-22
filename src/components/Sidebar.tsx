@@ -8,6 +8,7 @@ import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, X, ShieldCheck, Plus, Settings, Sparkles, LayoutGrid, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 import { TIER_LABEL, isProTier, tierOfUser, type Tier } from '@/lib/paket';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { keuanganNav, type NavItem } from '@/lib/navigation';
@@ -69,6 +70,7 @@ const GroupLabel = ({ children, extra }: { children: React.ReactNode; extra?: Re
 );
 
 export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }: SidebarProps) => {
+  const { tr, trBebas } = useTeks();
   const pathname = usePathname();
   const { toast } = useFeedback();
   const { openModal, activeModal } = useModal();
@@ -113,7 +115,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
       setProfile((prev) => (prev ? { ...prev, status: 'PENDING' } : prev));
     } catch (error) {
       console.error('Error requesting pro:', error);
-      toast.error('Gagal mengirim permintaan. Silakan coba lagi nanti.');
+      toast.error(tr('Gagal mengirim permintaan. Silakan coba lagi nanti.'));
     } finally {
       setIsRequesting(false);
     }
@@ -133,7 +135,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
         key={item.href}
         href={item.href}
         onClick={closeOnMobile}
-        title={item.label}
+        title={trBebas(item.label)}
         aria-current={active ? 'page' : undefined}
         className={cn(
           'group relative flex items-center gap-3 rounded-[14px] py-1.5 pl-2 pr-2.5 fs-14 transition-colors md:max-lg:justify-center md:max-lg:px-0',
@@ -166,11 +168,11 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             fullOnly,
           )}
         >
-          {item.label}
+          {trBebas(item.label)}
         </span>
         {badge === 'PRO' ? (
           <span
-            title={proHint(item.href)}
+            title={trBebas(proHint(item.href) ?? '')}
             className={cn(
               'relative rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-2 py-0.5 fs-9.5 font-black tracking-wider text-white shadow-sm',
               fullOnly,
@@ -238,7 +240,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             href="/dashboard"
             onClick={closeOnMobile}
             className="flex select-none items-center gap-2.5"
-            title="Ringkasan"
+            title={tr('Ringkasan')}
           >
             <Image src="/images/ikon/lambang.png" alt="" width={34} height={34} className="wm-logo object-contain" />
             <LogoTulisan tinggi={26} kilau className={fullOnly} />
@@ -250,15 +252,15 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                 onOpenSettings?.();
                 closeOnMobile();
               }}
-              aria-label="Pengaturan"
-              title="Pengaturan"
+              aria-label={tr('Pengaturan')}
+              title={tr('Pengaturan')}
               className="rounded-xl p-2 text-slate-400 transition-all hover:rotate-45 hover:bg-slate-100 hover:text-slate-700"
             >
               <Settings size={18} />
             </button>
             <button
               onClick={onClose}
-              aria-label="Tutup menu"
+              aria-label={tr('Tutup menu')}
               className="rounded-xl p-2 text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-600 md:hidden"
             >
               <X size={20} />
@@ -279,7 +281,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             )}
           >
             <Search size={16} className="shrink-0" />
-            <span className="flex-1 truncate text-left">Cari fitur…</span>
+            <span className="flex-1 truncate text-left">{tr('Cari fitur…')}</span>
             <kbd className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 fs-10.5 font-bold text-slate-500 lg:inline">
               Ctrl K
             </kbd>
@@ -287,8 +289,8 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
           <Link
             href="/ai-leosiqra"
             onClick={closeOnMobile}
-            title="Tanya Leo"
-            aria-label="Tanya Leo"
+            title={tr('Tanya Leo')}
+            aria-label={tr('Tanya Leo')}
             className="web-keep group relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-[0_8px_20px_-8px_rgba(124,58,237,0.7)] transition hover:-translate-y-0.5"
           >
             <span
@@ -300,7 +302,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
         </div>
 
         <nav
-          aria-label="Menu utama"
+          aria-label={tr('Menu utama')}
           className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-4"
         >
           {restricted ? (
@@ -314,12 +316,14 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                 </div>
                 <div className="space-y-2">
                   <h3 className="fs-15 font-bold text-slate-900">
-                    {profile?.status === 'PENDING' ? 'Sedang diverifikasi' : 'Akses terbatas'}
+                    {profile?.status === 'PENDING' ? tr('Sedang diverifikasi') : tr('Akses terbatas')}
                   </h3>
                   <p className="fs-13 leading-relaxed text-slate-500">
                     {profile?.status === 'PENDING'
-                      ? 'Permintaan aksesmu sudah terkirim. Admin akan memverifikasi segera.'
-                      : 'Akunmu masih berstatus tamu. Ajukan akses gratis (diverifikasi admin) atau bayar untuk akses instan.'}
+                      ? tr('Permintaan aksesmu sudah terkirim. Admin akan memverifikasi segera.')
+                      : tr(
+                          'Akunmu masih berstatus tamu. Ajukan akses gratis (diverifikasi admin) atau bayar untuk akses instan.',
+                        )}
                   </p>
                 </div>
                 <div className="space-y-2.5">
@@ -330,34 +334,34 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                       className="flex w-full items-center justify-center gap-2 rounded-full bg-indigo-600 py-3 fs-14 font-bold text-white transition-colors hover:bg-indigo-700 disabled:opacity-70"
                     >
                       {isRequesting ? (
-                        'Mengirim…'
+                        tr('Mengirim…')
                       ) : (
                         <>
-                          Ajukan akses <ChevronRight size={15} />
+                          {tr('Ajukan akses')} <ChevronRight size={15} />
                         </>
                       )}
                     </button>
                   ) : (
                     <div className="w-full rounded-full bg-slate-100 py-3 fs-13 font-semibold text-slate-500">
-                      Menunggu konfirmasi…
+                      {tr('Menunggu konfirmasi…')}
                     </div>
                   )}
                   <Link
                     href="/contact"
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-indigo-200 bg-white py-3 fs-14 font-bold text-indigo-600 hover:bg-indigo-50"
                   >
-                    Lihat paket & bayar <ChevronRight size={15} />
+                    {tr('Lihat paket & bayar')} <ChevronRight size={15} />
                   </Link>
                 </div>
               </div>
-              <div className="hidden justify-center pt-4 text-indigo-600 md:max-lg:flex" title="Akses terbatas">
+              <div className="hidden justify-center pt-4 text-indigo-600 md:max-lg:flex" title={tr('Akses terbatas')}>
                 <ShieldCheck size={22} />
               </div>
             </>
           ) : (
             <div className="space-y-5">
               <div data-tour="sidebar-group-keuangan">
-                <GroupLabel>Keuangan</GroupLabel>
+                <GroupLabel>{tr('Keuangan')}</GroupLabel>
                 <div className="space-y-1">
                   {keuanganNav.map((item) => renderItem(item, KEUANGAN_TINT[item.href] ?? MORE_TINT))}
                 </div>
@@ -366,7 +370,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                 data-tour="sidebar-group-fitur"
                 className="md:max-lg:border-t md:max-lg:border-slate-200/70 md:max-lg:pt-4"
               >
-                <GroupLabel>Fitur</GroupLabel>
+                <GroupLabel>{tr('Fitur')}</GroupLabel>
                 <div className="space-y-1">
                   {/* Ringkas: maksimal SIDEBAR_LIMIT fitur (+ fitur yang sedang dibuka); sisanya lewat Fitur lainnya. */}
                   {sidebarFeatures.shown.map((f) =>
@@ -396,7 +400,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                 primaryAdd();
                 closeOnMobile();
               }}
-              title="Catat transaksi (N)"
+              title={tr('Catat transaksi (N)')}
               className="web-keep group relative flex w-full items-center gap-3 overflow-hidden rounded-[20px] bg-slate-950 p-2 text-left text-white shadow-[0_14px_30px_-14px_rgba(2,6,23,0.75)] ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-14px_rgba(249,115,22,0.55)] active:translate-y-0 md:max-lg:justify-center lg:pr-3"
             >
               <span
@@ -407,8 +411,8 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                 <Plus size={20} strokeWidth={2.8} className="transition-transform duration-300 group-hover:rotate-90" />
               </span>
               <span className={cn('relative min-w-0 flex-1 leading-tight', fullOnly)}>
-                <span className="block fs-14 font-extrabold tracking-tight">Catat transaksi</span>
-                <span className="block fs-11 font-medium text-white/55">Masuk / keluar, 10 detik</span>
+                <span className="block fs-14 font-extrabold tracking-tight">{tr('Catat transaksi')}</span>
+                <span className="block fs-11 font-medium text-white/55">{tr('Masuk / keluar, 10 detik')}</span>
               </span>
               <kbd className="relative hidden h-6 min-w-6 items-center justify-center rounded-lg border border-white/15 bg-white/10 px-1.5 fs-11 font-bold text-white/80 lg:inline-flex">
                 N
@@ -421,7 +425,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
               onOpenSettings?.();
               closeOnMobile();
             }}
-            title="Profil & pengaturan"
+            title={tr('Profil & pengaturan')}
             className="group flex w-full items-center gap-3 rounded-2xl bg-white p-2 text-left ring-1 ring-slate-200/80 transition hover:shadow-[0_8px_20px_-12px_rgba(15,23,42,0.4)] hover:ring-slate-300 md:max-lg:justify-center md:max-lg:bg-transparent md:max-lg:p-1 md:max-lg:ring-0"
           >
             <span className="relative shrink-0">
@@ -435,17 +439,21 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
               )}
             </span>
             <span className={cn('flex min-w-0 flex-1 flex-col gap-0.5', fullOnly)}>
-              <span className="truncate fs-14 font-bold text-slate-900">{profile?.name || 'Memuat…'}</span>
+              <span className="truncate fs-14 font-bold text-slate-900">{profile?.name || tr('Memuat…')}</span>
               <span className="flex items-center gap-1.5">
                 {tier !== 'FREE' ? (
                   <span className="rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-2 py-px fs-10 font-black tracking-wider text-white">
                     {TIER_LABEL[tier]}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-px fs-10.5 font-bold text-slate-500">Gratis</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-px fs-10.5 font-bold text-slate-500">
+                    {tr('Gratis')}
+                  </span>
                 )}
                 {tier !== 'FREE' && remainingDays !== null && (
-                  <span className="truncate fs-11.5 font-medium text-slate-400">sisa {remainingDays} hari</span>
+                  <span className="truncate fs-11.5 font-medium text-slate-400">
+                    {tr('sisa {n} hari', { n: remainingDays })}
+                  </span>
                 )}
               </span>
             </span>

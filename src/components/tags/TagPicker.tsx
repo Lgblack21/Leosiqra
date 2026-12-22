@@ -5,6 +5,7 @@ import { Plus, Check, Hash } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTags, tagStyle, TAG_COLOR_KEYS, TAG_MAX_PER_TX } from '@/lib/useTags';
 import { useFeedback } from '@/components/ui/Feedback';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export function TagChip({ name, color, className }: { name: string; color?: string; className?: string }) {
   const st = tagStyle(color);
@@ -33,6 +34,7 @@ export function TagPicker({
   onChange: (next: string[]) => void;
   className?: string;
 }) {
+  const { tr } = useTeks();
   const { tags, save } = useTags();
   const { toast } = useFeedback();
   const [adding, setAdding] = useState(false);
@@ -43,7 +45,7 @@ export function TagPicker({
   const toggle = (n: string) => {
     if (has(n)) onChange(value.filter((v) => v.toLowerCase() !== n.toLowerCase()));
     else if (!full) onChange([...value, n]);
-    else toast.error(`Maksimal ${TAG_MAX_PER_TX} tag per transaksi.`);
+    else toast.error(tr('Maksimal {n} tag per transaksi.', { n: TAG_MAX_PER_TX }));
   };
 
   const create = async () => {
@@ -57,7 +59,7 @@ export function TagPicker({
           list: [...tags.list, { name, color: TAG_COLOR_KEYS[tags.list.length % TAG_COLOR_KEYS.length] }],
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Gagal membuat tag.');
+        toast.error(e instanceof Error ? e.message : tr('Gagal membuat tag.'));
         return;
       }
     }
@@ -110,13 +112,13 @@ export function TagPicker({
                 setAdding(false);
               }
             }}
-            placeholder="tag baru"
+            placeholder={tr('tag baru')}
             className="w-24 bg-transparent fs-12 outline-none"
           />
           <button
             type="button"
             onClick={() => void create()}
-            aria-label="Simpan tag"
+            aria-label={tr('Simpan tag')}
             className="rounded-full bg-indigo-600 p-1 text-white"
           >
             <Check size={12} strokeWidth={3} />
@@ -128,7 +130,7 @@ export function TagPicker({
           onClick={() => setAdding(true)}
           className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 fs-12 font-medium text-slate-500 hover:border-indigo-300 hover:text-indigo-600"
         >
-          <Plus size={12} /> Tag
+          <Plus size={12} /> {tr('Tag')}
         </button>
       )}
     </div>

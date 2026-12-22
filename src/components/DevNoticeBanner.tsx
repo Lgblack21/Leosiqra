@@ -88,13 +88,13 @@ export default function DevNoticeBanner({
         <Hammer size={13} />
       </span>
       <p className="min-w-0 flex-1 truncate fs-12 text-slate-700 dark:text-slate-200 md:fs-13">
-        <b className="text-slate-900 dark:text-white">Leosiqra masih dikembangkan</b>
-        <span className="hidden sm:inline"> — tampilan bisa berubah, datamu tetap aman</span>.{' '}
+        <b className="text-slate-900 dark:text-white">{tr('Leosiqra masih dikembangkan')}</b>
+        <span className="hidden sm:inline"> — {tr('tampilan bisa berubah, datamu tetap aman')}</span>.{' '}
         <Link
           href={saranHref}
           className="font-semibold text-amber-700 underline hover:text-amber-800 dark:text-amber-300"
         >
-          Kabari kami
+          {tr('Kabari kami')}
         </Link>
       </p>
       <button

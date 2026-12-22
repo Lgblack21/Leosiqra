@@ -18,7 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.31.0 (web saja), "gas" 22 Des, satu deploy bareng 4.30.0 (PR 63, kunci otomatis + banner; cek run terakhir Deploy main): 3 bahasa tahap 2 = halaman uang /app + chat/scan/suara, paket, LSQ, keamanan, Kotak Masuk, notifikasi.** Tanpa SQL,
+- **2026-12-22 — 4.32.0 (web saja), BELUM di-deploy, menunggu "gas": 3 bahasa tahap 3A = web Ringkasan, Jejak Uang, Laporan, menu samping/bawah, Ctrl K, form catat transaksi, panel `KunciAplikasiPengaturan`.**
+  Tanpa SQL, native & Worker tidak berubah. `SUDAH` ditambah `dashboard|jejak-uang|laporan`; pilihan bahasa web di Pengaturan → Tema & tampilan (`PilihBahasa`).
+  `useTeks()` dapat `bln(i)` (bulan pendek) dan `hari(i)`; `tgl` zh pakai "11月". `ringkas()` en/zh maksimal ±4 angka penting; bentuk Indonesia tidak berubah.
+  Menyusul di 3B: /transactions/*, Rekening, Kartu, Investasi, Kekayaan, Budget, Rutin, Tabungan, SettingsPanel dan isinya (di web panelnya masih Indonesia).
+- **2026-12-22 — 4.31.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51105915168) bareng 4.30.0 (PR 63, kunci otomatis + banner): 3 bahasa tahap 2 = halaman uang /app + chat/scan/suara, paket, LSQ, keamanan, Kotak Masuk, notifikasi.** Tanpa SQL,
   native & Worker tidak berubah. Komponen bersama (settings, paket, inbox, AiChat, …) sudah pakai `useTeks()`, tapi di web tetap Indonesia karena regex `SUDAH`.
   Kata bermakna dua: 'Lainnya' = menu More → untuk "lain-lain" pakai `kat('Lainnya')`; 'Keluar' = uang keluar → tombol logout 'Keluar akun'.
   Kata konfirmasi `HAPUS AKUN` sengaja tidak diterjemahkan (dicek server). Belum: dompet bersama, langganan, koleksi, barangku, ladang, e-money (tahap 4), panel `KunciAplikasiPengaturan`.

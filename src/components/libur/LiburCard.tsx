@@ -109,25 +109,27 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             <span className="fsh-20 font-black leading-tight">{next.mulai.getDate()}</span>
           </span>
           <div className="min-w-0 flex-1">
-            <p className="fs-11.5 font-bold uppercase tracking-wider text-slate-400">Libur berikutnya · {kapan}</p>
+            <p className="fs-11.5 font-bold uppercase tracking-wider text-slate-400">
+              {tr('Libur berikutnya')} · {kapan}
+            </p>
             <p className="truncate fs-15 font-black text-slate-900 dark:text-white">{nama}</p>
             <p className="fs-12.5 text-slate-500">
               {fmt(next.mulai)}
-              {next.hari > 1 ? ` – ${fmt(next.selesai)}` : ''} · {next.hari} hari
-              {panjang ? ' · libur panjang 🎉' : ''}
+              {next.hari > 1 ? ` – ${fmt(next.selesai)}` : ''} · {tr('{n} hari', { n: next.hari })}
+              {panjang ? ` · ${tr('libur panjang')} 🎉` : ''}
             </p>
           </div>
         </div>
         {!sedang ? (
           <ul className="mt-3 space-y-1.5 fs-12.5 text-slate-600 dark:text-slate-300">
-            <li>🏦 Bank tutup — transfer & bayar tagihan paling aman sebelum {fmt(bayar)}.</li>
+            <li>🏦 {tr('Bank tutup — transfer & bayar tagihan paling aman sebelum {d}.', { d: fmt(bayar) })}</li>
             {panjang && n <= 45 ? (
               <li>
-                🧳 {next.hari} hari libur —{' '}
+                🧳 {tr('{n} hari libur —', { n: next.hari })}{' '}
                 <Link href="/budget" className="font-bold text-indigo-600">
-                  siapkan anggaran liburan
+                  {tr('siapkan anggaran liburan')}
                 </Link>{' '}
-                biar tidak kebablasan.
+                {tr('biar tidak kebablasan.')}
               </li>
             ) : null}
           </ul>
@@ -138,7 +140,7 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           className="mt-3 flex w-full items-center justify-between rounded-xl bg-slate-50 px-3 py-2 fs-12.5 font-bold text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300"
         >
           <span className="flex items-center gap-1.5">
-            <CalendarDays size={15} /> Semua tanggal merah
+            <CalendarDays size={15} /> {tr('Semua tanggal merah')}
           </span>
           <ChevronRight size={15} />
         </button>

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useNotifications, NotificationItems, ReadAllButton } from '@/components/notifications/NotificationList';
 import { RemindersView } from '@/components/settings/RemindersView';
 import { useTheme } from '@/context/ThemeContext';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Lonceng di header: riwayat notifikasi (semua push dari server ikut tercatat)
 // + tab Pengingat. Angka belum dibaca diperbarui tiap 2 menit & saat tab aktif.
@@ -16,6 +17,7 @@ import { useTheme } from '@/context/ThemeContext';
 const POLL_MS = 120_000;
 
 export function NotificationBell() {
+  const { tr } = useTeks();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'notif' | 'pengingat'>('notif');
   const notif = useNotifications(POLL_MS);
@@ -41,7 +43,7 @@ export function NotificationBell() {
           setTab('notif');
           setOpen(true);
         }}
-        aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
+        aria-label={unread ? tr('Notifikasi, {n} belum dibaca', { n: unread }) : tr('Notifikasi')}
         className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 ring-1 ring-slate-200 shadow-sm hover:bg-slate-50"
       >
         <Bell size={17} />
@@ -69,7 +71,7 @@ export function NotificationBell() {
                 <motion.div
                   role="dialog"
                   aria-modal="true"
-                  aria-label="Notifikasi"
+                  aria-label={tr('Notifikasi')}
                   className="settings-compact flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:max-h-[78vh] sm:w-[400px] sm:rounded-[24px]"
                   initial={{ y: 24, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
@@ -94,7 +96,7 @@ export function NotificationBell() {
                             tab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
                           )}
                         >
-                          <Icon size={14} /> {label}
+                          <Icon size={14} /> {tr(label)}
                           {id === 'notif' && unread > 0 && (
                             <span className="rounded-full bg-rose-500 px-1.5 fs-10 font-bold text-white">{unread}</span>
                           )}
@@ -104,7 +106,7 @@ export function NotificationBell() {
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
-                      aria-label="Tutup"
+                      aria-label={tr('Tutup')}
                       className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
                     >
                       <X size={17} />

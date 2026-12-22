@@ -11,6 +11,7 @@ import { StatStrip } from '@/components/ui/StatStrip';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 import { HeaderSlot } from '@/components/Header';
 import { BubbleCalendar, TopExpenses, WeekdayPattern, YearMonths } from '@/components/laporan/ReportExtras';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Laporan pengeluaran Bulanan / Tahunan: total vs pemasukan, tren per
 // bulan (atau per hari), perbandingan kumulatif dengan periode sebelumnya,
@@ -24,21 +25,6 @@ import { BubbleCalendar, TopExpenses, WeekdayPattern, YearMonths } from '@/compo
 
 type Mode = 'bulanan' | 'tahunan';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
-const MONTHS_LONG = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
 const COLORS = ['#4f46e5', '#ec4899', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#f97316', '#14b8a6'];
 const STACK = 4; // kategori terbesar yang punya warna sendiri di grafik batang
 
@@ -47,7 +33,7 @@ const inPeriod = (t: Transaction, y: number, m: number | null) => {
   return d.getFullYear() === y && (m === null || d.getMonth() === m);
 };
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
-const short = (n: number) =>
+const shortId = (n: number) =>
   n >= 1e9
     ? `Rp${(n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
     : n >= 1e6
@@ -63,6 +49,10 @@ const niceMax = (v: number) => {
 };
 
 export default function LaporanPage() {
+  const { b, tr, kat, tgl, bln, ringkas } = useTeks();
+  const short = b === 'id' ? shortId : ringkas;
+  const bulanTahun = (y: number, m: number) => tgl(new Date(y, m, 1), { month: 'long', year: 'numeric' });
+  const namaBulan = (m: number) => tgl(new Date(2000, m, 1), { month: 'long' });
   // Ikon/warna kategori pilihan user (Pengaturan → Kategori & Anggaran).
   useCategoryStyles();
   const [all, setAll] = useState<Transaction[]>([]);
@@ -193,8 +183,8 @@ export default function LaporanPage() {
     mode === 'tahunan'
       ? elapsed === 12
         ? `${year}`
-        : `Jan–${MONTHS[Math.max(0, elapsed - 1)]} ${year}`
-      : `${MONTHS_LONG[month]} ${year}`;
+        : `${bln(0)}–${bln(Math.max(0, elapsed - 1))} ${year}`
+      : bulanTahun(year, month);
   const step = (dir: -1 | 1) => {
     if (mode === 'tahunan') return setYear((y) => y + dir);
     const d = new Date(year, month + dir, 1);
@@ -206,7 +196,7 @@ export default function LaporanPage() {
       ? year >= now.getFullYear()
       : year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth())
     : false;
-  const perUnit = mode === 'tahunan' ? '/bln' : '/hari';
+  const perUnit = mode === 'tahunan' ? tr('/bln') : tr('/hari');
   const txLink = (category: string) =>
     `/transactions/daily?kategori=${encodeURIComponent(category)}&periode=${mode === 'tahunan' && isCurYear ? 'tahun' : mode === 'bulanan' && isCurMonth ? 'bulan' : 'semua'}`;
 
@@ -222,19 +212,21 @@ export default function LaporanPage() {
     <div className="laporan-print mx-auto max-w-6xl space-y-7 pb-12">
       <div className="hidden items-end justify-between border-b-2 border-slate-900 pb-4 print:flex">
         <div>
-          <p className="fs-11 font-bold uppercase tracking-[0.2em] text-slate-500">Leosiqra</p>
+          <p className="fs-11 font-bold uppercase tracking-[0.2em] text-slate-500">{tr('Leosiqra')}</p>
           <p className="fsh-22 font-extrabold text-slate-900">
-            Laporan Keuangan {mode === 'tahunan' ? `Tahun ${year}` : `${MONTHS_LONG[month]} ${year}`}
+            {mode === 'tahunan'
+              ? tr('Laporan Keuangan Tahun {y}', { y: year })
+              : tr('Laporan Keuangan {m}', { m: bulanTahun(year, month) })}
           </p>
         </div>
         <p className="text-right fs-11 text-slate-500">
-          Dicetak {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+          {tr('Dicetak {d}', { d: tgl(new Date(), { day: 'numeric', month: 'long', year: 'numeric' }) })}
         </p>
       </div>
       <div className="space-y-5 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Laporan</h1>
+            <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">{tr('Laporan')}</h1>
             <p className="fs-13 text-slate-500">{periodLabel}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -256,7 +248,7 @@ export default function LaporanPage() {
                   mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
                 )}
               >
-                {m}
+                {tr(m)}
               </button>
             ))}
           </div>
@@ -264,19 +256,23 @@ export default function LaporanPage() {
             <button
               type="button"
               onClick={() => step(-1)}
-              aria-label="Periode sebelumnya"
+              aria-label={tr('Periode sebelumnya')}
               className="rounded-full p-1.5 text-slate-500 hover:bg-slate-50"
             >
               <ChevronLeft size={16} />
             </button>
             <span className="min-w-[90px] text-center fs-13 font-bold text-slate-900">
-              {mode === 'tahunan' ? year : `${MONTHS[month]} ${year}`}
+              {mode === 'tahunan'
+                ? year
+                : b === 'id'
+                  ? `${bln(month)} ${year}`
+                  : tgl(new Date(year, month, 1), { month: 'short', year: 'numeric' })}
             </span>
             <button
               type="button"
               onClick={() => step(1)}
               disabled={atLatest}
-              aria-label="Periode berikutnya"
+              aria-label={tr('Periode berikutnya')}
               className="rounded-full p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30"
             >
               <ChevronRight size={16} />
@@ -284,19 +280,19 @@ export default function LaporanPage() {
           </div>
           <Link
             href="/budget"
-            aria-label="Anggaran"
+            aria-label={tr('Anggaran')}
             className="ml-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 fs-13 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <Gauge size={15} /> <span className="hidden sm:inline">Anggaran</span>
+            <Gauge size={15} /> <span className="hidden sm:inline">{tr('Anggaran')}</span>
           </Link>
           <button
             type="button"
             onClick={() => window.print()}
             disabled={loading}
-            aria-label="Cetak atau simpan PDF"
+            aria-label={tr('Cetak atau simpan PDF')}
             className="flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 fs-13 font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
           >
-            <Printer size={15} /> <span className="hidden sm:inline">Cetak / PDF</span>
+            <Printer size={15} /> <span className="hidden sm:inline">{tr('Cetak / PDF')}</span>
           </button>
         </div>
       </div>
@@ -313,9 +309,9 @@ export default function LaporanPage() {
           <section>
             <StatStrip
               items={[
-                { label: 'Keluar', v: total, tone: 'out' as const },
-                { label: 'Masuk', v: income, tone: 'in' as const },
-                { label: income - total >= 0 ? 'Sisa' : 'Minus', v: Math.abs(income - total), tone: income - total >= 0 ? ('net' as const) : ('neg' as const) },
+                { label: tr('Keluar'), v: total, tone: 'out' as const },
+                { label: tr('Masuk'), v: income, tone: 'in' as const },
+                { label: income - total >= 0 ? tr('Sisa') : tr('Minus'), v: Math.abs(income - total), tone: income - total >= 0 ? ('net' as const) : ('neg' as const) },
               ].map((x) => ({
                 label: x.label,
                 tone: x.tone,
@@ -332,10 +328,10 @@ export default function LaporanPage() {
               {prevTotal > 0 && (
                 <span className={cn('font-semibold', total > prevTotal ? 'text-rose-600' : 'text-emerald-600')}>
                   {total > prevTotal ? '▲' : '▼'} {short(Math.abs(total - prevTotal))} vs{' '}
-                  {mode === 'tahunan' ? year - 1 : MONTHS_LONG[prev.m ?? 0]}
+                  {mode === 'tahunan' ? year - 1 : namaBulan(prev.m ?? 0)}
                 </span>
               )}
-              {income > 0 && <span>{Math.round((Math.max(0, income - total) / income) * 100)}% pemasukan tersisa</span>}
+              {income > 0 && <span>{tr('{p}% pemasukan tersisa', { p: Math.round((Math.max(0, income - total) / income) * 100) })}</span>}
             </p>
           </section>
 
@@ -358,10 +354,10 @@ export default function LaporanPage() {
           )}
 
           <section>
-            <h2 className="fs-17 font-bold tracking-tight text-slate-900">Tren pengeluaran</h2>
+            <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Tren pengeluaran')}</h2>
             <p className="fs-12 text-slate-500">
-              Kumulatif, dibandingkan {mode === 'tahunan' ? `tahun ${year - 1}` : `${MONTHS_LONG[prev.m ?? 0]}`}
-              {prevTotal > 0 && ` (total ${short(prevTotal)})`}
+              {tr('Kumulatif, dibandingkan {m}', { m: mode === 'tahunan' ? tr('tahun {y}', { y: year - 1 }) : namaBulan(prev.m ?? 0) })}
+              {prevTotal > 0 && ` ${tr('(total {a})', { a: short(prevTotal) })}`}
             </p>
             <div className="mt-4 rounded-[20px] bg-white p-4 ring-1 ring-slate-100 md:p-6">
               <svg
@@ -369,7 +365,7 @@ export default function LaporanPage() {
                 className="h-40 w-full md:h-44"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label="Grafik pengeluaran kumulatif"
+                aria-label={tr('Grafik pengeluaran kumulatif')}
               >
                 {[0.5, 1].map((f) => (
                   <line key={f} x1="0" x2="600" y1={190 - f * 175} y2={190 - f * 175} stroke="#f1f5f9" />
@@ -417,28 +413,28 @@ export default function LaporanPage() {
                 })()}
               </svg>
               <div className="mt-2 flex items-center justify-between fs-12 text-slate-400">
-                <span>{mode === 'tahunan' ? 'Jan' : '1'}</span>
+                <span>{mode === 'tahunan' ? bln(0) : '1'}</span>
                 <span className="flex gap-4">
                   <span className="flex items-center gap-1.5">
-                    <span className="h-0.5 w-4 rounded bg-indigo-600" /> {mode === 'tahunan' ? year : MONTHS[month]} ·{' '}
+                    <span className="h-0.5 w-4 rounded bg-indigo-600" /> {mode === 'tahunan' ? year : bln(month)} ·{' '}
                     {short(total)}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="h-0.5 w-4 rounded border-t-2 border-dashed border-slate-300" />{' '}
-                    {mode === 'tahunan' ? year - 1 : MONTHS[prev.m ?? 0]}
+                    {mode === 'tahunan' ? year - 1 : bln(prev.m ?? 0)}
                   </span>
                 </span>
-                <span>{mode === 'tahunan' ? 'Des' : slots}</span>
+                <span>{mode === 'tahunan' ? bln(11) : slots}</span>
               </div>
             </div>
           </section>
 
           <section>
-            <h2 className="fs-17 font-bold tracking-tight text-slate-900">Ke mana uangnya</h2>
-            <p className="fs-12 text-slate-500">Ketuk kategori untuk lihat transaksinya</p>
+            <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Ke mana uangnya')}</h2>
+            <p className="fs-12 text-slate-500">{tr('Ketuk kategori untuk lihat transaksinya')}</p>
             {cats.length === 0 ? (
               <p className="mt-4 rounded-[20px] bg-white p-8 text-center fs-14 text-slate-500 ring-1 ring-slate-100">
-                Belum ada pengeluaran di periode ini.
+                {tr('Belum ada pengeluaran di periode ini.')}
               </p>
             ) : (
               <div className="mt-3 grid grid-cols-1 items-start gap-5 md:grid-cols-[190px_minmax(0,1fr)]">
@@ -467,12 +463,12 @@ export default function LaporanPage() {
                       })}
                     </svg>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="fs-13 text-slate-500">{focused ? focused.name : 'Pengeluaran'}</span>
+                      <span className="fs-13 text-slate-500">{focused ? kat(focused.name) : tr('Pengeluaran')}</span>
                       <span className="fs-17 font-extrabold tracking-tight text-slate-900">
                         {short(focused ? focused.value : total)}
                       </span>
                       <span className="fs-13 text-slate-500">
-                        {focused ? `${Math.round((focused.value / total) * 100)}%` : `${cats.length} kategori`}
+                        {focused ? `${Math.round((focused.value / total) * 100)}%` : tr('{n} kategori', { n: cats.length })}
                       </span>
                     </div>
                   </div>
@@ -502,7 +498,7 @@ export default function LaporanPage() {
                             />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate fs-14 font-semibold text-slate-900">{c.name}</p>
+                            <p className="truncate fs-14 font-semibold text-slate-900">{kat(c.name)}</p>
                             <p className="fs-12 text-slate-500">
                               {Math.round((c.value / total) * 100)}% ·{' '}
                               {short(c.value / Math.max(1, mode === 'tahunan' ? passed.length : elapsed))}
@@ -522,15 +518,15 @@ export default function LaporanPage() {
 
           {mode === 'tahunan' && heat.length > 0 && (
             <section>
-              <h2 className="fs-17 font-bold tracking-tight text-slate-900">Kategori dari waktu ke waktu</h2>
+              <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Kategori dari waktu ke waktu')}</h2>
               <p className="fs-12 text-slate-500">
-                Makin besar gelembung, makin besar belanja kategori itu di bulan tersebut
+                {tr('Makin besar gelembung, makin besar belanja kategori itu di bulan tersebut')}
               </p>
               <div className="mt-4 rounded-[20px] bg-white p-4 ring-1 ring-slate-100 md:p-6">
                 <div>
                   <div className="grid grid-cols-[104px_repeat(6,minmax(0,1fr))_64px] md:grid-cols-[170px_repeat(12,minmax(0,1fr))_120px] gap-1.5 pb-2 text-center fs-12 text-slate-400">
                     <span />
-                    {MONTHS.map((m, i) => (
+                    {Array.from({ length: 12 }, (_, i) => bln(i)).map((m, i) => (
                       <span key={m} className={heatCell(i)}>
                         {m}
                       </span>
@@ -554,10 +550,10 @@ export default function LaporanPage() {
                           >
                             {v.emoji}
                           </span>
-                          <span className="truncate fs-13 font-medium text-slate-700">{row.name}</span>
+                          <span className="truncate fs-13 font-medium text-slate-700">{kat(row.name)}</span>
                         </span>
                         {row.per.map((val, i) => (
-                          <span key={i} title={`${MONTHS_LONG[i]}: ${formatIDR(val)}`} className={heatCell(i)}>
+                          <span key={i} title={`${namaBulan(i)}: ${formatIDR(val)}`} className={heatCell(i)}>
                             <span className="flex h-10 items-center justify-center">
                               <span
                                 className="rounded-full transition-transform hover:scale-110"
@@ -590,8 +586,8 @@ export default function LaporanPage() {
 
           {places.length > 0 && (
             <section>
-              <h2 className="fs-17 font-bold tracking-tight text-slate-900">Tempat teratas</h2>
-              <p className="fs-12 text-slate-500">Total per tempat, menurut judul transaksi</p>
+              <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Tempat teratas')}</h2>
+              <p className="fs-12 text-slate-500">{tr('Total per tempat, menurut judul transaksi')}</p>
               <ul className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-[20px] bg-white ring-1 ring-slate-100">
                 {places.map(([name, p], i) => {
                   const v = categoryVisual(p.category, 'pengeluaran');
@@ -607,7 +603,7 @@ export default function LaporanPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate fs-14 font-semibold text-slate-900">{name}</p>
                         <p className="fs-12 text-slate-500">
-                          {p.n}× · {p.category}
+                          {p.n}× · {kat(p.category)}
                         </p>
                       </div>
                       <p className="fs-14 font-bold tabular-nums text-slate-900">{formatIDR(p.total)}</p>

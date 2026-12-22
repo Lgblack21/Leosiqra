@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { Season } from '@/lib/season';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Leo — maskot singa Leosiqra. Digambar langsung sebagai SVG (tanpa aset
 // gambar) supaya ringan, tajam di semua ukuran, dan ekspresinya bisa
@@ -102,6 +103,7 @@ export function LeoMascot({
   // Isi gelembung pikiran saat activity "think".
   thought?: string;
 }) {
+  const { tr } = useTeks();
   const reduce = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
@@ -270,7 +272,7 @@ export function LeoMascot({
       height={(size * 230) / 220}
       className={className}
       role="img"
-      aria-label={`Leo si singa sedang ${eating ? 'makan' : playing ? 'main bola' : coins ? 'main koin' : happy ? 'senang' : sad ? 'sedih' : sleeping ? 'tidur' : mood === 'hide' ? 'menutup mata' : mood === 'peek' ? 'mengintip' : 'memperhatikan'}`}
+      aria-label={tr(eating ? 'Leo si singa sedang makan' : playing ? 'Leo si singa sedang main bola' : coins ? 'Leo si singa sedang main koin' : happy ? 'Leo si singa sedang senang' : sad ? 'Leo si singa sedang sedih' : sleeping ? 'Leo si singa sedang tidur' : mood === 'hide' ? 'Leo si singa sedang menutup mata' : mood === 'peek' ? 'Leo si singa sedang mengintip' : 'Leo si singa sedang memperhatikan')}
       style={{
         overflow: 'visible',
         cursor: interactive ? 'pointer' : undefined,

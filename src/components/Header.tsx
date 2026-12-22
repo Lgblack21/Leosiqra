@@ -7,6 +7,7 @@ import { Menu } from 'lucide-react';
 import { InboxButton } from '@/components/InboxButton';
 import { NotificationBell } from '@/components/NotificationBell';
 import { keuanganNav } from '@/lib/navigation';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -29,6 +30,7 @@ const isKeuanganPage = (path: string | null) =>
   !!path && KEUANGAN_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 
 export const Header = ({ onMenuClick }: HeaderProps) => {
+  const { tr } = useTeks();
   const pathname = usePathname();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
@@ -55,7 +57,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
     <button
       type="button"
       onClick={onMenuClick}
-      aria-label="Buka menu"
+      aria-label={tr('Buka menu')}
       className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 md:hidden"
     >
       <Menu size={22} />
