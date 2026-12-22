@@ -9,6 +9,7 @@ import { investmentService, InvestmentPositionInput } from '@/lib/services/inves
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { Chips, Field, NumberField, inputClass } from './fields';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 type Kind = 'Saham' | 'Deposito' | 'Lainnya';
 type Maturity = 'cairkan' | 'aro_bunga' | 'aro_full';
@@ -20,7 +21,7 @@ interface Props {
   initialKind?: Kind;
 }
 
-const KINDS: Array<[Kind, string, React.ElementType]> = [
+const KINDS: Array<[Kind, Teks, React.ElementType]> = [
   ['Saham', 'Saham', LineChart],
   ['Deposito', 'Deposito', Landmark],
   ['Lainnya', 'Lainnya', Layers],
@@ -53,6 +54,8 @@ const daysBetween = (a: string, b: string) => Math.max(0, Math.round((Date.parse
 // Catat posisi baru — nilai & efek uang (saldo, riwayat, ringkasan) dihitung dan
 // disimpan server dalam satu batch atomik lewat investmentService.entry.
 export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'Saham' }: Props) {
+  const { tr, trBebas, tgl } = useTeks();
+  const pilihan = <T extends string>(o: ReadonlyArray<readonly [T, Teks]>) => o.map(([v, l]) => [v, tr(l)] as const);
   const [kind, setKind] = useState<Kind>(initialKind);
   const [name, setName] = useState('');
   const [platform, setPlatform] = useState('');
@@ -139,7 +142,7 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
       // kalau mata uangnya sama (saham AS dalam USD dari rekening IDR: isi manual).
       if ((res.currency || 'IDR') === currency) setPrice(String(res.price));
     } catch {
-      setError('Harga live tidak ditemukan — isi harga beli manual.');
+      setError(tr('Harga live tidak ditemukan — isi harga beli manual.'));
     } finally {
       setFetchingPrice(false);
     }
@@ -188,7 +191,7 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan investasi.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan investasi.'));
     } finally {
       setBusy(false);
     }
@@ -198,12 +201,12 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Tambah Investasi"
+      title={tr('Tambah Investasi')}
       footer={
         <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="flex items-baseline justify-between mb-3 px-1">
             <span className="text-xs font-bold text-slate-400">
-              {kind === 'Deposito' ? 'Pokok ditempatkan' : 'Total dibayar'}
+              {kind === 'Deposito' ? tr('Pokok ditempatkan') : tr('Total dibayar')}
             </span>
             <span className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
               {formatMoney(total, currency)}
@@ -215,10 +218,10 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
             disabled={!valid || busy}
             className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
           >
-            {busy ? 'Menyimpan...' : kind === 'Deposito' ? 'Tempatkan Deposito' : `Catat Pembelian`}
+            {busy ? tr('Menyimpan...') : kind === 'Deposito' ? tr('Tempatkan Deposito') : tr('Catat Pembelian')}
           </button>
           <p className="mt-2 text-center fs-11 text-slate-400">
-            Saldo {account?.name ?? 'rekening'} berkurang {formatMoney(total, currency)}.
+            {tr('Saldo {r} berkurang {a}.', { r: account?.name ?? tr('rekening'), a: formatMoney(total, currency) })}
           </p>
         </div>
       }
@@ -245,7 +248,7 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
                 kind === k ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500',
               )}
             >
-              <Icon size={14} /> {label}
+              <Icon size={14} /> {tr(label)}
             </button>
           ))}
         </div>
@@ -253,15 +256,15 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
         {kind === 'Saham' && (
           <>
             <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
-              <Field label="Kode saham">
+              <Field label={tr('Kode saham')}>
                 <input
                   value={code}
                   onChange={(e) => {
                     setCode(e.target.value.toUpperCase());
                     setLivePrice(null);
                   }}
-                  placeholder="BBCA"
-                  aria-label="Kode saham"
+                  placeholder={tr('BBCA')}
+                  aria-label={tr('Kode saham')}
                   autoCapitalize="characters"
                   className={inputClass}
                 />
@@ -272,86 +275,89 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
                 disabled={!code.trim() || fetchingPrice}
                 className="h-[50px] px-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 disabled:opacity-40"
               >
-                <RefreshCw size={13} className={fetchingPrice ? 'animate-spin' : ''} /> Harga live
+                <RefreshCw size={13} className={fetchingPrice ? 'animate-spin' : ''} /> {tr('Harga live')}
               </button>
             </div>
             <Chips
-              options={
-                [
-                  ['IDX', 'Bursa Indonesia (IDX)'],
-                  ['US', 'Bursa AS'],
-                ] as const
-              }
+              options={pilihan<'IDX' | 'US'>([
+                ['IDX', 'Bursa Indonesia (IDX)'],
+                ['US', 'Bursa AS'],
+              ])}
               value={exchange}
               onChange={setExchange}
             />
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Jumlah lembar">
-                <NumberField value={shares} onChange={setShares} placeholder="100" ariaLabel="Jumlah lembar" />
+              <Field label={tr('Jumlah lembar')}>
+                <NumberField value={shares} onChange={setShares} placeholder="100" ariaLabel={tr('Jumlah lembar')} />
               </Field>
               <Field
-                label={`Harga / lembar (${currency})`}
+                label={tr('Harga / lembar ({a})', { a: currency })}
                 hint={
                   livePrice
                     ? livePrice.currency === currency
-                      ? `Harga live ${formatMoney(livePrice.price, livePrice.currency)}`
-                      : `Harga live ${formatMoney(livePrice.price, livePrice.currency)} — isi dalam ${currency} sesuai yang dibayar`
+                      ? tr('Harga live {a}', { a: formatMoney(livePrice.price, livePrice.currency) })
+                      : tr('Harga live {a} — isi dalam {b} sesuai yang dibayar', {
+                          a: formatMoney(livePrice.price, livePrice.currency),
+                          b: currency,
+                        })
                     : undefined
                 }
               >
-                <NumberField value={price} onChange={setPrice} placeholder="mis. 9,000" ariaLabel="Harga per lembar" />
+                <NumberField
+                  value={price}
+                  onChange={setPrice}
+                  placeholder={tr('mis. 9,000')}
+                  ariaLabel={tr('Harga per lembar')}
+                />
               </Field>
             </div>
-            <p className="fs-11 text-slate-400 px-1">Di bursa Indonesia 1 lot = 100 lembar.</p>
+            <p className="fs-11 text-slate-400 px-1">{tr('Di bursa Indonesia 1 lot = 100 lembar.')}</p>
           </>
         )}
 
         {kind === 'Deposito' && (
           <>
-            <Field label="Nama deposito">
+            <Field label={tr('Nama deposito')}>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Deposito BCA"
-                aria-label="Nama deposito"
+                placeholder={tr('Deposito BCA')}
+                aria-label={tr('Nama deposito')}
                 className={inputClass}
               />
             </Field>
-            <Field label="Pokok">
+            <Field label={tr('Pokok')}>
               <NumberField
                 value={principal}
                 onChange={setPrincipal}
-                placeholder="mis. 10,000,000"
-                ariaLabel="Pokok deposito"
+                placeholder={tr('mis. 10,000,000')}
+                ariaLabel={tr('Pokok deposito')}
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Bunga % / tahun">
-                <NumberField value={rate} onChange={setRate} placeholder="4.5" ariaLabel="Bunga per tahun" />
+              <Field label={tr('Bunga % / tahun')}>
+                <NumberField value={rate} onChange={setRate} placeholder="4.5" ariaLabel={tr('Bunga per tahun')} />
               </Field>
-              <Field label="Pajak bunga %">
-                <NumberField value={tax} onChange={setTax} placeholder="20" ariaLabel="Pajak bunga" />
+              <Field label={tr('Pajak bunga %')}>
+                <NumberField value={tax} onChange={setTax} placeholder="20" ariaLabel={tr('Pajak bunga')} />
               </Field>
             </div>
             <div>
-              <p className="block fs-12 font-semibold text-slate-500 dark:text-slate-400 mb-1.5 px-1">Tenor</p>
-              <Chips options={TENORS} value={tenor} onChange={setTenor} />
+              <p className="block fs-12 font-semibold text-slate-500 dark:text-slate-400 mb-1.5 px-1">{tr('Tenor')}</p>
+              <Chips options={pilihan(TENORS)} value={tenor} onChange={setTenor} />
             </div>
             <div>
               <p className="block fs-12 font-semibold text-slate-500 dark:text-slate-400 mb-1.5 px-1">
-                Saat jatuh tempo
+                {tr('Saat jatuh tempo')}
               </p>
-              <Chips options={MATURITY} value={maturity} onChange={setMaturity} />
+              <Chips options={pilihan(MATURITY)} value={maturity} onChange={setMaturity} />
             </div>
             {n(principal) > 0 && (
               <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300">
-                Jatuh tempo{' '}
-                <b>
-                  {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(
-                    new Date(targetDate),
-                  )}
-                </b>{' '}
-                · bunga bersih ±<b>{formatMoney(depositInterest, currency)}</b>
+                {tr('Jatuh tempo')}{' '}
+                <b>{tgl(new Date(targetDate), { day: 'numeric', month: 'short', year: 'numeric' })}</b>{' '}
+                {tr('· bunga bersih ±')}
+                <b>{formatMoney(depositInterest, currency)}</b>
               </div>
             )}
           </>
@@ -359,56 +365,57 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
 
         {kind === 'Lainnya' && (
           <>
-            <Field label="Nama aset">
+            <Field label={tr('Nama aset')}>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Emas Antam, Bitcoin, Reksadana..."
-                aria-label="Nama aset"
+                placeholder={tr('Emas Antam, Bitcoin, Reksadana...')}
+                aria-label={tr('Nama aset')}
                 className={inputClass}
               />
             </Field>
-            <Chips options={UNITS} value={unit} onChange={setUnit} />
+            <Chips options={pilihan(UNITS)} value={unit} onChange={setUnit} />
             {/^gram$/i.test(unit) && /emas|antam|gold|logam mulia/i.test(name) && (
               <p className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
-                🥇 Nilai emas ikut harga emas otomatis setiap hari (harga dunia, atau harga buyback Antam yang kamu isi
-                di halaman Investasi). Cukup isi berapa gram dan harga belimu.
+                {tr(
+                  '🥇 Nilai emas ikut harga emas otomatis setiap hari (harga dunia, atau harga buyback Antam yang kamu isi di halaman Investasi). Cukup isi berapa gram dan harga belimu.',
+                )}
               </p>
             )}
             <div className="grid grid-cols-2 gap-3">
-              <Field label={`Jumlah (${unit})`}>
-                <NumberField value={qty} onChange={setQty} placeholder="10" ariaLabel="Jumlah" />
+              <Field label={tr('Jumlah ({a})', { a: trBebas(unit) })}>
+                <NumberField value={qty} onChange={setQty} placeholder="10" ariaLabel={tr('Jumlah')} />
               </Field>
-              <Field label={`Harga / ${unit} (${currency})`}>
+              <Field label={tr('Harga / {a} ({b})', { a: trBebas(unit), b: currency })}>
                 <NumberField
                   value={unitPrice}
                   onChange={setUnitPrice}
-                  placeholder="mis. 1,500,000"
-                  ariaLabel="Harga per unit"
+                  placeholder={tr('mis. 1,500,000')}
+                  ariaLabel={tr('Harga per unit')}
                 />
               </Field>
             </div>
           </>
         )}
 
-        <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} label="Dana dari rekening" />
+        <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} label={tr('Dana dari rekening')} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label={kind === 'Deposito' ? 'Bank' : 'Platform'}>
+          <Field label={kind === 'Deposito' ? tr('Bank') : tr('Platform')}>
             <input
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              placeholder={kind === 'Saham' ? 'Ajaib, Stockbit' : kind === 'Deposito' ? 'BCA' : 'Pegadaian'}
-              aria-label="Platform"
+              placeholder={kind === 'Saham' ? tr('Ajaib, Stockbit') : kind === 'Deposito' ? tr('BCA') : tr('Pegadaian')}
+              aria-label={tr('Platform')}
               className={inputClass}
             />
           </Field>
-          <Field label="Tanggal">
+          <Field label={tr('Tanggal')}>
             <input
               type="date"
               value={date}
               max={toLocalDateString()}
               onChange={(e) => setDate(e.target.value || toLocalDateString())}
-              aria-label="Tanggal"
+              aria-label={tr('Tanggal')}
               className={inputClass}
             />
           </Field>

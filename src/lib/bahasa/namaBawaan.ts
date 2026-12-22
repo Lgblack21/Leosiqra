@@ -73,6 +73,10 @@ const KATEGORI: Record<string, readonly [en: string, zh: string]> = {
   Emas: ['Gold', '黄金'],
   Tagihan: ['Bills', '账单'],
   'Dana Darurat': ['Emergency Fund', '应急金'],
+  Liburan: ['Vacation', '度假'],
+  Properti: ['Property', '房产'],
+  Kendaraan: ['Vehicle', '车辆'],
+  Bisnis: ['Business', '生意'],
 };
 
 export const namaKategori = (nama: string, b: Bahasa) =>

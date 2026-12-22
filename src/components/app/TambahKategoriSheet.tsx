@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { KategoriBaruView, KategoriSection } from '@/components/settings/CategoryBudgetViews';
 import { useTheme } from '@/context/ThemeContext';
 import { WebViewFrame, useMounted } from '@/components/app/WebViewFrame';
+import { useTeks } from '@/lib/bahasa/teks';
 
 /**
  * "Tambah kategori" langsung dari sheet Catat transaksi di HP — tanpa keluar
@@ -27,13 +28,14 @@ export function TambahKategoriSheet({
   existing: string[];
   onCreated: (name: string) => void;
 }) {
+  const { tr } = useTeks();
   const mounted = useMounted();
   const { resolvedTheme } = useTheme();
   if (!mounted) return null;
   // Portal keluar dari pembungkus .dark milik AppShell → pasang .dark lagi di sini.
   return createPortal(
     <div className={resolvedTheme === 'dark' ? 'dark' : undefined}>
-      <BottomSheet isOpen={open} onClose={onClose} title="Kategori baru">
+      <BottomSheet isOpen={open} onClose={onClose} title={tr('Kategori baru')}>
         <WebViewFrame>
           <KategoriBaruView
             key={kind}
@@ -60,6 +62,7 @@ type KategoriView = 'kategori' | 'kategori-detail' | 'kategori-baru';
  * untuk tampilan Pengaturan, karena portal keluar dari pembungkus tema halaman.
  */
 export function KelolaKategoriSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { tr } = useTeks();
   const mounted = useMounted();
   const { resolvedTheme } = useTheme();
   const [stack, setStack] = useState<KategoriView[]>(['kategori']);
@@ -78,14 +81,18 @@ export function KelolaKategoriSheet({ open, onClose }: { open: boolean; onClose:
             <button
               type="button"
               onClick={() => setStack((s) => s.slice(0, -1))}
-              aria-label="Kembali"
+              aria-label={tr('Kembali')}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <ArrowLeft size={17} />
             </button>
           )}
           <h3 className="text-lg font-black text-slate-900 dark:text-white">
-            {view === 'kategori' ? 'Kelola kategori' : view === 'kategori-baru' ? 'Kategori baru' : 'Detail kategori'}
+            {view === 'kategori'
+              ? tr('Kelola kategori')
+              : view === 'kategori-baru'
+                ? tr('Kategori baru')
+                : tr('Detail kategori')}
           </h3>
         </div>
         <WebViewFrame>

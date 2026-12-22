@@ -6,17 +6,19 @@ import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { KategoriSection } from '@/components/settings/CategoryBudgetViews';
 import { WebViewFrame } from '@/components/app/WebViewFrame';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Kategori & anggaran versi HP — komponen sama dengan Pengaturan › Kategori di web,
 // jadi tambah/ubah/hapus kategori, subkategori, ikon & anggaran selalu sama di kedua UI.
 type View = 'kategori' | 'kategori-detail' | 'kategori-baru';
-const TITLE: Record<View, string> = {
+const TITLE: Record<View, Teks> = {
   kategori: 'Kategori',
   'kategori-detail': 'Detail kategori',
   'kategori-baru': 'Kategori baru',
 };
 
 export default function AppKategoriPage() {
+  const { tr } = useTeks();
   const [stack, setStack] = useState<View[]>(['kategori']);
   const view = stack[stack.length - 1];
   const go = (v: View) => {
@@ -37,12 +39,12 @@ export default function AppKategoriPage() {
           <button
             type="button"
             onClick={back}
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <ArrowLeft size={18} />
           </button>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">{TITLE[view]}</h1>
+          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr(TITLE[view])}</h1>
         </div>
       </FadeIn>
       <WebViewFrame>

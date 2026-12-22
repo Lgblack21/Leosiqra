@@ -50,10 +50,11 @@ import { lightTap } from '@/lib/haptics';
 import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { FadeIn, StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { START_APP_TOUR_EVENT } from '@/components/app/AppTour';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 interface MenuItem {
-  label: string;
-  desc?: string;
+  label: Teks;
+  desc?: Teks;
   href: string;
   icon: React.ElementType;
   color: string;
@@ -62,7 +63,7 @@ interface MenuItem {
 type GroupId = 'leo' | 'catat' | 'harta' | 'hidup' | 'usaha';
 
 // Kelompok per tujuan (sama dengan halaman Fitur lainnya di web), tiap kelompok satu kartu.
-const GROUPS: { id: GroupId; label: string; sub: string; order: string[] }[] = [
+const GROUPS: { id: GroupId; label: Teks; sub: Teks; order: Teks[] }[] = [
   {
     id: 'leo',
     label: 'Leo AI',
@@ -317,12 +318,15 @@ const WEB_FEATURES: MenuItem[] = [
 const catalogOf = (href: string) => FITUR.find((f) => f.appHref === href || f.href === href);
 
 export default function AppMorePage() {
+  const { tr } = useTeks();
   const { status } = useFiturStatus();
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
   const found = term
     ? IN_APP.filter((i) =>
-        `${i.label} ${catalogOf(i.href)?.keywords ?? ''} ${catalogOf(i.href)?.sub ?? ''}`.toLowerCase().includes(term),
+        `${i.label} ${tr(i.label)} ${catalogOf(i.href)?.keywords ?? ''} ${catalogOf(i.href)?.sub ?? ''}`
+          .toLowerCase()
+          .includes(term),
       )
     : [];
   const byLabel = new Map(IN_APP.map((i) => [i.label, i]));
@@ -345,13 +349,13 @@ export default function AppMorePage() {
         >
           {f && isNew(f, APP_VERSION) ? (
             <span className="absolute -top-1.5 right-0 z-10 rounded-full bg-gradient-to-r from-fuchsia-500 to-orange-400 px-1.5 py-px fs-8.5 font-black uppercase text-white shadow-sm">
-              Baru
+              {tr('Baru')}
             </span>
           ) : null}
           <span className={`app-ikon flex h-[52px] w-[52px] items-center justify-center rounded-[18px] ${color}`}>
             <Icon size={22} strokeWidth={2.1} />
           </span>
-          <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">{label}</span>
+          <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">{tr(label)}</span>
           {alert ? (
             <span
               className={`-mt-1 line-clamp-1 fs-9.5 font-semibold leading-tight ${alert.tone === 'bad' ? 'text-rose-600' : 'text-amber-600'}`}
@@ -366,8 +370,8 @@ export default function AppMorePage() {
 
   return (
     <div>
-      <AppTopBand title="Lainnya" diam="semua">
-        <p className="-mt-1 fs-12 font-medium text-white/75">Semua fitur Leosiqra di satu tempat</p>
+      <AppTopBand title={tr('Lainnya')} diam="semua">
+        <p className="-mt-1 fs-12 font-medium text-white/75">{tr('Semua fitur Leosiqra di satu tempat')}</p>
         <div className="relative mt-4">
           <Search
             size={16}
@@ -376,7 +380,7 @@ export default function AppMorePage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari fitur…"
+            placeholder={tr('Cari fitur…')}
             className="h-12 w-full rounded-2xl bg-white/15 pl-10 pr-4 text-sm font-semibold text-white outline-none ring-1 ring-white/25 placeholder:font-medium placeholder:text-white/60 focus:bg-white/20 focus:ring-2 focus:ring-white/50"
           />
         </div>
@@ -389,7 +393,7 @@ export default function AppMorePage() {
               <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{found.map(tile)}</StaggerList>
             ) : (
               <p className="py-6 text-center text-sm font-semibold text-slate-400">
-                Fitur “{q.trim()}” tidak ditemukan.
+                {tr('Fitur “{q}” tidak ditemukan.', { q: q.trim() })}
               </p>
             )}
           </section>
@@ -398,8 +402,8 @@ export default function AppMorePage() {
             <FadeIn key={g.id}>
               <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 pb-5">
                 <div className="mb-4 px-1">
-                  <h2 className="text-sm font-black text-slate-900 dark:text-white">{g.label}</h2>
-                  <p className="fs-11 font-medium text-slate-400">{g.sub}</p>
+                  <h2 className="text-sm font-black text-slate-900 dark:text-white">{tr(g.label)}</h2>
+                  <p className="fs-11 font-medium text-slate-400">{tr(g.sub)}</p>
                 </div>
                 <StaggerList className="grid grid-cols-4 gap-x-2 gap-y-4">{g.items.map(tile)}</StaggerList>
               </section>
@@ -416,8 +420,8 @@ export default function AppMorePage() {
             <UserCircle size={20} />
           </span>
           <span className="flex-1">
-            <span className="block text-sm font-bold text-slate-900 dark:text-white">Profil & Pengaturan</span>
-            <span className="block fs-11 text-slate-400">Tema, akun, keluar</span>
+            <span className="block text-sm font-bold text-slate-900 dark:text-white">{tr('Profil & Pengaturan')}</span>
+            <span className="block fs-11 text-slate-400">{tr('Tema, akun, keluar')}</span>
           </span>
           <ChevronRight size={18} className="text-slate-300" />
         </Link>
@@ -432,8 +436,8 @@ export default function AppMorePage() {
               <Zap size={18} fill="currentColor" />
             </span>
             <span className="flex-1">
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">Pasang Input Cepat</span>
-              <span className="block fs-11 text-slate-400">Catat kilat dari layar utama HP</span>
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">{tr('Pasang Input Cepat')}</span>
+              <span className="block fs-11 text-slate-400">{tr('Catat kilat dari layar utama HP')}</span>
             </span>
             <ChevronRight size={18} className="text-slate-300" />
           </Link>
@@ -446,8 +450,8 @@ export default function AppMorePage() {
               <MessageSquareHeart size={19} />
             </span>
             <span className="flex-1">
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">Saran & Kritik</span>
-              <span className="block fs-11 text-slate-400">Bantu kami bikin Leosiqra lebih baik</span>
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">{tr('Saran & Kritik')}</span>
+              <span className="block fs-11 text-slate-400">{tr('Bantu kami bikin Leosiqra lebih baik')}</span>
             </span>
             <ChevronRight size={18} className="text-slate-300" />
           </Link>
@@ -463,8 +467,8 @@ export default function AppMorePage() {
               <PlayCircle size={19} />
             </span>
             <span className="flex-1">
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">Putar tur aplikasi</span>
-              <span className="block fs-11 text-slate-400">Lihat lagi cara pakai tiap fitur</span>
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">{tr('Putar tur aplikasi')}</span>
+              <span className="block fs-11 text-slate-400">{tr('Lihat lagi cara pakai tiap fitur')}</span>
             </span>
             <ChevronRight size={18} className="text-slate-300" />
           </button>
@@ -473,9 +477,9 @@ export default function AppMorePage() {
         <section>
           <div className="flex items-baseline justify-between px-1 mb-2">
             <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Fitur lengkap
+              {tr('Fitur lengkap')}
             </h2>
-            <span className="fs-10 font-bold text-slate-400">dibuka di versi web</span>
+            <span className="fs-10 font-bold text-slate-400">{tr('dibuka di versi web')}</span>
           </div>
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
             {WEB_FEATURES.map(({ label, desc, href, icon: Icon, color }) => (
@@ -489,14 +493,16 @@ export default function AppMorePage() {
                   <Icon size={17} />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{label}</span>
-                  {desc && <span className="block fs-11 text-slate-400 truncate">{desc}</span>}
+                  <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{tr(label)}</span>
+                  {desc && <span className="block fs-11 text-slate-400 truncate">{tr(desc)}</span>}
                 </span>
                 <ExternalLink size={14} className="text-slate-300 shrink-0" />
               </a>
             ))}
           </div>
-          <p className="fs-11 text-slate-400 mt-2 px-1">Fitur-fitur ini sedang dipindahkan ke tampilan aplikasi.</p>
+          <p className="fs-11 text-slate-400 mt-2 px-1">
+            {tr('Fitur-fitur ini sedang dipindahkan ke tampilan aplikasi.')}
+          </p>
         </section>
       </AppSheet>
     </div>

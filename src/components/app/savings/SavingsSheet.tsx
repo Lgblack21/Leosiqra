@@ -9,6 +9,7 @@ import { savingsService } from '@/lib/services/savingsService';
 import { SAVING_GOALS } from '@/lib/savingsGoals';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type SavingsMode = 'Setoran' | 'Penarikan';
 
@@ -26,6 +27,7 @@ const inputClass =
   'w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3.5 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500';
 
 export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialMode, initialCategory }: Props) {
+  const { tr, kat } = useTeks();
   const [mode, setMode] = useState<SavingsMode>(initialMode);
   const [category, setCategory] = useState(initialCategory || SAVING_GOALS[0]);
   const [amount, setAmount] = useState('');
@@ -81,7 +83,7 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,7 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={isTarik ? 'Tarik Tabungan' : 'Setor Tabungan'}
+      title={isTarik ? tr('Tarik Tabungan') : tr('Setor Tabungan')}
       footer={
         <div className="pb-[env(safe-area-inset-bottom)]">
           <AmountKeypad value={amount} onChange={setAmount} currencySymbol={currency} />
@@ -105,7 +107,9 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
                 isTarik ? 'bg-rose-500' : 'bg-indigo-600',
               )}
             >
-              {busy ? 'Menyimpan...' : `${isTarik ? 'Tarik' : 'Setor'} ${amountNumber > 0 ? groupDigits(amount) : ''}`}
+              {busy
+                ? tr('Menyimpan...')
+                : `${tr(isTarik ? 'Tarik' : 'Setor')} ${amountNumber > 0 ? groupDigits(amount) : ''}`}
             </button>
           </div>
         </div>
@@ -136,13 +140,13 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
                   : 'text-slate-500',
               )}
             >
-              {m === 'Setoran' ? 'Setor' : 'Tarik'}
+              {m === 'Setoran' ? tr('Setor') : tr('Tarik')}
             </button>
           ))}
         </div>
 
         <div>
-          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Pos tabungan</p>
+          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2 px-1">{tr('Pos tabungan')}</p>
           <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
             {goals.map((g) => (
               <button
@@ -159,13 +163,13 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
                     : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700',
                 )}
               >
-                {g}
+                {kat(g)}
               </button>
             ))}
           </div>
           <p className={cn('mt-2 px-1 fs-11 tabular-nums', overdraw ? 'text-rose-500 font-bold' : 'text-slate-400')}>
-            Saldo {category}: {formatIDR(available)}
-            {overdraw ? ' — penarikan melebihi saldo pos ini' : ''}
+            {tr('Saldo {x}: {a}', { x: kat(category), a: formatIDR(available) })}
+            {overdraw ? ` ${tr('— penarikan melebihi saldo pos ini')}` : ''}
           </p>
         </div>
 
@@ -173,7 +177,7 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
           accounts={accounts}
           value={accountId}
           onChange={setAccountId}
-          label={isTarik ? 'Masuk ke rekening' : 'Diambil dari rekening'}
+          label={isTarik ? tr('Masuk ke rekening') : tr('Diambil dari rekening')}
         />
         <input
           type="date"
@@ -181,14 +185,14 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
           max={toLocalDateString()}
           onChange={(e) => setDate(e.target.value)}
           className={inputClass}
-          aria-label="Tanggal"
+          aria-label={tr('Tanggal')}
         />
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder={`Keterangan (opsional) — "${isTarik ? 'Tarik' : 'Setor'} ${category}"`}
+          placeholder={tr('Keterangan (opsional) — "{x}"', { x: `${isTarik ? 'Tarik' : 'Setor'} ${category}` })}
           className={inputClass}
-          aria-label="Keterangan"
+          aria-label={tr('Keterangan')}
         />
       </div>
     </BottomSheet>

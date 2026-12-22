@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Account } from '@/lib/services/accountService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface AccountPickerProps {
   accounts: Account[];
@@ -12,7 +13,8 @@ interface AccountPickerProps {
   label?: string;
 }
 
-export function AccountPicker({ accounts, value, onChange, label = 'Akun / Rekening' }: AccountPickerProps) {
+export function AccountPicker({ accounts, value, onChange, label }: AccountPickerProps) {
+  const { tr } = useTeks();
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const selected = accounts.find((a) => a.id === value);
@@ -31,17 +33,17 @@ export function AccountPicker({ accounts, value, onChange, label = 'Akun / Reken
       ref={ref}
     >
       <label className="flex items-center gap-2 fs-12 font-semibold text-slate-500 dark:text-slate-400 mb-2 px-1">
-        <Wallet size={12} /> {label}
+        <Wallet size={12} /> {label ?? tr('Akun / Rekening')}
       </label>
       {accounts.length === 0 ? (
-        <p className="text-xs font-medium text-slate-400 dark:text-slate-500">Belum ada rekening.</p>
+        <p className="text-xs font-medium text-slate-400 dark:text-slate-500">{tr('Belum ada rekening.')}</p>
       ) : (
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           className="w-full flex items-center justify-between text-left"
         >
-          <span className="text-sm font-bold text-slate-900 dark:text-white">{selected?.name ?? 'Pilih akun'}</span>
+          <span className="text-sm font-bold text-slate-900 dark:text-white">{selected?.name ?? tr('Pilih akun')}</span>
           <ChevronDown
             size={16}
             className={cn('text-slate-400 dark:text-slate-500 transition-transform', isOpen && 'rotate-180')}

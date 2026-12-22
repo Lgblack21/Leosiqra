@@ -10,6 +10,7 @@ import { cn, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import type { DebtDue } from '@/lib/debtDue';
 import { DueDateField } from '@/components/app/debts/DueDateField';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   isOpen: boolean;
@@ -21,6 +22,7 @@ const inputClass =
   'w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3.5 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500';
 
 export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
+  const { tr, trBebas } = useTeks();
   const [isHutang, setIsHutang] = useState(true);
   const [kind, setKind] = useState<string>('Perorangan');
   // Kartu kredit/paylater: tidak ada uang tunai masuk saat hutangnya dicatat.
@@ -66,7 +68,7 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
       setDate(toLocalDateString());
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
@@ -76,7 +78,7 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={isHutang ? 'Catat Hutang' : 'Catat Piutang'}
+      title={isHutang ? tr('Catat Hutang') : tr('Catat Piutang')}
       footer={
         <div className="pb-[env(safe-area-inset-bottom)]">
           <AmountKeypad value={amount} onChange={setAmount} currencySymbol={account?.currency ?? 'Rp'} />
@@ -88,8 +90,11 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
               className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
             >
               {busy
-                ? 'Menyimpan...'
-                : `Simpan ${isHutang ? 'Hutang' : 'Piutang'} ${amountNumber > 0 ? groupDigits(amount) : ''}`}
+                ? tr('Menyimpan...')
+                : tr('Simpan {a} {b}', {
+                    a: tr(isHutang ? 'Hutang' : 'Piutang'),
+                    b: amountNumber > 0 ? groupDigits(amount) : '',
+                  })}
             </button>
           </div>
         </div>
@@ -121,7 +126,7 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
                   : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-400',
               )}
             >
-              {label as string}
+              {trBebas(label as string)}
             </button>
           ))}
         </div>
@@ -143,7 +148,7 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
                     : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700',
                 )}
               >
-                {k}
+                {trBebas(k)}
               </button>
             ))}
           </div>
@@ -152,15 +157,17 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={isHutang ? 'Hutang ke siapa? (mis. Kredivo, Budi)' : 'Siapa yang berhutang?'}
+          placeholder={isHutang ? tr('Hutang ke siapa? (mis. Kredivo, Budi)') : tr('Siapa yang berhutang?')}
           className={inputClass}
-          aria-label="Nama"
+          aria-label={tr('Nama')}
         />
         <AccountPicker
           accounts={accounts}
           value={accountId}
           onChange={setAccountId}
-          label={!isHutang ? 'Uang dipinjamkan dari' : noCash ? 'Nanti dibayar dari' : 'Uang pinjaman masuk ke'}
+          label={
+            !isHutang ? tr('Uang dipinjamkan dari') : noCash ? tr('Nanti dibayar dari') : tr('Uang pinjaman masuk ke')
+          }
         />
         <input
           type="date"
@@ -168,22 +175,22 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
           max={toLocalDateString()}
           onChange={(e) => setDate(e.target.value)}
           className={inputClass}
-          aria-label="Tanggal"
+          aria-label={tr('Tanggal')}
         />
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Catatan (opsional)"
+          placeholder={tr('Catatan (opsional)')}
           className={inputClass}
-          aria-label="Catatan"
+          aria-label={tr('Catatan')}
         />
         <DueDateField value={due} onChange={setDue} />
         <p className="fs-11 text-slate-400 px-1">
           {!isHutang
-            ? 'Saldo rekening langsung berkurang. Saat dibayar kembali, saldo bertambah lagi.'
+            ? tr('Saldo rekening langsung berkurang. Saat dibayar kembali, saldo bertambah lagi.')
             : noCash
-              ? 'Saldo tidak berubah sekarang — berkurang saat tagihan dibayar.'
-              : 'Saldo rekening langsung bertambah. Saat cicilan dibayar, saldo berkurang.'}
+              ? tr('Saldo tidak berubah sekarang — berkurang saat tagihan dibayar.')
+              : tr('Saldo rekening langsung bertambah. Saat cicilan dibayar, saldo berkurang.')}
         </p>
       </div>
     </BottomSheet>

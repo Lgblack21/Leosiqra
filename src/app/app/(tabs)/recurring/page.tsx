@@ -14,9 +14,8 @@ import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { RecurringSheet } from '@/components/app/recurring/RecurringSheet';
 import { PER_MONTH } from '@/lib/recurringIntervals';
+import { useTeks } from '@/lib/bahasa/teks';
 
-const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
 const TYPE_STYLE: Record<string, string> = {
   Pemasukan: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
   Pengeluaran: 'bg-rose-50 text-rose-500 dark:bg-rose-500/10 dark:text-rose-400',
@@ -24,6 +23,8 @@ const TYPE_STYLE: Record<string, string> = {
 };
 
 export default function AppRecurringPage() {
+  const { tr, trBebas, kat, tgl } = useTeks();
+  const fmtDate = (d: Date) => tgl(d, { day: 'numeric', month: 'short', year: 'numeric' });
   const [items, setItems] = useState<RecurringTransaction[] | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -97,7 +98,7 @@ export default function AppRecurringPage() {
       await recurringService.updateRecurring(r.id, { status: r.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED' });
       lightTap();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal mengubah status.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal mengubah status.'));
     } finally {
       setBusyId(null);
     }
@@ -116,7 +117,7 @@ export default function AppRecurringPage() {
       await recurringService.deleteRecurring(r.id);
       lightTap();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menghapus.'));
     } finally {
       setBusyId(null);
       setConfirmId(null);
@@ -129,29 +130,29 @@ export default function AppRecurringPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/app/more"
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
           >
             <ChevronLeft size={20} />
           </Link>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">Transaksi Rutin</h1>
+          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Transaksi Rutin')}</h1>
         </div>
         <button
           type="button"
           onClick={() => openSheet(null)}
           className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
         >
-          <Plus size={14} /> Jadwal
+          <Plus size={14} /> {tr('Jadwal')}
         </button>
       </FadeIn>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4">
-          <p className="fs-10 font-bold uppercase tracking-wider text-slate-400">Keluar / bulan</p>
+          <p className="fs-10 font-bold uppercase tracking-wider text-slate-400">{tr('Keluar / bulan')}</p>
           <p className="mt-1 text-base font-black text-rose-500 tabular-nums truncate">{formatIDR(outMonthly)}</p>
         </div>
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4">
-          <p className="fs-10 font-bold uppercase tracking-wider text-slate-400">Masuk / bulan</p>
+          <p className="fs-10 font-bold uppercase tracking-wider text-slate-400">{tr('Masuk / bulan')}</p>
           <p className="mt-1 text-base font-black text-emerald-600 tabular-nums truncate">{formatIDR(inMonthly)}</p>
         </div>
       </div>
@@ -171,8 +172,10 @@ export default function AppRecurringPage() {
       ) : list.length === 0 ? (
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center">
           <Repeat size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">Belum ada jadwal</p>
-          <p className="text-xs text-slate-400 mt-1">Catat otomatis tagihan rutin, gaji, atau setoran tabungan.</p>
+          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">{tr('Belum ada jadwal')}</p>
+          <p className="text-xs text-slate-400 mt-1">
+            {tr('Catat otomatis tagihan rutin, gaji, atau setoran tabungan.')}
+          </p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -201,16 +204,16 @@ export default function AppRecurringPage() {
                             TYPE_STYLE[r.type] ?? 'bg-slate-100 text-slate-500',
                           )}
                         >
-                          {r.type}
+                          {trBebas(r.type)}
                         </span>
-                        {r.category} · {acc?.name ?? '—'}
+                        {kat(r.category)} · {acc?.name ?? '—'}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
                         {formatMoney(r.amount, acc?.currency || 'IDR')}
                       </p>
-                      <p className="fs-10 text-slate-400">{r.interval}</p>
+                      <p className="fs-10 text-slate-400">{trBebas(r.interval)}</p>
                     </div>
                   </div>
                 </button>
@@ -224,17 +227,17 @@ export default function AppRecurringPage() {
                   >
                     {stuck && <AlertTriangle size={12} />}
                     {paused
-                      ? 'Dijeda'
+                      ? tr('Dijeda')
                       : stuck
-                        ? `Terlewat ${fmtDate(new Date(r.nextDate))} — tap untuk ubah tanggal`
-                        : `Berikutnya ${fmtDate(new Date(r.nextDate))}`}
+                        ? tr('Terlewat {a} — tap untuk ubah tanggal', { a: fmtDate(new Date(r.nextDate)) })
+                        : tr('Berikutnya {a}', { a: fmtDate(new Date(r.nextDate)) })}
                   </p>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => toggle(r)}
                       disabled={busyId === r.id}
-                      aria-label={paused ? 'Aktifkan' : 'Jeda'}
+                      aria-label={paused ? tr('Aktifkan') : tr('Jeda')}
                       className="p-2 rounded-full text-slate-400 disabled:opacity-40"
                     >
                       {paused ? <Play size={15} /> : <Pause size={15} />}
@@ -243,13 +246,13 @@ export default function AppRecurringPage() {
                       type="button"
                       onClick={() => remove(r)}
                       disabled={busyId === r.id}
-                      aria-label={confirmId === r.id ? 'Yakin hapus jadwal' : 'Hapus jadwal'}
+                      aria-label={confirmId === r.id ? tr('Yakin hapus jadwal') : tr('Hapus jadwal')}
                       className={cn(
                         'rounded-full fs-11 font-black disabled:opacity-40',
                         confirmId === r.id ? 'bg-rose-500 text-white px-3 py-1.5' : 'p-2 text-slate-400',
                       )}
                     >
-                      {confirmId === r.id ? 'Hapus?' : <Trash2 size={15} />}
+                      {confirmId === r.id ? tr('Hapus?') : <Trash2 size={15} />}
                     </button>
                   </div>
                 </div>

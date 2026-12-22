@@ -9,10 +9,12 @@ import { PasangSetelahDaftar } from '@/components/install/UnduhAplikasi';
 import { isAppMode } from '@/lib/authNext';
 import { loadGuest } from '@/lib/guestOnboarding';
 import { useTheme } from '@/context/ThemeContext';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type Step = 'welcome' | 'wallet' | 'carry' | 'pasang';
 
 export default function OnboardingPage() {
+  const { tr } = useTeks();
   const [step, setStep] = useState<Step>('welcome');
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -27,12 +29,12 @@ export default function OnboardingPage() {
       {step === 'carry' && (
         // Datang dari /mulai: simpan pilihan + tawarkan catatan pertama & notifikasi.
         <div className="px-6 pt-12">
-          <p className="fs-14 font-semibold text-slate-500 dark:text-slate-400">Rekening siap</p>
+          <p className="fs-14 font-semibold text-slate-500 dark:text-slate-400">{tr('Rekening siap')}</p>
           <h1 className="mt-1.5 fsh-34 leading-[1.05] font-black tracking-[-0.03em] text-slate-900 dark:text-white">
-            Hampir selesai.
+            {tr('Hampir selesai.')}
           </h1>
           <p className="mt-3 mb-6 fs-16 leading-relaxed text-slate-500 dark:text-slate-400">
-            Pilihanmu dari tadi sudah tersimpan di akun. Tinggal dua hal kecil ini.
+            {tr('Pilihanmu dari tadi sudah tersimpan di akun. Tinggal dua hal kecil ini.')}
           </p>
           <GuestCarryOver onDone={selesai} dark={resolvedTheme === 'dark'} />
         </div>

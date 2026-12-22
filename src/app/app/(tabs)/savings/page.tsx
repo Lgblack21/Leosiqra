@@ -16,15 +16,16 @@ import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { SavingsSheet, SavingsMode } from '@/components/app/savings/SavingsSheet';
 import { targetIcon, targetColor, monthsUntil, neededPerMonth } from '@/lib/targets';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Saldo tabungan = akumulasi semua setoran − penarikan (amountIDR), sama
 // dengan halaman web Tabungan & kartu Tabungan di Dashboard.
 const toIdr = (s: Saving) => Number(s.amountIDR) || Number(s.amount) || 0;
 const signed = (s: Saving) => (s.transactionType === 'Penarikan' ? -toIdr(s) : toIdr(s));
-const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
 
 export default function AppSavingsPage() {
+  const { tr, trBebas, kat, tgl } = useTeks();
+  const fmtDate = (d: Date) => tgl(d, { day: 'numeric', month: 'short', year: 'numeric' });
   const [savings, setSavings] = useState<Saving[] | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
@@ -122,7 +123,7 @@ export default function AppSavingsPage() {
       lightTap();
       closeDetail();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menghapus.'));
     } finally {
       setBusy(false);
     }
@@ -133,24 +134,24 @@ export default function AppSavingsPage() {
       <FadeIn className="flex items-center gap-2">
         <Link
           href="/app/more"
-          aria-label="Kembali"
+          aria-label={tr('Kembali')}
           className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
         >
           <ChevronLeft size={20} />
         </Link>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">Tabungan</h1>
+        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Tabungan')}</h1>
       </FadeIn>
 
       <FadeIn
         delay={0.05}
         className="rounded-3xl bg-gradient-to-br from-rose-500 to-pink-500 text-white p-5 shadow-lg shadow-rose-200/50 dark:shadow-none"
       >
-        <p className="fs-10 font-bold uppercase tracking-wider text-white/80">Saldo tabungan</p>
+        <p className="fs-10 font-bold uppercase tracking-wider text-white/80">{tr('Saldo tabungan')}</p>
         <p className="mt-1 text-3xl font-black tabular-nums">
           <AnimatedNumber value={total} format={formatIDR} />
         </p>
         <p className="mt-1 fs-11 text-white/80 tabular-nums">
-          Bulan ini +{formatIDR(monthIn)} · −{formatIDR(monthOut)}
+          {tr('Bulan ini')} +{formatIDR(monthIn)} · −{formatIDR(monthOut)}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
@@ -158,21 +159,21 @@ export default function AppSavingsPage() {
             onClick={() => openSheet('Setoran')}
             className="flex items-center justify-center gap-1.5 rounded-2xl bg-white text-rose-600 text-xs font-black py-3 active:scale-[0.98] transition-transform"
           >
-            <Plus size={15} /> Setor
+            <Plus size={15} /> {tr('Setor')}
           </button>
           <button
             type="button"
             onClick={() => openSheet('Penarikan')}
             className="flex items-center justify-center gap-1.5 rounded-2xl bg-white/20 text-white text-xs font-black py-3 active:scale-[0.98] transition-transform"
           >
-            <ArrowDownToLine size={15} /> Tarik
+            <ArrowDownToLine size={15} /> {tr('Tarik')}
           </button>
         </div>
       </FadeIn>
 
       <section>
         <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 px-1">
-          Pos tabungan
+          {tr('Pos tabungan')}
         </h2>
         {savings === null ? (
           <div className="grid grid-cols-2 gap-3 animate-pulse">
@@ -183,8 +184,8 @@ export default function AppSavingsPage() {
         ) : pos.length === 0 ? (
           <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
             <PiggyBank size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
-            <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">Belum ada tabungan</p>
-            <p className="text-xs text-slate-400 mt-1">Mulai dengan setoran pertama, mis. Dana Darurat.</p>
+            <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">{tr('Belum ada tabungan')}</p>
+            <p className="text-xs text-slate-400 mt-1">{tr('Mulai dengan setoran pertama, mis. Dana Darurat.')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -198,7 +199,7 @@ export default function AppSavingsPage() {
                     onClick={() => openSheet('Setoran', category)}
                     className="text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 active:scale-[0.98] transition-transform"
                   >
-                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">{category}</p>
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">{kat(category)}</p>
                     <p
                       className={cn(
                         'mt-1 text-sm font-black tabular-nums truncate',
@@ -207,7 +208,7 @@ export default function AppSavingsPage() {
                     >
                       {formatIDR(balance)}
                     </p>
-                    <p className="mt-2 fs-10 text-slate-400">Tap untuk setor</p>
+                    <p className="mt-2 fs-10 text-slate-400">{tr('Tap untuk setor')}</p>
                   </button>
                 );
               }
@@ -232,7 +233,7 @@ export default function AppSavingsPage() {
                       {targetIcon(goal)}
                     </span>
                     <p className="min-w-0 truncate text-xs font-black text-slate-700 dark:text-slate-200">
-                      {goal.name || category}
+                      {goal.name || kat(category)}
                     </p>
                   </div>
                   <p
@@ -250,15 +251,17 @@ export default function AppSavingsPage() {
                     />
                   </div>
                   <p className="mt-1 fs-10 text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                    {done ? '🎉 Tercapai' : `${pct.toFixed(0)}% dari ${formatIDR(goal.targetAmount)}`}
+                    {done
+                      ? tr('🎉 Tercapai')
+                      : tr('{a}% dari {b}', { a: pct.toFixed(0), b: formatIDR(goal.targetAmount) })}
                   </p>
                   {!done && months !== null && (
                     <p className="fs-10 text-slate-400 tabular-nums truncate">
                       {months === 0
-                        ? 'Lewat tanggal target'
+                        ? tr('Lewat tanggal target')
                         : need
-                          ? `${months} bln lagi · ${formatIDR(need)}/bln`
-                          : `${months} bln lagi`}
+                          ? tr('{a} bln lagi · {b}/bln', { a: months, b: formatIDR(need) })
+                          : tr('{a} bln lagi', { a: months })}
                     </p>
                   )}
                 </button>
@@ -271,7 +274,7 @@ export default function AppSavingsPage() {
       {autoGoals.length > 0 && (
         <section>
           <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 px-1">
-            Setoran otomatis
+            {tr('Setoran otomatis')}
           </h2>
           <ul className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
             {autoGoals.map((g) => (
@@ -283,8 +286,12 @@ export default function AppSavingsPage() {
                   <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{g.name}</span>
                   <span className="block fs-11 text-slate-400 truncate">
                     {g.status === 'PAUSED'
-                      ? 'Dijeda'
-                      : `${formatIDR(g.monthlyAmount)} ${INTERVAL_LABEL[g.interval]?.toLowerCase() ?? ''} · berikutnya ${fmtDate(new Date(g.nextDate))}`}
+                      ? tr('Dijeda')
+                      : tr('{a} {b} · berikutnya {c}', {
+                          a: formatIDR(g.monthlyAmount),
+                          b: trBebas(INTERVAL_LABEL[g.interval] ?? '').toLowerCase(),
+                          c: fmtDate(new Date(g.nextDate)),
+                        })}
                   </span>
                 </span>
               </li>
@@ -295,10 +302,10 @@ export default function AppSavingsPage() {
 
       <section>
         <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 px-1">
-          Riwayat
+          {tr('Riwayat')}
         </h2>
         {all.length === 0 ? (
-          <p className="text-xs text-slate-400 px-1">Belum ada riwayat.</p>
+          <p className="text-xs text-slate-400 px-1">{tr('Belum ada riwayat.')}</p>
         ) : (
           <ul className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
             {all.slice(0, 50).map((s) => {
@@ -315,10 +322,10 @@ export default function AppSavingsPage() {
                   >
                     <span className="min-w-0">
                       <span className="block text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                        {s.description || s.category}
+                        {s.description || kat(s.category)}
                       </span>
                       <span className="block fs-11 text-slate-400 truncate">
-                        {s.category} · {fmtDate(s.date)}
+                        {kat(s.category)} · {fmtDate(s.date)}
                       </span>
                     </span>
                     <span
@@ -350,12 +357,12 @@ export default function AppSavingsPage() {
       <BottomSheet
         isOpen={selected !== null}
         onClose={closeDetail}
-        title={selected?.transactionType === 'Penarikan' ? 'Detail Penarikan' : 'Detail Setoran'}
+        title={selected?.transactionType === 'Penarikan' ? tr('Detail Penarikan') : tr('Detail Setoran')}
       >
         {selected && (
           <div className="space-y-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <div className="rounded-3xl bg-slate-50 dark:bg-slate-800/60 p-5">
-              <p className="text-xs font-bold text-slate-400">{selected.description || selected.category}</p>
+              <p className="text-xs font-bold text-slate-400">{selected.description || kat(selected.category)}</p>
               <p
                 className={cn(
                   'mt-1 text-3xl font-black tabular-nums',
@@ -367,9 +374,12 @@ export default function AppSavingsPage() {
               </p>
               <dl className="mt-3 space-y-1.5 text-xs">
                 {[
-                  ['Pos', selected.category || '—'],
-                  [selected.transactionType === 'Penarikan' ? 'Masuk ke' : 'Dari', accountName(selected.fromAccount)],
-                  ['Tanggal', fmtDate(selected.date)],
+                  [tr('Pos'), kat(selected.category) || '—'],
+                  [
+                    tr(selected.transactionType === 'Penarikan' ? 'Masuk ke' : 'Dari'),
+                    accountName(selected.fromAccount),
+                  ],
+                  [tr('Tanggal'), fmtDate(selected.date)],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-3">
                     <dt className="text-slate-400">{k}</dt>
@@ -394,14 +404,15 @@ export default function AppSavingsPage() {
                   : 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
               )}
             >
-              <Trash2 size={15} /> {busy ? 'Menghapus...' : confirmDelete ? 'Yakin hapus?' : 'Hapus catatan'}
+              <Trash2 size={15} />{' '}
+              {busy ? tr('Menghapus...') : confirmDelete ? tr('Yakin hapus?') : tr('Hapus catatan')}
             </button>
             {confirmDelete && (
               <p className="fs-11 text-center text-slate-500">
                 {accounts.some((a) => a.id === selected.fromAccount)
-                  ? `Saldo ${accountName(selected.fromAccount)} akan dikembalikan. `
+                  ? `${tr('Saldo {a} akan dikembalikan.', { a: accountName(selected.fromAccount) })} `
                   : ''}
-                Tap lagi untuk menghapus.
+                {tr('Tap lagi untuk menghapus.')}
               </p>
             )}
           </div>

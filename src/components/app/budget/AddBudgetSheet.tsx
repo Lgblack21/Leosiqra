@@ -6,6 +6,7 @@ import { AmountKeypad, groupDigits } from '@/components/app/AmountKeypad';
 import { budgetService, Budget } from '@/lib/services/budgetService';
 import { cn } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props) {
+  const { tr, kat } = useTeks();
   const [type, setType] = useState<Budget['type']>('pengeluaran');
   const [category, setCategory] = useState('');
   const [period, setPeriod] = useState<Budget['period']>('monthly');
@@ -44,7 +46,7 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan budget.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan budget.'));
     } finally {
       setBusy(false);
     }
@@ -54,7 +56,7 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={type === 'pengeluaran' ? 'Batas Pengeluaran' : 'Target Pemasukan'}
+      title={type === 'pengeluaran' ? tr('Batas Pengeluaran') : tr('Target Pemasukan')}
       footer={
         <div className="pb-[env(safe-area-inset-bottom)]">
           <AmountKeypad value={amount} onChange={setAmount} currencySymbol="IDR" />
@@ -65,7 +67,7 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
               disabled={!canSubmit}
               className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
             >
-              {busy ? 'Menyimpan...' : `Simpan ${amountNumber > 0 ? groupDigits(amount) : ''}`}
+              {busy ? tr('Menyimpan...') : tr('Simpan {a}', { a: amountNumber > 0 ? groupDigits(amount) : '' })}
             </button>
           </div>
         </div>
@@ -100,13 +102,13 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
                   : 'text-slate-500',
               )}
             >
-              {label}
+              {tr(label)}
             </button>
           ))}
         </div>
 
         <div>
-          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Kategori</p>
+          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2 px-1">{tr('Kategori')}</p>
           {options.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-2">
               {options.map((c) => (
@@ -124,7 +126,7 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
                       : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700',
                   )}
                 >
-                  {c}
+                  {kat(c)}
                 </button>
               ))}
             </div>
@@ -132,11 +134,13 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
           <input
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder="atau ketik nama kategori"
-            aria-label="Kategori"
+            placeholder={tr('atau ketik nama kategori')}
+            aria-label={tr('Kategori')}
             className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3.5 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
           />
-          {duplicate && <p className="mt-2 px-1 fs-11 font-bold text-rose-500">Budget untuk kategori ini sudah ada.</p>}
+          {duplicate && (
+            <p className="mt-2 px-1 fs-11 font-bold text-rose-500">{tr('Budget untuk kategori ini sudah ada.')}</p>
+          )}
         </div>
 
         <div className="flex gap-2">
@@ -160,7 +164,7 @@ export function AddBudgetSheet({ isOpen, onClose, categories, existing }: Props)
                   : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700',
               )}
             >
-              {label}
+              {tr(label)}
             </button>
           ))}
         </div>
