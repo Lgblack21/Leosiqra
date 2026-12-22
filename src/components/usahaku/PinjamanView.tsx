@@ -11,6 +11,7 @@ import {
   HandCoins,
   IdCard,
   Loader2,
+  MessageCircle,
   Pencil,
   Plus,
   Trash2,
@@ -22,7 +23,7 @@ import { liburPada, liburStore, parseYmd } from '@/lib/hariLibur';
 import { muatHariLibur } from '@/lib/hariLiburApi';
 import type { Shop } from '@/lib/services/shopService';
 import { shopBookService, type ShopBook } from '@/lib/services/shopBookService';
-import { shopLoanService, type Borrower, type Frekuensi, type Loan, type LoanBook, type PeruntukanSimpanan } from '@/lib/services/shopLoanService';
+import { DENDA_MATI, shopLoanService, type Borrower, type DendaSetting, type LoanDenda, type Frekuensi, type Loan, type LoanBook, type PeruntukanSimpanan } from '@/lib/services/shopLoanService';
 import {
   buatJadwal,
   isLiburTagih,
@@ -37,6 +38,7 @@ import {
   type PoinAnggota,
   type StatusPinjaman,
   angsuranDariTotal,
+  hitungDenda,
 } from '@/lib/usaha/pinjaman';
 import { usePlan } from '@/lib/usePlan';
 import { cn, formatIDR } from '@/lib/utils';
@@ -46,7 +48,9 @@ import { AnggotaWizard, FotoAnggota, KartuAnggota } from './AnggotaView';
 import { JaminanInput, JaminanSection, jaminanKosong } from './JaminanView';
 import { usePetugas } from './petugas';
 import { KartuPinjaman } from './KartuPinjaman';
-import { BarisTagihan, BatangLancar, ChipStatus, DeretAngka, KepalaTagihan, Kosong, KotakAngsuran, PanelUtama, panelCls } from './PinjamanUi';
+import { DendaIsian } from './Denda';
+import { IngatkanUrut } from './IngatkanUrut';
+import { BarisTagihan, BatangLancar, CariSaring, cocok, KartuPegang, ChipStatus, DeretAngka, KepalaTagihan, Kosong, KotakAngsuran, PanelUtama, panelCls } from './PinjamanUi';
 
 // Usahaku › jenis Pinjaman: Ringkasan · Tagihan hari ini · Pinjaman · Peminjam (Kas pakai BerandaUsaha view kas).
 // Rancangan & ACC Bos: docs/rancangan/usahaku-pinjaman.md.
@@ -84,6 +88,7 @@ type Form =
   | { k: 'loan'; borrowerId?: string }
   | { k: 'pay'; loan: Loan; st: StatusPinjaman }
   | { k: 'detail'; loanId: string }
+  | { k: 'ingatkan' }
   | { k: 'geser'; loanId: string }
   | { k: 'daftar'; b?: Borrower }
   | { k: 'kartu'; id: string }
@@ -113,6 +118,14 @@ export function PinjamanView({
   const [semuaLevel, setSemuaLevel] = useState(false);
   // Di HP & tablet panel level terlipat dulu supaya daftar anggota langsung terlihat.
   const [levelTerbuka] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
+  // Cari & saring, terpisah per menu (tidak ikut terbawa saat pindah menu).
+  const [cari, setCari] = useState<Record<string, string>>({});
+  const [saring, setSaring] = useState<Record<string, string>>({});
+  const q = cari[view] ?? '';
+  const f = saring[view] ?? 'semua';
+  const cariBar = (pilihan: [string, string, number][]) => (
+    <CariSaring q={q} onQ={(v) => setCari((c) => ({ ...c, [view]: v }))} pilihan={pilihan} nilai={f} onPilih={(v) => setSaring((c) => ({ ...c, [view]: v }))} />
+  );
   const petugas = usePetugas();
   const plan = usePlan(Boolean(petugas));
   // Petugas: paket PRO pemilik dicek di server; sejak 2026-11-28 Petugas juga boleh mencairkan pinjaman baru.
@@ -131,7 +144,7 @@ export function PinjamanView({
       const m = e instanceof Error ? e.message : 'Gagal memuat data pinjaman.';
       if (/belum aktif|pembaruan database/i.test(m)) setNotReady(true);
       setError(m);
-      setData((p) => p ?? { today: '', memberReady: false, collateralReady: false, loadedAt: 0, borrowers: [], loans: [], payments: [], bunga: [], hadiah: [] });
+      setData((p) => p ?? { today: '', memberReady: false, collateralReady: false, loadedAt: 0, borrowers: [], loans: [], payments: [], bunga: [], hadiah: [], denda: DENDA_MATI, dendas: [], pegang: null });
     }
   }, [shop.id]);
   useEffect(() => {
@@ -208,7 +221,7 @@ export function PinjamanView({
     const bungaBulan = data.bunga.filter((b) => inMonth(b.date)).reduce((a, b) => a + b.amount, 0);
     const bungaTotal = data.bunga.reduce((a, b) => a + b.amount, 0);
     // Cicilan bulan ini dipecah pokok/jasa secara proporsional (sama dengan hitungan pendapatan jasa).
-    const pend = pendapatan(data.loans, data.payments, month, today, data.bunga);
+    const pend = pendapatan(data.loans, data.payments, month, today, data.bunga, data.dendas);
     const adminBulan = pend.admin;
     const bayarBulan = data.payments.filter((p) => inMonth(p.date));
     const cicilanBulan = bayarBulan.reduce((a, p) => a + p.amount, 0);
@@ -245,15 +258,15 @@ export function PinjamanView({
         <div className="flex flex-col gap-1 border-b border-slate-100 pb-4 md:flex-row md:items-end md:justify-between md:gap-6 dark:border-slate-800">
           <div>
             <h2 className="fs-15 font-extrabold text-slate-900 dark:text-white">Uang kas kita bulan {BULAN[parseYmd(today).getMonth()]}</h2>
-            <p className="fsh-26 font-extrabold tabular-nums tracking-tight text-emerald-700 dark:text-emerald-300">{formatIDR(adminBulan + cicilanBulan + bungaBulan)}</p>
-            <p className="fs-12 text-slate-500 dark:text-slate-400">Admin + cicilan{bungaBulan > 0 ? ' + bunga' : ''}</p>
+            <p className="fsh-26 font-extrabold tabular-nums tracking-tight text-emerald-700 dark:text-emerald-300">{formatIDR(adminBulan + cicilanBulan + bungaBulan + pend.denda)}</p>
+            <p className="fs-12 text-slate-500 dark:text-slate-400">Admin + cicilan{bungaBulan > 0 ? ' + bunga' : ''}{pend.denda > 0 ? ' + denda' : ''}</p>
           </div>
           <p className="max-w-sm fs-12 leading-snug text-slate-500 md:text-right dark:text-slate-400">
             Simpanan peminjam {formatIDR(simpananSaldo)} dicatat terpisah karena bukan uang kita. Uangnya tetap di kas yang sama, riwayatnya ada di menu Kas.
           </p>
         </div>
         <div className="divide-y divide-slate-100 pt-4 lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0 dark:divide-slate-800">
-          {kolom('Admin', 'pendapatan kamu', 'bg-emerald-500', formatIDR(adminBulan), bulan, [['Total semua', formatIDR(adminTotal)]])}
+          {kolom('Admin', 'pendapatan kamu', 'bg-emerald-500', formatIDR(adminBulan), bulan, [['Total semua', formatIDR(adminTotal)], ...(pend.denda > 0 ? ([['Denda telat', formatIDR(pend.denda)]] as [string, string][]) : [])])}
           {kolom(bungaTotal > 0 ? 'Cicilan & bunga' : 'Cicilan', 'angsuran masuk', 'bg-teal-500', formatIDR(cicilanBulan + bungaBulan), bulan, [
             ['Pokok kembali', formatIDR(Math.max(0, cicilanBulan - (pend.jasa - bungaBulan)))],
             ['Jasa (untung)', formatIDR(pend.jasa - bungaBulan)],
@@ -275,7 +288,7 @@ export function PinjamanView({
   // ── Ringkasan ──
   const ringkasan = () => {
     const month = `${today.slice(0, 8)}01`;
-    const pend = pendapatan(data.loans, data.payments, month, today, data.bunga);
+    const pend = pendapatan(data.loans, data.payments, month, today, data.bunga, data.dendas);
     const beredar = aktif.reduce((a, l) => a + Math.max(0, l.total - l.paid), 0);
     const modal = aktif.reduce((a, l) => a + modalDiLuar(l), 0);
     const groups = ['1–7 hari', '8–30 hari', 'lebih dari 30 hari'].map((g) => ({
@@ -336,7 +349,7 @@ export function PinjamanView({
             {
               label: `Pendapatan ${BULAN[parseYmd(today).getMonth()]}`,
               nilai: formatIDR(pend.total),
-              ket: `admin ${formatIDR(pend.admin)} · jasa ${formatIDR(pend.jasa)}`,
+              ket: `admin ${formatIDR(pend.admin)} · jasa ${formatIDR(pend.jasa)}${pend.denda > 0 ? ` · denda ${formatIDR(pend.denda)}` : ''}`,
               tone: 'text-emerald-700 dark:text-emerald-300',
             },
             { label: 'Peminjam aktif', nilai: String(aktif.length), ket: `${rows.filter((r) => r.st.telat > 0).length} nunggak` },
@@ -368,8 +381,13 @@ export function PinjamanView({
   };
 
   // ── Tagihan hari ini ──
-  const tagihan = () => (
+  const telatRows = tagihanRows.filter((r) => r.st.telat > 0);
+  const tagihan = () => {
+    const tampil = tagihanRows.filter((r) => cocok(q, r.b?.name, r.b?.memberNo, r.b?.wa) && (f === 'semua' || (f === 'telat') === r.st.telat > 0));
+    const beres = rows.filter((r) => r.st.tagihan === 0 && f === 'semua' && cocok(q, r.b?.name, r.b?.memberNo, r.b?.wa));
+    return (
     <div className="space-y-4">
+      {data.pegang && <KartuPegang p={data.pegang} />}
       <KepalaTagihan
         kiri={{ label: 'Harus ditagih hari ini', nilai: formatIDR(totalTagihan), ket: `${tagihanRows.length} peminjam` }}
         kanan={{ label: 'Sudah diterima hari ini', nilai: formatIDR(diterimaHariIni), ket: `${data.payments.filter((p) => p.date === today).length} angsuran` }}
@@ -380,12 +398,19 @@ export function PinjamanView({
           baru. Tunggakan tetap tampil di bawah.
         </p>
       )}
+      {rows.length > 0 && cariBar([['semua', 'Semua', tagihanRows.length], ['telat', 'Telat', telatRows.length], ['hari', 'Jadwal hari ini', tagihanRows.length - telatRows.length]])}
+      {telatRows.length > 1 && (
+        <button type="button" onClick={() => setForm({ k: 'ingatkan' })} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white fs-13 font-bold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 md:w-auto md:px-4 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700">
+          <MessageCircle size={16} /> Ingatkan semua yang telat ({telatRows.length})
+        </button>
+      )}
+      {tagihanRows.length > 0 && tampil.length === 0 && beres.length === 0 && <Kosong>Tidak ada yang cocok dengan pencarian ini.</Kosong>}
       {tagihanRows.length === 0 ? (
         <Kosong>{aktif.length ? 'Semua beres. Tidak ada tagihan yang belum dibayar hari ini.' : 'Belum ada pinjaman aktif.'}</Kosong>
       ) : (
         [
-          { judul: 'Telat, dahulukan', list: tagihanRows.filter((r) => r.st.telat > 0) },
-          { judul: 'Jadwal hari ini', list: tagihanRows.filter((r) => r.st.telat === 0) },
+          { judul: 'Telat, dahulukan', list: tampil.filter((r) => r.st.telat > 0) },
+          { judul: 'Jadwal hari ini', list: tampil.filter((r) => r.st.telat === 0) },
         ]
           .filter((g) => g.list.length > 0)
           .map(({ judul, list }) => (
@@ -411,13 +436,11 @@ export function PinjamanView({
             </section>
           ))
       )}
-      {rows.some((r) => r.st.tagihan === 0) && (
+      {beres.length > 0 && (
         <section className={cn(panelCls, 'px-4 pb-2 pt-4 md:px-5')}>
           <h2 className="fs-15 font-extrabold text-slate-900 dark:text-white">Sudah beres hari ini</h2>
           <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
-            {rows
-              .filter((r) => r.st.tagihan === 0)
-              .map(({ l, b, st }) => (
+            {beres.map(({ l, b, st }) => (
                 <li key={l.id} className="flex items-center gap-3 py-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
                     <Check size={15} strokeWidth={2.6} />
@@ -435,11 +458,20 @@ export function PinjamanView({
         </section>
       )}
     </div>
-  );
+    );
+  };
 
   // ── Pinjaman ──
   const pinjaman = () => {
-    const lunas = (data.loans ?? []).filter((l) => l.status === 'lunas');
+    const cari1 = (l: Loan) => {
+      const b = borrowerById.get(l.borrowerId);
+      return cocok(q, b?.name, b?.memberNo, b?.wa);
+    };
+    const lunas = data.loans.filter((l) => l.status === 'lunas' && f === 'semua' && cari1(l));
+    const nTelat = rows.filter((r) => r.st.telat > 0).length;
+    const jaminan = (l: Loan) => Boolean(l.collateral && !l.collateral.returnedAt);
+    const nJaminan = aktif.filter(jaminan).length;
+    const tampil = rows.filter((r) => cari1(r.l) && (f === 'semua' || (f === 'telat' ? r.st.telat > 0 : f === 'lancar' ? r.st.telat === 0 : jaminan(r.l))));
     const card = (l: Loan) => {
       const b = borrowerById.get(l.borrowerId);
       const st = statusPinjaman(l, today);
@@ -502,9 +534,17 @@ export function PinjamanView({
           <p className="fs-14 font-semibold text-slate-600 dark:text-slate-300">{aktif.length} pinjaman aktif</p>
           {newLoanBtn()}
         </div>
-        {aktif.length === 0 ? <Kosong>Belum ada pinjaman aktif.</Kosong> : <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows.map((r) => card(r.l))}</ul>}
+        {data.loans.length > 0 &&
+          cariBar([['semua', 'Semua', aktif.length], ['telat', 'Telat', nTelat], ['lancar', 'Lancar', aktif.length - nTelat], ...(nJaminan ? ([['jaminan', 'Ada jaminan', nJaminan]] as [string, string, number][]) : [])])}
+        {aktif.length === 0 ? (
+          <Kosong>Belum ada pinjaman aktif.</Kosong>
+        ) : tampil.length === 0 ? (
+          lunas.length === 0 && <Kosong>Tidak ada yang cocok dengan pencarian ini.</Kosong>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tampil.map((r) => card(r.l))}</ul>
+        )}
         {lunas.length > 0 && (
-          <details className="group">
+          <details className="group" open={q.trim() ? true : undefined}>
             <summary className={cn(panelCls, 'flex cursor-pointer list-none items-center justify-between px-4 py-3.5 fs-14 font-extrabold text-slate-900 dark:text-white')}>
               Sudah lunas ({lunas.length})
               <ChevronDown size={18} className="text-slate-400 transition group-open:rotate-180" />
@@ -596,6 +636,10 @@ export function PinjamanView({
     const anggota = data.memberReady;
     const belum = anggota ? list.filter((b) => !b.registered).length : 0;
     const level = levelHadiah(list);
+    const nPinjam = list.filter((b) => loanOf(b.id)).length;
+    const tampil = list.filter(
+      (b) => cocok(q, b.name, b.memberNo, b.wa) && (f === 'semua' || (f === 'pinjam' ? Boolean(loanOf(b.id)) : f === 'bebas' ? !loanOf(b.id) : f === 'simpanan' ? b.savings > 0 : anggota && !b.registered)),
+    );
     const aksiCls = 'flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 fs-13 font-bold disabled:opacity-40';
     const aksiAbu = 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
     return (
@@ -620,17 +664,27 @@ export function PinjamanView({
             berikutnya. Pinjaman yang sedang berjalan tetap jalan.
           </p>
         )}
+        {list.length > 0 &&
+          cariBar([
+            ['semua', 'Semua', list.length],
+            ['pinjam', 'Punya pinjaman', nPinjam],
+            ['bebas', 'Tanpa pinjaman', list.length - nPinjam],
+            ...(list.some((b) => b.savings > 0) ? ([['simpanan', 'Punya simpanan', list.filter((b) => b.savings > 0).length]] as [string, string, number][]) : []),
+            ...(belum ? ([['belum', 'Belum lengkap', belum]] as [string, string, number][]) : []),
+          ])}
         <div className={cn(level && 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]')}>
-          {level && <div className="min-w-0 xl:order-2">{level}</div>}
+          {level && <div className={cn('min-w-0 xl:order-2', (q.trim() || f !== 'semua') && 'hidden xl:block')}>{level}</div>}
           {list.length === 0 ? (
             <Kosong>
               {anggota
                 ? 'Belum ada anggota. Daftarkan dulu (data diri, foto, KTP), setelah itu baru bisa diberi pinjaman.'
                 : 'Belum ada peminjam. Tambah dulu. Nomor WA opsional, dipakai tombol Ingatkan.'}
             </Kosong>
+          ) : tampil.length === 0 ? (
+            <Kosong>Tidak ada yang cocok dengan pencarian ini.</Kosong>
           ) : (
             <ul className={cn(panelCls, 'min-w-0 divide-y divide-slate-100 px-4 md:px-5 dark:divide-slate-800')}>
-              {list.map((b) => {
+              {tampil.map((b) => {
                 const l = loanOf(b.id);
                 const st = l ? statusPinjaman(l, today) : null;
                 const boleh = !anggota || b.registered;
@@ -730,7 +784,9 @@ export function PinjamanView({
 
   const detailLoan = form?.k === 'detail' ? data.loans.find((l) => l.id === form.loanId) : undefined;
   const title =
-    form?.k === 'loan'
+    form?.k === 'ingatkan'
+      ? 'Ingatkan yang telat'
+      : form?.k === 'loan'
       ? 'Pinjaman baru'
       : form?.k === 'pay'
         ? `Terima angsuran · ${borrowerById.get(form.loan.borrowerId)?.name ?? ''}`
@@ -772,8 +828,15 @@ export function PinjamanView({
         {form?.k === 'loan' && (
           <LoanForm shop={shop} data={data} kas={kas} today={today} initialBorrower={form.borrowerId} onDone={close} />
         )}
+        {form?.k === 'ingatkan' && (
+          <IngatkanUrut
+            kunci={`${shop.id}:${today}`}
+            list={telatRows.map(({ l, b, st }) => ({ id: l.id, nama: b?.name ?? 'Peminjam', wa: b?.wa ?? null, ket: `telat ${st.telat} hari`, tagihan: st.tagihan, pesan: ingatkanText(b?.name ?? '', st) }))}
+            onDone={() => close()}
+          />
+        )}
         {form?.k === 'pay' && (
-          <PayForm shop={shop} loan={form.loan} st={form.st} kas={kas} today={today} petugas={petugas} simpanan={borrowerById.get(form.loan.borrowerId)?.savings ?? 0} onDone={close} />
+          <PayForm denda={data.denda} dendas={data.dendas} shop={shop} loan={form.loan} st={form.st} kas={kas} today={today} petugas={petugas} simpanan={borrowerById.get(form.loan.borrowerId)?.savings ?? 0} onDone={close} />
         )}
         {form?.k === 'borrower' && <BorrowerForm shop={shop} b={form.b} onDone={close} />}
         {form?.k === 'tarik' && <TarikForm shop={shop} b={form.b} kas={kas} onDone={close} />}
@@ -1446,8 +1509,12 @@ function PayForm({
   today,
   petugas,
   simpanan = 0,
+  denda,
+  dendas,
   onDone,
 }: {
+  denda: DendaSetting;
+  dendas: LoanDenda[];
   shop: Shop;
   loan: Loan;
   st: StatusPinjaman;
@@ -1484,6 +1551,10 @@ function PayForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
+  // Denda telat (kalau dinyalakan): di luar angsuran, hanya untuk uang yang benar-benar diterima di kas.
+  const saranDenda = hitungDenda(loan, denda, dendas, date);
+  const [dendaIn, setDendaIn] = useState<number | null>(null);
+  const dendaBayar = saranDenda.nominal > 0 && (mode === 'biasa' || mode === 'lunas') ? (dendaIn ?? saranDenda.nominal) : 0;
   const save = async () => {
     if (lunas && potongan > maxPotongan) return setError(`Potongan maksimal sebesar jasanya, ${formatIDR(maxPotongan)}.`);
     if (!amount) return setError('Isi nominal yang dibayar.');
@@ -1510,6 +1581,7 @@ function PayForm({
         date,
         ...(lunas ? { settle: { discount: potongan } } : {}),
         ...(mode === 'simpanan' ? { fromSavings: true } : {}),
+        ...(dendaBayar > 0 ? { denda: dendaBayar } : {}),
       });
       onDone(
         mode === 'simpanan'
@@ -1520,7 +1592,7 @@ function PayForm({
           ? lunas && potongan > 0
             ? `Lunas dengan potongan ${formatIDR(potongan)}. 🎉`
             : 'Angsuran diterima — pinjaman LUNAS. 🎉'
-          : `Angsuran ${formatIDR(amount)} diterima.`,
+          : `Angsuran ${formatIDR(amount)}${dendaBayar > 0 ? ` + denda ${formatIDR(dendaBayar)}` : ''} diterima.`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
@@ -1656,12 +1728,13 @@ function PayForm({
         </label>
       </div>
       )}
+      {saranDenda.nominal > 0 && (mode === 'biasa' || mode === 'lunas') && <DendaIsian saran={saranDenda} nilai={dendaBayar} onUbah={setDendaIn} />}
       {mode === 'biasa' && amount > st.tagihan && st.tagihan >= 0 && amount <= st.sisa && (
         <p className="fs-12 text-slate-500">Lebihnya {formatIDR(amount - st.tagihan)} dihitung bayar di muka untuk tagihan berikutnya.</p>
       )}
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">{error}</p>}
       <button type="button" onClick={save} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-15 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50">
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {mode === 'bunga' ? `Terima bunga ${formatIDR(amount + adminPj)}` : `Terima ${formatIDR(amount)}`}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {mode === 'bunga' ? `Terima bunga ${formatIDR(amount + adminPj)}` : `Terima ${formatIDR(amount + dendaBayar)}`}
       </button>
     </div>
   );
@@ -1697,6 +1770,7 @@ function LoanDetail({
   const st = statusPinjaman(loan, today);
   const [tab, setTab] = useState<'kartu' | 'rincian'>('kartu');
   const pays = data.payments.filter((p) => p.loanId === loan.id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  const dendaOf = (payId: string) => data.dendas.find((d) => d.payId === payId)?.amount ?? 0;
   const bungas = data.bunga.filter((b) => b.loanId === loan.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -1823,7 +1897,14 @@ function LoanDetail({
           <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
             {pays.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
-                <span className="flex-1 fs-13 text-slate-600 dark:text-slate-300">{tgl(p.date, true)}</span>
+                <span className="min-w-0 flex-1 fs-13 text-slate-600 dark:text-slate-300">
+                  {tgl(p.date, true)}
+                  {(p.byName || dendaOf(p.id) > 0) && (
+                    <span className="block truncate fs-11 text-slate-500 dark:text-slate-400">
+                      {[p.byName ? `oleh ${p.byName}` : '', dendaOf(p.id) > 0 ? `denda ${formatIDR(dendaOf(p.id))}` : ''].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </span>
                 <span className="fs-13 font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">+{formatIDR(p.amount)}</span>
                 {!petugas && (
                   <button type="button" onClick={() => removePay(p.id, p.amount)} disabled={busy} aria-label="Hapus angsuran" className="p-1 text-slate-300 hover:text-rose-500">

@@ -38,6 +38,8 @@ import { cn } from '@/lib/utils';
 import { BerandaUsaha, MulaiBukuUsaha, type BerandaView } from './BerandaUsaha';
 import { PinjamanView, type PinjamanTab } from './PinjamanView';
 import { PinjamanLaporan } from './PinjamanLaporan';
+import { SetoranTim } from './SetoranTim';
+import { PengaturanDenda } from './Denda';
 import { PengaturanUsaha } from './PengaturanUsaha';
 import { UsahaSheet } from './UsahaSheet';
 import { TutupKasir } from './TutupKasir';
@@ -71,6 +73,7 @@ const LOAN_TABS = [
   { id: 'pinjaman', label: 'Pinjaman', icon: NotebookPen, group: 'Toko', desc: 'Semua pinjaman aktif dan yang sudah lunas', book: true },
   { id: 'peminjam', label: 'Anggota', icon: Users, group: 'Toko', desc: 'Daftar anggota, data diri, dan kartu anggota', book: true },
   { id: 'kas', label: 'Kas', icon: Wallet, group: 'Keuangan', desc: 'Saldo kas, setor modal, ambil uang, pindah kas', book: true },
+  { id: 'setoran', label: 'Setoran tim', icon: HandCoins, group: 'Keuangan', desc: 'Uang tunai yang dipegang tim, setoran, dan rekap tagihan tiap orang', book: true },
   { id: 'laporan', label: 'Laporan', icon: BarChart3, group: 'Analisis', desc: 'Pendapatan, angsuran, dan uang beredar per periode, bisa diunduh Excel', book: true },
   { id: 'tim', label: 'Tim', icon: UserCog, group: 'Analisis', desc: 'Akun kasir, petugas, dan penagih yang membantu usahamu' },
   { id: 'pengaturan', label: 'Pengaturan', icon: Settings, group: 'Analisis', desc: 'Profil usaha dan kas' },
@@ -515,6 +518,8 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             </div>
           )}
           {current.id === 'laporan' && (loanShop ? <PinjamanLaporan shop={shop} /> : <LaporanUsaha variant={variant} embedded />)}
+          {current.id === 'setoran' &&
+            (book ? <SetoranTim shop={shop} book={book} variant={variant} onToast={say} onTim={() => go('tim')} /> : <div className="h-72 animate-pulse rounded-[28px] bg-slate-200/70 dark:bg-slate-800" />)}
           {current.id === 'tim' && <TeamManager variant={variant} shops={shops} shopId={shop.id} onToast={say} />}
           {current.id === 'pengaturan' && (
             <PengaturanToko
@@ -619,6 +624,7 @@ const BAGIAN = [
   { id: 'produk', label: 'Produk' },
   { id: 'kas', label: 'Kas' },
   { id: 'website', label: 'Website' },
+  { id: 'denda', label: 'Denda' },
 ] as const;
 function PengaturanToko({
   shop,
@@ -637,7 +643,7 @@ function PengaturanToko({
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 rounded-2xl bg-slate-200 p-1 dark:bg-slate-800">
-        {BAGIAN.filter((b) => b.id !== 'kas' || accounts).map((b) => (
+        {BAGIAN.filter((b) => (b.id !== 'kas' || accounts) && (b.id !== 'denda' || (shop.kind === 'pinjaman' && accounts))).map((b) => (
           <button
             key={b.id}
             type="button"
@@ -657,7 +663,8 @@ function PengaturanToko({
         {(bagian === 'toko' || bagian === 'kas') && (
           <PengaturanUsaha shop={shop} accounts={accounts} onToast={onToast} bagian={bagian} />
         )}
-        {bagian !== 'kas' && (
+        {bagian === 'denda' && <PengaturanDenda shopId={shop.id} onToast={onToast} />}
+        {bagian !== 'kas' && bagian !== 'denda' && (
           <ShopDetail key={bagian} shop={shop} sales={[]} onToast={onToast} onLeave={onLeave} onDeleted={onDeleted} bagian={bagian} />
         )}
       </div>

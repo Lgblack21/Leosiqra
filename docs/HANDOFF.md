@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.23.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.24.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,15 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-22 — 4.24.0 (web) DI-DEPLOY 22 Des setelah "gas" (PR #54, pastikan di run Deploy main terakhir), Worker BERUBAH, SQL 0055 (hanya untuk denda), native tidak berubah: 5 fitur usaha simpan pinjam.**
+  Diminta Bos ("gas, denda telat jangan dulu tapi buatkan saja"). Data & hitungan pinjaman lama tidak berubah. CHANGELOG sengaja tidak menyebut pinjaman.
+  (1) Setoran tim: tab `setoran`, `SetoranTim.tsx`, Worker `handleLoanTeam`, `shop_entries` jenis `setor_tim` (category mulai/terima/kasih, ref_id = staff).
+  Dipegang = uang tunai yang diterima tim - yang dicairkan - disetor + modal. Baru dihitung setelah Bos tekan "Mulai hitung". Saldo kas hanya pindah kalau kasnya beda.
+  (2) Cari & saring di Tagihan/Pinjaman/Anggota. (3) Rekap per orang per hari di halaman Setoran tim. (4) `IngatkanUrut.tsx`: WA satu per satu.
+  (5) Denda telat MATI bawaan (Pengaturan > Denda, tabel `shop_loan_settings`). Entri `pinjam_denda` terpisah dari angsuran, tidak menambah sisa pinjaman;
+  hapus angsuran = dendanya ikut dibatalkan. Belum ada untuk "Bunga saja" dan "Pakai simpanan". Tanpa SQL 0055 semua jalan kecuali menyalakan denda.
+  Teruji Worker + D1 lokal (50 cek) dan Playwright + API tiruan. BELUM dicek: D1 asli, HP/APK asli.
 
 - **2026-12-22 — 4.23.0 (web) DI-DEPLOY 22 Des setelah "gas" (PR #53, pastikan di run Deploy main terakhir), Worker/SQL/native tidak berubah: tampilan baru usaha simpan pinjam + Tim.**
   Izin Bos hanya untuk TAMPILAN pinjaman ("redesain aja angka jangan berubah"); data, hitungan, dan perilaku tetap tidak boleh diubah.

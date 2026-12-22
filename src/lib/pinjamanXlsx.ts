@@ -33,6 +33,7 @@ export async function buildPinjamanXlsx(shopName: string, r: LoanReport, k: Reka
     ['Angsuran masuk', k.masuk.total, true],
     ['Pendapatan admin', k.admin, true],
     ['Pendapatan jasa', k.jasa, true],
+    ...(k.denda > 0 ? ([['Denda telat', k.denda, true]] as [string, number, boolean][]) : []),
     ['Total pendapatan', k.pendapatan, true],
     ['', ''],
     [`Uang beredar per ${r.range.to}`, k.beredar, true],
@@ -49,7 +50,7 @@ export async function buildPinjamanXlsx(shopName: string, r: LoanReport, k: Reka
     if (label === 'Total pendapatan') row.font = { bold: true };
   });
   ws.getRow(4 + lines.length + 1).getCell(1).value =
-    'Pendapatan = admin + jasa. Uang diserahkan bukan biaya, angsuran bukan omzet. Jasa diakui bertahap tiap angsuran masuk.';
+    `Pendapatan = admin + jasa${k.denda > 0 ? ' + denda telat' : ''}. Uang diserahkan bukan biaya, angsuran bukan omzet. Jasa diakui bertahap tiap angsuran masuk.`;
   ws.getRow(4 + lines.length + 1).getCell(1).font = { italic: true, size: 9, color: { argb: 'FF64748B' } };
 
   const wp = wb.addWorksheet('Peminjam');

@@ -1,7 +1,7 @@
 import { cloudflareApi } from '../cloudflare-api';
 import { shopFromRow, type Shop, type ShopExpenseInput } from './shopService';
 import type { StockData, StockMaterial } from './stockService';
-import type { LoanPayment } from './shopLoanService';
+import { dendaDariServer, dendasDariServer, pegangDariServer, type DendaSetting, type LoanDenda, type LoanPayment, type Pegang } from './shopLoanService';
 
 // Usahaku › Tim. Anggota tim (kasir) login dengan username "toko-nama" ke /tim —
 // sesi terpisah dari akun pemilik (/api/staff/*). Pemilik mengelola akun lewat
@@ -102,12 +102,15 @@ export const staffService = {
   },
   /** Penagih: pinjaman aktif usaha ini (tanpa alamat/KTP/jaminan). */
   async tagihan(shopId: string): Promise<StaffTagihan> {
-    const r = await cloudflareApi<{ today: string; kas_name: string | null; loans: Record<string, unknown>[]; payments?: Record<string, unknown>[] }>(
+    const r = await cloudflareApi<{ today: string; kas_name: string | null; loans: Record<string, unknown>[]; payments?: Record<string, unknown>[]; denda?: unknown; dendas?: unknown; pegang?: unknown }>(
       `/api/staff/shops/${shopId}/tagihan?t=${Date.now()}`,
     );
     return {
       today: r.today,
       kasName: r.kas_name,
+      denda: dendaDariServer(r.denda),
+      dendas: dendasDariServer(r.dendas),
+      pegang: pegangDariServer(r.pegang),
       loans: r.loans.map((l) => {
         let dueDates: string[] = [];
         try {
@@ -150,10 +153,10 @@ export const staffService = {
       })),
     };
   },
-  async terima(shopId: string, loanId: string, input: { requestId: string; amount: number }) {
+  async terima(shopId: string, loanId: string, input: { requestId: string; amount: number; denda?: number }) {
     return cloudflareApi<{ ok: boolean; lunas: boolean }>(`/api/staff/shops/${shopId}/tagihan/${loanId}/bayar`, {
       method: 'POST',
-      json: { request_id: input.requestId, amount: input.amount },
+      json: { request_id: input.requestId, amount: input.amount, ...(input.denda ? { denda: input.denda } : {}) },
     });
   },
 };
@@ -180,7 +183,7 @@ export type TagihanLoan = {
   savingsUsed: number;
   discount: number;
 };
-export type StaffTagihan = { today: string; kasName: string | null; loans: TagihanLoan[]; payments: LoanPayment[] };
+export type StaffTagihan = { today: string; kasName: string | null; loans: TagihanLoan[]; payments: LoanPayment[]; denda: DendaSetting; dendas: LoanDenda[]; pegang: Pegang | null };
 
 // Stok usaha untuk akun tim: lihat, tambah bahan, pakai/masuk/hitung fisik (tanpa harga beli).
 export const staffStockService = {

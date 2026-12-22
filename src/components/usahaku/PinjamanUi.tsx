@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Search, X } from 'lucide-react';
+import type { Pegang } from '@/lib/services/shopLoanService';
 import type { StatusPinjaman } from '@/lib/usaha/pinjaman';
 import { cn, formatIDR } from '@/lib/utils';
 
@@ -204,4 +205,65 @@ export function KepalaTagihan({ kiri, kanan }: { kiri: Angka; kanan: Angka }) {
 
 export function Kosong({ children }: { children: ReactNode }) {
   return <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-8 text-center fs-13 text-slate-500 dark:border-slate-800 dark:text-slate-400">{children}</p>;
+}
+
+/** Cocokkan kata pencarian dengan nama / nomor anggota / WA (0812… = 62812…). */
+export const cocok = (q: string, ...isi: (string | null | undefined)[]) => {
+  const k = q.trim().toLowerCase();
+  if (!k) return true;
+  const angka = k.replace(/\D/g, '').replace(/^(0|62)/, '');
+  return isi.some((v) => v && (v.toLowerCase().includes(k) || (angka.length >= 4 && /^[\d\s+-]+$/.test(k) && v.replace(/\D/g, '').includes(angka))));
+};
+
+/** Kotak cari + saringan. pilihan = [id, label, jumlah]. */
+export function CariSaring({ q, onQ, pilihan, nilai, onPilih }: { q: string; onQ: (v: string) => void; pilihan: [string, string, number][]; nilai: string; onPilih: (v: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+      <label className="relative block lg:w-72 lg:shrink-0">
+        <Search size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={q}
+          onChange={(e) => onQ(e.target.value)}
+          enterKeyHint="search"
+          aria-label="Cari nama, nomor anggota, atau WA"
+          placeholder="Cari nama, nomor, atau WA"
+          className="h-11 w-full rounded-xl bg-white pl-10 pr-10 fs-14 text-slate-900 outline-none ring-1 ring-slate-200 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-600 dark:bg-slate-900 dark:text-white dark:ring-slate-700 dark:placeholder:text-slate-400"
+        />
+        {q && (
+          <button type="button" onClick={() => onQ('')} aria-label="Hapus pencarian" className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white">
+            <X size={16} />
+          </button>
+        )}
+      </label>
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 no-scrollbar md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Saring">
+        {pilihan.map(([id, label, n]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={nilai === id}
+            onClick={() => onPilih(id)}
+            className={cn(
+              'h-9 shrink-0 rounded-full px-3.5 fs-12 font-bold tabular-nums',
+              nilai === id ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700',
+            )}
+          >
+            {label} {n}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Aplikasi Tim: uang tunai usaha yang sedang dipegang dan belum disetor ke pemilik. */
+export function KartuPegang({ p }: { p: Pegang }) {
+  return (
+    <section className={cn(panelCls, 'flex items-center justify-between gap-3 px-4 py-3.5')}>
+      <div className="min-w-0">
+        <p className="fs-13 font-bold text-slate-900 dark:text-white">Uang tunai yang kamu pegang</p>
+        <p className="fs-12 text-slate-500 dark:text-slate-400">{p.last ? `Setoran terakhir ${formatIDR(p.last.amount)}, ${p.last.date.split('-').reverse().join('/')}` : 'Belum ada setoran tercatat'}</p>
+      </div>
+      <p className={cn('shrink-0 fs-17 font-extrabold tabular-nums', p.held < 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white')}>{formatIDR(p.held)}</p>
+    </section>
+  );
 }
