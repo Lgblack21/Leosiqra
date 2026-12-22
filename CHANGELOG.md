@@ -192,6 +192,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.18.0 | 22 Des 2026 | Logo baru Leosiqra |
 | 4.18.1 | 22 Des 2026 | Layar pembuka lebih bersih |
 | 4.18.2 | 22 Des 2026 | Link unduh APK di Pengaturan, termasuk di tablet |
+| 4.19.0 | 22 Des 2026 | Usahaku lebih enak dipakai |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -205,6 +206,17 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.19.0 — 2026-12-22 — Usahaku lebih enak dipakai
+
+- **Ringkasan toko punya grafik omzet dan produk terlaris.** Sentuh batangnya untuk melihat omzet hari itu.
+- **Angka laba sekarang sama dengan Laporan.** Kalau modal barangmu sudah tercatat (PRO), yang tampil laba bersih. Kalau belum, tertulis jelas bahwa modal barang belum dipotong.
+- **Kasir langsung menampilkan semua produk**, tidak perlu memilih kategori dulu. Toko dengan lebih dari 40 produk tetap bisa memakai kotak kategori.
+- **Menu bawah di HP dan tablet:** Ringkasan, Pesanan, Kasir, Biaya, dan Menu.
+- Riwayat dikelompokkan per tanggal, dan tanggalnya ditulis "22 Des".
+- Pengaturan toko dibagi jadi Toko, Produk, Kas, dan Website.
+- **Mode gelap diperbaiki:** judul halaman terbaca di web, dan latar di HP ikut gelap.
+- Usaha simpan pinjam tidak berubah.
 
 ## 4.18.2 — 2026-12-22 — Link unduh APK di Pengaturan, termasuk di tablet
 

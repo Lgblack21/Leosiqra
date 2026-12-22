@@ -27,6 +27,7 @@ import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { ExpenseForm } from '@/components/ladang/ExpenseForm';
 import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { UsahaSheet } from './UsahaSheet';
+import { GrafikOmzet, ProdukTerlaris, useRingkasanToko } from './RingkasanGrafik';
 import { reminderText } from '@/components/ladang/TagihView';
 import { usePlan } from '@/lib/usePlan';
 
@@ -190,7 +191,7 @@ export function BerandaUsaha({
   onRange: (r: { from: string; to: string } | null) => void;
   /** Bagian yang ditampilkan (menu samping Usahaku). */
   view?: BerandaView;
-  onNav?: (v: Exclude<BerandaView, 'ringkasan'>) => void;
+  onNav?: (v: Exclude<BerandaView, 'ringkasan'> | 'laporan') => void;
 }) {
   const [form, setForm] = useState<Form | null>(null);
   const [kasFilter, setKasFilter] = useState('semua');
@@ -213,7 +214,6 @@ export function BerandaUsaha({
   const label = periodLabel(book.range);
   const usahaPinjam = book.entries.some((e) => e.type === 'pinjam_cair' || e.type === 'angsuran');
   const uang = useMemo(() => uangPinjaman(book.entries), [book.entries]);
-  const laba = book.period.omzet - book.period.fee - book.period.biaya;
   const kind = kindOf(shop.kind);
   const accName = (id: string | null) => kas.find((a) => a.id === id)?.name ?? book.accounts.find((a) => a.id === id)?.name ?? '—';
 
@@ -261,19 +261,12 @@ export function BerandaUsaha({
       {view === 'ringkasan' && (
         <>
           <PeriodPicker range={book.range} onRange={onRange} />
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            {stat(`Omzet ${label}`, formatIDR(book.period.omzet), undefined, `${book.period.nota} nota`)}
-            {stat(
-              `Laba ${label}`,
-              formatIDR(laba),
-              laba < 0 ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-300',
-              `potongan ${formatIDR(book.period.fee)} · biaya ${formatIDR(book.period.biaya)}`,
-            )}
+          <RingkasanAngka shop={shop} book={book} label={label} isPro={isPro} stat={stat} onLaporan={onNav && (() => onNav('laporan'))}>
             {stat('Total kas usaha', formatIDR(totalKas))}
             {bonTotal > 0 && !pendingTotal
               ? stat('Bon belum dibayar', formatIDR(bonTotal), 'text-amber-600', `${bons.length} bon pelanggan`)
               : stat('Belum cair', formatIDR(pendingTotal), pendingTotal ? 'text-orange-600' : undefined, `${marketPending.length} pesanan marketplace${bonTotal ? ` · bon ${formatIDR(bonTotal)}` : ''}`)}
-          </div>
+          </RingkasanAngka>
 
           <div className="grid grid-cols-4 gap-2">
             {action('biaya', 'Catat biaya', ReceiptText, 'bg-rose-50 text-rose-600 dark:bg-rose-500/10')}
@@ -310,7 +303,7 @@ export function BerandaUsaha({
               </ul>
             </section>
           )}
-          <Riwayat entries={book.entries} accName={accName} onRemove={remove} label={label} truncated={book.truncated} />
+          <Riwayat entries={book.entries} accName={accName} onRemove={remove} label={label} truncated={book.truncated} perHari />
           {kind && (
             <p className="rounded-2xl bg-slate-50 px-4 py-3 fs-12 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
               {kind.emoji} <b>Tips {kind.label}:</b> {kind.tip}
@@ -395,6 +388,7 @@ export function BerandaUsaha({
               onRemove={remove}
               label={label}
               truncated={book.truncated}
+              perHari={!usahaPinjam && shop.kind !== 'pinjaman'}
             />
           )}
         </>
@@ -439,12 +433,12 @@ export function BerandaUsaha({
                           {e.buyer || e.party || 'Supplier'} · {e.note || e.category || 'Pembelian'}
                         </span>
                         <span className="block fs-11 text-slate-500">
-                          {e.date} · {formatIDR(e.amount)}
+                          {fmtDay(e.date)} · {formatIDR(e.amount)}
                           {book.paid[e.id] ? ` · sudah dibayar ${formatIDR(book.paid[e.id])}` : ''}
                           {d && (
                             <span className={cn(telat ? 'font-bold text-rose-600' : dekat && 'font-bold text-amber-600')}>
                               {' '}
-                              · {telat ? 'lewat jatuh tempo' : 'jatuh tempo'} {d}
+                              · {telat ? 'lewat jatuh tempo' : 'jatuh tempo'} {fmtDay(d)}
                             </span>
                           )}
                         </span>
@@ -465,7 +459,7 @@ export function BerandaUsaha({
           )}
 
           <PeriodPicker range={book.range} onRange={onRange} />
-          <Riwayat entries={book.entries.filter((e) => e.type === 'biaya' || e.type === 'bayar_utang')} accName={accName} onRemove={remove} label={label} truncated={book.truncated} />
+          <Riwayat entries={book.entries.filter((e) => e.type === 'biaya' || e.type === 'bayar_utang')} accName={accName} onRemove={remove} label={label} truncated={book.truncated} perHari />
         </>
       )}
 
@@ -483,7 +477,7 @@ export function BerandaUsaha({
                 {orders.map((e) => {
                   const dp = dpOf(e);
                   const d = e.dueDate ?? '';
-                  const when = !d ? '' : d < today ? `telat (${d})` : d === today ? 'hari ini' : d === addDays(today, 1) ? 'besok' : d;
+                  const when = !d ? '' : d < today ? `telat (${fmtDay(d)})` : d === today ? 'hari ini' : d === addDays(today, 1) ? 'besok' : fmtDay(d);
                   return (
                     <li key={e.id} className="rounded-2xl bg-white p-3 dark:bg-slate-900">
                       <div className="flex items-start gap-3">
@@ -551,12 +545,12 @@ export function BerandaUsaha({
                             {who} · {e.product || e.note || 'Penjualan'}
                           </span>
                           <span className="block fs-11 text-slate-500">
-                            {e.date} · {formatIDR(e.amount)}
+                            {fmtDay(e.date)} · {formatIDR(e.amount)}
                             {book.paid[e.id] ? ` · sudah dibayar ${formatIDR(book.paid[e.id])}` : ''}
                             {e.dueDate && (
                               <span className={cn(telat && 'font-bold text-rose-600')}>
                                 {' '}
-                                · {telat ? 'lewat jatuh tempo' : 'jatuh tempo'} {e.dueDate}
+                                · {telat ? 'lewat jatuh tempo' : 'jatuh tempo'} {fmtDay(e.dueDate)}
                               </span>
                             )}
                           </span>
@@ -600,7 +594,7 @@ export function BerandaUsaha({
                         {e.channel} · {e.product || e.note || 'Penjualan'}
                       </span>
                       <span className="block fs-11 text-slate-500">
-                        {e.date} · jual {formatIDR(e.amount)} · potongan {formatIDR(e.fee)}
+                        {fmtDay(e.date)} · jual {formatIDR(e.amount)} · potongan {formatIDR(e.fee)}
                       </span>
                     </span>
                     <span className="fs-14 font-extrabold tabular-nums text-orange-700 dark:text-orange-300">{formatIDR(e.net)}</span>
@@ -797,22 +791,75 @@ function RincianUang({ judul, baris, total, label }: { judul: string; baris: Bar
   );
 }
 
+// Angka utama + grafik Ringkasan. Laba = laba bersih Laporan (sudah dipotong modal barang) kalau modalnya
+// tercatat & paket PRO; selain itu laba dasar kas, dan diberi tahu apa yang belum dipotong.
+function RingkasanAngka({
+  shop,
+  book,
+  label,
+  isPro,
+  stat,
+  onLaporan,
+  children,
+}: {
+  shop: Shop;
+  book: ShopBook;
+  label: string;
+  isPro: boolean | null;
+  stat: (label: string, value: string, tone?: string, hint?: string) => React.ReactNode;
+  onLaporan?: () => void;
+  children: React.ReactNode;
+}) {
+  const { sum, loading } = useRingkasanToko(shop.id, book);
+  const omzet = sum?.omzet ?? book.period.omzet;
+  const nota = sum?.trx ?? book.period.nota;
+  const bersih = Boolean(isPro && sum?.hppInfo.hasAny);
+  const laba = bersih && sum ? sum.hppInfo.labaBersih : (sum?.laba ?? book.period.omzet - book.period.fee - book.period.biaya);
+  const cakupan = Math.floor((sum?.hppInfo.coverage ?? 0) * 100);
+  const hint = !bersih
+    ? 'belum dipotong modal barang'
+    : cakupan < 100
+      ? `modal baru tercatat ${cakupan}% omzet`
+      : 'setelah modal & biaya';
+  const wait = <div className="h-[92px] animate-pulse rounded-3xl bg-slate-200/70 dark:bg-slate-800" />;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {loading ? wait : stat(`Omzet ${label}`, formatIDR(omzet), undefined, `${nota} nota`)}
+        {loading
+          ? wait
+          : stat(`${bersih ? 'Laba bersih' : 'Laba kas'} ${label}`, formatIDR(laba), laba < 0 ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-300', hint)}
+        {children}
+      </div>
+      {sum && sum.omzet > 0 && (
+        <div className={cn('grid gap-4', sum.buckets.length > 1 && 'lg:grid-cols-[3fr_2fr]')}>
+          {sum.buckets.length > 1 && <GrafikOmzet key={`${book.range.from}${book.range.to}`} sum={sum} label={label} />}
+          <ProdukTerlaris sum={sum} onLaporan={onLaporan} />
+        </div>
+      )}
+    </>
+  );
+}
+
 function Riwayat({
   entries,
   accName,
   onRemove,
   label,
   truncated,
+  perHari = false,
 }: {
   entries: BookEntry[];
   accName: (id: string | null) => string;
   onRemove: (e: BookEntry) => void;
   label: string;
   truncated: boolean;
+  /** Dikelompokkan per tanggal & ringkas (toko). Usaha pinjaman tetap memakai daftar lama. */
+  perHari?: boolean;
 }) {
   const [all, setAll] = useState(false);
   const full = entries.filter((e) => !(e.type === 'saldo_awal' && e.amount === 0));
-  const list = all ? full : full.slice(0, 40);
+  const list = all ? full : full.slice(0, perHari ? 12 : 40);
   if (!full.length)
     return (
       <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-6 text-center fs-13 text-slate-400 dark:border-slate-800">
@@ -825,12 +872,12 @@ function Riwayat({
         Riwayat {label} <span className="fs-12 font-semibold text-slate-400">· {full.length} catatan</span>
       </p>
       <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-        {list.map((e) => {
+        {list.map((e, i) => {
           const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga';
           const cair = e.type === 'pinjam_cair'; // kas keluar = uang diserahkan (net), admin dipotong ada di fee
           const neutral = e.type === 'pindah' || e.type === 'pesanan'; // pesanan belum menyentuh kas
           const detail = [
-            e.date,
+            perHari ? '' : e.date,
             e.type === 'jual' ? [e.channel, e.channelType === 'langsung' ? payLabel(e.payMethod) : '', e.reseller ? 'reseller' : ''] : [],
             e.type === 'biaya' ? e.category : '',
             e.type === 'pindah' ? `${accName(e.accountId)} → ${accName(e.toAccountId)}` : e.accountId ? accName(e.accountId) : '',
@@ -840,7 +887,10 @@ function Riwayat({
             .filter(Boolean)
             .join(' · ');
           return (
-            <li key={e.id} className="flex items-center gap-3 py-2.5">
+            <li key={e.id} className={cn('flex items-center gap-3 py-2.5', perHari && 'flex-wrap')}>
+              {perHari && list[i - 1]?.date !== e.date && (
+                <span className="basis-full pt-1 fs-12 font-bold text-slate-500 dark:text-slate-400">{fmtDay(e.date)}</span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span
@@ -1289,7 +1339,7 @@ function OrderForm({
         <b>{who}</b> · {entry.product || entry.note || 'Pesanan'}
         <br />
         Total {formatIDR(entry.amount)} · DP {formatIDR(dp)} · sisa <b>{formatIDR(sisa)}</b>
-        {entry.dueDate ? ` · ambil ${entry.dueDate}` : ''}
+        {entry.dueDate ? ` · ambil ${fmtDay(entry.dueDate)}` : ''}
       </p>
       {mode === 'o_batal' ? (
         dp > 0 ? (

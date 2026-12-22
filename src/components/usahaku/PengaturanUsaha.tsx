@@ -16,17 +16,24 @@ export function PengaturanUsaha({
   shop,
   accounts,
   onToast,
+  bagian,
 }: {
   shop: Shop;
+  /** Hanya satu bagian (tab Pengaturan toko). Kosong = semua. */
+  bagian?: 'toko' | 'kas';
   accounts: ShopAccount[] | null;
   onToast: (m: string) => void;
 }) {
   return (
     <div className="space-y-5">
-      <LogoToko shop={shop} onToast={onToast} />
-      <JenisToko shop={shop} onToast={onToast} />
-      <JalurJualan shop={shop} onToast={onToast} />
-      {accounts && <KasUsaha shop={shop} accounts={accounts} onToast={onToast} />}
+      {bagian !== 'kas' && (
+        <>
+          <LogoToko shop={shop} onToast={onToast} />
+          <JenisToko shop={shop} onToast={onToast} />
+          <JalurJualan shop={shop} onToast={onToast} />
+        </>
+      )}
+      {bagian !== 'toko' && accounts && <KasUsaha shop={shop} accounts={accounts} onToast={onToast} />}
     </div>
   );
 }

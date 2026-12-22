@@ -173,6 +173,8 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     'mx-auto min-h-screen max-w-6xl px-4 md:px-8',
     app ? 'pt-[calc(env(safe-area-inset-top)+16px)]' : 'pt-4 md:pt-6',
   );
+  // HP: latar gelap sendiri (halaman ini di luar grup tab /app yang sudah punya latar).
+  const latar = app ? 'min-h-screen dark:bg-slate-950' : 'min-h-screen';
   const toastEl = toast ? (
     <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[90] flex justify-center px-4">
       <div role="status" className="rounded-full bg-slate-900 px-4 py-2.5 fs-13 font-semibold text-white shadow-xl dark:bg-white dark:text-slate-900">
@@ -184,6 +186,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   // ── Daftar usaha ──
   if (!id) {
     return (
+      <div className={latar}>
       <div className={cn(wrap, 'pb-32')}>
         <header className="mb-6 md:mb-8">
           <Link
@@ -197,6 +200,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
         </header>
         <UsahaView variant={variant} onToast={say} />
         {toastEl}
+      </div>
       </div>
     );
   }
@@ -341,7 +345,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   const asideCls = 'flex flex-col bg-white dark:bg-slate-900';
 
   return (
-    <div className="min-h-screen">
+    <div className={loanShop ? 'min-h-screen' : latar}>
       {/* Desktop: menu samping tetap */}
       <aside className={cn(asideCls, 'fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200/80 lg:flex dark:border-slate-800 print:hidden')}>
         {sidebar}
@@ -374,11 +378,23 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
       <div className="lg:pl-64">
         <header
           className={cn(
-            'sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 print:hidden',
+            'sticky top-0 z-30 border-b border-slate-200/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 print:hidden',
+            // bg-white/90 punya padanan di mode gelap web (.web-dark); kerangka usaha pinjaman sengaja tidak diubah.
+            loanShop ? 'bg-white/85' : 'bg-white/90',
             app && 'pt-[env(safe-area-inset-top)]',
           )}
         >
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:px-8">
+            {!loanShop && (
+              <Link
+                href={`${base}/usahaku`}
+                aria-label="Semua toko"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 lg:hidden dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
+              >
+                <ArrowLeft size={18} />
+              </Link>
+            )}
+            {loanShop && (
             <button
               type="button"
               onClick={() => setDrawer(true)}
@@ -387,6 +403,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             >
               <Menu size={19} />
             </button>
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate fs-12 font-semibold text-slate-400 lg:hidden">{shop.name}</p>
               <h1 className="truncate fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22 dark:text-white">{current.label}</h1>
@@ -408,16 +425,15 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
               <button
                 type="button"
                 onClick={() => go('kasir')}
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 fs-13 font-bold text-white hover:bg-emerald-700 sm:px-4"
+                className="hidden h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 lg:flex"
               >
-                <Store size={16} /> <span className="hidden sm:inline">Buka kasir</span>
-                <span className="sm:hidden">Kasir</span>
+                <Store size={16} /> Buka kasir
               </button>
             )}
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 pb-24 pt-5 md:px-8 md:pt-6">
+        <main className={cn('mx-auto max-w-6xl px-4 pt-5 md:px-8 md:pt-6', loanShop ? 'pb-24' : 'pb-[calc(env(safe-area-inset-bottom)+112px)] lg:pb-24')}>
           {loanView &&
             (bookOn && book ? (
               <PinjamanView shop={shop} book={book} variant={variant} view={loanView} onNav={(v) => go(v === 'ringkasan' ? 'beranda' : v)} onToast={say} />
@@ -458,7 +474,16 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             </div>
           )}
           {current.id === 'laporan' && (loanShop ? <PinjamanLaporan shop={shop} /> : <LaporanUsaha variant={variant} embedded />)}
-          {current.id === 'pengaturan' && (
+          {current.id === 'pengaturan' && !loanShop && (
+            <PengaturanToko
+              shop={shop}
+              accounts={book?.accounts ?? null}
+              onToast={say}
+              onLeave={() => go('beranda')}
+              onDeleted={() => router.push(`${base}/usahaku`)}
+            />
+          )}
+          {current.id === 'pengaturan' && loanShop && (
             <div className="space-y-5">
               <PengaturanUsaha shop={shop} accounts={book?.accounts ?? null} onToast={say} />
               <div className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 md:p-6 dark:bg-slate-900 dark:ring-slate-800">
@@ -475,8 +500,129 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
         </main>
       </div>
 
+      {!loanShop && (
+        <MenuBawah tabs={tabs} current={current.id} badge={badge} go={(t) => go(t as TabId)} drawer={drawer} openDrawer={() => setDrawer(true)} />
+      )}
       {buySheet}
       {toastEl}
+    </div>
+  );
+}
+
+// ── HP/tablet: menu bawah toko (usaha pinjaman tetap memakai laci) ──
+// 4 bagian tersering dengan Kasir di tengah + Menu (laci). Toko tanpa buku usaha diisi Stok/Laporan.
+const BAWAH = ['kasir', 'beranda', 'tagihan', 'biaya', 'laporan', 'stok'];
+function MenuBawah({
+  tabs,
+  current,
+  badge,
+  go,
+  drawer,
+  openDrawer,
+}: {
+  tabs: readonly { id: string; label: string; icon: typeof Store }[];
+  current: string;
+  badge: Partial<Record<string, number>>;
+  go: (t: string) => void;
+  drawer: boolean;
+  openDrawer: () => void;
+}) {
+  const [kasir, ...lain] = BAWAH.flatMap((x) => tabs.filter((t) => t.id === x)).slice(0, 4);
+  const items = [...lain.slice(0, 2), kasir, ...lain.slice(2)];
+  const tone = (on: boolean) => (on ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400');
+  const btn = 'flex w-full flex-col items-center gap-0.5 rounded-xl py-1 fs-11 font-bold';
+  return (
+    <nav
+      aria-label="Menu bawah toko"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden dark:border-slate-800 dark:bg-slate-900/95 print:hidden"
+    >
+      <ul className="mx-auto flex max-w-lg items-end px-2 py-1.5">
+        {items.map((t) => {
+          const utama = t.id === 'kasir';
+          const active = t.id === current;
+          const n = badge[t.id] ?? 0;
+          return (
+            <li key={t.id} className="min-w-0 flex-1">
+              <button type="button" onClick={() => go(t.id)} aria-current={active ? 'page' : undefined} className={cn(btn, tone(active || utama))}>
+                <span
+                  className={cn(
+                    'relative flex items-center justify-center',
+                    utama ? '-mt-6 h-12 w-12 rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25' : 'h-6',
+                  )}
+                >
+                  <t.icon size={utama ? 23 : 21} strokeWidth={active || utama ? 2.3 : 1.9} />
+                  {n > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-rose-600 px-1 text-center fs-10 font-bold tabular-nums text-white">
+                      {n}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">{t.id === 'tagihan' ? 'Pesanan' : t.label}</span>
+              </button>
+            </li>
+          );
+        })}
+        <li className="min-w-0 flex-1">
+          <button type="button" onClick={openDrawer} aria-expanded={drawer} className={cn(btn, tone(!items.some((t) => t.id === current)))}>
+            <span className="flex h-6 items-center">
+              <Menu size={21} />
+            </span>
+            Menu
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+// ── Pengaturan toko, dipecah per bagian supaya tidak satu halaman panjang ──
+const BAGIAN = [
+  { id: 'toko', label: 'Toko' },
+  { id: 'produk', label: 'Produk' },
+  { id: 'kas', label: 'Kas' },
+  { id: 'website', label: 'Website' },
+] as const;
+function PengaturanToko({
+  shop,
+  accounts,
+  onToast,
+  onLeave,
+  onDeleted,
+}: {
+  shop: Shop;
+  accounts: ShopBook['accounts'] | null;
+  onToast: (m: string) => void;
+  onLeave: () => void;
+  onDeleted: () => void;
+}) {
+  const [bagian, setBagian] = useState<(typeof BAGIAN)[number]['id']>('toko');
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 rounded-2xl bg-slate-200 p-1 dark:bg-slate-800">
+        {BAGIAN.filter((b) => b.id !== 'kas' || accounts).map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            role="tab"
+            aria-selected={bagian === b.id}
+            onClick={() => setBagian(b.id)}
+            className={cn(
+              'min-w-0 flex-1 truncate rounded-xl px-2 py-2 fs-13 font-bold',
+              bagian === b.id ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300',
+            )}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+      <div className="space-y-4 rounded-[28px] bg-white p-3 ring-1 ring-slate-100 md:p-5 dark:bg-slate-900 dark:ring-slate-800">
+        {(bagian === 'toko' || bagian === 'kas') && (
+          <PengaturanUsaha shop={shop} accounts={accounts} onToast={onToast} bagian={bagian} />
+        )}
+        {bagian !== 'kas' && (
+          <ShopDetail key={bagian} shop={shop} sales={[]} onToast={onToast} onLeave={onLeave} onDeleted={onDeleted} bagian={bagian} />
+        )}
+      </div>
     </div>
   );
 }

@@ -374,7 +374,7 @@ export function KasirStyleEditor({
               </div>
               <p className="mt-1 px-1 fs-11 text-slate-400">
                 {st.browse === 'katalog'
-                  ? 'Kotak per kategori → ketuk masuk daftar produk, ada tombol Kembali ke katalog.'
+                  ? 'Kotak per kategori → ketuk masuk daftar produk. Dipakai kalau produkmu lebih dari 40; di bawah itu semua produk langsung tampil.'
                   : 'Semua produk dalam satu halaman, pilih kategori lewat chip.'}
               </p>
             </div>
