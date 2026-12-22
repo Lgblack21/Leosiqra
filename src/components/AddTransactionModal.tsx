@@ -20,6 +20,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { cn, formatCurrency, toLocalDateString } from '@/lib/utils';
 import { useTags } from '@/lib/useTags';
 import { TagPicker } from '@/components/tags/TagPicker';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface AddTransactionModalProps {
   userId: string;
@@ -28,6 +29,7 @@ interface AddTransactionModalProps {
 }
 
 export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionModalProps) => {
+  const { tr, trBebas } = useTeks();
   const [type, setType] = useState<TransactionType>('pemasukan');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -94,15 +96,15 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
 
     const amountNum = parseFloat(formData.amount);
     if (!formData.category) {
-      setError('Kategori wajib dipilih.');
+      setError(tr('Kategori wajib dipilih.'));
       return;
     }
     if (!amountNum || amountNum <= 0) {
-      setError('Nominal harus lebih dari 0.');
+      setError(tr('Nominal harus lebih dari 0.'));
       return;
     }
     if (!formData.accountId) {
-      setError('Pilih rekening dulu.');
+      setError(tr('Pilih rekening dulu.'));
       return;
     }
 
@@ -199,7 +201,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
       selesai();
     } catch (err) {
       console.error('Error adding transaction:', err);
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan transaksi. Silakan coba lagi.');
+      setError(err instanceof Error ? trBebas(err.message) : tr('Gagal menyimpan transaksi. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -238,11 +240,11 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
       <div className="relative flex max-h-[92dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:rounded-[24px]">
         <div className="shrink-0 px-5 pt-4">
           <div className="flex items-center justify-between">
-            <h2 className="fs-16 font-extrabold tracking-tight text-slate-900">Catat transaksi</h2>
+            <h2 className="fs-16 font-extrabold tracking-tight text-slate-900">{tr('Catat transaksi')}</h2>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Tutup"
+              aria-label={tr('Tutup')}
               className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X size={17} />
@@ -272,7 +274,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
                   )}
                 >
                   <t.icon size={15} />
-                  {t.label}
+                  {tr(t.label)}
                 </button>
               );
             })}
@@ -296,7 +298,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
               value={formData.amount}
               onChange={(val) => setFormData({ ...formData, amount: val })}
               required
-              aria-label="Nominal"
+              aria-label={tr('Nominal')}
               className={cn(
                 'min-w-0 flex-1 border-0 bg-transparent p-0 text-right fsh-26 font-extrabold leading-tight tracking-tight outline-none placeholder:text-slate-300',
                 isIncome ? 'text-emerald-700' : 'text-rose-700',
@@ -310,7 +312,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
           </div>
           {formData.currency !== 'IDR' && formData.amount ? (
             <p className="mt-1.5 flex items-center justify-end gap-1.5 fs-12 font-medium text-slate-500">
-              <RefreshCw size={11} /> ≈ {formatCurrency(convertedAmount, 'IDR')} · kurs terkini
+              <RefreshCw size={11} /> ≈ {formatCurrency(convertedAmount, 'IDR')} · {tr('kurs terkini')}
             </p>
           ) : null}
         </div>
@@ -324,11 +326,11 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
             )}
 
             <div>
-              <span className={labelCls}>Untuk apa?</span>
+              <span className={labelCls}>{tr('Untuk apa?')}</span>
               <input
                 value={formData.note}
                 onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                placeholder={isIncome ? 'mis. Gaji November' : 'mis. Makan siang kantor'}
+                placeholder={isIncome ? tr('mis. Gaji November') : tr('mis. Makan siang kantor')}
                 required
                 className={fieldCls}
               />
@@ -336,7 +338,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
             </div>
 
             <CategorySelect
-              label="Kategori"
+              label={tr('Kategori')}
               size="sm"
               showBadge={false}
               value={formData.category}
@@ -347,19 +349,21 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
             />
 
             <div>
-              <span className={labelCls}>Tanggal</span>
+              <span className={labelCls}>{tr('Tanggal')}</span>
               <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { d: today, l: 'Hari ini' },
-                  { d: yesterday, l: 'Kemarin' },
-                ].map((o) => (
+                {(
+                  [
+                    { d: today, l: 'Hari ini' },
+                    { d: yesterday, l: 'Kemarin' },
+                  ] as const
+                ).map((o) => (
                   <button
                     key={o.l}
                     type="button"
                     onClick={() => setFormData({ ...formData, date: o.d })}
                     className={chipCls(formData.date === o.d)}
                   >
-                    {o.l}
+                    {tr(o.l)}
                   </button>
                 ))}
                 <label
@@ -374,7 +378,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     required
-                    aria-label="Pilih tanggal"
+                    aria-label={tr('Pilih tanggal')}
                     className="w-[112px] bg-transparent fs-12.5 font-semibold outline-none [color-scheme:light]"
                   />
                 </label>
@@ -382,16 +386,16 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
             </div>
 
             <div>
-              <span className={labelCls}>Rekening</span>
+              <span className={labelCls}>{tr('Rekening')}</span>
               {accounts.length ? (
                 <AccountSelect accounts={accounts} value={formData.accountId} onChange={pickAccount} />
               ) : (
                 <p className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 fs-12.5 text-slate-500">
-                  Belum ada rekening.{' '}
+                  {tr('Belum ada rekening.')}{' '}
                   <Link href="/rekening" onClick={onClose} className="font-semibold text-slate-900 underline">
-                    Tambah rekening
+                    {tr('Tambah rekening')}
                   </Link>{' '}
-                  dulu supaya saldonya ikut tercatat.
+                  {tr('dulu supaya saldonya ikut tercatat.')}
                 </p>
               )}
             </div>
@@ -399,7 +403,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
             {tagsPref.enabled && (
               <div>
                 <span className={labelCls}>
-                  Tag <span className="font-normal text-slate-400">(opsional)</span>
+                  {tr('Tag')} <span className="font-normal text-slate-400">{tr('(opsional)')}</span>
                 </span>
                 <TagPicker value={tags} onChange={setTags} />
               </div>
@@ -407,26 +411,26 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
 
             <details className="group rounded-xl px-3.5 py-2.5 ring-1 ring-slate-200">
               <summary className="flex cursor-pointer list-none items-center justify-between fs-12.5 font-semibold text-slate-500">
-                Detail cicilan (opsional)
+                {tr('Detail cicilan (opsional)')}
                 <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
               </summary>
               <div className="mt-2.5 grid grid-cols-3 gap-2">
                 <Input
-                  label="Tenor (bln)"
+                  label={tr('Tenor (bln)')}
                   placeholder="0"
                   type="number"
                   value={formData.installmentTenor}
                   onChange={(e) => setFormData({ ...formData, installmentTenor: e.target.value })}
                 />
                 <Input
-                  label="Bunga / bln"
+                  label={tr('Bunga / bln')}
                   placeholder="0"
                   type="number"
                   value={formData.monthlyInterest}
                   onChange={(e) => setFormData({ ...formData, monthlyInterest: e.target.value })}
                 />
                 <Input
-                  label="Total bunga"
+                  label={tr('Total bunga')}
                   placeholder="0"
                   type="number"
                   value={formData.totalInterest}
@@ -443,7 +447,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
               type="button"
               onClick={onClose}
             >
-              Batal
+              {tr('Batal')}
             </Button>
             <Button
               className={cn(
@@ -452,7 +456,9 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
               )}
               isLoading={loading}
             >
-              {amountNum > 0 ? `Simpan ${formatCurrency(amountNum, formData.currency)}` : 'Simpan transaksi'}
+              {amountNum > 0
+                ? tr('Simpan {a}', { a: formatCurrency(amountNum, formData.currency) })
+                : tr('Simpan transaksi')}
             </Button>
           </div>
         </form>

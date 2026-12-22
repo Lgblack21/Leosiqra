@@ -7,6 +7,7 @@ import { transactionService, type Transaction } from '@/lib/services/transaction
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { HeaderSlot } from '@/components/Header';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Aturan sama dengan Laporan (beli/jual investasi bukan pengeluaran). Kalau pengeluaran > pemasukan,
 // selisihnya digambar sebagai "Dari simpanan" (hanya penyeimbang, bukan data).
@@ -37,13 +38,11 @@ type L = {
   h1: number;
 };
 
-const MONTHS_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
 const IN_COLORS = ['#22c55e', '#14b8a6', '#06b6d4', '#84cc16', '#10b981'];
 const OUT_COLORS = ['#6366f1', '#3b82f6', '#0ea5e9', '#ec4899', '#f97316', '#a855f7', '#eab308'];
 const GREY = '#94a3b8';
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
-const short = (n: number) => {
+const shortId = (n: number) => {
   const a = Math.abs(n);
   if (a >= 1e9) return `Rp${(a / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`;
   if (a >= 1e6) return `Rp${(a / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
@@ -72,6 +71,8 @@ const centerLine = (x0: number, y0: number, x1: number, y1: number) => {
 };
 
 export function JejakUang() {
+  const { b, tr, kat, tgl, bln, ringkas } = useTeks();
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(Math.abs(n)));
   const reduce = useReducedMotion();
   const [all, setAll] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,7 +123,7 @@ export function JejakUang() {
     setYear((y) => y + Math.floor(m / 12));
     setMonth(((m % 12) + 12) % 12);
   };
-  const periodLabel = mode === 'tahunan' ? String(year) : `${MONTHS[month]} '${String(year).slice(2)}`;
+  const periodLabel = mode === 'tahunan' ? String(year) : b === 'id' ? `${bln(month)} '${String(year).slice(2)}` : tgl(new Date(year, month, 1), { month: 'short', year: 'numeric' });
 
   const period = useMemo(
     () =>
@@ -196,7 +197,7 @@ export function JejakUang() {
     const big = Math.max(totalIn, totalOut);
     const c0: Omit<N, 'y' | 'h'>[] = incomeCats.map((c) => ({
       id: `in:${c.name}`,
-      label: c.name,
+      label: kat(c.name),
       value: c.value,
       color: c.color,
       col: 0,
@@ -205,7 +206,7 @@ export function JejakUang() {
     if (totalOut > totalIn)
       c0.push({
         id: 'deficit',
-        label: 'Dari simpanan',
+        label: tr('Dari simpanan'),
         value: totalOut - totalIn,
         color: '#f43f5e',
         col: 0,
@@ -214,7 +215,7 @@ export function JejakUang() {
     const c1: Omit<N, 'y' | 'h'>[] = [
       {
         id: 'mid',
-        label: totalOut > totalIn ? 'Pengeluaran' : 'Pemasukan',
+        label: totalOut > totalIn ? tr('Pengeluaran') : tr('Pemasukan'),
         value: big,
         color: 'var(--color-indigo-500)',
         col: 1,
@@ -223,9 +224,9 @@ export function JejakUang() {
     ];
     const c2: Omit<N, 'y' | 'h'>[] = [];
     if (totalIn > totalOut)
-      c2.push({ id: 'sisa', label: 'Sisa', value: totalIn - totalOut, color: '#22c55e', col: 2, kind: 'sisa' });
+      c2.push({ id: 'sisa', label: tr('Sisa'), value: totalIn - totalOut, color: '#22c55e', col: 2, kind: 'sisa' });
     for (const c of spendCats)
-      c2.push({ id: `cat:${c.name}`, label: c.name, value: c.value, color: c.color, col: 2, kind: 'cat', cat: c.name });
+      c2.push({ id: `cat:${c.name}`, label: kat(c.name), value: c.value, color: c.color, col: 2, kind: 'cat', cat: c.name });
     const c3: Omit<N, 'y' | 'h'>[] = [];
     if (cols === 4) {
       for (const c of spendCats) {
@@ -247,7 +248,7 @@ export function JejakUang() {
           const onlyBlank = restCount === 1 && c.places.some((p) => p.name === '—');
           c3.push({
             id: `pl:${c.name}:__rest`,
-            label: onlyBlank ? 'Tanpa keterangan' : `${restCount} tempat lain`,
+            label: onlyBlank ? tr('Tanpa keterangan') : tr('{n} tempat lain', { n: restCount }),
             value: restVal,
             color: c.color,
             col: 3,
@@ -311,15 +312,15 @@ export function JejakUang() {
     for (const n of c2) link('mid', n.id, n.value, n.cat);
     for (const n of c3) link(`cat:${n.cat}`, n.id, n.value, n.cat);
     return { nodes: [...nodes.values()], links, H: H + PAD + 8, k };
-  }, [incomeCats, spendCats, totalIn, totalOut, cols, narrow, GAP, MINH]);
+  }, [incomeCats, spendCats, totalIn, totalOut, cols, narrow, GAP, MINH, tr, kat]);
 
   const active = hover ?? focus;
   const dim = (cat?: string) => (active ? cat !== active : false);
   const animKey = `${mode}-${year}-${month}-${cols}`;
   const pct = (v: number, of: number) => (of > 0 ? Math.round((v / of) * 100) : 0);
   const saveRate = totalIn > 0 ? Math.max(0, Math.round((net / totalIn) * 100)) : 0;
-  const prevLabel = mode === 'tahunan' ? String(year - 1) : MONTHS[month === 0 ? 11 : month - 1];
-  const periodLong = mode === 'tahunan' ? `tahun ${year}` : `${MONTHS_LONG[month]} ${year}`;
+  const prevLabel = mode === 'tahunan' ? String(year - 1) : bln(month === 0 ? 11 : month - 1);
+  const periodLong = mode === 'tahunan' ? tr('tahun {y}', { y: year }) : tgl(new Date(year, month, 1), { month: 'long', year: 'numeric' });
   // Bar alokasi di kartu utama: ke mana setiap rupiah pemasukan pergi (+ sisa).
   const allocBase = Math.max(totalIn, totalOut);
   const alloc = [
@@ -328,14 +329,14 @@ export function JejakUang() {
   ];
   const top = spendCats[0];
   const tips: string[] = [];
-  if (top && totalOut > 0) tips.push(`${top.name} paling banyak makan uang: ${pct(top.value, totalOut)}% dari semua pengeluaran.`);
+  if (top && totalOut > 0) tips.push(tr('{x} paling banyak makan uang: {p}% dari semua pengeluaran.', { x: kat(top.name), p: pct(top.value, totalOut) }));
   if (prevSpend.has && totalOut > 0) {
     const d = totalOut - prevSpend.total;
     const p = Math.round((Math.abs(d) / prevSpend.total) * 100);
-    if (p >= 1) tips.push(`Total keluar ${d > 0 ? 'naik' : 'turun'} ${p}% dibanding ${prevLabel}.`);
+    if (p >= 1) tips.push(tr(d > 0 ? 'Total keluar naik {p}% dibanding {m}.' : 'Total keluar turun {p}% dibanding {m}.', { p, m: prevLabel }));
   }
-  if (totalIn > 0 && net > 0) tips.push(`${saveRate}% pemasukan masih tersisa. Pindahkan sebagian ke tabungan biar tidak ikut terpakai.`);
-  if (totalOut > totalIn && totalIn > 0) tips.push(`Pengeluaran lebih besar ${short(totalOut - totalIn)} dari pemasukan, selisihnya ditutup dari saldo.`);
+  if (totalIn > 0 && net > 0) tips.push(tr('{p}% pemasukan masih tersisa. Pindahkan sebagian ke tabungan biar tidak ikut terpakai.', { p: saveRate }));
+  if (totalOut > totalIn && totalIn > 0) tips.push(tr('Pengeluaran lebih besar {a} dari pemasukan, selisihnya ditutup dari saldo.', { a: short(totalOut - totalIn) }));
   const fresh = !hasPlaces && spendCats.length > 0;
 
   return (
@@ -345,9 +346,9 @@ export function JejakUang() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">
-              Jejak Uang <Footprints size={24} className="text-emerald-500" />
+              {tr('Jejak Uang')} <Footprints size={24} className="text-emerald-500" />
             </h1>
-            <p className="fs-14 text-slate-500">Dari mana uangmu datang, dan ke mana saja perginya.</p>
+            <p className="fs-14 text-slate-500">{tr('Dari mana uangmu datang, dan ke mana saja perginya.')}</p>
           </div>
           <HeaderSlot className="md:hidden" />
         </div>
@@ -375,7 +376,7 @@ export function JejakUang() {
                       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     />
                   )}
-                  <span className="relative">{m}</span>
+                  <span className="relative">{tr(m)}</span>
                 </button>
               ))}
             </div>
@@ -384,7 +385,7 @@ export function JejakUang() {
             <button
               type="button"
               onClick={() => step(-1)}
-              aria-label="Periode sebelumnya"
+              aria-label={tr('Periode sebelumnya')}
               className="rounded-full p-2 text-slate-500 hover:bg-slate-50"
             >
               <ChevronLeft size={16} />
@@ -394,7 +395,7 @@ export function JejakUang() {
               type="button"
               onClick={() => step(1)}
               disabled={atLatest}
-              aria-label="Periode berikutnya"
+              aria-label={tr('Periode berikutnya')}
               className="rounded-full p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-30"
             >
               <ChevronRight size={16} />
@@ -414,27 +415,28 @@ export function JejakUang() {
             {loading ? (
               <div className="mt-3 h-16 w-3/4 animate-pulse rounded-2xl bg-white/15" />
             ) : totalIn <= 0 && totalOut <= 0 ? (
-              <p className="mt-2 fsh-22 font-bold leading-snug md:fsh-26">Belum ada uang masuk atau keluar yang tercatat.</p>
+              <p className="mt-2 fsh-22 font-bold leading-snug md:fsh-26">{tr('Belum ada uang masuk atau keluar yang tercatat.')}</p>
             ) : totalIn > 0 ? (
               <p className="mt-2 fsh-22 font-bold leading-snug md:fsh-28">
-                {short(totalIn)} masuk, {short(totalOut)} sudah keluar.{' '}
+                {tr('{a} masuk, {b} sudah keluar.', { a: short(totalIn), b: short(totalOut) })}{' '}
                 {net >= 0 ? (
-                  <span style={{ color: '#bbf7d0' }}>Masih sisa {saveRate}%.</span>
+                  <span style={{ color: '#bbf7d0' }}>{tr('Masih sisa {p}%.', { p: saveRate })}</span>
                 ) : (
-                  <span style={{ color: '#fecdd3' }}>Tekor {short(-net)}.</span>
+                  <span style={{ color: '#fecdd3' }}>{tr('Tekor {a}.', { a: short(-net) })}</span>
                 )}
               </p>
             ) : (
               <p className="mt-2 fsh-22 font-bold leading-snug md:fsh-28">
-                {short(totalOut)} keluar, <span style={{ color: '#fecdd3' }}>belum ada pemasukan tercatat.</span>
+                {tr('{a} keluar,', { a: short(totalOut) })}{' '}
+                <span style={{ color: '#fecdd3' }}>{tr('belum ada pemasukan tercatat.')}</span>
               </p>
             )}
           </div>
           <dl className="grid grid-cols-3 gap-2">
             {[
-              { k: 'Masuk', v: short(totalIn) },
-              { k: 'Keluar', v: short(totalOut) },
-              { k: net >= 0 ? 'Sisa' : 'Tekor', v: short(Math.abs(net)) },
+              { k: tr('Masuk'), v: short(totalIn) },
+              { k: tr('Keluar'), v: short(totalOut) },
+              { k: net >= 0 ? tr('Sisa') : tr('Tekor'), v: short(Math.abs(net)) },
             ].map((x) => (
               <div key={x.k} className="min-w-0 rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur">
                 <dt className="fs-11 font-semibold uppercase tracking-wide text-white/70">{x.k}</dt>
@@ -450,7 +452,7 @@ export function JejakUang() {
                 <motion.button
                   key={a.key}
                   type="button"
-                  aria-label={a.key === '__sisa' ? 'Sisa' : a.key}
+                  aria-label={a.key === '__sisa' ? tr('Sisa') : kat(a.key)}
                   onClick={() => a.key !== '__sisa' && setFocus((f) => (f === a.key ? null : a.key))}
                   // Celah putih tipis antar-kategori supaya warna yang mirip tetap terpisah.
                   className="ml-[2px] h-full first:ml-0 first:rounded-l-full last:rounded-r-full"
@@ -461,22 +463,22 @@ export function JejakUang() {
                 />
               ))}
             </div>
-            <p className="mt-2 fs-12 text-white/75">Tiap warna = satu kategori. Hijau = yang masih tersisa.</p>
+            <p className="mt-2 fs-12 text-white/75">{tr('Tiap warna = satu kategori. Hijau = yang masih tersisa.')}</p>
           </div>
         )}
       </section>
 
       <section className="relative overflow-hidden rounded-[28px] bg-white p-3 ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-6">
         <div className="mb-1 px-2 pt-1 md:px-0 md:pt-0">
-          <h2 className="fs-15 font-bold text-slate-900">Aliran uang</h2>
+          <h2 className="fs-15 font-bold text-slate-900">{tr('Aliran uang')}</h2>
         </div>
         {loading ? (
           <div className="h-[380px] animate-pulse rounded-2xl bg-slate-50" />
         ) : !layout ? (
           <div className="py-16 text-center">
             <Footprints className="mx-auto text-slate-300" size={32} />
-            <p className="mt-2 fs-15 font-semibold text-slate-800">Belum ada jejak di {periodLabel}</p>
-            <p className="fs-13 text-slate-500">Catat pemasukan & pengeluaran, nanti alirannya muncul di sini.</p>
+            <p className="mt-2 fs-15 font-semibold text-slate-800">{tr('Belum ada jejak di {m}', { m: periodLabel })}</p>
+            <p className="fs-13 text-slate-500">{tr('Catat pemasukan & pengeluaran, nanti alirannya muncul di sini.')}</p>
           </div>
         ) : (
           <>
@@ -485,7 +487,7 @@ export function JejakUang() {
               viewBox={`0 0 ${W} ${layout.H}`}
               className="h-auto w-full"
               role="img"
-              aria-label={`Aliran uang ${periodLabel}: masuk ${short(totalIn)}, keluar ${short(totalOut)}`}
+              aria-label={tr('Aliran uang {m}: masuk {a}, keluar {b}', { m: periodLabel, a: short(totalIn), b: short(totalOut) })}
             >
               <defs>
                 <clipPath id="jejak-reveal">
@@ -638,8 +640,8 @@ export function JejakUang() {
               })}
             </svg>
             <p className="mt-1 text-center fs-12 text-slate-400">
-              {focus ? 'Ketuk lagi untuk kembali' : 'Ketuk kategori untuk mengikuti uangnya'}
-              {totalOut > totalIn ? ' · "Dari simpanan" = kekurangan yang ditutup dari saldo/tabungan' : ''}
+              {focus ? tr('Ketuk lagi untuk kembali') : tr('Ketuk kategori untuk mengikuti uangnya')}
+              {totalOut > totalIn ? ` · ${tr('"Dari simpanan" = kekurangan yang ditutup dari saldo/tabungan')}` : ''}
             </p>
           </>
         )}
@@ -650,11 +652,11 @@ export function JejakUang() {
           {/* Ke mana perginya: daftar kategori, ketuk untuk lihat tempatnya */}
           <section className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="fs-15 font-bold text-slate-900">Ke mana perginya</h2>
+              <h2 className="fs-15 font-bold text-slate-900">{tr('Ke mana perginya')}</h2>
               {prevSpend.has && <span className="fs-12 text-slate-400">vs {prevLabel}</span>}
             </div>
             {spendCats.length === 0 ? (
-              <p className="mt-3 fs-13 text-slate-500">Belum ada pengeluaran di periode ini.</p>
+              <p className="mt-3 fs-13 text-slate-500">{tr('Belum ada pengeluaran di periode ini.')}</p>
             ) : (
               <ul className="mt-3 space-y-1.5">
                 {spendCats.map((c, i) => {
@@ -686,9 +688,9 @@ export function JejakUang() {
                         <span className="relative flex items-center gap-3">
                           <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate fs-14 font-bold text-slate-900">{c.name}</span>
+                            <span className="block truncate fs-14 font-bold text-slate-900">{kat(c.name)}</span>
                             <span className="block fs-12 text-slate-500">
-                              {pct(c.value, totalOut)}% · {c.n} transaksi
+                              {pct(c.value, totalOut)}% · {tr('{n} transaksi', { n: c.n })}
                             </span>
                           </span>
                           <span className="shrink-0 text-right">
@@ -722,7 +724,7 @@ export function JejakUang() {
                             {(named.length ? c.places : []).map((p) => (
                               <li key={p.name} className="flex items-center justify-between gap-3 border-b border-slate-100 py-2 pr-2 fs-13 last:border-0">
                                 <span className="min-w-0 truncate text-slate-700">
-                                  {p.name === '—' ? 'Tanpa keterangan' : p.name}{' '}
+                                  {p.name === '—' ? tr('Tanpa keterangan') : p.name}{' '}
                                   <span className="text-slate-400">· {p.n}×</span>
                                 </span>
                                 <span className="shrink-0 font-semibold tabular-nums text-slate-900">{short(p.value)}</span>
@@ -730,11 +732,11 @@ export function JejakUang() {
                             ))}
                             {!named.length && (
                               <li className="py-2.5 pr-2 fs-12 text-slate-500">
-                                Transaksi {c.name} belum diberi keterangan. Isi kolom catatan (mis. &ldquo;Warteg Bu Sri&rdquo;) supaya kelihatan uangnya habis di mana.
+                                {tr('Transaksi {x} belum diberi keterangan. Isi kolom catatan (mis. “Warteg Bu Sri”) supaya kelihatan uangnya habis di mana.', { x: kat(c.name) })}
                               </li>
                             )}
                             {c.members.length > 1 && (
-                              <li className="py-2 pr-2 fs-12 text-slate-400">Gabungan: {c.members.join(', ')}</li>
+                              <li className="py-2 pr-2 fs-12 text-slate-400">{tr('Gabungan: {x}', { x: c.members.map(kat).join(', ') })}</li>
                             )}
                           </motion.ul>
                         )}
@@ -749,9 +751,9 @@ export function JejakUang() {
           <div className="space-y-4 md:space-y-5">
             {/* Dari mana datangnya */}
             <section className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5">
-              <h2 className="fs-15 font-bold text-slate-900">Dari mana datangnya</h2>
+              <h2 className="fs-15 font-bold text-slate-900">{tr('Dari mana datangnya')}</h2>
               {incomeCats.length === 0 ? (
-                <p className="mt-3 fs-13 text-slate-500">Belum ada pemasukan tercatat di periode ini.</p>
+                <p className="mt-3 fs-13 text-slate-500">{tr('Belum ada pemasukan tercatat di periode ini.')}</p>
               ) : (
                 <ul className="mt-3 space-y-3">
                   {incomeCats.map((c) => (
@@ -759,7 +761,7 @@ export function JejakUang() {
                       <div className="flex items-center justify-between gap-3 fs-13">
                         <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-800">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
-                          <span className="truncate">{c.name}</span>
+                          <span className="truncate">{kat(c.name)}</span>
                         </span>
                         <span className="shrink-0 font-bold tabular-nums text-slate-900">
                           {short(c.value)} <span className="font-medium text-slate-400">· {pct(c.value, totalIn)}%</span>
@@ -783,7 +785,7 @@ export function JejakUang() {
             {tips.length > 0 && (
               <section className="rounded-[28px] bg-amber-50/70 p-4 ring-1 ring-amber-100 md:p-5">
                 <h2 className="flex items-center gap-2 fs-15 font-bold text-slate-900">
-                  <Lightbulb size={16} className="text-amber-500" /> Yang kelihatan dari jejakmu
+                  <Lightbulb size={16} className="text-amber-500" /> {tr('Yang kelihatan dari jejakmu')}
                 </h2>
                 <ul className="mt-2.5 space-y-2">
                   {tips.map((t) => (
@@ -797,8 +799,7 @@ export function JejakUang() {
 
             {fresh && (
               <p className="px-1 fs-12 leading-relaxed text-slate-400">
-                Tips: isi catatan saat mencatat transaksi (nama warung, toko, aplikasi). Nanti Jejak Uang bisa menunjukkan
-                tempat-tempat yang paling sering kamu datangi.
+                {tr('Tips: isi catatan saat mencatat transaksi (nama warung, toko, aplikasi). Nanti Jejak Uang bisa menunjukkan tempat-tempat yang paling sering kamu datangi.')}
               </p>
             )}
           </div>

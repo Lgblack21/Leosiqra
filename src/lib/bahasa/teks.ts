@@ -18,6 +18,8 @@ export type Isi = Record<string, string | number>;
 
 const LOKAL: Record<Bahasa, string> = { id: 'id-ID', en: 'en-GB', zh: 'zh-CN' };
 
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+
 const buat = (b: Bahasa) => {
   const cari = (teks: string) => {
     if (b === 'id' || !Object.hasOwn(KAMUS, teks)) return teks;
@@ -40,7 +42,17 @@ const buat = (b: Bahasa) => {
     /** Nama kategori/subkategori BAWAAN untuk ditampilkan. Nama buatan user tidak berubah, dan yang disimpan tetap nama aslinya. */
     kat: (nama: string) => namaKategori(nama, b),
     libur: (nama: string) => namaLibur(nama, b),
-    tgl: (d: Date, opsi: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(LOKAL[b], opsi).format(d),
+    tgl: (d: Date, opsi: Intl.DateTimeFormatOptions): string => {
+      // Mandarin: "11月", bukan "十一月" (sama dengan bentuk di "2026年11月").
+      const o = b === 'zh' && opsi.month === 'long' ? { ...opsi, month: 'short' as const } : opsi;
+      return new Intl.DateTimeFormat(LOKAL[b], o).format(d);
+    },
+    /** Nama bulan pendek, `i` 0–11. */
+    bln: (i: number) =>
+      b === 'id' ? BULAN[i] : new Intl.DateTimeFormat(LOKAL[b], { month: 'short' }).format(new Date(2000, i, 1)),
+    /** Nama hari, `i` 0 = Senin. */
+    hari: (i: number, panjang: 'short' | 'long' = 'short') =>
+      new Intl.DateTimeFormat(LOKAL[b], { weekday: panjang }).format(new Date(2024, 0, 1 + i)),
     /** Nominal ringkas: "Rp1,07 jt" / "Rp1.07M" / "Rp107万". */
     ringkas: (n: number): string => {
       const a = Math.abs(n);
@@ -57,7 +69,10 @@ const buat = (b: Bahasa) => {
               [1e4, '万'],
             ];
       const hit = satuan.find(([batas]) => a >= batas);
-      return hit ? `Rp${Number((n / hit[0]).toFixed(2))}${hit[1]}` : formatIDR(n);
+      if (!hit) return formatIDR(n);
+      // Paling banyak 4 angka penting & 2 desimal: 1.07M, 230.4万, 1970万.
+      const nilai = n / hit[0];
+      return `Rp${Number(nilai.toFixed(Math.abs(nilai) >= 1000 ? 0 : Math.abs(nilai) >= 100 ? 1 : 2))}${hit[1]}`;
     },
   };
 };
@@ -68,7 +83,7 @@ export const teksId = ALAT.id;
 
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
-const SUDAH = /^\/(app|input-cepat)(\/|$)/;
+const SUDAH = /^\/(app|input-cepat|dashboard|jejak-uang|laporan)(\/|$)/;
 
 /** Alat terjemahan bahasa aktif. Objeknya tetap selama bahasanya sama (aman jadi dependensi hook). */
 export function useTeks(): AlatTeks {

@@ -1,16 +1,10 @@
 'use client';
 
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kumulatif bulan terpilih vs bulan sebelumnya; semua nilai dalam IDR.
 export type PacePoint = { day: number; now: number | null; prev: number | null };
-
-const short = (n: number) =>
-  n >= 1e6
-    ? `${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
-    : n >= 1e3
-      ? `${Math.round(n / 1e3)} rb`
-      : String(Math.round(n));
 
 export function SpendPaceChart({
   data,
@@ -23,6 +17,7 @@ export function SpendPaceChart({
   monthShort: string;
   prevShort: string;
 }) {
+  const { tr, ringkas: short } = useTeks();
   return (
     <div className="h-52 w-full md:h-60">
       <ResponsiveContainer width="100%" height="100%">
@@ -48,7 +43,12 @@ export function SpendPaceChart({
               stroke="#f43f5e"
               strokeDasharray="5 5"
               strokeOpacity={0.7}
-              label={{ value: `Anggaran ${short(budget)}`, position: 'insideTopLeft', fontSize: 11, fill: '#f43f5e' }}
+              label={{
+                value: tr('Anggaran {a}', { a: short(budget) }),
+                position: 'insideTopLeft',
+                fontSize: 11,
+                fill: '#f43f5e',
+              }}
             />
           )}
           <Tooltip
@@ -58,15 +58,15 @@ export function SpendPaceChart({
               const p = payload[0].payload as PacePoint;
               return (
                 <div className="rounded-2xl bg-white px-3 py-2 fs-12 shadow-lg ring-1 ring-slate-200">
-                  <p className="font-bold text-slate-900">Tanggal {label}</p>
+                  <p className="font-bold text-slate-900">{tr('Tanggal {n}', { n: String(label) })}</p>
                   {p.now !== null && (
                     <p className="text-indigo-600">
-                      {monthShort}: Rp{short(p.now)}
+                      {monthShort}: {short(p.now)}
                     </p>
                   )}
                   {p.prev !== null && (
                     <p className="text-slate-500">
-                      {prevShort}: Rp{short(p.prev)}
+                      {prevShort}: {short(p.prev)}
                     </p>
                   )}
                 </div>

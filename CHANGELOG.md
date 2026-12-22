@@ -208,6 +208,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.29.1 | 22 Des 2026 | Kunci aplikasi tidak bisa dilewati lewat iklan |
 | 4.30.0 | 22 Des 2026 | Kunci otomatis di aplikasi Android & banner baru |
 | 4.31.0 | 22 Des 2026 | Isi aplikasi HP dalam 3 bahasa |
+| 4.32.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web, bagian pertama |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -221,6 +222,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.32.0 — 2026-12-22 — Bahasa Inggris dan Mandarin di web, bagian pertama
+
+- **Versi web sekarang mulai bisa English dan 中文.** Yang sudah: Ringkasan, Jejak Uang, Laporan, menu samping,
+  menu bawah di HP, pencarian fitur, form catat transaksi, dan Cek hari. Bahasa Indonesia tetap bawaannya.
+- **Ganti bahasa dari Pengaturan → Tema & tampilan.** Pilihannya ikut dengan yang kamu pakai di aplikasi HP pada perangkat yang sama.
+- **Pengaturan Kunci aplikasi** ikut bahasa pilihanmu.
+- Halaman web lain (Transaksi, Rekening, Investasi, Kekayaan, isi Pengaturan) masih bahasa Indonesia dan menyusul.
+  Catatan, nama rekening, dan kategori buatanmu tidak pernah diterjemahkan.
 
 ## 4.31.0 — 2026-12-22 — Isi aplikasi HP dalam 3 bahasa
 

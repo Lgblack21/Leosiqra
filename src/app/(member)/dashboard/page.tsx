@@ -22,7 +22,7 @@ import {
   Banknote,
   BellRing,
 } from 'lucide-react';
-import { cn, formatIDR, formatShortIDR, formatMoney, isIncomingTransaction, isInvestmentFlow } from '@/lib/utils';
+import { cn, formatIDR, formatMoney, isIncomingTransaction, isInvestmentFlow } from '@/lib/utils';
 import { MonthPicker } from '@/components/ui/MonthPicker';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -57,13 +57,14 @@ import { computeNetWorth } from '@/lib/netWorth';
 import { reminderService, type Reminder } from '@/lib/services/reminderService';
 import { HeaderSlot } from '@/components/Header';
 import { LiburCard } from '@/components/libur/LiburCard';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Ringkasan (dashboard member): kartu sapaan hari ini → catatan hari ini →
 // pengeluaran bulan terpilih per kategori + budget → transaksi terbaru →
 // kartu fitur (saldo, tabungan, investasi, tagihan kartu, hutang, pajak…).
 // Semua nominal dalam IDR (amountIDR yang dikonversi saat disimpan).
 
-const greeting = (h: number) =>
+const greeting = (h: number): Teks =>
   h >= 4 && h < 11
     ? 'Selamat pagi'
     : h >= 11 && h < 15
@@ -73,7 +74,6 @@ const greeting = (h: number) =>
         : 'Selamat malam';
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const short = formatShortIDR;
 const toIdrAmount = (t: { amount: number; amountIDR?: number }) => Number(t.amountIDR) || Number(t.amount) || 0;
 // Belanja & pemasukan riil: beli/jual investasi tidak ikut (lihat isInvestmentFlow).
 const isSpend = (t: Transaction) => t.type === 'pengeluaran' && !isInvestmentFlow(t);
@@ -90,6 +90,7 @@ const BAR_COLORS = [
 const card = 'rounded-[24px] bg-white ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)]';
 
 export default function MonthlyDashboard() {
+  const { tr, trBebas, kat, libur, tgl, ringkas: short } = useTeks();
   // Ikon/warna kategori pilihan user (Pengaturan → Kategori & Anggaran).
   useCategoryStyles();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -264,10 +265,11 @@ export default function MonthlyDashboard() {
     if (!nearestDue) return null;
     const { cycle, account } = nearestDue;
     const [y, m, d] = cycle.dueDate.split('-').map(Number);
-    const date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
-    if (cycle.overdue) return `${account.name}: lewat jatuh tempo ${Math.abs(cycle.daysUntilDue)} hari (${date})`;
-    if (cycle.daysUntilDue === 0) return `${account.name}: jatuh tempo hari ini`;
-    return `${account.name}: jatuh tempo ${date} · ${cycle.daysUntilDue} hari lagi`;
+    const date = tgl(new Date(y, m - 1, d), { day: 'numeric', month: 'short' });
+    if (cycle.overdue)
+      return tr('{x}: lewat jatuh tempo {n} hari ({d})', { x: account.name, n: Math.abs(cycle.daysUntilDue), d: date });
+    if (cycle.daysUntilDue === 0) return tr('{x}: jatuh tempo hari ini', { x: account.name });
+    return tr('{x}: jatuh tempo {d} · {n} hari lagi', { x: account.name, d: date, n: cycle.daysUntilDue });
   })();
 
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
@@ -313,10 +315,8 @@ export default function MonthlyDashboard() {
 
   // Bulan terpilih vs bulan sebelumnya (pengeluaran, IDR).
   const isCurrentMonth = now ? selectedMonth === now.getMonth() && selectedYear === now.getFullYear() : false;
-  const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date(selectedYear, selectedMonth));
-  const prevMonthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(
-    new Date(selectedYear, selectedMonth - 1),
-  );
+  const monthLabel = tgl(new Date(selectedYear, selectedMonth), { month: 'long' });
+  const prevMonthLabel = tgl(new Date(selectedYear, selectedMonth - 1), { month: 'long' });
 
   // Ke mana uangmu: pengeluaran bulan terpilih per kategori + budget bulanan kategori itu.
   const categories = useMemo(() => {
@@ -373,18 +373,14 @@ export default function MonthlyDashboard() {
     }
   };
 
-  const txTitle = (t: Transaction) => t.note || t.subCategory || t.category;
+  const txTitle = (t: Transaction) => t.note || kat(t.subCategory || t.category);
   // `date` cuma tanggal (YYYY-MM-DD); jam diambil dari waktu dicatat (createdAt).
   const txLine = (t: Transaction, withDate: boolean) => {
     const created = new Date(t.createdAt);
-    const time = Number.isNaN(created.getTime())
-      ? ''
-      : new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(created);
-    const day = withDate
-      ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(t.date))
-      : '';
+    const time = Number.isNaN(created.getTime()) ? '' : tgl(created, { hour: '2-digit', minute: '2-digit' });
+    const day = withDate ? tgl(new Date(t.date), { day: 'numeric', month: 'short' }) : '';
     const acc = accountName.get(t.accountId);
-    return [day, time, t.category, acc].filter(Boolean).join(' · ');
+    return [day, time, kat(t.category), acc].filter(Boolean).join(' · ');
   };
   const TxRow = ({ t, withDate = false }: { t: Transaction; withDate?: boolean }) => {
     const incoming = isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
@@ -430,13 +426,14 @@ export default function MonthlyDashboard() {
       toIdr: (amount, currency) => exchangeRateService.convert(amount, currency || 'IDR', 'IDR', fxRates),
     });
     return computeHealthScore({
+      tr,
       transactions: allTransactions,
       budgets,
       liquid: nw.totals.cash + nw.totals.savings,
       liabilities: nw.totals.liabilities,
       today: now ?? undefined,
     });
-  }, [accounts, allTransactions, investments, savings, budgets, fxRates, now]);
+  }, [accounts, allTransactions, investments, savings, budgets, fxRates, now, tr]);
 
   const budgetedCats = useMemo(
     () =>
@@ -537,7 +534,7 @@ export default function MonthlyDashboard() {
       if (!cycle || cycle.amountDue <= 0) continue;
       items.push({
         id: `card-${a.id}`,
-        title: `Tagihan ${a.name}`,
+        title: tr('Tagihan {x}', { x: a.name }),
         amount: exchangeRateService.convert(cycle.amountDue, a.currency || 'IDR', 'IDR', fxRates),
         days: cycle.daysUntilDue,
         kind: 'card',
@@ -545,20 +542,28 @@ export default function MonthlyDashboard() {
       });
     }
     return items.sort((x, y) => x.days - y.days);
-  }, [reminders, accounts, allTransactions, fxRates, now]);
+  }, [reminders, accounts, allTransactions, fxRates, now, tr]);
   const dueText = (days: number) =>
-    days < 0 ? `lewat ${Math.abs(days)} hari` : days === 0 ? 'hari ini' : days === 1 ? 'besok' : `${days} hari lagi`;
+    days < 0
+      ? tr('lewat {n} hari', { n: Math.abs(days) })
+      : days === 0
+        ? tr('hari ini')
+        : days === 1
+          ? tr('besok')
+          : tr('{n} hari lagi', { n: days });
 
   // Kata-kata Leo — semua dari data asli, urut dari yang paling penting.
   const tips: LeoTip[] = (() => {
-    if (statsLoading) return [{ id: 'load', text: 'Bentar ya, aku hitung dulu keuanganmu…', mood: 'watch' }];
+    if (statsLoading) return [{ id: 'load', text: tr('Bentar ya, aku hitung dulu keuanganmu…'), mood: 'watch' }];
     const list: LeoTip[] = [];
     // Hari H hari raya: Leo menyapa duluan.
     if (holiday?.isDay)
       list.push({
         id: `raya-${holiday.season}`,
         mood: 'happy',
-        text: SEASON_INFO[holiday.season].greeting || `Selamat memperingati ${holiday.name} 🌙`,
+        text:
+          trBebas(SEASON_INFO[holiday.season].greeting) ||
+          tr('Selamat memperingati {x} 🌙', { x: libur(holiday.name) }),
       });
     const over = categories
       .filter((c) => c.budget > 0 && c.spent > c.budget)
@@ -567,51 +572,77 @@ export default function MonthlyDashboard() {
       list.push({
         id: 'over',
         mood: 'sad',
-        text: `Waduh, ${over[0].category} udah lewat anggaran ${short(over[0].spent - over[0].budget)} di ${monthLabel}. Rem dikit, yuk.`,
-        action: { label: 'Lihat anggaran', href: '/budget' },
+        text: tr('Waduh, {x} udah lewat anggaran {a} di {m}. Rem dikit, yuk.', {
+          x: kat(over[0].category),
+          a: short(over[0].spent - over[0].budget),
+          m: monthLabel,
+        }),
+        action: { label: tr('Lihat anggaran'), href: '/budget' },
       });
     const soon = upcoming.find((u) => u.days <= 7);
     if (soon)
       list.push({
         id: `soon-${soon.id}`,
         mood: 'watch',
-        text: `Jangan lupa: ${soon.title}${soon.amount ? ` ${short(soon.amount)}` : ''} — ${dueText(soon.days)}.`,
+        text: tr('Jangan lupa: {x} — {d}.', {
+          x: `${soon.title}${soon.amount ? ` ${short(soon.amount)}` : ''}`,
+          d: dueText(soon.days),
+        }),
         action: soon.href
-          ? { label: 'Lihat', href: soon.href }
-          : { label: 'Pengingat', onClick: () => openSettings('pengingat') },
+          ? { label: tr('Lihat'), href: soon.href }
+          : { label: tr('Pengingat'), onClick: () => openSettings('pengingat') },
       });
     if (isCurrentMonth && now) {
       if (todaysSpend.length === 0 && now.getHours() >= 10)
         list.push({
           id: 'today-empty',
           mood: 'watch',
-          text: 'Hari ini belum ada catatan. Tadi bayar apa aja?',
-          action: { label: 'Catat', onClick: () => openModal('harian') },
+          text: tr('Hari ini belum ada catatan. Tadi bayar apa aja?'),
+          action: { label: tr('Catat'), onClick: () => openModal('harian') },
         });
       else if (dailyAllowance === 0)
         list.push({
           id: 'budget-gone',
           mood: 'sad',
-          text: `Anggaran ${monthLabel} udah habis sebelum hari ini. Sisa ${pace.days - pace.lastDay + 1} hari — tahan dulu yang nggak penting, ya.`,
-          action: { label: 'Lihat anggaran', href: '/budget' },
+          text: tr('Anggaran {m} udah habis sebelum hari ini. Sisa {n} hari — tahan dulu yang nggak penting, ya.', {
+            m: monthLabel,
+            n: pace.days - pace.lastDay + 1,
+          }),
+          action: { label: tr('Lihat anggaran'), href: '/budget' },
         });
       else if (dailyAllowance !== null && budgetedToday > dailyAllowance)
         list.push({
           id: 'today-over',
           mood: 'sad',
-          text: `Hari ini udah ${short(budgetedToday)} dari jatah harian ${short(dailyAllowance)}. Besok lebih hemat ya!`,
+          text: tr('Hari ini udah {a} dari jatah harian {b}. Besok lebih hemat ya!', {
+            a: short(budgetedToday),
+            b: short(dailyAllowance),
+          }),
         });
       else if (dailyAvg > 0 && spentToday > dailyAvg * 1.5)
         list.push({
           id: 'today-high',
           mood: 'sad',
-          text: `Hari ini ${short(spentToday)} — lebih tinggi dari rata-rata harianmu ${short(dailyAvg)}.`,
+          text: tr('Hari ini {a} — lebih tinggi dari rata-rata harianmu {b}.', {
+            a: short(spentToday),
+            b: short(dailyAvg),
+          }),
         });
       else if (spentToday > 0)
         list.push({
           id: 'today-ok',
           mood: 'happy',
-          text: `Mantap! Hari ini ${short(spentToday)}, masih aman${dailyAllowance ? ` di bawah jatah ${short(dailyAllowance)}` : dailyAvg > 0 ? ` di bawah rata-rata ${short(dailyAvg)}` : ''}.`,
+          text: dailyAllowance
+            ? tr('Mantap! Hari ini {a}, masih aman di bawah jatah {b}.', {
+                a: short(spentToday),
+                b: short(dailyAllowance),
+              })
+            : dailyAvg > 0
+              ? tr('Mantap! Hari ini {a}, masih aman di bawah rata-rata {b}.', {
+                  a: short(spentToday),
+                  b: short(dailyAvg),
+                })
+              : tr('Mantap! Hari ini {a}, masih aman.', { a: short(spentToday) }),
         });
       if (pace.prevAtLastDay > 0 && Math.abs(paceDiff) >= 1000) {
         list.push(
@@ -619,13 +650,21 @@ export default function MonthlyDashboard() {
             ? {
                 id: 'pace',
                 mood: 'happy',
-                text: `Sampai tanggal ${pace.lastDay}, kamu ${short(-paceDiff)} lebih hemat dari ${prevMonthLabel}. Pertahankan!`,
+                text: tr('Sampai tanggal {n}, kamu {a} lebih hemat dari {m}. Pertahankan!', {
+                  n: pace.lastDay,
+                  a: short(-paceDiff),
+                  m: prevMonthLabel,
+                }),
               }
             : {
                 id: 'pace',
                 mood: 'sad',
-                text: `Sampai tanggal ${pace.lastDay}, pengeluaranmu ${short(paceDiff)} lebih banyak dari ${prevMonthLabel}.`,
-                action: { label: 'Tanya Leo kenapa', href: '/ai-leosiqra' },
+                text: tr('Sampai tanggal {n}, pengeluaranmu {a} lebih banyak dari {m}.', {
+                  n: pace.lastDay,
+                  a: short(paceDiff),
+                  m: prevMonthLabel,
+                }),
+                action: { label: tr('Tanya Leo kenapa'), href: '/ai-leosiqra' },
               },
         );
       }
@@ -633,8 +672,11 @@ export default function MonthlyDashboard() {
         list.push({
           id: 'usual',
           mood: 'idle',
-          text: `Biasanya jam segini kamu catat ${usual[0].title} (~${short(usual[0].avg)}). Mau dicatat sekarang?`,
-          action: { label: 'Catat', onClick: () => openModal('harian') },
+          text: tr('Biasanya jam segini kamu catat {x} (~{a}). Mau dicatat sekarang?', {
+            x: kat(usual[0].title),
+            a: short(usual[0].avg),
+          }),
+          action: { label: tr('Catat'), onClick: () => openModal('harian') },
         });
     }
     const top = categories[0];
@@ -642,15 +684,20 @@ export default function MonthlyDashboard() {
       list.push({
         id: 'top',
         mood: 'idle',
-        text: `Paling banyak di ${monthLabel} buat ${top.category}: ${short(top.spent)} (${Math.round((top.spent / totalPengeluaran) * 100)}%).`,
-        action: { label: 'Tanya Leo', href: '/ai-leosiqra' },
+        text: tr('Paling banyak di {m} buat {x}: {a} ({p}%).', {
+          m: monthLabel,
+          x: kat(top.category),
+          a: short(top.spent),
+          p: Math.round((top.spent / totalPengeluaran) * 100),
+        }),
+        action: { label: tr('Tanya Leo'), href: '/ai-leosiqra' },
       });
     if (list.length === 0)
       list.push({
         id: 'hi',
         mood: 'happy',
-        text: 'Halo, aku Leo! Catat transaksimu, nanti aku bantu jagain dompetmu.',
-        action: { label: 'Catat', onClick: () => openModal('harian') },
+        text: tr('Halo, aku Leo! Catat transaksimu, nanti aku bantu jagain dompetmu.'),
+        action: { label: tr('Catat'), onClick: () => openModal('harian') },
       });
     return list.slice(0, 5);
   })();
@@ -670,10 +717,10 @@ export default function MonthlyDashboard() {
   const yesterday = now ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : null;
   const dayLabel = (d: Date) =>
     now && sameDay(d, now)
-      ? 'Hari ini'
+      ? tr('Hari ini')
       : yesterday && sameDay(d, yesterday)
-        ? 'Kemarin'
-        : new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(d);
+        ? tr('Kemarin')
+        : tgl(d, { weekday: 'long', day: 'numeric', month: 'short' });
   const recentGroups = (() => {
     const groups: { label: string; items: Transaction[] }[] = [];
     recent.forEach((t) => {
@@ -698,65 +745,65 @@ export default function MonthlyDashboard() {
       onClick: () => setShowAccountsModal(true),
       icon: Wallet,
       tile: 'bg-indigo-600',
-      label: 'Saldo bersih',
+      label: tr('Saldo bersih'),
       value: accountsLoaded ? formatIDR(totalSaldoRekening) : '…',
-      caption: `${accounts.length} rekening & dompet`,
+      caption: tr('{n} rekening & dompet', { n: accounts.length }),
     },
     {
       href: '/kekayaan#tabungan',
       icon: PiggyBank,
       tile: 'bg-pink-500',
-      label: 'Tabungan',
+      label: tr('Tabungan'),
       value: formatIDR(totalTabunganSaldo),
-      caption: `${savings.length} catatan tabungan`,
+      caption: tr('{n} catatan tabungan', { n: savings.length }),
     },
     {
       href: '/investment',
       icon: Landmark,
       tile: 'bg-violet-500',
-      label: 'Investasiku',
+      label: tr('Investasiku'),
       value: formatIDR(totalInvestasi),
-      caption: `${investments.filter((i) => i.status === 'Active').length} investasi aktif`,
+      caption: tr('{n} investasi aktif', { n: investments.filter((i) => i.status === 'Active').length }),
     },
     {
       href: '/rekening',
       icon: CreditCard,
       tile: 'bg-rose-500',
-      label: 'Tagihan kartu',
+      label: tr('Tagihan kartu'),
       value: formatIDR(creditCardBills),
-      caption: dueLabel ?? 'Tidak ada tagihan tercetak',
+      caption: dueLabel ?? tr('Tidak ada tagihan tercetak'),
     },
     {
       href: '/kekayaan#hutang',
       icon: HandCoins,
       tile: 'bg-amber-500',
-      label: 'Hutang lain',
+      label: tr('Hutang lain'),
       value: formatIDR(otherDebts),
-      caption: otherDebts > 0 ? 'Belum lunas' : 'Tidak ada hutang',
+      caption: otherDebts > 0 ? tr('Belum lunas') : tr('Tidak ada hutang'),
     },
     {
       href: '/pajak-center',
       icon: FileCheck,
       tile: 'bg-emerald-500',
-      label: 'Pajak Center',
-      value: 'SPT tahunan',
-      caption: 'Harta, utang & penghasilan setahun',
+      label: tr('Pajak Center'),
+      value: tr('SPT tahunan'),
+      caption: tr('Harta, utang & penghasilan setahun'),
     },
     {
       href: '/laporan',
       icon: CalendarRange,
       tile: 'bg-sky-500',
-      label: 'Laporan',
+      label: tr('Laporan'),
       value: String(selectedYear),
-      caption: 'Tren, kategori & tempat teratas',
+      caption: tr('Tren, kategori & tempat teratas'),
     },
     {
       href: '/investment#pasar',
       icon: Globe,
       tile: 'bg-slate-700',
-      label: 'Data pasar',
-      value: 'Kurs & saham',
-      caption: 'Pantau harga terbaru',
+      label: tr('Data pasar'),
+      value: tr('Kurs & saham'),
+      caption: tr('Pantau harga terbaru'),
     },
   ];
 
@@ -764,11 +811,9 @@ export default function MonthlyDashboard() {
     <div className="mx-auto max-w-6xl space-y-6 pb-12 md:space-y-8">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="fsh-28 font-extrabold tracking-tight text-slate-900 md:fsh-36">Ringkasan</h1>
+          <h1 className="fsh-28 font-extrabold tracking-tight text-slate-900 md:fsh-36">{tr('Ringkasan')}</h1>
           <p className="fs-14 text-slate-500">
-            {now
-              ? now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-              : ' '}
+            {now ? tgl(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ' '}
           </p>
         </div>
         <div className="flex gap-2">
@@ -776,13 +821,13 @@ export default function MonthlyDashboard() {
             href="/input-cepat"
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <ScanLine size={16} /> <span className="hidden sm:inline">Struk</span>
+            <ScanLine size={16} /> <span className="hidden sm:inline">{tr('Struk')}</span>
           </Link>
           <Link
             href="/input-cepat"
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <Mic size={16} /> <span className="hidden sm:inline">Suara</span>
+            <Mic size={16} /> <span className="hidden sm:inline">{tr('Suara')}</span>
           </Link>
           <HeaderSlot />
         </div>
@@ -812,11 +857,11 @@ export default function MonthlyDashboard() {
         <div className="relative grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,410px)] md:items-end md:gap-6">
           <div className="min-w-0">
             <p className="fsh-24 font-extrabold leading-tight tracking-tight md:fsh-28">
-              {now ? greeting(now.getHours()) : 'Halo'}
+              {tr(now ? greeting(now.getHours()) : 'Halo')}
               {firstName ? `, ${firstName}` : ''}.
             </p>
             <p className="mt-3 fs-12 font-semibold uppercase tracking-[0.14em] text-white/70 md:mt-4">
-              Keluar hari ini
+              {tr('Keluar hari ini')}
             </p>
             {statsLoading ? (
               <div className="mt-2 h-14 w-56 animate-pulse rounded-2xl bg-white/20" />
@@ -826,21 +871,23 @@ export default function MonthlyDashboard() {
               </p>
             )}
             <p className="mt-2 fs-14 text-white/80">
-              {todaysSpend.length > 0 ? `dari ${todaysSpend.length} pembayaran` : 'Belum ada pengeluaran hari ini'}
+              {todaysSpend.length > 0
+                ? tr('dari {n} pembayaran', { n: todaysSpend.length })
+                : tr('Belum ada pengeluaran hari ini')}
             </p>
             {!statsLoading && dailyAllowance === 0 && (
               <p className="mt-4 inline-flex rounded-full bg-white/15 px-3 py-1 fs-12 font-semibold text-white/90">
-                Anggaran {monthLabel} sudah habis
+                {tr('Anggaran {m} sudah habis', { m: monthLabel })}
               </p>
             )}
             {!statsLoading && !!dailyAllowance && (
               <div className="mt-4 max-w-sm">
                 <div className="flex justify-between fs-12 font-semibold text-white/80">
-                  <span>Jatah anggaran hari ini {short(dailyAllowance)}</span>
+                  <span>{tr('Jatah anggaran hari ini {a}', { a: short(dailyAllowance) })}</span>
                   <span>
                     {budgetedToday > dailyAllowance
-                      ? `lewat ${short(budgetedToday - dailyAllowance)}`
-                      : `sisa ${short(dailyAllowance - budgetedToday)}`}
+                      ? tr('lewat {a}', { a: short(budgetedToday - dailyAllowance) })
+                      : tr('sisa {a}', { a: short(dailyAllowance - budgetedToday) })}
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20">
@@ -856,7 +903,7 @@ export default function MonthlyDashboard() {
               className="mt-4 flex w-full max-w-md items-center gap-3 rounded-full bg-white/95 py-1.5 pl-4 pr-1.5 text-slate-400 shadow-lg transition-colors hover:bg-white md:mt-5"
             >
               <Sparkles size={16} className="text-indigo-500" />
-              <span className="flex-1 truncate fs-14">Tanya Leo apa aja soal uangmu…</span>
+              <span className="flex-1 truncate fs-14">{tr('Tanya Leo apa aja soal uangmu…')}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-white">
                 <Send size={15} />
               </span>
@@ -896,7 +943,7 @@ export default function MonthlyDashboard() {
             <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <Wallet size={15} />
             </span>
-            Saldo bersih
+            {tr('Saldo bersih')}
           </span>
           <span
             className={cn(
@@ -906,7 +953,9 @@ export default function MonthlyDashboard() {
           >
             {accountsLoaded ? formatIDR(totalSaldoRekening) : '…'}
           </span>
-          <span className="mt-0.5 block truncate fs-11 text-slate-400 md:fs-12">{accounts.length} rekening</span>
+          <span className="mt-0.5 block truncate fs-11 text-slate-400 md:fs-12">
+            {tr('{n} rekening', { n: accounts.length })}
+          </span>
         </button>
         <Link
           href="/transactions/daily"
@@ -916,7 +965,7 @@ export default function MonthlyDashboard() {
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
               <ArrowUpRight size={15} />
             </span>
-            <span className="truncate">Keluar {monthLabel}</span>
+            <span className="truncate">{tr('Keluar {m}', { m: monthLabel })}</span>
           </span>
           <span className="mt-1.5 block truncate fs-15 font-extrabold tracking-tight text-slate-900 tabular-nums md:fsh-24">
             {formatIDR(totalPengeluaran)}
@@ -928,11 +977,11 @@ export default function MonthlyDashboard() {
                 paceDiff > 0 ? 'text-rose-600' : 'text-emerald-600',
               )}
             >
-              {paceDiff > 0 ? '▲' : '▼'} {short(Math.abs(paceDiff))} vs {prevMonthLabel}
+              {paceDiff > 0 ? '▲' : '▼'} {tr('{a} vs {m}', { a: short(Math.abs(paceDiff)), m: prevMonthLabel })}
             </span>
           ) : (
             <span className="mt-0.5 block truncate fs-11 text-slate-400 md:fs-12">
-              {transactions.filter(isSpend).length} transaksi
+              {tr('{n} transaksi', { n: transactions.filter(isSpend).length })}
             </span>
           )}
         </Link>
@@ -944,15 +993,17 @@ export default function MonthlyDashboard() {
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
               <ArrowDownLeft size={15} />
             </span>
-            <span className="truncate">Masuk {monthLabel}</span>
+            <span className="truncate">{tr('Masuk {m}', { m: monthLabel })}</span>
           </span>
           <span className="mt-1.5 block truncate fs-15 font-extrabold tracking-tight text-emerald-600 tabular-nums md:fsh-24">
             {formatIDR(totalPemasukan)}
           </span>
           <span className="mt-0.5 block truncate fs-11 text-slate-400 md:fs-12">
             {totalPemasukan > 0
-              ? `selisih ${totalPemasukan - totalPengeluaran >= 0 ? '+' : '−'}${short(Math.abs(totalPemasukan - totalPengeluaran))}`
-              : 'belum ada pemasukan'}
+              ? tr('selisih {a}', {
+                  a: `${totalPemasukan - totalPengeluaran >= 0 ? '+' : '−'}${short(Math.abs(totalPemasukan - totalPengeluaran))}`,
+                })
+              : tr('belum ada pemasukan')}
           </span>
         </Link>
       </section>
@@ -960,9 +1011,9 @@ export default function MonthlyDashboard() {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3 px-1">
           <h2 className="fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22">
-            {monthLabel} {selectedYear}
+            {tgl(new Date(selectedYear, selectedMonth), { month: 'long', year: 'numeric' })}
             {isCurrentMonth && now ? (
-              <span className="ml-2 fs-14 font-semibold text-slate-400">hari ke-{now.getDate()}</span>
+              <span className="ml-2 fs-14 font-semibold text-slate-400">{tr('hari ke-{n}', { n: now.getDate() })}</span>
             ) : null}
           </h2>
           <MonthPicker
@@ -976,9 +1027,9 @@ export default function MonthlyDashboard() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className={cn(card, 'p-5 md:p-6')}>
             <div className="flex items-baseline justify-between">
-              <p className="fs-16 font-bold text-slate-900">Ke mana uangmu</p>
+              <p className="fs-16 font-bold text-slate-900">{tr('Ke mana uangmu')}</p>
               <Link href="/budget" className="fs-13 font-bold text-indigo-600 hover:underline">
-                Anggaran
+                {tr('Anggaran')}
               </Link>
             </div>
             {statsLoading ? (
@@ -988,7 +1039,9 @@ export default function MonthlyDashboard() {
                 ))}
               </div>
             ) : categories.length === 0 ? (
-              <p className="py-8 text-center fs-14 text-slate-500">Belum ada pengeluaran di {monthLabel}.</p>
+              <p className="py-8 text-center fs-14 text-slate-500">
+                {tr('Belum ada pengeluaran di {m}.', { m: monthLabel })}
+              </p>
             ) : (
               <ul className="mt-4 space-y-3.5">
                 {categories.slice(0, 6).map((c, i) => {
@@ -1008,7 +1061,7 @@ export default function MonthlyDashboard() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
-                          <span className="truncate fs-14 font-semibold text-slate-800">{c.category}</span>
+                          <span className="truncate fs-14 font-semibold text-slate-800">{kat(c.category)}</span>
                           <span
                             className={cn(
                               'shrink-0 fs-14 font-bold tabular-nums',
@@ -1038,12 +1091,12 @@ export default function MonthlyDashboard() {
               <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4 fs-13">
                 {overBudget > 0 && (
                   <span className="rounded-full bg-rose-50 px-3 py-1 font-bold text-rose-600">
-                    Lewat anggaran {short(overBudget)}
+                    {tr('Lewat anggaran {a}', { a: short(overBudget) })}
                   </span>
                 )}
                 {outsideBudget > 0 && (
                   <span className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-600">
-                    {short(outsideBudget)} di luar anggaran
+                    {tr('{a} di luar anggaran', { a: short(outsideBudget) })}
                   </span>
                 )}
               </div>
@@ -1052,7 +1105,7 @@ export default function MonthlyDashboard() {
 
           <div className={cn(card, 'p-5 md:p-6')}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="fs-16 font-bold text-slate-900">Ritme pengeluaran</p>
+              <p className="fs-16 font-bold text-slate-900">{tr('Ritme pengeluaran')}</p>
               <span className="flex items-center gap-3 fs-12 font-semibold text-slate-500">
                 <span className="flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-indigo-500" />
@@ -1066,8 +1119,13 @@ export default function MonthlyDashboard() {
             </div>
             <p className="mt-1 fs-13 text-slate-500">
               {pace.prevAtLastDay > 0
-                ? `Sampai tanggal ${pace.lastDay}: ${short(spentToDate)} vs ${short(pace.prevAtLastDay)} di ${prevMonthLabel}.`
-                : `Total keluar sampai tanggal ${pace.lastDay}: ${short(spentToDate)}.`}
+                ? tr('Sampai tanggal {n}: {a} vs {b} di {m}.', {
+                    n: pace.lastDay,
+                    a: short(spentToDate),
+                    b: short(pace.prevAtLastDay),
+                    m: prevMonthLabel,
+                  })
+                : tr('Total keluar sampai tanggal {n}: {a}.', { n: pace.lastDay, a: short(spentToDate) })}
             </p>
             {statsLoading ? (
               <Skeleton className="mt-4 h-52" />
@@ -1092,9 +1150,9 @@ export default function MonthlyDashboard() {
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className={cn(card, 'p-5 md:p-6')}>
           <div className="flex items-baseline justify-between">
-            <p className="fs-16 font-bold text-slate-900">Catatan terbaru</p>
+            <p className="fs-16 font-bold text-slate-900">{tr('Catatan terbaru')}</p>
             <Link href="/transactions/daily" className="fs-13 font-bold text-indigo-600 hover:underline">
-              Lihat semua
+              {tr('Lihat semua')}
             </Link>
           </div>
           {statsLoading ? (
@@ -1105,13 +1163,13 @@ export default function MonthlyDashboard() {
             </div>
           ) : recent.length === 0 ? (
             <div className="mt-4 flex flex-col items-center gap-3 rounded-2xl bg-slate-50 py-6 text-center">
-              <p className="fs-14 text-slate-500">Belum ada transaksi. Yuk catat yang pertama.</p>
+              <p className="fs-14 text-slate-500">{tr('Belum ada transaksi. Yuk catat yang pertama.')}</p>
               <button
                 type="button"
                 onClick={() => openModal('harian')}
                 className="rounded-full bg-indigo-600 px-5 py-2.5 fs-14 font-bold text-white"
               >
-                Catat sekarang
+                {tr('Catat sekarang')}
               </button>
             </div>
           ) : (
@@ -1132,25 +1190,25 @@ export default function MonthlyDashboard() {
 
         <div className={cn(card, 'p-5 md:p-6')}>
           <div className="flex items-baseline justify-between">
-            <p className="fs-16 font-bold text-slate-900">Segera</p>
+            <p className="fs-16 font-bold text-slate-900">{tr('Segera')}</p>
             <button
               type="button"
               onClick={() => openSettings('pengingat')}
               className="fs-13 font-bold text-indigo-600 hover:underline"
             >
-              Pengingat
+              {tr('Pengingat')}
             </button>
           </div>
           {upcoming.length === 0 ? (
             <div className="mt-4 flex flex-col items-center gap-2 rounded-2xl bg-slate-50 px-4 py-6 text-center">
               <BellRing size={22} className="text-slate-400" />
-              <p className="fs-14 text-slate-500">Tidak ada tagihan atau pengingat 30 hari ke depan.</p>
+              <p className="fs-14 text-slate-500">{tr('Tidak ada tagihan atau pengingat 30 hari ke depan.')}</p>
               <button
                 type="button"
                 onClick={() => openSettings('pengingat')}
                 className="mt-1 flex items-center gap-1 rounded-full bg-white px-4 py-2 fs-13 font-bold text-slate-700 ring-1 ring-slate-200"
               >
-                <Plus size={14} /> Buat pengingat
+                <Plus size={14} /> {tr('Buat pengingat')}
               </button>
             </div>
           ) : (
@@ -1218,7 +1276,7 @@ export default function MonthlyDashboard() {
 
       {/* Pintasan fitur (saldo sudah di baris atas) — di HP cukup empat teratas */}
       <section>
-        <h2 className="mb-3 px-1 fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22">Fitur kamu</h2>
+        <h2 className="mb-3 px-1 fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22">{tr('Fitur kamu')}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {features.slice(1).map((f, fi) => {
             const inner = (
@@ -1261,12 +1319,12 @@ export default function MonthlyDashboard() {
       <Modal
         isOpen={showAccountsModal}
         onClose={() => setShowAccountsModal(false)}
-        title="Rincian Rekening"
+        title={tr('Rincian Rekening')}
         maxWidth="max-w-lg"
       >
         <div className="space-y-2.5">
           {accounts.length === 0 ? (
-            <p className="text-sm text-slate-400 text-center py-6">Belum ada rekening</p>
+            <p className="text-sm text-slate-400 text-center py-6">{tr('Belum ada rekening')}</p>
           ) : (
             accounts.map((acc) => {
               const isCredit = isCreditAccountType(acc.type);
@@ -1293,7 +1351,9 @@ export default function MonthlyDashboard() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-slate-900 truncate">{acc.name}</p>
-                    <p className="text-caption text-slate-400 truncate">{isCredit ? 'Sisa Limit' : acc.type}</p>
+                    <p className="text-caption text-slate-400 truncate">
+                      {isCredit ? tr('Sisa Limit') : trBebas(acc.type)}
+                    </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-black text-slate-900 whitespace-nowrap tabular-nums">

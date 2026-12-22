@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface MonthPickerProps {
   value: { month: number; year: number };
@@ -11,14 +12,11 @@ interface MonthPickerProps {
   className?: string;
 }
 
-const MONTH_LABELS = Array.from({ length: 12 }, (_, i) =>
-  new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(new Date(2000, i, 1)),
-);
-
 // Dropdown kustom (bukan <input type="month"> native) supaya tampilannya konsisten
 // dengan desain aplikasi, bukan kalender bawaan OS/browser — lihat juga YearPicker
 // yang dipakai sebagai referensi gaya.
 export const MonthPicker = ({ value, onChange, className }: MonthPickerProps) => {
+  const { tr, tgl } = useTeks();
   const [isOpen, setIsOpen] = useState(false);
   const [displayYear, setDisplayYear] = useState(value.year);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -52,9 +50,7 @@ export const MonthPicker = ({ value, onChange, className }: MonthPickerProps) =>
       >
         <Calendar size={14} className="text-slate-500 group-hover:text-indigo-600 transition-colors" />
         <span className="text-xs font-black text-slate-700">
-          {new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(
-            new Date(value.year, value.month),
-          )}
+          {tgl(new Date(value.year, value.month), { month: 'long', year: 'numeric' })}
         </span>
         <ChevronDown
           size={12}
@@ -87,7 +83,7 @@ export const MonthPicker = ({ value, onChange, className }: MonthPickerProps) =>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              {MONTH_LABELS.map((label, m) => {
+              {Array.from({ length: 12 }, (_, m) => tgl(new Date(2000, m, 1), { month: 'short' })).map((label, m) => {
                 const isSelected = value.month === m && value.year === displayYear;
                 return (
                   <button
@@ -112,7 +108,7 @@ export const MonthPicker = ({ value, onChange, className }: MonthPickerProps) =>
               onClick={goToToday}
               className="w-full mt-3 py-2 rounded-xl fs-10 font-black text-indigo-600 hover:bg-indigo-50 transition-colors uppercase tracking-widest"
             >
-              Bulan Ini
+              {tr('Bulan Ini')}
             </button>
           </motion.div>
         )}

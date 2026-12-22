@@ -5,11 +5,13 @@ import { cn } from '@/lib/utils';
 import { useTheme, type ThemeMode } from '@/context/ThemeContext';
 import { TEXT_SIZES, useTextSize } from '@/lib/textSize';
 import { useTema } from '@/lib/tema';
+import { PilihBahasa } from './PilihBahasa';
 import { TemaGrid } from './TemaPicker';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Pengaturan → Tampilan: Tema warna, Mode gelap, Ukuran teks. Disimpan per perangkat (localStorage, sama dengan
 // aplikasi HP). Web masih bertahap — lihat lib/webTheme.ts.
-const MODES: { id: ThemeMode; label: string; desc: string; icon: React.ElementType; preview: string }[] = [
+const MODES: { id: ThemeMode; label: Teks; desc: Teks; icon: React.ElementType; preview: string }[] = [
   {
     id: 'system',
     label: 'Ikuti perangkat',
@@ -27,26 +29,35 @@ const MODES: { id: ThemeMode; label: string; desc: string; icon: React.ElementTy
   },
 ];
 
-export const THEME_LABEL: Record<ThemeMode, string> = { system: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' };
+export const THEME_LABEL: Record<ThemeMode, Teks> = { system: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' };
 
 export function AppearanceView() {
+  const { tr, trBebas } = useTeks();
   const { theme, setTheme } = useTheme();
   const { size, setSize } = useTextSize();
   const { info } = useTema();
   return (
     <div className="space-y-4">
+      <p className="px-1 fs-12 font-bold uppercase tracking-wider text-slate-400">{tr('Bahasa')}</p>
+      <PilihBahasa />
+      <p className="px-1 fs-13 leading-snug text-slate-500">
+        {tr(
+          'Bahasa Inggris dan Mandarin menyusul bertahap di web. Halaman yang belum diterjemahkan tetap berbahasa Indonesia.',
+        )}
+      </p>
       <div className="flex items-end justify-between px-1">
-        <p className="fs-12 font-bold uppercase tracking-wider text-slate-400">Tema</p>
+        <p className="fs-12 font-bold uppercase tracking-wider text-slate-400">{tr('Tema')}</p>
         <p className="fs-12 font-semibold text-indigo-600">
           {info.emoji} {info.nama}
         </p>
       </div>
       <TemaGrid />
       <p className="px-1 fs-12.5 leading-snug text-slate-500">
-        Tema mengganti warna & motif latar di semua halaman, web maupun aplikasi HP. Warna hijau (pemasukan) dan merah
-        (pengeluaran) tetap sama supaya angka uangmu tidak membingungkan.
+        {tr(
+          'Tema mengganti warna & motif latar di semua halaman, web maupun aplikasi HP. Warna hijau (pemasukan) dan merah (pengeluaran) tetap sama supaya angka uangmu tidak membingungkan.',
+        )}
       </p>
-      <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">Mode gelap</p>
+      <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">{tr('Mode gelap')}</p>
       <div className="grid grid-cols-3 gap-2">
         {MODES.map((m) => {
           const on = theme === m.id;
@@ -71,14 +82,14 @@ export function AppearanceView() {
                 )}
               </span>
               <span className="mt-2 flex items-center gap-1.5 px-1 fs-13 font-semibold text-slate-900">
-                <m.icon size={14} /> {m.label}
+                <m.icon size={14} /> {tr(m.label)}
               </span>
             </button>
           );
         })}
       </div>
-      <p className="px-1 fs-13 leading-snug text-slate-500">{MODES.find((m) => m.id === theme)?.desc}</p>
-      <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">Ukuran teks</p>
+      <p className="px-1 fs-13 leading-snug text-slate-500">{tr(MODES.find((m) => m.id === theme)!.desc)}</p>
+      <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">{tr('Ukuran teks')}</p>
       <div className="grid grid-cols-3 gap-2">
         {TEXT_SIZES.map((t) => {
           const on = size === t.id;
@@ -97,17 +108,20 @@ export function AppearanceView() {
                 className="font-black leading-none text-slate-900"
                 style={{ fontSize: t.id === 'kecil' ? 15 : t.id === 'sedang' ? 19 : 23 }}
               >
-                Aa
+                {tr('Aa')}
               </span>
-              <span className="fs-12.5 font-semibold text-slate-700">{t.label}</span>
+              <span className="fs-12.5 font-semibold text-slate-700">{trBebas(t.label)}</span>
             </button>
           );
         })}
       </div>
-      <p className="px-1 fs-13 leading-snug text-slate-500">{TEXT_SIZES.find((t) => t.id === size)?.desc}</p>
+      <p className="px-1 fs-13 leading-snug text-slate-500">
+        {trBebas(TEXT_SIZES.find((t) => t.id === size)?.desc ?? '')}
+      </p>
       <div className="rounded-2xl bg-slate-50 p-3 fs-12 leading-relaxed text-slate-500 ring-1 ring-slate-200">
-        Tema, mode gelap & ukuran teks disimpan di perangkat ini. Mode gelap web masih bertahap (beberapa halaman
-        menyusul); aplikasi HP sudah gelap sepenuhnya.
+        {tr(
+          'Tema, mode gelap & ukuran teks disimpan di perangkat ini. Mode gelap web masih bertahap (beberapa halaman menyusul); aplikasi HP sudah gelap sepenuhnya.',
+        )}
       </div>
     </div>
   );

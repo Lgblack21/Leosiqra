@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { LeoMascot, type LeoActivity, type LeoMood } from '@/components/mascot/LeoMascot';
 import type { Season } from '@/lib/season';
 import type { HolidayTheme } from '@/components/dashboard/scene/theme';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 export type LeoTip = {
   id: string;
@@ -75,8 +76,8 @@ export function chooseAction(now: Date, theme: HolidayTheme | null, last: Act): 
   return null;
 }
 
-const actLabel = (a: LeoActivity, thought: string, theme: HolidayTheme | null) =>
-  ({
+const actLabel = (a: LeoActivity, theme: HolidayTheme | null): Teks =>
+  (({
     eat: theme === 'ramadan' ? 'Leo lagi buka puasa 🍗' : 'Leo lagi makan 🍗',
     play: 'Leo lagi main bola ⚽',
     coins: 'Leo lagi main koin 🪙',
@@ -85,11 +86,11 @@ const actLabel = (a: LeoActivity, thought: string, theme: HolidayTheme | null) =
     stretch: 'Leo lagi menggeliat 🙆',
     yawn: 'Leo nguap… 🥱',
     hop: 'Leo lagi seneng 🎶',
-    think: `Leo lagi mikirin ${thought}`,
+    think: 'Leo lagi mikirin {x}',
     cheer: 'Leo nonton kembang api 🎆',
     snow: 'Leo nangkep salju ❄️',
     angpao: 'Leo dapet angpao 🧧',
-  })[a];
+  }) as const)[a];
 const TALK_FOR = 6500;
 
 // "rata-rata", "Rp1,2 jt-an" dst. tidak dipotong di tanda hubung saat teks turun baris.
@@ -124,6 +125,7 @@ export function LeoBuddy({
   // Teman yang duduk di samping Leo (mis. hewan shio saat Imlek).
   companion?: ReactNode;
 }) {
+  const { tr } = useTeks();
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
   const [pets, setPets] = useState(0);
@@ -241,10 +243,10 @@ export function LeoBuddy({
             className="flex items-center gap-1"
           >
             {busy ? (
-              actLabel(busy, thought, theme)
+              tr(actLabel(busy, theme), { x: thought })
             ) : (
               <>
-                <Hand size={12} /> {pets === 0 ? 'Ketuk Leo' : pets < 5 ? 'Ketuk lagi' : `Dielus ${pets}×`}
+                <Hand size={12} /> {pets === 0 ? tr('Ketuk Leo') : pets < 5 ? tr('Ketuk lagi') : tr('Dielus {n}×', { n: pets })}
               </>
             )}
           </motion.span>
@@ -253,7 +255,7 @@ export function LeoBuddy({
       <button
         type="button"
         onClick={next}
-        aria-label="Ketuk Leo untuk pesan berikutnya"
+        aria-label={tr('Ketuk Leo untuk pesan berikutnya')}
         className="relative -mb-2 shrink-0 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-white/60"
       >
         <LeoMascot

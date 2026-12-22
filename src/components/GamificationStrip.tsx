@@ -6,8 +6,10 @@ import { cn } from '@/lib/utils';
 import { gamificationService, GamificationData, levelProgress } from '@/lib/services/gamificationService';
 import { Modal } from '@/components/ui/Modal';
 import { ChallengeList } from '@/components/gamification/ChallengeList';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export const GamificationStrip = () => {
+  const { tr, trBebas } = useTeks();
   const [data, setData] = useState<GamificationData | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -44,7 +46,7 @@ export const GamificationStrip = () => {
             </span>
             <span className="min-w-[104px]">
               <span className="block text-sm font-black text-indigo-700">
-                Lv {level.level} · {level.name}
+                Lv {level.level} · {trBebas(level.name)}
               </span>
               <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
                 <span
@@ -58,12 +60,12 @@ export const GamificationStrip = () => {
         )}
         <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-orange-50 text-orange-600">
           <Flame size={18} />
-          <span className="text-sm font-black">{data.streakDays} hari</span>
+          <span className="text-sm font-black">{tr('{n} hari', { n: data.streakDays })}</span>
         </div>
         {data.surplusStreakMonths > 0 && (
           <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-50 text-emerald-600">
             <TrendingUp size={16} />
-            <span className="text-sm font-black">{data.surplusStreakMonths} bulan hemat</span>
+            <span className="text-sm font-black">{tr('{n} bulan hemat', { n: data.surplusStreakMonths })}</span>
           </div>
         )}
       </div>
@@ -72,7 +74,7 @@ export const GamificationStrip = () => {
         {data.badges.map((badge) => (
           <div
             key={badge.id}
-            title={badge.description}
+            title={trBebas(badge.description)}
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-xl border fs-10 font-black uppercase tracking-widest whitespace-nowrap shrink-0 transition-all',
               badge.unlocked
@@ -81,13 +83,13 @@ export const GamificationStrip = () => {
             )}
           >
             <Award size={12} />
-            {badge.label}
+            {trBebas(badge.label)}
           </div>
         ))}
       </div>
 
       {level && (
-        <Modal isOpen={open} onClose={() => setOpen(false)} title="Level & Challenge" maxWidth="max-w-lg">
+        <Modal isOpen={open} onClose={() => setOpen(false)} title={tr('Level & Challenge')} maxWidth="max-w-lg">
           <ChallengeList data={data} />
         </Modal>
       )}

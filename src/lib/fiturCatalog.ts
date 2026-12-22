@@ -436,10 +436,11 @@ export const isNew = (f: Fitur, appVersion: string) => {
   return a === x && b - y <= 1 && b >= y;
 };
 
-export const searchFitur = (q: string) => {
+// `terjemah`: supaya nama fitur dalam bahasa yang sedang dipakai juga ketemu.
+export const searchFitur = (q: string, terjemah: (teks: string) => string = (t) => t) => {
   const s = q.trim().toLowerCase();
   if (!s) return FITUR;
-  return FITUR.filter((f) => `${f.label} ${f.sub} ${f.keywords ?? ''}`.toLowerCase().includes(s));
+  return FITUR.filter((f) => `${f.label} ${f.sub} ${f.keywords ?? ''} ${terjemah(f.label)} ${terjemah(f.sub)}`.toLowerCase().includes(s));
 };
 
 // Riwayat buka fitur (per perangkat) untuk ajakan "Belum dicoba".
