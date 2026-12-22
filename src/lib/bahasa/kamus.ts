@@ -2263,7 +2263,6 @@ export const KAMUS = {
   pertanyaan: ['question', '个问题'],
   menu: ['menu', '菜单'],
   bulan: ['month', '月'],
-  // Aplikasi HP: tambahan
   'Keluar akun': ['Log out', '退出登录'],
   Tunai: ['Cash', '现金'],
   Langganan: ['Subscription', '订阅'],
@@ -2271,6 +2270,8 @@ export const KAMUS = {
     'Falls on {x}. Safest to transfer/pay by {t}.',
     '正值{x}。建议最晚 {t} 转账/付款。',
   ],
+  Pinjol: ['Online loan', '网贷'],
+  'Bank / KTA': ['Bank loan', '银行贷款'],
 } as const satisfies Record<string, readonly [en: string, zh: string]>;
 
 export type Teks = keyof typeof KAMUS;

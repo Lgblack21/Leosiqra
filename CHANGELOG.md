@@ -206,6 +206,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.28.0 | 22 Des 2026 | Layar depan baru & kunci aplikasi tanpa PIN |
 | 4.29.0 | 22 Des 2026 | Leosiqra dalam 3 bahasa (tahap 1) |
 | 4.29.1 | 22 Des 2026 | Kunci aplikasi tidak bisa dilewati lewat iklan |
+| 4.31.0 | 22 Des 2026 | Isi aplikasi HP dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -219,6 +220,16 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.31.0 — 2026-12-22 — Isi aplikasi HP dalam 3 bahasa
+
+- **Hampir semua halaman uang di aplikasi HP sekarang ada dalam English dan 中文.** Tambahannya: Rekening, Lainnya,
+  Profil, Kategori, Notifikasi dan Pengingat, Budget, Tabungan, Hutang & Piutang, Investasi, Transaksi Rutin,
+  Kartu Kredit, Kotak Masuk, Keamanan akun, Chat Leo, Scan Struk, Catat Suara, Paket & Top up, Leosiqra Coin, dan Saran.
+- **Masih bahasa Indonesia untuk sementara:** Dompet Bersama, Langgananku, Koleksiku, Barangku, Ladangku,
+  kartu e-money, Usahaku, Olahragaku, dan fitur tambahan lain. Isi notifikasi dan jawaban Leo juga menyusul.
+- Nama kategori bawaan ikut bahasa yang kamu pilih. Kategori, rekening, dan catatan buatanmu sendiri tetap apa adanya.
+- Tombol keluar di Profil sekarang bertuliskan **Keluar akun** supaya tidak tertukar dengan uang keluar.
 
 ## 4.29.1 — 2026-12-22 — Kunci aplikasi tidak bisa dilewati lewat iklan
 
