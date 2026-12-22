@@ -121,7 +121,7 @@ function Isi({ pwa }: { pwa: boolean }) {
           <div className="flex items-start gap-4 px-5 py-4">
             <Smartphone size={20} className="mt-0.5 shrink-0 text-slate-500" strokeWidth={1.8} />
             <p className="min-w-0 flex-1 fs-13 leading-relaxed text-slate-500">
-              Berlaku untuk Leosiqra yang terpasang di layar utama iPhone ini. Face ID jalan tanpa internet; kata sandi dicek ke server.
+              Berlaku untuk Leosiqra yang terpasang di layar utama HP ini. Biometrik jalan tanpa internet; kata sandi dicek ke server.
             </p>
           </div>
         ) : (

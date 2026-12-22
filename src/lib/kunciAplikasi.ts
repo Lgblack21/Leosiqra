@@ -107,12 +107,13 @@ const terpasang = () =>
 /**
  * Di mana kunci aplikasi berlaku:
  * - 'asli': APK/iOS. Server ikut menegakkan (sesi terkunci ditolak 423).
- * - 'pwa': PWA yang terpasang di iPhone. Kunci di perangkat saja: PWA iPhone punya penyimpanan & cookie
- *   sendiri (terpisah dari Safari), jadi orang yang memegang HP tidak bisa melewatinya lewat browser.
- *   Di Android, PWA berbagi login dengan Chrome sehingga kunci lokal mudah dilewati → pakai APK.
+ * - 'pwa': PWA yang terpasang (iPhone, Android, dll). Kunci di perangkat (opsional). Di iPhone, PWA punya
+ *   penyimpanan & cookie sendiri (terpisah dari Safari). Di Android, PWA berbagi login dengan Chrome, jadi
+ *   kuncinya hanya menutup PWA (website di Chrome tetap bisa dibuka) — tetap lebih baik daripada tanpa kunci:
+ *   tautan leosiqra.com di Android bisa terbuka di PWA terpasang (celah yang dilaporkan Bos 22 Des 2026).
  */
 export const tempatKunci = (): 'asli' | 'pwa' | null =>
-  asliAplikasi() ? 'asli' : iPhone() && terpasang() ? 'pwa' : null;
+  asliAplikasi() ? 'asli' : terpasang() ? 'pwa' : null;
 
 export async function bioTersedia(): Promise<InfoBio> {
   const tidak: InfoBio = { ada: false, jenis: 'jari', kuat: true };
@@ -120,7 +121,7 @@ export async function bioTersedia(): Promise<InfoBio> {
   if (tempat === 'pwa') {
     try {
       const ada = Boolean(await window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.());
-      return { ada, jenis: 'faceid', kuat: true };
+      return { ada, jenis: iPhone() ? 'faceid' : 'keduanya', kuat: true };
     } catch {
       return tidak;
     }
@@ -228,7 +229,7 @@ export async function buatPasskey(user: { uid: string; email: string }) {
   })) as PublicKeyCredential | null;
   const res = cred?.response as AuthenticatorAttestationResponse | undefined;
   const spki = res?.getPublicKey?.();
-  if (!cred || !spki || res?.getPublicKeyAlgorithm?.() !== -7) throw new Error('Face ID belum bisa dipakai di HP ini.');
+  if (!cred || !spki || res?.getPublicKeyAlgorithm?.() !== -7) throw new Error('Biometrik belum bisa dipakai di HP ini.');
   const k = bacaKunci();
   if (!k) throw new Error('Nyalakan kunci aplikasi dulu.');
   tulis({ ...k, bio: true, passkey: { id: b64u(cred.rawId), spki: b64u(spki) } });
