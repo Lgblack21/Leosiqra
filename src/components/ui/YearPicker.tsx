@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface YearPickerProps {
   value: number;
@@ -11,6 +12,7 @@ interface YearPickerProps {
 }
 
 export const YearPicker = ({ value, onChange, className }: YearPickerProps) => {
+  const { tr } = useTeks();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const currentYear = new Date().getFullYear();
@@ -33,7 +35,7 @@ export const YearPicker = ({ value, onChange, className }: YearPickerProps) => {
         className="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 rounded-xl px-4 py-2.5 border border-slate-100 transition-all cursor-pointer relative overflow-hidden group min-w-[140px]"
       >
         <Calendar size={14} className="text-slate-500 group-hover:text-indigo-600 transition-colors" />
-        <span className="text-xs font-black text-slate-700">Tahun {value}</span>
+        <span className="text-xs font-black text-slate-700">{tr('Tahun {y}', { y: value })}</span>
         <ChevronDown
           size={12}
           className={`text-slate-400 transition-transform duration-300 ml-auto ${isOpen ? 'rotate-180' : ''}`}

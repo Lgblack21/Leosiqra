@@ -213,6 +213,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.34.0 | 23 Des 2026 | Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa |
 | 4.35.0 | 23 Des 2026 | Pengaturan dan Impor dalam 3 bahasa |
 | 4.36.0 | 23 Des 2026 | AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa |
+| 4.37.0 | 23 Des 2026 | Pajak, Langganan & Dompet Bersama 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -226,6 +227,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.37.0 — 2026-12-23 — Pajak, Langganan & Dompet Bersama 3 bahasa
+
+- **Pajak Center** bisa dibaca dalam Bahasa Indonesia, English, dan 中文: ringkasan, final UMKM 0,5%, SPT Tahunan, harta & utang, sampai jadwal tenggat. Teks yang disalin ke Coretax dan file Excel tetap Bahasa Indonesia, karena formulir pajaknya memang begitu.
+- **Langgananku dan Dompet Bersama** ikut 3 bahasa, di web maupun di aplikasi HP. Nama langganan, dompet, dan catatan yang kamu tulis sendiri tidak diubah.
+- **Diperbaiki:** di mode gelap, tombol Tambah di Langgananku tidak kelihatan dan beberapa tulisan di kartu ungu Dompet Bersama susah dibaca.
+- Barangku, Koleksiku, Usahaku, dan beberapa fitur lain masih Bahasa Indonesia, menyusul di tahap berikutnya. Pesan error dari server juga belum.
 
 ## 4.36.0 — 2026-12-23 — AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa
 

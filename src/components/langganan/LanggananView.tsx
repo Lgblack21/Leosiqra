@@ -27,18 +27,25 @@ import {
 } from '@/lib/subscriptions';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { exchangeRateService, type ExchangeRates } from '@/lib/services/exchangeRateService';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Hanya memantau langganan — bukan Transaksi Rutin, tidak mencatat transaksi.
 
 const HIDE_KEY = 'leosiqra-hide-balance';
-const fmtDay = (d: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${d}T00:00:00Z`),
-  );
-const whenLabel = (n: number, d: string) =>
-  n === 0 ? 'hari ini' : n === 1 ? 'besok' : n <= 7 ? `${n} hari lagi` : fmtDay(d);
+const fmtDay = (d: string, { tgl }: AlatTeks) =>
+  tgl(new Date(`${d}T00:00:00Z`), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const whenLabel = (n: number, d: string, alat: AlatTeks) =>
+  n === 0
+    ? alat.tr('hari ini')
+    : n === 1
+      ? alat.tr('besok')
+      : n <= 7
+        ? alat.tr('{n} hari lagi', { n })
+        : fmtDay(d, alat);
 
 export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toast?: (m: string) => void }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
   const today = toLocalDateString();
   const [subs, setSubs] = useState<Subscription[] | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -176,7 +183,11 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
   }
 
   const sheetTitle =
-    sheet?.kind === 'radar' ? 'Radar langganan' : sheet?.kind === 'edit' ? 'Ubah langganan' : 'Tambah langganan';
+    sheet?.kind === 'radar'
+      ? tr('Radar langganan')
+      : sheet?.kind === 'edit'
+        ? tr('Ubah langganan')
+        : tr('Tambah langganan');
   const sheetBody =
     sheet &&
     (sheet.kind === 'radar' ? (
@@ -205,7 +216,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
 
@@ -221,11 +232,11 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 fs-13 font-semibold text-white/60">
-              Langgananmu per bulan
+              {tr('Langgananmu per bulan')}
               <button
                 type="button"
                 onClick={toggleHidden}
-                aria-label={hidden ? 'Tampilkan angka' : 'Sembunyikan angka'}
+                aria-label={hidden ? tr('Tampilkan angka') : tr('Sembunyikan angka')}
                 className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"
               >
                 {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -235,29 +246,36 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
               {money(monthly)}
             </p>
             <p className="mt-2 fs-13 text-white/60">
-              {paying.length} aktif · {money(monthly * 12)}/tahun
-              {ratesMissing && <span className="text-amber-300"> · kurs mata uang asing belum termuat</span>}
+              {tr('{n} aktif · {a}/tahun', { n: paying.length, a: money(monthly * 12) })}
+              {ratesMissing && <span className="text-amber-300"> · {tr('kurs mata uang asing belum termuat')}</span>}
               {savedMonthly > 0 && (
-                <span className="text-emerald-300"> · hemat {money(savedMonthly)}/bln dari yang dihentikan</span>
+                <span className="text-emerald-300">
+                  {' '}
+                  · {tr('hemat {a}/bln dari yang dihentikan', { a: money(savedMonthly) })}
+                </span>
               )}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSheet({ kind: 'add' })}
-            className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 fs-13 font-bold text-slate-900 hover:bg-white/90"
+            // Warna dikunci: kartu ini selalu gelap, jadi tombolnya tetap putih juga di mode gelap.
+            style={{ backgroundColor: '#fff', color: '#0f172a' }}
+            className="flex items-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold hover:opacity-90"
           >
-            <Plus size={16} strokeWidth={2.6} /> Tambah
+            <Plus size={16} strokeWidth={2.6} /> {tr('Tambah')}
           </button>
         </div>
         {nextUp?.next && (
           <div className="relative mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.07] px-3 py-2.5">
             <SubLogo name={nextUp.s.name} domain={nextUp.s.domain} color={catalogFor(nextUp.s)?.color} size={34} />
             <p className="min-w-0 flex-1 fs-13">
-              <span className="text-white/60">Berikutnya</span> <b className="font-bold">{nextUp.s.name}</b>{' '}
-              <span className="text-white/60">{whenLabel(nextUp.inDays ?? 0, nextUp.next)}</span>
+              <span className="text-white/60">{tr('Berikutnya')}</span> <b className="font-bold">{nextUp.s.name}</b>{' '}
+              <span className="text-white/60">{whenLabel(nextUp.inDays ?? 0, nextUp.next, alat)}</span>
             </p>
-            <span className="fs-14 font-extrabold tabular-nums">{hidden ? '••••' : formatSubMoney(nextUp.s.amount, nextUp.s.currency)}</span>
+            <span className="fs-14 font-extrabold tabular-nums">
+              {hidden ? '••••' : formatSubMoney(nextUp.s.amount, nextUp.s.currency)}
+            </span>
           </div>
         )}
       </section>
@@ -276,11 +294,11 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">Nyalakan radar</span>
+          <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Nyalakan radar')}</span>
           <span className="block fs-12 text-slate-500 dark:text-slate-400">
             {pending.length > 0
-              ? `${pending.length} kemungkinan langganan di 30 hari terakhir belum tercatat`
-              : 'Pindai pembayaran 30 hari terakhir, temukan langganan yang terlupa'}
+              ? tr('{n} kemungkinan langganan di 30 hari terakhir belum tercatat', { n: pending.length })
+              : tr('Pindai pembayaran 30 hari terakhir, temukan langganan yang terlupa')}
           </span>
         </span>
         {pending.length > 0 && (
@@ -298,7 +316,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
         <section className={cn(card, 'p-4')}>
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="flex items-center gap-1.5 fs-15 font-extrabold text-slate-900 dark:text-white">
-              <CalendarClock size={16} className="text-indigo-500" /> 30 hari ke depan
+              <CalendarClock size={16} className="text-indigo-500" /> {tr('30 hari ke depan')}
             </h3>
             <span className="fs-13 font-bold tabular-nums text-slate-500 dark:text-slate-400">
               {money(upcomingTotal)}
@@ -325,7 +343,7 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
                       n <= 2 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400',
                     )}
                   >
-                    {whenLabel(n, d)}
+                    {whenLabel(n, d, alat)}
                   </span>
                   <SubLogo name={x.s.name} domain={x.s.domain} color={catalogFor(x.s)?.color} size={36} />
                   <span className="w-full truncate fs-11 font-bold text-slate-800 dark:text-slate-100">{x.s.name}</span>
@@ -344,10 +362,13 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
             <Repeat size={26} />
           </span>
-          <h3 className="mt-4 fs-18 font-extrabold text-slate-900 dark:text-white">Belum ada langganan dipantau</h3>
+          <h3 className="mt-4 fs-18 font-extrabold text-slate-900 dark:text-white">
+            {tr('Belum ada langganan dipantau')}
+          </h3>
           <p className="mx-auto mt-1 max-w-sm fs-13 text-slate-500 dark:text-slate-400">
-            Netflix, Spotify, internet, pulsa, iCloud… lihat totalnya per bulan & tahun, dan diingatkan sehari sebelum
-            ditagih.
+            {tr(
+              'Netflix, Spotify, internet, pulsa, iCloud… lihat totalnya per bulan & tahun, dan diingatkan sehari sebelum ditagih.',
+            )}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <button
@@ -355,30 +376,36 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
               onClick={() => setSheet({ kind: 'radar' })}
               className="flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2.5 fs-13 font-bold text-white hover:bg-emerald-700"
             >
-              <RadarIcon size={15} /> Nyalakan radar
+              <RadarIcon size={15} /> {tr('Nyalakan radar')}
             </button>
             <button
               type="button"
               onClick={() => setSheet({ kind: 'add' })}
               className="flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
             >
-              <Plus size={15} /> Tambah manual
+              <Plus size={15} /> {tr('Tambah manual')}
             </button>
           </div>
         </section>
       ) : (
         <section className={cn(card, 'overflow-hidden')}>
           <div className="flex items-baseline justify-between px-4 pb-1 pt-4">
-            <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">Semua langganan</h3>
+            <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Semua langganan')}</h3>
             {top && paying.length > 1 && monthly > 0 && (
               <span className="fs-12 text-slate-500 dark:text-slate-400">
-                Termahal: {top.s.name} ({Math.round((top.monthly / monthly) * 100)}%)
+                {tr('Termahal: {a} ({p}%)', { a: top.s.name, p: Math.round((top.monthly / monthly) * 100) })}
               </span>
             )}
           </div>
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {running.map((x) => (
-              <SubRow key={x.s.id} x={x} money={money} hidden={hidden} onOpen={() => setSheet({ kind: 'edit', sub: x.s })} />
+              <SubRow
+                key={x.s.id}
+                x={x}
+                money={money}
+                hidden={hidden}
+                onOpen={() => setSheet({ kind: 'edit', sub: x.s })}
+              />
             ))}
           </ul>
           {stopped.length > 0 && (
@@ -388,13 +415,19 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
                 onClick={() => setShowStopped((v) => !v)}
                 className="flex w-full items-center justify-between border-t border-slate-100 px-4 py-3 fs-13 font-bold text-slate-500 dark:border-slate-800 dark:text-slate-400"
               >
-                Sudah berhenti ({stopped.length}){' '}
+                {tr('Sudah berhenti')} ({stopped.length}){' '}
                 <ChevronDown size={15} className={cn('transition-transform', showStopped && 'rotate-180')} />
               </button>
               {showStopped && (
                 <ul className="divide-y divide-slate-100 opacity-70 dark:divide-slate-800">
                   {stopped.map((x) => (
-                    <SubRow key={x.s.id} x={x} money={money} hidden={hidden} onOpen={() => setSheet({ kind: 'edit', sub: x.s })} />
+                    <SubRow
+                      key={x.s.id}
+                      x={x}
+                      money={money}
+                      hidden={hidden}
+                      onOpen={() => setSheet({ kind: 'edit', sub: x.s })}
+                    />
                   ))}
                 </ul>
               )}
@@ -403,8 +436,9 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
         </section>
       )}
       <p className="px-1 fs-11 text-slate-400">
-        Langgananku hanya memantau — tidak mencatat transaksi otomatis. Untuk pencatatan otomatis, pakai Transaksi
-        Rutin.
+        {tr(
+          'Langgananku hanya memantau — tidak mencatat transaksi otomatis. Untuk pencatatan otomatis, pakai Transaksi Rutin.',
+        )}
       </p>
 
       {app ? (
@@ -436,6 +470,8 @@ function SubRow({
   hidden: boolean;
   onOpen: () => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
   const { s, next, inDays } = x;
   const foreign = Boolean(s.currency) && s.currency !== 'IDR';
   const trialDays = s.status === 'coba' && s.trialEnd ? daysBetween(toLocalDateString(), s.trialEnd) : null;
@@ -452,7 +488,7 @@ function SubRow({
             <span className="truncate fs-15 font-bold text-slate-900 dark:text-white">{s.name}</span>
             {s.status === 'coba' && (
               <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 fs-10 font-bold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
-                Masa coba
+                {tr('Masa coba')}
               </span>
             )}
           </span>
@@ -465,25 +501,30 @@ function SubRow({
             )}
           >
             {s.status === 'batal'
-              ? 'Sudah berhenti'
+              ? tr('Sudah berhenti')
               : s.status === 'coba' && trialDays !== null
                 ? trialDays < 0
-                  ? 'Masa coba sudah lewat — mulai ditagih?'
-                  : `Gratis sampai ${fmtDay(s.trialEnd!)} (${trialDays} hari)`
-                : `${CYCLE_LABEL[s.cycle]} · ditagih ${next ? whenLabel(inDays ?? 0, next) : '—'}`}
+                  ? tr('Masa coba sudah lewat — mulai ditagih?')
+                  : tr('Gratis sampai {a} ({n} hari)', { a: fmtDay(s.trialEnd!, alat), n: trialDays })
+                : `${trBebas(CYCLE_LABEL[s.cycle])} · ${tr('ditagih {a}', { a: next ? whenLabel(inDays ?? 0, next, alat) : '—' })}`}
           </span>
         </span>
         <span className="text-right">
           <span className="block whitespace-nowrap fs-15 font-extrabold tabular-nums text-slate-900 dark:text-white">
             {foreign ? (hidden ? '••••' : formatSubMoney(s.amount, s.currency)) : money(s.amount)}
-            <span className="fs-11 font-semibold text-slate-400">{CYCLE_SHORT[s.cycle]}</span>
+            <span className="fs-11 font-semibold text-slate-400">{trBebas(CYCLE_SHORT[s.cycle])}</span>
           </span>
           {foreign ? (
             <span className="block fs-11 tabular-nums text-slate-400">
-              {x.idr == null ? 'kurs belum termuat' : `≈ ${money(x.monthly)}/bln`}
+              {x.idr == null ? tr('kurs belum termuat') : `≈ ${money(x.monthly)}${tr('/bln')}`}
             </span>
           ) : (
-            s.cycle !== 'bulanan' && <span className="block fs-11 tabular-nums text-slate-400">≈ {money(x.monthly)}/bln</span>
+            s.cycle !== 'bulanan' && (
+              <span className="block fs-11 tabular-nums text-slate-400">
+                ≈ {money(x.monthly)}
+                {tr('/bln')}
+              </span>
+            )
           )}
         </span>
       </button>

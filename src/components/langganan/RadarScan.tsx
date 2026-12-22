@@ -19,16 +19,17 @@ import {
   type Subscription,
 } from '@/lib/subscriptions';
 import { SubLogo } from '@/components/langganan/SubLogo';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Deteksi = lib/subscriptions radarScan (lokal, tanpa AI). Kelas dark: untuk /app; web memakai .web-dark.
 
 const STEP_MS = 85;
 const CELL = 38; // px per sel
 const GAP = 6;
-const fmtShort = (d: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${d}T00:00:00Z`),
-  );
+const fmtShortAlat =
+  ({ tgl }: AlatTeks) =>
+  (d: string) =>
+    tgl(new Date(`${d}T00:00:00Z`), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export function RadarScan({
   transactions,
@@ -39,6 +40,9 @@ export function RadarScan({
   subs: Subscription[];
   onDone: (msg: string) => void;
 }) {
+  const alat = useTeks();
+  const { tr } = alat;
+  const fmtShort = fmtShortAlat(alat);
   const reduce = useReducedMotion();
   const today = toLocalDateString();
   const from = addDaysStr(today, -(RADAR_DAYS - 1));
@@ -91,14 +95,14 @@ export function RadarScan({
           <RadarDisc spinning={!done} />
           <div className="min-w-0 flex-1">
             <p className="fs-11 font-bold uppercase tracking-widest text-emerald-300/80">
-              {RADAR_DAYS} hari · {fmtShort(from)} – {fmtShort(today)}
+              {tr('{n} hari', { n: RADAR_DAYS })} · {fmtShort(from)} – {fmtShort(today)}
             </p>
             <p className="fs-17 font-extrabold leading-tight">
               {done
                 ? hits.length
-                  ? `Radar menemukan ${hits.length} langganan`
-                  : 'Radar selesai — tidak ada yang baru'
-                : 'Radar sedang memindai pembayaranmu…'}
+                  ? tr('Radar menemukan {n} langganan', { n: hits.length })
+                  : tr('Radar selesai — tidak ada yang baru')
+                : tr('Radar sedang memindai pembayaranmu…')}
             </p>
           </div>
         </div>
@@ -196,15 +200,17 @@ export function RadarScan({
             </AnimatePresence>
             {found.length === 0 && (
               <span className="fs-12 text-white/50">
-                {done ? 'Belum ada pola langganan di catatanmu.' : 'Mencari pola bayar berulang…'}
+                {done ? tr('Belum ada pola langganan di catatanmu.') : tr('Mencari pola bayar berulang…')}
               </span>
             )}
           </div>
           <div className="text-right">
-            <p className="fs-10 font-semibold uppercase tracking-wider text-white/50">{found.length} ditemukan</p>
+            <p className="fs-10 font-semibold uppercase tracking-wider text-white/50">
+              {tr('{n} ditemukan', { n: found.length })}
+            </p>
             <p className="fs-15 font-extrabold tabular-nums">
               ±{formatIDR(Math.round(runningTotal))}
-              <span className="fs-11 font-semibold text-white/50">/bln</span>
+              <span className="fs-11 font-semibold text-white/50">{tr('/bln')}</span>
             </p>
           </div>
         </div>
@@ -214,7 +220,7 @@ export function RadarScan({
             onClick={() => setPos(RADAR_DAYS)}
             className="mt-3 w-full text-center fs-12 font-bold text-white/60 hover:text-white"
           >
-            Lewati animasi
+            {tr('Lewati animasi')}
           </button>
         )}
       </div>
@@ -240,6 +246,9 @@ function RadarDisc({ spinning }: { spinning: boolean }) {
 }
 
 function RadarResults({ hits, onDone }: { hits: RadarHit[]; onDone: (msg: string) => void }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
+  const fmtShort = fmtShortAlat(alat);
   const today = toLocalDateString();
   const [picked, setPicked] = useState<Set<string>>(
     () => new Set(hits.filter((h) => h.confidence === 'pasti').map((h) => h.id)),
@@ -279,17 +288,20 @@ function RadarResults({ hits, onDone }: { hits: RadarHit[]; onDone: (msg: string
       }
     }
     setBusy(false);
-    if (ok) onDone(`${ok} langganan masuk Langgananku.`);
+    if (ok) onDone(tr('{n} langganan masuk Langgananku.', { n: ok }));
   };
 
   if (!hits.length) {
     return (
       <div className="rounded-3xl bg-slate-50 p-5 text-center dark:bg-slate-800/60">
         <Sparkles size={22} className="mx-auto text-slate-400" />
-        <p className="mt-2 fs-14 font-bold text-slate-900 dark:text-white">Tidak ada langganan baru terdeteksi</p>
+        <p className="mt-2 fs-14 font-bold text-slate-900 dark:text-white">
+          {tr('Tidak ada langganan baru terdeteksi')}
+        </p>
         <p className="mt-1 fs-12 text-slate-500 dark:text-slate-400">
-          Radar membaca catatan transaksi 30 hari terakhir. Catat tagihan seperti “Netflix” atau “Spotify” di catatan
-          transaksi supaya radar mengenalinya, atau tambah manual.
+          {tr(
+            'Radar membaca catatan transaksi 30 hari terakhir. Catat tagihan seperti “Netflix” atau “Spotify” di catatan transaksi supaya radar mengenalinya, atau tambah manual.',
+          )}
         </p>
       </div>
     );
@@ -324,12 +336,12 @@ function RadarResults({ hits, onDone }: { hits: RadarHit[]; onDone: (msg: string
                   <span className="min-w-0 flex-1">
                     <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{h.name}</span>
                     <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">
-                      {h.dates.length}× bayar · berikutnya ±{fmtShort(next)}
+                      {tr('{n}× bayar · berikutnya ±{a}', { n: h.dates.length, a: fmtShort(next) })}
                     </span>
                   </span>
                   <span className="whitespace-nowrap text-right fs-14 font-extrabold tabular-nums text-slate-900 dark:text-white">
                     {formatIDR(h.amount)}
-                    <span className="fs-11 font-semibold text-slate-400">{CYCLE_SHORT[h.cycle]}</span>
+                    <span className="fs-11 font-semibold text-slate-400">{trBebas(CYCLE_SHORT[h.cycle])}</span>
                   </span>
                 </button>
               </li>
@@ -346,17 +358,17 @@ function RadarResults({ hits, onDone }: { hits: RadarHit[]; onDone: (msg: string
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
       {section(
-        'Pasti langganan',
+        tr('Pasti langganan'),
         null,
         hits.filter((h) => h.confidence === 'pasti'),
       )}
       {section(
-        'Mungkin langganan',
-        'Bayar berulang dengan nominal mirip — centang yang memang langganan.',
+        tr('Mungkin langganan'),
+        tr('Bayar berulang dengan nominal mirip — centang yang memang langganan.'),
         hits.filter((h) => h.confidence === 'mungkin'),
       )}
       <button
@@ -366,10 +378,12 @@ function RadarResults({ hits, onDone }: { hits: RadarHit[]; onDone: (msg: string
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-emerald-600"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}{' '}
-        {chosen.length ? `Simpan ${chosen.length} · ±${formatIDR(Math.round(total))}/bln` : 'Pilih langganan dulu'}
+        {chosen.length
+          ? tr('Simpan {n} · ±{a}/bln', { n: chosen.length, a: formatIDR(Math.round(total)) })
+          : tr('Pilih langganan dulu')}
       </button>
       <p className="px-1 text-center fs-11 text-slate-400">
-        Harga diambil dari pembayaran terakhir. Bisa diubah kapan saja.
+        {tr('Harga diambil dari pembayaran terakhir. Bisa diubah kapan saja.')}
       </p>
     </div>
   );

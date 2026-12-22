@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — 4.37.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 4A = Pajak Center, Langgananku, Dompet Bersama (web + `/app/langganan`, `/app/dompet-bersama`).** Tanpa SQL, native & Worker tidak berubah; hitungan pajak dan data tersimpan tidak berubah.
+  `SUDAH` ditambah `pajak-center|langganan|dompet-bersama`. Teks salin-ke-Coretax, ekspor Excel, dan `lib/pajak/*` sengaja tetap Indonesia; judul tenggat disusun ulang saat tampil (`judulTenggat`).
+  Pesan error di state disimpan dalam Bahasa Indonesia, diterjemahkan saat tampil lewat `trBebas()`. Sekalian: perbaikan mode gelap tombol Tambah Langgananku & teks kartu ungu Dompet Bersama.
+  Berikutnya: 4B Barangku + Koleksiku, lalu Usahaku.
 - **2026-12-22 — 4.36.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51186023280, PR 70): 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
   `SUDAH` ditambah `ai-leosiqra|kotak-masuk|fitur|onboarding|saran`. `UnduhAplikasi` & `FeatureDemo` dipakai juga di `/`, `/install`, `/panduan-fitur`: di sana tetap Indonesia. Popup `LeoGuide` baru topik investasi (topik lain tahap 4).
   Bug lama diperbaiki: `OnboardingTour` tidak dipasang di layout layar penuh, jadi turnya hilang di `/investment` (langkah 4 dari 9).

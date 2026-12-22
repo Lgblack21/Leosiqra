@@ -2,8 +2,10 @@
 
 import { Users } from 'lucide-react';
 import { SharedWalletPanel } from '@/components/shared-wallet/SharedWalletPanel';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function DompetBersamaPage() {
+  const { tr } = useTeks();
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-16">
       <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 p-6 text-white shadow-xl shadow-indigo-600/20 md:rounded-[32px] md:p-9">
@@ -13,10 +15,11 @@ export default function DompetBersamaPage() {
             <Users size={24} />
           </span>
           <div>
-            <h1 className="text-2xl font-black md:text-3xl">Dompet Bersama</h1>
-            <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-indigo-100">
-              Kelola uang keluarga, kas kos, atau patungan bareng. Buku kas terpisah dari keuangan pribadimu — anggota
-              hanya melihat isi dompet bersama, tidak pernah rekening atau transaksi pribadimu.
+            <h1 className="text-2xl font-black md:text-3xl">{tr('Dompet Bersama')}</h1>
+            <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-white/80">
+              {tr(
+                'Kelola uang keluarga, kas kos, atau patungan bareng. Buku kas terpisah dari keuangan pribadimu — anggota hanya melihat isi dompet bersama, tidak pernah rekening atau transaksi pribadimu.',
+              )}
             </p>
           </div>
         </div>

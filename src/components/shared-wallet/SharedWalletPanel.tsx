@@ -28,8 +28,9 @@ import {
 } from '@/lib/services/sharedWalletService';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { TIER_LABEL, tierOfUser } from '@/lib/paket';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-const ROLE_LABEL: Record<SharedWalletRole, string> = { owner: 'Pemilik', editor: 'Editor', viewer: 'Pengamat' };
+const ROLE_LABEL: Record<SharedWalletRole, Teks> = { owner: 'Pemilik', editor: 'Editor', viewer: 'Pengamat' };
 const ROLE_TONE: Record<SharedWalletRole, string> = {
   owner: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   editor: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
@@ -58,9 +59,9 @@ const card = 'rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate
 const inputCls =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
 const btnPrimary =
-  'inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50';
+  'shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50';
 const btnGhost =
-  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200';
+  'shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200';
 
 const newRequestId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -77,12 +78,10 @@ const formatInput = (value: string) => {
   return n ? n.toLocaleString('id-ID') : '';
 };
 
-const fmtDay = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(`${iso.slice(0, 10)}T00:00:00`));
-const fmtWhen = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-    new Date(iso),
-  );
+const fmtDay = (iso: string, { tgl }: AlatTeks) =>
+  tgl(new Date(`${iso.slice(0, 10)}T00:00:00`), { day: 'numeric', month: 'short' });
+const fmtWhen = (iso: string, { tgl }: AlatTeks) =>
+  tgl(new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 // Token undangan dari tautan (#gabung=…) atau kode yang ditempel.
 const extractToken = (value: string) => {
@@ -93,6 +92,7 @@ const extractToken = (value: string) => {
 // Dompet Bersama — dipakai web (/dompet-bersama) dan aplikasi HP
 // (/app/dompet-bersama) dengan kode yang sama (keputusan Bos #4).
 export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
+  const { tr, trBebas } = useTeks();
   const [items, setItems] = useState<SharedWalletSummary[] | null>(null);
   const [limits, setLimits] = useState<SharedWalletLimits | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -158,12 +158,12 @@ export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
     <div className="space-y-4">
       {notice && (
         <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          {notice}
+          {trBebas(notice)}
         </p>
       )}
       {error && (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
+          {trBebas(error)}
         </p>
       )}
 
@@ -174,10 +174,11 @@ export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
       ) : items.length === 0 ? (
         <div className={cn(card, 'text-center')}>
           <Users className="mx-auto text-indigo-500" />
-          <p className="mt-2 text-sm font-bold text-slate-800 dark:text-white">Belum ada dompet bersama</p>
+          <p className="mt-2 text-sm font-bold text-slate-800 dark:text-white">{tr('Belum ada dompet bersama')}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Catat uang belanja keluarga, kas kos, atau patungan bareng teman. Data pribadimu tetap terpisah dan tidak
-            terlihat anggota lain.
+            {tr(
+              'Catat uang belanja keluarga, kas kos, atau patungan bareng teman. Data pribadimu tetap terpisah dan tidak terlihat anggota lain.',
+            )}
           </p>
         </div>
       ) : (
@@ -196,15 +197,17 @@ export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
                 <span className="flex items-center gap-2">
                   <span className="truncate text-sm font-bold text-slate-900 dark:text-white">{w.name}</span>
                   <span className={cn('rounded-full px-2 py-0.5 fs-10 font-bold', ROLE_TONE[w.role])}>
-                    {ROLE_LABEL[w.role]}
+                    {tr(ROLE_LABEL[w.role])}
                   </span>
                   {w.archived_at && (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-10 font-bold text-slate-500 dark:bg-slate-800">
-                      Arsip
+                      {tr('Arsip')}
                     </span>
                   )}
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{w.member_count} anggota</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {tr('{n} anggota', { n: w.member_count })}
+                </span>
               </span>
               <span
                 className={cn('text-sm font-black', w.balance < 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white')}
@@ -229,6 +232,7 @@ export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
 }
 
 function CreateWallet({ limits, onCreated }: { limits: SharedWalletLimits | null; onCreated: (id: string) => void }) {
+  const { tr, trBebas } = useTeks();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -251,49 +255,54 @@ function CreateWallet({ limits, onCreated }: { limits: SharedWalletLimits | null
 
   return (
     <div className={card}>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">Buat dompet bersama</p>
+      <p className="text-sm font-bold text-slate-900 dark:text-white">{tr('Buat dompet bersama')}</p>
       {limits && (
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          Paket {TIER_LABEL[tierOfUser(limits)]}: {limits.ownedActive}/{limits.wallets} dompet aktif, maks{' '}
-          {limits.members} anggota per dompet.
+          {tr('Paket {p}: {i}/{n} dompet aktif, maks {m} anggota per dompet.', {
+            p: trBebas(TIER_LABEL[tierOfUser(limits)]),
+            i: limits.ownedActive,
+            n: limits.wallets,
+            m: limits.members,
+          })}
         </p>
       )}
       <div className="mt-3 flex gap-2">
         <input
           className={inputCls}
-          placeholder="Mis. Belanja Rumah, Kas Kos"
+          placeholder={tr('Mis. Belanja Rumah, Kas Kos')}
           maxLength={60}
           value={name}
           onChange={(e) => setName(e.target.value)}
           disabled={full}
         />
         <button type="button" className={btnPrimary} onClick={submit} disabled={busy || full || name.trim().length < 2}>
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Buat
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} {tr('Buat')}
         </button>
       </div>
       {full && (
         <p className="mt-2 text-xs text-amber-600">
-          Batas dompet untuk paketmu sudah tercapai. Arsipkan dompet lama atau naik paket.
+          {tr('Batas dompet untuk paketmu sudah tercapai. Arsipkan dompet lama atau naik paket.')}
         </p>
       )}
-      {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-rose-600">{trBebas(error)}</p>}
     </div>
   );
 }
 
 function JoinWallet({ onJoin }: { onJoin: (raw: string) => Promise<void> }) {
+  const { tr } = useTeks();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <div className={card}>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">Punya undangan?</p>
+      <p className="text-sm font-bold text-slate-900 dark:text-white">{tr('Punya undangan?')}</p>
       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-        Tempel tautan atau kode undangan dari pemilik dompet.
+        {tr('Tempel tautan atau kode undangan dari pemilik dompet.')}
       </p>
       <div className="mt-3 flex gap-2">
         <input
           className={inputCls}
-          placeholder="Tautan / kode undangan"
+          placeholder={tr('Tautan / kode undangan')}
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
@@ -308,7 +317,7 @@ function JoinWallet({ onJoin }: { onJoin: (raw: string) => Promise<void> }) {
             setValue('');
           }}
         >
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />} Gabung
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />} {tr('Gabung')}
         </button>
       </div>
     </div>
@@ -324,6 +333,8 @@ function WalletDetail({
   platform: 'web' | 'app';
   onBack: () => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
   const [detail, setDetail] = useState<SharedWalletDetail | null>(null);
   const [txs, setTxs] = useState<SharedTx[] | null>(null);
   const [error, setError] = useState('');
@@ -365,10 +376,10 @@ function WalletDetail({
     return (
       <div className="space-y-3">
         <button type="button" onClick={onBack} className={btnGhost}>
-          <ArrowLeft size={14} /> Kembali
+          <ArrowLeft size={14} /> {tr('Kembali')}
         </button>
         {error ? (
-          <p className="text-sm text-rose-600">{error}</p>
+          <p className="text-sm text-rose-600">{trBebas(error)}</p>
         ) : (
           <div className="flex justify-center py-10 text-slate-400">
             <Loader2 className="animate-spin" />
@@ -389,28 +400,28 @@ function WalletDetail({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={onBack} className={btnGhost}>
-          <ArrowLeft size={14} /> Semua dompet
+          <ArrowLeft size={14} /> {tr('Semua dompet')}
         </button>
         <span className={cn('rounded-full px-2.5 py-1 fs-11 font-bold', ROLE_TONE[wallet.role])}>
-          Kamu: {ROLE_LABEL[wallet.role]}
+          {tr('Kamu: {a}', { a: tr(ROLE_LABEL[wallet.role]) })}
         </span>
       </div>
 
       <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 p-5 text-white shadow-lg shadow-indigo-600/20">
-        <p className="text-sm font-bold text-indigo-100">
+        <p className="text-sm font-bold text-white/80">
           {wallet.name}
-          {wallet.archived_at ? ' · Arsip' : ''}
+          {wallet.archived_at ? ` · ${tr('Arsip')}` : ''}
         </p>
         <p className="mt-1 text-3xl font-black">{formatIDR(detail.balance)}</p>
-        <p className="mt-1 text-xs text-indigo-100">Saldo bersama · {detail.members.length} anggota</p>
+        <p className="mt-1 text-xs text-white/80">{tr('Saldo bersama · {n} anggota', { n: detail.members.length })}</p>
         <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-xl bg-white/15 px-3 py-2">
-            Masuk bulan ini
+            {tr('Masuk bulan ini')}
             <br />
             <b className="text-sm">{formatIDR(detail.income)}</b>
           </div>
           <div className="rounded-xl bg-white/15 px-3 py-2">
-            Keluar bulan ini
+            {tr('Keluar bulan ini')}
             <br />
             <b className="text-sm">{formatIDR(detail.expense)}</b>
           </div>
@@ -419,12 +430,12 @@ function WalletDetail({
 
       {error && (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       {wallet.role === 'viewer' && (
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Kamu Pengamat: bisa melihat semua catatan, tapi tidak bisa mencatat atau mengubah.
+          {tr('Kamu Pengamat: bisa melihat semua catatan, tapi tidak bisa mencatat atau mengubah.')}
         </p>
       )}
 
@@ -443,14 +454,14 @@ function WalletDetail({
 
       {detail.activity.length > 0 && (
         <div className={card}>
-          <p className="text-sm font-bold text-slate-900 dark:text-white">Aktivitas terbaru</p>
+          <p className="text-sm font-bold text-slate-900 dark:text-white">{tr('Aktivitas terbaru')}</p>
           <ul className="mt-2 space-y-1.5">
             {detail.activity.map((a, i) => (
               <li key={i} className="flex justify-between gap-3 text-xs text-slate-600 dark:text-slate-300">
                 <span>
-                  <b>{a.actor_name}</b> {ACTIVITY_LABEL[a.action] ?? a.action}
+                  <b>{a.actor_name}</b> {trBebas(ACTIVITY_LABEL[a.action] ?? a.action)}
                 </span>
-                <span className="shrink-0 text-slate-400">{fmtWhen(a.created_at)}</span>
+                <span className="shrink-0 text-slate-400">{fmtWhen(a.created_at, alat)}</span>
               </li>
             ))}
           </ul>
@@ -479,6 +490,8 @@ function TransactionsSection({
   categories: string[];
   run: RunFn;
 }) {
+  const alat = useTeks();
+  const { b, tr, kat } = alat;
   const [type, setType] = useState<SharedTxType>('pengeluaran');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
@@ -518,7 +531,7 @@ function TransactionsSection({
 
   return (
     <div className={card}>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">Transaksi bulan ini</p>
+      <p className="text-sm font-bold text-slate-900 dark:text-white">{tr('Transaksi bulan ini')}</p>
       {canWrite && (
         <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-950">
           <div className="grid grid-cols-2 gap-2">
@@ -536,14 +549,14 @@ function TransactionsSection({
                     : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300',
                 )}
               >
-                {t === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'}
+                {t === 'pengeluaran' ? tr('Pengeluaran') : tr('Pemasukan')}
               </button>
             ))}
           </div>
           <input
             className={inputCls}
             inputMode="numeric"
-            placeholder="Nominal (Rp)"
+            placeholder={b === 'id' ? 'Nominal (Rp)' : tr('Jumlah (Rp)')}
             value={amount}
             onChange={(e) => setAmount(formatInput(e.target.value))}
           />
@@ -551,7 +564,7 @@ function TransactionsSection({
             <input
               className={inputCls}
               list={`sw-cat-${walletId}`}
-              placeholder="Kategori"
+              placeholder={tr('Kategori')}
               maxLength={40}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -565,7 +578,7 @@ function TransactionsSection({
           </datalist>
           <input
             className={inputCls}
-            placeholder="Catatan (opsional)"
+            placeholder={tr('Catatan (opsional)')}
             maxLength={200}
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -578,11 +591,11 @@ function TransactionsSection({
               disabled={busy || !parseRupiah(amount) || !category.trim()}
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}{' '}
-              {editing ? 'Simpan perubahan' : 'Catat'}
+              {editing ? tr('Simpan perubahan') : tr('Catat')}
             </button>
             {editing && (
               <button type="button" className={btnGhost} onClick={reset}>
-                <X size={14} /> Batal
+                <X size={14} /> {tr('Batal')}
               </button>
             )}
           </div>
@@ -594,18 +607,18 @@ function TransactionsSection({
           <Loader2 className="animate-spin" />
         </div>
       ) : txs.length === 0 ? (
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Belum ada transaksi bulan ini.</p>
+        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{tr('Belum ada transaksi bulan ini.')}</p>
       ) : (
         <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
           {txs.map((t) => (
             <li key={t.id} className="flex items-center gap-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  {t.category}
+                  {kat(t.category)}
                   {t.note ? ` · ${t.note}` : ''}
                 </p>
                 <p className="fs-11 text-slate-500 dark:text-slate-400">
-                  {fmtDay(t.date)} · {t.created_by_name}
+                  {fmtDay(t.date, alat)} · {t.created_by_name}
                 </p>
               </div>
               <span className={cn('text-sm font-bold', t.type === 'pemasukan' ? 'text-emerald-600' : 'text-rose-600')}>
@@ -616,7 +629,7 @@ function TransactionsSection({
                 <span className="flex gap-1">
                   <button
                     type="button"
-                    aria-label="Ubah"
+                    aria-label={tr('Ubah')}
                     className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-600"
                     onClick={() => {
                       setEditing(t.id);
@@ -631,10 +644,10 @@ function TransactionsSection({
                   </button>
                   <button
                     type="button"
-                    aria-label="Hapus"
+                    aria-label={tr('Hapus')}
                     className="rounded-lg p-1.5 text-slate-400 hover:text-rose-600"
                     onClick={() => {
-                      if (window.confirm('Hapus transaksi ini dari dompet bersama?'))
+                      if (window.confirm(tr('Hapus transaksi ini dari dompet bersama?')))
                         void run(() => sharedWalletService.deleteTransaction(walletId, t.id));
                     }}
                   >
@@ -651,26 +664,27 @@ function TransactionsSection({
 }
 
 function BudgetSection({ detail, canWrite, run }: { detail: SharedWalletDetail; canWrite: boolean; run: RunFn }) {
+  const { tr, kat } = useTeks();
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   if (!canWrite && detail.budgets.length === 0) return null;
   const id = detail.wallet.id;
   return (
     <div className={card}>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">Budget bulanan</p>
+      <p className="text-sm font-bold text-slate-900 dark:text-white">{tr('Budget bulanan')}</p>
       <ul className="mt-2 space-y-3">
         {detail.budgets.map((b) => {
           const pct = Math.min(100, Math.round((b.spent / b.amount) * 100));
           return (
             <li key={b.category}>
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{b.category}</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{kat(b.category)}</span>
                 <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                   {formatIDR(b.spent)} / {formatIDR(b.amount)}
                   {canWrite && (
                     <button
                       type="button"
-                      aria-label="Hapus budget"
+                      aria-label={tr('Hapus budget')}
                       className="p-1 text-slate-400 hover:text-rose-600"
                       onClick={() => void run(() => sharedWalletService.setBudget(id, b.category, 0))}
                     >
@@ -696,7 +710,7 @@ function BudgetSection({ detail, canWrite, run }: { detail: SharedWalletDetail; 
         <div className="mt-3 flex gap-2">
           <input
             className={inputCls}
-            placeholder="Kategori"
+            placeholder={tr('Kategori')}
             maxLength={40}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -704,7 +718,7 @@ function BudgetSection({ detail, canWrite, run }: { detail: SharedWalletDetail; 
           <input
             className={inputCls}
             inputMode="numeric"
-            placeholder="Rp"
+            placeholder={tr('Rp')}
             value={amount}
             onChange={(e) => setAmount(formatInput(e.target.value))}
           />
@@ -741,6 +755,8 @@ function MembersSection({
   run: RunFn;
   onLeft: () => void;
 }) {
+  const alat = useTeks();
+  const { tr } = alat;
   const { wallet } = detail;
   const isOwner = wallet.role === 'owner';
   const [inviteRole, setInviteRole] = useState<'editor' | 'viewer'>('editor');
@@ -759,7 +775,7 @@ function MembersSection({
   return (
     <div className={card}>
       <p className="text-sm font-bold text-slate-900 dark:text-white">
-        Anggota ({detail.members.length}/{detail.memberLimit})
+        {tr('Anggota')} ({detail.members.length}/{detail.memberLimit})
       </p>
       <ul className="mt-2 space-y-2">
         {detail.members.map((m) => (
@@ -769,7 +785,7 @@ function MembersSection({
             </span>
             <span className="min-w-0 flex-1 truncate text-sm text-slate-800 dark:text-slate-100">
               {m.display_name}
-              {m.user_id === wallet.me ? ' (kamu)' : ''}
+              {m.user_id === wallet.me ? ` ${tr('(kamu)')}` : ''}
             </span>
             {isOwner && m.user_id !== wallet.me ? (
               <>
@@ -780,22 +796,24 @@ function MembersSection({
                     const role = e.target.value as SharedWalletRole;
                     if (
                       role === 'owner' &&
-                      !window.confirm(`Serahkan kepemilikan ke ${m.display_name}? Kamu akan menjadi Editor.`)
+                      !window.confirm(
+                        tr('Serahkan kepemilikan ke {a}? Kamu akan menjadi Editor.', { a: m.display_name }),
+                      )
                     )
                       return;
                     void run(() => sharedWalletService.setMemberRole(wallet.id, m.user_id, role));
                   }}
                 >
-                  <option value="editor">Editor</option>
-                  <option value="viewer">Pengamat</option>
-                  <option value="owner">Jadikan pemilik</option>
+                  <option value="editor">{tr('Editor')}</option>
+                  <option value="viewer">{tr('Pengamat')}</option>
+                  <option value="owner">{tr('Jadikan pemilik')}</option>
                 </select>
                 <button
                   type="button"
-                  aria-label="Keluarkan"
+                  aria-label={tr('Keluarkan')}
                   className="p-1 text-slate-400 hover:text-rose-600"
                   onClick={() => {
-                    if (window.confirm(`Keluarkan ${m.display_name} dari dompet?`))
+                    if (window.confirm(tr('Keluarkan {a} dari dompet?', { a: m.display_name })))
                       void run(() => sharedWalletService.removeMember(wallet.id, m.user_id));
                   }}
                 >
@@ -804,7 +822,7 @@ function MembersSection({
               </>
             ) : (
               <span className={cn('rounded-full px-2 py-0.5 fs-10 font-bold', ROLE_TONE[m.role])}>
-                {ROLE_LABEL[m.role]}
+                {tr(ROLE_LABEL[m.role])}
               </span>
             )}
           </li>
@@ -813,9 +831,9 @@ function MembersSection({
 
       {isOwner && !wallet.archived_at && (
         <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Undang anggota</p>
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{tr('Undang anggota')}</p>
           {full ? (
-            <p className="text-xs text-amber-600">Dompet sudah penuh untuk paketmu.</p>
+            <p className="text-xs text-amber-600">{tr('Dompet sudah penuh untuk paketmu.')}</p>
           ) : (
             <div className="flex gap-2">
               <select
@@ -823,11 +841,11 @@ function MembersSection({
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as 'editor' | 'viewer')}
               >
-                <option value="editor">Editor — bisa mencatat</option>
-                <option value="viewer">Pengamat — hanya melihat</option>
+                <option value="editor">{tr('Editor — bisa mencatat')}</option>
+                <option value="viewer">{tr('Pengamat — hanya melihat')}</option>
               </select>
               <button type="button" className={btnPrimary} onClick={() => void createInvite()}>
-                <Link2 size={16} /> Buat tautan
+                <Link2 size={16} /> {tr('Buat tautan')}
               </button>
             </div>
           )}
@@ -846,11 +864,12 @@ function MembersSection({
                   }
                 }}
               >
-                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Tersalin' : 'Salin tautan'}
+                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? tr('Tersalin') : tr('Salin tautan')}
               </button>
               <p className="mt-2 text-indigo-700/80 dark:text-indigo-300/80">
-                Berlaku 7 hari, sekali pakai. Tautan hanya ditampilkan sekarang — kirim lewat WhatsApp ke orang yang
-                kamu percaya.
+                {tr(
+                  'Berlaku 7 hari, sekali pakai. Tautan hanya ditampilkan sekarang — kirim lewat WhatsApp ke orang yang kamu percaya.',
+                )}
               </p>
             </div>
           )}
@@ -859,14 +878,14 @@ function MembersSection({
               {detail.invites.map((i) => (
                 <li key={i.id} className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span>
-                    Undangan {ROLE_LABEL[i.role]} · s.d. {fmtWhen(i.expires_at)}
+                    {tr('Undangan {r} · s.d. {t}', { r: tr(ROLE_LABEL[i.role]), t: fmtWhen(i.expires_at, alat) })}
                   </span>
                   <button
                     type="button"
                     className="font-bold text-rose-600"
                     onClick={() => void run(() => sharedWalletService.revokeInvite(wallet.id, i.id))}
                   >
-                    Cabut
+                    {tr('Cabut')}
                   </button>
                 </li>
               ))}
@@ -880,11 +899,11 @@ function MembersSection({
           type="button"
           className={cn(btnGhost, 'mt-4 text-rose-600')}
           onClick={() => {
-            if (window.confirm('Keluar dari dompet bersama ini? Catatan yang sudah kamu buat tetap ada.'))
+            if (window.confirm(tr('Keluar dari dompet bersama ini? Catatan yang sudah kamu buat tetap ada.')))
               void run(() => sharedWalletService.removeMember(wallet.id, wallet.me), onLeft, false);
           }}
         >
-          <LogOut size={14} /> Keluar dari dompet
+          <LogOut size={14} /> {tr('Keluar dari dompet')}
         </button>
       )}
     </div>
@@ -900,12 +919,13 @@ function SettingsSection({
   run: RunFn;
   onDeleted: () => void;
 }) {
+  const { tr } = useTeks();
   const { wallet } = detail;
   const [name, setName] = useState(wallet.name);
   const solo = detail.members.length === 1;
   return (
     <div className={card}>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">Pengaturan dompet</p>
+      <p className="text-sm font-bold text-slate-900 dark:text-white">{tr('Pengaturan dompet')}</p>
       <div className="mt-2 flex gap-2">
         <input className={inputCls} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         <button
@@ -914,7 +934,7 @@ function SettingsSection({
           disabled={name.trim().length < 2 || name.trim() === wallet.name}
           onClick={() => void run(() => sharedWalletService.update(wallet.id, { name: name.trim() }))}
         >
-          Simpan
+          {tr('Simpan')}
         </button>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -923,24 +943,24 @@ function SettingsSection({
           className={btnGhost}
           onClick={() => void run(() => sharedWalletService.update(wallet.id, { archived: !wallet.archived_at }))}
         >
-          <Archive size={14} /> {wallet.archived_at ? 'Buka arsip' : 'Arsipkan'}
+          <Archive size={14} /> {wallet.archived_at ? tr('Buka arsip') : tr('Arsipkan')}
         </button>
         {solo && (
           <button
             type="button"
             className={cn(btnGhost, 'text-rose-600')}
             onClick={() => {
-              if (window.confirm('Hapus permanen dompet ini beserta semua catatannya?'))
+              if (window.confirm(tr('Hapus permanen dompet ini beserta semua catatannya?')))
                 void run(() => sharedWalletService.remove(wallet.id), onDeleted, false);
             }}
           >
-            <Trash2 size={14} /> Hapus dompet
+            <Trash2 size={14} /> {tr('Hapus dompet')}
           </button>
         )}
       </div>
       {!solo && (
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          Dompet yang masih punya anggota lain tidak bisa dihapus — arsipkan, atau keluarkan anggota dulu.
+          {tr('Dompet yang masih punya anggota lain tidak bisa dihapus — arsipkan, atau keluarkan anggota dulu.')}
         </p>
       )}
     </div>

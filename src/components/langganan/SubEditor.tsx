@@ -24,6 +24,7 @@ import {
   type SubStatus,
 } from '@/lib/subscriptions';
 import { SubLogo } from '@/components/langganan/SubLogo';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tambah/ubah langganan (Langgananku). Baru: pilih dari katalog (logo &
 // perkiraan harga otomatis) atau tulis sendiri → isi detail. Dipakai web
@@ -75,6 +76,7 @@ function CatalogPicker({
   setQ: (v: string) => void;
   onPick: (e: CatalogEntry | 'custom') => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const [cat, setCat] = useState<SubCategory | 'Semua'>('Semua');
   const needle = q.trim().toLowerCase();
   const list = SUB_CATALOG.filter(
@@ -92,7 +94,7 @@ function CatalogPicker({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Netflix, Spotify, IndiHome, PLN…"
-          aria-label="Cari layanan"
+          aria-label={tr('Cari layanan')}
           className="min-w-0 flex-1 bg-transparent fs-15 font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400 dark:text-white"
         />
       </label>
@@ -109,7 +111,7 @@ function CatalogPicker({
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
             )}
           >
-            {c}
+            {trBebas(c)}
           </button>
         ))}
       </div>
@@ -123,9 +125,11 @@ function CatalogPicker({
         </span>
         <span className="min-w-0">
           <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">
-            {needle ? `Tambah “${q.trim()}” sendiri` : 'Layanan lain (tulis sendiri)'}
+            {needle ? tr('Tambah “{a}” sendiri', { a: q.trim() }) : tr('Layanan lain (tulis sendiri)')}
           </span>
-          <span className="block fs-12 text-slate-500 dark:text-slate-400">Gym, arisan, sewa, iuran, apa saja</span>
+          <span className="block fs-12 text-slate-500 dark:text-slate-400">
+            {tr('Gym, arisan, sewa, iuran, apa saja')}
+          </span>
         </span>
       </button>
       <ul className="max-h-[52vh] space-y-1 overflow-y-auto pr-1">
@@ -140,8 +144,8 @@ function CatalogPicker({
               <span className="min-w-0 flex-1">
                 <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{c.name}</span>
                 <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">
-                  {c.category} · mulai ±{formatIDR(c.price)}
-                  {c.cycle === 'tahunan' ? '/thn' : '/bln'}
+                  {trBebas(c.category)} · {tr('mulai ±{a}', { a: formatIDR(c.price) })}
+                  {tr(c.cycle === 'tahunan' ? '/thn' : '/bln')}
                 </span>
               </span>
             </button>
@@ -149,11 +153,13 @@ function CatalogPicker({
         ))}
         {list.length === 0 && (
           <li className="py-6 text-center fs-13 text-slate-500">
-            Tidak ada di katalog — pakai “tulis sendiri” di atas.
+            {tr('Tidak ada di katalog — pakai “tulis sendiri” di atas.')}
           </li>
         )}
       </ul>
-      <p className="px-1 fs-11 text-slate-400">Harga katalog = perkiraan paket umum, bisa diubah sesuai tagihanmu.</p>
+      <p className="px-1 fs-11 text-slate-400">
+        {tr('Harga katalog = perkiraan paket umum, bisa diubah sesuai tagihanmu.')}
+      </p>
     </div>
   );
 }
@@ -173,11 +179,18 @@ function SubForm({
   onBack?: () => void;
   onDone: (msg: string) => void;
 }) {
+  const { tr, trBebas, tgl } = useTeks();
   const today = toLocalDateString();
   const [name, setName] = useState(sub?.name ?? entry?.name ?? customName);
   const [currency, setCurrency] = useState(sub?.currency || 'IDR');
   const [amount, setAmount] = useState(
-    sub ? (noDecimals(sub.currency || 'IDR') ? String(Math.round(sub.amount)) : String(sub.amount)) : entry ? String(entry.price) : '',
+    sub
+      ? noDecimals(sub.currency || 'IDR')
+        ? String(Math.round(sub.amount))
+        : String(sub.amount)
+      : entry
+        ? String(entry.price)
+        : '',
   );
   const [rates, setRates] = useState<ExchangeRates | null>(null);
   const [cycle, setCycle] = useState<SubCycle>(sub?.cycle ?? entry?.cycle ?? 'bulanan');
@@ -193,9 +206,7 @@ function SubForm({
 
   const next = useMemo(() => (anchor ? nextCharge(anchor, cycle, today) : ''), [anchor, cycle, today]);
   const nextLabel = next
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-        new Date(`${next}T00:00:00Z`),
-      )
+    ? tgl(new Date(`${next}T00:00:00Z`), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     : '';
   const cashAccounts = accounts.filter((a) => a.type !== 'Investment Account');
   const foreign = currency !== 'IDR';
@@ -249,7 +260,7 @@ function SubForm({
     try {
       if (sub) await subscriptionService.update(sub.id, input);
       else await subscriptionService.create(input);
-      onDone(sub ? 'Perubahan disimpan.' : `${input.name} masuk Langgananku.`);
+      onDone(sub ? tr('Perubahan disimpan.') : tr('{a} masuk Langgananku.', { a: input.name }));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan.');
       setBusy(false);
@@ -261,7 +272,7 @@ function SubForm({
     setBusy(true);
     try {
       await subscriptionService.update(sub.id, { status: st });
-      onDone(st === 'batal' ? `${sub.name} ditandai berhenti — tidak dihitung lagi.` : `${sub.name} aktif lagi.`);
+      onDone(tr(st === 'batal' ? '{a} ditandai berhenti — tidak dihitung lagi.' : '{a} aktif lagi.', { a: sub.name }));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal mengubah status.');
       setBusy(false);
@@ -277,7 +288,7 @@ function SubForm({
     setBusy(true);
     try {
       await subscriptionService.remove(sub.id);
-      onDone('Langganan dihapus.');
+      onDone(tr('Langganan dihapus.'));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus.');
       setBusy(false);
@@ -303,7 +314,7 @@ function SubForm({
           onClick={onBack}
           className="flex items-center gap-1 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
         >
-          <ArrowLeft size={15} /> Pilih layanan lain
+          <ArrowLeft size={15} /> {tr('Pilih layanan lain')}
         </button>
       )}
       {error && (
@@ -311,7 +322,7 @@ function SubForm({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
 
@@ -320,8 +331,8 @@ function SubForm({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Nama langganan"
-          aria-label="Nama langganan"
+          placeholder={tr('Nama langganan')}
+          aria-label={tr('Nama langganan')}
           maxLength={60}
           className={cn(input, 'fs-17 font-bold')}
           autoFocus={!entry && !sub}
@@ -329,12 +340,12 @@ function SubForm({
       </div>
 
       <div className="rounded-3xl bg-slate-50 p-4 text-center dark:bg-slate-800/60">
-        <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">Harga per tagihan</span>
+        <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">{tr('Harga per tagihan')}</span>
         <div className="mt-1 flex items-center justify-center gap-2">
           <select
             value={currency}
             onChange={(e) => changeCurrency(e.target.value)}
-            aria-label="Mata uang tagihan"
+            aria-label={tr('Mata uang tagihan')}
             className="shrink-0 cursor-pointer rounded-xl bg-white px-2 py-1.5 fs-14 font-extrabold text-slate-700 shadow-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
           >
             {curOptions.map((c) => (
@@ -348,22 +359,24 @@ function SubForm({
             onChange={(e) => setAmount(noDecimals(currency) ? digits(e.target.value) : decimalInput(e.target.value))}
             inputMode={noDecimals(currency) ? 'numeric' : 'decimal'}
             placeholder={noDecimals(currency) ? '0' : '0,00'}
-            aria-label="Harga"
+            aria-label={tr('Harga')}
             className="w-[55%] min-w-0 bg-transparent text-center fsh-34 font-extrabold tabular-nums text-slate-900 outline-none dark:text-white"
           />
         </div>
         {foreign && amountNum > 0 && (
           <p className="mt-1 fs-12 font-semibold text-indigo-600 dark:text-indigo-400">
-            {idrEstimate != null ? `≈ ${formatIDR(Math.round(idrEstimate))} · kurs hari ini` : 'Kurs belum termuat…'}
+            {idrEstimate != null
+              ? tr('≈ {a} · kurs hari ini', { a: formatIDR(Math.round(idrEstimate)) })
+              : tr('Kurs belum termuat…')}
           </p>
         )}
         {entry && !sub && !foreign && (
-          <p className="fs-11 text-slate-400">Perkiraan paket umum — sesuaikan dengan tagihanmu.</p>
+          <p className="fs-11 text-slate-400">{tr('Perkiraan paket umum — sesuaikan dengan tagihanmu.')}</p>
         )}
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {CYCLES.map((c) => (
             <button key={c} type="button" onClick={() => setCycle(c)} className={chip(cycle === c)}>
-              {CYCLE_LABEL[c]}
+              {trBebas(CYCLE_LABEL[c])}
             </button>
           ))}
         </div>
@@ -371,7 +384,7 @@ function SubForm({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className={label}>Tanggal tagih</span>
+          <span className={label}>{tr('Tanggal tagih')}</span>
           <input
             type="date"
             value={anchor}
@@ -380,9 +393,9 @@ function SubForm({
           />
         </label>
         <label className="block">
-          <span className={label}>Dibayar dari</span>
+          <span className={label}>{tr('Dibayar dari')}</span>
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={input}>
-            <option value="">Belum dipilih</option>
+            <option value="">{tr('Belum dipilih')}</option>
             {cashAccounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -393,30 +406,34 @@ function SubForm({
       </div>
       {payAccount && payCurrency !== currency && amountNum > 0 && (
         <p className="-mt-2 rounded-2xl bg-sky-50 px-3 py-2 fs-12 font-medium text-sky-800 dark:bg-sky-500/10 dark:text-sky-300">
-          Tagihan {formatSubMoney(amountNum, currency)} dipotong dari {payAccount.name} dalam {payCurrency}
-          {payCurrency === 'IDR' && idrEstimate != null ? ` (≈ ${formatIDR(Math.round(idrEstimate))})` : ''}. Jumlah
-          pastinya bisa beda sedikit karena kurs & biaya bank.
+          {tr('Tagihan {a} dipotong dari {r} dalam {c}. Jumlah pastinya bisa beda sedikit karena kurs & biaya bank.', {
+            a: formatSubMoney(amountNum, currency),
+            r: payAccount.name,
+            c: `${payCurrency}${payCurrency === 'IDR' && idrEstimate != null ? ` (≈ ${formatIDR(Math.round(idrEstimate))})` : ''}`,
+          })}
         </p>
       )}
       {nextLabel && status !== 'batal' && (
         <p className="-mt-2 px-1 fs-12 font-semibold text-indigo-600 dark:text-indigo-400">
-          {next === today ? 'Ditagih hari ini.' : `Tagihan berikutnya ${nextLabel} — diingatkan sehari sebelumnya.`}
+          {next === today
+            ? tr('Ditagih hari ini.')
+            : tr('Tagihan berikutnya {a} — diingatkan sehari sebelumnya.', { a: nextLabel })}
         </p>
       )}
 
       <div>
-        <span className={label}>Status</span>
+        <span className={label}>{tr('Status')}</span>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => setStatus('aktif')} className={chip(status === 'aktif')}>
-            Aktif berbayar
+            {tr('Aktif berbayar')}
           </button>
           <button type="button" onClick={() => setStatus('coba')} className={chip(status === 'coba')}>
-            Masa coba gratis
+            {tr('Masa coba gratis')}
           </button>
         </div>
         {status === 'coba' && (
           <label className="mt-2 block">
-            <span className={label}>Masa coba habis</span>
+            <span className={label}>{tr('Masa coba habis')}</span>
             <input
               type="date"
               value={trialEnd}
@@ -425,7 +442,7 @@ function SubForm({
               className={input}
             />
             <span className="mt-1 block px-1 fs-11 text-slate-400">
-              Diingatkan 2 hari sebelumnya, biar sempat batal kalau tidak mau lanjut.
+              {tr('Diingatkan 2 hari sebelumnya, biar sempat batal kalau tidak mau lanjut.')}
             </span>
           </label>
         )}
@@ -433,22 +450,22 @@ function SubForm({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className={label}>Kategori</span>
+          <span className={label}>{tr('Kategori')}</span>
           <select value={category} onChange={(e) => setCategory(e.target.value as SubCategory)} className={input}>
             {SUB_CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {trBebas(c)}
               </option>
             ))}
           </select>
         </label>
         <label className="block">
-          <span className={label}>Catatan</span>
+          <span className={label}>{tr('Catatan')}</span>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={300}
-            placeholder="Paket, akun…"
+            placeholder={tr('Paket, akun…')}
             className={input}
           />
         </label>
@@ -461,18 +478,20 @@ function SubForm({
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}{' '}
-        {sub ? 'Simpan perubahan' : `Simpan${amountNum > 0 ? ` · ${formatSubMoney(amountNum, currency)}` : ''}`}
+        {sub
+          ? tr('Simpan perubahan')
+          : `${tr('Simpan')}${amountNum > 0 ? ` · ${formatSubMoney(amountNum, currency)}` : ''}`}
       </button>
 
       {sub && (
         <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           {sub.status === 'batal' ? (
             <button type="button" onClick={() => setStatusNow('aktif')} disabled={busy} className={chip(false)}>
-              Langganan lagi
+              {tr('Langganan lagi')}
             </button>
           ) : (
             <button type="button" onClick={() => setStatusNow('batal')} disabled={busy} className={chip(false)}>
-              Sudah berhenti langganan
+              {tr('Sudah berhenti langganan')}
             </button>
           )}
           <button
@@ -486,7 +505,7 @@ function SubForm({
                 : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
             )}
           >
-            <Trash2 size={13} /> {confirmDelete ? 'Yakin hapus?' : 'Hapus'}
+            <Trash2 size={13} /> {confirmDelete ? tr('Yakin hapus?') : tr('Hapus')}
           </button>
         </div>
       )}
