@@ -200,6 +200,8 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.24.0 | 22 Des 2026 | Perapian Usahaku dan aplikasi Tim |
 | 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
 | 4.25.0 | 22 Des 2026 | Tetap bisa mencatat tanpa internet |
+| 4.26.0 | 22 Des 2026 | Unduh aplikasi dari website |
+
 | 4.25.1 | 22 Des 2026 | Keamanan: ganti sandi & Input Cepat khusus input |
 <!-- peta-baru -->
 
@@ -214,6 +216,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.26.0 — 2026-12-22 — Unduh aplikasi dari website
+
+- **Halaman depan punya bagian unduh aplikasi.** Di Android tombolnya langsung mengunduh APK. Di iPhone kamu diantar ke cara pasang lewat Safari. Dari komputer, tinggal arahkan kamera HP ke QR.
+- **Selesai daftar di website, kamu diarahkan memasang aplikasinya.** Data yang baru diisi ikut terbawa karena akunnya sama. Boleh dilewati, website tetap bisa dipakai penuh.
+- Daftar pakai Google? Di layar itu kamu bisa sekalian membuat password, karena masuk di APK pakai email dan password.
+- Halaman Pasang Aplikasi sekarang mendahulukan APK untuk Android, lengkap dengan langkah pasang dan solusi kalau HP Samsung menolak.
 
 ## 4.25.1 — 2026-12-22 — Keamanan: ganti sandi & Input Cepat khusus input
 

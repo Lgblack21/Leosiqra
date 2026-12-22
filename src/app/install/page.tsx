@@ -8,6 +8,7 @@ import { AlertTriangle, ArrowRight, Check, Copy, Download, Laptop, MessageCircle
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { InstallAnimation, APP_INFO, type InstallApp } from '@/components/install/InstallAnimation';
+import { LANGKAH_APK, QrPasang, TombolUnduhApk } from '@/components/install/UnduhAplikasi';
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isNativeApp, type Platform } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
 
@@ -40,10 +41,12 @@ export default function InstallPage() {
   useEffect(() => {
     const detected = detectPlatform();
     // Nilai-nilai ini hanya ada di browser — dibaca sekali setelah hydrate.
+    const params = new URLSearchParams(window.location.search);
+    const hp = params.get('hp'); // pilihan dari halaman lain: iphone | android
     // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi perangkat hanya bisa di browser (halaman diprerender statis)
-    setPlatform(detected === 'ios' ? 'ios' : 'android');
+    setPlatform(hp === 'iphone' ? 'ios' : hp === 'android' ? 'android' : detected === 'ios' ? 'ios' : 'android');
     setEnv({ inApp: isInAppBrowser(), native: isNativeApp(), detected });
-    const q = new URLSearchParams(window.location.search).get('app');
+    const q = params.get('app');
     if (q === 'input-cepat' || q === 'leosiqra') setTutorialApp(q);
   }, []);
 
@@ -89,8 +92,8 @@ export default function InstallPage() {
             Leosiqra di <span className="lp-shine italic">layar utama</span> HP-mu
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-500">
-            Tanpa Play Store atau App Store, gratis, dan selalu versi terbaru. Ada dua aplikasi — pilih salah satu atau
-            pasang keduanya, ikonnya berbeda jadi tidak tertukar.
+            Android pakai APK, iPhone untuk sementara dipasang lewat Safari. Ada juga Input Cepat buat mencatat kilat.
+            Ikonnya beda, jadi boleh pasang dua-duanya.
           </p>
         </motion.div>
       </header>
@@ -111,7 +114,8 @@ export default function InstallPage() {
           )}
           {env.detected === 'desktop' && (
             <Callout tone="indigo" icon={Laptop}>
-              Kamu membuka dari komputer. Aplikasi ini untuk HP — kirim link halaman ini ke HP kamu:
+              Kamu membuka dari komputer. Arahkan kamera HP ke QR ini, atau kirim link halamannya ke HP kamu:
+              <QrPasang className="mt-3 h-36 w-36" />
               <span className="mt-3 flex flex-wrap gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent('Pasang Leosiqra di HP: ' + pageUrl)}`}
@@ -171,7 +175,11 @@ export default function InstallPage() {
                   </p>
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                     {app === 'leosiqra' ? (
-                      promptState === 'installed' ? (
+                      platform === 'android' && !env.native ? (
+                        <TombolUnduhApk className="lp-btn flex-1 rounded-2xl px-5 py-3.5 text-sm font-bold">
+                          Unduh APK
+                        </TombolUnduhApk>
+                      ) : promptState === 'installed' ? (
                         <span className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-5 py-3.5 text-sm font-bold text-emerald-700">
                           <Check size={16} /> Sudah terpasang
                         </span>
@@ -269,6 +277,23 @@ export default function InstallPage() {
                 />
               </div>
             </div>
+            {tutorialApp === 'leosiqra' && platform === 'android' && !env.native && (
+              <div className="mt-6 rounded-3xl bg-indigo-50/60 p-5 ring-1 ring-indigo-100 sm:p-6">
+                <h3 className="font-bold text-slate-900">Lewat APK (disarankan)</h3>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600">
+                  {LANGKAH_APK.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                  Di APK, masuknya pakai email dan password. Kalau daftarnya pakai Google, buat password dulu di website:
+                  Pengaturan → Privasi & keamanan. HP Samsung yang menolak memasang: matikan sebentar Auto Blocker di Pengaturan →
+                  Keamanan dan privasi, lalu nyalakan lagi setelah terpasang.
+                </p>
+                <TombolUnduhApk className="lp-btn mt-4 rounded-2xl px-5 py-3 text-sm font-bold">Unduh APK</TombolUnduhApk>
+                <p className="mt-6 text-sm font-bold text-slate-700">Tanpa APK, langsung dari Chrome:</p>
+              </div>
+            )}
             <div className="mt-8">
               <InstallAnimation key={`${tutorialApp}-${platform}`} platform={platform} app={tutorialApp} />
             </div>
@@ -292,7 +317,7 @@ export default function InstallPage() {
                 ],
                 [
                   'Apakah memakan banyak memori?',
-                  'Tidak. Aplikasinya ringan dan diperbarui otomatis setiap kali dibuka — tidak ada update manual.',
+                  'Tidak, aplikasinya ringan. Isinya diperbarui otomatis setiap kali dibuka. APK sesekali perlu diunduh ulang, dan aplikasinya akan memberi tahu.',
                 ],
               ].map(([q, a]) => (
                 <details key={q} className="group py-4">
