@@ -1310,6 +1310,10 @@ async function handleLoginCode(request: Request, env: Env) {
 // POST   /api/member/app-lock/lock                              kunci sekarang (aplikasi ke latar belakang)
 const BIO_SECRET_RE = /^[A-Za-z0-9_-]{32,128}$/;
 const KUNCI_AKTIF = "sandi";
+// Keputusan Bos (22 Des 2026, "jadi auto keluar aja"): di APK/iOS kunci aplikasi WAJIB untuk semua akun
+// yang punya kata sandi (dinyalakan otomatis saat status dibaca). Akun Google tanpa sandi menunggu sampai
+// membuat sandi. Website & PWA tetap opsional. Set false untuk kembali ke opsional.
+const KUNCI_WAJIB_APK = true;
 
 // "LE*********1": username kalau ada, kalau belum ada bagian depan email. Tidak pernah dikirim utuh.
 const sensorLabel = (username: string | null | undefined, email: string) => {
@@ -1350,13 +1354,26 @@ async function handleAppLock(request: Request, env: Env) {
   const until = () => new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString();
   const id = await identitasKunci(env, userId);
   const status = (r: { aktif: boolean; bio: boolean }, kunci = false) =>
-    json({ aktif: r.aktif, bio: r.bio, terkunci: kunci, hp: row.label, nama: id.nama, label: id.label, punyaSandi: id.punyaSandi });
+    json({ aktif: r.aktif, bio: r.bio, terkunci: kunci, hp: row.label, nama: id.nama, label: id.label, punyaSandi: id.punyaSandi, wajib: KUNCI_WAJIB_APK });
 
   if (sub === "" && method === "GET") {
+    if (KUNCI_WAJIB_APK && !aktif && id.punyaSandi) {
+      // Nyalakan otomatis; sesi yang sedang dipakai tidak langsung dikunci (aplikasi mengunci saat dibuka lagi).
+      await env.DB.prepare("UPDATE app_devices SET pin_hash = ?, pin_fails = 0, unlocked_until = ? WHERE user_id = ?").bind(KUNCI_AKTIF, until(), userId).run();
+      return status({ aktif: true, bio: Boolean(row.bio_hash) });
+    }
     // PIN lama (aplikasi 1.1.0) di akun Google tanpa kata sandi: tidak ada cara membukanya lagi → matikan.
     if (aktif && row.pin_hash !== KUNCI_AKTIF && !id.punyaSandi) {
       await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0 WHERE user_id = ?").bind(userId).run();
       return status({ aktif: false, bio: false });
+    }
+    // Aplikasi masih dipakai (layar disentuh) walau tanpa request data: geser batas kunci server
+    // supaya tidak terkunci di tengah pemakaian. Kunci karena diam diatur aplikasi (kunci otomatis).
+    if (aktif && !terkunci) {
+      const sisa = (row.unlocked_until ? Date.parse(row.unlocked_until) : 0) - Date.now();
+      if (sisa < APP_UNLOCK_WINDOW_MS / 2) {
+        await env.DB.prepare("UPDATE app_devices SET unlocked_until = ?, last_seen_at = ? WHERE user_id = ?").bind(until(), nowIso(), userId).run();
+      }
     }
     return status({ aktif, bio: Boolean(row.bio_hash) }, terkunci);
   }
@@ -1390,14 +1407,14 @@ async function handleAppLock(request: Request, env: Env) {
           env.DB.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").bind(auth.session.sessionId, userId),
         ]);
         return jsonWithCookies(
-          { error: "Salah 5 kali. Demi keamanan kamu dikeluarkan; masuk lagi dengan email & kata sandi.", code: "pin_blocked" },
+          { error: "Demi keamanan kamu dikeluarkan dari HP ini. Masuk lagi dengan email & kata sandi.", code: "pin_blocked" },
           [clearSessionCookie(env), clearRoleCookie(env)],
           { status: 401 }
         );
       }
       await env.DB.prepare("UPDATE app_devices SET pin_fails = ? WHERE user_id = ?").bind(gagal, userId).run();
-      const sisa = APP_PIN_MAX_FAILS - gagal;
-      return json({ error: body.secret ? "Biometrik tidak cocok. Masuk pakai kata sandi." : `Kata sandi salah. Sisa ${sisa} kali coba.`, sisa }, { status: 401 });
+      // Sengaja tanpa sisa percobaan (seperti aplikasi bank).
+      return json({ error: body.secret ? "Masukkan kata sandi untuk melanjutkan." : "Kata sandi salah." }, { status: 401 });
     }
     await env.DB.prepare("UPDATE app_devices SET pin_fails = 0, unlocked_until = ?, last_seen_at = ? WHERE user_id = ?").bind(until(), nowIso(), userId).run();
     return json({ ok: true });
@@ -1409,6 +1426,9 @@ async function handleAppLock(request: Request, env: Env) {
   if (sub === "/aktif" && (method === "POST" || method === "DELETE")) {
     if (!id.punyaSandi) {
       return json({ error: "Akunmu masuk dengan Google dan belum punya kata sandi. Buat kata sandi dulu di Keamanan akun.", code: "butuh_sandi" }, { status: 400 });
+    }
+    if (method === "DELETE" && KUNCI_WAJIB_APK) {
+      return json({ error: "Di aplikasi Android/iPhone, kunci aplikasi selalu aktif demi keamanan akunmu.", code: "kunci_wajib" }, { status: 400 });
     }
     if (!(await checkRateLimit(env, [`app-lock:${userId}`]))) {
       return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });

@@ -87,7 +87,8 @@ const KAMUS = {
   kembali: { id: 'Kembali', en: 'Back', zh: '返回' },
   lihatSandi: { id: 'Tampilkan kata sandi', en: 'Show password', zh: '显示密码' },
   sembunyiSandi: { id: 'Sembunyikan kata sandi', en: 'Hide password', zh: '隐藏密码' },
-  sandiSalahSisa: { id: 'Kata sandi salah. Sisa {n} kali coba.', en: 'Wrong password. {n} tries left.', zh: '密码错误，还剩 {n} 次机会。' },
+  sandiSalah: { id: 'Kata sandi salah.', en: 'Wrong password.', zh: '密码错误。' },
+  masukkanSandi: { id: 'Masukkan kata sandi untuk melanjutkan.', en: 'Enter your password to continue.', zh: '请输入密码以继续。' },
   bioGagal: { id: '{bio} belum berhasil. Pakai kata sandi.', en: "{bio} didn't work. Use your password.", zh: '{bio} 未成功，请使用密码。' },
   sandiButuhNet: {
     id: 'Kata sandi butuh internet. Sambungkan dulu, lalu coba lagi.',
@@ -101,9 +102,9 @@ const KAMUS = {
   },
   butuhNet: { id: 'Butuh internet. Sambungkan dulu, lalu coba lagi.', en: 'Internet needed. Connect and try again.', zh: '需要网络，请连接后重试。' },
   dikeluarkan5x: {
-    id: 'Salah 5 kali. Demi keamanan kamu dikeluarkan.',
-    en: '5 wrong tries. You have been logged out for your safety.',
-    zh: '错误 5 次。为了安全，你已被登出。',
+    id: 'Demi keamanan kamu dikeluarkan. Masuk lagi dengan email & kata sandi.',
+    en: 'For your safety you have been logged out. Log in again with email and password.',
+    zh: '为了安全，你已被登出。请使用邮箱和密码重新登录。',
   },
   email: { id: 'Email atau username', en: 'Email or username', zh: '邮箱或用户名' },
   sandi: { id: 'Sandi', en: 'Password', zh: '密码' },

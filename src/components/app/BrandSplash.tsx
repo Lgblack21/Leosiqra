@@ -11,10 +11,10 @@ import { useTeks } from '@/lib/bahasa/teks';
 // dengan layar masuk (/masuk) supaya perpindahannya mulus. Tampil minimal
 // sebentar supaya animasinya terlihat, dan dibatasi maksimal supaya tidak
 // menggantung kalau jaringan lambat.
-// Logo terlihat ±1,6 detik sejak aplikasi mulai dimuat (seperti aplikasi lain), dihitung dari
+// Logo terlihat ±2,5 detik sejak aplikasi mulai dimuat (seperti aplikasi lain), dihitung dari
 // awal navigasi — bukan dari saat JS siap — supaya HP lambat tidak menunggu lebih lama lagi.
 // Paling sedikit 0,7 detik setelah halaman hidup, supaya tidak hilang sekilas.
-const TARGET_LOGO_MS = 1600;
+const TARGET_LOGO_MS = 2500; // permintaan Bos 22 Des 2026: 2–3 detik
 const MIN_SETELAH_SIAP_MS = 700;
 const MAX_VISIBLE_MS = 6000;
 
@@ -53,7 +53,7 @@ export function BrandSplash({ ready, badge, greetingName }: BrandSplashProps) {
       {visible && (
         <motion.div
           key="brand-splash"
-          className="fixed inset-0 z-[9999] overflow-hidden"
+          className="fixed inset-0 z-[10005] overflow-hidden"
           style={{ colorScheme: 'light' }}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
