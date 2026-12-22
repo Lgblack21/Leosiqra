@@ -36,6 +36,8 @@ import { uploadToCloudinary } from '@/lib/cloudinary';
 import { exchangeRateService } from '@/lib/services/exchangeRateService';
 import { currencyService, Currency } from '@/lib/services/currencyService';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { PaketStandarForm } from '@/components/admin/PaketStandarForm';
+import { PAID_TIERS, TIER_LABEL, packageTier, type PaidTier } from '@/lib/paket';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { SandboxedHtml } from '@/components/ui/SandboxedHtml';
 
@@ -609,8 +611,10 @@ export default function AdminPengaturanPage() {
                   <Database size={18} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Daftar Paket Pro</h3>
-                  <p className="fs-11 font-medium text-slate-400">Opsi langganan bulanan maupun tahunan.</p>
+                  <h3 className="text-sm font-black text-slate-900">Daftar Paket Langganan</h3>
+                  <p className="fs-11 font-medium text-slate-400">
+                    Basic, PRO, dan MAX. Bonus LSQ 10% dari harga, dihitung otomatis.
+                  </p>
                 </div>
               </div>
               <button
@@ -621,6 +625,7 @@ export default function AdminPengaturanPage() {
                     durationMonths: 1,
                     price: 50000,
                     isPopular: false,
+                    tier: 'PRO',
                   };
                   setSettings((prev) => ({
                     ...(prev as AppSettings),
@@ -632,6 +637,11 @@ export default function AdminPengaturanPage() {
                 <Plus size={14} /> Tambah Paket
               </button>
             </div>
+
+            <PaketStandarForm
+              onApply={(proPackages) => setSettings((prev) => ({ ...(prev as AppSettings), proPackages }))}
+              count={settings?.proPackages?.length ?? 0}
+            />
 
             <div className="space-y-3">
               {(settings?.proPackages?.length || 0) === 0 ? (
@@ -662,7 +672,25 @@ export default function AdminPengaturanPage() {
                       <Trash2 size={14} />
                     </button>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 pr-10 xl:pr-0">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 flex-1 pr-10">
+                      <div className="space-y-1.5">
+                        <label className="fs-10 font-black text-slate-400 uppercase tracking-widest">Paket</label>
+                        <select
+                          value={packageTier(pkg)}
+                          onChange={(e) => {
+                            const newArr = [...(settings.proPackages || [])];
+                            newArr[index] = { ...newArr[index], tier: e.target.value as PaidTier };
+                            setSettings({ ...settings, proPackages: newArr });
+                          }}
+                          className="w-full px-4 py-2.5 bg-white border border-slate-100 rounded-lg text-sm font-bold focus:ring-2 focus:ring-indigo-100 outline-none"
+                        >
+                          {PAID_TIERS.map((t) => (
+                            <option key={t} value={t}>
+                              {TIER_LABEL[t]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                       <div className="space-y-1.5">
                         <label className="fs-10 font-black text-slate-400 uppercase tracking-widest">Nama Paket</label>
                         <input

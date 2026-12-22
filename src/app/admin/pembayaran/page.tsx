@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, Coins, Crown, ImageIcon, MessageCircle, Search, X, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TIER_LABEL, packageTier } from '@/lib/paket';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStatCard } from '@/components/admin/AdminStatCard';
@@ -42,6 +43,8 @@ const packageInfo = (row: PaymentRow) => {
     ref?: string;
     kind?: string;
     coins?: number;
+    tier?: string;
+    bonus?: number;
   } = {};
   try {
     pkg = row.package_json ? JSON.parse(row.package_json) : {};
@@ -52,6 +55,8 @@ const packageInfo = (row: PaymentRow) => {
   const isCoin = pkg.kind === 'coin' || String(pkg.id ?? '').startsWith('koin-');
   return {
     isCoin,
+    tier: packageTier(pkg),
+    bonus: Number(pkg.bonus) || 0,
     coins: Number(pkg.coins) || 0,
     name: pkg.name || row.package_name || row.package_id || 'PRO',
     months: Number(pkg.durationMonths) || row.package_duration_months || null,
@@ -116,8 +121,8 @@ function AdminPembayaranContent() {
     const who = row.user_name || row.user_email || 'pengguna';
     const ok = await confirm({
       title: info.isCoin ? `Tambahkan ${num(info.coins)} LSQ?` : `Aktifkan ${info.name}?`,
-      message: `${who} · transfer ${rp(row.amount || 0)}${info.mismatch ? ` (harga paket ${rp(info.expected)} — cek dulu!)` : ''}. Setujui hanya kalau uangnya sudah masuk rekening.`,
-      confirmLabel: info.isCoin ? 'Tambahkan LSQ' : 'Aktifkan PRO',
+      message: `${who} · transfer ${rp(row.amount || 0)}${info.mismatch ? ` (harga paket ${rp(info.expected)} — cek dulu!)` : ''}. ${info.bonus ? `Bonus ${num(info.bonus)} LSQ ikut masuk. ` : ''}Setujui hanya kalau uangnya sudah masuk rekening.`,
+      confirmLabel: info.isCoin ? 'Tambahkan LSQ' : `Aktifkan ${TIER_LABEL[info.tier]}`,
     });
     if (!ok) return;
     setBusy(row.id);
@@ -264,7 +269,7 @@ function AdminPembayaranContent() {
               {(
                 [
                   { id: 'semua', label: 'Semua jenis' },
-                  { id: 'pro', label: 'PRO' },
+                  { id: 'pro', label: 'Langganan' },
                   { id: 'koin', label: 'LSQ' },
                 ] as { id: TypeFilter; label: string }[]
               ).map((t) => (
@@ -349,7 +354,7 @@ function AdminPembayaranContent() {
                           )}
                         >
                           {info.isCoin ? <Coins size={11} /> : <Crown size={11} />}
-                          {info.isCoin ? 'LSQ' : 'PRO'}
+                          {info.isCoin ? 'LSQ' : TIER_LABEL[info.tier]}
                         </span>
                         <span
                           className={cn(
@@ -372,7 +377,7 @@ function AdminPembayaranContent() {
                         <p className="text-xs font-bold text-slate-500">
                           {info.isCoin
                             ? `${num(info.coins)} LSQ`
-                            : `${info.name}${info.months ? ` · ${info.months} bln` : ''}`}
+                            : `${info.name}${info.months ? ` · ${info.months} bln` : ''}${info.bonus ? ` · bonus ${num(info.bonus)} LSQ` : ''}`}
                         </p>
                       </div>
                       {info.mismatch && (
@@ -401,7 +406,7 @@ function AdminPembayaranContent() {
                               onClick={() => void approve(row)}
                               className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-black text-white transition hover:bg-emerald-600 disabled:opacity-60"
                             >
-                              {info.isCoin ? 'Tambahkan LSQ' : 'Aktifkan PRO'}
+                              {info.isCoin ? 'Tambahkan LSQ' : `Aktifkan ${TIER_LABEL[info.tier]}`}
                             </button>
                             <button
                               type="button"

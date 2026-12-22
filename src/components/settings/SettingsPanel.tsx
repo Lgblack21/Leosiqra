@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -22,7 +22,6 @@ import {
   Check,
   Minus,
   PenLine,
-  MessageCircle,
   Target,
   Repeat,
   Coins,
@@ -54,6 +53,8 @@ import {
 } from 'lucide-react';
 import { cn, formatIDR } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { hideDigitalPurchases } from '@/lib/storeBuild';
+import { TIER_LABEL, TIER_LIMITS, TIER_TAGLINE, isProTier, packageTier, tierOfUser, type Tier } from '@/lib/paket';
 import { getMemberPaymentInfo, type ProPackage } from '@/lib/services/adminService';
 import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { useModal } from '@/context/ModalContext';
@@ -102,6 +103,7 @@ export interface PanelUser {
   name: string;
   email: string;
   plan: 'FREE' | 'PRO';
+  tier?: Tier;
   status: 'AKTIF' | 'NONAKTIF' | 'GUEST' | 'PENDING';
   photoURL?: string | null;
   expiredAt?: string | null;
@@ -421,38 +423,45 @@ const AppStack = () => (
   </span>
 );
 
-// Perbandingan paket — hanya pembeda yang memang diterapkan di server
-// (batas Dompet Bersama & izin mencatat lewat AI luar/MCP).
-const PLAN_TABLE: { section: string; rows: { label: string; free: string | boolean; pro: string | boolean }[] }[] = [
-  {
-    section: 'Sehari-hari',
-    rows: [
-      { label: 'Catat, budget & laporan', free: true, pro: true },
-      { label: 'Tanya AI Leosiqra', free: true, pro: true },
-      { label: 'Scan struk & input suara', free: true, pro: true },
-      { label: 'Kartu kredit, investasi & pajak', free: true, pro: true },
-    ],
-  },
-  {
-    section: 'Dompet Bersama',
-    rows: [
-      { label: 'Jumlah dompet', free: '1', pro: '5' },
-      { label: 'Anggota per dompet', free: 'Hingga 3 orang', pro: 'Hingga 10 orang' },
-    ],
-  },
-  {
-    section: 'Hubungkan ke AI (Claude, ChatGPT)',
-    rows: [
-      { label: 'Baca data keuangan', free: true, pro: true },
-      { label: 'Usahaku lewat AI (usaha, katalog, kasir)', free: true, pro: true },
-      { label: 'Mencatat transaksi & budget lewat AI', free: false, pro: true },
-    ],
-  },
-];
+// Perbandingan paket — hanya pembeda yang memang diterapkan di server (lihat src/lib/paket.ts).
+const planTable = (t: Tier): { section: string; rows: { label: string; v: string | boolean }[] }[] => {
+  const l = TIER_LIMITS[t];
+  return [
+    {
+      section: 'AI per hari',
+      rows: [
+        { label: 'Chat Leo', v: `${l.chat}×` },
+        { label: 'Scan struk', v: `${l.scan}×` },
+        { label: 'Catat suara', v: `${l.voice}×` },
+        { label: 'Analisis makanan', v: `${l.meal}×` },
+      ],
+    },
+    {
+      section: 'Bareng orang lain',
+      rows: [
+        { label: 'Dompet bersama', v: String(l.wallets) },
+        { label: 'Anggota per dompet', v: `Hingga ${l.members} orang` },
+        { label: 'Akun tim Usahaku', v: String(l.staff) },
+      ],
+    },
+    {
+      section: 'Fitur',
+      rows: [
+        { label: 'Catat, budget, laporan, investasi & pajak', v: true },
+        { label: 'Ilustrasi AI Cerita per bulan', v: l.story ? `${l.story}×` : false },
+        { label: 'Program Olahragaku', v: isProTier(t) },
+        { label: 'Fitur PRO Usahaku (modal, pinjaman, utang supplier)', v: isProTier(t) },
+        { label: 'Mencatat uang lewat Claude/ChatGPT', v: isProTier(t) },
+      ],
+    },
+  ];
+};
 
+const noopStore = () => () => undefined;
 function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => void }) {
-  const isPro = user?.plan === 'PRO';
-  const [tab, setTab] = useState<'FREE' | 'PRO'>(isPro ? 'PRO' : 'PRO');
+  const mine = tierOfUser(user);
+  const [tab, setTab] = useState<Tier>(mine === 'FREE' ? 'PRO' : mine);
+  const noPurchase = useSyncExternalStore(noopStore, hideDigitalPurchases, () => false);
   const [packages, setPackages] = useState<ProPackage[] | null>(null);
 
   useEffect(() => {
@@ -461,32 +470,31 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
       .catch(() => setPackages([]));
   }, []);
 
-  const cheapestMonthly = useMemo(() => {
-    const list = (packages ?? []).filter((p) => p.price > 0 && p.durationMonths > 0);
-    if (!list.length) return null;
-    return Math.min(...list.map((p) => p.price / p.durationMonths));
-  }, [packages]);
-  const pro = tab === 'PRO';
+  const list = (packages ?? []).filter((p) => !String(p.id).startsWith('koin-') && packageTier(p) === tab);
+  const perMonth = list.filter((p) => p.price > 0 && p.durationMonths > 0).map((p) => p.price / p.durationMonths);
+  const cheapestMonthly = perMonth.length ? Math.min(...perMonth) : null;
+  const paid = tab !== 'FREE';
+  const lim = TIER_LIMITS[tab];
   const leo = useLeoPrefs();
   const season = currentSeason();
-  const current = (tab === 'PRO') === isPro;
+  const current = tab === mine;
   const expiry = dateLong(user?.expiredAt);
 
   return (
     <div className="relative">
       <div className="sticky top-0 z-10 flex justify-center bg-white/95 pb-3 pt-1">
         <div className="flex rounded-full bg-slate-100 p-1">
-          {(['FREE', 'PRO'] as const).map((t) => (
+          {(['FREE', 'BASIC', 'PRO', 'MAX'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTab(t)}
               className={cn(
-                'rounded-full px-6 py-2 fs-15 font-semibold transition-colors',
+                'rounded-full px-4 py-2 fs-15 font-semibold transition-colors',
                 tab === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
               )}
             >
-              {t === 'FREE' ? 'Gratis' : 'PRO'}
+              {TIER_LABEL[t]}
             </button>
           ))}
         </div>
@@ -497,96 +505,56 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
           aria-hidden
           className={cn(
             'absolute inset-x-10 top-0 h-56 rounded-full blur-3xl',
-            pro ? 'bg-violet-200/60' : 'bg-indigo-100/70',
+            paid ? 'bg-violet-200/60' : 'bg-indigo-100/70',
           )}
         />
         <div className="relative">
           {leo.showMascot && (
-            <LeoMascot mood={pro ? 'happy' : 'idle'} size={140} season={leo.seasonal ? season : null} />
+            <LeoMascot mood={paid ? 'happy' : 'idle'} size={140} season={leo.seasonal ? season : null} />
           )}
         </div>
         <p className="relative mt-1 flex items-center gap-1.5 fs-15 font-semibold text-slate-500">
-          {pro ? <Sparkles size={15} className="text-violet-500" /> : null}
-          {pro ? 'PRO' : 'Gratis'}
+          {paid ? <Sparkles size={15} className="text-violet-500" /> : null}
+          {TIER_LABEL[tab]}
         </p>
         <h3 className="relative mt-1 fsh-26 font-extrabold leading-tight tracking-tight text-slate-900">
-          {pro ? (
-            <>
-              Dompet bersama lebih lega,
-              <br />
-              AI bisa ikut mencatat
-            </>
-          ) : (
-            <>
-              Semua inti Leosiqra,
-              <br />
-              gratis
-            </>
-          )}
+          {TIER_TAGLINE[tab]}
         </h3>
         <p className="relative mt-1 fs-15 text-slate-500">
           {current
-            ? isPro && expiry
+            ? paid && expiry
               ? `Paketmu sekarang · aktif sampai ${expiry}`
               : 'Paketmu sekarang'
-            : pro
-              ? cheapestMonthly
-                ? `Mulai ${formatIDR(Math.round(cheapestMonthly))} per bulan`
-                : 'Lihat pilihan paket di bawah'
-              : 'Tanpa biaya'}
+            : paid
+              ? packages === null
+                ? 'Memuat harga…'
+                : cheapestMonthly && !noPurchase
+                  ? `Mulai ${formatIDR(Math.round(cheapestMonthly))} per bulan`
+                  : 'Belum tersedia di sini'
+              : 'Masa coba untuk akun baru'}
         </p>
       </div>
 
       <div className="mt-4 grid grid-cols-3 divide-x divide-slate-200 rounded-[20px] bg-slate-50 py-4 text-center">
         <div className="px-2">
-          <p className="fs-18 font-bold text-slate-900">{pro ? '5' : '1'}</p>
+          <p className="fs-18 font-bold text-slate-900">{lim.wallets}</p>
           <p className="fs-12 text-slate-500">Dompet bersama</p>
         </div>
         <div className="px-2">
-          <p className="fs-18 font-bold text-slate-900">{pro ? '10' : '3'}</p>
-          <p className="fs-12 text-slate-500">Anggota/dompet</p>
+          <p className="fs-18 font-bold text-slate-900">{lim.chat}×</p>
+          <p className="fs-12 text-slate-500">Chat Leo/hari</p>
         </div>
         <div className="px-2">
-          <p className="fs-18 font-bold text-slate-900">{pro ? 'Baca + catat' : 'Baca'}</p>
-          <p className="fs-12 text-slate-500">Lewat AI luar</p>
+          <p className="fs-18 font-bold text-slate-900">{lim.staff}</p>
+          <p className="fs-12 text-slate-500">Akun tim</p>
         </div>
       </div>
 
-      <div className="mt-4 divide-y divide-slate-100 rounded-[22px] bg-white shadow-[0_10px_30px_-18px_rgba(15,23,42,0.35)] ring-1 ring-slate-100">
-        {(pro
-          ? [
-              { icon: Users, t: 'Dompet Bersama lebih banyak', d: 'Sampai 5 dompet, masing-masing 10 orang' },
-              { icon: Bot, t: 'AI luar bisa mencatat', d: 'Claude/ChatGPT boleh menambah transaksi lewat MCP' },
-              { icon: Sparkles, t: 'Dukung pengembangan Leosiqra', d: 'Semua fitur Gratis tetap termasuk' },
-            ]
-          : [
-              { icon: PenLine, t: 'Catat dengan cara apa pun', d: 'Ketik, bicara, atau foto struk' },
-              { icon: MessageCircle, t: 'Tanya AI Leosiqra', d: 'Tanya apa saja soal uangmu' },
-              { icon: Users, t: 'Satu Dompet Bersama', d: 'Bareng sampai 3 orang' },
-            ]
-        ).map((r) => (
-          <div key={r.t} className="flex items-center gap-4 px-5 py-4 text-left">
-            <span className="min-w-0 flex-1">
-              <span className="block fs-16 font-medium text-slate-900">{r.t}</span>
-              <span className="block fs-13 text-slate-500">{r.d}</span>
-            </span>
-            <span
-              className={cn(
-                'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
-                pro ? 'bg-gradient-to-br from-indigo-500 to-violet-500 text-white' : 'bg-slate-100 text-slate-600',
-              )}
-            >
-              <r.icon size={19} />
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {PLAN_TABLE.map((g) => (
+      {planTable(tab).map((g) => (
         <div key={g.section} className="mt-4 rounded-[22px] bg-slate-50 px-5 py-2 text-left">
           <p className="border-b border-slate-200/70 py-2.5 fs-14 text-slate-500">{g.section}</p>
           {g.rows.map((r) => {
-            const v = pro ? r.pro : r.free;
+            const v = r.v;
             return (
               <div key={r.label} className="flex items-center justify-between gap-3 py-3">
                 <span className={cn('fs-15', v === false ? 'text-slate-400' : 'text-slate-900')}>{r.label}</span>
@@ -607,21 +575,26 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
         </div>
       ))}
 
-      {pro && (
+      {paid && !noPurchase && (
         <div className="mt-4 rounded-[22px] bg-slate-50 px-5 py-2 text-left">
           <p className="border-b border-slate-200/70 py-2.5 fs-14 text-slate-500">Harga</p>
           {packages === null ? (
             <p className="py-3 fs-14 text-slate-400">Memuat…</p>
-          ) : packages.length === 0 ? (
+          ) : list.length === 0 ? (
             <p className="py-3 fs-14 text-slate-500">Hubungi admin untuk harga terbaru.</p>
           ) : (
-            packages.map((p) => (
+            list.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 py-3">
                 <span className="fs-15 text-slate-900">
                   {p.name}
                   {p.isPopular && (
                     <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 fs-11 font-semibold text-violet-700">
                       Populer
+                    </span>
+                  )}
+                  {Number(p.bonus) > 0 && (
+                    <span className="block fs-12 font-semibold text-amber-700">
+                      + bonus {Number(p.bonus).toLocaleString('id-ID')} LSQ
                     </span>
                   )}
                 </span>
@@ -633,26 +606,18 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
       )}
 
       <p className="mt-4 px-2 text-center fs-13 leading-relaxed text-slate-500">
-        Pembayaran lewat transfer, lalu diaktifkan admin (maks. 1×24 jam). Kalau masa PRO berakhir, akun kembali ke
-        Gratis — datamu tetap aman.
+        {noPurchase ? '' : 'Bayar lewat transfer atau QRIS, lalu admin mengaktifkannya (maks. 1×24 jam). '}
+        Tidak ada tagihan otomatis, dan datamu tetap tersimpan kalau masa aktifnya habis.
       </p>
 
       <div className="sticky bottom-0 -mx-6 mt-4 flex justify-center bg-gradient-to-t from-white via-white to-white/0 px-6 pb-1 pt-6">
-        {pro && !isPro ? (
+        {paid && !noPurchase && list.length > 0 ? (
           <Link
-            href="/contact"
+            href={`/contact?tier=${tab}`}
             onClick={onClose}
             className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 fs-16 font-bold text-white shadow-[0_12px_24px_-12px_rgba(79,70,229,0.8)]"
           >
-            Pilih paket & bayar
-          </Link>
-        ) : pro && isPro ? (
-          <Link
-            href="/contact"
-            onClick={onClose}
-            className="rounded-full bg-slate-900 px-8 py-3.5 fs-16 font-bold text-white"
-          >
-            Perpanjang PRO
+            {current ? `Perpanjang ${TIER_LABEL[tab]}` : `Pilih ${TIER_LABEL[tab]}`}
           </Link>
         ) : (
           <button
@@ -660,7 +625,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
             onClick={onClose}
             className="rounded-full bg-slate-900 px-8 py-3.5 fs-16 font-bold text-white"
           >
-            {isPro ? 'Tutup' : 'Lanjut dengan Gratis'}
+            Tutup
           </button>
         )}
       </div>
@@ -778,7 +743,8 @@ export function SettingsPanel({
   };
 
   const days = daysSince(user?.memberSince);
-  const isPro = user?.plan === 'PRO';
+  const tier = tierOfUser(user);
+  const isPro = tier !== 'FREE';
   const go = (href: string) => () => {
     onClose();
     router.push(href);
@@ -1172,7 +1138,7 @@ export function SettingsPanel({
             isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
           )}
         >
-          {isPro ? 'PRO' : 'Gratis'}
+          {TIER_LABEL[tier]}
         </span>
       </button>
       <ApkUpdateCard />
@@ -1276,7 +1242,7 @@ export function SettingsPanel({
                   isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
                 )}
               >
-                {isPro ? 'PRO' : 'Gratis'}
+                {TIER_LABEL[tier]}
               </span>
             </button>
             <div className="relative grid grid-cols-3 gap-2 px-3 pb-3">
@@ -1285,7 +1251,7 @@ export function SettingsPanel({
                   k: 'paket',
                   art: <Sparkles size={17} />,
                   t: 'Paket',
-                  v: isPro ? 'PRO' : 'Gratis',
+                  v: TIER_LABEL[tier],
                   on: () => nav('paket'),
                 },
                 {
@@ -1535,7 +1501,7 @@ export function SettingsPanel({
           </Group>
           <Group>
             <Row title="Status akun" value={user ? STATUS_LABEL[user.status] : '—'} />
-            <Row title="Status langganan" value={isPro ? 'PRO' : 'Gratis'} />
+            <Row title="Status langganan" value={TIER_LABEL[tier]} />
             {isPro && dateLong(user?.expiredAt) && <Row title="Aktif sampai" value={dateLong(user?.expiredAt)!} />}
             <Row title="Memakai Leosiqra sejak" value={monthYear(user?.memberSince)} />
             <Row title="Kelola langganan" onClick={() => setView('paket')} />
@@ -1567,7 +1533,7 @@ export function SettingsPanel({
                 onClick={() => setView('paket')}
                 className="w-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-16 font-bold text-white"
               >
-                Upgrade ke PRO
+                Lihat paket
               </button>
             </div>
           )}
@@ -1582,18 +1548,8 @@ export function SettingsPanel({
             title="Panduan & artikel"
             onClick={go('/panduan-fitur')}
           />
-          <Row
-            icon={Mail}
-            tint="bg-rose-100 text-rose-600"
-            title="Hubungi kami"
-            onClick={go('/bantuan')}
-          />
-          <Row
-            icon={Lightbulb}
-            tint="bg-amber-100 text-amber-600"
-            title="Usulkan fitur"
-            onClick={go('/saran')}
-          />
+          <Row icon={Mail} tint="bg-rose-100 text-rose-600" title="Hubungi kami" onClick={go('/bantuan')} />
+          <Row icon={Lightbulb} tint="bg-amber-100 text-amber-600" title="Usulkan fitur" onClick={go('/saran')} />
         </Group>
       )}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
@@ -9,7 +10,7 @@ import { CoinSection, type CoinView } from '@/components/settings/CoinViews';
 import { LSQ_NAME } from '@/lib/lsq';
 
 // Leosiqra Coin (LSQ) versi HP — komponen sama dengan panel Pengaturan web
-// (CoinViews), jadi saldo, top up, tukar PRO & referral selalu sama di kedua UI.
+// (CoinViews), jadi saldo, top up, tukar paket & referral selalu sama di kedua UI.
 // Layout /app tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 const TITLE: Record<CoinView, string> = {
   koin: LSQ_NAME,
@@ -19,6 +20,7 @@ const TITLE: Record<CoinView, string> = {
 };
 
 function AppKoin() {
+  const router = useRouter();
   const [stack, setStack] = useState<CoinView[]>(['koin']);
   const view = stack[stack.length - 1];
   const go = (v: CoinView) => {
@@ -56,7 +58,7 @@ function AppKoin() {
         </button>
       )}
       <div className="rounded-[26px] bg-white p-1 dark:bg-white">
-        <CoinSection view={view} go={go} openPaket={() => go('koin')} />
+        <CoinSection view={view} go={go} openPaket={() => router.push('/app/paket')} />
       </div>
     </div>
   );

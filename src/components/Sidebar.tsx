@@ -8,6 +8,7 @@ import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, X, ShieldCheck, Plus, Settings, Sparkles, LayoutGrid, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TIER_LABEL, isProTier, tierOfUser, type Tier } from '@/lib/paket';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { keuanganNav, type NavItem } from '@/lib/navigation';
 import { featuresFromIds, SIDEBAR_LIMIT } from '@/lib/features';
@@ -40,6 +41,7 @@ type Profile = {
   name: string;
   email: string;
   plan: 'FREE' | 'PRO';
+  tier?: Tier;
   status: 'AKTIF' | 'NONAKTIF' | 'GUEST' | 'PENDING';
   photoURL?: string | null;
   expiredAt?: string | null;
@@ -135,9 +137,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
         aria-current={active ? 'page' : undefined}
         className={cn(
           'group relative flex items-center gap-3 rounded-[14px] py-1.5 pl-2 pr-2.5 fs-14 transition-colors md:max-lg:justify-center md:max-lg:px-0',
-          active
-            ? 'font-bold text-slate-900'
-            : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
+          active ? 'font-bold text-slate-900' : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
         )}
       >
         {/* Kartu item aktif + garis aksen meluncur halus dari item sebelumnya (shared layout). */}
@@ -195,8 +195,8 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
   const restricted = profile?.status === 'GUEST' || profile?.status === 'PENDING';
   const allFeatures = featuresFromIds(features.active);
   // Member Gratis: label PRO pada fitur yang jatahnya lebih besar di paket PRO.
-  const isProActive =
-    profile?.plan === 'PRO' && (!profile.expiredAt || new Date(profile.expiredAt).getTime() > Date.now());
+  const tier = tierOfUser(profile);
+  const isProActive = isProTier(tier);
   const proBadge = (href: string) => (profile && !isProActive && proHint(href) ? 'PRO' : undefined);
   const sidebarFeatures = (() => {
     const shown = allFeatures.slice(0, SIDEBAR_LIMIT);
@@ -346,7 +346,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                     href="/contact"
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-indigo-200 bg-white py-3 fs-14 font-bold text-indigo-600 hover:bg-indigo-50"
                   >
-                    Bayar / upgrade ke PRO <ChevronRight size={15} />
+                    Lihat paket & bayar <ChevronRight size={15} />
                   </Link>
                 </div>
               </div>
@@ -437,14 +437,14 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             <span className={cn('flex min-w-0 flex-1 flex-col gap-0.5', fullOnly)}>
               <span className="truncate fs-14 font-bold text-slate-900">{profile?.name || 'Memuat…'}</span>
               <span className="flex items-center gap-1.5">
-                {isProActive ? (
+                {tier !== 'FREE' ? (
                   <span className="rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-2 py-px fs-10 font-black tracking-wider text-white">
-                    PRO
+                    {TIER_LABEL[tier]}
                   </span>
                 ) : (
                   <span className="rounded-full bg-slate-100 px-2 py-px fs-10.5 font-bold text-slate-500">Gratis</span>
                 )}
-                {isProActive && remainingDays !== null && (
+                {tier !== 'FREE' && remainingDays !== null && (
                   <span className="truncate fs-11.5 font-medium text-slate-400">sisa {remainingDays} hari</span>
                 )}
               </span>

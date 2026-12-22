@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.20.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: paket Basic / PRO / MAX + bonus LSQ.**
+  Kolom `users.plan` ber-CHECK FREE/PRO → paket disimpan di `metadata_json $.paket`: BASIC = plan FREE + BASIC, MAX = plan PRO + MAX
+  (`tierOf`/`userTier`/`limitTier` di Worker; `src/lib/paket.ts` di klien, batasnya harus sama di dua tempat). Harga di admin ›
+  Pengaturan › Member (`proPackages[].tier`; entri tanpa tier = PRO). Bonus `SUB_BONUS_PCT` 10% (ledger `sub_bonus`, sekali per tiket),
+  hanya bayar uang. Tukar LSQ = harga 1 bulan paketnya. Pindah paket: sisa hari dikonversi menurut harga (`applyTierStmt`).
+  **Setelah deploy: admin harus tekan "Isi daftar paket" lalu Simpan**; sebelum itu yang dijual tetap PRO harga lama.
+  Tampilan bayar = `components/paket/PembayaranView` (/contact dan /app/paket). Diskon 3/6/12 bulan 5/10/20% masih usulan.
+  Teruji di wrangler dev lokal (26 cek endpoint) & Playwright (mock). BELUM dicek di D1 produksi & HP asli.
 - **2026-12-22 — 4.18.2 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
   `ApkUpdateCard` dulu hanya di menu Pengaturan sempit, tidak ada di menu kiri layar ≥1024px (tablet mendatar). Sekarang di
   keduanya + /app/profile (di atas), dan hilang kalau versi terpasang sudah terbaru. `apkUpdate.ts`: cache 6 jam diabaikan

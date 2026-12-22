@@ -97,12 +97,40 @@ export interface Env {
   RESEND_FROM?: string;
 }
 
+// ── Paket langganan ─────────────────────────────────────────────────────────
+// Kolom users.plan punya CHECK (FREE/PRO) → paket disimpan di metadata_json "$.paket"
+// tanpa migrasi: BASIC = plan FREE + "$.paket" BASIC, MAX = plan PRO + "$.paket" MAX.
+// Semua cek lama (plan === "PRO" / isProUser) otomatis berlaku untuk PRO & MAX, dan
+// BASIC tidak pernah lolos cek PRO.
+type Tier = "FREE" | "BASIC" | "PRO" | "MAX";
+const PAID_TIERS = ["BASIC", "PRO", "MAX"] as const;
+type PaidTier = (typeof PAID_TIERS)[number];
+const TIER_LABEL: Record<Tier, string> = { FREE: "FREE", BASIC: "Basic", PRO: "PRO", MAX: "MAX" };
+const isPaidTier = (v: unknown): v is PaidTier => PAID_TIERS.includes(v as PaidTier);
+// Potongan SQL "$.paket" yang aman untuk metadata kosong/rusak. `t` = alias tabel users.
+const paketSql = (t = "") => `CASE WHEN json_valid(${t}metadata_json) THEN json_extract(${t}metadata_json, '$.paket') END`;
+const tierOf = (plan: unknown, expiredAt: string | null | undefined, paket: unknown): Tier => {
+  const active = !expiredAt || new Date(expiredAt).getTime() > Date.now();
+  if (!active) return "FREE";
+  if (plan === "PRO") return paket === "MAX" ? "MAX" : "PRO";
+  // BASIC selalu berjangka; tanpa tanggal habis = bukan langganan.
+  return paket === "BASIC" && expiredAt ? "BASIC" : "FREE";
+};
+// Batas jumlah (akun tim, dompet bersama) dari dulu memakai plan tanpa melihat tanggal habis:
+// PRO/MAX yang lewat tanggal tetap dihitung PRO supaya data yang sudah ada tidak terkunci.
+const limitTier = (plan: unknown, tier: Tier | undefined): Tier => (plan === "PRO" ? (tier === "MAX" ? "MAX" : "PRO") : tier === "BASIC" ? "BASIC" : "FREE");
+const readPaket = (metadataJson: string | null | undefined): unknown => {
+  try { return (JSON.parse(metadataJson ?? "{}") as { paket?: unknown } | null)?.paket; } catch { return undefined; }
+};
+
 type AppUser = {
   id: string;
   email: string;
   name: string;
   role: "admin" | "user";
   plan: "FREE" | "PRO";
+  // Paket yang sedang aktif (FREE/BASIC/PRO/MAX), diisi readSession. Lihat tierOf.
+  tier?: Tier;
   status: "AKTIF" | "NONAKTIF" | "GUEST" | "PENDING";
   whatsapp?: string | null;
   // Status 2FA saja — kunci rahasia TOTP tidak pernah dikirim ke browser
@@ -639,6 +667,7 @@ const readSession = async (env: Env, request: Request) => {
       email: result.email,
       name: result.name,
       plan: result.plan,
+      tier: tierOf(result.plan, result.expired_at, readPaket(result.metadata_json)),
       status: result.status,
       whatsapp: result.whatsapp,
       twoFactorEnabled: Boolean(result.two_factor_secret),
@@ -7050,7 +7079,7 @@ async function handleGetMemberProfile(request: Request, env: Env) {
   }
 
   const item = await env.DB.prepare(
-    `SELECT id, name, email, username, whatsapp, address, photo_url, role, plan, status, expired_at, created_at,
+    `SELECT id, name, email, username, whatsapp, address, photo_url, role, plan, ${paketSql()} AS paket, status, expired_at, created_at,
             total_wealth, total_income, total_expenses, total_savings, total_investment,
             credit_card_bills, other_debts, currency_initialized,
             -- status saja; kunci rahasia 2FA tidak pernah dikirim ke browser
@@ -7059,9 +7088,9 @@ async function handleGetMemberProfile(request: Request, env: Env) {
       WHERE id = ?`
   )
     .bind(authResult.session.user.id)
-    .first();
+    .first<Record<string, unknown>>();
 
-  return json({ item });
+  return json({ item: item ? { ...item, tier: authResult.session.user.tier ?? "FREE" } : item });
 }
 
 // Dipanggil dari tombol "Request Akses" di sidebar saat trial 14-hari sudah
@@ -8045,7 +8074,63 @@ async function handleDeleteSaving(request: Request, env: Env, savingId: string) 
   return json({ ok: true });
 }
 
-type ProPackageRow = { id?: unknown; name?: unknown; durationMonths?: unknown; price?: unknown };
+type ProPackageRow = { id?: unknown; name?: unknown; durationMonths?: unknown; price?: unknown; tier?: unknown };
+// Paket dari pengaturan admin. Entri lama tanpa `tier` = PRO.
+const packageTier = (p: ProPackageRow): PaidTier => (isPaidTier(p.tier) ? p.tier : "PRO");
+const readProPackages = async (env: Env): Promise<ProPackageRow[]> => {
+  const settings = await env.DB.prepare("SELECT value_json FROM admin_settings WHERE id = 'global'").first<{ value_json: string | null }>();
+  try {
+    const parsed = JSON.parse(settings?.value_json ?? "{}") as { proPackages?: unknown } | null;
+    return Array.isArray(parsed?.proPackages) ? (parsed.proPackages as ProPackageRow[]) : [];
+  } catch {
+    return [];
+  }
+};
+// Harga 1 bulan tiap paket (dari paket bulanan admin; kalau tidak ada, dari paket terpendek).
+// null = paket itu belum dijual. PRO selalu ada, cadangan Rp15.000 (harga lama).
+const tierMonthlyPrices = (packages: ProPackageRow[]): Record<PaidTier, number | null> => {
+  const out: Record<PaidTier, number | null> = { BASIC: null, PRO: COIN_RULES.proMonthCost, MAX: null };
+  for (const tier of PAID_TIERS) {
+    const list = packages
+      .filter((p) => packageTier(p) === tier && Number(p.price) > 0)
+      .map((p) => ({ price: Number(p.price), months: Math.max(1, Math.round(Number(p.durationMonths) || 1)) }))
+      .sort((a, b) => a.months - b.months || b.price - a.price);
+    if (list[0]) out[tier] = Math.ceil(list[0].price / list[0].months);
+  }
+  return out;
+};
+// Bonus LSQ tiap langganan yang dibayar uang (10% dari harga paket). Bayar pakai LSQ
+// tidak dapat bonus, supaya koin tidak bisa diputar jadi langganan gratis.
+const SUB_BONUS_PCT = 10;
+const subBonusLsq = (price: number) => Math.min(LSQ.maxPerEntry, Math.max(0, Math.floor((price * SUB_BONUS_PCT) / 100)));
+
+// Aktifkan / perpanjang paket dalam satu UPDATE. Sisa masa aktif paket lama dikonversi
+// menurut nilainya (sisa hari × harga paket lama ÷ harga paket baru) — tanpa ini, setahun
+// PRO bisa jadi setahun MAX cuma dengan membeli MAX satu bulan. Masa coba dihitung 1:1.
+// `guard` = syarat SQL tambahan supaya tidak jalan dua kali.
+const applyTierStmt = (
+  env: Env,
+  o: { userId: string; tier: PaidTier; months: number; prices: Record<PaidTier, number | null>; guard: string; guardArgs: unknown[] }
+) => {
+  const target = o.prices[o.tier] ?? 0;
+  const ratio = (from: PaidTier) => {
+    const price = o.prices[from] ?? 0;
+    return from === o.tier || !(price > 0) || !(target > 0) ? 1 : price / target;
+  };
+  return env.DB.prepare(
+    `UPDATE users
+        SET plan = ?, status = 'AKTIF',
+            metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.paket', ?),
+            expired_at = strftime('%Y-%m-%dT%H:%M:%fZ',
+              julianday('now') + MAX(0, COALESCE(julianday(expired_at) - julianday('now'), 0)) *
+                CASE WHEN plan = 'PRO' AND ${paketSql()} = 'MAX' THEN ?
+                     WHEN plan = 'PRO' THEN ?
+                     WHEN ${paketSql()} = 'BASIC' THEN ?
+                     ELSE 1.0 END,
+              ?)
+      WHERE id = ? AND ${o.guard}`
+  ).bind(o.tier === "BASIC" ? "FREE" : "PRO", o.tier, ratio("MAX"), ratio("PRO"), ratio("BASIC"), `+${o.months} months`, o.userId, ...o.guardArgs);
+};
 // Top up koin (1 koin = Rp1, TANPA bonus — bonus membuat tukar PRO lebih murah dari langganan).
 // Lewat jalur pembayaran manual yang sama dengan PRO; admin menyetujui → koin masuk (sekali).
 const COIN_PACKAGES = [10_000, 25_000, 50_000, 100_000].map((n) => ({ id: `koin-${n / 1000}`, name: `Top up ${n.toLocaleString("id-ID")} LSQ`, price: n, coins: n, durationMonths: 0, kind: "coin" as const }));
@@ -8061,14 +8146,7 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
   // jadi member bisa bayar 1 bulan tapi minta 1200 bulan PRO.
   const packagePayload = (payload.package as Record<string, unknown> | undefined) ?? {};
   const packageId = String(packagePayload.id ?? payload.package_id ?? "");
-  const settings = await env.DB.prepare("SELECT value_json FROM admin_settings WHERE id = 'global'").first<{ value_json: string | null }>();
-  let packages: ProPackageRow[] = [];
-  try {
-    const parsed = JSON.parse(settings?.value_json ?? "{}") as { proPackages?: unknown };
-    if (Array.isArray(parsed.proPackages)) packages = parsed.proPackages as ProPackageRow[];
-  } catch {
-    packages = [];
-  }
+  const packages = await readProPackages(env);
   const coinPkg = COIN_PACKAGES.find((p) => p.id === packageId);
   const pkg = coinPkg ?? packages.find((p) => String(p.id) === packageId);
   if (!pkg) {
@@ -8124,7 +8202,7 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
     id: packageId,
     name: packageName,
     durationMonths,
-    ...(coinPkg ? { kind: "coin", coins: coinPkg.coins, ...(payFromAccountId ? { accountId: payFromAccountId } : {}) } : {}),
+    ...(coinPkg ? { kind: "coin", coins: coinPkg.coins, ...(payFromAccountId ? { accountId: payFromAccountId } : {}) } : { tier: packageTier(pkg as ProPackageRow), bonus: subBonusLsq(expectedPrice) }),
     expectedPrice,
     method: String(payload.method ?? "Bank Transfer").slice(0, 40),
     ref: payload.ref ? String(payload.ref).slice(0, 80) : null,
@@ -8419,7 +8497,11 @@ async function handleMemberPaymentInfo(request: Request, env: Env) {
           qris_text: settings.qris_text,
           qris_url: settings.qris_url,
           free_plan_days: settings.free_plan_days,
-          pro_packages: [...proPackages, ...COIN_PACKAGES],
+          // bonus = LSQ yang ikut masuk saat langganan disetujui (dihitung server, sama dengan tiketnya).
+          pro_packages: [
+            ...(proPackages as ProPackageRow[]).map((p) => ({ ...p, tier: packageTier(p), bonus: subBonusLsq(Number(p.price) || 0) })),
+            ...COIN_PACKAGES,
+          ],
         }
       : { pro_packages: COIN_PACKAGES },
   });
@@ -8432,7 +8514,7 @@ async function handleAdminUsers(request: Request, env: Env) {
   }
 
   const rows = await env.DB.prepare(
-    `SELECT id, name, email, role, plan, status, expired_at, photo_url, created_at, whatsapp,
+    `SELECT id, name, email, role, plan, ${paketSql()} AS paket, status, expired_at, photo_url, created_at, whatsapp,
             CASE WHEN COALESCE(two_factor_secret, '') <> '' THEN 1 ELSE 0 END AS has_2fa
        FROM users
       ORDER BY created_at DESC`
@@ -8449,7 +8531,8 @@ async function handleAdminUsers(request: Request, env: Env) {
 // tarik) di-batch dengan syarat baris ledger-nya ada — tidak ada celah
 // "saldo dicek, lalu dipotong" yang bisa diserbu request paralel.
 // Satu jenis koin, 1 koin = Rp1, bisa DIBELI (top up) → koin tidak
-// boleh lebih murah dari langganan: tukar PRO = 15.000 koin/bulan (= harga PRO Rp15.000).
+// boleh lebih murah dari langganan: tukar paket = harga bulanannya di pengaturan admin
+// (tierMonthlyPrices). proMonthCost hanya cadangan kalau admin belum mengatur paket PRO.
 // Hadiah (referral, streak) TIDAK lagi bisa dicairkan jadi uang; penarikan baru ditutup
 // (pengajuan lama tetap diproses admin). withdrawMin/idrPerCoin dipertahankan untuk riwayat.
 const COIN_RULES = {
@@ -8529,8 +8612,8 @@ const refundCoins = (env: Env, userId: string, amount: number, kind: string, cha
   creditCoins(env, userId, amount, `${kind}_refund`, `refund:${chargeIdem}`, note);
 // Daftar harga semua fitur yang dibayar LSQ — satu tempat untuk dilihat member & admin.
 // Fungsi (bukan konstanta) karena sebagian harga dideklarasikan lebih bawah di file ini.
-const coinPriceList = () => [
-  { key: "redeem_pro", label: "Tukar PRO", price: COIN_RULES.proMonthCost, per: "bulan" },
+const coinPriceList = (tiers: Record<PaidTier, number | null>) => [
+  ...PAID_TIERS.filter((t) => tiers[t]).map((t) => ({ key: `redeem_${t.toLowerCase()}`, label: `Tukar paket ${TIER_LABEL[t]}`, price: tiers[t] as number, per: "bulan" })),
   { key: "story_ai", label: "Ilustrasi AI Cerita Hari Ini", price: STORY_AI_PRICE, per: "gambar" },
   { key: "meal_ai", label: "Analisis makanan (setelah jatah gratis)", price: MEAL_AI_PRICE, per: "analisis" },
   { key: "fit_program", label: "Program Olahragaku", price: PROGRAM_PRICE, per: "program" },
@@ -8681,6 +8764,7 @@ async function handleMemberCoins(request: Request, env: Env) {
   ]);
 
   const age = Number(account?.age);
+  const tiers = tierMonthlyPrices(await readProPackages(env));
   return json({
     balance: balances.balance,
     cashable: balances.cashable,
@@ -8692,9 +8776,11 @@ async function handleMemberCoins(request: Request, env: Env) {
     fromReferralIdr: (Number(earned?.fromPro) || 0) * COIN_RULES.idrPerCoin,
     history: history.results ?? [],
     withdrawals: withdrawals.results ?? [],
-    rules: COIN_RULES,
+    rules: { ...COIN_RULES, proMonthCost: tiers.PRO ?? COIN_RULES.proMonthCost },
+    tier: authResult.session.user.tier ?? "FREE",
+    redeem: PAID_TIERS.filter((t) => tiers[t]).map((t) => ({ tier: t, label: TIER_LABEL[t], price: tiers[t] })),
     currency: { name: LSQ.name, symbol: LSQ.symbol, idrPerCoin: LSQ.idrPerCoin },
-    prices: coinPriceList(),
+    prices: coinPriceList(tiers),
   });
 }
 
@@ -8777,28 +8863,34 @@ async function handleRedeemCoinsForPro(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
   const userId = authResult.session.user.id;
-  const payload = await parseJson<{ months?: unknown }>(request);
+  const payload = await parseJson<{ months?: unknown; tier?: unknown; price?: unknown }>(request);
+  const tier: PaidTier = isPaidTier(payload.tier) ? payload.tier : "PRO";
   const months = Math.round(Number(payload.months ?? 1));
   if (!Number.isInteger(months) || months < 1 || months > 12) return json({ error: "Pilih 1–12 bulan." }, { status: 400 });
 
   const user = await env.DB.prepare("SELECT status FROM users WHERE id = ?").bind(userId).first<{ status: string }>();
   if (!user || user.status === "NONAKTIF") return json({ error: "Akun tidak aktif." }, { status: 403 });
 
-  const cost = COIN_RULES.proMonthCost * months;
+  // Menukar ke paket lebih rendah saat paket di atasnya masih aktif hampir selalu salah pencet.
+  const rank = (t: Tier) => ["FREE", "BASIC", "PRO", "MAX"].indexOf(t);
+  const current = authResult.session.user.tier ?? "FREE";
+  if (rank(current) > rank(tier)) {
+    return json({ error: `Paket ${TIER_LABEL[current]}-mu masih aktif. Tukar ke ${TIER_LABEL[tier]} setelah masa aktifnya habis.` }, { status: 409 });
+  }
+  const prices = tierMonthlyPrices(await readProPackages(env));
+  const monthly = prices[tier];
+  if (!monthly) return json({ error: `Paket ${TIER_LABEL[tier]} belum tersedia.` }, { status: 400 });
+  // Harga yang dilihat member harus sama dengan yang dipotong (admin bisa mengubahnya di tengah jalan).
+  if (payload.price !== undefined && Number(payload.price) !== monthly) {
+    return json({ error: "Harga paket baru saja berubah. Muat ulang halaman lalu coba lagi." }, { status: 409 });
+  }
+  const cost = monthly * months;
   const key = `redeem_pro:${generateId()}`;
-  const now = nowIso();
   const [debit] = await env.DB.batch([
-    spendCoinsStmt(env, { userId, amount: cost, kind: "redeem_pro", idemKey: key, note: `Tukar PRO ${months} bulan` }),
+    spendCoinsStmt(env, { userId, amount: cost, kind: "redeem_pro", idemKey: key, note: `Tukar ${TIER_LABEL[tier]} ${months} bulan` }),
     // Perpanjang dari tanggal habis kalau masih aktif, dihitung di SQL supaya
     // dua penukaran bersamaan tetap menambah dua kali.
-    env.DB.prepare(
-      `UPDATE users
-          SET plan = 'PRO', status = 'AKTIF',
-              expired_at = strftime('%Y-%m-%dT%H:%M:%fZ',
-                CASE WHEN expired_at IS NOT NULL AND datetime(expired_at) > datetime('now') THEN datetime(expired_at) ELSE datetime('now') END,
-                ?)
-        WHERE id = ? AND EXISTS (SELECT 1 FROM coin_ledger WHERE idem_key = ?)`
-    ).bind(`+${months} months`, userId, key),
+    applyTierStmt(env, { userId, tier, months, prices, guard: "EXISTS (SELECT 1 FROM coin_ledger WHERE idem_key = ?)", guardArgs: [key] }),
   ]);
   if (!debit.meta.changes) return json({ error: `Saldo LSQ belum cukup — butuh ${fmtLsq(cost)}.` }, { status: 409 });
   const after = await env.DB.prepare("SELECT expired_at FROM users WHERE id = ?").bind(userId).first<{ expired_at: string | null }>();
@@ -8870,7 +8962,7 @@ async function handleAdminCoinWithdrawalById(request: Request, env: Env, id: str
 // POST /api/admin/coins/adjust { user_id, amount, note, request_id } → tambah/kurangi (kind admin_adjust)
 const COIN_KIND_GROUP: Record<string, "beli" | "hadiah" | "pakai" | "tarik" | "admin"> = {
   topup: "beli",
-  signup: "hadiah", ref_active: "hadiah", ref_active_referee: "hadiah", ref_pro: "hadiah", streak: "hadiah",
+  sub_bonus: "hadiah", signup: "hadiah", ref_active: "hadiah", ref_active_referee: "hadiah", ref_pro: "hadiah", streak: "hadiah",
   redeem_pro: "pakai", story_ai: "pakai", meal_ai: "pakai", app_activation: "pakai",
   fit_program: "pakai", fit_menu: "pakai", fit_eval: "pakai", fit_ask: "pakai",
   withdraw: "tarik", withdraw_refund: "tarik",
@@ -8902,16 +8994,18 @@ async function handleAdminCoins(request: Request, env: Env, pathname: string, ur
       byKind,
       pendingWithdrawals: Number(pending?.n) || 0,
       pendingTopups: { count: Number(pendingTopup?.n) || 0, amount: Number(pendingTopup?.s) || 0 },
-      rules: { ...COIN_RULES, storyAiPrice: STORY_AI_PRICE, storyAiFreePro: STORY_AI_FREE_PRO },
+      rules: { ...COIN_RULES, storyAiPrice: STORY_AI_PRICE, storyAiFreePro: STORY_AI_FREE.PRO },
       packages: COIN_PACKAGES,
       aiLimits: AI_LIMITS,
+      subBonusPct: SUB_BONUS_PCT,
+      tierPrices: tierMonthlyPrices(await readProPackages(env)),
     });
   }
   if (pathname === "/api/admin/coins/users" && request.method === "GET") {
     const q = (url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 80);
     const like = `%${q.replace(/[%_]/g, "")}%`;
     const rows = await env.DB.prepare(
-      `SELECT u.id, u.name, u.email, u.plan, u.expired_at,
+      `SELECT u.id, u.name, u.email, u.plan, ${paketSql("u.")} AS paket, u.expired_at,
               COALESCE((SELECT SUM(amount) FROM coin_ledger l WHERE l.user_id = u.id), 0) AS balance,
               (SELECT MAX(created_at) FROM coin_ledger l WHERE l.user_id = u.id) AS last_at
          FROM users u
@@ -9052,7 +9146,7 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
 
   if (request.method === "GET") {
     const item = await env.DB.prepare(
-      `SELECT id, name, email, role, plan, status, expired_at, photo_url, created_at, whatsapp,
+      `SELECT id, name, email, role, plan, ${paketSql()} AS paket, status, expired_at, photo_url, created_at, whatsapp,
               CASE WHEN COALESCE(two_factor_secret, '') <> '' THEN 1 ELSE 0 END AS has_2fa
          FROM users
         WHERE id = ?`
@@ -9092,6 +9186,8 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
 
   const payload = await parseJson<{
     plan?: "FREE" | "PRO";
+    // Paket lengkap (BASIC/PRO/MAX/FREE); menang atas `plan`.
+    tier?: Tier;
     status?: "AKTIF" | "NONAKTIF" | "GUEST" | "PENDING";
     expiredAt?: string | null;
     resetTwoFactor?: boolean;
@@ -9120,6 +9216,10 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     return json({ ok: true });
   }
 
+  if (payload.tier !== undefined) {
+    if (payload.tier !== "FREE" && !isPaidTier(payload.tier)) return json({ error: "Paket tidak valid." }, { status: 400 });
+    payload.plan = payload.tier === "PRO" || payload.tier === "MAX" ? "PRO" : "FREE";
+  }
   if (payload.plan !== undefined && !["FREE", "PRO"].includes(payload.plan)) {
     return json({ error: "Plan tidak valid." }, { status: 400 });
   }
@@ -9145,10 +9245,15 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     return json({ error: "Tidak ada perubahan." }, { status: 400 });
   }
 
-  const assignment = entries.map(([field]) => `${field} = ?`).join(", ");
+  const assignments = entries.map(([field]) => `${field} = ?`);
   const values = entries.map(([, value]) => value);
+  // plan diganti → "$.paket" ikut, supaya sisa paket lama (mis. BASIC) tidak hidup lagi.
+  if (payload.plan) {
+    assignments.push("metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.paket', ?)");
+    values.push(payload.tier ?? payload.plan);
+  }
 
-  await env.DB.prepare(`UPDATE users SET ${assignment} WHERE id = ?`)
+  await env.DB.prepare(`UPDATE users SET ${assignments.join(", ")} WHERE id = ?`)
     .bind(...values, userId)
     .run();
 
@@ -9218,7 +9323,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
 
   if (nextStatus === "DISETUJUI") {
     // Bersyarat belum disetujui → klik ganda / dua admin tidak menambah PRO/koin dua kali.
-    let pkgInfo: { kind?: string; coins?: number; accountId?: string } = {};
+    let pkgInfo: { kind?: string; coins?: number; accountId?: string; tier?: string; bonus?: number; durationMonths?: number } = {};
     try { pkgInfo = JSON.parse(payment.package_json ?? "{}"); } catch { pkgInfo = {}; }
     const approveStmt = env.DB.prepare("UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI'")
       .bind(nextStatus, nowIso(), paymentId);
@@ -9281,38 +9386,36 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
       await insertAdminLog(env, authResult.session.user.email, "APPROVE_PAYMENT", payment.user_email, `Menyetujui top up ${fmtLsq(coins)} (tiket ${payment.id})`, "emerald");
       return json({ ok: true });
     }
-    const approved = await approveStmt.run();
+    // Paket + setuju + bonus dalam SATU batch (transaksi). Urutan penting: UPDATE users
+    // dijaga "belum DISETUJUI" jadi harus sebelum approveStmt — klik ganda tidak menambah
+    // masa aktif dua kali. Bonus sekali per tiket (idem_key), jumlahnya dari tiket (server).
+    const tier: PaidTier = isPaidTier(pkgInfo.tier) ? pkgInfo.tier : "PRO";
+    const months = Math.max(1, Math.min(120, Math.round(Number(pkgInfo.durationMonths) || 1)));
+    const bonus = Math.round(Number(pkgInfo.bonus) || 0);
+    const hasBonus = Number.isSafeInteger(bonus) && bonus > 0 && bonus <= LSQ.maxPerEntry;
+    const [, approved] = await env.DB.batch([
+      applyTierStmt(env, {
+        userId: payment.user_id, tier, months, prices: tierMonthlyPrices(await readProPackages(env)),
+        guard: "EXISTS (SELECT 1 FROM payments WHERE id = ? AND COALESCE(status, '') <> 'DISETUJUI')", guardArgs: [payment.id],
+      }),
+      approveStmt,
+      ...(hasBonus
+        ? [
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
+               SELECT ?, ?, ?, 'sub_bonus', 0, ?, ?, ? WHERE EXISTS (SELECT 1 FROM payments WHERE id = ? AND status = 'DISETUJUI')`
+            ).bind(generateId(), payment.user_id, bonus, `sub_bonus:${payment.id}`, `Bonus langganan ${TIER_LABEL[tier]}`, nowIso(), payment.id),
+          ]
+        : []),
+    ]);
     if (!approved.meta.changes) return json({ ok: true, already: true });
-
-    const currentUser = await env.DB.prepare("SELECT expired_at FROM users WHERE id = ?")
-      .bind(payment.user_id)
-      .first<{ expired_at: string | null }>();
-
-    const now = new Date();
-    const baseDate =
-      currentUser?.expired_at && new Date(currentUser.expired_at).getTime() > Date.now()
-        ? new Date(currentUser.expired_at)
-        : now;
-    let packageMonths = 1;
-    try {
-      packageMonths = Number(JSON.parse(payment.package_json ?? "{}").durationMonths) || 1;
-    } catch {
-      packageMonths = 1;
-    }
-    const monthsToAdd = packageMonths > 0 ? packageMonths : 1;
-    const nextExpired = new Date(baseDate);
-    nextExpired.setMonth(nextExpired.getMonth() + monthsToAdd);
-
-    await env.DB.prepare("UPDATE users SET plan = 'PRO', status = 'AKTIF', expired_at = ? WHERE id = ?")
-      .bind(nextExpired.toISOString(), payment.user_id)
-      .run();
 
     await insertAdminLog(
       env,
       authResult.session.user.email,
       "APPROVE_PAYMENT",
       payment.user_email,
-      `Menyetujui pembayaran tiket ${payment.id} dan mengaktifkan PRO`,
+      `Menyetujui pembayaran tiket ${payment.id} dan mengaktifkan ${TIER_LABEL[tier]} ${months} bulan${hasBonus ? ` + bonus ${fmtLsq(bonus)}` : ""}`,
       "emerald"
     );
     // Koin untuk pengajak (sekali per teman). Gagal di sini (mis. migrasi
@@ -9393,13 +9496,23 @@ async function handleAdminLogs(request: Request, env: Env) {
 // users.metadata_json "$.aiq_<jenis>" = { day, n }, diambil atomik (UPDATE bersyarat) SEBELUM
 // handler jalan; dikembalikan kalau permintaan gagal (status bukan 2xx / error). Teks biasa (parse
 // "makan 20rb") tidak dihitung — murah & inti pencatatan.
-const AI_LIMITS = { chat: { FREE: 5, PRO: 50 }, scan: { FREE: 3, PRO: 30 }, voice: { FREE: 5, PRO: 40 }, meal: { FREE: 1, PRO: 10 } } as const;
+const AI_LIMITS = {
+  chat: { FREE: 5, BASIC: 15, PRO: 50, MAX: 100 },
+  scan: { FREE: 3, BASIC: 10, PRO: 30, MAX: 60 },
+  voice: { FREE: 5, BASIC: 15, PRO: 40, MAX: 80 },
+  meal: { FREE: 1, BASIC: 3, PRO: 10, MAX: 20 },
+} as const satisfies Record<string, Record<Tier, number>>;
 type AiKind = keyof typeof AI_LIMITS;
 const AI_KIND_LABEL: Record<AiKind, string> = { chat: "chat Leo", scan: "scan struk", voice: "catat lewat suara", meal: "analisis makanan" };
 const isProUser = async (env: Env, userId: string) => {
   const row = await env.DB.prepare("SELECT plan, expired_at FROM users WHERE id = ?").bind(userId).first<{ plan: string | null; expired_at: string | null }>();
   return row?.plan === "PRO" && (!row.expired_at || row.expired_at > nowIso());
 };
+const userTier = async (env: Env, userId: string): Promise<Tier> => {
+  const row = await env.DB.prepare(`SELECT plan, expired_at, ${paketSql()} AS paket FROM users WHERE id = ?`).bind(userId).first<{ plan: string | null; expired_at: string | null; paket: string | null }>();
+  return row ? tierOf(row.plan, row.expired_at, row.paket) : "FREE";
+};
+const isProTier = (t: Tier) => t === "PRO" || t === "MAX";
 const aiQuotaUsed = async (env: Env, userId: string) => {
   const day = todayWIB();
   const row = await env.DB.prepare(
@@ -9408,8 +9521,8 @@ const aiQuotaUsed = async (env: Env, userId: string) => {
   return Object.fromEntries((Object.keys(AI_LIMITS) as AiKind[]).map((k) => [k, Number(row?.[k]) || 0])) as Record<AiKind, number>;
 };
 const takeAiQuota = async (env: Env, userId: string, kind: AiKind) => {
-  const pro = await isProUser(env, userId);
-  const limit = AI_LIMITS[kind][pro ? "PRO" : "FREE"];
+  const tier = await userTier(env, userId);
+  const limit = AI_LIMITS[kind][tier];
   const day = todayWIB();
   const path = `$.aiq_${kind}`;
   const res = await env.DB.prepare(
@@ -9417,7 +9530,7 @@ const takeAiQuota = async (env: Env, userId: string, kind: AiKind) => {
         json_object('day', ?, 'n', CASE WHEN json_valid(metadata_json) AND json_extract(metadata_json, ? || '.day') = ? THEN COALESCE(json_extract(metadata_json, ? || '.n'), 0) + 1 ELSE 1 END))
       WHERE id = ? AND COALESCE(CASE WHEN json_valid(metadata_json) AND json_extract(metadata_json, ? || '.day') = ? THEN json_extract(metadata_json, ? || '.n') END, 0) < ?`
   ).bind(path, day, path, day, path, userId, path, day, path, limit).run();
-  return { ok: Boolean(res.meta.changes), pro, limit };
+  return { ok: Boolean(res.meta.changes), pro: isProTier(tier), tier, limit };
 };
 const releaseAiQuota = (env: Env, userId: string, kind: AiKind) => {
   const path = `$.aiq_${kind}`;
@@ -9442,7 +9555,7 @@ const withAiQuota = async (request: Request, env: Env, kind: AiKind | "scan-if-i
   if (!q.ok) {
     const label = AI_KIND_LABEL[k];
     return json({
-      error: q.pro ? `Batas ${label} hari ini (${q.limit}×) sudah habis. Coba lagi besok ya.` : `Batas ${label} gratis hari ini (${q.limit}×) sudah habis. PRO bisa ${AI_LIMITS[k].PRO}× per hari.`,
+      error: q.pro ? `Batas ${label} hari ini (${q.limit}×) sudah habis. Coba lagi besok ya.` : `Batas ${label}${q.tier === "FREE" ? " gratis" : ""} hari ini (${q.limit}×) sudah habis. PRO bisa ${AI_LIMITS[k].PRO}× per hari.`,
       code: "ai_limit", kind: k, limit: q.limit, pro: q.pro,
     }, { status: 429 });
   }
@@ -9467,16 +9580,17 @@ async function handleAiQuota(request: Request, env: Env) {
   const auth = await requireSession(env, request);
   if (auth.error) return auth.error;
   const userId = auth.session.user.id;
-  const pro = await isProUser(env, userId);
+  const tier = await userTier(env, userId);
   const used = await aiQuotaUsed(env, userId);
-  let story = { used: 0, limit: pro ? STORY_AI_FREE_PRO : STORY_AI_FREE_FREE };
+  let story: { used: number; limit: number } = { used: 0, limit: STORY_AI_FREE[tier] };
   try {
-    const q = await storyAiQuota(env, userId, pro ? "PRO" : "FREE");
+    const q = await storyAiQuota(env, userId, tier);
     story = { used: q.freePerDay - q.freeLeft, limit: q.freePerDay };
   } catch { /* abaikan */ }
   return json({
-    pro,
-    ...Object.fromEntries((Object.keys(AI_LIMITS) as AiKind[]).map((k) => [k, { used: used[k], limit: AI_LIMITS[k][pro ? "PRO" : "FREE"], pro: AI_LIMITS[k].PRO }])),
+    pro: isProTier(tier),
+    tier,
+    ...Object.fromEntries((Object.keys(AI_LIMITS) as AiKind[]).map((k) => [k, { used: used[k], limit: AI_LIMITS[k][tier], pro: AI_LIMITS[k].PRO }])),
     story: { ...story, period: "bulan", price: STORY_AI_PRICE },
   });
 }
@@ -12887,7 +13001,7 @@ async function handleShopHook(request: Request, env: Env, shopId: string) {
 // ini — lihat katalog usaha yang diberikan, catat penjualan ke rekening yang DIKUNCI
 // pemilik (tanggal hari ini), lihat penjualan hari ini. Tidak ada saldo/transaksi lain.
 const STAFF_USERNAME_RE = /^[a-z0-9_.]{2,15}-[a-z0-9_.]{2,15}$/;
-const STAFF_LIMIT = { FREE: 1, PRO: 5 } as const;
+const STAFF_LIMIT: Record<Tier, number> = { FREE: 1, BASIC: 2, PRO: 5, MAX: 15 };
 const STAFF_SESSION_DAYS = 30;
 const staffCookieName = (env: Env) => `${env.SESSION_COOKIE_NAME}_tim`;
 const staffTableMissing = (e: unknown) => e instanceof Error && /no such table: (shop_staff|staff_sessions)/.test(e.message);
@@ -13156,12 +13270,12 @@ async function handleMemberStaff(request: Request, env: Env, pathname: string) {
   };
   const ownShopIds = async () => new Set(((await env.DB.prepare("SELECT id FROM shops WHERE user_id = ?").bind(owner.id).all<{ id: string }>()).results ?? []).map((r) => r.id));
   const checkAccount = async (v: unknown) => (typeof v === "string" && v ? await env.DB.prepare("SELECT id FROM accounts WHERE id = ? AND user_id = ? AND COALESCE(currency, 'IDR') = 'IDR' AND COALESCE(type, '') NOT IN ('Credit Card', 'kartu')").bind(v, owner.id).first<{ id: string }>() : null);
-  const limit = STAFF_LIMIT[owner.plan === "PRO" ? "PRO" : "FREE"];
+  const limit = STAFF_LIMIT[limitTier(owner.plan, owner.tier)];
   try {
     if (pathname === "/api/member/staff") {
       if (request.method === "GET") {
         const rows = (await env.DB.prepare("SELECT * FROM shop_staff WHERE owner_id = ? ORDER BY created_at").bind(owner.id).all<StaffRow>()).results ?? [];
-        return json({ items: rows.map(out), limit, plan: owner.plan, kas_options: await kasOptions(), extras: await staffExtraReady(env) });
+        return json({ items: rows.map(out), limit, plan: owner.plan, tier: owner.tier ?? "FREE", kas_options: await kasOptions(), extras: await staffExtraReady(env) });
       }
       if (request.method === "POST") {
         const raw = await parseJson<Record<string, unknown>>(request);
@@ -13197,7 +13311,7 @@ async function handleMemberStaff(request: Request, env: Env, pathname: string) {
             ).bind(id, owner.id, username, name, await hashPassword(env, password), JSON.stringify(shopIds), account!.id, now, now, owner.id, limit, username).run();
         if (!res.meta.changes) {
           const taken = await env.DB.prepare("SELECT 1 FROM shop_staff WHERE username = ?").bind(username).first();
-          return json({ error: taken ? "Username itu sudah dipakai, coba yang lain." : `Batas akun tim paket ${owner.plan === "PRO" ? "PRO" : "FREE"}: ${limit}.` }, { status: 409 });
+          return json({ error: taken ? "Username itu sudah dipakai, coba yang lain." : `Batas akun tim paket ${TIER_LABEL[limitTier(owner.plan, owner.tier)]}: ${limit}.` }, { status: 409 });
         }
         return json({ ok: true, id }, { status: 201 });
       }
@@ -17585,11 +17699,11 @@ async function handleMemberCanvas(request: Request, env: Env, pathname: string) 
 // DELETE /api/member/stories/:date          → hapus cerita (+ gambar di R2)
 // PUT/DELETE/GET .../:date/photo            → foto unggahan (JPG/PNG/WebP ≤ 2 MB)
 // POST   .../:date/ai, GET .../:date/ai     → buat / ambil ilustrasi AI
-// Ilustrasi AI: PRO dapat STORY_AI_FREE_PRO gratis per BULAN (FREE: STORY_AI_FREE_FREE),
+// Ilustrasi AI: tiap paket dapat jatah gratis per BULAN (STORY_AI_FREE),
 // selebihnya STORY_AI_PRICE koin. Koin dipotong DULU (atomik, bersyarat saldo cukup), lalu
 // dikembalikan otomatis kalau pembuatan gambar gagal — tidak pernah terpotong tanpa hasil.
-const STORY_AI_FREE_PRO = 10; // per BULAN (dulu 1/hari — bisa ±Rp19.500/bulan biaya gambar per user)
-const STORY_AI_FREE_FREE = 0;
+// per BULAN (dulu PRO 1/hari — bisa ±Rp19.500/bulan biaya gambar per user)
+const STORY_AI_FREE: Record<Tier, number> = { FREE: 0, BASIC: 3, PRO: 10, MAX: 20 };
 const STORY_AI_PRICE = 1000; // koin (1 koin = Rp1); biaya API gambar ±Rp650 per gambar
 const STORY_TEXT_MAX = 500;
 const STORY_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
@@ -17623,8 +17737,8 @@ const storyDaySummary = async (env: Env, userId: string, date: string) => {
   return { out: Math.round(Number(tx?.out_total) || 0), in: Math.round(Number(tx?.in_total) || 0), count: Number(tx?.n) || 0, focusSec };
 };
 
-const storyAiQuota = async (env: Env, userId: string, plan: string) => {
-  const free = plan === "PRO" ? STORY_AI_FREE_PRO : STORY_AI_FREE_FREE;
+const storyAiQuota = async (env: Env, userId: string, tier: Tier) => {
+  const free = STORY_AI_FREE[tier];
   const row = await env.DB.prepare(
     "SELECT CASE WHEN json_valid(metadata_json) AND json_extract(metadata_json, '$.storyAi.day') = ? THEN json_extract(metadata_json, '$.storyAi.n') END AS n FROM users WHERE id = ?"
   ).bind(todayWIB().slice(0, 7), userId).first<{ n: number | null }>();
@@ -17934,7 +18048,8 @@ async function handleMemberMeals(request: Request, env: Env, url: URL) {
       const accounts = await env.DB.prepare(
         "SELECT id, name FROM accounts WHERE user_id = ? AND COALESCE(currency, 'IDR') = 'IDR' AND COALESCE(type, '') NOT IN ('Credit Card', 'kartu') ORDER BY COALESCE(sort_order, 0), created_at LIMIT 30"
       ).bind(userId).all<{ id: string; name: string }>().catch(() => ({ results: [] as { id: string; name: string }[] }));
-      const pro = await isProUser(env, userId);
+      const tier = await userTier(env, userId);
+      const pro = isProTier(tier);
       const used = await aiQuotaUsed(env, userId);
       return json({
         ready,
@@ -17946,7 +18061,7 @@ async function handleMemberMeals(request: Request, env: Env, url: URL) {
         target: await readMealTarget(env, userId),
         foodSpendWeek: Math.round(Number(food?.s) || 0),
         accounts: accounts.results ?? [],
-        ai: { used: used.meal, limit: AI_LIMITS.meal[pro ? "PRO" : "FREE"], pro, proLimit: AI_LIMITS.meal.PRO, price: MEAL_AI_PRICE, coins: await coinBalances(env, userId).then((b) => b.balance).catch(() => 0) },
+        ai: { used: used.meal, limit: AI_LIMITS.meal[tier], pro, proLimit: AI_LIMITS.meal.PRO, price: MEAL_AI_PRICE, coins: await coinBalances(env, userId).then((b) => b.balance).catch(() => 0) },
       });
     }
 
@@ -18691,7 +18806,7 @@ async function handleMemberStories(request: Request, env: Env, url: URL) {
       return json({
         story: row ? { date: row.date, mood: row.mood, text: row.text, has_photo: Boolean(row.photo_key), has_ai: Boolean(row.ai_key), updated_at: row.updated_at } : null,
         summary: await storyDaySummary(env, userId, date),
-        ai: await storyAiQuota(env, userId, (await isProUser(env, userId)) ? "PRO" : "FREE"),
+        ai: await storyAiQuota(env, userId, await userTier(env, userId)),
       });
     }
     if (!sub && request.method === "PUT") {
@@ -18774,9 +18889,9 @@ async function handleMemberStories(request: Request, env: Env, url: URL) {
       // 1) Pakai jatah gratis bulan ini (atomik) ATAU potong koin (atomik, bersyarat saldo cukup).
       // Kunci "day" berisi bulan (YYYY-MM) — nama kolom lama dipertahankan.
       const today = todayWIB().slice(0, 7);
-      // PRO yang sudah habis: plan tetap "PRO" di DB (readSession hanya menurunkan status) → cek expired_at.
-      const pro = await isProUser(env, userId);
-      const free = pro ? STORY_AI_FREE_PRO : STORY_AI_FREE_FREE;
+      // PRO yang sudah habis: plan tetap "PRO" di DB (readSession hanya menurunkan status) → cek expired_at (di userTier).
+      const tier = await userTier(env, userId);
+      const free = STORY_AI_FREE[tier];
       let charged: "free" | "coin" | null = null;
       const chargeKey = `story_ai:${userId}:${generateId()}`;
       if (free > 0) {
@@ -18814,7 +18929,7 @@ async function handleMemberStories(request: Request, env: Env, url: URL) {
         return json({ error: e instanceof StoryAiError ? e.message : "Gagal membuat ilustrasi. Coba lagi sebentar lagi." }, { status: 502 });
       }
       // Di luar try: gambar sudah tersimpan — galat saat membaca sisa jatah tidak boleh me-refund.
-      return json({ ok: true, charged, ai: await storyAiQuota(env, userId, pro ? "PRO" : "FREE").catch(() => null) });
+      return json({ ok: true, charged, ai: await storyAiQuota(env, userId, tier).catch(() => null) });
     }
     return json({ error: "Not found" }, { status: 404 });
   } catch (e) {
@@ -21623,12 +21738,12 @@ const sendPlanExpiryReminders = async (env: Env) => {
   const DAY = 24 * 60 * 60 * 1000;
   const nowMs = Date.now();
   const { results } = await env.DB.prepare(
-    `SELECT id, plan, expired_at FROM users
+    `SELECT id, plan, expired_at, ${paketSql()} AS paket FROM users
       WHERE status = 'AKTIF' AND expired_at IS NOT NULL AND expired_at > ? AND expired_at <= ?
       LIMIT ?`
   )
     .bind(new Date(nowMs).toISOString(), new Date(nowMs + 3 * DAY + 60 * 60 * 1000).toISOString(), PLAN_REMIND_MAX_PER_RUN)
-    .all<{ id: string; plan: string | null; expired_at: string }>();
+    .all<{ id: string; plan: string | null; expired_at: string; paket: string | null }>();
   for (const u of results ?? []) {
     try {
       const left = Date.parse(u.expired_at) - nowMs;
@@ -21642,15 +21757,16 @@ const sendPlanExpiryReminders = async (env: Env) => {
         .bind(marker, u.id, marker)
         .run();
       if (!claim.meta.changes) continue;
-      const pro = u.plan === "PRO";
+      const tier = tierOf(u.plan, u.expired_at, u.paket);
+      const paid = tier !== "FREE";
       const when = stage === "h1" ? "besok" : `${Math.max(2, Math.round(left / DAY))} hari lagi`;
       await sendWebPushToUser(
         env,
         u.id,
-        pro ? `⏳ PRO kamu habis ${when}` : `⏳ Masa coba gratis habis ${when}`,
-        pro
-          ? "Perpanjang atau tukar Leosiqra Coin (LSQ) supaya fitur PRO tetap jalan."
-          : "Lanjutkan ke PRO atau tukar Leosiqra Coin (LSQ) supaya catatanmu tetap lengkap.",
+        paid ? `⏳ Paket ${TIER_LABEL[tier]} kamu habis ${when}` : `⏳ Masa coba gratis habis ${when}`,
+        paid
+          ? "Perpanjang atau tukar Leosiqra Coin (LSQ) supaya fiturnya tetap jalan."
+          : "Pilih paket langganan atau tukar Leosiqra Coin (LSQ) supaya catatanmu tetap lengkap.",
         "/dashboard?pengaturan=paket"
       );
     } catch (error) {
@@ -22718,9 +22834,11 @@ type SwRole = "owner" | "editor" | "viewer";
 type SwWalletAccess = { id: string; name: string; currency: string; owner_id: string; archived_at: string | null; role: SwRole };
 
 // Keputusan Bos #1: FREE 1 dompet/3 anggota, PRO 5 dompet/10 anggota.
-const SW_LIMITS: Record<"FREE" | "PRO", { wallets: number; members: number }> = {
+const SW_LIMITS: Record<Tier, { wallets: number; members: number }> = {
   FREE: { wallets: 1, members: 3 },
+  BASIC: { wallets: 2, members: 5 },
   PRO: { wallets: 5, members: 10 },
+  MAX: { wallets: 15, members: 25 },
 };
 const SW_ROLE_RANK: Record<SwRole, number> = { viewer: 1, editor: 2, owner: 3 };
 const SW_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -22728,7 +22846,7 @@ const SW_CLIENT_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const SW_MAX_AMOUNT = 1_000_000_000_000; // Rp1 triliun per transaksi
 const SW_INVITE_MAX_DAYS = 30;
 
-const swLimitsFor = (plan: string | null | undefined) => SW_LIMITS[plan === "PRO" ? "PRO" : "FREE"];
+const swLimitsFor = (plan: string | null | undefined, tier: Tier | undefined) => SW_LIMITS[limitTier(plan, tier)];
 
 const swCleanText = (value: unknown, max: number) =>
   typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
@@ -22813,11 +22931,11 @@ async function handleListSharedWallets(env: Env, user: AppUser) {
   )
     .bind(user.id)
     .all();
-  const limits = swLimitsFor(user.plan);
+  const limits = swLimitsFor(user.plan, user.tier);
   const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ? AND archived_at IS NULL")
     .bind(user.id)
     .first<{ n: number }>();
-  return json({ items: results ?? [], limits: { ...limits, plan: user.plan, ownedActive: owned?.n ?? 0 } });
+  return json({ items: results ?? [], limits: { ...limits, plan: user.plan, tier: user.tier ?? "FREE", ownedActive: owned?.n ?? 0 } });
 }
 
 async function handleCreateSharedWallet(request: Request, env: Env, user: AppUser) {
@@ -22825,7 +22943,7 @@ async function handleCreateSharedWallet(request: Request, env: Env, user: AppUse
   const name = swCleanText(payload.name, 60);
   if (name.length < 2) return json({ error: "Nama dompet minimal 2 karakter." }, { status: 400 });
 
-  const limits = swLimitsFor(user.plan);
+  const limits = swLimitsFor(user.plan, user.tier);
   const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ? AND archived_at IS NULL")
     .bind(user.id)
     .first<{ n: number }>();
@@ -22835,7 +22953,7 @@ async function handleCreateSharedWallet(request: Request, env: Env, user: AppUse
         error:
           user.plan === "PRO"
             ? `Batas ${limits.wallets} dompet bersama aktif sudah tercapai. Arsipkan salah satu dulu.`
-            : "Paket FREE bisa membuat 1 dompet bersama. Upgrade ke PRO untuk sampai 5 dompet.",
+            : `Paketmu bisa membuat ${limits.wallets} dompet bersama. Upgrade ke PRO untuk sampai ${SW_LIMITS.PRO.wallets} dompet.`,
       },
       { status: 403 }
     );
@@ -22908,7 +23026,7 @@ async function handleGetSharedWallet(env: Env, user: AppUser, wallet: SwWalletAc
       .all();
     invites = r.results ?? [];
   }
-  const owner = await env.DB.prepare("SELECT plan FROM users WHERE id = ?").bind(wallet.owner_id).first<{ plan: string }>();
+  const owner = await env.DB.prepare(`SELECT plan, expired_at, ${paketSql()} AS paket FROM users WHERE id = ?`).bind(wallet.owner_id).first<{ plan: string; expired_at: string | null; paket: string | null }>();
   return json({
     wallet: { id: wallet.id, name: wallet.name, currency: wallet.currency, archived_at: wallet.archived_at, role: wallet.role, me: user.id },
     month,
@@ -22916,7 +23034,7 @@ async function handleGetSharedWallet(env: Env, user: AppUser, wallet: SwWalletAc
     income: monthTotals?.income ?? 0,
     expense: monthTotals?.expense ?? 0,
     members: members.results ?? [],
-    memberLimit: swLimitsFor(owner?.plan).members,
+    memberLimit: swLimitsFor(owner?.plan, tierOf(owner?.plan, owner?.expired_at, owner?.paket)).members,
     budgets: (budgets.results ?? []).map((b) => ({ ...b, spent: spentBy.get(b.category) ?? 0 })),
     invites,
     activity: activity.results ?? [],
@@ -22941,7 +23059,7 @@ async function handleUpdateSharedWallet(request: Request, env: Env, user: AppUse
       const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ? AND archived_at IS NULL")
         .bind(user.id)
         .first<{ n: number }>();
-      if ((owned?.n ?? 0) >= swLimitsFor(user.plan).wallets) {
+      if ((owned?.n ?? 0) >= swLimitsFor(user.plan, user.tier).wallets) {
         return json({ error: "Batas dompet bersama aktif untuk paketmu sudah tercapai." }, { status: 403 });
       }
     }
@@ -23187,14 +23305,14 @@ async function handleJoinSharedWallet(request: Request, env: Env, user: AppUser)
 
   const now = nowIso();
   const invite = await env.DB.prepare(
-    `SELECT i.id, i.wallet_id, i.role, w.archived_at, u.plan AS owner_plan
+    `SELECT i.id, i.wallet_id, i.role, w.archived_at, u.plan AS owner_plan, u.expired_at AS owner_expired, ${paketSql("u.")} AS owner_paket
        FROM sw_invites i
        JOIN sw_wallets w ON w.id = i.wallet_id
        JOIN users u ON u.id = w.owner_id
       WHERE i.token_hash = ? AND i.revoked_at IS NULL AND i.expires_at > ? AND i.used_count < i.max_uses`
   )
     .bind(await sha256Hex(token), now)
-    .first<{ id: string; wallet_id: string; role: SwRole; archived_at: string | null; owner_plan: string }>();
+    .first<{ id: string; wallet_id: string; role: SwRole; archived_at: string | null; owner_plan: string; owner_expired: string | null; owner_paket: string | null }>();
   if (!invite || invite.archived_at) return invalid();
 
   // Sudah anggota → jangan habiskan kuota undangan.
@@ -23213,7 +23331,7 @@ async function handleJoinSharedWallet(request: Request, env: Env, user: AppUser)
   if ((claim.meta?.changes ?? 0) === 0) return invalid();
 
   // Batas anggota dicek di statement INSERT yang sama (atomik).
-  const memberLimit = swLimitsFor(invite.owner_plan).members;
+  const memberLimit = swLimitsFor(invite.owner_plan, tierOf(invite.owner_plan, invite.owner_expired, invite.owner_paket)).members;
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO sw_members (wallet_id, user_id, role, display_name, joined_at)
      SELECT ?, ?, ?, ?, ?
@@ -23247,11 +23365,11 @@ async function handleUpdateSharedWalletMember(request: Request, env: Env, user: 
   if (role === "owner") {
     if (!wallet.archived_at) {
       const t = await env.DB.prepare(
-        "SELECT u.plan, (SELECT COUNT(*) FROM sw_wallets w WHERE w.owner_id = u.id AND w.archived_at IS NULL) AS owned FROM users u WHERE u.id = ?"
+        `SELECT u.plan, u.expired_at, ${paketSql("u.")} AS paket, (SELECT COUNT(*) FROM sw_wallets w WHERE w.owner_id = u.id AND w.archived_at IS NULL) AS owned FROM users u WHERE u.id = ?`
       )
         .bind(memberId)
-        .first<{ plan: string; owned: number }>();
-      if (!t || t.owned >= swLimitsFor(t.plan).wallets) {
+        .first<{ plan: string; expired_at: string | null; paket: string | null; owned: number }>();
+      if (!t || t.owned >= swLimitsFor(t.plan, tierOf(t.plan, t.expired_at, t.paket)).wallets) {
         return json({ error: "Anggota ini sudah mencapai batas dompet bersama untuk paketnya." }, { status: 409 });
       }
     }

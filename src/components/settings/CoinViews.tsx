@@ -22,6 +22,7 @@ import { PROFILE_UPDATED_EVENT } from '@/components/settings/ProfileEditView';
 import { LeoCoin } from '@/components/coin/LeoCoin';
 import { LSQ_NAME, LSQ_RULE, LSQ_SYMBOL, formatLsq } from '@/lib/lsq';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
+import { TIER_LABEL, tierRank, type PaidTier, type Tier } from '@/lib/paket';
 
 const noopSubscribe = () => () => {};
 
@@ -67,6 +68,8 @@ export type CoinData = {
   withdrawals: Withdrawal[];
   rules: CoinRules;
   // Worker baru; opsional supaya tetap jalan dengan Worker lama saat deploy bergulir.
+  tier?: Tier;
+  redeem?: { tier: PaidTier; label: string; price: number }[];
   prices?: { key: string; label: string; price: number; per: string }[];
 };
 
@@ -79,9 +82,10 @@ const KIND: Record<string, { label: string; icon: React.ElementType }> = {
   signup: { label: 'Hadiah selamat datang', icon: Gift },
   ref_active: { label: 'Teman aktif mencatat', icon: Users },
   ref_active_referee: { label: 'Bonus dari kode teman', icon: Gift },
-  ref_pro: { label: 'Teman berlangganan PRO', icon: Crown },
+  ref_pro: { label: 'Teman berlangganan', icon: Crown },
+  sub_bonus: { label: 'Bonus langganan', icon: Gift },
   streak: { label: 'Mencatat 30 hari berturut-turut', icon: Flame },
-  redeem_pro: { label: 'Tukar ke PRO', icon: Sparkles },
+  redeem_pro: { label: 'Tukar paket', icon: Sparkles },
   withdraw: { label: 'Tarik tunai', icon: Banknote },
   withdraw_refund: { label: 'Tarik tunai dikembalikan', icon: Undo2 },
   app_activation: { label: 'Aktifkan aplikasi', icon: Sparkles },
@@ -178,7 +182,8 @@ function HistoryList({ rows }: { rows: LedgerRow[] }) {
                 r.amount > 0 ? 'text-emerald-600' : 'text-slate-700',
               )}
             >
-              {r.amount > 0 ? '+' : '−'}{nf(Math.abs(r.amount))} <span className="font-mono fs-12 opacity-70">{LSQ_SYMBOL}</span>
+              {r.amount > 0 ? '+' : '−'}
+              {nf(Math.abs(r.amount))} <span className="font-mono fs-12 opacity-70">{LSQ_SYMBOL}</span>
             </span>
           </div>
         );
@@ -369,7 +374,7 @@ function ReferralView({
             `+${nf(r.refActiveReferrer)}`,
             `Aktif = ${r.activeMinTx} transaksi di ${r.activeMinDays} hari berbeda. Temanmu dapat +${nf(r.refActiveReferee)}.`,
           ],
-          ['Teman berlangganan PRO', `+${nf(r.refPro)}`, 'Sekali per teman.'],
+          ['Teman berlangganan', `+${nf(r.refPro)}`, 'Sekali per teman.'],
           ['Mencatat 30 hari berturut-turut', `+${nf(r.streak)}`, 'Maksimal sekali per bulan.'],
         ].map(([t, v, d]) => (
           <div key={t} className="flex items-center gap-4 px-5 py-3.5">
@@ -519,7 +524,7 @@ function KawananView() {
           </span>
         </div>
         <div className="flex items-center gap-4 px-5 py-3.5">
-          <span className="min-w-0 flex-1 fs-15 text-slate-900">Tiap teman berlangganan PRO</span>
+          <span className="min-w-0 flex-1 fs-15 text-slate-900">Tiap teman berlangganan</span>
           <span className="flex items-center gap-1.5 fs-15 font-semibold text-emerald-600">
             +{nf(r.refPro)} <CoinIcon size={16} />
           </span>
@@ -559,6 +564,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
   const { toast, confirm } = useFeedback();
   const { data, error, reload } = coins;
   const [months, setMonths] = useState(1);
+  const [pick, setPick] = useState<PaidTier | null>(null);
   const [busy, setBusy] = useState(false);
   const noPurchase = useSyncExternalStore(noopSubscribe, hideDigitalPurchases, () => false);
   if (!data)
@@ -568,19 +574,36 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
       <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>
     );
   const r = data.rules;
-  const cost = r.proMonthCost * months;
+  const options = data.redeem?.length
+    ? data.redeem
+    : [{ tier: 'PRO' as PaidTier, label: 'PRO', price: r.proMonthCost }];
+  const current = data.tier ?? 'FREE';
+  const chosen =
+    options.find((o) => o.tier === pick) ??
+    options.find((o) => o.tier === current) ??
+    options.find((o) => o.tier === 'PRO') ??
+    options[0];
+  const cost = chosen.price * months;
+  // Server juga menolak: paket di atasnya masih aktif → tunggu habis dulu.
+  const lower = tierRank(current) > tierRank(chosen.tier);
 
   const redeem = async () => {
     const ok = await confirm({
       title: `Tukar ${formatLsq(cost)}?`,
-      message: `PRO ${months} bulan langsung aktif (ditambahkan ke masa aktif sekarang).`,
+      message:
+        current !== 'FREE' && current !== chosen.tier
+          ? `${chosen.label} ${months} bulan langsung aktif. Sisa masa ${TIER_LABEL[current]}-mu dikonversi menurut nilainya.`
+          : `${chosen.label} ${months} bulan langsung aktif (ditambahkan ke masa aktif sekarang).`,
       confirmLabel: 'Tukar',
     });
     if (!ok) return;
     setBusy(true);
     try {
-      await cloudflareApi('/api/member/coins/redeem-pro', { method: 'POST', json: { months } });
-      toast.success(`PRO ${months} bulan aktif!`);
+      await cloudflareApi('/api/member/coins/redeem-pro', {
+        method: 'POST',
+        json: { months, tier: chosen.tier, price: chosen.price },
+      });
+      toast.success(`${chosen.label} ${months} bulan aktif!`);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       await reload();
     } catch (e) {
@@ -600,8 +623,26 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
     <div className="space-y-4">
       <LsqWalletCard balance={data.balance} />
 
-      <Label>Tukar ke PRO</Label>
+      <Label>Tukar jadi langganan</Label>
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
+        {options.length > 1 && (
+          <div role="group" aria-label="Paket" className="flex rounded-full bg-slate-200/60 p-1">
+            {options.map((o) => (
+              <button
+                key={o.tier}
+                type="button"
+                onClick={() => setPick(o.tier)}
+                aria-pressed={o.tier === chosen.tier}
+                className={cn(
+                  'flex-1 rounded-full py-2 fs-14 font-bold',
+                  o.tier === chosen.tier ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
+                )}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="grid grid-cols-3 gap-2">
           {[1, 3, 6].map((m) => (
             <button
@@ -615,7 +656,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
             >
               <span className="block fs-15 font-bold text-slate-900">{m} bulan</span>
               <span className="mt-0.5 flex items-center justify-center gap-1 fs-13 text-slate-500">
-                {formatLsq(r.proMonthCost * m)}
+                {formatLsq(chosen.price * m)}
               </span>
             </button>
           ))}
@@ -623,11 +664,15 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         <button
           type="button"
           onClick={redeem}
-          disabled={busy || data.balance < cost}
+          disabled={busy || lower || data.balance < cost}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-15 font-bold text-white disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Crown size={16} />}
-          {data.balance < cost ? `Kurang ${formatLsq(cost - data.balance)}` : `Tukar jadi PRO ${months} bulan`}
+          {lower
+            ? `${TIER_LABEL[current]}-mu masih aktif`
+            : data.balance < cost
+              ? `Kurang ${formatLsq(cost - data.balance)}`
+              : `Tukar jadi ${chosen.label} ${months} bulan`}
         </button>
       </div>
 
@@ -638,30 +683,32 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
           Saldo LSQ bisa dipakai di aplikasi ini. Top up LSQ tidak tersedia di aplikasi.
         </p>
       ) : (
-      <>
-      <Label>Top up LSQ</Label>
-      <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
-        <p className="fs-13 leading-snug text-slate-500">
-          Kurs tetap 1 LSQ = Rp1. LSQ hanya dipakai di dalam Leosiqra, tidak bisa dicairkan jadi uang dan tidak bisa
-          dikirim ke akun lain.
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {[10, 25, 50, 100].map((k) => (
-            <a
-              key={k}
-              href={`/contact?package=koin-${k}`}
-              className="rounded-2xl bg-white px-3 py-3 text-center ring-1 ring-slate-200 transition-shadow hover:shadow-md"
-            >
-              <span className="flex items-center justify-center gap-1 fs-16 font-bold text-slate-900">
-                {nf(k * 1000)} <span className="font-mono fs-12 text-slate-500">{LSQ_SYMBOL}</span>
-              </span>
-              <span className="mt-0.5 block fs-13 text-slate-500">{rp(k * 1000)}</span>
-            </a>
-          ))}
-        </div>
-        <p className="fs-12 text-slate-400">Bayar lewat transfer bank / QRIS, LSQ masuk setelah admin memverifikasi.</p>
-      </div>
-      </>
+        <>
+          <Label>Top up LSQ</Label>
+          <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
+            <p className="fs-13 leading-snug text-slate-500">
+              Kurs tetap 1 LSQ = Rp1. LSQ hanya dipakai di dalam Leosiqra, tidak bisa dicairkan jadi uang dan tidak bisa
+              dikirim ke akun lain.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {[10, 25, 50, 100].map((k) => (
+                <a
+                  key={k}
+                  href={`/contact?package=koin-${k}`}
+                  className="rounded-2xl bg-white px-3 py-3 text-center ring-1 ring-slate-200 transition-shadow hover:shadow-md"
+                >
+                  <span className="flex items-center justify-center gap-1 fs-16 font-bold text-slate-900">
+                    {nf(k * 1000)} <span className="font-mono fs-12 text-slate-500">{LSQ_SYMBOL}</span>
+                  </span>
+                  <span className="mt-0.5 block fs-13 text-slate-500">{rp(k * 1000)}</span>
+                </a>
+              ))}
+            </div>
+            <p className="fs-12 text-slate-400">
+              Bayar lewat transfer bank / QRIS, LSQ masuk setelah admin memverifikasi.
+            </p>
+          </div>
+        </>
       )}
 
       {data.prices && data.prices.length > 0 && (
@@ -753,7 +800,7 @@ export function CoinProfileRows({ go }: { go: (v: CoinView) => void }) {
       >
         <span className="min-w-0 flex-1">
           <span className="block fs-16 text-slate-900">{LSQ_NAME}</span>
-          <span className="block fs-13 text-slate-500">Top up, tukar jadi PRO, bayar fitur AI</span>
+          <span className="block fs-13 text-slate-500">Top up, tukar paket, bayar fitur AI</span>
         </span>
         <span className="flex items-center gap-1.5 fs-16 font-semibold text-slate-900">
           <CoinIcon size={18} /> {data ? formatLsq(data.balance) : '—'}

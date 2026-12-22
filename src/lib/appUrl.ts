@@ -4,10 +4,10 @@ import { stripLegacyMemberPrefix } from '@/lib/memberRoutes';
 // (/app) arahkan ke halaman versi app yang setara; fitur yang belum ada versi
 // app-nya (mis. /aplikasi) tetap dibuka versi web.
 // Yang sengaja TIDAK ada di sini (belum punya versi HP, tetap dibuka versi web):
-// /pajak-center, /investment#pasar (Data Pasar), /aplikasi, /contact, /market-data.
+// /pajak-center, /investment#pasar (Data Pasar), /aplikasi, /market-data.
 const APP_EQUIVALENT: [prefix: string, app: string, keepRest?: boolean][] = [
   ['/dashboard?pengaturan=pengingat', '/app/notifikasi?tab=pengingat'],
-  ['/dashboard?pengaturan=paket', '/app/profile'],
+  ['/dashboard?pengaturan=paket', '/app/paket'],
   ['/dashboard?pengaturan=profil', '/app/profile'],
   ['/dashboard?pengaturan=kategori', '/app/kategori'],
   ['/dashboard?pengaturan=koin', '/app/koin'],
@@ -18,6 +18,7 @@ const APP_EQUIVALENT: [prefix: string, app: string, keepRest?: boolean][] = [
   ['/kekayaan#barangku', '/app/barangku'],
   ['/kekayaan#koleksi', '/app/koleksi'],
   ['/kekayaan', '/app/wallet'],
+  ['/contact', '/app/paket', true],
   ['/langganan', '/app/langganan'],
   ['/ladang', '/app/ladang', true],
   ['/transactions', '/app/transactions'],
