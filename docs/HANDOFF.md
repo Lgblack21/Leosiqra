@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
