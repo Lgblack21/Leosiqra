@@ -204,6 +204,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.26.0 | 22 Des 2026 | Unduh aplikasi dari website |
 | 4.27.0 | 22 Des 2026 | Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP |
 | 4.28.0 | 22 Des 2026 | Layar depan baru & kunci aplikasi tanpa PIN |
+| 4.29.0 | 22 Des 2026 | Leosiqra dalam 3 bahasa (tahap 1) |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -217,6 +218,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.29.0 — 2026-12-22 — Leosiqra dalam 3 bahasa (tahap 1)
+
+- **Aplikasi HP bisa dipakai dalam English atau 中文.** Yang sudah diterjemahkan: Beranda, menu bawah, Catat,
+  Transaksi, Statistik, dan **Input Cepat**. Halaman lainnya menyusul bertahap dan sementara masih bahasa Indonesia.
+- **Ganti bahasa** lewat Profil › **Bahasa**, atau ikon bola dunia di Input Cepat. Kalau kamu sudah memilih
+  bahasa di layar depan, pilihan itu langsung dipakai. Tanpa memilih apa pun, semuanya tetap bahasa Indonesia.
+- **Input Cepat paham kalimat Inggris dan Mandarin**, misalnya `25k coffee bca yesterday` atau `昨天 bca 咖啡 2.5万`.
+- Catatan, nama rekening, dan kategori buatanmu sendiri tidak diterjemahkan. Angka rupiah lengkap juga tetap sama.
 
 ## 4.28.0 — 2026-12-22 — Layar depan baru & kunci aplikasi tanpa PIN
 

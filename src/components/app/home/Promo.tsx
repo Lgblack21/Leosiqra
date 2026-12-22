@@ -8,6 +8,7 @@ import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { usePlan } from '@/lib/usePlan';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { LiburCard, useLiburBerikutnya } from '@/components/libur/LiburCard';
 
 // Banner geser di Beranda HP (ala aplikasi bank): info libur bergambar + promo Leosiqra Coin & PRO.
@@ -17,9 +18,9 @@ import { LiburCard, useLiburBerikutnya } from '@/components/libur/LiburCard';
 
 type Slide = {
   key: 'pro' | 'koin' | 'ajak';
-  title: string;
-  text: string;
-  cta: string;
+  title: Teks;
+  text: Teks;
+  cta: Teks;
   href: string;
   bg: string;
   art: React.ReactNode;
@@ -77,6 +78,7 @@ function useSlides(): Slide[] | null {
 }
 
 function SlideCard({ s }: { s: Slide }) {
+  const { tr } = useTeks();
   return (
     <Link
       href={s.href}
@@ -89,10 +91,10 @@ function SlideCard({ s }: { s: Slide }) {
       <span aria-hidden className="absolute -right-6 -top-10 h-40 w-40 rounded-full bg-white/10" />
       <span aria-hidden className="absolute -bottom-16 left-1/3 h-32 w-32 rounded-full bg-white/[0.06]" />
       <span className="relative flex min-w-0 flex-1 flex-col">
-        <span className="fs-16 font-black leading-tight">{s.title}</span>
-        <span className="mt-1 line-clamp-2 fs-12 font-medium leading-snug text-white/85">{s.text}</span>
+        <span className="fs-16 font-black leading-tight">{tr(s.title)}</span>
+        <span className="mt-1 line-clamp-2 fs-12 font-medium leading-snug text-white/85">{tr(s.text)}</span>
         <span className="mt-auto inline-flex w-fit items-center rounded-full bg-white px-3 py-1.5 fs-12 font-black text-slate-900 shadow-sm">
-          {s.cta}
+          {tr(s.cta)}
         </span>
       </span>
       <span aria-hidden className="relative ml-2 flex shrink-0 items-center">

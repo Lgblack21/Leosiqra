@@ -7,6 +7,7 @@ import { collection, query, where, onSnapshot } from '@/lib/cf-firestore';
 import { db, auth } from '@/lib/cf-client';
 import { onAuthStateChanged } from '@/lib/cf-auth';
 import { categoryVisual, useCategoryKinds, useCategoryStyles } from '@/lib/categoryEmoji';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface CategoryData {
   id: string;
@@ -37,6 +38,7 @@ export const CategorySelect = ({
   subValue,
   size = 'md',
 }: CategorySelectProps) => {
+  const { tr, kat } = useTeks();
   const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState<CategoryData[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -177,9 +179,9 @@ export const CategorySelect = ({
             {size === 'sm' && selectedCategory ? (
               <span className="mr-1.5">{categoryVisual(selectedCategory.category, wantKind).emoji}</span>
             ) : null}
-            {selectedCategory ? selectedCategory.category : size === 'sm' ? 'Pilih' : 'Pilih Kategori'}
+            {selectedCategory ? kat(selectedCategory.category) : size === 'sm' ? tr('Pilih') : tr('Pilih Kategori')}
             {selectedCategory && subValue && subValue !== selectedCategory.category && (
-              <span className="font-medium text-slate-400"> · {subValue}</span>
+              <span className="font-medium text-slate-400"> · {kat(subValue)}</span>
             )}
           </span>
           <ChevronDown
@@ -203,7 +205,7 @@ export const CategorySelect = ({
                   >
                     <ChevronDown size={14} className="rotate-90 text-slate-400" />
                     <span className="text-base leading-none">{categoryVisual(expandedCategory, wantKind).emoji}</span>
-                    {expandedCategory}
+                    {kat(expandedCategory)}
                   </button>
                   <div className="my-1 h-px bg-slate-100" />
                   {getSubCategoryOptions(expandedCategory).map((sub) => (
@@ -218,13 +220,13 @@ export const CategorySelect = ({
                           : 'font-medium text-slate-600 hover:bg-slate-50',
                       )}
                     >
-                      {sub}
+                      {kat(sub)}
                       {value === expandedCategory && subValue === sub && <Check size={14} />}
                     </button>
                   ))}
                 </>
               ) : uniqueMainCategories.length === 0 ? (
-                <p className="px-3 py-4 text-center fs-12.5 text-slate-400">Belum ada kategori.</p>
+                <p className="px-3 py-4 text-center fs-12.5 text-slate-400">{tr('Belum ada kategori.')}</p>
               ) : (
                 uniqueMainCategories.map((cat) => {
                   const subOptions = getSubCategoryOptions(cat.category);
@@ -246,10 +248,12 @@ export const CategorySelect = ({
                         {vis.emoji}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate fs-13 font-semibold text-slate-800">{cat.category}</span>
+                        <span className="block truncate fs-13 font-semibold text-slate-800">{kat(cat.category)}</span>
                         {subOptions.length > 0 && (
                           <span className="block truncate fs-11 text-slate-400">
-                            {subOptions.length === 1 ? subOptions[0] : `${subOptions.length} sub kategori`}
+                            {subOptions.length === 1
+                              ? kat(subOptions[0])
+                              : tr('{n} sub kategori', { n: subOptions.length })}
                           </span>
                         )}
                       </span>
@@ -276,10 +280,10 @@ export const CategorySelect = ({
                     onClick={() => setExpandedCategory(null)}
                     className="w-full flex items-center gap-2 px-4 py-2 fs-10 font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
                   >
-                    <ChevronDown size={12} className="rotate-90" /> Kembali
+                    <ChevronDown size={12} className="rotate-90" /> {tr('Kembali')}
                   </button>
                   <p className="px-4 pt-1 pb-2 fs-10 font-black text-slate-400 uppercase tracking-widest">
-                    {expandedCategory} — pilih sub kategori
+                    {kat(expandedCategory)} — {tr('pilih sub kategori')}
                   </p>
                   {getSubCategoryOptions(expandedCategory).map((sub) => (
                     <button
@@ -288,7 +292,7 @@ export const CategorySelect = ({
                       onClick={() => handleSelectSubCategory(expandedCategory, sub)}
                       className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all text-left text-slate-600 hover:bg-slate-50 hover:text-indigo-600 font-medium"
                     >
-                      {sub}
+                      {kat(sub)}
                     </button>
                   ))}
                 </>
@@ -308,10 +312,12 @@ export const CategorySelect = ({
                       )}
                     >
                       <div>
-                        <p className="font-bold">{cat.category}</p>
-                        {subOptions.length === 1 && <p className="fs-10 text-slate-400 mt-0.5">{subOptions[0]}</p>}
+                        <p className="font-bold">{kat(cat.category)}</p>
+                        {subOptions.length === 1 && <p className="fs-10 text-slate-400 mt-0.5">{kat(subOptions[0])}</p>}
                         {subOptions.length > 1 && (
-                          <p className="fs-10 text-slate-400 mt-0.5">{subOptions.length} sub kategori</p>
+                          <p className="fs-10 text-slate-400 mt-0.5">
+                            {tr('{n} sub kategori', { n: subOptions.length })}
+                          </p>
                         )}
                       </div>
                       {subOptions.length > 1 ? (

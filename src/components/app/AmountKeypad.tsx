@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Delete, Divide, X as ClearIcon, Calculator } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
 import { evaluateExpression, CalcToken, CalcOperator } from '@/lib/calc/safeEval';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Satu-satunya formatter tampilan nominal ("50000.5" -> "50,000.5"): dipakai keypad
 // ini + label tombol submit di AddTransactionSheet.
@@ -43,6 +44,7 @@ export function AmountKeypad({
   onCalculatorChange,
   thousandKey = true,
 }: AmountKeypadProps) {
+  const { tr } = useTeks();
   const [innerMode, setInnerMode] = useState<'keypad' | 'calculator'>('keypad');
   const mode: 'keypad' | 'calculator' = calculator === undefined ? innerMode : calculator ? 'calculator' : 'keypad';
   const setMode = (m: 'keypad' | 'calculator') =>
@@ -223,7 +225,7 @@ export function AmountKeypad({
         <button type="button" onClick={() => pressDigit('0')} className={flatKey}>
           0
         </button>
-        <button type="button" onClick={pressBackspace} aria-label="Hapus" className={dimKey}>
+        <button type="button" onClick={pressBackspace} aria-label={tr('Hapus')} className={dimKey}>
           <Delete size={22} />
         </button>
       </div>
@@ -244,7 +246,7 @@ export function AmountKeypad({
               ? 'bg-indigo-600 text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
           }`}
-          aria-label="Mode kalkulator"
+          aria-label={tr('Mode kalkulator')}
         >
           <Calculator size={17} />
         </button>

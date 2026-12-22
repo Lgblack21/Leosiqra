@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Undo2, Loader2 } from 'lucide-react';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export interface UndoItem {
   id: string;
@@ -19,6 +20,7 @@ interface Props {
 // Toast "Tersimpan · Batalkan" — hitung mundur, lalu hilang sendiri. Batalkan
 // menghapus transaksi + membalikkan saldo secara atomik di server.
 export function UndoToast({ item, onUndo, onDone, seconds = 6 }: Props) {
+  const { tr, trBebas } = useTeks();
   const [left, setLeft] = useState(seconds);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -42,7 +44,7 @@ export function UndoToast({ item, onUndo, onDone, seconds = 6 }: Props) {
       await onUndo(item);
       onDone();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal membatalkan.');
+      setError(e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal membatalkan.'));
       setLeft(4);
     } finally {
       setBusy(false);
@@ -63,7 +65,7 @@ export function UndoToast({ item, onUndo, onDone, seconds = 6 }: Props) {
             <Check size={16} />
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-black truncate">{error || 'Tersimpan'}</span>
+            <span className="block text-sm font-black truncate">{error || tr('Tersimpan')}</span>
             <span className="block fs-11 text-white/60 truncate">{item.label}</span>
           </span>
           <button
@@ -72,7 +74,7 @@ export function UndoToast({ item, onUndo, onDone, seconds = 6 }: Props) {
             disabled={busy}
             className="shrink-0 flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-black"
           >
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <Undo2 size={13} />} Batalkan{' '}
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <Undo2 size={13} />} {tr('Batalkan')}{' '}
             {left > 0 && !busy ? `(${left})` : ''}
           </button>
         </motion.div>

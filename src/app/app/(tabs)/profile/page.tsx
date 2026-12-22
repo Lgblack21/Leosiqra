@@ -8,6 +8,7 @@ import Link from 'next/link';
 import {
   ChevronRight,
   Coins,
+  Globe,
   History,
   LogOut,
   Mail,
@@ -33,7 +34,9 @@ import { HapusAkunButton } from '@/components/settings/HapusAkun';
 import { UserAvatar } from '@/components/profile/LeoAvatar';
 import { useMyAvatar } from '@/lib/useMyAvatar';
 import { useTema } from '@/lib/tema';
+import { PilihBahasa } from '@/components/settings/PilihBahasa';
 import { TemaStrip } from '@/components/settings/TemaPicker';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Terang', icon: Sun },
@@ -42,6 +45,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
 ];
 
 export default function ProfilePage() {
+  const { tr } = useTeks();
   const router = useRouter();
   const versi = useVersiPlatform();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -263,6 +267,23 @@ export default function ProfilePage() {
               );
             })}
           </div>
+        </div>
+        <div className="mt-3 space-y-3 rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+              <Globe size={15} />
+            </span>
+            <span className="min-w-0 flex-1">
+              {/* Selalu tiga bahasa: yang salah pilih bahasa tetap bisa menemukannya. */}
+              <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">
+                Bahasa · Language · 语言
+              </span>
+              <span className="block fs-11 text-slate-400 dark:text-slate-500">
+                {tr('Sebagian halaman masih berbahasa Indonesia')}
+              </span>
+            </span>
+          </div>
+          <PilihBahasa />
         </div>
         {report && (report.available || report.enabled) && (
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 mt-3">

@@ -11,10 +11,12 @@ import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { computeHealthScore } from '@/lib/healthScore';
 import { computeNetWorth } from '@/lib/netWorth';
 import { HealthScoreCard } from '@/components/dashboard/HealthScoreCard';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Skor Kesehatan Finansial di Beranda app HP — rumus & data sama dengan
 // dashboard web (lib/healthScore + computeNetWorth), jadi angkanya sama.
 export function AppHealthScore({ accounts, transactions }: { accounts: Account[]; transactions: Transaction[] }) {
+  const { tr } = useTeks();
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [savings, setSavings] = useState<Saving[]>([]);
@@ -56,12 +58,13 @@ export function AppHealthScore({ accounts, transactions }: { accounts: Account[]
       toIdr: (amount, currency) => exchangeRateService.convert(amount, currency || 'IDR', 'IDR', fxRates),
     });
     return computeHealthScore({
+      tr,
       transactions,
       budgets,
       liquid: nw.totals.cash + nw.totals.savings,
       liabilities: nw.totals.liabilities,
     });
-  }, [accounts, transactions, investments, savings, budgets, fxRates]);
+  }, [accounts, transactions, investments, savings, budgets, fxRates, tr]);
 
   if (!ready) return null;
   return <HealthScoreCard result={result} compact />;

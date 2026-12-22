@@ -5,6 +5,7 @@ import { Account } from '@/lib/services/accountService';
 import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { AccountLogo } from '@/components/app/AccountLogo';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface WalletListProps {
   accounts: Account[];
@@ -24,13 +25,14 @@ const formatBalance = (amount: number, currency: string) => {
 
 // Kartu wallet statis — belum ada halaman detail wallet.
 export function WalletList({ accounts }: WalletListProps) {
+  const { tr } = useTeks();
   const [hidden] = useBalanceVisibility();
   return (
     <div>
       <div className="mb-3 flex items-center justify-between px-1">
-        <h2 className="text-sm font-black text-slate-900 dark:text-white">Rekening Saya</h2>
+        <h2 className="text-sm font-black text-slate-900 dark:text-white">{tr('Rekening Saya')}</h2>
         <Link href="/app/wallet" className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
-          Lihat semua
+          {tr('Lihat semua')}
         </Link>
       </div>
       <StaggerList className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 pt-0.5 [scrollbar-width:none]">

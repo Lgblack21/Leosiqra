@@ -7,6 +7,7 @@ import { isIncomingTransaction } from '@/lib/utils';
 import { Transaction } from '@/lib/services/transactionService';
 import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
@@ -24,10 +25,8 @@ const formatAmount = (amount: number, currency: string) => {
   }
 };
 
-const formatDate = (d: Date) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
-
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+  const { tr, tgl, kat } = useTeks();
   useCategoryStyles(); // gambar ulang begitu emoji/warna kategori kustom dimuat
   // Catatan Hutang/Piutang (type "debt") bukan arus uang — jangan tampil
   // sebagai uang keluar di sini (sama seperti halaman web).
@@ -39,15 +38,15 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-3 px-1">
-        <h2 className="text-sm font-black text-slate-900 dark:text-white">Transaksi Terbaru</h2>
+        <h2 className="text-sm font-black text-slate-900 dark:text-white">{tr('Transaksi Terbaru')}</h2>
         <Link href="/app/transactions" className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
-          Lihat semua
+          {tr('Lihat semua')}
         </Link>
       </div>
       {recent.length === 0 ? (
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
           <Receipt size={24} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">Belum ada transaksi.</p>
+          <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">{tr('Belum ada transaksi.')}</p>
         </div>
       ) : (
         // Satu kartu dengan pemisah — sama dengan daftar di tab Transaksi.
@@ -69,9 +68,11 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                     {visual.emoji}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{tx.category || 'Umum'}</p>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {kat(tx.category || 'Umum')}
+                    </p>
                     <p className="fs-11 font-medium text-slate-400 dark:text-slate-500">
-                      {formatDate(new Date(tx.date))}
+                      {tgl(new Date(tx.date), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
                   <p

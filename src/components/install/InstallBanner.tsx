@@ -9,6 +9,7 @@ import { Download, X } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useInstallPrompt, detectPlatform, isNativeApp, isStandaloneDisplay } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 import { readResolvedTheme } from '@/context/ThemeContext';
 import { isMemberPath } from '@/lib/memberRoutes';
 
@@ -80,6 +81,7 @@ type RelatedApp = { platform: string; url?: string; id?: string };
 export function InstallBanner() {
   const pathname = usePathname() || '/';
   const router = useRouter();
+  const { tr } = useTeks();
   const area = areaFor(pathname);
   const { state: promptState, promptInstall } = useInstallPrompt();
   const [variant, setVariant] = useState<Variant | null>(null);
@@ -170,20 +172,20 @@ export function InstallBanner() {
     variant === 'input-cepat'
       ? {
           icons: ['/images/ikon/input-cepat-192.png'],
-          title: 'Pasang juga Input Cepat',
-          text: 'Catat transaksi dalam hitungan detik langsung dari layar utama — ikonnya beda, tidak tertukar.',
-          cta: 'Pasang Input Cepat',
+          title: tr('Pasang juga Input Cepat'),
+          text: tr('Catat transaksi dalam hitungan detik langsung dari layar utama — ikonnya beda, tidak tertukar.'),
+          cta: tr('Pasang Input Cepat'),
           href: '/input-cepat?install=1',
         }
       : {
           icons: ['/images/ikon/leosiqra-192.png', '/images/ikon/input-cepat-192.png'],
           title: isPhone
-            ? 'Pasang Leosiqra di HP ini'
+            ? tr('Pasang Leosiqra di HP ini')
             : isTablet
-              ? 'Pasang Leosiqra di perangkat ini'
-              : 'Pasang Leosiqra di HP kamu',
-          text: 'Buka langsung dari layar utama seperti aplikasi — gratis, datanya sama dengan yang di website.',
-          cta: platform === 'android' ? 'Unduh APK' : 'Pasang sekarang',
+              ? tr('Pasang Leosiqra di perangkat ini')
+              : tr('Pasang Leosiqra di HP kamu'),
+          text: tr('Buka langsung dari layar utama seperti aplikasi — gratis, datanya sama dengan yang di website.'),
+          cta: platform === 'android' ? tr('Unduh APK') : tr('Pasang sekarang'),
           href: '/install',
         };
 
@@ -192,7 +194,7 @@ export function InstallBanner() {
       {show && (
         <motion.aside
           role="complementary"
-          aria-label="Pasang aplikasi Leosiqra"
+          aria-label={tr('Pasang aplikasi Leosiqra')}
           initial={{ opacity: 0, y: 40, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 30, scale: 0.97 }}
@@ -200,9 +202,7 @@ export function InstallBanner() {
           className={cn(
             // Banner ada di root layout (di luar ThemeProvider) → ikut mode gelap
             // sendiri di area yang punya mode gelap (/app & halaman member web).
-            (pathname.startsWith('/app') || isMemberPath(pathname)) &&
-              readResolvedTheme() === 'dark' &&
-              'dark',
+            (pathname.startsWith('/app') || isMemberPath(pathname)) && readResolvedTheme() === 'dark' && 'dark',
             'fixed z-[45] mx-auto rounded-[24px] bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-[1.5px] shadow-2xl shadow-indigo-900/25',
             area === 'app'
               ? 'inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] max-w-md'
@@ -216,7 +216,7 @@ export function InstallBanner() {
             <button
               type="button"
               onClick={dismiss}
-              aria-label="Tutup iklan"
+              aria-label={tr('Tutup iklan')}
               className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
             >
               <X size={15} />
@@ -262,7 +262,7 @@ export function InstallBanner() {
                   </Link>
                 )}
                 <button type="button" onClick={dismiss} className="fs-12 font-bold text-slate-400 hover:text-slate-600">
-                  Nanti saja
+                  {tr('Nanti saja')}
                 </button>
               </div>
             </div>

@@ -14,6 +14,7 @@ import {
   type PlaceSource,
 } from '@/lib/places';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type StrukPlace = { name: string | null; address: string | null } | null | undefined;
 type Draft =
@@ -55,47 +56,55 @@ export function usePlaceDraft({
   struk?: StrukPlace;
   active?: boolean;
 }) {
+  const { tr, trBebas } = useTeks();
   const [d, setD] = useState<Draft>({ k: 'idle' });
   const [editing, setEditing] = useState(false);
   const run = useRef(0);
   const spending = type === 'pengeluaran';
   const today = !date || date.slice(0, 10) === todayLocal();
 
-  const locate = useCallback(async (auto: boolean) => {
-    const id = ++run.current;
-    setD({ k: 'locating' });
-    try {
-      const fix = await currentPosition();
-      if (id !== run.current) return;
-      if (auto && fix.accuracy > MAX_AUTO_ACCURACY) {
+  const locate = useCallback(
+    async (auto: boolean) => {
+      const id = ++run.current;
+      setD({ k: 'locating' });
+      try {
+        const fix = await currentPosition();
+        if (id !== run.current) return;
+        if (auto && fix.accuracy > MAX_AUTO_ACCURACY) {
+          setD({
+            k: 'error',
+            msg: tr('Sinyal lokasi lemah (±{n} m), tidak ditempel otomatis.', { n: Math.round(fix.accuracy) }),
+          });
+          return;
+        }
+        const zone = zoneAt(fix);
+        if (zone) {
+          setD({ k: 'zone', ...ZONE_META[zone.id] });
+          return;
+        }
+        const near = await nearestKnown(fix);
+        if (id !== run.current) return;
         setD({
-          k: 'error',
-          msg: `Sinyal lokasi lemah (±${Math.round(fix.accuracy)} m), tidak ditempel otomatis.`,
+          k: 'set',
+          lat: fix.lat,
+          lng: fix.lng,
+          accuracy: Math.round(fix.accuracy),
+          name: near?.name ?? null,
+          address: near?.address ?? null,
+          source: 'gps',
+          auto,
         });
-        return;
+      } catch (e) {
+        if (id !== run.current) return;
+        setD(
+          auto
+            ? { k: 'off' }
+            : { k: 'error', msg: e instanceof Error ? trBebas(e.message) : tr('Lokasi belum bisa didapat.') },
+        );
       }
-      const zone = zoneAt(fix);
-      if (zone) {
-        setD({ k: 'zone', ...ZONE_META[zone.id] });
-        return;
-      }
-      const near = await nearestKnown(fix);
-      if (id !== run.current) return;
-      setD({
-        k: 'set',
-        lat: fix.lat,
-        lng: fix.lng,
-        accuracy: Math.round(fix.accuracy),
-        name: near?.name ?? null,
-        address: near?.address ?? null,
-        source: 'gps',
-        auto,
-      });
-    } catch (e) {
-      if (id !== run.current) return;
-      setD(auto ? { k: 'off' } : { k: 'error', msg: e instanceof Error ? e.message : 'Lokasi belum bisa didapat.' });
-    }
-  }, []);
+    },
+    [tr, trBebas],
+  );
 
   // Otomatis: saat form dibuka (atau di-reset setelah simpan) untuk pengeluaran hari ini.
   // Gagal/ditolak/dihapus user → 'off', jadi tidak diulang terus.
@@ -188,14 +197,14 @@ export function usePlaceDraft({
               'bg-white text-slate-600 ring-slate-200 hover:ring-indigo-300 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700',
             )}
           >
-            📍 Tandai lokasi di sini
+            {tr('📍 Tandai lokasi di sini')}
           </button>
           <button
             type="button"
             onClick={() => setEditing(true)}
             className="fs-12 font-semibold text-slate-400 underline-offset-2 hover:underline"
           >
-            pilih di peta
+            {tr('pilih di peta')}
           </button>
         </>
       ) : null}
@@ -206,7 +215,7 @@ export function usePlaceDraft({
             'bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20',
           )}
         >
-          <span className="h-2 w-2 animate-ping rounded-full bg-indigo-500" /> Mencari lokasimu…
+          <span className="h-2 w-2 animate-ping rounded-full bg-indigo-500" /> {tr('Mencari lokasimu…')}
         </span>
       ) : null}
       {d.k === 'set' ? (
@@ -217,15 +226,15 @@ export function usePlaceDraft({
           )}
         >
           <button type="button" onClick={() => setEditing(true)} className="min-w-0 truncate text-left">
-            📍 {d.name || 'Lokasi ditandai'}
+            📍 {d.name || tr('Lokasi ditandai')}
             <span className="font-semibold opacity-70">
               {' '}
-              · {d.source === 'struk' ? 'dari alamat struk' : d.accuracy ? `±${d.accuracy} m` : 'dipilih'}
+              · {d.source === 'struk' ? tr('dari alamat struk') : d.accuracy ? `±${d.accuracy} m` : tr('dipilih')}
             </span>
           </button>
           <button
             type="button"
-            aria-label="Hapus lokasi"
+            aria-label={tr('Hapus lokasi')}
             onClick={() => {
               run.current++;
               setD({ k: 'off' });
@@ -244,14 +253,14 @@ export function usePlaceDraft({
               'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
             )}
           >
-            {d.emoji} Di zona {d.label} — lokasi tidak disimpan
+            {d.emoji} {tr('Di zona {x} — lokasi tidak disimpan', { x: trBebas(d.label) })}
           </span>
           <button
             type="button"
             onClick={() => setEditing(true)}
             className="fs-12 font-semibold text-slate-400 underline-offset-2 hover:underline"
           >
-            tetap tandai
+            {tr('tetap tandai')}
           </button>
         </>
       ) : null}
@@ -263,10 +272,10 @@ export function usePlaceDraft({
             onClick={() => void locate(false)}
             className="fs-12 font-bold text-indigo-600 dark:text-indigo-400"
           >
-            Coba lagi
+            {tr('Coba lagi')}
           </button>
           <button type="button" onClick={() => setEditing(true)} className="fs-12 font-semibold text-slate-400">
-            pilih di peta
+            {tr('pilih di peta')}
           </button>
         </>
       ) : null}

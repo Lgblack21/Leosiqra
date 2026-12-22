@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface FabProps {
   onClick: () => void;
@@ -11,6 +12,7 @@ interface FabProps {
 
 // Tombol Catat di tengah bilah bawah: kotak belah ketupat (diputar 45°), ikon tetap tegak.
 export function Fab({ onClick, isOpen = false }: FabProps) {
+  const { tr } = useTeks();
   return (
     <motion.button
       type="button"
@@ -18,7 +20,7 @@ export function Fab({ onClick, isOpen = false }: FabProps) {
         lightTap();
         onClick();
       }}
-      aria-label="Tambah Transaksi"
+      aria-label={tr('Tambah Transaksi')}
       whileTap={{ scale: 0.9 }}
       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
       className="fixed z-40 left-1/2 -ml-[26px] bottom-[calc(env(safe-area-inset-bottom)+40px)] flex h-[52px] w-[52px] items-center justify-center"

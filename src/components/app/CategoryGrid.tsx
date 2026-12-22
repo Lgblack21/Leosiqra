@@ -7,6 +7,7 @@ import { categoryVisual, useCategoryKinds, useCategoryStyles } from '@/lib/categ
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { TambahKategoriSheet } from '@/components/app/TambahKategoriSheet';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type CategoryRow = { id: string; category: string; subCategory: string };
 
@@ -57,6 +58,7 @@ export function CategoryGrid({
   expanded: expandedProp,
   onExpandedChange,
 }: CategoryGridProps) {
+  const { tr, kat } = useTeks();
   const [rows, setRows] = useState<CategoryRow[]>(readCache);
   const [loaded, setLoaded] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -182,7 +184,7 @@ export function CategoryGrid({
 
   if (rows.length === 0 && !loaded) {
     return (
-      <div className="flex gap-3 overflow-hidden px-4 pt-2 pb-1" aria-label="Memuat kategori">
+      <div className="flex gap-3 overflow-hidden px-4 pt-2 pb-1" aria-label={tr('Memuat kategori')}>
         {Array.from({ length: 5 }, (_, i) => (
           <span key={i} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5">
             <span className="h-[50px] w-[50px] animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
@@ -196,14 +198,14 @@ export function CategoryGrid({
     return (
       <div className="flex flex-col items-center gap-2 py-5">
         <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-          Belum ada kategori {type === 'pemasukan' ? 'pemasukan' : 'pengeluaran'}.
+          {type === 'pemasukan' ? tr('Belum ada kategori pemasukan.') : tr('Belum ada kategori pengeluaran.')}
         </p>
         <button
           type="button"
           onClick={openAdd}
           className="rounded-full bg-slate-900 px-4 py-2 fs-12 font-bold text-white active:scale-95 dark:bg-white dark:text-slate-900"
         >
-          + Tambah kategori
+          {tr('+ Tambah kategori')}
         </button>
         {addSheet}
       </div>
@@ -235,7 +237,7 @@ export function CategoryGrid({
                   : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
               )}
             >
-              {s}
+              {kat(s)}
             </button>
           ))}
         </div>
@@ -279,7 +281,7 @@ export function CategoryGrid({
               active ? 'font-black text-slate-900 dark:text-white' : 'font-semibold text-slate-500 dark:text-slate-400',
             )}
           >
-            {name}
+            {kat(name)}
           </span>
         </button>
       );
@@ -300,7 +302,7 @@ export function CategoryGrid({
           {expanded ? '−' : '•••'}
         </span>
         <span className="fs-11.5 font-semibold text-slate-500 dark:text-slate-400">
-          {expanded ? 'Ringkas' : 'Lainnya'}
+          {expanded ? tr('Ringkas') : tr('Lainnya')}
         </span>
       </button>
     );
@@ -316,7 +318,7 @@ export function CategoryGrid({
         <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-xl font-black text-slate-400 dark:border-slate-600 dark:text-slate-500">
           +
         </span>
-        <span className="fs-11.5 font-semibold text-slate-500 dark:text-slate-400">Baru</span>
+        <span className="fs-11.5 font-semibold text-slate-500 dark:text-slate-400">{tr('Baru')}</span>
       </button>
     );
     return (
@@ -372,7 +374,7 @@ export function CategoryGrid({
                     : 'font-semibold text-slate-600 dark:text-slate-300',
                 )}
               >
-                {name}
+                {kat(name)}
               </span>
             </button>
           );
@@ -385,7 +387,7 @@ export function CategoryGrid({
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 text-lg font-black text-slate-400 dark:border-slate-600 dark:text-slate-500">
             +
           </span>
-          <span className="fs-11 font-semibold text-slate-500 dark:text-slate-400">Baru</span>
+          <span className="fs-11 font-semibold text-slate-500 dark:text-slate-400">{tr('Baru')}</span>
         </button>
         {hasMore && (
           <button
@@ -400,7 +402,7 @@ export function CategoryGrid({
               {expanded ? '−' : '⋯'}
             </span>
             <span className="fs-11 font-semibold text-slate-500 dark:text-slate-400">
-              {expanded ? 'Ringkas' : 'Lainnya'}
+              {expanded ? tr('Ringkas') : tr('Lainnya')}
             </span>
           </button>
         )}
@@ -425,7 +427,7 @@ export function CategoryGrid({
                   : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
               )}
             >
-              {s}
+              {kat(s)}
             </button>
           ))}
         </div>
@@ -433,7 +435,7 @@ export function CategoryGrid({
       {addSheet}
       {value && subValue && !subFor && (
         <p className="text-center fs-11 font-bold text-indigo-600 dark:text-indigo-400">
-          {value} › {subValue}
+          {kat(value)} › {kat(subValue)}
         </p>
       )}
     </div>

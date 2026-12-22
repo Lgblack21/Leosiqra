@@ -23,6 +23,7 @@ import { usePlaceDraft, type StrukPlace } from '@/components/peta/PlaceDraft';
 import { quickTxService } from '@/lib/services/quickTxService';
 import { useQuickContext } from '@/lib/quick/useQuickContext';
 import type { QuickDraft } from '@/lib/quick/parse';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { SmartBar, type DraftSource } from '@/components/quick/SmartBar';
 import { UndoToast, type UndoItem } from '@/components/quick/UndoToast';
 import type { TxPrefill } from '@/lib/txPrefill';
@@ -52,7 +53,8 @@ const MODE_STYLE: Record<SheetMode, { hero: string; ring: string; text: string; 
 };
 
 function ModeToggle({ value, onChange }: { value: SheetMode; onChange: (m: SheetMode) => void }) {
-  const items: { mode: SheetMode; label: string }[] = [
+  const { tr } = useTeks();
+  const items: { mode: SheetMode; label: Teks }[] = [
     { mode: 'pengeluaran', label: 'Keluar' },
     { mode: 'pemasukan', label: 'Masuk' },
     { mode: 'transfer', label: 'Transfer' },
@@ -80,7 +82,7 @@ function ModeToggle({ value, onChange }: { value: SheetMode; onChange: (m: Sheet
               transition={{ type: 'spring', stiffness: 480, damping: 36 }}
             />
           )}
-          <span className="relative">{label}</span>
+          <span className="relative">{tr(label)}</span>
         </button>
       ))}
     </div>
@@ -111,9 +113,10 @@ function AccountRow({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const { tr } = useTeks();
   const [hidden] = useBalanceVisibility();
   if (accounts.length === 0)
-    return <p className="text-xs font-medium text-slate-400 dark:text-slate-500">Belum ada rekening.</p>;
+    return <p className="text-xs font-medium text-slate-400 dark:text-slate-500">{tr('Belum ada rekening.')}</p>;
   return (
     <div className="grid grid-cols-2 gap-2">
       {accounts.map((a) => {
@@ -138,7 +141,7 @@ function AccountRow({
             <AccountLogo account={a} className="h-10 w-10 rounded-xl shadow-sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate fs-13 font-bold text-slate-900 dark:text-white">
-                {external ? 'E-Wallet luar' : a.name}
+                {external ? tr('E-Wallet luar') : a.name}
               </span>
               <span className="block truncate fs-12 font-semibold tabular-nums text-slate-500 dark:text-slate-400">
                 {external ? 'OVO/GoPay/DANA' : hidden ? `${a.currency} ••••` : balanceText(a.balance || 0, a.currency)}
@@ -181,6 +184,7 @@ const yesterdayISO = () => {
 };
 
 export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransactionSheetProps) {
+  const { tr, trBebas, kat, tgl } = useTeks();
   const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
   const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const [hint, setHint] = useState<{ source: DraftSource; text?: string } | null>(null);
@@ -286,7 +290,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
       {
         id: EXTERNAL_WALLET_ID,
         userId: '',
-        name: 'E-Wallet luar (OVO/GoPay/DANA)',
+        name: tr('E-Wallet luar (OVO/GoPay/DANA)'),
         type: 'E-Wallet',
         currency: selectedAccount?.currency || 'IDR',
         balance: 0,
@@ -294,7 +298,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
         createdAt: new Date(),
       } as Account,
     ],
-    [accounts, accountId, selectedAccount],
+    [accounts, accountId, selectedAccount, tr],
   );
   useEffect(() => {
     if (!isTransfer) return;
@@ -384,13 +388,13 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
       void place.commit(res.id, note);
       setUndoItem({
         id: res.id,
-        label: `${subCategory || category} · ${res.currency} ${groupDigits(amount)} · ${res.matchedAccount}`,
+        label: `${kat(subCategory || category)} · ${res.currency} ${groupDigits(amount)} · ${res.matchedAccount}`,
       });
       lightTap();
       resetForm();
       onClose();
     } catch (e) {
-      setFeedback({ ok: false, msg: e instanceof Error ? e.message : 'Gagal menyimpan transaksi.' });
+      setFeedback({ ok: false, msg: e instanceof Error ? trBebas(e.message) : tr('Gagal menyimpan transaksi.') });
     } finally {
       setSubmitting(false);
     }
@@ -401,7 +405,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
   const cur = currencyLabel(currencyCode);
   const shown = amountNumber > 0 ? groupDigits(amount) : '0';
   const dateLabel =
-    date === null ? 'Hari ini' : date === yesterdayISO() ? 'Kemarin' : date.split('-').reverse().slice(0, 2).join('/');
+    date === null ? tr('Hari ini') : date === yesterdayISO() ? tr('Kemarin') : date.split('-').reverse().slice(0, 2).join('/');
   const catEmoji = category ? categoryVisual(category, type).emoji : '';
   const toAccount = transferTargets.find((a) => a.id === toAccountId);
   const canSwap = isTransfer && Boolean(toAccountId) && toAccountId !== EXTERNAL_WALLET_ID;
@@ -420,7 +424,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
         : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100',
     );
   const shortDate = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+    tgl(new Date(`${iso}T00:00:00`), { weekday: 'short', day: 'numeric', month: 'short' });
 
   return (
     <>
@@ -452,12 +456,12 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                 )}
               >
                 {submitting
-                  ? 'Menyimpan...'
+                  ? tr('Menyimpan...')
                   : amountNumber <= 0
-                    ? 'Simpan'
+                    ? tr('Simpan')
                     : !isTransfer && !category
-                      ? 'Pilih kategori dulu'
-                      : `Simpan ${cur} ${groupDigits(amount)}`}
+                      ? tr('Pilih kategori dulu')
+                      : tr('Simpan {x}', { x: `${cur} ${groupDigits(amount)}` })}
               </button>
             </div>
           </div>
@@ -477,7 +481,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                   lightTap();
                   setCalcOn((v) => !v);
                 }}
-                aria-label="Kalkulator"
+                aria-label={tr('Kalkulator')}
                 aria-pressed={calcOn}
                 className={cn(
                   'w-9 h-9 rounded-full flex items-center justify-center transition-colors',
@@ -493,7 +497,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                   setCatsOpen(false);
                   setShowSmart((v) => !v);
                 }}
-                aria-label="Isi lewat ketik, suara, atau foto struk"
+                aria-label={tr('Isi lewat ketik, suara, atau foto struk')}
                 aria-pressed={showSmart}
                 className={cn(
                   'w-9 h-9 rounded-full flex items-center justify-center transition-colors',
@@ -513,7 +517,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
               setCatsOpen(false);
               setShowSmart(false);
             }}
-            aria-label="Ketik nominal"
+            aria-label={tr('Ketik nominal')}
             className="relative mt-5 flex w-full items-baseline justify-center gap-1.5 min-w-0"
             aria-live="polite"
           >
@@ -533,7 +537,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
             </motion.span>
           </button>
           {(catsOpen || showSmart) && (
-            <p className="relative -mt-0.5 text-center fs-11 font-bold text-white/70">Ketuk nominal untuk mengetik</p>
+            <p className="relative -mt-0.5 text-center fs-11 font-bold text-white/70">{tr('Ketuk nominal untuk mengetik')}</p>
           )}
 
           <div className="relative mt-3.5 flex flex-wrap justify-center gap-2">
@@ -548,7 +552,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                 className={heroChip}
               >
                 <span className="truncate">
-                  {category ? `${catEmoji} ${subCategory || category}` : 'Pilih kategori'}
+                  {category ? `${catEmoji} ${kat(subCategory || category)}` : tr('Pilih kategori')}
                 </span>
                 <ChevronDown size={13} className="shrink-0 opacity-70" />
               </button>
@@ -556,7 +560,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
             {!isTransfer && (
               <button type="button" onClick={() => openPicker('acc')} className={cn(heroChip, 'pl-1.5')}>
                 {selectedAccount && <AccountLogo account={selectedAccount} className="h-5 w-5 rounded-full" />}
-                <span className="truncate max-w-[130px]">{selectedAccount?.name ?? 'Rekening'}</span>
+                <span className="truncate max-w-[130px]">{selectedAccount?.name ?? tr('Rekening')}</span>
                 <ChevronDown size={13} className="shrink-0 opacity-70" />
               </button>
             )}
@@ -588,15 +592,18 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
             {fromReminder && !hint && (
               <div className="flex items-start gap-2 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 px-3.5 py-2.5 fs-11 font-bold text-indigo-700 dark:text-indigo-300">
                 <Sparkles size={13} className="mt-0.5 shrink-0" />
-                <span>Dari pengingat &ldquo;{fromReminder}&rdquo; — pilih kategori, cek rekening, lalu simpan.</span>
+                <span>{tr('Dari pengingat “{x}” — pilih kategori, cek rekening, lalu simpan.', { x: fromReminder })}</span>
               </div>
             )}
             {hint && (
               <div className="flex items-start gap-2 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 px-3.5 py-2.5 fs-11 font-bold text-indigo-700 dark:text-indigo-300">
                 <Sparkles size={13} className="mt-0.5 shrink-0" />
                 <span>
-                  Terisi dari {hint.source === 'voice' ? 'suara' : hint.source === 'scan' ? 'foto struk' : 'teks'} — cek
-                  lalu simpan.
+                  {hint.source === 'voice'
+                    ? tr('Terisi dari suara — cek lalu simpan.')
+                    : hint.source === 'scan'
+                      ? tr('Terisi dari foto struk — cek lalu simpan.')
+                      : tr('Terisi dari teks — cek lalu simpan.')}
                   {hint.text ? (
                     <span className="block font-medium text-amber-600 dark:text-amber-400">{hint.text}</span>
                   ) : null}
@@ -616,7 +623,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
               >
                 {selectedAccount && <AccountLogo account={selectedAccount} className="h-9 w-9 rounded-xl" />}
                 <span className="min-w-0">
-                  <span className="block fs-11 font-bold text-slate-400 dark:text-slate-500">Dari</span>
+                  <span className="block fs-11 font-bold text-slate-400 dark:text-slate-500">{tr('Dari')}</span>
                   <span className="block truncate fs-14 font-extrabold text-slate-900 dark:text-white">
                     {selectedAccount?.name ?? '—'}
                   </span>
@@ -632,7 +639,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                   setToAccountId(from);
                 }}
                 disabled={!canSwap}
-                aria-label="Tukar rekening"
+                aria-label={tr('Tukar rekening')}
                 className="shrink-0 w-9 h-9 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400 disabled:opacity-40"
               >
                 <ArrowLeftRight size={16} />
@@ -643,7 +650,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                 className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right"
               >
                 <span className="min-w-0">
-                  <span className="block fs-11 font-bold text-slate-400 dark:text-slate-500">Ke</span>
+                  <span className="block fs-11 font-bold text-slate-400 dark:text-slate-500">{tr('Ke')}</span>
                   <span className="block truncate fs-14 font-extrabold text-slate-900 dark:text-white">
                     {toAccount?.name ?? '—'}
                   </span>
@@ -656,7 +663,9 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
               toAccount.currency !== selectedAccount.currency &&
               toAccountId !== EXTERNAL_WALLET_ID && (
                 <p className="mt-2 px-1 fs-11 font-medium text-slate-500 dark:text-slate-400">
-                  Nominal dalam {selectedAccount.currency}. Jumlah yang masuk dikonversi otomatis pakai kurs hari ini.
+                  {tr('Nominal dalam {c}. Jumlah yang masuk dikonversi otomatis pakai kurs hari ini.', {
+                    c: selectedAccount.currency,
+                  })}
                 </p>
               )}
           </div>
@@ -686,8 +695,8 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Tambah catatan (opsional)"
-              aria-label="Catatan"
+              placeholder={tr('Tambah catatan (opsional)')}
+              aria-label={tr('Catatan')}
               className="min-w-0 flex-1 bg-transparent fs-13 font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
             />
           </label>
@@ -725,7 +734,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                 <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 dark:bg-slate-700" />
                 {picker === 'date' ? (
                   <>
-                    <p className="mb-3 px-1 fs-15 font-extrabold text-slate-900 dark:text-white">Tanggal transaksi</p>
+                    <p className="mb-3 px-1 fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Tanggal transaksi')}</p>
                     <div className="space-y-2">
                       <button
                         type="button"
@@ -736,7 +745,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                         }}
                         className={dateOpt(date === null)}
                       >
-                        Hari ini{' '}
+                        {tr('Hari ini')}{' '}
                         <span className="fs-13 font-semibold opacity-60">{shortDate(toISODate(new Date()))}</span>
                       </button>
                       <button
@@ -748,20 +757,20 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                         }}
                         className={dateOpt(date === yesterdayISO())}
                       >
-                        Kemarin <span className="fs-13 font-semibold opacity-60">{shortDate(yesterdayISO())}</span>
+                        {tr('Kemarin')} <span className="fs-13 font-semibold opacity-60">{shortDate(yesterdayISO())}</span>
                       </button>
                       <label
                         className={cn(dateOpt(date !== null && date !== yesterdayISO()), 'relative cursor-pointer')}
                       >
                         <span className="flex items-center gap-2">
-                          <CalendarDays size={16} /> Tanggal lain
+                          <CalendarDays size={16} />{' '}{tr('Tanggal lain')}
                         </span>
                         <span className="fs-13 font-semibold opacity-60">
-                          {date !== null && date !== yesterdayISO() ? shortDate(date) : 'Pilih'}
+                          {date !== null && date !== yesterdayISO() ? shortDate(date) : tr('Pilih')}
                         </span>
                         <input
                           type="date"
-                          aria-label="Pilih tanggal lain"
+                          aria-label={tr('Pilih tanggal lain')}
                           value={date ?? toISODate(new Date())}
                           max={toISODate(new Date())}
                           onChange={(e) => {
@@ -776,7 +785,7 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
                 ) : (
                   <>
                     <p className="mb-3 px-1 fs-15 font-extrabold text-slate-900 dark:text-white">
-                      {picker === 'to' ? 'Transfer ke' : isTransfer ? 'Transfer dari' : 'Pakai rekening'}
+                      {picker === 'to' ? tr('Transfer ke') : isTransfer ? tr('Transfer dari') : tr('Pakai rekening')}
                     </p>
                     <AccountRow
                       accounts={picker === 'to' ? transferTargets : accounts}

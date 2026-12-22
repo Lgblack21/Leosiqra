@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Hammer, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pemberitahuan "Leosiqra sedang dikembangkan" untuk member. Bisa ditutup; muncul
 // lagi setelah HIDE_DAYS selama pengembangan berjalan. Matikan dengan ENABLED.
@@ -20,6 +21,7 @@ export default function DevNoticeBanner({
   variant?: 'web' | 'app';
   saranHref: string;
 }) {
+  const { tr } = useTeks();
   // Snapshot server = false → tidak ada beda HTML prerender vs browser (hydration aman).
   const eligible = useSyncExternalStore(
     noopSubscribe,
@@ -58,15 +60,15 @@ export default function DevNoticeBanner({
           <Hammer size={14} />
         </span>
         <p className="min-w-0 flex-1 fs-12 leading-snug">
-          <b>Leosiqra sedang dikembangkan.</b> Tampilan & fitur bisa berubah.{' '}
+          <b>{tr('Leosiqra sedang dikembangkan.')}</b> {tr('Tampilan & fitur bisa berubah.')}{' '}
           <Link href={saranHref} className="font-semibold text-amber-300 underline">
-            Kasih masukan
+            {tr('Kasih masukan')}
           </Link>
         </p>
         <button
           type="button"
           onClick={close}
-          aria-label="Tutup pemberitahuan"
+          aria-label={tr('Tutup pemberitahuan')}
           className="shrink-0 rounded-full p-1.5 text-white/60 hover:bg-white/10"
         >
           <X size={15} />
@@ -98,7 +100,7 @@ export default function DevNoticeBanner({
       <button
         type="button"
         onClick={close}
-        aria-label="Tutup pemberitahuan"
+        aria-label={tr('Tutup pemberitahuan')}
         className="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-white/70 hover:text-slate-700 dark:hover:bg-white/10"
       >
         <X size={15} />
