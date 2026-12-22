@@ -36,7 +36,7 @@ type MyPayment = {
   id: string;
   amount: number;
   package_json: string | null;
-  status: 'MENUNGGU' | 'DISETUJUI' | 'DITOLAK' | 'GAGAL';
+  status: 'MENUNGGU' | 'DISETUJUI' | 'DITOLAK' | 'GAGAL' | 'DIBATALKAN';
   created_at: string;
   approved_at: string | null;
 };
@@ -655,7 +655,9 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                   ? { label: 'Disetujui', cls: 'bg-emerald-50 text-emerald-700', Icon: CheckCircle2 }
                   : h.status === 'MENUNGGU'
                     ? { label: 'Menunggu', cls: 'bg-amber-50 text-amber-700', Icon: Clock3 }
-                    : { label: 'Ditolak', cls: 'bg-rose-50 text-rose-700', Icon: XCircle };
+                    : h.status === 'DIBATALKAN'
+                      ? { label: 'Dibatalkan', cls: 'bg-rose-50 text-rose-700', Icon: XCircle }
+                      : { label: 'Ditolak', cls: 'bg-rose-50 text-rose-700', Icon: XCircle };
               return (
                 <li key={h.id} className="flex items-center gap-3 py-2.5">
                   <span

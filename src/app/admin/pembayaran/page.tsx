@@ -10,7 +10,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStatCard } from '@/components/admin/AdminStatCard';
 import { FeedbackProvider, useFeedback } from '@/components/ui/Feedback';
 
-type Status = 'MENUNGGU' | 'DISETUJUI' | 'DITOLAK' | 'GAGAL';
+type Status = 'MENUNGGU' | 'DISETUJUI' | 'DITOLAK' | 'GAGAL' | 'DIBATALKAN';
 type PaymentRow = {
   id: string;
   user_id?: string;
@@ -45,6 +45,7 @@ const packageInfo = (row: PaymentRow) => {
     coins?: number;
     tier?: string;
     bonus?: number;
+    aktivasi?: { sesudah?: unknown };
   } = {};
   try {
     pkg = row.package_json ? JSON.parse(row.package_json) : {};
@@ -55,6 +56,8 @@ const packageInfo = (row: PaymentRow) => {
   const isCoin = pkg.kind === 'coin' || String(pkg.id ?? '').startsWith('koin-');
   return {
     isCoin,
+    // Hanya tiket yang keadaan paket sebelumnya tercatat server yang bisa dibatalkan.
+    canCancel: row.status === 'DISETUJUI' && !isCoin && Boolean(pkg.aktivasi?.sesudah),
     tier: packageTier(pkg),
     bonus: Number(pkg.bonus) || 0,
     coins: Number(pkg.coins) || 0,
@@ -91,6 +94,7 @@ const STATUS: Record<Status, { label: string; tone: string; icon: typeof Clock }
   DISETUJUI: { label: 'Disetujui', tone: 'bg-emerald-50 text-emerald-700', icon: CheckCircle2 },
   DITOLAK: { label: 'Ditolak', tone: 'bg-rose-50 text-rose-700', icon: XCircle },
   GAGAL: { label: 'Gagal', tone: 'bg-rose-50 text-rose-700', icon: XCircle },
+  DIBATALKAN: { label: 'Dibatalkan', tone: 'bg-rose-50 text-rose-700', icon: XCircle },
 };
 type StatusFilter = 'Menunggu' | 'Disetujui' | 'Ditolak' | 'Semua';
 type TypeFilter = 'semua' | 'pro' | 'koin';
@@ -129,6 +133,10 @@ function AdminPembayaranContent() {
     try {
       await cloudflareApi(`/api/admin/payments/${row.id}`, { method: 'PATCH', json: { status: 'DISETUJUI' } });
       setStatus(row.id, 'DISETUJUI');
+      // Muat ulang tiketnya: catatan paket sebelumnya (dasar tombol Batalkan) baru ada sekarang.
+      void cloudflareApi<{ items: PaymentRow[] }>('/api/admin/payments')
+        .then((res) => setPayments(res.items || []))
+        .catch(() => undefined);
       toast.success(info.isCoin ? `${num(info.coins)} LSQ masuk ke ${who}.` : `PRO ${who} aktif.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal memproses pembayaran.');
@@ -157,6 +165,26 @@ function AdminPembayaranContent() {
     }
   };
 
+  const cancel = async (row: PaymentRow) => {
+    const ok = await confirm({
+      title: 'Batalkan langganan dari pembayaran ini?',
+      message: `${row.user_name || row.user_email} · ${rp(row.amount || 0)}. Paket member kembali ke keadaan sebelum disetujui dan bonus LSQ-nya ditarik. Uangnya tidak otomatis kembali.`,
+      confirmLabel: 'Batalkan langganan',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(row.id);
+    try {
+      await cloudflareApi(`/api/admin/payments/${row.id}/batalkan`, { method: 'POST', json: {} });
+      setStatus(row.id, 'DIBATALKAN');
+      toast.info('Pembayaran dibatalkan, paket member dikembalikan.');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal membatalkan pembayaran.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const stats = useMemo(() => {
     const ok = payments.filter((p) => p.status === 'DISETUJUI');
     const wait = payments.filter((p) => p.status === 'MENUNGGU');
@@ -165,7 +193,7 @@ function AdminPembayaranContent() {
       wait: wait.length,
       waitSum: sum(wait),
       ok: ok.length,
-      failed: payments.filter((p) => p.status === 'DITOLAK' || p.status === 'GAGAL').length,
+      failed: payments.filter((p) => ['DITOLAK', 'GAGAL', 'DIBATALKAN'].includes(p.status)).length,
       proRevenue: sum(ok.filter((p) => !packageInfo(p).isCoin)),
       coinRevenue: sum(ok.filter((p) => packageInfo(p).isCoin)),
     };
@@ -187,7 +215,7 @@ function AdminPembayaranContent() {
     if (typeF === 'koin' && !info.isCoin) return false;
     if (statusF === 'Menunggu') return p.status === 'MENUNGGU';
     if (statusF === 'Disetujui') return p.status === 'DISETUJUI';
-    if (statusF === 'Ditolak') return p.status === 'DITOLAK' || p.status === 'GAGAL';
+    if (statusF === 'Ditolak') return ['DITOLAK', 'GAGAL', 'DIBATALKAN'].includes(p.status);
     return true;
   });
 
@@ -417,6 +445,16 @@ function AdminPembayaranContent() {
                               Tolak
                             </button>
                           </>
+                        )}
+                        {info.canCancel && (
+                          <button
+                            type="button"
+                            disabled={busy === row.id}
+                            onClick={() => void cancel(row)}
+                            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-black text-slate-500 transition hover:border-rose-200 hover:text-rose-600 disabled:opacity-60"
+                          >
+                            Batalkan
+                          </button>
                         )}
                         {wa && (
                           <a

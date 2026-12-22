@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA), BELUM merge/deploy, menunggu persetujuan Bos.** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. Nomor versi BELUM dinaikkan (jalankan `npm run versi` sebelum minta "gas").
+  SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
+  NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
+  2FA: kunci dari server, `enc1.` = AES-GCM turunan SESSION_SECRET (**ganti SESSION_SECRET = kunci baru tidak terbaca**), kunci lama polos tetap dibaca. Rollback Worker: akun dengan kunci `enc1.` tidak bisa login di Worker lama → lihat laporan `IMPLEMENTASI_TAHAP_1.md` di berkas project.
 - **2026-12-22 — 4.34.0 (web saja), BELUM deploy, menunggu "gas": 3 bahasa tahap 3C = web Kekayaan, Tabungan, Hutang & Piutang, Investasiku, `/investasi/*`, form saham/kripto/emas/deposito/target.**
   Tanpa SQL, native & Worker tidak berubah; hitungan dan data tersimpan tidak berubah. `SUDAH` ditambah `kekayaan|investment|investasi|tabungan|market-data`. `SegmentedControl` dapat prop opsional `labelOf`.
   Sekalian: kartu warna hitam (`cardColors.ts`) pakai `web-keep` supaya teks putihnya terbaca di mode gelap. Barangku & Koleksiku (tab di Kekayaan) masih Indonesia (tahap 4). Berikutnya: 3D isi Pengaturan, Impor.

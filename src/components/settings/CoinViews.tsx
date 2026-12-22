@@ -84,6 +84,7 @@ const KIND: Record<string, { label: string; icon: React.ElementType }> = {
   ref_active_referee: { label: 'Bonus dari kode teman', icon: Gift },
   ref_pro: { label: 'Teman berlangganan', icon: Crown },
   sub_bonus: { label: 'Bonus langganan', icon: Gift },
+  sub_bonus_batal: { label: 'Bonus langganan ditarik', icon: Undo2 },
   streak: { label: 'Mencatat 30 hari berturut-turut', icon: Flame },
   redeem_pro: { label: 'Tukar paket', icon: Sparkles },
   withdraw: { label: 'Tarik tunai', icon: Banknote },
