@@ -5,6 +5,8 @@ import { Save, ChevronDown, RefreshCw } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { transactionService } from '@/lib/services/transactionService';
+import { quickTxService } from '@/lib/services/quickTxService';
+import { hariIniWIB } from '@/lib/offline/antrean';
 import { accountService, Account } from '@/lib/services/accountService';
 import { updateMemberTotals } from '@/lib/services/userService';
 import { CurrencySelect } from '@/components/CurrencySelect';
@@ -96,57 +98,81 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
       // amountIDR — biarkan backend menghitung ulang lewat kurs server-side.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
 
+      // Langsung lunas = ada pembayaran kedua. Lewat endpoint atomik kalau rekeningnya cocok, jadi keduanya
+      // boleh menunggu internet (PWA/APK); selain itu butuh beberapa permintaan → harus online.
+      const rekening = accounts.find((a) => a.id === formData.accountId);
+      const bayarAtomik =
+        Boolean(rekening) && (rekening?.currency || 'IDR') === formData.currency && formData.date <= hariIniWIB();
+
       // Penyimpanan inti — catatan hutang/piutangnya sendiri.
-      await transactionService.createTransaction({
-        userId,
-        type: 'debt',
-        amount,
-        amountIDR: canConvert ? convertedAmount : undefined,
-        currency: formData.currency,
-        category: isHutang ? 'Hutang' : 'Piutang',
-        // subCategory menyimpan jenis hutang (Kartu Kredit/Pinjol/Paylater/…)
-        // agar Dashboard bisa memilah tagihan kartu kredit vs hutang lainnya.
-        subCategory: isHutang ? formData.debtKind : 'Piutang',
-        lenderName: formData.lenderName,
-        note: formData.note,
-        accountId: formData.accountId || 'General',
-        installmentTenor: calc.tenor,
-        monthlyInterest: calc.bungaPerBulan,
-        totalInterest: calc.totalBunga,
-        totalDebt: calc.totalHutang,
-        date: selectedDate,
-        displayDate,
-        status: isLunas ? 'VERIFIED' : 'PENDING',
-        paymentStatus: formData.paymentStatus,
-        // Saldo rekening terpilih langsung ikut berubah (piutang keluar,
-        // hutang tunai masuk) — dihitung server dalam satu batch.
-        applyBalance: true,
-        due: isLunas ? null : due,
-      });
+      await transactionService.createTransaction(
+        {
+          userId,
+          type: 'debt',
+          amount,
+          // IDR tidak menunggu kurs termuat (tanpa internet kursnya tidak pernah ada).
+          amountIDR: formData.currency === 'IDR' ? amount : canConvert ? convertedAmount : undefined,
+          currency: formData.currency,
+          category: isHutang ? 'Hutang' : 'Piutang',
+          // subCategory menyimpan jenis hutang (Kartu Kredit/Pinjol/Paylater/…)
+          // agar Dashboard bisa memilah tagihan kartu kredit vs hutang lainnya.
+          subCategory: isHutang ? formData.debtKind : 'Piutang',
+          lenderName: formData.lenderName,
+          note: formData.note,
+          accountId: formData.accountId || 'General',
+          installmentTenor: calc.tenor,
+          monthlyInterest: calc.bungaPerBulan,
+          totalInterest: calc.totalBunga,
+          totalDebt: calc.totalHutang,
+          date: selectedDate,
+          displayDate,
+          status: isLunas ? 'VERIFIED' : 'PENDING',
+          paymentStatus: formData.paymentStatus,
+          // Saldo rekening terpilih langsung ikut berubah (piutang keluar,
+          // hutang tunai masuk) — dihitung server dalam satu batch.
+          applyBalance: true,
+          due: isLunas ? null : due,
+        },
+        { bolehAntre: !isLunas || bayarAtomik },
+      );
 
       // Sinkronisasi lanjutan (dampak keuangan saat langsung ditandai lunas)
       // bersifat non-fatal — catatan hutang/piutangnya sendiri sudah tersimpan.
       if (isLunas) {
         try {
           const financeType = isHutang ? 'pengeluaran' : 'pemasukan';
-          await transactionService.createTransaction({
-            userId,
-            type: financeType,
-            amount,
-            amountIDR: canConvert ? convertedAmount : undefined,
-            currency: formData.currency,
-            category: isHutang ? 'Hutang' : 'Piutang',
-            subCategory: `${isHutang ? 'Hutang' : 'Piutang'} Lunas`,
-            accountId: formData.accountId || 'General',
-            date: selectedDate,
-            displayDate,
-            note: `[Lunas] ${isHutang ? 'Hutang' : 'Piutang'} ${formData.lenderName ? `ke/dari ${formData.lenderName}` : ''} - ${formData.note || ''}`.trim(),
-            status: 'VERIFIED',
-          });
-          await updateMemberTotals(userId, financeType, amount);
-          if (formData.accountId) {
-            const balanceChange = financeType === 'pemasukan' ? amount : -amount;
-            await accountService.updateAccountBalance(formData.accountId, balanceChange);
+          const catatan =
+            `[Lunas] ${isHutang ? 'Hutang' : 'Piutang'} ${formData.lenderName ? `ke/dari ${formData.lenderName}` : ''} - ${formData.note || ''}`.trim();
+          if (bayarAtomik) {
+            await quickTxService.create({
+              type: financeType,
+              amount,
+              accountId: formData.accountId,
+              category: isHutang ? 'Hutang' : 'Piutang',
+              subCategory: `${isHutang ? 'Hutang' : 'Piutang'} Lunas`,
+              note: catatan,
+              date: formData.date,
+            });
+          } else {
+            await transactionService.createTransaction({
+              userId,
+              type: financeType,
+              amount,
+              amountIDR: canConvert ? convertedAmount : undefined,
+              currency: formData.currency,
+              category: isHutang ? 'Hutang' : 'Piutang',
+              subCategory: `${isHutang ? 'Hutang' : 'Piutang'} Lunas`,
+              accountId: formData.accountId || 'General',
+              date: selectedDate,
+              displayDate,
+              note: catatan,
+              status: 'VERIFIED',
+            });
+            await updateMemberTotals(userId, financeType, amount);
+            if (formData.accountId) {
+              const balanceChange = financeType === 'pemasukan' ? amount : -amount;
+              await accountService.updateAccountBalance(formData.accountId, balanceChange);
+            }
           }
         } catch (syncErr) {
           console.error('Catatan hutang/piutang tersimpan, tapi gagal sinkronisasi dampak keuangan:', syncErr);

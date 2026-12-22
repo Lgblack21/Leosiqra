@@ -1,5 +1,6 @@
 import { cloudflareApi, clearApiCache } from '@/lib/cloudflare-api';
 import { auth } from '@/lib/cf-client';
+import { kirimAntrean } from '@/lib/offline/antrean';
 
 // onSnapshot di bawah cuma fetch sekali, bukan live subscription beneran —
 // bus ini menyambungkan tiap mutasi ke listener aktif supaya auto-refetch.
@@ -42,16 +43,19 @@ const refreshAllOnFocus = () => {
   runAllListeners();
 };
 
-// Data selalu langsung tersimpan di server (tidak ada antrean offline), jadi
-// "sinkron" = ambil ulang semua data yang sedang tampil dari server.
+// "Sinkron" = kirim catatan yang masih menunggu internet (lib/offline), lalu ambil ulang semua data
+// yang sedang tampil dari server.
 export const DATA_SYNCED_EVENT = 'leosiqra:data-synced';
 export const getLastSyncAt = () => lastFocusRefresh;
 export const refreshAllData = async () => {
   // Cek koneksi & sesi dulu supaya gagal sinkron terlihat, bukan diam-diam.
   clearApiCache();
-  await cloudflareApi('/api/auth/me');
+  await cloudflareApi('/api/auth/me', { tanpaSalinan: true });
+  await kirimAntrean();
   runAllListeners();
 };
+/** Ambil ulang semua data yang sedang tampil (mis. setelah internet tersambung lagi). */
+export const reloadAllData = () => runAllListeners();
 if (typeof window !== 'undefined') {
   window.addEventListener('focus', refreshAllOnFocus);
   document.addEventListener('visibilitychange', () => {

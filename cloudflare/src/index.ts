@@ -3453,7 +3453,17 @@ const resolveIdrAmount = async (
   return amount;
 };
 
+// Id transaksi dari klien (UUID, dibuat sekali per ketukan Simpan). Catatan yang dibuat
+// tanpa internet dikirim ulang otomatis, dan jawaban "tersimpan" bisa hilang di jalan:
+// id yang sama = catatan yang sama, jadi kirim ulang tidak pernah tercatat dua kali
+// (PRIMARY KEY transactions.id; INSERT + saldo selalu satu batch).
+const clientTxId = (raw: unknown): string | null =>
+  typeof raw === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(raw) ? raw : null;
+const ownTxExists = async (env: Env, userId: string, id: string | null) =>
+  Boolean(id && (await env.DB.prepare("SELECT 1 AS ok FROM transactions WHERE id = ? AND user_id = ?").bind(id, userId).first()));
+
 interface TransactionInsertParams {
+  id?: string;
   type: string;
   amount: number;
   amountIdr?: number;
@@ -3513,7 +3523,7 @@ const insertTransactionRecord = async (env: Env, userId: string, params: Transac
     amountIdr = params.amount;
   }
 
-  const id = generateId();
+  const id = params.id ?? generateId();
 
   // Hutang/piutang yang langsung memengaruhi saldo: hanya ke rekening sungguhan
   // dengan mata uang yang sama (tanpa konversi diam-diam). Penanda
@@ -3670,7 +3680,10 @@ async function handleCreateTransaction(request: Request, env: Env) {
     apply_balance?: boolean;
     tags?: unknown;
     due?: unknown;
+    id?: unknown;
   }>(request);
+  const clientId = clientTxId(payload.id);
+  if (await ownTxExists(env, authResult.session.user.id, clientId)) return json({ ok: true, id: clientId, duplicate: true });
   const accountError = await assertOwnAccounts(env, authResult.session.user.id, [payload.account_id, payload.target_account_id]);
   if (accountError) return accountError;
 
@@ -3693,6 +3706,7 @@ async function handleCreateTransaction(request: Request, env: Env) {
   const extra: Record<string, unknown> = { ...(tagList?.length ? { tags: tagList } : {}), ...(due ? { due } : {}) };
 
   const { id, balanceApplied } = await insertTransactionRecord(env, authResult.session.user.id, {
+    ...(clientId ? { id: clientId } : {}),
     type: payload.type,
     amount: payload.amount,
     amountIdr: payload.amount_idr,
@@ -3715,6 +3729,10 @@ async function handleCreateTransaction(request: Request, env: Env) {
     note: payload.note,
     applyDebtBalance: payload.apply_balance === true,
     ...(Object.keys(extra).length ? { payload: extra } : {}),
+  }).catch(async (error) => {
+    // Dua kiriman id yang sama bersamaan: yang kalah ditolak PRIMARY KEY, catatannya sudah ada.
+    if (clientId && (await ownTxExists(env, authResult.session.user.id, clientId))) return { id: clientId, balanceApplied: payload.apply_balance === true };
+    throw error;
   });
 
   return json({ ok: true, id, balance_applied: balanceApplied }, { status: 201 });
@@ -4235,7 +4253,10 @@ async function handleCreateTransfer(request: Request, env: Env) {
     note?: string;
     date?: string;
     kind?: "transfer" | "topup";
+    id?: unknown;
   }>(request);
+  const clientId = clientTxId(payload.id);
+  if (await ownTxExists(env, userId, clientId)) return json({ ok: true, ids: [clientId], duplicate: true });
 
   const amount = Number(payload.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -4278,7 +4299,7 @@ async function handleCreateTransfer(request: Request, env: Env) {
   const label = payload.kind === "topup" || isExternal || to?.type === "E-Wallet" ? "Top Up" : "Transfer";
   const baseNote = String(payload.note ?? "").trim() || `${label} ke ${isExternal ? "Digital Wallet" : to!.name}`;
   const now = nowIso();
-  const outId = generateId();
+  const outId = clientId ?? generateId();
   const inId = generateId();
   const insertSql = `INSERT INTO transactions (
       id, user_id, type, amount, amount_idr, category, sub_category, currency,
@@ -4309,7 +4330,12 @@ async function handleCreateTransfer(request: Request, env: Env) {
       ).bind(amountIdr, amountIdr, userId)
     );
   }
-  await env.DB.batch(statements);
+  try {
+    await env.DB.batch(statements);
+  } catch (error) {
+    if (await ownTxExists(env, userId, clientId)) return json({ ok: true, ids: [clientId], duplicate: true });
+    throw error;
+  }
 
   return json({ ok: true, ids: to ? [outId, inId] : [outId], amountTo, label }, { status: 201 });
 }
@@ -4358,7 +4384,10 @@ async function handleQuickTransaction(request: Request, env: Env) {
     account_id?: string;
     note?: string;
     date?: string;
+    id?: unknown;
   }>(request);
+  const clientId = clientTxId(payload.id);
+  if (await ownTxExists(env, userId, clientId)) return json({ ok: true, id: clientId, duplicate: true });
 
   // Shortcut iOS (Ask Each Time) mengirim semuanya sebagai teks, jadi normalisasi
   // dulu: type di-lowercase/trim, amount di-Number-kan supaya "50000" tetap valid.
@@ -4415,23 +4444,28 @@ async function handleQuickTransaction(request: Request, env: Env) {
 
   const currency = match.currency || "IDR";
   const amountIdr = await resolveIdrAmount(currency, amount, undefined);
-  const id = generateId();
+  const id = clientId ?? generateId();
   const now = nowIso();
 
   // Catat transaksi + ubah saldo dalam satu batch atomik — kalau dipisah, update saldo
   // yang gagal membuat transaksi tercatat tapi saldo tertinggal.
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO transactions (
-         id, user_id, type, amount, amount_idr, category, sub_category, currency,
-         account_id, date, display_date, note, status, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, ?)`
-    ).bind(
-      id, userId, type, amount, amountIdr, payload.category?.trim() || null, payload.sub_category?.trim() || null,
-      currency, match.id, date, date, payload.note?.trim() || null, now, now
-    ),
-    ...quickTxBalanceStatements(env, userId, id, match.id, type, amount),
-  ]);
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO transactions (
+           id, user_id, type, amount, amount_idr, category, sub_category, currency,
+           account_id, date, display_date, note, status, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, ?)`
+      ).bind(
+        id, userId, type, amount, amountIdr, payload.category?.trim() || null, payload.sub_category?.trim() || null,
+        currency, match.id, date, date, payload.note?.trim() || null, now, now
+      ),
+      ...quickTxBalanceStatements(env, userId, id, match.id, type, amount),
+    ]);
+  } catch (error) {
+    if (await ownTxExists(env, userId, clientId)) return json({ ok: true, id: clientId, duplicate: true });
+    throw error;
+  }
 
   try {
     const durableId = env.REALTIME_ROOM.idFromName(`member:${userId}`);

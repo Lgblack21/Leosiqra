@@ -12,6 +12,8 @@ import { AmountCalculatorButton } from '@/components/ui/AmountCalculator';
 import { CategorySelect } from './CategorySelect';
 import { CurrencySelect } from './CurrencySelect';
 import { transactionService, TransactionType } from '@/lib/services/transactionService';
+import { quickTxService } from '@/lib/services/quickTxService';
+import { hariIniWIB } from '@/lib/offline/antrean';
 import { updateMemberTotals } from '@/lib/services/userService';
 import { accountService, Account } from '@/lib/services/accountService';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
@@ -104,6 +106,25 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
       return;
     }
 
+    const selesai = () => {
+      onClose();
+
+      setTags([]);
+      place.reset();
+      setFormData({
+        date: toLocalDateString(),
+        note: '',
+        currency: 'IDR',
+        amount: '',
+        category: '',
+        subCategory: '',
+        accountId: '',
+        installmentTenor: '',
+        monthlyInterest: '',
+        totalInterest: '',
+      });
+    };
+
     setLoading(true);
     try {
       // Kirim amountIDR cuma kalau memang berhasil dikonversi (IDR asli, atau
@@ -112,6 +133,31 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
       // jangan pernah kirim amount mentah sebagai amountIDR, nanti backend
       // menganggapnya nilai IDR final dan tidak akan dikoreksi lagi.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
+
+      // Transaksi + saldo + total dalam satu permintaan atomik; tanpa internet (PWA/APK) tersimpan di HP
+      // dan terkirim sendiri. Jalur lama di bawah tinggal untuk yang tidak didukung endpoint itu:
+      // tanggal di masa depan atau mata uang yang beda dari rekeningnya.
+      const rekening = accounts.find((a) => a.id === formData.accountId);
+      if (
+        (type === 'pemasukan' || type === 'pengeluaran') &&
+        rekening &&
+        (rekening.currency || 'IDR') === formData.currency &&
+        formData.date <= hariIniWIB()
+      ) {
+        const res = await quickTxService.create({
+          type,
+          amount: amountNum,
+          accountId: formData.accountId,
+          category: formData.category,
+          subCategory: formData.subCategory,
+          note: formData.note,
+          date: formData.date,
+          tags,
+        });
+        await place.commit(res.id, formData.note);
+        selesai();
+        return;
+      }
 
       // Penyimpanan inti — jika ini gagal, tidak ada apa pun yang tersimpan
       // dan aman untuk user mencoba lagi.
@@ -150,22 +196,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
         console.error('Transaksi tersimpan, tapi gagal sinkronisasi ringkasan/saldo:', syncErr);
       }
 
-      onClose();
-
-      setTags([]);
-      place.reset();
-      setFormData({
-        date: toLocalDateString(),
-        note: '',
-        currency: 'IDR',
-        amount: '',
-        category: '',
-        subCategory: '',
-        accountId: '',
-        installmentTenor: '',
-        monthlyInterest: '',
-        totalInterest: '',
-      });
+      selesai();
     } catch (err) {
       console.error('Error adding transaction:', err);
       setError(err instanceof Error ? err.message : 'Gagal menyimpan transaksi. Silakan coba lagi.');
@@ -357,11 +388,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
               ) : (
                 <p className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 fs-12.5 text-slate-500">
                   Belum ada rekening.{' '}
-                  <Link
-                    href="/rekening"
-                    onClick={onClose}
-                    className="font-semibold text-slate-900 underline"
-                  >
+                  <Link href="/rekening" onClick={onClose} className="font-semibold text-slate-900 underline">
                     Tambah rekening
                   </Link>{' '}
                   dulu supaya saldonya ikut tercatat.

@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.24.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.25.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,16 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.25.0 (web, sekalian 4.24.1) DI-DEPLOY 22 Des setelah "gas" (PR #56 + #55, pastikan di run Deploy main terakhir), Worker BERUBAH, tanpa SQL, native tidak berubah: input offline + sinkron otomatis (PWA/APK).**
+  Branch claude/project-thread-nesnux. Kode di `src/lib/offline/` (simpanan IndexedDB, antrean, tempelan ke daftar/saldo), `SinkronOtomatis.tsx`
+  (root layout), `public/sw.js` (berkas aplikasi, jaringan dulu), `scripts/tulis-offline.mjs` → `out/offline-aset.json`. Hanya aktif di aplikasi
+  terpasang (`modeAplikasi`), tab browser biasa tidak menyimpan apa pun.
+  Anti dobel: klien membuat UUID, Worker memakainya sebagai `transactions.id` (quick-transaction, transfer, transactions); kirim ulang = `duplicate: true`.
+  Bisa offline: pengeluaran, pemasukan, transfer/top up, catat hutang/piutang. TIDAK bisa: AI, ubah/hapus catatan lama, bayar hutang, tabungan,
+  investasi, rekening/kategori baru, Usahaku. **Usaha pinjaman sengaja tidak diantre dan tidak disalin ke HP** (datanya tidak disentuh).
+  Alur yang mengubah saldo lewat beberapa permintaan JANGAN diantre (bisa setengah jadi): pakai `kirimCatatan` hanya untuk satu permintaan atomik.
+  AddTransactionModal/TopUpModal/DebtModal (lunas) sekarang lewat endpoint atomik; jalur lama tinggal untuk tanggal depan / beda mata uang.
+  Teruji di Worker + D1 lokal dan Playwright (HP & tablet). BELUM dicek: iPhone/Android/APK asli. iOS native (App Store) tidak mendukung service worker.
 - **2026-12-22 — 4.24.1 PR (branch claude/logo-pembuka-1797938614, tanpa SQL, native tidak berubah): logo pembuka ±1,6 dtk.**
   BrandSplash: `sisaSplashMs()` = maks(0,7 dtk, 1,6 dtk − performance.now()); AppShell tanpa sesi menunggu itu dulu
   sebelum pindah ke /masuk (dulu langsung, logo tidak kelihatan). Teruji Playwright: masuk ±1,8 dtk, belum masuk ±1,55 dtk.

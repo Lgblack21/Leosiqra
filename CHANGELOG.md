@@ -199,6 +199,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.23.0 | 22 Des 2026 | Tampilan baru Tim Usahaku |
 | 4.24.0 | 22 Des 2026 | Perapian Usahaku dan aplikasi Tim |
 | 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
+| 4.25.0 | 22 Des 2026 | Tetap bisa mencatat tanpa internet |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -212,6 +213,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.25.0 — 2026-12-22 — Tetap bisa mencatat tanpa internet
+
+- Aplikasi di HP dan tablet (PWA dan APK) tetap bisa dibuka tanpa internet, lengkap dengan saldo dan transaksi terakhirmu.
+- Lagi tanpa sinyal? Tetap catat pengeluaran, pemasukan, transfer, dan hutang atau piutang seperti biasa, termasuk lewat Input Cepat. Catatannya tersimpan di HP dan terkirim sendiri begitu aplikasi tersambung lagi.
+- Sinyal putus di tengah menyimpan tidak lagi membuat catatan dobel.
+- Kalau ada catatan yang ditolak, misalnya karena rekeningnya sudah dihapus, kamu dikabari dan bisa memilih coba lagi atau hapus.
+- Yang masih butuh internet: AI (chat, suara, scan struk), tabungan, investasi, dan Usahaku. Buka aplikasinya sekali saat online supaya mode ini siap.
 
 ## 4.24.1 — 2026-12-22 — Logo pembuka tampil sebentar dulu
 

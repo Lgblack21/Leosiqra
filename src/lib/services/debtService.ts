@@ -1,4 +1,5 @@
 import { cloudflareApi } from '../cloudflare-api';
+import { kirimCatatan } from '../offline/antrean';
 import { notifyCollectionChanged } from '../cf-firestore';
 import type { Transaction } from './transactionService';
 import type { DebtDue } from '@/lib/debtDue';
@@ -94,8 +95,10 @@ export const debtService = {
     due?: DebtDue | null;
   }) {
     const category = input.isHutang ? 'Hutang' : 'Piutang';
-    const result = await cloudflareApi<{ id: string }>('/api/member/transactions', {
-      method: 'POST',
+    // Tanpa internet (PWA/APK) disimpan di HP dan terkirim sendiri saat online.
+    const result = await kirimCatatan({
+      jenis: 'transaksi',
+      path: '/api/member/transactions',
       json: {
         type: 'debt',
         amount: input.amount,
@@ -118,6 +121,7 @@ export const debtService = {
       },
     });
     notifyCollectionChanged('transactions');
+    notifyCollectionChanged('accounts');
     return result.id;
   },
 };

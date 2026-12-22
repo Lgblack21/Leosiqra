@@ -1,4 +1,4 @@
-import { cloudflareApi } from '../cloudflare-api';
+import { kirimCatatan } from '../offline/antrean';
 import { notifyCollectionChanged } from '../cf-firestore';
 
 // Transfer / top up lewat endpoint server (POST /api/member/transfer): dua sisi
@@ -13,22 +13,23 @@ export const transferService = {
     amount: number;
     note?: string;
     date?: string; // YYYY-MM-DD, default hari ini (WIB) di server
+    kind?: 'transfer' | 'topup';
   }) {
-    const result = await cloudflareApi<{ ok: boolean; ids: string[]; amountTo: number; label: string }>(
-      '/api/member/transfer',
-      {
-        method: 'POST',
-        json: {
-          from_account_id: input.fromAccountId,
-          to_account_id: input.toAccountId,
-          amount: input.amount,
-          note: input.note ?? '',
-          ...(input.date ? { date: input.date } : {}),
-        },
+    // Tanpa internet (PWA/APK) transfer disimpan di HP dan terkirim sendiri saat online.
+    const { id } = await kirimCatatan({
+      jenis: 'transfer',
+      path: '/api/member/transfer',
+      json: {
+        from_account_id: input.fromAccountId,
+        to_account_id: input.toAccountId,
+        amount: input.amount,
+        note: input.note ?? '',
+        ...(input.date ? { date: input.date } : {}),
+        ...(input.kind ? { kind: input.kind } : {}),
       },
-    );
+    });
     notifyCollectionChanged('transactions');
     notifyCollectionChanged('accounts');
-    return result;
+    return { id };
   },
 };

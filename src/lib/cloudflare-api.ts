@@ -1,6 +1,24 @@
+import { bacaJawaban, bolehDisalin, lupakanAkun, modeAplikasi, simpanJawaban } from './offline/simpanan';
+import { tempelkan } from './offline/tempelan';
+
 export type CloudflareApiOptions = RequestInit & {
   json?: unknown;
+  /** Berhenti menunggu setelah sekian ms dan anggap tidak ada internet. */
+  batasMs?: number;
+  /** Jangan pakai salinan di perangkat saat offline (mis. untuk mengecek koneksi). */
+  tanpaSalinan?: boolean;
 };
+
+/**
+ * Permintaan tidak sampai ke server (atau jawabannya hilang di jalan). Tetap TypeError seperti galat bawaan
+ * fetch, supaya pemanggil lama yang membedakan galat jaringan tidak berubah.
+ */
+export class GagalJaringan extends TypeError {
+  constructor() {
+    super('Tidak ada koneksi internet. Coba lagi setelah tersambung.');
+    this.name = 'GagalJaringan';
+  }
+}
 
 const defaultBaseUrl = process.env.NEXT_PUBLIC_CLOUDFLARE_API_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? '';
 
@@ -43,7 +61,50 @@ export async function cloudflareApi<T>(path: string, options: CloudflareApiOptio
   return structuredClone(await promise);
 }
 
+const SALINAN_SETELAH_MS = 8_000;
+export const DATA_TELAT_TIBA = 'leosiqra:data-telat-tiba';
+
+// Aplikasi terpasang (PWA/APK): data yang berhasil dibaca disalin di perangkat; tanpa internet (atau sinyal
+// yang menggantung) salinan itu yang dipakai. Catatan yang belum terkirim ditempelkan ke hasilnya.
 async function request<T>(path: string, options: CloudflareApiOptions): Promise<T> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  if (!modeAplikasi()) return kirim<T>(path, options);
+  if (method !== 'GET') {
+    const hasil = await kirim<T>(path, options);
+    if (path.startsWith('/api/auth/')) await lupakanAkun();
+    return hasil;
+  }
+  if (!bolehDisalin(path) || options.tanpaSalinan) return kirim<T>(path, options);
+
+  const segar = kirim<T>(path, options).then(async (data) => {
+    await simpanJawaban(path, data);
+    return data;
+  });
+  const lama = async () => (await bacaJawaban(path)) as { data: T } | null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const menggantung = new Promise<{ data: T } | null>((resolve) => {
+    timer = setTimeout(async () => {
+      const salinan = await lama();
+      resolve(salinan);
+      // Jawaban aslinya datang belakangan → layar yang terlanjur memakai salinan diberi tahu.
+      if (salinan) void segar.then(() => window.dispatchEvent(new Event(DATA_TELAT_TIBA))).catch(() => undefined);
+    }, SALINAN_SETELAH_MS);
+  });
+  try {
+    const cepat = await Promise.race([segar.then((data) => ({ data })), menggantung]);
+    return await tempelkan(path, cepat ? cepat.data : await segar);
+  } catch (e) {
+    const salinan = e instanceof GagalJaringan ? await lama() : null;
+    if (!salinan) throw e;
+    return await tempelkan(path, salinan.data);
+  } finally {
+    clearTimeout(timer);
+    segar.catch(() => undefined);
+  }
+}
+
+async function kirim<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...options }: CloudflareApiOptions): Promise<T> {
+  void _tanpa;
   const url = path.startsWith('http') ? path : `${defaultBaseUrl}${path}`;
   const headers = new Headers(options.headers);
 
@@ -51,25 +112,41 @@ async function request<T>(path: string, options: CloudflareApiOptions): Promise<
     headers.set('content-type', 'application/json');
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    body: options.json !== undefined ? JSON.stringify(options.json) : options.body,
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    let message = 'Request ke Cloudflare API gagal.';
+  const batas = batasMs ? new AbortController() : null;
+  const timer = batas ? setTimeout(() => batas.abort(), batasMs) : undefined;
+  try {
+    let response: Response;
     try {
-      const data = (await response.json()) as { error?: string };
-      if (data.error) {
-        message = data.error;
-      }
-    } catch {
-      // noop
+      response = await fetch(url, {
+        ...options,
+        ...(batas ? { signal: batas.signal } : {}),
+        headers,
+        body: options.json !== undefined ? JSON.stringify(options.json) : options.body,
+        credentials: 'include',
+      });
+    } catch (e) {
+      // Dibatalkan pemanggil sendiri ≠ tidak ada internet.
+      if (options.signal?.aborted) throw e;
+      throw new GagalJaringan();
     }
-    throw new Error(message);
-  }
 
-  return (await response.json()) as T;
+    let data: unknown;
+    let terbaca = true;
+    try {
+      data = await response.json();
+    } catch {
+      terbaca = false;
+    }
+    if (!response.ok) {
+      // 5xx tanpa JSON = gangguan sebelum sampai ke Worker, bukan jawaban aplikasi.
+      if (!terbaca && response.status >= 500 && modeAplikasi()) throw new GagalJaringan();
+      const pesan = (data as { error?: string } | undefined)?.error;
+      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), { status: response.status });
+    }
+    // Terputus di tengah jawaban, atau halaman login Wi-Fi umum yang menyamar jadi jawaban.
+    if (!terbaca) throw new GagalJaringan();
+    return data as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }

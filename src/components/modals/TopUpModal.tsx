@@ -5,6 +5,7 @@ import { Save, ChevronDown, RefreshCw } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { transactionService } from '@/lib/services/transactionService';
+import { transferService } from '@/lib/services/transferService';
 import { accountService, Account } from '@/lib/services/accountService';
 import { updateMemberTotals } from '@/lib/services/userService';
 import { CurrencySelect } from '@/components/CurrencySelect';
@@ -58,6 +59,18 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
 
   const handleCreate = async () => {
     if (!userId || !formData.amount) return;
+    const selesai = () => {
+      onClose();
+      setFormData({
+        type: 'topup',
+        amount: '',
+        currency: 'IDR',
+        accountId: '',
+        targetAccountId: '',
+        note: '',
+        date: toLocalDateString(),
+      });
+    };
     setError('');
     setLoading(true);
 
@@ -96,6 +109,27 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
       // karena uangnya beneran keluar dari rekening yang terlacak.
       const isInternalTransfer = !!formData.targetAccountId && formData.targetAccountId !== 'Wallet';
       const sourceType = isInternalTransfer ? 'transfer' : 'pengeluaran';
+
+      // Satu permintaan atomik di server (dua sisi + saldo); tanpa internet (PWA/APK) tersimpan di HP dan
+      // terkirim sendiri. Jalur lama di bawah tinggal untuk rekening kosong / mata uang yang beda dari rekeningnya.
+      const sumber = accounts.find((a) => a.id === formData.accountId);
+      if (
+        sumber &&
+        formData.targetAccountId &&
+        formData.targetAccountId !== formData.accountId &&
+        (sumber.currency || 'IDR') === formData.currency
+      ) {
+        await transferService.createTransfer({
+          fromAccountId: formData.accountId,
+          toAccountId: formData.targetAccountId,
+          amount,
+          note: formData.note,
+          date: formData.date,
+          kind: formData.type,
+        });
+        selesai();
+        return;
+      }
 
       // Penyimpanan inti — pengeluaran/transfer dari rekening sumber.
       await transactionService.createTransaction({
@@ -153,16 +187,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
         console.error('Pengeluaran sumber tersimpan, tapi gagal sinkronisasi tujuan/saldo:', syncErr);
       }
 
-      onClose();
-      setFormData({
-        type: 'topup',
-        amount: '',
-        currency: 'IDR',
-        accountId: '',
-        targetAccountId: '',
-        note: '',
-        date: toLocalDateString(),
-      });
+      selesai();
     } catch (e) {
       console.error(e);
       setError(e instanceof Error ? e.message : 'Gagal menyimpan transfer/top up. Silakan coba lagi.');

@@ -33,6 +33,12 @@
 # membandingkan versi.json dengan versinya sendiri untuk tahu ada deploy baru.
 /versi.json
   Cache-Control: no-store
+# Daftar berkas mode offline & service worker: harus selalu versi terbaru.
+/offline-aset.json
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
+/sw.js
+  Cache-Control: no-cache
 /manifest.json
   Cache-Control: no-cache
   X-Robots-Tag: noindex
