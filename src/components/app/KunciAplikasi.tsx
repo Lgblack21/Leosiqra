@@ -25,9 +25,12 @@ import {
   bukaPasskey,
   catatSalah,
   hapusKunciLokal,
+  masihTerbuka,
   nolkanSalah,
+  perbaruiTerbuka,
   simpanKunciLokal,
   tandaiBio,
+  tandaiTerbuka,
   tempatKunci,
   type JenisBio,
 } from '@/lib/kunciAplikasi';
@@ -56,15 +59,17 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
   const pwa = tempat === 'pwa';
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<StatusKunci | null>(null);
-  // Ada catatan kunci di HP → langsung terkunci sejak dibuka (isi aplikasi tidak sempat terlihat).
-  const [terkunci, setTerkunci] = useState(() => Boolean(bacaKunci()));
+  // Ada catatan kunci di HP → langsung terkunci sejak dibuka (isi aplikasi tidak sempat terlihat),
+  // kecuali halamannya cuma dimuat ulang padahal kuncinya sudah dibuka (lihat masihTerbuka).
+  const [lanjutan] = useState(masihTerbuka);
+  const [terkunci, setTerkunci] = useState(() => Boolean(bacaKunci()) && !lanjutan);
   const [pindah, setPindah] = useState<string | null>(null);
   const [permintaan, setPermintaan] = useState<Permintaan | null>(null);
   const [info, setInfo] = useState(false);
   const latarSejak = useRef<number | null>(null);
   const awal = useRef(true);
   // Dibuka dengan catatan kunci dari sesi sebelumnya → kunci. Baru masuk (belum ada catatan) → tidak langsung dikunci.
-  const adaCatatanAwal = useRef(Boolean(bacaKunci()));
+  const adaCatatanAwal = useRef(Boolean(bacaKunci()) && !lanjutan);
   const [tawarBio, setTawarBio] = useState<InfoBio | null>(null);
   // Rahasia biometrik yang dipakai membuka kunci tanpa internet, dikirim ke server begitu online.
   const tertunda = useRef<{ secret: string } | null>(null);
@@ -130,6 +135,34 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     const id = setTimeout(() => void periksa(harus), 0);
     return () => clearTimeout(id);
   }, [user, periksa]);
+
+  // Tandai "sudah dibuka" supaya halaman yang dimuat ulang tidak meminta kunci lagi.
+  const uidTerbuka = user && status?.aktif && !terkunci ? user.uid : null;
+  useEffect(() => {
+    if (terkunci) tandaiTerbuka(null);
+    else if (uidTerbuka) tandaiTerbuka(uidTerbuka);
+  }, [terkunci, uidTerbuka]);
+  useEffect(() => {
+    let tampil = document.visibilityState === 'visible';
+    const lihat = () => {
+      const tadi = tampil;
+      tampil = document.visibilityState === 'visible';
+      if (!tampil) {
+        if (tadi) perbaruiTerbuka();
+      } else if (!masihTerbuka()) tandaiTerbuka(null); // ≥ 1 menit di latar belakang: muat ulang apa pun → terkunci
+      else perbaruiTerbuka();
+    };
+    // Di latar belakang waktunya sudah dicatat saat disembunyikan; jangan diperbarui lagi.
+    const pergi = () => {
+      if (tampil) perbaruiTerbuka();
+    };
+    document.addEventListener('visibilitychange', lihat);
+    window.addEventListener('pagehide', pergi);
+    return () => {
+      document.removeEventListener('visibilitychange', lihat);
+      window.removeEventListener('pagehide', pergi);
+    };
+  }, []);
 
   // Latar belakang ↔ aktif lagi.
   useEffect(() => {
@@ -258,6 +291,7 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
           onTerbuka={(t, cara) => {
             tertunda.current = t ?? null;
             setTerkunci(false);
+            tandaiTerbuka(bacaKunci()?.uid ?? null); // juga saat offline, sebelum status server terbaca
             // Masuk pakai sandi & biometrik belum dinyalakan → tawarkan sekali (biometrik juga jalan tanpa internet).
             if (cara === 'sandi' && !pwa && !status?.bio && !localStorage.getItem(TAWAR_BIO_KEY)) {
               void bioTersedia().then((x) => x.ada && setTawarBio(x));

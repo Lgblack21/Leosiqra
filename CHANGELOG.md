@@ -213,6 +213,8 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.34.0 | 23 Des 2026 | Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa |
 | 4.35.0 | 23 Des 2026 | Pengaturan dan Impor dalam 3 bahasa |
 | 4.36.0 | 23 Des 2026 | AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa |
+| 4.36.1 | 23 Des 2026 | Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran |
+| 4.36.2 | 23 Des 2026 | Aplikasi tidak lagi terkunci saat pindah halaman |
 | 4.37.0 | 23 Des 2026 | Pajak, Langganan & Dompet Bersama 3 bahasa |
 <!-- peta-baru -->
 
@@ -234,6 +236,18 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Langgananku dan Dompet Bersama** ikut 3 bahasa, di web maupun di aplikasi HP. Nama langganan, dompet, dan catatan yang kamu tulis sendiri tidak diubah.
 - **Diperbaiki:** di mode gelap, tombol Tambah di Langgananku tidak kelihatan dan beberapa tulisan di kartu ungu Dompet Bersama susah dibaca.
 - Barangku, Koleksiku, Usahaku, dan beberapa fitur lain masih Bahasa Indonesia, menyusul di tahap berikutnya. Pesan error dari server juga belum.
+
+## 4.36.2 — 2026-12-23 — Aplikasi tidak lagi terkunci saat pindah halaman
+
+- **Diperbaiki:** aplikasi Android bisa tiba-tiba meminta kata sandi atau sidik jari lagi padahal baru dibuka, misalnya saat melihat Riwayat versi sesudah ada pembaruan. Sekarang kunci yang sudah dibuka tetap terbuka selama aplikasi dipakai.
+- Leosiqra tetap terkunci saat aplikasi ditutup, ditinggal lebih dari 1 menit, atau lama tidak disentuh.
+
+## 4.36.1 — 2026-12-23 — Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran
+
+- **Verifikasi 2 langkah lebih aman.** Baru aktif setelah kode dari aplikasi authenticator benar, dan kamu mendapat 8 kode pemulihan untuk jaga-jaga kalau HP hilang. Yang sudah memakainya tidak perlu memasang ulang.
+- **Akun yang masuk dengan Google** sekarang bisa mematikan verifikasi 2 langkah sendiri, setelah konfirmasi lewat Google dan kode.
+- **Akun yang dinonaktifkan** langsung keluar dari semua perangkat. Tautan Google Sheets dan Kalender, akses AI, serta sinkron otomatisnya ikut berhenti.
+- **Pembayaran paket** yang sudah disetujui tidak bisa terhitung dua kali.
 
 ## 4.36.0 — 2026-12-23 — AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa
 

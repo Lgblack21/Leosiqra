@@ -52,6 +52,41 @@ export type KunciLokal = {
   gagalBio?: number;
 };
 
+// ── Tetap terbuka saat halaman dimuat ulang ─────────────────────────────────
+// Sebagian perpindahan memuat ulang seluruh halaman (menu yang dibuka versi web, pembaruan otomatis
+// sesudah rilis, tombol "Muat ulang"). Itu bukan "aplikasi ditutup lalu dibuka", jadi kunci yang sudah
+// dibuka tidak boleh muncul lagi. Penandanya di sessionStorage: hilang begitu aplikasi ditutup.
+// Isinya hanya uid + waktu terakhir terlihat. Di APK server tetap penentu (sesi terkunci ditolak 423).
+const TERBUKA_KEY = 'leosiqra_kunci_terbuka';
+
+/** Masih terbuka? Hanya kalau akunnya sama dan terakhir terlihat < batas latar belakang (1 menit). */
+export function masihTerbuka(): boolean {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(TERBUKA_KEY) ?? 'null') as { uid?: string; at?: number } | null;
+    const lama = Date.now() - (v?.at ?? 0);
+    return Boolean(v?.uid) && v?.uid === bacaKunci()?.uid && lama >= 0 && lama < KUNCI_SETELAH_MS;
+  } catch {
+    return false;
+  }
+}
+export function tandaiTerbuka(uid: string | null) {
+  try {
+    if (uid) sessionStorage.setItem(TERBUKA_KEY, JSON.stringify({ uid, at: Date.now() }));
+    else sessionStorage.removeItem(TERBUKA_KEY);
+  } catch {
+    // penyimpanan diblokir: aplikasi terkunci lagi tiap halaman dimuat ulang (aman)
+  }
+}
+/** Dipanggil saat halaman ditinggalkan: perbarui waktunya, hanya kalau memang sedang terbuka. */
+export function perbaruiTerbuka() {
+  try {
+    const uid = (JSON.parse(sessionStorage.getItem(TERBUKA_KEY) ?? 'null') as { uid?: string } | null)?.uid;
+    if (uid) tandaiTerbuka(uid);
+  } catch {
+    // diabaikan
+  }
+}
+
 export const asliAplikasi = () => typeof window !== 'undefined' && Capacitor.isNativePlatform();
 
 export const bacaKunci = (): KunciLokal | null => {
@@ -124,6 +159,7 @@ export const tandaiBio = (bio: boolean) => {
 
 export async function hapusKunciLokal() {
   tulis(null);
+  tandaiTerbuka(null);
   await hapusRahasiaBio();
 }
 

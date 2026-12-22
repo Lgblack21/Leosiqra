@@ -40,10 +40,10 @@ import { doc, setDoc, refreshAllData, getLastSyncAt, DATA_SYNCED_EVENT } from '@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeUserProfile } from '@/lib/services/userService';
 import { ChangePasswordModal } from '@/components/modals/ChangePasswordModal';
-import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { Modal } from '@/components/ui/Modal';
 import { HapusAkunButton } from '@/components/settings/HapusAkun';
+import { DuaLangkahPengaturan, type AksiDuaLangkah } from '@/components/settings/DuaLangkahPengaturan';
 import { KunciAplikasiPengaturan } from '@/components/settings/KunciAplikasiPengaturan';
 import { useFeedback } from '@/components/ui/Feedback';
 import {
@@ -263,11 +263,7 @@ function KeamananView() {
   const { toast, confirm } = useFeedback();
   const { user, profile, setProfile } = useAccountProfile();
   const [showPassword, setShowPassword] = useState(false);
-  const [show2FASetup, setShow2FASetup] = useState(false);
-  const [show2FADisable, setShow2FADisable] = useState(false);
-  const [disablePw, setDisablePw] = useState('');
-  const [disableErr, setDisableErr] = useState('');
-  const [disableLoading, setDisableLoading] = useState(false);
+  const [aksi2FA, setAksi2FA] = useState<AksiDuaLangkah | null>(null);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [revoking, setRevoking] = useState<string | null>(null);
@@ -295,36 +291,6 @@ function KeamananView() {
       toast.error(e instanceof Error ? e.message : tr('Gagal mengeluarkan perangkat.'));
     } finally {
       setRevoking(null);
-    }
-  };
-
-  const enable2FA = async (secret: string) => {
-    try {
-      await cloudflareApi('/api/member/2fa', { method: 'PATCH', json: { secret } });
-      setProfile((p) => ({ ...p, twoFactorEnabled: true }));
-      setShow2FASetup(false);
-    } catch (e) {
-      console.error(e);
-      return false;
-    }
-  };
-
-  const disable2FA = async () => {
-    if (!disablePw) {
-      setDisableErr(tr('Masukkan password saat ini.'));
-      return;
-    }
-    setDisableLoading(true);
-    setDisableErr('');
-    try {
-      await cloudflareApi('/api/member/2fa', { method: 'PATCH', json: { disable: true, currentPassword: disablePw } });
-      setProfile((p) => ({ ...p, twoFactorEnabled: false }));
-      setShow2FADisable(false);
-      setDisablePw('');
-    } catch (e) {
-      setDisableErr(e instanceof Error ? e.message : tr('Gagal menonaktifkan 2FA.'));
-    } finally {
-      setDisableLoading(false);
     }
   };
 
@@ -360,13 +326,13 @@ function KeamananView() {
           }
           action={
             profile.twoFactorEnabled ? (
-              <button type="button" onClick={() => setShow2FADisable(true)} className={pill}>
+              <button type="button" onClick={() => setAksi2FA('matikan')} className={pill}>
                 {tr('Nonaktifkan')}
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => setShow2FASetup(true)}
+                onClick={() => setAksi2FA('mulai')}
                 className="shrink-0 rounded-full bg-slate-900 px-4 py-2 fs-14 font-semibold text-white"
               >
                 {tr('Aktifkan')}
@@ -435,45 +401,13 @@ function KeamananView() {
         onClose={() => setShowPassword(false)}
         hasPassword={user?.hasPassword}
       />
-      <TwoFactorModal
-        isOpen={show2FASetup}
-        onClose={() => setShow2FASetup(false)}
-        mode="setup"
+      <DuaLangkahPengaturan
+        aksi={aksi2FA}
+        setAksi={setAksi2FA}
         email={profile.email || user?.email || ''}
-        onVerify={enable2FA}
+        hasPassword={user?.hasPassword !== false}
+        onChange={(aktif) => setProfile((p) => ({ ...p, twoFactorEnabled: aktif }))}
       />
-      <Modal
-        isOpen={show2FADisable}
-        onClose={() => {
-          setShow2FADisable(false);
-          setDisablePw('');
-          setDisableErr('');
-        }}
-        title={tr('Nonaktifkan 2FA')}
-        maxWidth="max-w-sm"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-slate-500">
-            {tr('Menonaktifkan 2FA mengurangi keamanan akun. Masukkan kata sandi saat ini untuk melanjutkan.')}
-          </p>
-          {disableErr && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{disableErr}</p>}
-          <input
-            type="password"
-            value={disablePw}
-            onChange={(e) => setDisablePw(e.target.value)}
-            placeholder={tr('Kata sandi saat ini')}
-            className="w-full rounded-xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-300"
-          />
-          <button
-            type="button"
-            onClick={disable2FA}
-            disabled={disableLoading}
-            className="w-full rounded-full bg-rose-600 py-3 text-sm font-bold text-white disabled:bg-slate-300"
-          >
-            {disableLoading ? tr('Memproses…') : tr('Nonaktifkan 2FA')}
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }
