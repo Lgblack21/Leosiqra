@@ -18,6 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.26.0 (web) PR, belum di-deploy (branch claude/project-thread-x2zkbh), tanpa SQL, Worker & native tidak berubah: arahkan ke aplikasi dari website.**
+  `components/install/UnduhAplikasi.tsx`: bagian `#unduh` di landing, tombol di hero & `/mulai`, dan layar `PasangSetelahDaftar` setelah setup di
+  `/onboarding` dan `/app/onboarding`. Android = APK, iPhone = PWA lewat Safari (sementara), komputer = QR ke `/install`. Selalu bisa dilewati, APK TIDAK wajib.
+  Tidak tampil di PWA/APK (`isAppMode`). Akun Google diminta membuat password dulu karena APK tidak punya login Google.
+  Teruji Playwright + API tiruan. BELUM dicek: unduh & pasang di HP asli. PR #57 (4.25.1) juga menunggu: yang masuk belakangan perlu merapikan versi/CHANGELOG.
 - **2026-12-22 — 4.25.0 (web, sekalian 4.24.1) DI-DEPLOY 22 Des setelah "gas" (PR #56 + #55, pastikan di run Deploy main terakhir), Worker BERUBAH, tanpa SQL, native tidak berubah: input offline + sinkron otomatis (PWA/APK).**
   Branch claude/project-thread-nesnux. Kode di `src/lib/offline/` (simpanan IndexedDB, antrean, tempelan ke daftar/saldo), `SinkronOtomatis.tsx`
   (root layout), `public/sw.js` (berkas aplikasi, jaringan dulu), `scripts/tulis-offline.mjs` → `out/offline-aset.json`. Hanya aktif di aplikasi

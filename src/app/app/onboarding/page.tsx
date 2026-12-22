@@ -5,21 +5,25 @@ import { useRouter } from 'next/navigation';
 import { WelcomeStep } from '@/components/app/onboarding/WelcomeStep';
 import { FirstWalletStep } from '@/components/app/onboarding/FirstWalletStep';
 import { GuestCarryOver } from '@/components/onboarding/GuestCarryOver';
+import { PasangSetelahDaftar } from '@/components/install/UnduhAplikasi';
+import { isAppMode } from '@/lib/authNext';
 import { loadGuest } from '@/lib/guestOnboarding';
 import { useTheme } from '@/context/ThemeContext';
 
-type Step = 'welcome' | 'wallet' | 'carry';
+type Step = 'welcome' | 'wallet' | 'carry' | 'pasang';
 
 export default function OnboardingPage() {
   const [step, setStep] = useState<Step>('welcome');
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const toApp = () => router.replace('/app');
+  // Dibuka di browser → arahkan memasang aplikasi dulu (bisa dilewati). Di PWA/APK langsung masuk.
+  const selesai = () => (isAppMode() ? toApp() : setStep('pasang'));
 
   return (
     <div className="min-h-screen bg-[#f5f5f7] dark:bg-slate-950 pb-10 pt-[env(safe-area-inset-top)]">
       {step === 'welcome' && <WelcomeStep onNext={() => setStep('wallet')} />}
-      {step === 'wallet' && <FirstWalletStep onDone={() => (loadGuest() ? setStep('carry') : toApp())} />}
+      {step === 'wallet' && <FirstWalletStep onDone={() => (loadGuest() ? setStep('carry') : selesai())} />}
       {step === 'carry' && (
         // Datang dari /mulai: simpan pilihan + tawarkan catatan pertama & notifikasi.
         <div className="px-6 pt-12">
@@ -30,7 +34,12 @@ export default function OnboardingPage() {
           <p className="mt-3 mb-6 fs-16 leading-relaxed text-slate-500 dark:text-slate-400">
             Pilihanmu dari tadi sudah tersimpan di akun. Tinggal dua hal kecil ini.
           </p>
-          <GuestCarryOver onDone={toApp} dark={resolvedTheme === 'dark'} />
+          <GuestCarryOver onDone={selesai} dark={resolvedTheme === 'dark'} />
+        </div>
+      )}
+      {step === 'pasang' && (
+        <div className="mx-auto max-w-xl px-6 pt-12">
+          <PasangSetelahDaftar onDone={toApp} />
         </div>
       )}
     </div>

@@ -37,6 +37,7 @@ import { AppShowcase } from '@/components/landing/AppShowcase';
 import { QuickInputShowcase } from '@/components/landing/QuickInputShowcase';
 import { Aurora } from '@/components/auth/AuthLayout';
 import { useSignedInHome } from '@/lib/useSignedInHome';
+import { UnduhRingkas, UnduhSection } from '@/components/install/UnduhAplikasi';
 
 // Semua klaim di halaman ini mengacu ke fitur yang benar-benar ada di aplikasi.
 const MARQUEE = [
@@ -277,12 +278,12 @@ export default function LandingPage() {
               </>
             )}
           </motion.div>
-          <motion.p {...heroItem(4)} className="mt-6 text-xs text-slate-400">
-            Tanpa kartu kredit · Android, iPhone & web · Bahasa Indonesia ·{' '}
-            <Link href="/install" className="font-bold text-indigo-600 hover:underline">
-              Pasang di HP →
-            </Link>
-          </motion.p>
+          <motion.div {...heroItem(4)}>
+            <UnduhRingkas className="mt-4" />
+            <p className="mt-6 text-xs text-slate-400">
+              Tanpa kartu kredit · Android, iPhone & web · Bahasa Indonesia
+            </p>
+          </motion.div>
         </div>
 
         <motion.div
@@ -622,6 +623,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <UnduhSection />
 
       <section id="harga" className="relative scroll-mt-24 px-5 py-24 sm:px-6 sm:py-32">
         <div className="mx-auto max-w-5xl">

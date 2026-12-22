@@ -153,3 +153,14 @@ export async function checkApkUpdate(force = false): Promise<ApkUpdate | null> {
 export function openApkDownload(url: string) {
   window.location.href = url;
 }
+
+// Alamat APK versi terbaru untuk halaman publik (landing, /install, selesai daftar).
+export const APK_URL = latestFromWeb().url;
+
+// Tombol "Unduh APK" di browser. Tepat setelah deploy, APK versi baru bisa jadi masih dibuat
+// (alamat APK_URL belum ada) → tanya GitHub dulu, paling lama 2,5 detik, baru pakai APK_URL.
+export async function unduhApkTerbaru(): Promise<void> {
+  const batas = new Promise<null>((r) => setTimeout(() => r(null), 2500));
+  const latest = await Promise.race([fetchLatest(false), batas]);
+  openApkDownload(latest?.url ?? APK_URL);
+}
