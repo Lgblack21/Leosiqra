@@ -478,7 +478,7 @@ export const AccountModal = ({
                     <span
                       className={cn(
                         'block fs-11 leading-snug',
-                        formData.purpose === v ? 'text-white/60' : 'text-slate-400',
+                        formData.purpose === v ? 'opacity-60' : 'text-slate-400',
                       )}
                     >
                       {tr(d)}

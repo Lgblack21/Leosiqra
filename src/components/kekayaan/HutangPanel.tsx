@@ -20,11 +20,14 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useFeedback } from '@/components/ui/Feedback';
 import { dueFromPayload, dueLabel, type DebtDue } from '@/lib/debtDue';
 import { DueDateInput } from '@/components/debts/DueDateInput';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const STATUS_OPTIONS = ['Belum lunas', 'Lunas', 'Semua'] as const;
 type StatusFilter = (typeof STATUS_OPTIONS)[number];
 
 export default function HutangPanel() {
+  const teks = useTeks();
+  const { b: bahasa, tr, trBebas, tgl } = teks;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,10 +58,10 @@ export default function HutangPanel() {
     setDueSaving(true);
     try {
       await transactionService.updateTransaction(dueEdit.trx.id, { due: dueEdit.value });
-      toast.success(dueEdit.value ? 'Jatuh tempo disimpan. Pengingat dikirim H-3 & H-1.' : 'Jatuh tempo dihapus.');
+      toast.success(tr(dueEdit.value ? 'Jatuh tempo disimpan. Pengingat dikirim H-3 & H-1.' : 'Jatuh tempo dihapus.'));
       setDueEdit(null);
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Gagal menyimpan jatuh tempo.');
+      toast.error(e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal menyimpan jatuh tempo.'));
     } finally {
       setDueSaving(false);
     }
@@ -245,8 +248,7 @@ export default function HutangPanel() {
       return `${currency || ''} ${formatRp(n)}`.trim();
     }
   };
-  const formatDate = (d: Date) =>
-    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+  const formatDate = (d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' });
 
   // Melunasi SISA tagihan (bukan nominal awal) — kalau sudah ada cicilan
   // sebelumnya, cuma sisanya yang perlu dilunasi sekarang.
@@ -255,9 +257,11 @@ export default function HutangPanel() {
     const remaining = getRemaining(trx);
     if (remaining <= 0) return;
     const ok = await confirm({
-      title: `Tandai ${trx.category.toLowerCase()} ini lunas?`,
-      message: `Sisa ${formatAmount(remaining, trx.currency)} dicatat sebagai transaksi baru dan saldo rekening disesuaikan.`,
-      confirmLabel: 'Tandai lunas',
+      title: tr(trx.category === 'Hutang' ? 'Tandai hutang ini lunas?' : 'Tandai piutang ini lunas?'),
+      message: tr('Sisa {a} dicatat sebagai transaksi baru dan saldo rekening disesuaikan.', {
+        a: formatAmount(remaining, trx.currency),
+      }),
+      confirmLabel: tr('Tandai lunas'),
     });
     if (!ok) return;
     setError('');
@@ -289,10 +293,12 @@ export default function HutangPanel() {
         const balanceChange = financeType === 'pemasukan' ? remaining : -remaining;
         await accountService.updateAccountBalance(trx.accountId, balanceChange);
       }
-      toast.success(`${trx.category} ${trx.lenderName ? `${trx.lenderName} ` : ''}ditandai lunas.`);
+      toast.success(
+        tr('{a} ditandai lunas.', { a: [trBebas(trx.category), trx.lenderName].filter(Boolean).join(' ') }),
+      );
     } catch (e) {
       console.error(e);
-      toast.error('Gagal menandai lunas. Silakan coba lagi.');
+      toast.error(tr('Gagal menandai lunas. Silakan coba lagi.'));
     } finally {
       setSettlingId(null);
     }
@@ -347,12 +353,17 @@ export default function HutangPanel() {
       setPayAmount('');
       toast.success(
         remaining - paidNow <= 0
-          ? `Cicilan ${formatAmount(paidNow, trx.currency)} tersimpan — ${trx.category.toLowerCase()} ini lunas.`
-          : `Cicilan ${formatAmount(paidNow, trx.currency)} tersimpan. Sisa ${formatAmount(remaining - paidNow, trx.currency)}.`,
+          ? tr(isHutang ? 'Cicilan {a} tersimpan — hutang ini lunas.' : 'Cicilan {a} tersimpan — piutang ini lunas.', {
+              a: formatAmount(paidNow, trx.currency),
+            })
+          : tr('Cicilan {a} tersimpan. Sisa {b}.', {
+              a: formatAmount(paidNow, trx.currency),
+              b: formatAmount(remaining - paidNow, trx.currency),
+            }),
       );
     } catch (e) {
       console.error(e);
-      toast.error('Gagal mencatat cicilan. Silakan coba lagi.');
+      toast.error(tr('Gagal mencatat cicilan. Silakan coba lagi.'));
     } finally {
       setPayingLoading(false);
     }
@@ -361,9 +372,11 @@ export default function HutangPanel() {
   const handleDelete = async (tx: Transaction) => {
     if (!tx.id) return;
     const ok = await confirm({
-      title: 'Hapus catatan hutang/piutang ini?',
-      message: 'Catatan cicilan/pelunasan yang sudah tercatat tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus',
+      title: tr('Hapus catatan hutang/piutang ini?'),
+      message: tr(
+        'Catatan cicilan/pelunasan yang sudah tercatat tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.',
+      ),
+      confirmLabel: tr('Hapus'),
       danger: true,
     });
     if (!ok) return;
@@ -371,18 +384,16 @@ export default function HutangPanel() {
     setDeletingId(tx.id);
     try {
       await transactionService.deleteTransaction(tx);
-      toast.success('Catatan dihapus.');
+      toast.success(tr('Catatan dihapus.'));
     } catch (e) {
       console.error(e);
-      toast.error('Gagal menghapus catatan. Silakan coba lagi.');
+      toast.error(tr('Gagal menghapus catatan. Silakan coba lagi.'));
     } finally {
       setDeletingId(null);
     }
   };
 
-  const periodLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(
-    new Date(selectedYear, selectedMonth),
-  );
+  const periodLabel = tgl(new Date(selectedYear, selectedMonth), { month: 'long', year: 'numeric' });
   const shown = typeFilter === 'Semua' ? filtered : filtered.filter((t) => t.category === typeFilter);
   // Progres pelunasan semua catatan yang masih berjalan (dalam IDR).
   const openDebts = transactions.filter((t) => getRemaining(t) > 0);
@@ -413,15 +424,15 @@ export default function HutangPanel() {
         />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="fsh-22 font-extrabold tracking-tight md:fsh-26">Hutang & Piutang</h2>
-            <p className="fs-13 text-white/60">Yang harus kamu bayar dan yang masih ditagih ke orang lain.</p>
+            <h2 className="fsh-22 font-extrabold tracking-tight md:fsh-26">{tr('Hutang & Piutang')}</h2>
+            <p className="fs-13 text-white/60">{tr('Yang harus kamu bayar dan yang masih ditagih ke orang lain.')}</p>
           </div>
           <button
             type="button"
             onClick={() => openModal('hutang_piutang')}
             className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 fs-13 font-bold text-slate-900 hover:bg-white/90"
           >
-            <Plus size={15} strokeWidth={2.6} /> Catat baru
+            <Plus size={15} strokeWidth={2.6} /> {tr('Catat baru')}
           </button>
         </div>
         <div className="relative mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-[1fr_auto_1fr] md:items-stretch md:gap-3">
@@ -447,55 +458,59 @@ export default function HutangPanel() {
                 icon: ArrowDownLeft,
               },
             ] as const
-          ).map((b, i) =>
-            b === null ? (
+          ).map((k, i) =>
+            k === null ? (
               <div
                 key="net"
                 className="order-last col-span-2 flex flex-row items-center justify-center gap-2 rounded-2xl px-3 py-1 md:order-none md:col-span-1 md:flex-col md:py-0"
               >
                 <Scale size={18} className="text-white/40" />
                 <span className="text-center">
-                  <span className="block fs-11 text-white/50">Selisih</span>
+                  <span className="block fs-11 text-white/50">{tr('Selisih')}</span>
                   <span
                     className={cn(
                       'block fs-15 font-extrabold tabular-nums',
                       net >= 0 ? 'text-emerald-300' : 'text-rose-300',
                     )}
                   >
-                    {net >= 0 ? '+' : '−'}Rp {formatRp(Math.abs(net))}
+                    {net >= 0 ? '+' : '−'}
+                    {tr('Rp')} {formatRp(Math.abs(net))}
                   </span>
                 </span>
               </div>
             ) : (
               <button
-                key={b.cat}
+                key={k.cat}
                 type="button"
-                onClick={() => setTypeFilter(typeFilter === b.cat ? 'Semua' : b.cat)}
-                aria-pressed={typeFilter === b.cat}
+                onClick={() => setTypeFilter(typeFilter === k.cat ? 'Semua' : k.cat)}
+                aria-pressed={typeFilter === k.cat}
                 className={cn(
                   'min-w-0 rounded-[22px] bg-white/[0.06] p-3.5 text-left ring-1 transition hover:bg-white/10 md:p-4',
-                  typeFilter === b.cat ? 'ring-white/60' : 'ring-white/10',
+                  typeFilter === k.cat ? 'ring-white/60' : 'ring-white/10',
                 )}
               >
                 <p className="flex items-center gap-1.5 fs-12 font-semibold text-white/60">
-                  <b.icon size={14} className={b.color} /> {b.cat}
-                  <span className="hidden md:inline"> · {b.label}</span>
+                  <k.icon size={14} className={k.color} /> {tr(k.cat)}
+                  <span className="hidden md:inline"> · {tr(k.label)}</span>
                 </p>
-                <p key={b.total} className={cn('mt-1 truncate fs-19 font-extrabold tabular-nums md:fsh-30', b.color)}>
-                  Rp {formatRp(b.total)}
+                <p key={k.total} className={cn('mt-1 truncate fs-19 font-extrabold tabular-nums md:fsh-30', k.color)}>
+                  {tr('Rp')} {formatRp(k.total)}
                 </p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
                   <motion.div
                     initial={reduce ? false : { width: 0 }}
-                    animate={{ width: `${paidPct(b.total, openOriginal(b.cat))}%` }}
+                    animate={{ width: `${paidPct(k.total, openOriginal(k.cat))}%` }}
                     transition={{ duration: 0.8, delay: i * 0.1 }}
-                    className={cn('h-full rounded-full', b.bar)}
+                    className={cn('h-full rounded-full', k.bar)}
                   />
                 </div>
                 <p className="mt-1.5 fs-11 text-white/50">
-                  {b.n === 0
-                    ? 'Tidak ada yang berjalan'
-                    : `${b.n} catatan · ${Math.round(paidPct(b.total, openOriginal(b.cat)))}% sudah ${b.cat === 'Hutang' ? 'dibayar' : 'kembali'}`}
+                  {k.n === 0
+                    ? tr('Tidak ada yang berjalan')
+                    : tr(k.cat === 'Hutang' ? '{n} catatan · {p}% sudah dibayar' : '{n} catatan · {p}% sudah kembali', {
+                        n: k.n,
+                        p: Math.round(paidPct(k.total, openOriginal(k.cat))),
+                      })}
                 </p>
               </button>
             ),
@@ -511,7 +526,7 @@ export default function HutangPanel() {
 
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <LayoutGroup id="debt-type">
-          <div role="tablist" aria-label="Jenis" className="flex shrink-0 gap-1 rounded-full bg-slate-100 p-1">
+          <div role="tablist" aria-label={tr('Jenis')} className="flex shrink-0 gap-1 rounded-full bg-slate-100 p-1">
             {(['Semua', 'Hutang', 'Piutang'] as const).map((t) => (
               <button
                 key={t}
@@ -532,15 +547,16 @@ export default function HutangPanel() {
                   />
                 )}
                 <span className="relative">
-                  {t} <span className="fs-11 text-slate-400">{counts[t]}</span>
+                  {tr(t)} <span className="fs-11 text-slate-400">{counts[t]}</span>
                 </span>
               </button>
             ))}
           </div>
         </LayoutGroup>
         <SegmentedControl
-          ariaLabel="Filter status pelunasan"
+          ariaLabel={tr('Filter status pelunasan')}
           options={STATUS_OPTIONS}
+          labelOf={tr}
           value={statusFilter}
           onChange={setStatusFilter}
           className="shrink-0 self-start md:self-auto"
@@ -560,13 +576,15 @@ export default function HutangPanel() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama atau catatan…"
+            placeholder={tr('Cari nama atau catatan…')}
             className="w-full rounded-full bg-white py-2.5 pl-10 pr-4 fs-14 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-300"
           />
         </div>
       </div>
       <p className="px-1 fs-12 text-slate-500">
-        {statusFilter === 'Belum lunas' ? 'Semua yang belum lunas, dari bulan mana pun' : `Periode ${periodLabel}`}
+        {statusFilter === 'Belum lunas'
+          ? tr('Semua yang belum lunas, dari bulan mana pun')
+          : tr('Periode {a}', { a: periodLabel })}
       </p>
 
       {loading ? (
@@ -578,11 +596,15 @@ export default function HutangPanel() {
       ) : shown.length === 0 ? (
         <div className="rounded-[26px] bg-white p-8 ring-1 ring-slate-100">
           <EmptyState
-            title={statusFilter === 'Belum lunas' ? 'Tidak ada yang belum lunas 🎉' : 'Belum ada catatan di bulan ini'}
+            title={
+              statusFilter === 'Belum lunas'
+                ? tr('Tidak ada yang belum lunas 🎉')
+                : tr('Belum ada catatan di bulan ini')
+            }
             description={
               statusFilter === 'Belum lunas'
-                ? 'Semua hutang dan piutang sudah beres.'
-                : 'Ganti bulan atau pilih filter lain.'
+                ? tr('Semua hutang dan piutang sudah beres.')
+                : tr('Ganti bulan atau pilih filter lain.')
             }
             icon={<Banknote size={24} />}
           />
@@ -595,7 +617,7 @@ export default function HutangPanel() {
               const remaining = getRemaining(trx);
               const lunas = remaining <= 0;
               const pct = lunas ? 100 : paidPct(remaining, trx.amount);
-              const who = trx.lenderName || trx.note || trx.category;
+              const who = trx.lenderName || trx.note || trBebas(trx.category);
               return (
                 <motion.article
                   key={trx.id}
@@ -631,11 +653,11 @@ export default function HutangPanel() {
                             isHutang ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700',
                           )}
                         >
-                          {isHutang ? 'Kamu berhutang' : 'Kamu meminjamkan'}
+                          {isHutang ? tr('Kamu berhutang') : tr('Kamu meminjamkan')}
                         </span>
                         {trx.subCategory && trx.subCategory !== trx.category && (
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
-                            {trx.subCategory}
+                            {trBebas(trx.subCategory)}
                           </span>
                         )}
                         {trx.currency && trx.currency !== 'IDR' && (
@@ -647,14 +669,14 @@ export default function HutangPanel() {
                     </div>
                     {lunas ? (
                       <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 fs-11 font-bold text-emerald-700">
-                        <CheckCircle2 size={13} /> Lunas
+                        <CheckCircle2 size={13} /> {tr('Lunas')}
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => trx.id && handleDelete(trx)}
                         disabled={deletingId === trx.id}
-                        aria-label={`Hapus catatan ${who}`}
+                        aria-label={tr('Hapus catatan {a}', { a: who })}
                         className="shrink-0 rounded-full p-2 text-slate-300 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                       >
                         <Trash2 size={15} />
@@ -664,7 +686,7 @@ export default function HutangPanel() {
 
                   <div className="mt-4 flex items-end justify-between gap-3">
                     <div>
-                      <p className="fs-11 text-slate-500">{lunas ? 'Total' : 'Sisa'}</p>
+                      <p className="fs-11 text-slate-500">{tr(lunas ? 'Total' : 'Sisa')}</p>
                       <p
                         className={cn(
                           'fsh-24 font-extrabold leading-tight tabular-nums',
@@ -679,7 +701,9 @@ export default function HutangPanel() {
                       </p>
                     </div>
                     {!lunas && remaining < trx.amount && (
-                      <p className="text-right fs-12 text-slate-500">dari {formatAmount(trx.amount, trx.currency)}</p>
+                      <p className="text-right fs-12 text-slate-500">
+                        {tr('dari {a}', { a: formatAmount(trx.amount, trx.currency) })}
+                      </p>
                     )}
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -695,33 +719,36 @@ export default function HutangPanel() {
                   </div>
                   <p className="mt-1.5 fs-11 text-slate-500">
                     {lunas
-                      ? 'Sudah beres'
+                      ? tr('Sudah beres')
                       : pct > 0
-                        ? `${Math.floor(pct)}% sudah ${isHutang ? 'dibayar' : 'kembali'}`
-                        : `Belum ada ${isHutang ? 'pembayaran' : 'yang kembali'}`}
+                        ? tr(isHutang ? '{p}% sudah dibayar' : '{p}% sudah kembali', { p: Math.floor(pct) })
+                        : tr(isHutang ? 'Belum ada pembayaran' : 'Belum ada yang kembali')}
                   </p>
 
                   <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-2xl bg-slate-50 p-3 fs-12">
                     <div>
-                      <dt className="text-slate-400">Sejak</dt>
+                      <dt className="text-slate-400">{tr('Sejak')}</dt>
                       <dd className="font-semibold text-slate-700">{formatDate(trx.date)}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Rekening</dt>
+                      <dt className="text-slate-400">{tr('Rekening')}</dt>
                       <dd className="truncate font-semibold text-slate-700">{getAccountName(trx.accountId || '')}</dd>
                     </div>
                     {trx.installmentTenor ? (
                       <div>
-                        <dt className="text-slate-400">Cicilan</dt>
+                        <dt className="text-slate-400">{tr('Cicilan')}</dt>
                         <dd className="font-semibold text-slate-700">
-                          ≈ {formatAmount((trx.totalDebt || trx.amount) / trx.installmentTenor, trx.currency)}/bln ·{' '}
-                          {trx.installmentTenor} bln
+                          ≈{' '}
+                          {tr('{a}/bln', {
+                            a: formatAmount((trx.totalDebt || trx.amount) / trx.installmentTenor, trx.currency),
+                          })}{' '}
+                          · {tr('{n} bln', { n: trx.installmentTenor })}
                         </dd>
                       </div>
                     ) : null}
                     {trx.totalInterest ? (
                       <div>
-                        <dt className="text-slate-400">Total bunga</dt>
+                        <dt className="text-slate-400">{tr('Total bunga')}</dt>
                         <dd className="font-semibold text-slate-700">
                           {formatAmount(trx.totalInterest, trx.currency)}
                         </dd>
@@ -730,18 +757,18 @@ export default function HutangPanel() {
                     {!lunas &&
                       (() => {
                         const d = dueOf(trx);
-                        const lbl = d ? dueLabel(d) : null;
+                        const lbl = d ? dueLabel(d, undefined, teks) : null;
                         return (
                           <div className="col-span-2 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <dt className="text-slate-400">Jatuh tempo</dt>
+                              <dt className="text-slate-400">{tr('Jatuh tempo')}</dt>
                               <dd
                                 className={cn(
                                   'truncate font-semibold',
                                   lbl?.urgent ? 'text-rose-600' : 'text-slate-700',
                                 )}
                               >
-                                {lbl ? lbl.text : 'Belum diatur'}
+                                {lbl ? lbl.text : tr('Belum diatur')}
                               </dd>
                             </div>
                             <button
@@ -749,14 +776,14 @@ export default function HutangPanel() {
                               onClick={() => setDueEdit({ trx, value: d })}
                               className="shrink-0 rounded-full bg-white px-3 py-1 fs-11 font-bold text-indigo-600 ring-1 ring-slate-200 hover:bg-indigo-50"
                             >
-                              {d ? 'Ubah' : 'Atur'}
+                              {d ? tr('Ubah') : tr('Atur')}
                             </button>
                           </div>
                         );
                       })()}
                     {trx.lenderName && trx.note && trx.note !== trx.lenderName ? (
                       <div className="col-span-2">
-                        <dt className="text-slate-400">Catatan</dt>
+                        <dt className="text-slate-400">{tr('Catatan')}</dt>
                         <dd className="font-semibold text-slate-700">{trx.note}</dd>
                       </div>
                     ) : null}
@@ -775,7 +802,7 @@ export default function HutangPanel() {
                           isHutang ? 'bg-slate-900 hover:bg-slate-800' : 'bg-emerald-600 hover:bg-emerald-700',
                         )}
                       >
-                        <Banknote size={15} /> {isHutang ? 'Bayar cicilan' : 'Terima cicilan'}
+                        <Banknote size={15} /> {isHutang ? tr('Bayar cicilan') : tr('Terima cicilan')}
                       </button>
                       <button
                         type="button"
@@ -783,7 +810,8 @@ export default function HutangPanel() {
                         disabled={settlingId === trx.id}
                         className="flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
                       >
-                        <CheckCircle2 size={15} /> {settlingId === trx.id ? 'Menyimpan…' : 'Lunas'}
+                        <CheckCircle2 size={15} />{' '}
+                        {settlingId === trx.id ? tr('Menyimpan…') : tr(bahasa === 'id' ? 'Lunas' : 'Tandai lunas')}
                       </button>
                     </div>
                   ) : (
@@ -793,7 +821,7 @@ export default function HutangPanel() {
                       disabled={deletingId === trx.id}
                       className="mt-3 self-start fs-12 font-semibold text-slate-400 hover:text-rose-600 disabled:opacity-50"
                     >
-                      Hapus catatan
+                      {tr('Hapus catatan')}
                     </button>
                   )}
                 </motion.article>
@@ -804,16 +832,21 @@ export default function HutangPanel() {
       )}
       {!loading && shown.length > 0 && (
         <p className="px-1 fs-12 text-slate-400">
-          Menampilkan {shown.length} catatan · {statusFilter === 'Belum lunas' ? 'semua bulan' : periodLabel}
+          {tr('Menampilkan {n} catatan · {t}', {
+            n: shown.length,
+            t: statusFilter === 'Belum lunas' ? tr('semua bulan') : periodLabel,
+          })}
         </p>
       )}
 
-      <Modal isOpen={!!dueEdit} onClose={() => setDueEdit(null)} title="Jatuh tempo" maxWidth="max-w-sm">
+      <Modal isOpen={!!dueEdit} onClose={() => setDueEdit(null)} title={tr('Jatuh tempo')} maxWidth="max-w-sm">
         {dueEdit && (
           <div className="space-y-4">
             <p className="fs-13 text-slate-600">
-              {dueEdit.trx.category === 'Hutang' ? 'Hutang ke' : 'Piutang dari'}{' '}
-              <b className="text-slate-900">{dueEdit.trx.lenderName || dueEdit.trx.note || dueEdit.trx.category}</b>
+              {dueEdit.trx.category === 'Hutang' ? tr('Hutang ke') : tr('Piutang dari')}{' '}
+              <b className="text-slate-900">
+                {dueEdit.trx.lenderName || dueEdit.trx.note || trBebas(dueEdit.trx.category)}
+              </b>
             </p>
             <DueDateInput value={dueEdit.value} onChange={(value) => setDueEdit((p) => (p ? { ...p, value } : p))} />
             <button
@@ -822,7 +855,7 @@ export default function HutangPanel() {
               disabled={dueSaving}
               className="w-full rounded-full bg-slate-900 py-3.5 text-sm font-bold text-white hover:bg-slate-800 disabled:bg-slate-300"
             >
-              {dueSaving ? 'Menyimpan…' : 'Simpan'}
+              {dueSaving ? tr('Menyimpan…') : tr('Simpan')}
             </button>
           </div>
         )}
@@ -834,18 +867,20 @@ export default function HutangPanel() {
           setPayingDebt(null);
           setPayAmount('');
         }}
-        title={pay?.isHutang === false ? 'Terima cicilan' : 'Bayar cicilan'}
+        title={pay?.isHutang === false ? tr('Terima cicilan') : tr('Bayar cicilan')}
         maxWidth="max-w-sm"
       >
         {payingDebt && pay && (
           <div className="space-y-4">
             <div className={cn('rounded-2xl p-4', pay.isHutang ? 'bg-rose-50' : 'bg-emerald-50')}>
               <p className="fs-14 font-bold text-slate-900">
-                {payingDebt.lenderName || payingDebt.note || payingDebt.category}
+                {payingDebt.lenderName || payingDebt.note || trBebas(payingDebt.category)}
               </p>
               <p className="mt-0.5 fs-12 text-slate-600">
-                Sisa {formatAmount(pay.remaining, payingDebt.currency)} dari{' '}
-                {formatAmount(payingDebt.amount, payingDebt.currency)}
+                {tr('Sisa {a} dari {b}', {
+                  a: formatAmount(pay.remaining, payingDebt.currency),
+                  b: formatAmount(payingDebt.amount, payingDebt.currency),
+                })}
               </p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
                 <div
@@ -855,20 +890,20 @@ export default function HutangPanel() {
               </div>
               {payNum > 0 && (
                 <p className="mt-1.5 fs-12 font-semibold text-slate-700">
-                  Setelah ini:{' '}
+                  {tr('Setelah ini:')}{' '}
                   {payNum >= pay.remaining
-                    ? 'lunas ✓'
-                    : `sisa ${formatAmount(pay.remaining - payNum, payingDebt.currency)}`}
+                    ? tr('lunas ✓')
+                    : tr('sisa {a}', { a: formatAmount(pay.remaining - payNum, payingDebt.currency) })}
                 </p>
               )}
             </div>
             <div className="space-y-2">
               <label className="pl-1 fs-12 font-semibold text-slate-500">
-                {pay.isHutang ? 'Dibayar sekarang' : 'Diterima sekarang'}
+                {pay.isHutang ? tr('Dibayar sekarang') : tr('Diterima sekarang')}
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
-                  {payingDebt.currency || 'Rp'}
+                  {payingDebt.currency || tr('Rp')}
                 </span>
                 <NumberInput
                   value={payAmount}
@@ -885,7 +920,7 @@ export default function HutangPanel() {
                     onClick={() => setPayAmount(String(Math.round(pay.remaining * f)))}
                     className="flex-1 rounded-full bg-slate-100 py-1.5 fs-12 font-semibold text-slate-600 hover:bg-slate-200"
                   >
-                    {f === 1 ? 'Semua sisa' : `${f * 100}%`}
+                    {f === 1 ? tr('Semua sisa') : `${f * 100}%`}
                   </button>
                 ))}
               </div>
@@ -896,7 +931,7 @@ export default function HutangPanel() {
               disabled={payingLoading || !payAmount || payNum <= 0}
               className="w-full rounded-full bg-slate-900 py-3.5 text-sm font-bold text-white transition-all hover:bg-slate-800 disabled:bg-slate-300"
             >
-              {payingLoading ? 'Menyimpan…' : pay.isHutang ? 'Simpan pembayaran' : 'Simpan penerimaan'}
+              {payingLoading ? tr('Menyimpan…') : pay.isHutang ? tr('Simpan pembayaran') : tr('Simpan penerimaan')}
             </button>
           </div>
         )}

@@ -23,6 +23,7 @@ import { onAuthStateChanged, User } from '@/lib/cf-auth';
 import { collection, query, where, onSnapshot, orderBy } from '@/lib/cf-firestore';
 import { StockInvestmentModal } from '@/components/modals/StockInvestmentModal';
 import { useCountUp } from '@/lib/hooks/useCountUp';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type LivePrice = { price: number; currency: string; changePercent: number };
 
@@ -37,6 +38,7 @@ export default function SahamPage() {
   const [livePrices, setLivePrices] = useState<Map<string, LivePrice>>(new Map());
   const [syncingPrices, setSyncingPrices] = useState(false);
   const { openModal } = useModal();
+  const { tr, trBebas, tgl } = useTeks();
 
   const unsubRef = useRef<(() => void) | null>(null);
   const syncedKeyRef = useRef<string>('');
@@ -198,8 +200,7 @@ export default function SahamPage() {
       return `${currency || ''} ${formatRp(n)}`.trim();
     }
   };
-  const formatDate = (d: Date) =>
-    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+  const formatDate = (d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' });
   const formatTime = (d: Date) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
 
   return (
@@ -211,10 +212,10 @@ export default function SahamPage() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight leading-tight">
-              Portofolio Saham
+              {tr('Portofolio Saham')}
             </h1>
             <p className="fs-10 md:text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">
-              Seluruh posisi · {investments.length} aktif
+              {tr('Seluruh posisi · {n} aktif', { n: investments.length })}
             </p>
           </div>
         </div>
@@ -231,14 +232,14 @@ export default function SahamPage() {
             className="px-4 py-3 bg-white border border-slate-100 rounded-xl fs-11 font-black text-slate-600 hover:bg-slate-50 hover:shadow-sm transition-all shadow-sm active:scale-95 disabled:opacity-50 flex items-center gap-2"
           >
             <RefreshCw size={14} className={syncingPrices ? 'animate-spin' : ''} />
-            <span className="hidden md:inline">Refresh Harga</span>
+            <span className="hidden md:inline">{tr('Refresh Harga')}</span>
           </button>
           <button
             onClick={() => openModal('saham')}
             className="px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-black flex items-center justify-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
           >
             <PlusCircle size={18} />
-            <span className="hidden md:inline">Tambah Saham</span>
+            <span className="hidden md:inline">{tr('Tambah Saham')}</span>
           </button>
         </div>
       </div>
@@ -249,17 +250,17 @@ export default function SahamPage() {
             <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
               <BarChart3 size={20} />
             </div>
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Nilai Portofolio</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Nilai Portofolio')}</p>
           </div>
           <div>
             <h3 className="text-3xl font-black text-slate-900 leading-tight tabular-nums">
-              Rp {formatRp(Math.round(animatedTotalCurrent))}
+              {tr('Rp')} {formatRp(Math.round(animatedTotalCurrent))}
             </h3>
             <p
               className={`fs-10 font-bold mt-1 uppercase tracking-wider tabular-nums ${totalReturn >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}
             >
               {animatedTotalReturn >= 0 ? '+' : ''}
-              {animatedTotalReturn.toFixed(2)}% Unrealized {totalReturn >= 0 ? 'Profit' : 'Loss'}
+              {animatedTotalReturn.toFixed(2)}% {tr(totalReturn >= 0 ? 'Unrealized Profit' : 'Unrealized Loss')}
             </p>
           </div>
           <TrendingUp
@@ -273,14 +274,14 @@ export default function SahamPage() {
             <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-600">
               <Briefcase size={20} />
             </div>
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Estimasi Modal</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Estimasi Modal')}</p>
           </div>
           <div>
             <h3 className="text-3xl font-black text-slate-900 leading-tight tabular-nums">
-              Rp {formatRp(Math.round(animatedTotalInvested))}
+              {tr('Rp')} {formatRp(Math.round(animatedTotalInvested))}
             </h3>
             <p className="fs-10 font-bold text-slate-400 mt-1 uppercase tracking-wider">
-              {investments.length} posisi aktif
+              {tr('{n} posisi aktif', { n: investments.length })}
             </p>
           </div>
         </div>
@@ -296,7 +297,7 @@ export default function SahamPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari kode saham..."
+            placeholder={tr('Cari kode saham...')}
             className="w-full bg-slate-50/50 border-transparent rounded-xl md:rounded-2xl py-3 md:py-4 pl-12 pr-6 text-sm font-medium focus:ring-0 outline-none transition-all"
           />
         </div>
@@ -304,12 +305,12 @@ export default function SahamPage() {
 
       <div className="bg-white rounded-[20px] md:rounded-[32px] border border-slate-50 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-sm font-medium text-slate-400">Memuat portofolio...</div>
+          <div className="p-12 text-center text-sm font-medium text-slate-400">{tr('Memuat portofolio...')}</div>
         ) : filtered.length === 0 ? (
           <div className="p-10">
             <EmptyState
-              title="Portofolio Saham Kosong"
-              description="Tambahkan posisi saham pertama Anda untuk mulai tracking kinerja portofolio."
+              title={tr('Portofolio Saham Kosong')}
+              description={tr('Tambahkan posisi saham pertama Anda untuk mulai tracking kinerja portofolio.')}
               icon={<BarChart3 size={24} />}
             />
           </div>
@@ -319,49 +320,49 @@ export default function SahamPage() {
               <thead>
                 <tr className="border-b border-slate-50">
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    No
+                    {tr('No')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Jam
+                    {tr('Jam')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Tanggal
+                    {tr('Tanggal')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Kode Saham
+                    {tr('Kode Saham')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest text-center">
-                    Icon/Logo
+                    {tr('Icon/Logo')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Kode Bursa
+                    {tr('Kode Bursa')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest text-center">
-                    Mata Uang
+                    {tr('Mata Uang')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest text-right">
-                    Jumlah Lembar
+                    {tr('Jumlah Lembar')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest text-right">
-                    Harga / Lembar
+                    {tr('Harga / Lembar')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-indigo-400 uppercase tracking-widest text-right whitespace-nowrap">
-                    Nilai Sekarang (Live)
+                    {tr('Nilai Sekarang (Live)')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Tipe Transaksi
+                    {tr('Tipe Transaksi')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Kategori
+                    {tr('Kategori')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Rekening
+                    {tr('Rekening')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Platform
+                    {tr('Platform')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest text-center">
-                    Aksi
+                    {tr('Aksi')}
                   </th>
                 </tr>
               </thead>
@@ -392,11 +393,11 @@ export default function SahamPage() {
                       />
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap text-sm font-bold text-slate-600 uppercase tracking-tighter">
-                      {inv.exchangeCode || 'IDX'}
+                      {inv.exchangeCode || tr('IDX')}
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap text-center">
                       <span className="fs-10 font-black text-slate-500 bg-slate-100 px-2 py-1 rounded">
-                        {inv.currency || 'IDR'}
+                        {inv.currency || tr('IDR')}
                       </span>
                     </td>
                     <td className="px-4 md:px-6 py-5 text-right whitespace-nowrap font-bold text-slate-700">
@@ -421,7 +422,7 @@ export default function SahamPage() {
                           return live ? (
                             <span className="text-slate-400 font-medium">
                               {' '}
-                              · Live {live.changePercent >= 0 ? '+' : ''}
+                              · {tr('Live')} {live.changePercent >= 0 ? '+' : ''}
                               {live.changePercent.toFixed(2)}%
                             </span>
                           ) : null;
@@ -429,10 +430,10 @@ export default function SahamPage() {
                       </p>
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
-                      <span className="text-xs font-bold text-slate-600">{inv.transactionType || 'Beli'}</span>
+                      <span className="text-xs font-bold text-slate-600">{trBebas(inv.transactionType || 'Beli')}</span>
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
-                      <span className="text-xs font-bold text-slate-600">{inv.category || 'Saham'}</span>
+                      <span className="text-xs font-bold text-slate-600">{trBebas(inv.category || 'Saham')}</span>
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
                       <span className="text-xs font-bold text-slate-600">
@@ -442,6 +443,7 @@ export default function SahamPage() {
                     <td className="px-4 md:px-6 py-5 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <button
+                          aria-label={tr('Ubah {a}', { a: inv.name })}
                           onClick={() => {
                             setEditingInvestment(inv);
                             setShowModal(true);
@@ -456,13 +458,18 @@ export default function SahamPage() {
                         >
                           <TrendingDown size={14} />
                           <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white fs-9 px-2 py-1 rounded opacity-0 group-hover/sell:opacity-100 transition-opacity whitespace-nowrap">
-                            Jual Saham
+                            {tr('Jual Saham')}
                           </span>
                         </button>
                         <button
+                          aria-label={tr('Hapus {a}', { a: inv.name })}
                           onClick={async () => {
                             if (inv.id && user?.uid) {
-                              if (confirm(`Hapus investasi ${inv.name}? Semua total saldo akan dikembalikan.`)) {
+                              if (
+                                confirm(
+                                  tr('Hapus investasi {a}? Semua total saldo akan dikembalikan.', { a: inv.name }),
+                                )
+                              ) {
                                 await investmentService.hardDeleteInvestment(inv);
                               }
                             }

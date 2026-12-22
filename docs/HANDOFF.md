@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.26.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.33.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.33.0 (web saja), BELUM deploy, menunggu "gas": 3 bahasa tahap 3B = web Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi berulang + form-formnya, Level & Challenge.** Tanpa SQL, tanpa perubahan native/Worker. Yang disimpan ke data (kategori, sub kategori, catatan otomatis seperti "Top Up Keluar", jenis hutang, interval) tetap teks Indonesia; hanya tampilannya yang diterjemahkan. Judul kolom Ekspor CSV sengaja tetap Indonesia. Form saham/deposito/emas yang terbuka dari Catat Transaksi masih Indonesia (tahap 3C). Berikutnya: 3C Kekayaan/Investasi/Tabungan, 3D isi Pengaturan & Impor.
+- **2026-12-22 — 4.34.0 (web saja), BELUM deploy, menunggu "gas": 3 bahasa tahap 3C = web Kekayaan, Tabungan, Hutang & Piutang, Investasiku, `/investasi/*`, form saham/kripto/emas/deposito/target.**
+  Tanpa SQL, native & Worker tidak berubah; hitungan dan data tersimpan tidak berubah. `SUDAH` ditambah `kekayaan|investment|investasi|tabungan|market-data`. `SegmentedControl` dapat prop opsional `labelOf`.
+  Sekalian: kartu warna hitam (`cardColors.ts`) pakai `web-keep` supaya teks putihnya terbaca di mode gelap. Barangku & Koleksiku (tab di Kekayaan) masih Indonesia (tahap 4). Berikutnya: 3D isi Pengaturan, Impor.
+- **2026-12-22 — 4.33.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51123879818, PR 66): 3 bahasa tahap 3B = web Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi berulang + form-formnya, Level & Challenge.** Tanpa SQL, tanpa perubahan native/Worker. Yang disimpan ke data (kategori, sub kategori, catatan otomatis seperti "Top Up Keluar", jenis hutang, interval) tetap teks Indonesia; hanya tampilannya yang diterjemahkan. Judul kolom Ekspor CSV sengaja tetap Indonesia. Form saham/deposito/emas yang terbuka dari Catat Transaksi masih Indonesia (tahap 3C). Berikutnya: 3C Kekayaan/Investasi/Tabungan, 3D isi Pengaturan & Impor.
 - **2026-12-22 — 4.32.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51112604060): 3 bahasa tahap 3A = web Ringkasan, Jejak Uang, Laporan, menu samping/bawah, Ctrl K, form catat transaksi, panel `KunciAplikasiPengaturan`.**
   Tanpa SQL, native & Worker tidak berubah. `SUDAH` ditambah `dashboard|jejak-uang|laporan`; pilihan bahasa web di Pengaturan → Tema & tampilan (`PilihBahasa`).
   `useTeks()` dapat `bln(i)` (bulan pendek) dan `hari(i)`; `tgl` zh pakai "11月". `ringkas()` en/zh maksimal ±4 angka penting; bentuk Indonesia tidak berubah.

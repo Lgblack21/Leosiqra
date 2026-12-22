@@ -15,6 +15,7 @@ import { useRef } from 'react';
 import { OtherInvestmentModal } from '@/components/modals/OtherInvestmentModal';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 import { useModal } from '@/context/ModalContext';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Deteksi posisi crypto dari teks bebas di "name"/"unit" (tidak ada field
 // simbol terstruktur untuk Investasi Lainnya) — kalau salah satu kata cocok
@@ -55,27 +56,29 @@ const detectCryptoId = (inv: Investment): string | null => {
 type LivePrice = { priceUsd: number; changePercent: number };
 
 // SBR/ST & reksa dana/obligasi berkode: keterangan singkat di bawah nama (kupon & jatuh tempo / sumber harga).
-const infoObligasi = (inv: { exchangeCode?: string; payload_json?: unknown }) => {
-  if (inv.exchangeCode === 'RD') return 'Ikut NAB harian';
-  if (inv.exchangeCode === 'OBL') return 'Ikut harga pasar';
+const infoObligasi = (inv: { exchangeCode?: string; payload_json?: unknown }, { tr, tgl }: AlatTeks) => {
+  if (inv.exchangeCode === 'RD') return tr('Ikut NAB harian');
+  if (inv.exchangeCode === 'OBL') return tr('Ikut harga pasar');
   if (inv.exchangeCode !== 'SBN') return '';
   try {
     const p = JSON.parse(String(inv.payload_json ?? '{}')) as { sbn?: { kupon?: number; jatuhTempo?: string } };
     const k = p.sbn?.kupon;
     const jt = p.sbn?.jatuhTempo;
     return [
-      k ? `Kupon ${(k * 100).toLocaleString('id-ID', { maximumFractionDigits: 3 })}%/thn` : '',
-      jt ? `jatuh tempo ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${jt}T00:00:00`))}` : '',
+      k ? tr('Kupon {a}%/thn', { a: (k * 100).toLocaleString('id-ID', { maximumFractionDigits: 3 }) }) : '',
+      jt ? tr('jatuh tempo {a}', { a: tgl(new Date(`${jt}T00:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) }) : '',
     ]
       .filter(Boolean)
-      .join(' · ') || 'Nilai = nominal';
+      .join(' · ') || tr('Nilai = nominal');
   } catch {
-    return 'Nilai = nominal';
+    return tr('Nilai = nominal');
   }
 };
 
 export default function OtherInvestmentsPage() {
   const { openModal } = useModal();
+  const teks = useTeks();
+  const { tr, trBebas, kat, tgl } = teks;
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -216,7 +219,7 @@ export default function OtherInvestmentsPage() {
 
   const getCategoryName = (id: string) => {
     const cat = categories.find((c) => c.id === id);
-    return cat ? `${cat.category} - ${cat.subCategory}` : id || '-';
+    return cat ? `${kat(cat.category)} - ${kat(cat.subCategory)}` : id ? trBebas(id) : '-';
   };
 
   // Portofolio aset alternatif bersifat all-time: posisi lama tidak "hilang" saat berpindah bulan.
@@ -253,8 +256,7 @@ export default function OtherInvestmentsPage() {
       return `${currency || ''} ${formatRp(n)}`.trim();
     }
   };
-  const formatDate = (d: Date) =>
-    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+  const formatDate = (d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' });
   const formatTime = (d: Date) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
 
   const getAssetColor = (platform: string) => {
@@ -272,9 +274,9 @@ export default function OtherInvestmentsPage() {
             <Gem size={22} />
           </div>
           <div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Investasi Lainnya</h1>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">{tr('Investasi Lainnya')}</h1>
             <p className="fs-10 md:text-sm font-medium text-slate-400 mt-1 max-w-xl">
-              Lacak seluruh aset investasi alternatif Anda.
+              {tr('Lacak seluruh aset investasi alternatif Anda.')}
             </p>
           </div>
         </div>
@@ -291,14 +293,14 @@ export default function OtherInvestmentsPage() {
             className="px-4 py-3 bg-white border border-slate-100 rounded-xl fs-11 font-black text-slate-600 hover:bg-slate-50 hover:shadow-sm transition-all shadow-sm active:scale-95 disabled:opacity-50 flex items-center gap-2"
           >
             <RefreshCw size={14} className={syncingPrices ? 'animate-spin' : ''} />
-            <span className="hidden md:inline">Refresh Harga Crypto</span>
+            <span className="hidden md:inline">{tr('Refresh Harga Crypto')}</span>
           </button>
           <button
             onClick={() => openModal('investasi_lain')}
             className="px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-black flex items-center justify-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
           >
             <PlusCircle size={18} />
-            <span className="hidden md:inline">Tambah Investasi</span>
+            <span className="hidden md:inline">{tr('Tambah Investasi')}</span>
           </button>
         </div>
       </div>
@@ -309,14 +311,14 @@ export default function OtherInvestmentsPage() {
             <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
               <PieChart size={20} />
             </div>
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Total Nilai Aset</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Total Nilai Aset')}</p>
           </div>
           <div>
             <h3 className="text-3xl font-black text-slate-900 leading-tight tabular-nums">
-              Rp {formatRp(Math.round(animatedTotalCurrent))}
+              {tr('Rp')} {formatRp(Math.round(animatedTotalCurrent))}
             </h3>
             <p className="fs-10 font-bold text-slate-400 mt-1 uppercase tracking-wider">
-              {filteredInvestments.length} posisi aktif
+              {tr('{n} posisi aktif', { n: filteredInvestments.length })}
             </p>
           </div>
           <Gem
@@ -330,7 +332,7 @@ export default function OtherInvestmentsPage() {
             <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
               <TrendingUp size={20} />
             </div>
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Total Return</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Total Return')}</p>
           </div>
           <div>
             <h3
@@ -339,19 +341,19 @@ export default function OtherInvestmentsPage() {
               {animatedTotalReturn >= 0 ? '+' : ''}
               {animatedTotalReturn.toFixed(2)}%
             </h3>
-            <p className="fs-10 font-bold text-slate-400 mt-1">Unrealized Gain / Loss</p>
+            <p className="fs-10 font-bold text-slate-400 mt-1">{tr('Unrealized Gain / Loss')}</p>
           </div>
         </div>
       </div>
 
       <div className="bg-white rounded-[20px] md:rounded-[32px] border border-slate-50 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-sm font-medium text-slate-400">Memuat aset...</div>
+          <div className="p-12 text-center text-sm font-medium text-slate-400">{tr('Memuat aset...')}</div>
         ) : filteredInvestments.length === 0 ? (
           <div className="p-10">
             <EmptyState
-              title="Belum ada aset alternatif"
-              description="Belum ada transaksi aset alternatif yang tercatat."
+              title={tr('Belum ada aset alternatif')}
+              description={tr('Belum ada transaksi aset alternatif yang tercatat.')}
               icon={<Gem size={24} />}
             />
           </div>
@@ -361,49 +363,49 @@ export default function OtherInvestmentsPage() {
               <thead>
                 <tr className="border-b border-slate-50">
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    No
+                    {tr('No')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Jam
+                    {tr('Jam')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Tanggal
+                    {tr('Tanggal')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Produk Investasi
+                    {tr('Produk Investasi')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    Logo
+                    {tr('Logo')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    Mata Uang
+                    {tr('Mata Uang')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-right">
-                    Kuantitas
+                    {tr('Kuantitas')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    Satuan
+                    {tr('Satuan')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-right">
-                    Harga / 1 Satuan
+                    {tr('Harga / 1 Satuan')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-indigo-400 uppercase tracking-widest whitespace-nowrap text-right">
-                    Nilai Sekarang
+                    {tr('Nilai Sekarang')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Tipe Transaksi
+                    {tr('Tipe Transaksi')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Kategori
+                    {tr('Kategori')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Rekening
+                    {tr('Rekening')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Platform
+                    {tr('Platform')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    Aksi
+                    {tr('Aksi')}
                   </th>
                 </tr>
               </thead>
@@ -424,7 +426,7 @@ export default function OtherInvestmentsPage() {
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
                       <p className="text-sm font-black text-slate-900">{inv.name}</p>
-                      {infoObligasi(inv) && <p className="fs-11 font-semibold text-indigo-600">{infoObligasi(inv)}</p>}
+                      {infoObligasi(inv, teks) && <p className="fs-11 font-semibold text-indigo-600">{infoObligasi(inv, teks)}</p>}
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap text-center">
                       <LogoImage
@@ -436,14 +438,14 @@ export default function OtherInvestmentsPage() {
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap text-center">
                       <span className="fs-10 font-black text-slate-500 bg-slate-100 px-2 py-1 rounded">
-                        {inv.currency || 'IDR'}
+                        {inv.currency || tr('IDR')}
                       </span>
                     </td>
                     <td className="px-4 md:px-6 py-5 text-right whitespace-nowrap">
                       <span className="text-sm font-bold text-slate-700">{inv.quantity || 0}</span>
                     </td>
                     <td className="px-4 md:px-6 py-5 text-center whitespace-nowrap">
-                      <span className="text-xs font-bold text-slate-500">{inv.unit || '-'}</span>
+                      <span className="text-xs font-bold text-slate-500">{trBebas(inv.unit || '-')}</span>
                     </td>
                     <td className="px-4 md:px-6 py-5 text-right whitespace-nowrap font-black text-slate-900 text-sm">
                       {formatAmount(inv.pricePerUnit || 0, inv.currency)}
@@ -463,7 +465,7 @@ export default function OtherInvestmentsPage() {
                           return live ? (
                             <span className="text-slate-400 font-medium">
                               {' '}
-                              · Live {live.changePercent >= 0 ? '+' : ''}
+                              · {tr('Live')} {live.changePercent >= 0 ? '+' : ''}
                               {live.changePercent.toFixed(2)}%
                             </span>
                           ) : null;
@@ -471,7 +473,7 @@ export default function OtherInvestmentsPage() {
                       </p>
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
-                      <span className="text-xs font-bold text-slate-600">{inv.transactionType || '-'}</span>
+                      <span className="text-xs font-bold text-slate-600">{trBebas(inv.transactionType || '-')}</span>
                     </td>
                     <td className="px-4 md:px-6 py-5 whitespace-nowrap">
                       <span className="text-xs font-bold text-slate-600">{getCategoryName(inv.category || '')}</span>
@@ -508,13 +510,13 @@ export default function OtherInvestmentsPage() {
                         >
                           <TrendingUp size={14} className="rotate-180" />
                           <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white fs-9 px-2 py-1 rounded opacity-0 group-hover/sell:opacity-100 transition-opacity whitespace-nowrap">
-                            Jual Aset
+                            {tr('Jual Aset')}
                           </span>
                         </button>
                         <button
                           onClick={async () => {
                             if (inv.id && user?.uid) {
-                              if (confirm(`Hapus investasi ${inv.name}? Semua total saldo akan dikembalikan.`)) {
+                              if (confirm(tr('Hapus investasi {a}? Semua total saldo akan dikembalikan.', { a: inv.name }))) {
                                 await investmentService.hardDeleteInvestment(inv);
                               }
                             }

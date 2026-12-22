@@ -23,6 +23,7 @@ import type { useMarketData } from '@/lib/hooks/useMarketData';
 import { BI_RATE, LPS, SBN_RETAIL, TAX_DEPOSITO, TAX_SBN, monthlyNet } from '@/lib/sbnData';
 import { cn, formatIDR } from '@/lib/utils';
 import type { InvestTab } from '@/components/investasi/InvestShell';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Berita dari RSS lewat Worker (/api/member/kabar, sudah disaring); judul & cuplikan asli, tidak ditulis ulang.
 // "Buat kamu" dihitung dari lib/sbnData (angka resmi), bukan dari berita.
@@ -40,7 +41,7 @@ export type KabarItem = {
 };
 export type KabarState = { items: KabarItem[] | null; error: boolean; scanned?: number; relevant?: number };
 
-const TOPIC: Record<string, { label: string; icon: typeof Percent; tone: string }> = {
+const TOPIC: Record<string, { label: Teks; icon: typeof Percent; tone: string }> = {
   bunga: { label: 'Bunga', icon: Percent, tone: 'bg-violet-50 text-violet-700' },
   sbn: { label: 'SBN', icon: Landmark, tone: 'bg-teal-50 text-teal-700' },
   emas: { label: 'Emas', icon: Gem, tone: 'bg-amber-50 text-amber-700' },
@@ -53,7 +54,7 @@ const TOPIC: Record<string, { label: string; icon: typeof Percent; tone: string 
 };
 // Bagian keuangan pribadi yang biasanya tersentuh topik ini (umum, bukan
 // tafsiran isi berita).
-const AFFECTS: Record<string, string[]> = {
+const AFFECTS: Record<string, Teks[]> = {
   bunga: ['Tabungan', 'Deposito', 'Cicilan'],
   sbn: ['Investasi', 'Pendapatan pasif'],
   emas: ['Investasi', 'Simpanan emas'],
@@ -66,9 +67,8 @@ const AFFECTS: Record<string, string[]> = {
 };
 // Skor dari Worker → 1..5 titik relevansi.
 const level = (score = 0) => Math.max(1, Math.min(5, Math.ceil(score / 3)));
-const fmtDate = (iso: string, opt: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
-  new Intl.DateTimeFormat('id-ID', opt).format(new Date(iso));
-const short = (n: number) =>
+const HARI_BULAN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+const shortId = (n: number) =>
   n >= 1e6 ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt` : formatIDR(n);
 
 export function KabarList({
@@ -82,6 +82,7 @@ export function KabarList({
   compact?: boolean;
   onOpenAll?: () => void;
 }) {
+  const { tr, tgl } = useTeks();
   if (kabar.items === null)
     return (
       <div className="space-y-2 py-1">
@@ -93,7 +94,7 @@ export function KabarList({
   if (kabar.items.length === 0)
     return (
       <p className="py-4 text-center fs-13 text-slate-500">
-        {kabar.error ? 'Kabar belum bisa dimuat. Coba lagi nanti.' : 'Belum ada kabar minggu ini.'}
+        {kabar.error ? tr('Kabar belum bisa dimuat. Coba lagi nanti.') : tr('Belum ada kabar minggu ini.')}
       </p>
     );
   const list = kabar.items.slice(0, limit);
@@ -111,7 +112,7 @@ export function KabarList({
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 fs-13 font-semibold leading-snug text-slate-900">{k.title}</span>
                   <span className="fs-11 text-slate-400">
-                    {t.label} · {k.source} · {fmtDate(k.date)}
+                    {tr(t.label)} · {k.source} · {tgl(new Date(k.date), HARI_BULAN)}
                   </span>
                 </span>
               </button>
@@ -125,9 +126,14 @@ export function KabarList({
 }
 
 function Relevance({ score }: { score?: number }) {
+  const { tr } = useTeks();
   const n = level(score);
   return (
-    <span className="inline-flex items-center gap-1" title={`Relevansi ${n}/5`} aria-label={`Relevansi ${n} dari 5`}>
+    <span
+      className="inline-flex items-center gap-1"
+      title={tr('Relevansi {a}/5', { a: n })}
+      aria-label={tr('Relevansi {a} dari 5', { a: n })}
+    >
       {[1, 2, 3, 4, 5].map((i) => (
         <span key={i} className={cn('h-1.5 w-3 rounded-full', i <= n ? 'bg-emerald-400' : 'bg-slate-200')} />
       ))}
@@ -145,6 +151,8 @@ export function TabKabar({
   go: (t: InvestTab) => void;
 }) {
   const reduce = useReducedMotion();
+  const { b, tr, tgl, ringkas } = useTeks();
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(n));
   const [filter, setFilter] = useState<string>('semua');
   const top = SBN_RETAIL[0];
   const goldGram = market.gold ? market.gold.price_idr / 31.1035 : 0;
@@ -152,23 +160,27 @@ export function TabKabar({
     {
       label: 'BI-Rate',
       value: `${BI_RATE.rate.toLocaleString('id-ID')}%`,
-      sub: `diputuskan ${fmtDate(BI_RATE.decided)}`,
+      sub: tr('diputuskan {t}', { t: tgl(new Date(BI_RATE.decided), HARI_BULAN) }),
     },
-    { label: 'Dijamin LPS', value: `${LPS.bankUmum.toLocaleString('id-ID')}%`, sub: 'bunga deposito maks.' },
+    { label: tr('Dijamin LPS'), value: `${LPS.bankUmum.toLocaleString('id-ID')}%`, sub: tr('bunga deposito maks.') },
     {
-      label: 'SBN ritel',
+      label: tr('SBN ritel'),
       value: top ? `${top.coupon.toLocaleString('id-ID')}%` : '—',
-      sub: top ? `tertinggi: ${top.code}` : '',
+      sub: top ? tr('tertinggi: {a}', { a: top.code }) : '',
     },
     {
-      label: 'Dolar AS',
+      label: tr('Dolar AS'),
       value: market.usdIdrRate ? formatIDR(Math.round(market.usdIdrRate)) : '—',
-      sub: 'rupiah hari ini',
+      sub: tr('rupiah hari ini'),
     },
-    { label: 'Emas / gram', value: goldGram ? short(goldGram) : '—', sub: 'harga dunia' },
+    { label: tr('Emas / gram'), value: goldGram ? short(goldGram) : '—', sub: tr('harga dunia') },
   ];
   const forYou = top
-    ? `Rp10 jt sebulan, setelah pajak: deposito LPS ${formatIDR(monthlyNet(10_000_000, LPS.bankUmum, TAX_DEPOSITO))}, ${top.code} ${formatIDR(monthlyNet(10_000_000, top.coupon, TAX_SBN))}.`
+    ? tr('Rp10 jt sebulan, setelah pajak: deposito LPS {a}, {k} {c}.', {
+        a: formatIDR(monthlyNet(10_000_000, LPS.bankUmum, TAX_DEPOSITO)),
+        k: top.code,
+        c: formatIDR(monthlyNet(10_000_000, top.coupon, TAX_SBN)),
+      })
     : '';
 
   const all = kabar.items ?? [];
@@ -198,27 +210,29 @@ export function TabKabar({
         <div className="relative flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 fs-11 font-bold uppercase tracking-[0.14em] text-emerald-300">
-              <Radar size={13} /> Radar Leo ·{' '}
-              {fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'short' })}
+              <Radar size={13} /> {tr('Radar Leo ·')}{' '}
+              {tgl(new Date(), { weekday: 'long', day: 'numeric', month: 'short' })}
             </p>
             <h2 className="mt-3 fsh-26 font-extrabold leading-tight tracking-tight md:fsh-34">
-              Kabar yang nyentuh dompetmu
+              {tr('Kabar yang nyentuh dompetmu')}
             </h2>
             {kabar.items && kabar.scanned ? (
               <div className="mt-3 flex flex-wrap items-center gap-2 fs-13">
-                <span className="rounded-full bg-white/10 px-3 py-1 tabular-nums">{kabar.scanned} berita dipindai</span>
+                <span className="rounded-full bg-white/10 px-3 py-1 tabular-nums">
+                  {tr('{n} berita dipindai', { n: kabar.scanned })}
+                </span>
                 <span className="text-white/40">→</span>
                 <span className="rounded-full bg-white/10 px-3 py-1 tabular-nums">
-                  {kabar.relevant ?? all.length} soal keuangan
+                  {tr('{n} soal keuangan', { n: kabar.relevant ?? all.length })}
                 </span>
                 <span className="text-white/40">→</span>
                 <span className="rounded-full bg-emerald-400 px-3 py-1 font-bold text-[#0b1220] tabular-nums">
-                  {all.length} terpilih
+                  {tr('{n} terpilih', { n: all.length })}
                 </span>
               </div>
             ) : (
               <p className="mt-2 max-w-md fs-13 text-white/70">
-                Leo memilah berita minggu ini — hiburan, promosi & berita kembar dibuang.
+                {tr('Leo memilah berita minggu ini — hiburan, promosi & berita kembar dibuang.')}
               </p>
             )}
           </div>
@@ -253,16 +267,16 @@ export function TabKabar({
         <div className="rounded-[24px] bg-white p-8 text-center ring-1 ring-slate-100">
           <Newspaper className="mx-auto text-slate-300" />
           <p className="mt-2 fs-15 font-semibold text-slate-900">
-            {kabar.error ? 'Kabar belum bisa dimuat' : 'Belum ada kabar penting minggu ini'}
+            {kabar.error ? tr('Kabar belum bisa dimuat') : tr('Belum ada kabar penting minggu ini')}
           </p>
-          <p className="mt-1 fs-13 text-slate-500">Coba buka lagi nanti.</p>
+          <p className="mt-1 fs-13 text-slate-500">{tr('Coba buka lagi nanti.')}</p>
         </div>
       ) : (
         <>
           <LayoutGroup id="kabar-filter">
             <div
               role="tablist"
-              aria-label="Saring topik"
+              aria-label={tr('Saring topik')}
               className="-mx-4 flex gap-1.5 overflow-x-auto px-4 no-scrollbar md:mx-0 md:flex-wrap md:px-0"
             >
               {['semua', ...topics].map((t) => {
@@ -289,7 +303,7 @@ export function TabKabar({
                     )}
                     <span className="relative flex items-center gap-1.5">
                       {meta ? <meta.icon size={14} /> : <Layers size={14} />}
-                      {meta?.label ?? 'Semua'}
+                      {tr(meta?.label ?? 'Semua')}
                       <span
                         className={cn(
                           'rounded-full px-1.5 fs-11 tabular-nums',
@@ -332,13 +346,14 @@ export function TabKabar({
         </>
       )}
       <p className="text-center fs-12 text-slate-400">
-        Judul & cuplikan disalin apa adanya dari sumber berita. Angka BI-Rate, LPS & SBN dari lembaga resmi.
+        {tr('Judul & cuplikan disalin apa adanya dari sumber berita. Angka BI-Rate, LPS & SBN dari lembaga resmi.')}
       </p>
     </div>
   );
 }
 
 function Story({ k, lead, forYou, go }: { k: KabarItem; lead?: boolean; forYou: string; go: (t: InvestTab) => void }) {
+  const { tr, tgl } = useTeks();
   const t = TOPIC[k.topic] ?? TOPIC.ekonomi;
   const money = (k.topic === 'bunga' || k.topic === 'sbn') && forYou;
   return (
@@ -351,11 +366,11 @@ function Story({ k, lead, forYou, go }: { k: KabarItem; lead?: boolean; forYou: 
       <div className="flex min-w-0 flex-col">
         <div className="flex items-center justify-between gap-2">
           <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 fs-12 font-semibold', t.tone)}>
-            <t.icon size={13} /> {t.label}
-            {lead && ' · paling penting'}
+            <t.icon size={13} /> {tr(t.label)}
+            {lead && ` · ${tr('paling penting')}`}
           </span>
           <span className="flex items-center gap-2 fs-12 text-slate-400">
-            <Relevance score={k.score} /> {fmtDate(k.date)}
+            <Relevance score={k.score} /> {tgl(new Date(k.date), HARI_BULAN)}
           </span>
         </div>
         <h3 className={cn('mt-2 font-bold leading-snug text-slate-900', lead ? 'fsh-20 md:fsh-24' : 'fs-16')}>
@@ -380,7 +395,7 @@ function Story({ k, lead, forYou, go }: { k: KabarItem; lead?: boolean; forYou: 
           </a>
           {k.related ? (
             <span className="rounded-full bg-slate-100 px-2.5 py-1 fs-11 font-semibold text-slate-500">
-              +{k.related} berita serupa digabung
+              {tr('+{n} berita serupa digabung', { n: k.related })}
             </span>
           ) : null}
         </div>
@@ -388,13 +403,13 @@ function Story({ k, lead, forYou, go }: { k: KabarItem; lead?: boolean; forYou: 
       <div className={cn('mt-3 space-y-2', lead && 'md:mt-0')}>
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-50 p-2.5">
           <Wallet size={14} className="text-slate-400" />
-          <span className="fs-11 font-semibold text-slate-500">Berpengaruh ke</span>
+          <span className="fs-11 font-semibold text-slate-500">{tr('Berpengaruh ke')}</span>
           {(AFFECTS[k.topic] ?? AFFECTS.ekonomi).map((a) => (
             <span
               key={a}
               className="rounded-full bg-white px-2 py-0.5 fs-11 font-semibold text-slate-700 ring-1 ring-slate-200"
             >
-              {a}
+              {tr(a)}
             </span>
           ))}
         </div>
@@ -402,14 +417,14 @@ function Story({ k, lead, forYou, go }: { k: KabarItem; lead?: boolean; forYou: 
           <div className="flex items-center gap-2.5 rounded-2xl bg-emerald-50 p-2.5">
             <LeoMascot mood="happy" size={40} />
             <div className="min-w-0 flex-1">
-              <p className="fs-10 font-bold uppercase tracking-wide text-emerald-700/70">Buat kamu</p>
+              <p className="fs-10 font-bold uppercase tracking-wide text-emerald-700/70">{tr('Buat kamu')}</p>
               <p className="fs-13 font-semibold text-slate-800">{forYou}</p>
               <button
                 type="button"
                 onClick={() => go('sbn')}
                 className="mt-1 fs-12 font-bold text-emerald-700 hover:underline"
               >
-                Bandingkan di SBN →
+                {tr('Bandingkan di SBN →')}
               </button>
             </div>
           </div>
@@ -420,7 +435,7 @@ function Story({ k, lead, forYou, go }: { k: KabarItem; lead?: boolean; forYou: 
             onClick={() => go('belajar')}
             className="w-full rounded-2xl bg-rose-50 px-3 py-2 text-left fs-12 font-bold text-rose-700 hover:bg-rose-100"
           >
-            Cara cek legalitas sebelum transfer →
+            {tr('Cara cek legalitas sebelum transfer →')}
           </button>
         )}
       </div>

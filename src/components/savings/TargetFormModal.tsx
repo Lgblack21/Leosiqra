@@ -20,6 +20,7 @@ import {
 } from '@/lib/targets';
 import { useFeedback } from '@/components/ui/Feedback';
 import { RECURRING_INTERVALS, INTERVAL_LABEL } from '@/lib/recurringIntervals';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Form Tambah/Ubah target. Beda dari Transaksi Rutin: target berdiri sendiri
 // (nama, nominal, tanggal, ikon & warna); setoran otomatis dan dana awal
@@ -34,11 +35,6 @@ const inAYear = () => {
   d.setFullYear(d.getFullYear() + 1);
   return toLocalDateString(d);
 };
-const longDate = (s: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(
-    new Date(`${s}T00:00:00`),
-  );
-
 function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
@@ -72,6 +68,7 @@ export function TargetFormModal(props: Props) {
 // Dipasang ulang tiap kali dibuka → state awal langsung dari props.
 function TargetForm({ onClose, goal, preset, onSaved }: Props) {
   const { toast } = useFeedback();
+  const { tr, trBebas, tgl } = useTeks();
   const editing = Boolean(goal);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [picking, setPicking] = useState(false);
@@ -125,7 +122,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
   );
   const autoValue = Number(autoAmount) || 0;
 
-  const problem = useMemo(() => {
+  const problem = useMemo((): Teks | '' => {
     if (!name.trim()) return 'Isi nama target';
     if (target <= 0) return 'Isi jumlah target';
     if (!date || (months === 0 && !editing)) return 'Tanggal target harus di masa depan';
@@ -158,7 +155,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
         await targetService.create(input);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan target.');
+      setError(e instanceof Error ? trBebas(e.message) : tr('Gagal menyimpan target.'));
       setSaving(false);
       return;
     }
@@ -179,7 +176,9 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
         });
       } catch (e) {
         toast.error(
-          `Target dibuat, tapi dana awal gagal disetor: ${e instanceof Error ? e.message : 'coba setor manual.'}`,
+          tr('Target dibuat, tapi dana awal gagal disetor: {a}', {
+            a: e instanceof Error ? trBebas(e.message) : tr('coba setor manual.'),
+          }),
         );
         setSaving(false);
         onSaved?.();
@@ -187,7 +186,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
         return;
       }
     }
-    toast.success(goal ? 'Target diperbarui.' : `Target ${input.name} dibuat.`);
+    toast.success(goal ? tr('Target diperbarui.') : tr('Target {a} dibuat.', { a: input.name }));
     setSaving(false);
     onSaved?.();
     onClose();
@@ -206,7 +205,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label={editing ? 'Ubah target' : 'Target baru'}
+        aria-label={editing ? tr('Ubah target') : tr('Target baru')}
         initial={{ opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 32 }}
@@ -217,16 +216,16 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
           >
             <ChevronLeft size={20} />
           </button>
-          <h2 className="flex-1 fs-19 font-bold text-slate-900">{editing ? 'Ubah target' : 'Target baru'}</h2>
+          <h2 className="flex-1 fs-19 font-bold text-slate-900">{editing ? tr('Ubah target') : tr('Target baru')}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="hidden h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 sm:flex"
           >
             <X size={19} />
@@ -243,7 +242,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                 type="button"
                 onClick={() => setPicking((v) => !v)}
                 aria-expanded={picking}
-                aria-label="Ganti ikon & warna"
+                aria-label={tr('Ganti ikon & warna')}
                 className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[22px] fsh-34 shadow-lg transition-transform active:scale-95"
                 style={{ background: color, boxShadow: `0 10px 24px -10px ${color}` }}
               >
@@ -253,10 +252,12 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                 </span>
               </button>
               <div className="min-w-0">
-                <p className="truncate fs-17 font-bold text-slate-900">{name.trim() || 'Nama targetmu'}</p>
+                <p className="truncate fs-17 font-bold text-slate-900">{name.trim() || tr('Nama targetmu')}</p>
                 <p className="fs-13 text-slate-600">
-                  {target > 0 ? formatIDR(target) : 'Rp —'}
-                  {date ? ` · ${longDate(date)}` : ''}
+                  {target > 0 ? formatIDR(target) : tr('Rp —')}
+                  {date
+                    ? ` · ${tgl(new Date(`${date}T00:00:00`), { day: 'numeric', month: 'long', year: 'numeric' })}`
+                    : ''}
                 </p>
               </div>
             </div>
@@ -277,7 +278,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                           key={c}
                           type="button"
                           onClick={() => setColor(c)}
-                          aria-label={`Warna ${c}`}
+                          aria-label={tr('Warna {a}', { a: c })}
                           className={cn(
                             'flex h-9 w-9 items-center justify-center rounded-xl transition-transform hover:scale-105',
                             color === c && 'ring-2 ring-offset-2',
@@ -290,14 +291,14 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                     </div>
                     {TARGET_ICONS.map((g) => (
                       <div key={g.group}>
-                        <p className="mb-1.5 fs-12 font-medium text-slate-500">{g.group}</p>
+                        <p className="mb-1.5 fs-12 font-medium text-slate-500">{trBebas(g.group)}</p>
                         <div className="grid grid-cols-10 gap-1">
                           {g.items.map((e) => (
                             <button
                               key={e}
                               type="button"
                               onClick={() => setIcon(e)}
-                              aria-label={`Ikon ${e}`}
+                              aria-label={tr('Ikon {a}', { a: e })}
                               className={cn(
                                 'flex aspect-square items-center justify-center rounded-xl fsh-22 transition hover:bg-slate-100',
                                 icon === e && 'bg-slate-100 ring-2 ring-slate-300',
@@ -314,7 +315,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                       onClick={() => setPicking(false)}
                       className="w-full rounded-full bg-slate-900 py-2.5 fs-14 font-semibold text-white"
                     >
-                      Pakai ini
+                      {tr('Pakai ini')}
                     </button>
                   </div>
                 </motion.div>
@@ -322,18 +323,18 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
             </AnimatePresence>
 
             <div className="space-y-4 p-4 pt-3">
-              <Field label="Nama target">
+              <Field label={tr('Nama target')}>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value.slice(0, 60))}
-                  placeholder="Mis. Liburan Jepang, DP rumah"
+                  placeholder={tr('Mis. Liburan Jepang, DP rumah')}
                   className={inputCls}
                 />
               </Field>
-              <Field label="Jumlah target">
+              <Field label={tr('Jumlah target')}>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 fs-16 text-slate-400">
-                    Rp
+                    {tr('Rp')}
                   </span>
                   <NumberInput
                     value={amount}
@@ -345,11 +346,12 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                 </div>
               </Field>
               <Field
-                label="Tercapai pada"
+                label={tr('Tercapai pada')}
                 hint={
                   need ? (
                     <span className="flex items-center gap-1.5 text-indigo-600">
-                      <Sparkles size={13} /> Sisihkan ± {formatIDR(need)}/bulan selama {months} bulan
+                      <Sparkles size={13} />{' '}
+                      {tr('Sisihkan ± {a}/bulan selama {n} bulan', { a: formatIDR(need), n: months ?? 0 })}
                     </span>
                   ) : undefined
                 }
@@ -385,8 +387,8 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                 <Repeat size={18} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block fs-15 font-semibold text-slate-900">Setoran otomatis</span>
-                <span className="block fs-12 text-slate-500">Leosiqra menyetor sendiri tiap periode</span>
+                <span className="block fs-15 font-semibold text-slate-900">{tr('Setoran otomatis')}</span>
+                <span className="block fs-12 text-slate-500">{tr('Leosiqra menyetor sendiri tiap periode')}</span>
               </span>
               <span
                 className={cn(
@@ -405,10 +407,10 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
             {auto && (
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="col-span-2">
-                  <Field label="Nominal per setoran">
+                  <Field label={tr('Nominal per setoran')}>
                     <div className="relative">
                       <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 fs-16 text-slate-400">
-                        Rp
+                        {tr('Rp')}
                       </span>
                       <NumberInput
                         value={autoAmount}
@@ -420,7 +422,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                     </div>
                   </Field>
                 </div>
-                <Field label="Seberapa sering">
+                <Field label={tr('Seberapa sering')}>
                   <select
                     value={interval}
                     onChange={(e) => setIntervalValue(e.target.value as SavingsGoal['interval'])}
@@ -428,12 +430,12 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                   >
                     {INTERVALS.map((i) => (
                       <option key={i} value={i}>
-                        {INTERVAL_LABEL[i]}
+                        {trBebas(INTERVAL_LABEL[i])}
                       </option>
                     ))}
                   </select>
                 </Field>
-                <Field label="Mulai">
+                <Field label={tr('Mulai')}>
                   <input
                     type="date"
                     value={nextDate}
@@ -442,9 +444,9 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                   />
                 </Field>
                 <div className="col-span-2">
-                  <Field label="Dari rekening">
+                  <Field label={tr('Dari rekening')}>
                     <select value={autoAccount} onChange={(e) => setAutoAccount(e.target.value)} className={inputCls}>
-                      <option value="">Pilih rekening</option>
+                      <option value="">{tr('Pilih rekening')}</option>
                       {accounts.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.name} ({a.currency})
@@ -465,18 +467,24 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                 </span>
                 <span>
                   <span className="block fs-15 font-semibold text-slate-900">
-                    Dana awal <span className="font-normal text-slate-400">· opsional</span>
+                    {tr('Dana awal')} <span className="font-normal text-slate-400">{tr('· opsional')}</span>
                   </span>
-                  <span className="block fs-12 text-slate-500">Langsung dipindah dari rekening ke target ini</span>
+                  <span className="block fs-12 text-slate-500">
+                    {tr('Langsung dipindah dari rekening ke target ini')}
+                  </span>
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field
-                  label="Dari rekening"
-                  hint={initAcc ? `Tersedia ${formatCurrency(initAcc.balance, initAcc.currency || 'IDR')}` : undefined}
+                  label={tr('Dari rekening')}
+                  hint={
+                    initAcc
+                      ? tr('Tersedia {a}', { a: formatCurrency(initAcc.balance, initAcc.currency || 'IDR') })
+                      : undefined
+                  }
                 >
                   <select value={initAccount} onChange={(e) => setInitAccount(e.target.value)} className={inputCls}>
-                    {accounts.length === 0 && <option value="">Belum ada rekening</option>}
+                    {accounts.length === 0 && <option value="">{tr('Belum ada rekening')}</option>}
                     {accounts.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -485,8 +493,8 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
                   </select>
                 </Field>
                 <Field
-                  label="Jumlah disisihkan"
-                  hint={initTooBig ? <span className="text-rose-600">Melebihi saldo rekening</span> : undefined}
+                  label={tr('Jumlah disisihkan')}
+                  hint={initTooBig ? <span className="text-rose-600">{tr('Melebihi saldo rekening')}</span> : undefined}
                 >
                   <NumberInput
                     value={initAmount}
@@ -511,7 +519,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
             className="w-full rounded-full py-3.5 fs-16 font-bold text-white transition disabled:bg-slate-200 disabled:text-slate-500"
             style={problem || saving ? undefined : { background: `linear-gradient(135deg, ${color}, #4f46e5)` }}
           >
-            {saving ? 'Menyimpan…' : problem || (editing ? 'Simpan perubahan' : 'Simpan target')}
+            {saving ? tr('Menyimpan…') : problem ? tr(problem) : tr(editing ? 'Simpan perubahan' : 'Simpan target')}
           </button>
         </div>
       </motion.div>

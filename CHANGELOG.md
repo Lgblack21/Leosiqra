@@ -210,6 +210,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.31.0 | 22 Des 2026 | Isi aplikasi HP dalam 3 bahasa |
 | 4.32.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web, bagian pertama |
 | 4.33.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web: Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi Rutin |
+| 4.34.0 | 23 Des 2026 | Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -223,6 +224,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.34.0 — 2026-12-23 — Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa
+
+- **Bagian harta di web sekarang bisa English dan 中文:** Kekayaan, Tabungan, Hutang & Piutang, dan Investasiku
+  (termasuk Kabar, SBN, Belajar, Saham, Deposito, dan Investasi Lainnya).
+- **Form-formnya ikut:** tambah saham, kripto, emas, deposito, target tabungan, cicilan, dan jatuh tempo.
+- **Kartu hitam di form Tambah Rekening** sekarang terbaca jelas di mode gelap.
+- Yang masih bahasa Indonesia di web: Barangku, Koleksiku, dan isi Pengaturan. Berita di tab Kabar tetap memakai bahasa aslinya.
 
 ## 4.33.0 — 2026-12-22 — Bahasa Inggris dan Mandarin di web: Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi Rutin
 
