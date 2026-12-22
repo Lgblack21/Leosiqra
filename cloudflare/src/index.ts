@@ -2194,16 +2194,33 @@ async function handlePromoMedia(request: Request, env: Env, url: URL, id: string
 }
 
 // POST /api/promo/queue {id, title, caption, postAt?} — daftarkan video ke antrean.
+// POST /api/promo/queue {id, ulang: ["ig","fb"], postAt?} — posting ulang video yang sudah ada di antrean
+// HANYA ke platform yang belum berhasil (mis. IG/FB gagal karena token/Halaman Meta). Platform yang sudah
+// punya id tidak pernah diulang → tidak ada posting dobel (YouTube tetap aman).
 async function handlePromoQueue(request: Request, env: Env) {
   if (!isPromoAuthorized(request, env)) return json({ error: "Unauthorized" }, { status: 401 });
   if (!env.FILES_BUCKET) return json({ error: "Penyimpanan belum dikonfigurasi." }, { status: 503 });
   if (request.method === "GET") return json({ items: await loadPromoQueue(env), enabled: promoPostingEnabled(env) });
-  const p = await parseJson<{ id?: string; title?: string; caption?: string; postAt?: string }>(request);
+  const p = await parseJson<{ id?: string; title?: string; caption?: string; postAt?: string; ulang?: unknown }>(request);
   const id = String(p.id ?? "");
   if (!PROMO_ID_RE.test(id)) return json({ error: "id tidak valid." }, { status: 400 });
   if (!(await env.FILES_BUCKET.head(`promo/videos/${id}.mp4`))) return json({ error: "Video belum diunggah." }, { status: 400 });
   const postAt = p.postAt && !Number.isNaN(Date.parse(p.postAt)) ? new Date(p.postAt).toISOString() : defaultPromoPostAt();
   const items = await loadPromoQueue(env);
+  if (p.ulang !== undefined) {
+    const names = Array.isArray(p.ulang) ? [...new Set(p.ulang.map(String))] : [];
+    if (!names.length || names.some((n) => n !== "ig" && n !== "fb" && n !== "yt")) return json({ error: "ulang harus berisi ig/fb/yt." }, { status: 400 });
+    const item = items.find((x) => x.id === id);
+    if (!item) return json({ error: "Video ini tidak ada di antrean." }, { status: 404 });
+    if (item.status === "terjadwal") return json({ error: "Video ini masih terjadwal." }, { status: 409 });
+    const reset = (names as ("ig" | "fb" | "yt")[]).filter((n) => !item[n]?.id);
+    if (!reset.length) return json({ error: "Semua platform yang diminta sudah terposting." }, { status: 409 });
+    for (const n of reset) item[n] = {};
+    item.status = "terjadwal";
+    item.postAt = postAt;
+    await savePromoQueue(env, items);
+    return json({ ok: true, postAt, ulang: reset, enabled: promoPostingEnabled(env) });
+  }
   const item: PromoQueueItem = {
     id,
     title: String(p.title ?? "").slice(0, 95),
