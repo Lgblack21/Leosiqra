@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — 4.39.0 (web saja), BELUM ada PR (menunggu PR 73 / 4.38.0 live): 3 bahasa tahap 4C = Usahaku bagian pertama (daftar toko, buat toko, menu, Pengaturan toko).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
+  `SUDAH` ditambah `usahaku`. Teks `lib/usaha/jenis.ts` bertipe `Teks`, diterjemahkan saat tampil. Nominal ringkas: `usePendek()` di `lib/usaha/pendek.ts`. Teks katalog, brief website, contoh kode, dan perintah AI sengaja tetap Indonesia (perintah AI ditambah permintaan jawab dalam bahasa pengguna).
+  Berikutnya: 4D Beranda/Biaya/Kas/Arus kas/Tutup kasir, 4E Kasir/Pelanggan/Invoice, 4F Stok/Laporan/Tim, 4G layar pinjaman (teks saja).
 - **2026-12-23 — 4.38.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 4B = Barangku + Koleksiku (tab Kekayaan di web, `/app/barangku`, `/app/koleksi`).** Tanpa SQL, native & Worker tidak berubah; rumus nilai barang/koleksi dan data tersimpan tidak berubah.
   `lib/itemValue.ts`: `warrantyStatus` kini mengembalikan `{until, days, tone}` dan `itemAgeLabel` jadi `itemAgeMonths`; teksnya dirakit di `components/barangku/teksBarang.ts`. Kategori & kondisi disimpan tetap dalam Bahasa Indonesia.
   Sekalian: tombol/lencana yang hilang di mode gelap dikunci warnanya lewat `style`. Berikutnya: Usahaku (dipecah beberapa rilis). Halaman publik & login menunggu redesain di thread lain.

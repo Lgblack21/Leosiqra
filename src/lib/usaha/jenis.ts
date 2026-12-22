@@ -1,3 +1,4 @@
+import type { Teks } from '@/lib/bahasa/teks';
 import type { ShopChannels } from '@/lib/services/shopService';
 
 // Jenis toko Usahaku (= SHOP_KINDS di Worker). Daftar ini TERBUKA: jenis baru cukup tambah satu entri
@@ -5,15 +6,15 @@ import type { ShopChannels } from '@/lib/services/shopService';
 // Keputusan Bos 2026-11-10: docs/rancangan/usahaku-pembukuan.md bagian 2.
 export type ShopKind = {
   id: string;
-  label: string;
+  label: Teks;
   emoji: string;
-  contoh: string;
+  contoh: Teks;
   /** Jalur jualan yang dinyalakan saat jenis ini dipilih (bisa diubah di Pengaturan). */
   channels: ShopChannels;
   /** Tampilkan tab Stok bahan/barang. */
   stok: boolean;
   /** Petunjuk singkat di Beranda. */
-  tip: string;
+  tip: Teks;
 };
 
 export const SHOP_KINDS: ShopKind[] = [

@@ -8,20 +8,29 @@ import { isCreditAccountType } from '@/lib/creditCard';
 import { cn } from '@/lib/utils';
 import { AiMcpCard } from './AiMcpCard';
 import { fieldCls, labelCls } from './UsahaView';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Kunci rahasia hanya ditampilkan sekali; Worker menyimpan hash-nya saja.
 
-const ago = (iso?: string) => {
-  if (!iso) return 'belum ada penjualan masuk';
+const ago = (iso: string | undefined, { tr, tgl }: AlatTeks) => {
+  if (!iso) return tr('belum ada penjualan masuk');
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1
-    ? 'baru saja'
+    ? tr('baru saja')
     : m < 60
-      ? `${m} menit lalu`
+      ? tr('{n} menit lalu', { n: m })
       : m < 1440
-        ? `${Math.round(m / 60)} jam lalu`
-        : new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        ? tr('{n} jam lalu', { n: Math.round(m / 60) })
+        : tgl(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
 };
+
+/** `kode` dan *tebal* di dalam teks terjemahan. */
+const kaya = (s: string) =>
+  s
+    .split(/(`[^`]+`|\*[^*]+\*)/)
+    .map((x, i) =>
+      x.startsWith('`') ? <code key={i}>{x.slice(1, -1)}</code> : x.startsWith('*') ? <b key={i}>{x.slice(1, -1)}</b> : x,
+    );
 
 export function HookSection({
   shop,
@@ -32,6 +41,8 @@ export function HookSection({
   onToast: (m: string) => void;
   onLeave?: () => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
   const [accounts, setAccounts] = useState<{ id: string; name: string }[] | null>(null);
   const [accountId, setAccountId] = useState(shop.hookAccountId ?? '');
   const [busy, setBusy] = useState<'' | 'make' | 'off'>('');
@@ -105,20 +116,19 @@ export function HookSection({
   return (
     <section className="rounded-3xl ring-1 ring-slate-100 p-4 dark:ring-slate-800">
       <p className="flex items-center gap-1.5 fs-14 font-extrabold text-slate-900 dark:text-white">
-        <PlugZap size={16} className="text-emerald-500" /> Sambungkan website (otomatis)
+        <PlugZap size={16} className="text-emerald-500" /> {tr('Sambungkan website (otomatis)')}
       </p>
       <p className="mt-0.5 fs-12 text-slate-500 dark:text-slate-400">
-        Setiap order yang dibayar di websitemu langsung masuk ke kasir & saldo, dan harga kasir bisa ikut harga website
-        — tanpa input manual.
+        {tr('Setiap order yang dibayar di websitemu langsung masuk ke kasir & saldo, dan harga kasir bisa ikut harga website — tanpa input manual.')}
       </p>
       {error && (
         <p role="alert" className="mt-2 fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       {!shop.hookReady ? (
         <p className="mt-3 rounded-2xl bg-amber-50 px-3 py-2.5 fs-12 font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-          Fitur ini sedang disiapkan di server — sebentar lagi bisa dipakai.
+          {tr('Fitur ini sedang disiapkan di server — sebentar lagi bisa dipakai.')}
         </p>
       ) : (
         <>
@@ -129,8 +139,8 @@ export function HookSection({
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
               </span>
               <span className="min-w-0 flex-1 fs-12 text-emerald-900 dark:text-emerald-200">
-                <b>Tersambung</b>
-                {accName ? ` → ${accName}` : ''} · {ago(shop.hookLastAt)}
+                <b>{tr('Tersambung')}</b>
+                {accName ? ` → ${accName}` : ''} · {ago(shop.hookLastAt, alat)}
               </span>
             </div>
           )}
@@ -140,13 +150,16 @@ export function HookSection({
               <p className="flex items-start gap-1.5 fs-12 font-semibold text-amber-300">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />{' '}
                 <span>
-                  Kunci hanya tampil SEKALI. Simpan di server websitemu (environment variable{' '}
-                  <code className="font-mono">LEOSIQRA_KEY</code>), jangan di kode halaman.
+                  {kaya(
+                    tr(
+                      'Kunci hanya tampil SEKALI. Simpan di server websitemu (environment variable `LEOSIQRA_KEY`), jangan di kode halaman.',
+                    ),
+                  )}
                 </span>
               </p>
               {[
-                ['Alamat', made.url],
-                ['Kunci rahasia', made.key],
+                [tr('Alamat'), made.url],
+                [tr('Kunci rahasia'), made.key],
               ].map(([k, v]) => (
                 <div key={k}>
                   <p className="fs-11 text-white/50">{k}</p>
@@ -154,8 +167,8 @@ export function HookSection({
                     <code className="min-w-0 flex-1 truncate rounded-lg bg-white/10 px-2.5 py-1.5 fs-12">{v}</code>
                     <button
                       type="button"
-                      onClick={() => copy(v, `${k} tersalin.`)}
-                      aria-label={`Salin ${k}`}
+                      onClick={() => copy(v, tr('{a} tersalin.', { a: k }))}
+                      aria-label={tr('Salin {a}', { a: k })}
                       className="shrink-0 rounded-lg bg-white/10 p-2 hover:bg-white/20"
                     >
                       <Copy size={13} />
@@ -168,13 +181,13 @@ export function HookSection({
                 onClick={() => setMade(null)}
                 className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 fs-12 font-bold text-slate-900"
               >
-                <Check size={13} /> Sudah saya simpan
+                <Check size={13} /> {tr('Sudah saya simpan')}
               </button>
             </div>
           ) : (
             <div className="mt-3 space-y-2">
               <label className="block">
-                <span className={labelCls}>Penjualan masuk ke rekening</span>
+                <span className={labelCls}>{tr('Penjualan masuk ke rekening')}</span>
                 <select
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
@@ -202,7 +215,7 @@ export function HookSection({
                   ) : (
                     <PlugZap size={14} />
                   )}{' '}
-                  {shop.hookOn ? 'Ganti kunci' : 'Buat kunci sambungan'}
+                  {shop.hookOn ? tr('Ganti kunci') : tr('Buat kunci sambungan')}
                 </button>
                 {shop.hookOn && (
                   <button
@@ -217,13 +230,13 @@ export function HookSection({
                     )}
                   >
                     {busy === 'off' ? <Loader2 size={14} className="animate-spin" /> : <Unplug size={14} />}{' '}
-                    {confirmOff ? 'Yakin putuskan?' : 'Putuskan'}
+                    {confirmOff ? tr('Yakin putuskan?') : tr('Putuskan')}
                   </button>
                 )}
               </div>
               {shop.hookOn && (
                 <p className="fs-11 text-slate-400">
-                  Ganti kunci = kunci lama langsung tidak berlaku (pasang kunci baru di websitemu).
+                  {tr('Ganti kunci = kunci lama langsung tidak berlaku (pasang kunci baru di websitemu).')}
                 </p>
               )}
             </div>
@@ -232,20 +245,19 @@ export function HookSection({
           {(shop.hookOn || made) && (
             <details className="mt-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
               <summary className="cursor-pointer fs-12 font-bold text-slate-700 dark:text-slate-200">
-                Cara pasang di websitemu
+                {tr('Cara pasang di websitemu')}
               </summary>
               <ul className="mt-2 space-y-1 fs-11 text-slate-600 dark:text-slate-300">
                 <li>
-                  <b>POST</b> ke alamat di atas, header <code>Authorization: Bearer &lt;kunci&gt;</code>, body JSON.
+                  {kaya(tr('*POST* ke alamat di atas, header `Authorization: Bearer <kunci>`, body JSON.'))}
                 </li>
                 <li>
-                  <code>order_id</code> wajib & unik — kirim ulang dengan order_id sama tidak akan dobel.
+                  {kaya(tr('`order_id` wajib & unik — kirim ulang dengan order_id sama tidak akan dobel.'))}
                 </li>
                 <li>
-                  <code>amount</code> wajib (Rupiah diterima). Opsional: <code>product</code>, <code>buyer</code>,{' '}
-                  <code>qty</code>, <code>date</code> (YYYY-MM-DD).
+                  {kaya(tr('`amount` wajib (Rupiah diterima). Opsional: `product`, `buyer`, `qty`, `date` (YYYY-MM-DD).'))}
                 </li>
-                <li>Kirim hanya setelah pembayaran SUKSES, dari server — bukan dari halaman pembeli.</li>
+                <li>{tr('Kirim hanya setelah pembayaran SUKSES, dari server — bukan dari halaman pembeli.')}</li>
               </ul>
               <div className="mt-2 flex gap-1 rounded-full bg-white p-1 dark:bg-slate-900">
                 {(['node', 'php', 'curl'] as const).map((t) => (
@@ -259,7 +271,7 @@ export function HookSection({
                       tab === t ? 'bg-slate-900 text-white dark:bg-violet-600' : 'text-slate-500',
                     )}
                   >
-                    {t === 'node' ? 'Node.js' : t === 'php' ? 'PHP' : 'cURL'}
+                    {t === 'node' ? tr('Node.js') : t === 'php' ? tr('PHP') : tr('cURL')}
                   </button>
                 ))}
               </div>
@@ -271,35 +283,28 @@ export function HookSection({
                 onClick={() => copy(code, 'Contoh kode tersalin.')}
                 className="mt-2 flex items-center gap-1 fs-11 font-bold text-violet-600 dark:text-violet-300"
               >
-                <Copy size={12} /> Salin contoh kode
+                <Copy size={12} /> {tr('Salin contoh kode')}
               </button>
             </details>
           )}
           {(shop.hookOn || made) && (
             <details className="mt-3 rounded-2xl bg-sky-50 p-3 dark:bg-sky-500/10">
               <summary className="cursor-pointer fs-12 font-bold text-sky-900 dark:text-sky-200">
-                Perbarui harga otomatis dari website
-                {shop.catalogSyncedAt ? ` · terakhir ${ago(shop.catalogSyncedAt)}` : ''}
+                {tr('Perbarui harga otomatis dari website')}
+                {shop.catalogSyncedAt ? ` · ${tr('terakhir {a}', { a: ago(shop.catalogSyncedAt, alat) })}` : ''}
               </summary>
               <ul className="mt-2 space-y-1 fs-11 text-sky-900/80 dark:text-sky-100/80">
                 <li>
-                  <b>POST</b> ke{' '}
-                  <code>
-                    …/{'{'}id{'}'}/products
-                  </code>{' '}
-                  dengan kunci yang sama, body{' '}
-                  <code>
-                    {'{'} mode, products {'}'}
-                  </code>
-                  .
+                  {kaya(tr('*POST* ke `…/{id}/products` dengan kunci yang sama, body `{ mode, products }`.'))}
                 </li>
                 <li>
-                  <code>mode: &quot;update&quot;</code> (bawaan): produk dengan group + nama sama ikut harga baru,
-                  produk baru ditambah, lainnya tetap. <code>&quot;prices&quot;</code> = HANYA ubah harga produk yang
-                  sudah ada (tidak menambah; yang tidak cocok dilaporkan di <code>not_found</code>).{' '}
-                  <code>&quot;replace&quot;</code> = ganti semua.
+                  {kaya(
+                    tr(
+                      '`mode: "update"` (bawaan): produk dengan group + nama sama ikut harga baru, produk baru ditambah, lainnya tetap. `"prices"` = HANYA ubah harga produk yang sudah ada (tidak menambah; yang tidak cocok dilaporkan di `not_found`). `"replace"` = ganti semua.',
+                    ),
+                  )}
                 </li>
-                <li>Kirim setiap harga berubah, atau jadwalkan (cron) tiap jam. Maks 120 produk.</li>
+                <li>{tr('Kirim setiap harga berubah, atau jadwalkan (cron) tiap jam. Maks 120 produk.')}</li>
               </ul>
               <pre className="web-keep mt-2 max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 fs-11 leading-relaxed text-emerald-200">
                 {priceCode}
@@ -309,15 +314,15 @@ export function HookSection({
                 onClick={() => copy(priceCode, 'Contoh kode harga tersalin.')}
                 className="mt-2 flex items-center gap-1 fs-11 font-bold text-violet-600 dark:text-violet-300"
               >
-                <Copy size={12} /> Salin contoh kode
+                <Copy size={12} /> {tr('Salin contoh kode')}
               </button>
             </details>
           )}
           {(shop.hookOn || made) && (
             <AiMcpCard
               className="mt-3"
-              title="Minta AI-mu memasangkannya"
-              desc="AI-mu menunjukkan di mana kode ini ditaruh di websitemu. Kunci TIDAK ikut di perintah — isi sendiri di server."
+              title={tr('Minta AI-mu memasangkannya')}
+              desc={tr('AI-mu menunjukkan di mana kode ini ditaruh di websitemu. Kunci TIDAK ikut di perintah — isi sendiri di server.')}
               prompt={prompt}
               onLeave={onLeave}
               onToast={onToast}

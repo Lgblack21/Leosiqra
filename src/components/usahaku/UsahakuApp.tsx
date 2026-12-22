@@ -47,6 +47,7 @@ import { ArusKas } from './ArusKas';
 import { Pelanggan } from './Pelanggan';
 import { DaftarInvoice } from './Invoice';
 import { shopSalesService } from '@/lib/services/shopSalesService';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Usahaku — layar penuh sendiri (keluar dari Ladangku, keputusan Bos 2026-11-10).
 // Tanpa ?id: daftar toko (tanpa angka uang). Dengan ?id: menu samping (bagian di hash); Kasir = layar penuh sendiri.
@@ -84,6 +85,7 @@ const VIEW_OF: Partial<Record<TabId, BerandaView>> = { beranda: 'ringkasan', tag
 const LOAN_VIEW_OF: Partial<Record<TabId, PinjamanTab>> = { beranda: 'ringkasan', tagihan: 'tagihan', pinjaman: 'pinjaman', peminjam: 'peminjam' };
 
 export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
+  const { tr, trBebas } = useTeks();
   const app = variant === 'app';
   const base = app ? '/app' : '';
   const router = useRouter();
@@ -197,7 +199,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   const toastEl = toast ? (
     <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[90] flex justify-center px-4">
       <div role="status" className="rounded-full bg-slate-900 px-4 py-2.5 fs-13 font-semibold text-white shadow-xl dark:bg-white dark:text-slate-900">
-        {toast}
+        {trBebas(toast)}
       </div>
     </div>
   ) : null;
@@ -216,10 +218,10 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
               }}
               className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 fs-13 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
-              <ArrowLeft size={15} /> Usahaku
+              <ArrowLeft size={15} /> {tr('Usahaku')}
             </button>
-            <h1 className="mt-3 fsh-28 font-black tracking-tight text-slate-900 md:fsh-32 dark:text-white">Tim</h1>
-            <p className="mt-1 fs-14 text-slate-500 dark:text-slate-400">Akun kasir, petugas, dan penagih yang membantu usahamu.</p>
+            <h1 className="mt-3 fsh-28 font-black tracking-tight text-slate-900 md:fsh-32 dark:text-white">{tr('Tim')}</h1>
+            <p className="mt-1 fs-14 text-slate-500 dark:text-slate-400">{tr('Akun kasir, petugas, dan penagih yang membantu usahamu.')}</p>
           </header>
           {shops === null ? (
             <div className="h-72 animate-pulse rounded-[28px] bg-slate-200/70 dark:bg-slate-800" />
@@ -241,10 +243,10 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             href={app ? '/app/more' : '/dashboard'}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 fs-13 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
-            <ArrowLeft size={15} /> {app ? 'Kembali' : 'Ringkasan'}
+            <ArrowLeft size={15} /> {app ? tr('Kembali') : tr('Ringkasan')}
           </Link>
-          <h1 className="mt-3 fsh-28 font-black tracking-tight text-slate-900 md:fsh-32 dark:text-white">Usahaku</h1>
-          <p className="mt-1 fs-14 text-slate-500 dark:text-slate-400">Toko & pembukuan usaha, terpisah dari uang pribadi.</p>
+          <h1 className="mt-3 fsh-28 font-black tracking-tight text-slate-900 md:fsh-32 dark:text-white">{tr('Usahaku')}</h1>
+          <p className="mt-1 fs-14 text-slate-500 dark:text-slate-400">{tr('Toko & pembukuan usaha, terpisah dari uang pribadi.')}</p>
         </header>
         <UsahaView variant={variant} onToast={say} />
         {toastEl}
@@ -258,9 +260,9 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     return (
       <div className={wrap}>
         <div className="rounded-[28px] bg-white p-8 text-center ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <p className="fs-15 font-bold text-slate-900 dark:text-white">{error || 'Usaha tidak ditemukan.'}</p>
+          <p className="fs-15 font-bold text-slate-900 dark:text-white">{trBebas(error || 'Usaha tidak ditemukan.')}</p>
           <Link href={`${base}/usahaku`} className="mt-3 inline-flex items-center gap-1 fs-13 font-bold text-violet-600">
-            <ArrowLeft size={15} /> Semua usaha
+            <ArrowLeft size={15} /> {tr('Semua usaha')}
           </Link>
         </div>
       </div>
@@ -284,7 +286,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     : {};
 
   const buySheet = (
-    <UsahaSheet variant={variant} open={buyMat !== null} onClose={() => setBuyMat(null)} title="Beli bahan / stok">
+    <UsahaSheet variant={variant} open={buyMat !== null} onClose={() => setBuyMat(null)} title={tr('Beli bahan / stok')}>
       {buyMat !== null && (
         <ExpenseForm
           shop={shop}
@@ -314,13 +316,13 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     );
 
   const navList = (
-    <nav aria-label={`Menu ${shop.name}`} className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+    <nav aria-label={tr('Menu {a}', { a: shop.name })} className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
       {(['Toko', 'Keuangan', 'Analisis'] as const).map((g) => {
         const items = tabs.filter((t) => t.group === g);
         if (!items.length) return null;
         return (
           <div key={g}>
-            <p className="px-3 pb-1.5 fs-11 font-bold uppercase tracking-[0.12em] text-slate-400">{loanShop && g === 'Toko' ? 'Usaha' : g}</p>
+            <p className="px-3 pb-1.5 fs-11 font-bold uppercase tracking-[0.12em] text-slate-400">{tr(loanShop && g === 'Toko' ? 'Usaha' : g)}</p>
             <ul className="space-y-0.5">
               {items.map((t) => {
                 const active = t.id === current.id;
@@ -339,10 +341,10 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
                       )}
                     >
                       <t.icon size={18} strokeWidth={active ? 2.3 : 1.9} className="shrink-0" />
-                      <span className="flex-1 truncate">{t.label}</span>
+                      <span className="flex-1 truncate">{tr(t.label)}</span>
                       {t.id === 'kasir' && (
                         <span className={cn('fs-10 font-bold uppercase', active ? 'text-white/60' : 'text-emerald-600 dark:text-emerald-400')}>
-                          Buka
+                          {tr('Buka')}
                         </span>
                       )}
                       {n > 0 && (
@@ -372,13 +374,13 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
           href={`${base}/usahaku`}
           className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 fs-12 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >
-          <ArrowLeft size={14} /> {loanShop ? 'Semua usaha' : 'Semua toko'}
+          <ArrowLeft size={14} /> {loanShop ? tr('Semua usaha') : tr('Semua toko')}
         </Link>
         <div className="mt-3 flex items-center gap-3 px-1">
           <LogoUsaha src={shop.style.logoUrl} alt="" fallback={shop.emoji || kind?.emoji || '🏪'} className="h-11 w-11 rounded-xl fsh-22" />
           <span className="min-w-0">
             <span className="block truncate fs-15 font-extrabold tracking-tight text-slate-900 dark:text-white">{shop.name}</span>
-            <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">{kind ? kind.label : 'Usaha'}</span>
+            <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">{tr(kind ? kind.label : 'Usaha')}</span>
           </span>
         </div>
       </div>
@@ -386,7 +388,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
       <div className="border-t border-slate-200/80 px-4 py-3 dark:border-slate-800">
         <p className="flex items-center gap-2 fs-12 text-slate-500 dark:text-slate-400">
           <span className={cn('h-2 w-2 shrink-0 rounded-full', bookOn ? 'bg-emerald-500' : 'bg-amber-500')} />
-          {bookOn ? 'Buku usaha terpisah' : 'Masih tercatat di keuangan pribadi'}
+          {bookOn ? tr('Buku usaha terpisah') : tr('Masih tercatat di keuangan pribadi')}
         </p>
       </div>
     </>
@@ -401,8 +403,8 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
       </aside>
       {/* HP/tablet: laci */}
       {drawer && (
-        <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label={`Menu ${shop.name}`}>
-          <button type="button" aria-label="Tutup menu" onClick={() => setDrawer(false)} className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" />
+        <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label={tr('Menu {a}', { a: shop.name })}>
+          <button type="button" aria-label={tr('Tutup menu')} onClick={() => setDrawer(false)} className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" />
           <aside
             className={cn(
               asideCls,
@@ -413,7 +415,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             <button
               type="button"
               onClick={() => setDrawer(false)}
-              aria-label="Tutup menu"
+              aria-label={tr('Tutup menu')}
               className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               style={app ? { marginTop: 'env(safe-area-inset-top)' } : undefined}
             >
@@ -434,15 +436,15 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:px-8">
             <Link
               href={`${base}/usahaku`}
-              aria-label={loanShop ? 'Semua usaha' : 'Semua toko'}
+              aria-label={loanShop ? tr('Semua usaha') : tr('Semua toko')}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 lg:hidden dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
             >
               <ArrowLeft size={18} />
             </Link>
             <div className="min-w-0 flex-1">
               <p className="truncate fs-12 font-semibold text-slate-400 lg:hidden">{shop.name}</p>
-              <h1 className="truncate fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22 dark:text-white">{current.label}</h1>
-              <p className="hidden truncate fs-12 text-slate-500 md:block dark:text-slate-400">{current.desc}</p>
+              <h1 className="truncate fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22 dark:text-white">{tr(current.label)}</h1>
+              <p className="hidden truncate fs-12 text-slate-500 md:block dark:text-slate-400">{tr(current.desc)}</p>
             </div>
             {loanShop ? (
               bookOn &&
@@ -452,7 +454,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
                   onClick={() => go('tagihan')}
                   className="hidden h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 lg:flex"
                 >
-                  <HandCoins size={16} /> Tagihan hari ini
+                  <HandCoins size={16} /> {tr('Tagihan hari ini')}
                 </button>
               )
             ) : (
@@ -461,7 +463,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
                 onClick={() => go('kasir')}
                 className="hidden h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 lg:flex"
               >
-                <Store size={16} /> Buka kasir
+                <Store size={16} /> {tr('Buka kasir')}
               </button>
             )}
           </div>
@@ -477,7 +479,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
               <MulaiBukuUsaha shop={shop} onDone={say} />
             ) : (
               <p className="rounded-[26px] bg-amber-50 p-5 fs-14 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-                Buku usaha sedang disiapkan di server. Coba lagi sebentar lagi.
+                {tr('Buku usaha sedang disiapkan di server. Coba lagi sebentar lagi.')}
               </p>
             ))}
           {view &&
@@ -498,8 +500,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
               <MulaiBukuUsaha shop={shop} onDone={say} />
             ) : (
               <p className="rounded-[26px] bg-amber-50 p-5 fs-14 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-                Buku usaha sedang disiapkan di server. Sementara ini kasir tetap jalan seperti biasa (penjualan masuk rekening
-                pribadi).
+                {tr('Buku usaha sedang disiapkan di server. Sementara ini kasir tetap jalan seperti biasa (penjualan masuk rekening pribadi).')}
               </p>
             ))}
           {(current.id === 'tutup' || current.id === 'arus') &&
@@ -563,20 +564,21 @@ function MenuBawah({
   openDrawer,
 }: {
   urutan: string[];
-  tabs: readonly { id: string; label: string; icon: typeof Store }[];
+  tabs: readonly { id: string; label: Teks; icon: typeof Store }[];
   current: string;
   badge: Partial<Record<string, number>>;
   go: (t: string) => void;
   drawer: boolean;
   openDrawer: () => void;
 }) {
+  const { tr } = useTeks();
   const [utamaTab, ...lain] = urutan.flatMap((x) => tabs.filter((t) => t.id === x)).slice(0, 4);
   const items = [...lain.slice(0, 2), utamaTab, ...lain.slice(2)];
   const tone = (on: boolean) => (on ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400');
   const btn = 'flex w-full flex-col items-center gap-0.5 rounded-xl py-1 fs-11 font-bold';
   return (
     <nav
-      aria-label="Menu bawah"
+      aria-label={tr('Menu bawah')}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden dark:border-slate-800 dark:bg-slate-900/95 print:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-end px-2 py-1.5">
@@ -600,7 +602,7 @@ function MenuBawah({
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate">{t.id === 'tagihan' ? (utama ? 'Tagihan' : 'Pesanan') : t.label}</span>
+                <span className="max-w-full truncate">{tr(t.id === 'tagihan' ? (utama ? 'Tagihan' : 'Pesanan') : t.label)}</span>
               </button>
             </li>
           );
@@ -610,7 +612,7 @@ function MenuBawah({
             <span className="flex h-6 items-center">
               <Menu size={21} />
             </span>
-            Menu
+            {tr('Menu')}
           </button>
         </li>
       </ul>
@@ -639,10 +641,11 @@ function PengaturanToko({
   onLeave: () => void;
   onDeleted: () => void;
 }) {
+  const { tr } = useTeks();
   const [bagian, setBagian] = useState<(typeof BAGIAN)[number]['id']>('toko');
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 rounded-2xl bg-slate-200 p-1 dark:bg-slate-800">
+      <div role="tablist" aria-label={tr('Bagian pengaturan')} className="flex gap-1 rounded-2xl bg-slate-200 p-1 dark:bg-slate-800">
         {BAGIAN.filter((b) => (b.id !== 'kas' || accounts) && (b.id !== 'denda' || (shop.kind === 'pinjaman' && accounts))).map((b) => (
           <button
             key={b.id}
@@ -655,7 +658,7 @@ function PengaturanToko({
               bagian === b.id ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300',
             )}
           >
-            {b.id === 'toko' && shop.kind === 'pinjaman' ? 'Usaha' : b.label}
+            {tr(b.id === 'toko' && shop.kind === 'pinjaman' ? 'Usaha' : b.label)}
           </button>
         ))}
       </div>
