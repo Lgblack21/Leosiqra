@@ -901,7 +901,7 @@ function OneToOne({
   const [ask, setAsk] = useState(false);
   const has = new Set(data.recipes.map((r) => r.product_key));
   const todo = shop.products.filter((p) => !has.has(lineKey(p)));
-  const room = 100 - data.materials.length;
+  const room = 500 - data.materials.length;
   if (!todo.length) return null;
   const run = async () => {
     setBusy(true);

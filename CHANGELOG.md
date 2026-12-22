@@ -195,6 +195,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.19.0 | 22 Des 2026 | Usahaku lebih enak dipakai |
 | 4.20.0 | 22 Des 2026 | Tutup kasir, retur, arus kas, dan biaya rutin |
 | 4.21.0 | 22 Des 2026 | Paket Basic, PRO, dan MAX dengan bonus LSQ |
+| 4.22.0 | 22 Des 2026 | Usahaku: invoice, pelanggan, foto nota, varian & barcode |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -208,6 +209,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.22.0 — 2026-12-22 — Usahaku: invoice, pelanggan, foto nota, varian & barcode
+
+- **Invoice bernomor.** Buat dari struk, Riwayat, pesanan, atau bon. Nomornya urut sendiri, sudah menghitung DP, cicilan, dan retur. Bisa dikirim lewat WhatsApp, disimpan sebagai gambar, atau dicetak.
+- **Pelanggan.** Nama pembeli terkumpul jadi daftar, lengkap dengan total belanja, riwayat, dan sisa bon. Kontak dan alamatnya bisa kamu lengkapi, dan nama yang dobel bisa digabung.
+- **Foto nota.** Waktu mencatat biaya, notanya bisa sekalian difoto. Akun tim juga bisa.
+- **Varian produk.** Ukuran, warna, atau rasa tampil sebagai satu kartu di kasir. Harga, stok, dan modalnya tetap terpisah.
+- **Barcode dan SKU.** Pindai lewat kamera atau alat scan, barangnya langsung masuk struk.
+- Katalog dan stok sekarang muat 500 barang, dan satu struk muat 60 barang.
 
 ## 4.21.0 — 2026-12-22 — Paket Basic, PRO, dan MAX dengan bonus LSQ
 

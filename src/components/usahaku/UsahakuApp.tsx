@@ -9,6 +9,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   Calculator,
+  FileText,
   HandCoins,
   LayoutDashboard,
   Menu,
@@ -39,6 +40,9 @@ import { PengaturanUsaha } from './PengaturanUsaha';
 import { UsahaSheet } from './UsahaSheet';
 import { TutupKasir } from './TutupKasir';
 import { ArusKas } from './ArusKas';
+import { Pelanggan } from './Pelanggan';
+import { DaftarInvoice } from './Invoice';
+import { shopSalesService } from '@/lib/services/shopSalesService';
 
 // Usahaku — layar penuh sendiri (keluar dari Ladangku, keputusan Bos 2026-11-10).
 // Tanpa ?id: daftar toko (tanpa angka uang). Dengan ?id: menu samping (bagian di hash); Kasir = layar penuh sendiri.
@@ -47,6 +51,8 @@ const TABS = [
   { id: 'beranda', label: 'Ringkasan', icon: LayoutDashboard, group: 'Toko', desc: 'Omzet, laba, dan yang perlu ditindaklanjuti' },
   { id: 'kasir', label: 'Kasir', icon: Store, group: 'Toko', desc: 'Catat penjualan' },
   { id: 'tagihan', label: 'Pesanan & Bon', icon: NotebookPen, group: 'Toko', desc: 'Pesanan, bon pelanggan, dan uang marketplace yang belum cair', book: true },
+  { id: 'pelanggan', label: 'Pelanggan', icon: Users, group: 'Toko', desc: 'Kontak, riwayat belanja, dan bon tiap pelanggan', book: true },
+  { id: 'invoice', label: 'Invoice', icon: FileText, group: 'Toko', desc: 'Invoice bernomor yang sudah dibuat, lunas atau belum', book: true },
   { id: 'tutup', label: 'Tutup kasir', icon: Calculator, group: 'Toko', desc: 'Hitung uang di laci, langsung ketahuan pas atau tidak', book: true },
   { id: 'biaya', label: 'Biaya', icon: ReceiptText, group: 'Keuangan', desc: 'Pengeluaran usaha dan utang ke supplier', book: true },
   { id: 'kas', label: 'Kas', icon: Wallet, group: 'Keuangan', desc: 'Saldo kas usaha, setor modal, ambil uang, pindah kas', book: true },
@@ -250,6 +256,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
           initialMaterialId={buyMat}
           kasList={kasList}
           onSave={(input) => shopService.expense(shop.id, { ...input, accountId: input.accountId ?? '', book: Boolean(kasList) })}
+          onNota={kasList && !loanShop ? (entryId, foto) => shopSalesService.simpanNota(shop.id, entryId, foto) : undefined}
           onDone={(m) => {
             setBuyMat(null);
             say(m);
@@ -482,6 +489,8 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             ) : (
               <ArusKas shopId={shop.id} book={book} />
             ))}
+          {current.id === 'pelanggan' && <Pelanggan shop={shop} variant={variant} onToast={say} onTagihan={() => go('tagihan')} />}
+          {current.id === 'invoice' && <DaftarInvoice shop={shop} variant={variant} onToast={say} onKasir={() => go('kasir')} />}
           {current.id === 'stok' && (
             <div className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 md:p-5 dark:bg-slate-900 dark:ring-slate-800">
               <StockView shop={shop} data={stock} reload={loadStock} onToast={say} onBuy={(m) => setBuyMat(m.id)} />
