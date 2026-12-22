@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.33.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.34.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -22,7 +22,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
   NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
   2FA: kunci dari server, `enc1.` = AES-GCM turunan SESSION_SECRET (**ganti SESSION_SECRET = kunci baru tidak terbaca**), kunci lama polos tetap dibaca. Rollback Worker: akun dengan kunci `enc1.` tidak bisa login di Worker lama → lihat laporan `IMPLEMENTASI_TAHAP_1.md` di berkas project.
-- **2026-12-22 — 4.34.0 (web saja), BELUM deploy, menunggu "gas": 3 bahasa tahap 3C = web Kekayaan, Tabungan, Hutang & Piutang, Investasiku, `/investasi/*`, form saham/kripto/emas/deposito/target.**
+- **2026-12-22 — 4.35.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3D = web panel Pengaturan, `/impor`, `/aplikasi`.** Tanpa SQL, native & Worker tidak berubah.
+  `BahasaSelalu` + `useTeks(true)` di `teks.ts`: isi panel Pengaturan ikut pilihan bahasa di semua rute, juga yang belum masuk `SUDAH`. `SUDAH` ditambah `impor|aplikasi`.
+  Nama tema & label paket diterjemahkan saat tampil lewat `trBebas()`. Kata konfirmasi `HAPUS SEMUA DATA` dan judul kolom CSV sengaja tetap Indonesia.
+  Belum: EmoneyScanner (tahap 4), onboarding, AI Leo, Kotak Masuk & hub fitur di web, pesan error dari server.
+- **2026-12-22 — 4.34.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51130534513, PR 67): 3 bahasa tahap 3C = web Kekayaan, Tabungan, Hutang & Piutang, Investasiku, `/investasi/*`, form saham/kripto/emas/deposito/target.**
   Tanpa SQL, native & Worker tidak berubah; hitungan dan data tersimpan tidak berubah. `SUDAH` ditambah `kekayaan|investment|investasi|tabungan|market-data`. `SegmentedControl` dapat prop opsional `labelOf`.
   Sekalian: kartu warna hitam (`cardColors.ts`) pakai `web-keep` supaya teks putihnya terbaca di mode gelap. Barangku & Koleksiku (tab di Kekayaan) masih Indonesia (tahap 4). Berikutnya: 3D isi Pengaturan, Impor.
 - **2026-12-22 — 4.33.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51123879818, PR 66): 3 bahasa tahap 3B = web Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi berulang + form-formnya, Level & Challenge.** Tanpa SQL, tanpa perubahan native/Worker. Yang disimpan ke data (kategori, sub kategori, catatan otomatis seperti "Top Up Keluar", jenis hutang, interval) tetap teks Indonesia; hanya tampilannya yang diterjemahkan. Judul kolom Ekspor CSV sengaja tetap Indonesia. Form saham/deposito/emas yang terbuka dari Catat Transaksi masih Indonesia (tahap 3C). Berikutnya: 3C Kekayaan/Investasi/Tabungan, 3D isi Pengaturan & Impor.

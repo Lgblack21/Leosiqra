@@ -135,7 +135,7 @@ export function PaketPicker({
               )}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="fs-18 font-extrabold text-slate-900 dark:text-white">{TIER_LABEL[t]}</span>
+                <span className="fs-18 font-extrabold text-slate-900 dark:text-white">{trBebas(TIER_LABEL[t])}</span>
                 {current === t ? (
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 fs-11 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                     {tr('Paketmu')}
@@ -218,7 +218,7 @@ export function PindahPaketNote({
         a: Math.floor(days),
         b: trBebas(TIER_LABEL[current]),
         c: Math.floor((days * from) / target),
-        d: TIER_LABEL[to],
+        d: trBebas(TIER_LABEL[to]),
         e: monthsLabel(selected.durationMonths, teks),
       })}
       {tierRank(to) < tierRank(current)

@@ -92,6 +92,7 @@ import { TargetView } from '@/components/settings/TargetView';
 import { useFeatures } from '@/lib/useFeatures';
 import { useTema } from '@/lib/tema';
 import { TemaStrip } from './TemaPicker';
+import { BahasaSelalu, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Panel Pengaturan (dibuka dari ikon roda gigi / profil di menu samping,
 // atau avatar di header HP). Tiga tampilan: menu utama, Profil, dan Paket
@@ -201,7 +202,7 @@ const useWide = () =>
     () => false,
   );
 
-const STATUS_LABEL: Record<PanelUser['status'], string> = {
+const STATUS_LABEL: Record<PanelUser['status'], Teks> = {
   AKTIF: 'Aktif',
   PENDING: 'Menunggu verifikasi',
   GUEST: 'Tamu (akses terbatas)',
@@ -213,19 +214,15 @@ const daysSince = (iso?: string | null) => {
   const t = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z').getTime();
   return Number.isFinite(t) ? Math.max(1, Math.floor((Date.now() - t) / 86400e3) + 1) : null;
 };
-const monthYear = (iso?: string | null) => {
+const monthYear = (iso: string | null | undefined, tgl: AlatTeks['tgl']) => {
   if (!iso) return '—';
   const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(d);
+  return Number.isNaN(d.getTime()) ? '—' : tgl(d, { month: 'short', year: 'numeric' });
 };
-const dateLong = (iso?: string | null) => {
+const dateLong = (iso: string | null | undefined, tgl: AlatTeks['tgl']) => {
   if (!iso) return null;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? null
-    : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return Number.isNaN(d.getTime()) ? null : tgl(d, { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 const Avatar = ({ user, size = 56 }: { user: PanelUser | null; size?: number }) => (
@@ -424,7 +421,7 @@ const AppStack = () => (
 );
 
 // Perbandingan paket — hanya pembeda yang memang diterapkan di server (lihat src/lib/paket.ts).
-const planTable = (t: Tier): { section: string; rows: { label: string; v: string | boolean }[] }[] => {
+const planTable = (t: Tier, tr: AlatTeks['tr']): { section: Teks; rows: { label: Teks; v: string | boolean }[] }[] => {
   const l = TIER_LIMITS[t];
   return [
     {
@@ -440,7 +437,7 @@ const planTable = (t: Tier): { section: string; rows: { label: string; v: string
       section: 'Bareng orang lain',
       rows: [
         { label: 'Dompet bersama', v: String(l.wallets) },
-        { label: 'Anggota per dompet', v: `Hingga ${l.members} orang` },
+        { label: 'Anggota per dompet', v: tr('Hingga {n} orang', { n: l.members }) },
         { label: 'Akun tim Usahaku', v: String(l.staff) },
       ],
     },
@@ -459,6 +456,7 @@ const planTable = (t: Tier): { section: string; rows: { label: string; v: string
 
 const noopStore = () => () => undefined;
 function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => void }) {
+  const { tr, trBebas, tgl } = useTeks();
   const mine = tierOfUser(user);
   const [tab, setTab] = useState<Tier>(mine === 'FREE' ? 'PRO' : mine);
   const noPurchase = useSyncExternalStore(noopStore, hideDigitalPurchases, () => false);
@@ -478,7 +476,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
   const leo = useLeoPrefs();
   const season = currentSeason();
   const current = tab === mine;
-  const expiry = dateLong(user?.expiredAt);
+  const expiry = dateLong(user?.expiredAt, tgl);
 
   return (
     <div className="relative">
@@ -494,7 +492,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
                 tab === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
               )}
             >
-              {TIER_LABEL[t]}
+              {trBebas(TIER_LABEL[t])}
             </button>
           ))}
         </div>
@@ -515,56 +513,56 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
         </div>
         <p className="relative mt-1 flex items-center gap-1.5 fs-15 font-semibold text-slate-500">
           {paid ? <Sparkles size={15} className="text-violet-500" /> : null}
-          {TIER_LABEL[tab]}
+          {trBebas(TIER_LABEL[tab])}
         </p>
         <h3 className="relative mt-1 fsh-26 font-extrabold leading-tight tracking-tight text-slate-900">
-          {TIER_TAGLINE[tab]}
+          {trBebas(TIER_TAGLINE[tab])}
         </h3>
         <p className="relative mt-1 fs-15 text-slate-500">
           {current
             ? paid && expiry
-              ? `Paketmu sekarang · aktif sampai ${expiry}`
-              : 'Paketmu sekarang'
+              ? tr('Paketmu sekarang · aktif sampai {a}', { a: expiry })
+              : tr('Paketmu sekarang')
             : paid
               ? packages === null
-                ? 'Memuat harga…'
+                ? tr('Memuat harga…')
                 : cheapestMonthly && !noPurchase
-                  ? `Mulai ${formatIDR(Math.round(cheapestMonthly))} per bulan`
-                  : 'Belum tersedia di sini'
-              : 'Masa coba untuk akun baru'}
+                  ? tr('Mulai {a} per bulan', { a: formatIDR(Math.round(cheapestMonthly)) })
+                  : tr('Belum tersedia di sini')
+              : tr('Masa coba untuk akun baru')}
         </p>
       </div>
 
       <div className="mt-4 grid grid-cols-3 divide-x divide-slate-200 rounded-[20px] bg-slate-50 py-4 text-center">
         <div className="px-2">
           <p className="fs-18 font-bold text-slate-900">{lim.wallets}</p>
-          <p className="fs-12 text-slate-500">Dompet bersama</p>
+          <p className="fs-12 text-slate-500">{tr('Dompet bersama')}</p>
         </div>
         <div className="px-2">
           <p className="fs-18 font-bold text-slate-900">{lim.chat}×</p>
-          <p className="fs-12 text-slate-500">Chat Leo/hari</p>
+          <p className="fs-12 text-slate-500">{tr('Chat Leo/hari')}</p>
         </div>
         <div className="px-2">
           <p className="fs-18 font-bold text-slate-900">{lim.staff}</p>
-          <p className="fs-12 text-slate-500">Akun tim</p>
+          <p className="fs-12 text-slate-500">{tr('Akun tim')}</p>
         </div>
       </div>
 
-      {planTable(tab).map((g) => (
+      {planTable(tab, tr).map((g) => (
         <div key={g.section} className="mt-4 rounded-[22px] bg-slate-50 px-5 py-2 text-left">
-          <p className="border-b border-slate-200/70 py-2.5 fs-14 text-slate-500">{g.section}</p>
+          <p className="border-b border-slate-200/70 py-2.5 fs-14 text-slate-500">{tr(g.section)}</p>
           {g.rows.map((r) => {
             const v = r.v;
             return (
               <div key={r.label} className="flex items-center justify-between gap-3 py-3">
-                <span className={cn('fs-15', v === false ? 'text-slate-400' : 'text-slate-900')}>{r.label}</span>
+                <span className={cn('fs-15', v === false ? 'text-slate-400' : 'text-slate-900')}>{tr(r.label)}</span>
                 {v === true ? (
                   <span className="flex items-center gap-1 rounded-full bg-white px-3 py-1 fs-13 text-slate-600">
-                    <Check size={14} className="text-emerald-600" /> Termasuk
+                    <Check size={14} className="text-emerald-600" /> {tr('Termasuk')}
                   </span>
                 ) : v === false ? (
                   <span className="flex items-center gap-1 fs-13 text-slate-400">
-                    <Minus size={14} /> Tidak termasuk
+                    <Minus size={14} /> {tr('Tidak termasuk')}
                   </span>
                 ) : (
                   <span className="rounded-full bg-white px-3 py-1 fs-13 text-slate-600">{v}</span>
@@ -577,11 +575,11 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
 
       {paid && !noPurchase && (
         <div className="mt-4 rounded-[22px] bg-slate-50 px-5 py-2 text-left">
-          <p className="border-b border-slate-200/70 py-2.5 fs-14 text-slate-500">Harga</p>
+          <p className="border-b border-slate-200/70 py-2.5 fs-14 text-slate-500">{tr('Harga')}</p>
           {packages === null ? (
-            <p className="py-3 fs-14 text-slate-400">Memuat…</p>
+            <p className="py-3 fs-14 text-slate-400">{tr('Memuat…')}</p>
           ) : list.length === 0 ? (
-            <p className="py-3 fs-14 text-slate-500">Hubungi admin untuk harga terbaru.</p>
+            <p className="py-3 fs-14 text-slate-500">{tr('Hubungi admin untuk harga terbaru.')}</p>
           ) : (
             list.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 py-3">
@@ -589,12 +587,12 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
                   {p.name}
                   {p.isPopular && (
                     <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 fs-11 font-semibold text-violet-700">
-                      Populer
+                      {tr('Populer')}
                     </span>
                   )}
                   {Number(p.bonus) > 0 && (
                     <span className="block fs-12 font-semibold text-amber-700">
-                      + bonus {Number(p.bonus).toLocaleString('id-ID')} LSQ
+                      {tr('+ bonus {a} LSQ', { a: Number(p.bonus).toLocaleString('id-ID') })}
                     </span>
                   )}
                 </span>
@@ -606,8 +604,8 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
       )}
 
       <p className="mt-4 px-2 text-center fs-13 leading-relaxed text-slate-500">
-        {noPurchase ? '' : 'Bayar lewat transfer atau QRIS, lalu admin mengaktifkannya (maks. 1×24 jam). '}
-        Tidak ada tagihan otomatis, dan datamu tetap tersimpan kalau masa aktifnya habis.
+        {noPurchase ? '' : `${tr('Bayar lewat transfer atau QRIS, lalu admin mengaktifkannya (maks. 1×24 jam).')} `}
+        {tr('Tidak ada tagihan otomatis, dan datamu tetap tersimpan kalau masa aktifnya habis.')}
       </p>
 
       <div className="sticky bottom-0 -mx-6 mt-4 flex justify-center bg-gradient-to-t from-white via-white to-white/0 px-6 pb-1 pt-6">
@@ -617,7 +615,9 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
             onClick={onClose}
             className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 fs-16 font-bold text-white shadow-[0_12px_24px_-12px_rgba(79,70,229,0.8)]"
           >
-            {current ? `Perpanjang ${TIER_LABEL[tab]}` : `Pilih ${TIER_LABEL[tab]}`}
+            {current
+              ? tr('Perpanjang {a}', { a: trBebas(TIER_LABEL[tab]) })
+              : tr('Pilih {a}', { a: trBebas(TIER_LABEL[tab]) })}
           </Link>
         ) : (
           <button
@@ -625,7 +625,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
             onClick={onClose}
             className="rounded-full bg-slate-900 px-8 py-3.5 fs-16 font-bold text-white"
           >
-            Tutup
+            {tr('Tutup')}
           </button>
         )}
       </div>
@@ -642,6 +642,8 @@ export function SettingsPanel({
   onClose: () => void;
   initialView?: View;
 }) {
+  const teks = useTeks(true);
+  const { tr, trBebas, tgl } = teks;
   const router = useRouter();
   const versi = useVersiPlatform();
   // Riwayat tampilan: "Kembali" membuka tampilan sebelumnya (bukan induk
@@ -749,7 +751,7 @@ export function SettingsPanel({
     onClose();
     router.push(href);
   };
-  const TITLES: Record<View, string> = {
+  const TITLES: Record<View, Teks> = {
     menu: 'Pengaturan',
     profil: 'Profil',
     paket: 'Paket',
@@ -793,12 +795,12 @@ export function SettingsPanel({
     'app-gcal': 'Google Calendar',
   };
   const { openModal } = useModal();
-  const title = TITLES[view];
+  const title = tr(TITLES[view]);
 
   // Pencarian di menu utama: judul + kata kunci → tampilan/halaman yang dituju.
   const searchItems: {
-    title: string;
-    desc?: string;
+    title: Teks;
+    desc?: Teks;
     keys: string;
     icon: React.ElementType;
     tint: string;
@@ -1020,14 +1022,20 @@ export function SettingsPanel({
   const q = query.trim().toLowerCase();
   const searchResults = q
     ? searchItems.filter((it) =>
-        q.split(/\s+/).every((w) => `${it.title} ${it.desc ?? ''} ${it.keys}`.toLowerCase().includes(w)),
+        q
+          .split(/\s+/)
+          .every((w) =>
+            `${it.title} ${tr(it.title)} ${it.desc ? `${it.desc} ${tr(it.desc)}` : ''} ${it.keys}`
+              .toLowerCase()
+              .includes(w),
+          ),
       )
     : [];
 
   // Menu kiri di layar lebar: semua kategori kelihatan sekaligus, tanpa gulir panjang.
   const NAV: {
-    label: string;
-    items: { v?: View; href?: string; icon: React.ElementType; tint: string; t: string; badge?: number }[];
+    label: Teks;
+    items: { v?: View; href?: string; icon: React.ElementType; tint: string; t: Teks; badge?: number }[];
   }[] = [
     {
       label: 'Akun',
@@ -1105,7 +1113,7 @@ export function SettingsPanel({
             on ? 'font-bold text-slate-900' : 'font-medium text-slate-700',
           )}
         >
-          {it.t}
+          {tr(it.t)}
         </span>
         {it.badge ? (
           <span className="shrink-0 rounded-full bg-rose-500 px-1.5 py-0.5 fs-11 font-bold text-white">
@@ -1127,9 +1135,10 @@ export function SettingsPanel({
           <Avatar user={user} size={44} />
         </span>
         <span className="relative min-w-0 flex-1">
-          <span className="block truncate fs-16 font-bold">{user?.name ?? 'Memuat…'}</span>
+          <span className="block truncate fs-16 font-bold">{user?.name ?? tr('Memuat…')}</span>
           <span className="block truncate fs-12 text-white/75">
-            {temaInfo.emoji} {temaInfo.nama} · {coins === null ? '—' : `${coins.toLocaleString('id-ID')} LSQ`}
+            {temaInfo.emoji} {trBebas(temaInfo.nama)} ·{' '}
+            {coins === null ? '—' : tr('{a} LSQ', { a: coins.toLocaleString('id-ID') })}
           </span>
         </span>
         <span
@@ -1138,7 +1147,7 @@ export function SettingsPanel({
             isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
           )}
         >
-          {TIER_LABEL[tier]}
+          {trBebas(TIER_LABEL[tier])}
         </span>
       </button>
       <ApkUpdateCard />
@@ -1147,12 +1156,17 @@ export function SettingsPanel({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari pengaturan…"
+          placeholder={tr('Cari pengaturan…')}
           className="min-w-0 flex-1 bg-transparent fs-14 text-slate-900 outline-none placeholder:text-slate-400"
-          aria-label="Cari pengaturan"
+          aria-label={tr('Cari pengaturan')}
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="Hapus pencarian" className="text-slate-400">
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label={tr('Hapus pencarian')}
+            className="text-slate-400"
+          >
             <X size={15} />
           </button>
         )}
@@ -1174,19 +1188,19 @@ export function SettingsPanel({
                   <it.icon size={16} strokeWidth={2} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate fs-14.5 font-medium text-slate-800">{it.title}</span>
-                  {it.desc && <span className="block truncate fs-12 text-slate-500">{it.desc}</span>}
+                  <span className="block truncate fs-14.5 font-medium text-slate-800">{tr(it.title)}</span>
+                  {it.desc && <span className="block truncate fs-12 text-slate-500">{tr(it.desc)}</span>}
                 </span>
               </button>
             ))}
           </div>
         ) : (
-          <p className="px-2 py-4 fs-13 text-slate-500">Tidak ketemu “{query.trim()}”.</p>
+          <p className="px-2 py-4 fs-13 text-slate-500">{tr('Tidak ketemu “{a}”.', { a: query.trim() })}</p>
         )
       ) : (
         NAV.map((g) => (
           <div key={g.label}>
-            <p className="px-2.5 pb-1 fs-11 font-bold uppercase tracking-wider text-slate-400">{g.label}</p>
+            <p className="px-2.5 pb-1 fs-11 font-bold uppercase tracking-wider text-slate-400">{tr(g.label)}</p>
             <div className="space-y-0.5">{g.items.map((it) => navItem(it))}</div>
           </div>
         ))
@@ -1199,7 +1213,7 @@ export function SettingsPanel({
         <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose-100">
           <LogOut size={16} />
         </span>
-        Keluar
+        {tr('Keluar akun')}
       </button>
     </div>
   );
@@ -1228,12 +1242,12 @@ export function SettingsPanel({
                 <Avatar user={user} size={60} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate fs-19 font-bold">{user?.name ?? 'Memuat…'}</span>
+                <span className="block truncate fs-19 font-bold">{user?.name ?? tr('Memuat…')}</span>
                 <span className="block truncate fs-13 text-white/75">
-                  {days ? `Bersama Leosiqra ${days} hari` : (user?.email ?? '')}
+                  {days ? tr('Bersama Leosiqra {a} hari', { a: days }) : (user?.email ?? '')}
                 </span>
                 <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 fs-11 font-semibold text-white/90">
-                  {temaInfo.emoji} Tema {temaInfo.nama}
+                  {temaInfo.emoji} {tr('Tema {x}', { x: trBebas(temaInfo.nama) })}
                 </span>
               </span>
               <span
@@ -1242,7 +1256,7 @@ export function SettingsPanel({
                   isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
                 )}
               >
-                {TIER_LABEL[tier]}
+                {trBebas(TIER_LABEL[tier])}
               </span>
             </button>
             <div className="relative grid grid-cols-3 gap-2 px-3 pb-3">
@@ -1250,15 +1264,15 @@ export function SettingsPanel({
                 {
                   k: 'paket',
                   art: <Sparkles size={17} />,
-                  t: 'Paket',
-                  v: TIER_LABEL[tier],
+                  t: tr('Paket'),
+                  v: trBebas(TIER_LABEL[tier]),
                   on: () => nav('paket'),
                 },
                 {
                   k: 'referral',
                   art: <Gift size={17} />,
-                  t: 'Referral',
-                  v: 'Ajak teman',
+                  t: tr('Referral'),
+                  v: tr('Ajak teman'),
                   on: () => nav('referral'),
                 },
                 {
@@ -1291,15 +1305,15 @@ export function SettingsPanel({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari pengaturan… (mis. tema, kata sandi, CSV)"
+              placeholder={tr('Cari pengaturan… (mis. tema, kata sandi, CSV)')}
               className="min-w-0 flex-1 bg-transparent fs-15 text-slate-900 outline-none placeholder:text-slate-400"
-              aria-label="Cari pengaturan"
+              aria-label={tr('Cari pengaturan')}
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Hapus pencarian"
+                aria-label={tr('Hapus pencarian')}
                 className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300/70 text-white"
               >
                 <X size={13} strokeWidth={3} />
@@ -1311,13 +1325,20 @@ export function SettingsPanel({
             searchResults.length ? (
               <Group>
                 {searchResults.map((it) => (
-                  <Row key={it.title} icon={it.icon} tint={it.tint} title={it.title} desc={it.desc} onClick={it.run} />
+                  <Row
+                    key={it.title}
+                    icon={it.icon}
+                    tint={it.tint}
+                    title={tr(it.title)}
+                    desc={it.desc && tr(it.desc)}
+                    onClick={it.run}
+                  />
                 ))}
               </Group>
             ) : (
               <div className="rounded-[22px] bg-slate-50 px-5 py-8 text-center">
-                <p className="fs-15 font-semibold text-slate-700">Tidak ketemu “{query.trim()}”</p>
-                <p className="mt-1 fs-13 text-slate-500">Coba kata lain, atau tanya lewat Bantuan.</p>
+                <p className="fs-15 font-semibold text-slate-700">{tr('Tidak ketemu “{a}”', { a: query.trim() })}</p>
+                <p className="mt-1 fs-13 text-slate-500">{tr('Coba kata lain, atau tanya lewat Bantuan.')}</p>
               </div>
             )
           ) : (
@@ -1330,8 +1351,8 @@ export function SettingsPanel({
                       <Palette size={17} />
                     </span>
                     <span>
-                      <span className="block fs-15 font-bold text-slate-900">Tema</span>
-                      <span className="block fs-12 text-slate-500">Berlaku di semua halaman</span>
+                      <span className="block fs-15 font-bold text-slate-900">{tr('Tema')}</span>
+                      <span className="block fs-12 text-slate-500">{tr('Berlaku di semua halaman')}</span>
                     </span>
                   </span>
                   <button
@@ -1339,41 +1360,45 @@ export function SettingsPanel({
                     onClick={() => nav('tema')}
                     className="rounded-full bg-white px-3 py-1.5 fs-12.5 font-semibold text-indigo-600 ring-1 ring-slate-200 hover:bg-indigo-50"
                   >
-                    Tampilan
+                    {tr('Tampilan')}
                   </button>
                 </div>
                 <TemaStrip className="mt-3" />
               </div>
 
-              <SectionLabel>Catat otomatis</SectionLabel>
+              <SectionLabel>{tr('Catat otomatis')}</SectionLabel>
               <Group>
                 <Row
                   lead={<AppStack />}
-                  title="Aplikasi terhubung"
-                  desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
+                  title={tr('Aplikasi terhubung')}
+                  desc={tr('Gmail, Slack, Google, Notion, Claude & ChatGPT')}
                   onClick={go('/aplikasi')}
                 />
                 <Row
                   icon={UploadCloud}
                   tint="bg-sky-100 text-sky-600"
-                  title="Impor"
-                  desc="PDF, Excel, CSV, dan tangkapan layar"
+                  title={tr('Impor')}
+                  desc={tr('PDF, Excel, CSV, dan tangkapan layar')}
                   active={act('impor')}
                   onClick={() => nav('impor')}
                 />
                 <Row
                   icon={Inbox}
                   tint="bg-rose-100 text-rose-600"
-                  title="Kotak Masuk"
-                  desc={inboxCount ? `${inboxCount} usulan menunggu ditinjau` : 'Usulan transaksi dari email & Slack'}
+                  title={tr('Kotak Masuk')}
+                  desc={
+                    inboxCount
+                      ? tr('{a} usulan menunggu ditinjau', { a: inboxCount })
+                      : tr('Usulan transaksi dari email & Slack')
+                  }
                   badge={inboxCount}
                   onClick={go('/kotak-masuk')}
                 />
                 <Row
                   icon={Zap}
                   tint="bg-amber-100 text-amber-600"
-                  title="Input Cepat"
-                  desc="Catat dari layar utama HP, suara & foto struk"
+                  title={tr('Input Cepat')}
+                  desc={tr('Catat dari layar utama HP, suara & foto struk')}
                   active={act('lainnya')}
                   onClick={() => nav('lainnya')}
                 />
@@ -1383,8 +1408,8 @@ export function SettingsPanel({
                 <Tile
                   icon={LayoutGrid}
                   tint="bg-indigo-100 text-indigo-600"
-                  title="Fitur"
-                  desc={`${features.active.length} aktif`}
+                  title={tr('Fitur')}
+                  desc={tr('{a} aktif', { a: features.active.length })}
                   active={act('fitur')}
                   onClick={() => {
                     setEditingFeatures(false);
@@ -1394,58 +1419,58 @@ export function SettingsPanel({
                 <Tile
                   icon={Tags}
                   tint="bg-emerald-100 text-emerald-600"
-                  title="Kategori"
-                  desc="& anggaran"
+                  title={tr('Kategori')}
+                  desc={tr('& anggaran')}
                   active={act('kategori')}
                   onClick={() => nav('kategori')}
                 />
                 <Tile
                   icon={Users}
                   tint="bg-violet-100 text-violet-600"
-                  title="Dompet Bersama"
-                  desc="Catat bareng"
+                  title={tr('Dompet Bersama')}
+                  desc={tr('Catat bareng')}
                   onClick={go('/dompet-bersama')}
                 />
                 <Tile
                   icon={LifeBuoy}
                   tint="bg-sky-100 text-sky-600"
-                  title="Bantuan"
-                  desc="Panduan & kontak"
+                  title={tr('Bantuan')}
+                  desc={tr('Panduan & kontak')}
                   active={act('bantuan')}
                   onClick={() => nav('bantuan')}
                 />
               </div>
 
-              <SectionLabel>Akun</SectionLabel>
+              <SectionLabel>{tr('Akun')}</SectionLabel>
               <Group>
                 <Row
                   icon={Settings}
                   tint="bg-slate-200 text-slate-700"
-                  title="Preferensi"
-                  desc="Uang, cara mencatat, tampilan, pengingat"
+                  title={tr('Preferensi')}
+                  desc={tr('Uang, cara mencatat, tampilan, pengingat')}
                   active={act('umum')}
                   onClick={() => nav('umum')}
                 />
                 <Row
                   icon={ShieldCheck}
                   tint="bg-emerald-100 text-emerald-600"
-                  title="Privasi & keamanan"
-                  desc="Kata sandi, verifikasi 2 langkah, perangkat"
+                  title={tr('Privasi & keamanan')}
+                  desc={tr('Kata sandi, verifikasi 2 langkah, perangkat')}
                   active={act('privasi')}
                   onClick={() => nav('privasi')}
                 />
                 <Row
                   icon={FileText}
                   tint="bg-slate-200 text-slate-600"
-                  title="Ketentuan & kebijakan"
+                  title={tr('Ketentuan & kebijakan')}
                   active={act('legal')}
                   onClick={() => nav('legal')}
                 />
                 <Row
                   icon={History}
                   tint="bg-indigo-100 text-indigo-600"
-                  title="Riwayat versi"
-                  desc={`Leosiqra ${versi.label} · apa yang baru`}
+                  title={tr('Riwayat versi')}
+                  desc={tr('Leosiqra {a} · apa yang baru', { a: versi.label })}
                   onClick={go('/versi')}
                 />
               </Group>
@@ -1455,7 +1480,7 @@ export function SettingsPanel({
                 onClick={logout}
                 className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
               >
-                <LogOut size={17} /> Keluar
+                <LogOut size={17} /> {tr('Keluar akun')}
               </button>
 
               <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -1464,15 +1489,15 @@ export function SettingsPanel({
                   onClick={go('/versi')}
                   className="rounded-full bg-indigo-50 px-3 py-1 fs-12 font-semibold text-indigo-700 hover:bg-indigo-100"
                 >
-                  Leosiqra {versi.label}
+                  {tr('Leosiqra')} {versi.label}
                 </button>
                 {versi.isi ? (
                   <span className="rounded-full bg-slate-100 px-3 py-1 fs-12 font-medium text-slate-600">
-                    Isi aplikasi {versi.isi}
+                    {tr('Isi aplikasi')} {versi.isi}
                   </span>
                 ) : null}
                 <span className="rounded-full bg-emerald-50 px-3 py-1 fs-12 font-medium text-emerald-700">
-                  Tersinkron ke akunmu
+                  {tr('Tersinkron ke akunmu')}
                 </span>
               </div>
             </>
@@ -1482,7 +1507,7 @@ export function SettingsPanel({
 
       {view === 'profil' && (
         <div className="space-y-4">
-          <p className="px-1 fs-14 text-slate-500">Profil kamu</p>
+          <p className="px-1 fs-14 text-slate-500">{tr('Profil kamu')}</p>
           <Group>
             <div className="flex items-center gap-4 px-5 py-4">
               <Avatar user={user} size={60} />
@@ -1495,23 +1520,25 @@ export function SettingsPanel({
                 onClick={() => setView('ubah-profil')}
                 className="shrink-0 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100"
               >
-                Ubah profil
+                {tr('Ubah profil')}
               </button>
             </div>
           </Group>
           <Group>
-            <Row title="Status akun" value={user ? STATUS_LABEL[user.status] : '—'} />
-            <Row title="Status langganan" value={TIER_LABEL[tier]} />
-            {isPro && dateLong(user?.expiredAt) && <Row title="Aktif sampai" value={dateLong(user?.expiredAt)!} />}
-            <Row title="Memakai Leosiqra sejak" value={monthYear(user?.memberSince)} />
-            <Row title="Kelola langganan" onClick={() => setView('paket')} />
+            <Row title={tr('Status akun')} value={user ? tr(STATUS_LABEL[user.status]) : '—'} />
+            <Row title={tr('Status langganan')} value={trBebas(TIER_LABEL[tier])} />
+            {isPro && dateLong(user?.expiredAt, tgl) && (
+              <Row title={tr('Aktif sampai')} value={dateLong(user?.expiredAt, tgl)!} />
+            )}
+            <Row title={tr('Memakai Leosiqra sejak')} value={monthYear(user?.memberSince, tgl)} />
+            <Row title={tr('Kelola langganan')} onClick={() => setView('paket')} />
           </Group>
           <CoinProfileRows go={setView} />
-          <p className="px-1 pt-2 fs-14 text-slate-500">Akun</p>
+          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Akun')}</p>
           <Group>
-            <Row title="Kontak (HP & alamat)" onClick={() => setView('kontak')} />
-            <Row title="Kata sandi & 2 langkah" onClick={() => setView('privasi')} />
-            <Row title="Input Cepat & reset data" onClick={() => setView('lainnya')} />
+            <Row title={tr('Kontak (HP & alamat)')} onClick={() => setView('kontak')} />
+            <Row title={tr('Kata sandi & 2 langkah')} onClick={() => setView('privasi')} />
+            <Row title={tr('Input Cepat & reset data')} onClick={() => setView('lainnya')} />
           </Group>
           <div className="pt-2">
             <CloudSyncSection />
@@ -1524,7 +1551,7 @@ export function SettingsPanel({
             onClick={logout}
             className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
           >
-            <LogOut size={17} /> Keluar
+            <LogOut size={17} /> {tr('Keluar akun')}
           </button>
           {!isPro && (
             <div className="sticky bottom-0 -mx-6 bg-gradient-to-t from-white via-white to-white/0 px-6 pt-4">
@@ -1533,7 +1560,7 @@ export function SettingsPanel({
                 onClick={() => setView('paket')}
                 className="w-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-16 font-bold text-white"
               >
-                Lihat paket
+                {tr('Lihat paket')}
               </button>
             </div>
           )}
@@ -1545,88 +1572,88 @@ export function SettingsPanel({
           <Row
             icon={BookOpen}
             tint="bg-sky-100 text-sky-600"
-            title="Panduan & artikel"
+            title={tr('Panduan & artikel')}
             onClick={go('/panduan-fitur')}
           />
-          <Row icon={Mail} tint="bg-rose-100 text-rose-600" title="Hubungi kami" onClick={go('/bantuan')} />
-          <Row icon={Lightbulb} tint="bg-amber-100 text-amber-600" title="Usulkan fitur" onClick={go('/saran')} />
+          <Row icon={Mail} tint="bg-rose-100 text-rose-600" title={tr('Hubungi kami')} onClick={go('/bantuan')} />
+          <Row icon={Lightbulb} tint="bg-amber-100 text-amber-600" title={tr('Usulkan fitur')} onClick={go('/saran')} />
         </Group>
       )}
 
       {view === 'umum' && (
         <div className="space-y-4">
-          <p className="px-1 fs-14 text-slate-500">Uang</p>
+          <p className="px-1 fs-14 text-slate-500">{tr('Uang')}</p>
           <Group>
             <Row
               icon={Tags}
               tint="bg-emerald-100 text-emerald-600"
-              title="Kategori & Anggaran"
+              title={tr('Kategori & Anggaran')}
               onClick={() => setView('kategori')}
             />
             <Row
               icon={Target}
               tint="bg-rose-100 text-rose-600"
-              title="Target"
-              desc="Tabung otomatis untuk tujuanmu"
+              title={tr('Target')}
+              desc={tr('Tabung otomatis untuk tujuanmu')}
               onClick={() => setView('target')}
             />
             <Row
               icon={Repeat}
               tint="bg-sky-100 text-sky-600"
-              title="Transaksi rutin"
-              desc="Gaji, langganan, cicilan — dicatat otomatis"
+              title={tr('Transaksi rutin')}
+              desc={tr('Gaji, langganan, cicilan — dicatat otomatis')}
               onClick={() => setView('rutin')}
             />
             <Row
               icon={Coins}
               tint="bg-amber-100 text-amber-600"
-              title="Mata uang"
+              title={tr('Mata uang')}
               value="IDR"
               onClick={() => setView('mata-uang')}
             />
             <Row
               icon={CalendarRange}
               tint="bg-violet-100 text-violet-600"
-              title="Awal periode anggaran"
-              value={`Tanggal ${budgetStartDay}`}
+              title={tr('Awal periode anggaran')}
+              value={tr('Tanggal {a}', { a: budgetStartDay })}
               onClick={() => setView('periode')}
             />
             <Row
               icon={Hash}
               tint="bg-slate-200 text-slate-700"
-              title="Tag"
-              value={tagsPref.enabled ? `${tagsPref.list.length} tag` : 'Mati'}
+              title={tr('Tag')}
+              value={tagsPref.enabled ? tr('{n} tag', { n: tagsPref.list.length }) : tr('Mati')}
               onClick={() => setView('tag')}
             />
           </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">Mencatat</p>
+          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Mencatat')}</p>
           <Group>
             <Row
               icon={PlusCircle}
               tint="bg-indigo-100 text-indigo-600"
-              title="Cara catat utama"
-              value={{ ketik: 'Ketik', suara: 'Ucapkan', foto: 'Foto struk' }[recording.inputMode]}
+              title={tr('Cara catat utama')}
+              value={{ ketik: tr('Ketik'), suara: tr('Ucapkan'), foto: tr('Foto struk') }[recording.inputMode]}
               onClick={() => setView('cara-catat')}
             />
             <Row
               icon={Calculator}
               tint="bg-slate-200 text-slate-700"
-              title="Keyboard nominal"
-              value={recording.amountKeypad === 'kalkulator' ? 'Kalkulator' : 'Standar'}
+              title={tr('Keyboard nominal')}
+              value={recording.amountKeypad === 'kalkulator' ? tr('Kalkulator') : tr('Standar')}
               onClick={() => setView('keyboard')}
             />
             <Row
               icon={Zap}
               tint="bg-amber-100 text-amber-600"
-              title="Input Cepat"
-              desc="Pasang di layar utama HP"
+              title={tr('Input Cepat')}
+              desc={tr('Pasang di layar utama HP')}
               onClick={() => setView('lainnya')}
             />
             <Row
               icon={Smartphone}
               tint="bg-slate-200 text-slate-700"
-              title="Shortcut iPhone"
-              value="Suara, layar, SMS & notif"
+              title={tr('Shortcut iPhone')}
+              value={tr('Suara, layar, SMS & notif')}
               onClick={() => {
                 setShortcutFocus(null);
                 setView('shortcut');
@@ -1635,94 +1662,96 @@ export function SettingsPanel({
             <Row
               icon={BellRing}
               tint="bg-rose-100 text-rose-600"
-              title="Pembaca Notifikasi"
-              value="Notifikasi, SMS & email"
+              title={tr('Pembaca Notifikasi')}
+              value={tr('Notifikasi, SMS & email')}
               onClick={() => setView('notif-reader')}
             />
             <Row
               icon={Bot}
               tint="bg-violet-100 text-violet-600"
-              title="Aplikasi terhubung"
-              desc="Gmail, Slack, Google, Notion, Claude & ChatGPT"
+              title={tr('Aplikasi terhubung')}
+              desc={tr('Gmail, Slack, Google, Notion, Claude & ChatGPT')}
               onClick={go('/aplikasi')}
             />
           </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">Impor & ekspor</p>
+          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Impor & ekspor')}</p>
           <Group>
             <Row
               icon={UploadCloud}
               tint="bg-sky-100 text-sky-600"
-              title="Impor mutasi bank/e-wallet"
-              desc="PDF, Excel, CSV, dan tangkapan layar"
+              title={tr('Impor mutasi bank/e-wallet')}
+              desc={tr('PDF, Excel, CSV, dan tangkapan layar')}
               onClick={() => setView('impor')}
             />
             <Row
               icon={Nfc}
               tint="bg-sky-100 text-sky-600"
-              title="Kartu e-money"
+              title={tr('Kartu e-money')}
               value="NFC"
               onClick={() => setView('emoney')}
             />
             <Row
               icon={FileSpreadsheet}
               tint="bg-emerald-100 text-emerald-600"
-              title="Impor / ekspor CSV"
-              desc="Unduh per rentang tanggal, template impor"
+              title={tr('Impor / ekspor CSV')}
+              desc={tr('Unduh per rentang tanggal, template impor')}
               onClick={() => setView('csv')}
             />
           </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">Tampilan</p>
+          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Tampilan')}</p>
           <Group>
             <Row
               icon={Palette}
               tint="bg-gradient-to-br from-indigo-500 to-violet-500 text-white"
-              title="Tema & tampilan"
-              desc={`${temaInfo.emoji} ${temaInfo.nama} · ${THEME_LABEL[theme]} · Teks ${TEXT_SIZE_LABEL[textSize]}`}
+              title={tr('Tema & tampilan')}
+              desc={`${temaInfo.emoji} ${trBebas(temaInfo.nama)} · ${tr(THEME_LABEL[theme])} · ${tr('Teks {a}', { a: trBebas(TEXT_SIZE_LABEL[textSize]) })}`}
               onClick={() => setView('tema')}
             />
             <ToggleRow
               icon={PawPrint}
-              title="Tampilkan Leo"
-              desc="Singa Leosiqra di kartu Ringkasan & Profil."
+              title={tr('Tampilkan Leo')}
+              desc={tr('Singa Leosiqra di kartu Ringkasan & Profil.')}
               on={leo.showMascot}
               onChange={(v) => void leo.save({ showMascot: v })}
             />
             <ToggleRow
               icon={Sparkles}
-              title="Tema musiman"
+              title={tr('Tema musiman')}
               desc={
                 season
-                  ? `Sekarang: ${SEASON_INFO[season].desc}`
-                  : 'Leo berganti gaya di hari raya & tanggal merah Indonesia: Imlek, Nyepi, Lebaran, Paskah, Waisak, Idul Adha, 17 Agustus, Natal, Tahun Baru, dan lainnya.'
+                  ? tr('Sekarang: {a}', { a: trBebas(SEASON_INFO[season].desc) })
+                  : tr(
+                      'Leo berganti gaya di hari raya & tanggal merah Indonesia: Imlek, Nyepi, Lebaran, Paskah, Waisak, Idul Adha, 17 Agustus, Natal, Tahun Baru, dan lainnya.',
+                    )
               }
               on={leo.seasonal}
               onChange={(v) => void leo.save({ seasonal: v })}
             />
           </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">Perangkat lain</p>
+          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Perangkat lain')}</p>
           <Group>
             <Row
               icon={Smartphone}
               tint="bg-slate-200 text-slate-700"
-              title="Pasang di ponsel"
+              title={tr('Pasang di ponsel')}
               value="iPhone · Android"
               onClick={go('/install')}
             />
           </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">Pengingat & notifikasi</p>
+          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Pengingat & notifikasi')}</p>
           <Group>
             <Row
               icon={AlarmClock}
               tint="bg-amber-100 text-amber-600"
-              title="Pengingat"
-              desc="Tagihan & hal yang sering lupa, bisa berulang"
+              title={tr('Pengingat')}
+              desc={tr('Tagihan & hal yang sering lupa, bisa berulang')}
               onClick={() => setView('pengingat')}
             />
             <Row
               icon={Bell}
               tint="bg-rose-100 text-rose-600"
-              title="Notifikasi"
-              desc="Push, tutup hari, ringkasan & wawasan, email"
+              title={tr('Notifikasi')}
+              desc={tr('Push, tutup hari, ringkasan & wawasan, email')}
               onClick={() => setView('notifikasi')}
             />
           </Group>
@@ -1735,21 +1764,23 @@ export function SettingsPanel({
             <Row
               icon={Mic}
               tint="bg-slate-200 text-slate-700"
-              title="Izin"
-              desc="Kamera, mikrofon & notifikasi di perangkat ini"
+              title={tr('Izin')}
+              desc={tr('Kamera, mikrofon & notifikasi di perangkat ini')}
               onClick={() => setView('izin')}
             />
             <Row
               icon={Brain}
               tint="bg-violet-100 text-violet-600"
-              title="Ingatan asisten"
-              desc="Catatan yang dibaca Tanya Leo"
+              title={tr('Ingatan asisten')}
+              desc={tr('Catatan yang dibaca Tanya Leo')}
               onClick={() => setView('ingatan')}
             />
             <ToggleRow
               icon={Activity}
-              title="Statistik pemakaian"
-              desc="Hitungan kunjungan halaman tanpa cookie (Cloudflare) untuk memperbaiki Leosiqra. Tidak pernah berisi data keuanganmu. Berlaku di perangkat ini."
+              title={tr('Statistik pemakaian')}
+              desc={tr(
+                'Hitungan kunjungan halaman tanpa cookie (Cloudflare) untuk memperbaiki Leosiqra. Tidak pernah berisi data keuanganmu. Berlaku di perangkat ini.',
+              )}
               on={analyticsOn}
               onChange={(v) => {
                 setAnalyticsEnabled(v);
@@ -1763,7 +1794,7 @@ export function SettingsPanel({
             onClick={() => setView('lainnya')}
             className="flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-5 fs-15 font-medium text-rose-600 hover:text-rose-700"
           >
-            <RotateCcw size={16} /> Atur ulang data
+            <RotateCcw size={16} /> {tr('Atur ulang data')}
           </button>
         </div>
       )}
@@ -1798,10 +1829,15 @@ export function SettingsPanel({
           <Row
             icon={ShieldCheck}
             tint="bg-emerald-100 text-emerald-600"
-            title="Kebijakan Privasi"
+            title={tr('Kebijakan Privasi')}
             onClick={go('/privacy')}
           />
-          <Row icon={FileText} tint="bg-slate-200 text-slate-600" title="Ketentuan Penggunaan" onClick={go('/terms')} />
+          <Row
+            icon={FileText}
+            tint="bg-slate-200 text-slate-600"
+            title={tr('Ketentuan Penggunaan')}
+            onClick={go('/terms')}
+          />
         </Group>
       )}
 
@@ -1847,53 +1883,97 @@ export function SettingsPanel({
   );
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-6 print:hidden"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
+    <BahasaSelalu.Provider value={true}>
+      <AnimatePresence>
+        {open && (
           <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={wide ? 'Pengaturan' : title}
-            className={cn(
-              'settings-compact flex w-full overflow-hidden bg-white shadow-2xl',
-              wide
-                ? 'h-[min(88vh,880px)] max-w-[1120px] flex-row rounded-[28px]'
-                : 'max-h-[92vh] flex-col rounded-t-[24px] sm:max-w-lg sm:rounded-[24px]',
-            )}
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-6 print:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
           >
-            {wide ? (
-              <>
-                {/* Layar lebar (tablet/laptop): menu tetap di kiri, isi di kanan. */}
-                <aside className="flex w-[320px] shrink-0 flex-col border-r border-slate-100 bg-slate-50/60">
-                  <div className="px-6 pb-2 pt-5">
-                    <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">Pengaturan</h2>
-                  </div>
-                  <div className="flex-1 overflow-y-auto px-4 pb-5 pt-1">{wideNav}</div>
-                </aside>
-                <section className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex items-center gap-3 border-b border-slate-100 px-8 pb-4 pt-5">
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={wide ? tr('Pengaturan') : title}
+              className={cn(
+                'settings-compact flex w-full overflow-hidden bg-white shadow-2xl',
+                wide
+                  ? 'h-[min(88vh,880px)] max-w-[1120px] flex-row rounded-[28px]'
+                  : 'max-h-[92vh] flex-col rounded-t-[24px] sm:max-w-lg sm:rounded-[24px]',
+              )}
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {wide ? (
+                <>
+                  {/* Layar lebar (tablet/laptop): menu tetap di kiri, isi di kanan. */}
+                  <aside className="flex w-[320px] shrink-0 flex-col border-r border-slate-100 bg-slate-50/60">
+                    <div className="px-6 pb-2 pt-5">
+                      <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">{tr('Pengaturan')}</h2>
+                    </div>
+                    <div className="flex-1 overflow-y-auto px-4 pb-5 pt-1">{wideNav}</div>
+                  </aside>
+                  <section className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex items-center gap-3 border-b border-slate-100 px-8 pb-4 pt-5">
+                      {(wide ? rightStack.length > 1 : view !== 'menu') && (
+                        <button
+                          type="button"
+                          onClick={back}
+                          aria-label={tr('Kembali')}
+                          className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                      )}
+                      <h2 className="flex-1 fsh-20 font-bold text-slate-900">{wide ? tr(TITLES[shown]) : title}</h2>
+                      {shown === 'fitur' && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingFeatures((v) => !v)}
+                          className={cn(
+                            'rounded-full px-4 py-2 fs-14 font-semibold transition-colors',
+                            editingFeatures
+                              ? 'bg-slate-900 text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                          )}
+                        >
+                          {editingFeatures ? tr('Selesai') : tr('Ubah')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label={tr('Tutup')}
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      >
+                        <X size={19} />
+                      </button>
+                    </div>
+
+                    <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 pb-8 pt-5">
+                      <div className="mx-auto max-w-[620px]">{renderBody(shown)}</div>
+                    </div>
+                  </section>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 px-6 pb-2 pt-5">
                     {(wide ? rightStack.length > 1 : view !== 'menu') && (
                       <button
                         type="button"
                         onClick={back}
-                        aria-label="Kembali"
+                        aria-label={tr('Kembali')}
                         className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
                       >
                         <ChevronLeft size={20} />
                       </button>
                     )}
-                    <h2 className="flex-1 fsh-20 font-bold text-slate-900">{wide ? TITLES[shown] : title}</h2>
+                    <h2 className="flex-1 fsh-20 font-bold text-slate-900">{wide ? tr(TITLES[shown]) : title}</h2>
                     {shown === 'fitur' && (
                       <button
                         type="button"
@@ -1905,68 +1985,28 @@ export function SettingsPanel({
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
                         )}
                       >
-                        {editingFeatures ? 'Selesai' : 'Ubah'}
+                        {editingFeatures ? tr('Selesai') : tr('Ubah')}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={onClose}
-                      aria-label="Tutup"
+                      aria-label={tr('Tutup')}
                       className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
                     >
                       <X size={19} />
                     </button>
                   </div>
 
-                  <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 pb-8 pt-5">
-                    <div className="mx-auto max-w-[620px]">{renderBody(shown)}</div>
+                  <div ref={scrollRef} className="overflow-y-auto px-6 pb-6 pt-2">
+                    {renderBody(view)}
                   </div>
-                </section>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 px-6 pb-2 pt-5">
-                  {(wide ? rightStack.length > 1 : view !== 'menu') && (
-                    <button
-                      type="button"
-                      onClick={back}
-                      aria-label="Kembali"
-                      className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    >
-                      <ChevronLeft size={20} />
-                    </button>
-                  )}
-                  <h2 className="flex-1 fsh-20 font-bold text-slate-900">{wide ? TITLES[shown] : title}</h2>
-                  {shown === 'fitur' && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingFeatures((v) => !v)}
-                      className={cn(
-                        'rounded-full px-4 py-2 fs-14 font-semibold transition-colors',
-                        editingFeatures ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-                      )}
-                    >
-                      {editingFeatures ? 'Selesai' : 'Ubah'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Tutup"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  >
-                    <X size={19} />
-                  </button>
-                </div>
-
-                <div ref={scrollRef} className="overflow-y-auto px-6 pb-6 pt-2">
-                  {renderBody(view)}
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </BahasaSelalu.Provider>
   );
 }

@@ -48,7 +48,7 @@ export function AppearanceView() {
       <div className="flex items-end justify-between px-1">
         <p className="fs-12 font-bold uppercase tracking-wider text-slate-400">{tr('Tema')}</p>
         <p className="fs-12 font-semibold text-indigo-600">
-          {info.emoji} {info.nama}
+          {info.emoji} {trBebas(info.nama)}
         </p>
       </div>
       <TemaGrid />
