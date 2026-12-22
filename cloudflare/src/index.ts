@@ -17407,29 +17407,36 @@ const composioErrorResponse = (error: unknown, where: string) => {
 type ComposioSession = Awaited<ReturnType<InstanceType<typeof Composio>["sessions"]["create"]>>;
 
 // Sinkron ke/dari layanan luar berhenti begitu akunnya dinonaktifkan, juga yang sedang berjalan:
-// status dibaca ulang tepat sebelum tiap panggilan keluar. `saatBerhenti` merapikan catatan sinkron
-// supaya tidak ada acara/halaman dobel kalau akun kelak diaktifkan lagi.
+// status dibaca ulang di antara panggilan keluar, dan catatan sinkron dirapikan supaya tidak ada
+// acara/halaman dobel kalau akun kelak diaktifkan lagi.
 class SinkronDihentikan extends Error {
   constructor() {
     super("Sinkron dihentikan.");
     this.name = "SinkronDihentikan";
   }
 }
+// Paket Workers Free: maks 50 query D1 per proses (satu batch = satu query), dan semua tugas cron di
+// menit yang sama berbagi jatah itu. Jadi cek status ditumpangkan ke query yang memang sudah ada.
+const statusSinkronStmt = (env: Env, userId: string) =>
+  env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'").bind(userId);
 const pastikanBolehSinkron = async (env: Env, userId: string) => {
-  const row = await env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'").bind(userId).first();
-  if (!row) throw new SinkronDihentikan();
+  if (!(await statusSinkronStmt(env, userId).first())) throw new SinkronDihentikan();
 };
-const sesiTerjaga = (env: Env, asal: ComposioSession, userId: string, saatBerhenti?: () => Promise<unknown>): Pick<ComposioSession, "execute"> => ({
-  execute: async (...args: Parameters<ComposioSession["execute"]>) => {
-    try {
-      await pastikanBolehSinkron(env, userId);
-    } catch (error) {
-      if (error instanceof SinkronDihentikan) await saatBerhenti?.();
-      throw error;
-    }
-    return asal.execute(...args);
-  },
-});
+// Baca catatan sinkron + status sekaligus.
+const bacaSinkronAktif = async <T extends object>(env: Env, userId: string, kunci: "calendarSync" | "sheetsSync" | "slackInbox"): Promise<Partial<T>> => {
+  const row = await env.DB.prepare(
+    "SELECT status, CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END AS v FROM users WHERE id = ?"
+  )
+    .bind(`$.${kunci}`, userId)
+    .first<{ status: string | null; v: string | null }>();
+  if (!row || isNonaktif(row.status)) throw new SinkronDihentikan();
+  try {
+    const parsed = row.v ? (JSON.parse(row.v) as Partial<T>) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
 
 type CalendarSyncEvent = { id: string | null; hash: string; summary?: string; start?: string; freq?: string; link?: string | null };
 type CalendarSyncState = { enabled?: boolean; lastSyncAt?: string; events?: Record<string, CalendarSyncEvent> };
@@ -17558,10 +17565,24 @@ const calendarEventLink = (data: Record<string, unknown> | undefined) => {
 };
 
 const syncGoogleCalendar = async (env: Env, asal: ComposioSession, userId: string) => {
-  const state = await readCalendarSync(env, userId);
+  const state = await bacaSinkronAktif<CalendarSyncState>(env, userId, "calendarSync");
   const current = { ...(state.events ?? {}) };
-  // Berhenti di tengah: acara yang sudah terlanjur dibuat/dihapus tetap tercatat.
-  const session = sesiTerjaga(env, asal, userId, () => writeCalendarSync(env, userId, { ...state, events: current }));
+  // Panggilan pertama tepat setelah status dibaca di atas. Berikutnya dicek tiap panggilan sampai
+  // yang ke-10, lalu tiap 5: sinkron besar (maks 60 acara) hanya menambah belasan query.
+  let panggilan = 0;
+  const jalankan = async (...args: Parameters<ComposioSession["execute"]>) => {
+    const ke = panggilan++;
+    if (ke > 0 && (ke < 10 || ke % 5 === 0)) {
+      try {
+        await pastikanBolehSinkron(env, userId);
+      } catch (error) {
+        // Berhenti di tengah: acara yang sudah terlanjur dibuat/dihapus tetap tercatat.
+        if (error instanceof SinkronDihentikan) await writeCalendarSync(env, userId, { ...state, events: current });
+        throw error;
+      }
+    }
+    return asal.execute(...args);
+  };
   const desired = await desiredCalendarEvents(env, userId);
   const desiredKeys = new Set(desired.map((e) => e.key));
   const stats = { created: 0, updated: 0, deleted: 0, unchanged: 0, failed: 0 };
@@ -17569,7 +17590,7 @@ const syncGoogleCalendar = async (env: Env, asal: ComposioSession, userId: strin
   const removeEvent = async (key: string) => {
     const eventId = current[key]?.id;
     if (eventId) {
-      const res = await session.execute("GOOGLECALENDAR_DELETE_EVENT", { event_id: eventId, calendar_id: "primary", send_updates: "none" });
+      const res = await jalankan("GOOGLECALENDAR_DELETE_EVENT", { event_id: eventId, calendar_id: "primary", send_updates: "none" });
       // Sudah dihapus user dari kalender = tujuan tercapai; gagal lain dicoba lagi lain kali.
       if (res.resultType !== "completed" && !/not ?found|deleted|410|404/i.test(String(res.error ?? ""))) {
         console.error(`Hapus acara kalender gagal (logId ${res.logId}):`, res.error);
@@ -17594,7 +17615,7 @@ const syncGoogleCalendar = async (env: Env, asal: ComposioSession, userId: strin
       continue;
     }
     if (existing && !(await removeEvent(event.key))) continue;
-    const res = await session.execute("GOOGLECALENDAR_CREATE_EVENT", {
+    const res = await jalankan("GOOGLECALENDAR_CREATE_EVENT", {
       ...event.args,
       calendar_id: "primary",
       timezone: "Asia/Jakarta",
@@ -17678,11 +17699,9 @@ const createdSpreadsheetId = (data: Record<string, unknown> | undefined) => {
   return typeof id === "string" && /^[A-Za-z0-9_-]{20,}$/.test(id) ? id : null;
 };
 
-const syncGoogleSheets = async (env: Env, asal: ComposioSession, userId: string, opts: { force?: boolean } = {}) => {
-  const state = await readSheetsSync(env, userId);
-  // Berhenti di tengah: isi sheet mungkin sudah dikosongkan → lupakan hash supaya nanti ditulis ulang.
-  const session = sesiTerjaga(env, asal, userId, () => writeSheetsSync(env, userId, { ...state, hash: undefined }));
-  const rows = await transactionExportRows(env, userId);
+const syncGoogleSheets = async (env: Env, session: ComposioSession, userId: string, opts: { force?: boolean; rows?: (string | number)[][] } = {}) => {
+  const state = await bacaSinkronAktif<SheetsSyncState>(env, userId, "sheetsSync");
+  const rows = opts.rows ?? (await transactionExportRows(env, userId));
   const hash = await sha256Hex(JSON.stringify(rows));
   if (!opts.force && state.spreadsheetId && state.hash === hash) {
     return { ok: true, unchanged: true, rows: rows.length - 1, url: state.url ?? null, created: false };
@@ -17700,6 +17719,14 @@ const syncGoogleSheets = async (env: Env, asal: ComposioSession, userId: string,
   const write = async (spreadsheetId: string) => {
     const cleared = await session.execute("GOOGLESHEETS_CLEAR_VALUES", { spreadsheet_id: spreadsheetId, range: "A:J" });
     if (cleared.resultType !== "completed") return { ok: false as const, error: String(cleared.error ?? ""), logId: cleared.logId };
+    // Cek terakhir sebelum transaksi dikirim. Kalau pengecekannya sendiri yang gagal (mis. jatah query
+    // habis), tetap lanjut: sheet sudah dikosongkan dan status baru saja dipastikan di awal.
+    const boleh = await statusSinkronStmt(env, userId).first().then(Boolean, () => true);
+    if (!boleh) {
+      // Sheet terlanjur kosong → lupakan hash supaya ditulis ulang kalau akun aktif lagi.
+      await writeSheetsSync(env, userId, { ...state, spreadsheetId, hash: undefined });
+      throw new SinkronDihentikan();
+    }
     const updated = await session.execute("GOOGLESHEETS_VALUES_UPDATE", {
       spreadsheet_id: spreadsheetId,
       range: `A1:J${rows.length}`,
@@ -17746,9 +17773,10 @@ const syncAllGoogleSheets = async (env: Env) => {
       if (!(await readAppAccess(env, id, "googlesheets")).active) continue;
       // Data sama dengan salinan terakhir → tidak perlu sesi Composio sama sekali.
       const state = await readSheetsSync(env, id);
-      if (state.spreadsheetId && state.hash === (await sha256Hex(JSON.stringify(await transactionExportRows(env, id))))) continue;
+      const rows = await transactionExportRows(env, id);
+      if (state.spreadsheetId && state.hash === (await sha256Hex(JSON.stringify(rows)))) continue;
       const session = await setup.client.sessions.create(id, { toolkits: ["googlesheets"] });
-      await syncGoogleSheets(env, session, id);
+      await syncGoogleSheets(env, session, id, { rows });
     } catch (error) {
       if (error instanceof SinkronDihentikan) continue;
       console.error("Sinkron Sheets harian gagal:", error instanceof Error ? error.message : error);
@@ -17857,15 +17885,21 @@ const notionPageUrl = (data: Record<string, unknown> | undefined) => {
   return NOTION_ID_RE.test(id) ? `https://www.notion.so/${id.replace(/-/g, "")}` : null;
 };
 
-const writeNotionMonthlyReport = async (env: Env, asal: ComposioSession, userId: string, period: string, opts: { force?: boolean } = {}) => {
+const writeNotionMonthlyReport = async (env: Env, session: ComposioSession, userId: string, period: string, opts: { force?: boolean } = {}) => {
   const state = await readNotionReport(env, userId);
-  const session = sesiTerjaga(env, asal, userId, () => writeNotionReport(env, userId, state)); // berhenti → lepas klaim
   if (!state.parentId) return { ok: false as const, error: "Pilih halaman Notion dulu." };
   if (!opts.force && state.lastPeriod === period) return { ok: true as const, already: true, url: state.lastPageUrl ?? null, empty: false };
   const report = await buildMonthlyReport(env, userId, period);
   if (report.txCount === 0) return { ok: true as const, already: false, url: null, empty: true };
   // Klaim periode dulu (cron & tombol bersamaan tidak membuat dua halaman).
-  await writeNotionReport(env, userId, { ...state, lastPeriod: period });
+  // Klaimnya bersyarat status, jadi akun yang baru saja dinonaktifkan berhenti di sini.
+  const klaim = await env.DB.prepare(
+    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.notionReport', json(?))
+      WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'`
+  )
+    .bind(JSON.stringify({ ...state, lastPeriod: period }), userId)
+    .run();
+  if (!klaim.meta.changes) throw new SinkronDihentikan();
   const { title, markdown } = notionReportMarkdown(period, report);
   const res = await session.execute("NOTION_CREATE_NOTION_PAGE", { parent_id: state.parentId, title, icon: "🦁", markdown });
   if (res.resultType !== "completed") {
@@ -18096,7 +18130,8 @@ const normalizeGmailMessages = (data: Record<string, unknown> | undefined): Gmai
 // Satu putaran baca email untuk satu user. Mengembalikan angka diagnostik
 // (tanpa isi email) supaya kalau format Composio berubah, langsung kelihatan.
 const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const session = sesiTerjaga(env, await client.sessions.create(userId, { toolkits: ["gmail"] }), userId);
+  const session = await client.sessions.create(userId, { toolkits: ["gmail"] });
+  await pastikanBolehSinkron(env, userId);
   const res = await session.execute("GMAIL_FETCH_EMAILS", { query: GMAIL_PAYMENT_QUERY, max_results: 15, verbose: true, include_payload: true, user_id: "me" });
   const stats = { fetched: 0, newItems: 0, suggested: 0, notTransaction: 0, noText: 0, aiStopped: false, logId: res.logId as string | undefined };
   if (res.resultType !== "completed") {
@@ -18105,30 +18140,34 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
   }
   const messages = normalizeGmailMessages(res.data);
   stats.fetched = messages.length;
-  const state = await readGmailInbox(env, userId);
 
   if (messages.length) {
-    const known = await env.DB.prepare(
-      `SELECT source_ref FROM inbox_items WHERE user_id = ? AND source = 'gmail' AND source_ref IN (${messages.map(() => "?").join(",")})`
-    )
-      .bind(userId, ...messages.map((m) => m.id))
-      .all<{ source_ref: string }>();
-    const seen = new Set((known.results ?? []).map((r) => r.source_ref));
+    const [known, status] = await env.DB.batch([
+      env.DB.prepare(
+        `SELECT source_ref FROM inbox_items WHERE user_id = ? AND source = 'gmail' AND source_ref IN (${messages.map(() => "?").join(",")})`
+      ).bind(userId, ...messages.map((m) => m.id)),
+      statusSinkronStmt(env, userId),
+    ]);
+    let boleh = Boolean(status.results?.length);
+    const seen = new Set(((known.results ?? []) as { source_ref: string }[]).map((r) => r.source_ref));
     for (const m of messages.filter((x) => !seen.has(x.id)).slice(0, INBOX_MAX_PER_RUN)) {
+      if (!boleh) throw new SinkronDihentikan(); // isi email berikutnya tidak dikirim ke AI
       stats.newItems++;
-      const insert = (status: "BARU" | "BUKAN", suggestion: unknown) =>
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-           VALUES (?, ?, 'gmail', ?, ?, ?, ?, ?, ?, ?)`
-        )
-          .bind(generateId(), userId, m.id, status, m.subject || null, m.sender || null, suggestion ? JSON.stringify(suggestion) : null, m.receivedAt, nowIso())
-          .run();
+      const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
+        const [, cek] = await env.DB.batch([
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
+             VALUES (?, ?, 'gmail', ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(generateId(), userId, m.id, status, m.subject || null, m.sender || null, suggestion ? JSON.stringify(suggestion) : null, m.receivedAt, nowIso()),
+          statusSinkronStmt(env, userId),
+        ]);
+        boleh = Boolean(cek.results?.length);
+      };
       if (!m.text && !m.subject) {
         stats.noText++;
         await insert("BUKAN", null);
         continue;
       }
-      await pastikanBolehSinkron(env, userId); // isi email dikirim ke AI
       const ai = await aiExtractTransaction(env, userId, { text: `Email pembayaran\nDari: ${m.sender}\nSubjek: ${m.subject}\n\n${m.text}`.slice(0, 3500) });
       if (ai.ok) {
         stats.suggested++;
@@ -18143,7 +18182,14 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
       }
     }
   }
-  await writeGmailInbox(env, userId, { ...state, lastCheckAt: nowIso() });
+  // Tulis waktu cek saja: pengaturan yang diubah user selama proses tetap utuh.
+  await env.DB.prepare(
+    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.gmailInbox',
+              json(json_set(COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.gmailInbox') END, '{}'), '$.lastCheckAt', ?)))
+      WHERE id = ?`
+  )
+    .bind(nowIso(), userId)
+    .run();
   return stats;
 };
 
@@ -18235,10 +18281,10 @@ const slackTsKey = (ts: string) => {
 };
 
 const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const state = await readSlackInbox(env, userId);
   const stats = { fetched: 0, suggested: 0, notTransaction: 0, skipped: 0, aiStopped: false };
+  const session = await client.sessions.create(userId, { toolkits: ["slack"] });
+  const state = await bacaSinkronAktif<SlackInboxState>(env, userId, "slackInbox"); // tepat sebelum pesan dibaca
   if (!state.channelId) return stats;
-  const session = sesiTerjaga(env, await client.sessions.create(userId, { toolkits: ["slack"] }), userId);
   const oldest = state.lastTs ?? slackNowTs();
   const res = await session.execute("SLACK_FETCH_CONVERSATION_HISTORY", { channel: state.channelId, oldest, limit: 50, inclusive: false });
   if (res.resultType !== "completed") {
@@ -18252,6 +18298,7 @@ const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>
     .sort((a, b) => slackTsKey(a.ts).localeCompare(slackTsKey(b.ts)));
   stats.fetched = messages.length;
   let lastTs = oldest;
+  let boleh: boolean | null = null; // status terakhir; null = belum dicek sejak pesan diambil
 
   // lastTs hanya maju setelah pesan selesai diproses; sisanya (>10) di putaran berikut.
   for (const m of messages.slice(0, SLACK_MAX_PER_RUN)) {
@@ -18261,18 +18308,23 @@ const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>
       continue;
     }
     const ref = `${state.channelId}:${m.ts}`;
-    const insert = (status: "BARU" | "BUKAN", suggestion: unknown) =>
-      env.DB.prepare(
-        `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-         VALUES (?, ?, 'slack', ?, ?, ?, ?, ?, ?, ?)`
-      )
-        .bind(generateId(), userId, ref, status, m.text.slice(0, 200), `Slack #${state.channelName ?? "channel"}`, suggestion ? JSON.stringify(suggestion) : null, new Date(Number(m.ts) * 1000).toISOString(), nowIso())
-        .run();
-    await pastikanBolehSinkron(env, userId); // isi pesan dikirim ke AI
+    const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
+      const [, cek] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
+           VALUES (?, ?, 'slack', ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(generateId(), userId, ref, status, m.text.slice(0, 200), `Slack #${state.channelName ?? "channel"}`, suggestion ? JSON.stringify(suggestion) : null, new Date(Number(m.ts) * 1000).toISOString(), nowIso()),
+        statusSinkronStmt(env, userId),
+      ]);
+      boleh = Boolean(cek.results?.length);
+    };
+    if (boleh === null) await pastikanBolehSinkron(env, userId);
+    else if (!boleh) throw new SinkronDihentikan(); // isi pesan berikutnya tidak dikirim ke AI
     const ai = await aiExtractTransaction(env, userId, { text: m.text.slice(0, 1000) });
     if (ai.ok) {
       stats.suggested++;
       await insert("BARU", ai.suggestion);
+      if (!boleh) throw new SinkronDihentikan();
       await session.execute("SLACK_ADD_REACTION_TO_AN_ITEM", { channel: state.channelId, timestamp: m.ts, name: "white_check_mark" }).catch(() => undefined);
     } else if (aiSaysNotTransaction(ai)) {
       stats.notTransaction++;
