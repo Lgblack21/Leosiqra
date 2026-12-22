@@ -11,17 +11,17 @@ import { CategoryBreakdownChart, CategorySlice } from '@/components/app/statisti
 import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { FadeIn } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const MAX_SLICES = 6;
 
 const formatIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
-const monthLabel = (d: Date) => new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
-
 const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
 export default function StatisticsPage() {
+  const { tr, tgl } = useTeks();
   const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()));
   const [type, setType] = useState<TxType>('pengeluaran');
@@ -75,29 +75,29 @@ export default function StatisticsPage() {
 
   return (
     <div>
-      <AppTopBand title="Statistik" diam="semua" bawah={<TxTypeToggle value={type} onChange={setType} />}>
+      <AppTopBand title={tr('Statistik')} diam="semua" bawah={<TxTypeToggle value={type} onChange={setType} />}>
         <div className="mt-4 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              aria-label="Bulan sebelumnya"
+              aria-label={tr('Bulan sebelumnya')}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/20 active:scale-95 transition-transform"
             >
               <ChevronLeft size={18} />
             </button>
-            <span className="text-sm font-black capitalize">{monthLabel(selectedMonth)}</span>
+            <span className="text-sm font-black capitalize">{tgl(selectedMonth, { month: 'long', year: 'numeric' })}</span>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              aria-label="Bulan berikutnya"
+              aria-label={tr('Bulan berikutnya')}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/20 active:scale-95 transition-transform"
             >
               <ChevronRight size={18} />
             </button>
           </div>
           <p className="mt-4 text-xs font-bold text-white/75 uppercase tracking-widest">
-            Total {type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'}
+            {type === 'pengeluaran' ? tr('Total pengeluaran') : tr('Total pemasukan')}
           </p>
           <p className="text-3xl font-black mt-1 tabular-nums">
             <AnimatedNumber value={total} format={formatIDR} />
@@ -108,13 +108,13 @@ export default function StatisticsPage() {
       <AppSheet className="space-y-6 pb-8">
         <FadeIn delay={0.1}>
           <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 px-1">
-            Berdasarkan Kategori
+            {tr('Berdasarkan Kategori')}
           </h2>
           {slices.length === 0 ? (
             <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
               <PieChart size={24} className="mx-auto text-slate-300 dark:text-slate-600" />
               <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">
-                Belum ada transaksi bulan ini.
+                {tr('Belum ada transaksi bulan ini.')}
               </p>
             </div>
           ) : (

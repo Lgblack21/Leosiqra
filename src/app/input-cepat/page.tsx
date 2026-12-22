@@ -17,6 +17,7 @@ import {
   Zap,
   CalendarDays,
   Sparkles,
+  Globe,
 } from 'lucide-react';
 import { cn, toLocalDateString } from '@/lib/utils';
 import { accountService, Account } from '@/lib/services/accountService';
@@ -46,6 +47,10 @@ import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
 import { UndoToast, type UndoItem } from '@/components/quick/UndoToast';
 import { AppTopBand } from '@/components/app/AppTopBand';
 import { KelolaKategoriSheet } from '@/components/app/TambahKategoriSheet';
+import { DAFTAR_BAHASA } from '@/lib/bahasaDepan';
+import { PilihBahasa } from '@/components/settings/PilihBahasa';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type AuthState = 'loading' | 'ok' | 'unauth';
 type TxType = 'pengeluaran' | 'pemasukan';
@@ -63,6 +68,7 @@ const groupDigits = (raw: string) => {
 };
 
 export default function InputCepatPage() {
+  const { tr, trBebas, kat, tgl, b } = useTeks();
   const [authState, setAuthState] = useState<AuthState>('loading');
   // ?mulai=suara|foto|tempel dari tombol + (Cara catat utama) atau Shortcut
   // iPhone; ?teks=… = teks dikte / SMS bank dari Shortcut.
@@ -242,11 +248,12 @@ export default function InputCepatPage() {
     };
   }, [todayTransactions]);
 
+  const [pilihBahasa, setPilihBahasa] = useState(false);
   const [showTodayList, setShowTodayList] = useState(false);
 
   const formatRp = (n: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
-  const formatTime = (d: Date) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
+  const formatTime = (d: Date) => tgl(d, { hour: '2-digit', minute: '2-digit' });
   const getAccountName = (id?: string) => accounts.find((a) => a.id === id)?.name || '-';
 
   const { ctx } = useQuickContext(uid, accounts, transactions);
@@ -314,10 +321,10 @@ export default function InputCepatPage() {
       void place.commit(res.id, note);
       saved(
         res.id,
-        `${type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'} ${res.currency} ${groupDigits(amount)} · ${res.matchedAccount}`,
+        `${type === 'pengeluaran' ? tr('Pengeluaran') : tr('Pemasukan')} ${res.currency} ${groupDigits(amount)} · ${res.matchedAccount}`,
       );
     } catch (e) {
-      setFeedback({ ok: false, msg: e instanceof Error ? e.message : 'Gagal menyimpan transaksi.' });
+      setFeedback({ ok: false, msg: e instanceof Error ? trBebas(e.message) : tr('Gagal menyimpan transaksi.') });
     } finally {
       setSubmitting(false);
     }
@@ -340,16 +347,16 @@ export default function InputCepatPage() {
             <Wallet size={28} />
           </div>
           <div>
-            <h1 className="text-xl font-black text-slate-900">Masuk dulu</h1>
+            <h1 className="text-xl font-black text-slate-900">{tr('Masuk dulu')}</h1>
             <p className="text-sm font-medium text-slate-400 mt-1 max-w-xs">
-              Login sekali di sini, setelah itu Input Cepat langsung siap dipakai dari layar utama.
+              {tr('Login sekali di sini, setelah itu Input Cepat langsung siap dipakai dari layar utama.')}
             </p>
           </div>
           <Link
             href="/auth/login?next=/input-cepat"
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all"
           >
-            <LogIn size={16} /> Masuk ke Leosiqra
+            <LogIn size={16} /> {tr('Masuk ke Leosiqra')}
           </Link>
           <InputCepatInstall />
         </div>
@@ -370,7 +377,7 @@ export default function InputCepatPage() {
               {!khususInput && (
                 <Link
                   href={homeHref}
-                  aria-label="Kembali ke menu utama"
+                  aria-label={tr('Kembali ke menu utama')}
                   className="w-10 h-10 shrink-0 rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center active:scale-95 transition-transform"
                 >
                   <ArrowLeft size={18} />
@@ -398,23 +405,33 @@ export default function InputCepatPage() {
                 </div>
                 <div className="min-w-0">
                   <h1 className="flex items-center gap-1.5 text-lg font-extrabold leading-tight">
-                    <Zap size={15} className="fill-current" /> Input Cepat
+                    <Zap size={15} className="fill-current" /> {tr('Input Cepat')}
                   </h1>
                   <p className="fs-11 font-bold text-white/75 truncate">
-                    {profile?.name ? `Halo, ${profile.name.split(' ')[0]}` : 'Leosiqra'}
-                    {khususInput ? ' · khusus input' : ''}
+                    {profile?.name ? `${tr('Halo,')} ${profile.name.split(' ')[0]}` : 'Leosiqra'}
+                    {khususInput ? ` · ${tr('khusus input')}` : ''}
                   </p>
                 </div>
               </Link>
             </div>
+          }
+          actions={
+            <button
+              type="button"
+              onClick={() => setPilihBahasa(true)}
+              aria-label={tr('Bahasa')}
+              className="flex h-9 items-center gap-1 rounded-full bg-white/15 px-2.5 fs-12 font-extrabold ring-1 ring-white/25 active:scale-95 transition-transform"
+            >
+              <Globe size={15} /> {DAFTAR_BAHASA.find((x) => x.kode === b)?.label}
+            </button>
           }
         >
           {/* Ringkasan hari ini di atas pita (ketuk = rinciannya). */}
           <div className="mt-4 grid grid-cols-2 gap-2.5 md:max-w-md md:ml-auto">
             {(
               [
-                ['pengeluaran', 'Keluar hari ini', todayTotals.pengeluaran, ArrowDownCircle],
-                ['pemasukan', 'Masuk hari ini', todayTotals.pemasukan, ArrowUpCircle],
+                ['pengeluaran', tr('Keluar hari ini'), todayTotals.pengeluaran, ArrowDownCircle],
+                ['pemasukan', tr('Masuk hari ini'), todayTotals.pemasukan, ArrowUpCircle],
               ] as const
             ).map(([value, label, total, Icon]) => (
               <button
@@ -449,8 +466,11 @@ export default function InputCepatPage() {
                     <div className="flex items-start gap-2 rounded-2xl bg-indigo-50 px-3.5 py-2.5 mt-2 fs-11 font-bold text-indigo-700">
                       <Sparkles size={13} className="mt-0.5 shrink-0" />
                       <span>
-                        Terisi dari {hint.source === 'voice' ? 'suara' : hint.source === 'scan' ? 'foto struk' : 'teks'}{' '}
-                        — cek lalu simpan.
+                        {hint.source === 'voice'
+                          ? tr('Terisi dari suara — cek lalu simpan.')
+                          : hint.source === 'scan'
+                            ? tr('Terisi dari foto struk — cek lalu simpan.')
+                            : tr('Terisi dari teks — cek lalu simpan.')}
                         {hint.text ? <span className="block font-medium text-amber-600">{hint.text}</span> : null}
                       </span>
                     </div>
@@ -471,8 +491,8 @@ export default function InputCepatPage() {
                   <div className="relative grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/10">
                     {(
                       [
-                        ['pengeluaran', 'Pengeluaran', ArrowDownCircle],
-                        ['pemasukan', 'Pemasukan', ArrowUpCircle],
+                        ['pengeluaran', tr('Pengeluaran'), ArrowDownCircle],
+                        ['pemasukan', tr('Pemasukan'), ArrowUpCircle],
                       ] as const
                     ).map(([value, label, Icon]) => (
                       <button
@@ -503,7 +523,7 @@ export default function InputCepatPage() {
                   </div>
 
                   <div className="relative pt-7 pb-6 md:pt-10 md:pb-9 text-center">
-                    <p className="fs-10 font-black text-white/70 uppercase tracking-widest">Nominal</p>
+                    <p className="fs-10 font-black text-white/70 uppercase tracking-widest">{tr('Nominal')}</p>
                     <motion.div animate={amountControls} className="mt-1.5 flex items-baseline justify-center gap-2">
                       <span className="text-xl md:text-2xl font-black text-white/60">
                         {selectedAccount?.currency ?? 'IDR'}
@@ -513,7 +533,7 @@ export default function InputCepatPage() {
                         value={amount}
                         onChange={setAmount}
                         placeholder="0"
-                        aria-label="Nominal"
+                        aria-label={tr('Nominal')}
                         // Lebar mengikuti panjang angka supaya kode mata uang menempel di depannya.
                         style={{ width: `${Math.max(1, groupDigits(amount).length) + 0.5}ch` }}
                         className="max-w-[75%] min-w-0 text-[42px] md:text-6xl leading-none font-black bg-transparent outline-none text-white caret-white placeholder:text-white/40 tabular-nums text-left"
@@ -529,8 +549,8 @@ export default function InputCepatPage() {
                   <div className="relative flex items-center justify-center gap-2">
                     {(
                       [
-                        [null, 'Hari ini'],
-                        [yesterday, 'Kemarin'],
+                        [null, tr('Hari ini')],
+                        [yesterday, tr('Kemarin')],
                       ] as const
                     ).map(([value, label]) => (
                       <button
@@ -551,7 +571,7 @@ export default function InputCepatPage() {
                     <button
                       type="button"
                       onClick={() => setShowDatePicker((v) => !v)}
-                      aria-label="Pilih tanggal lain"
+                      aria-label={tr('Pilih tanggal lain')}
                       className={cn(
                         'h-[30px] shrink-0 rounded-full flex items-center justify-center gap-1.5 px-3 fs-11 font-bold transition-colors',
                         showDatePicker || (date !== null && date !== yesterday)
@@ -569,7 +589,7 @@ export default function InputCepatPage() {
                       value={date ?? today}
                       max={today}
                       onChange={(e) => setDate(e.target.value && e.target.value !== today ? e.target.value : null)}
-                      aria-label="Tanggal"
+                      aria-label={tr('Tanggal')}
                       className="relative w-full mt-3 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-900"
                     />
                   )}
@@ -585,7 +605,9 @@ export default function InputCepatPage() {
                       <>
                         <div className="flex items-center justify-between mb-2">
                           <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">
-                            {type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'} terakhir hari ini
+                            {type === 'pengeluaran'
+                              ? tr('Pengeluaran terakhir hari ini')
+                              : tr('Pemasukan terakhir hari ini')}
                           </p>
                           {list.length > 0 && (
                             <button
@@ -593,13 +615,13 @@ export default function InputCepatPage() {
                               onClick={() => setShowTodayList(true)}
                               className="fs-11 font-bold text-indigo-600"
                             >
-                              Lihat semua
+                              {tr('Lihat semua')}
                             </button>
                           )}
                         </div>
                         {list.length === 0 ? (
                           <p className="text-xs font-medium text-slate-400 py-2">
-                            Belum ada catatan hari ini. Yang kamu simpan akan muncul di sini.
+                            {tr('Belum ada catatan hari ini. Yang kamu simpan akan muncul di sini.')}
                           </p>
                         ) : (
                           <div className="divide-y divide-slate-100">
@@ -607,7 +629,7 @@ export default function InputCepatPage() {
                               <div key={t.id} className="flex items-center justify-between gap-3 py-2">
                                 <div className="min-w-0">
                                   <p className="text-sm font-bold text-slate-800 truncate">
-                                    {t.subCategory || t.category || '-'}
+                                    {kat(t.subCategory || t.category || '-')}
                                   </p>
                                   <p className="fs-10 font-bold text-slate-400 truncate">
                                     {formatTime(new Date(t.createdAt))} · {getAccountName(t.accountId)}
@@ -637,17 +659,17 @@ export default function InputCepatPage() {
                 <div className="bg-white rounded-3xl border border-slate-100 shadow-sm divide-y divide-slate-100">
                   <div className="p-4">
                     <p className="flex items-center gap-1.5 fs-10 font-black text-slate-400 uppercase tracking-widest mb-3">
-                      <Wallet size={12} /> {type === 'pengeluaran' ? 'Dari rekening' : 'Masuk ke rekening'}
+                      <Wallet size={12} /> {type === 'pengeluaran' ? tr('Dari rekening') : tr('Masuk ke rekening')}
                     </p>
                     {accounts.length === 0 ? (
                       <p className="text-xs font-medium text-slate-400">
-                        Belum ada rekening.{' '}
+                        {tr('Belum ada rekening.')}{' '}
                         {khususInput ? (
-                          'Buat dulu di aplikasi Leosiqra.'
+                          tr('Buat dulu di aplikasi Leosiqra.')
                         ) : (
                           <>
                             <Link href={linkRekening} className="text-indigo-600 font-bold underline">
-                              Buat dulu
+                              {tr('Buat dulu')}
                             </Link>
                             .
                           </>
@@ -696,7 +718,7 @@ export default function InputCepatPage() {
                                   isCredit ? 'text-emerald-600' : 'text-slate-400',
                                 )}
                               >
-                                {isCredit ? 'Sisa ' : ''}
+                                {isCredit ? `${tr('Sisa')} ` : ''}
                                 {formatBalance(displayAmount, a.currency)}
                               </p>
                             </button>
@@ -710,7 +732,7 @@ export default function InputCepatPage() {
                   kategori & sub-kategorinya konsisten di seluruh aplikasi. */}
                   <div className="p-4">
                     <CategorySelect
-                      label="Kategori"
+                      label={tr('Kategori')}
                       type={type === 'pengeluaran' ? 'expense' : 'income'}
                       value={category}
                       onChange={setCategory}
@@ -723,7 +745,7 @@ export default function InputCepatPage() {
                       onClick={() => setKelolaKategori(true)}
                       className="inline-flex items-center gap-1 fs-10 font-bold text-indigo-600 mt-2 pl-1"
                     >
-                      Kelola kategori
+                      {tr('Kelola kategori')}
                     </button>
                     <KelolaKategoriSheet open={kelolaKategori} onClose={() => setKelolaKategori(false)} />
                   </div>
@@ -733,8 +755,8 @@ export default function InputCepatPage() {
                     <input
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="Catatan (opsional)"
-                      aria-label="Catatan"
+                      placeholder={tr('Catatan (opsional)')}
+                      aria-label={tr('Catatan')}
                       className="flex-1 min-w-0 text-sm font-bold text-slate-800 bg-transparent outline-none placeholder:text-slate-300 placeholder:font-medium"
                     />
                   </label>
@@ -758,17 +780,18 @@ export default function InputCepatPage() {
                     >
                       {submitting ? (
                         <>
-                          <Loader2 size={16} className="animate-spin" /> Menyimpan…
+                          <Loader2 size={16} className="animate-spin" /> {tr('Menyimpan…')}
                         </>
                       ) : (
                         <>
-                          <Check size={16} /> Simpan {type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'}
+                          <Check size={16} />{' '}
+                          {type === 'pengeluaran' ? tr('Simpan Pengeluaran') : tr('Simpan Pemasukan')}
                           {amountNumber > 0 ? ` ${selectedAccount?.currency ?? ''} ${groupDigits(amount)}` : ''}
                         </>
                       )}
                     </button>
                     {!canSubmit && amountNumber > 0 && !category && (
-                      <p className="mt-2 text-center fs-11 font-bold text-slate-400">Pilih kategori dulu</p>
+                      <p className="mt-2 text-center fs-11 font-bold text-slate-400">{tr('Pilih kategori dulu')}</p>
                     )}
                   </div>
                 </div>
@@ -778,6 +801,10 @@ export default function InputCepatPage() {
             </div>
           </div>
         </div>
+
+        <BottomSheet isOpen={pilihBahasa} onClose={() => setPilihBahasa(false)} title={tr('Bahasa')}>
+          <PilihBahasa onPilih={() => setPilihBahasa(false)} />
+        </BottomSheet>
 
         <UndoToast item={undoItem} onUndo={(item) => quickTxService.undo(item.id)} onDone={() => setUndoItem(null)} />
 
@@ -802,7 +829,9 @@ export default function InputCepatPage() {
                   {feedback.ok ? <Check size={26} /> : <AlertTriangle size={24} />}
                 </div>
                 <div>
-                  <p className="text-sm font-black text-slate-900">{feedback.ok ? 'Tersimpan!' : 'Gagal Menyimpan'}</p>
+                  <p className="text-sm font-black text-slate-900">
+                    {feedback.ok ? tr('Tersimpan!') : tr('Gagal Menyimpan')}
+                  </p>
                   <p className="text-xs font-medium text-slate-400 mt-1">{feedback.msg}</p>
                 </div>
                 <button
@@ -822,7 +851,7 @@ export default function InputCepatPage() {
         <Modal
           isOpen={showTodayList}
           onClose={() => setShowTodayList(false)}
-          title={`${type === 'pengeluaran' ? 'Pengeluaran' : 'Pemasukan'} Hari Ini`}
+          title={type === 'pengeluaran' ? tr('Pengeluaran Hari Ini') : tr('Pemasukan Hari Ini')}
           maxWidth="max-w-md"
         >
           {(() => {
@@ -830,7 +859,7 @@ export default function InputCepatPage() {
             if (list.length === 0) {
               return (
                 <p className="text-sm font-medium text-slate-400 text-center py-6">
-                  Belum ada {type === 'pengeluaran' ? 'pengeluaran' : 'pemasukan'} hari ini.
+                  {type === 'pengeluaran' ? tr('Belum ada pengeluaran hari ini.') : tr('Belum ada pemasukan hari ini.')}
                 </p>
               );
             }
@@ -842,7 +871,9 @@ export default function InputCepatPage() {
                     className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-800 truncate">{t.subCategory || t.category || '-'}</p>
+                      <p className="text-sm font-bold text-slate-800 truncate">
+                        {kat(t.subCategory || t.category || '-')}
+                      </p>
                       <p className="fs-10 font-bold text-slate-400 mt-0.5">
                         {formatTime(new Date(t.createdAt))} · {getAccountName(t.accountId)}
                         {t.note ? ` · ${t.note}` : ''}
@@ -859,7 +890,7 @@ export default function InputCepatPage() {
                   </div>
                 ))}
                 <div className="flex items-center justify-between pt-3 mt-1 border-t border-slate-100">
-                  <span className="text-xs font-black text-slate-500">Total</span>
+                  <span className="text-xs font-black text-slate-500">{tr('Total')}</span>
                   <span
                     className={cn('text-sm font-black', type === 'pengeluaran' ? 'text-rose-600' : 'text-emerald-700')}
                   >

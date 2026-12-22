@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { BarChart3, LayoutGrid, MessageCircle, PiggyBank, ScanLine, Tags, Target, TrendingUp } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Menu utama Beranda (8 pintasan, 4 per baris) — ikon berbingkai .app-ikon, warna per fitur.
 const ITEMS = [
@@ -58,9 +59,10 @@ const ITEMS = [
 ] as const;
 
 export function MainMenu() {
+  const { tr } = useTeks();
   return (
     <section>
-      <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">Menu utama</h2>
+      <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">{tr('Menu utama')}</h2>
       <div className="rounded-3xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-4">
         <div className="grid grid-cols-4 gap-y-4">
           {ITEMS.map((item) => {
@@ -77,7 +79,9 @@ export function MainMenu() {
                 >
                   <Icon size={22} strokeWidth={2.1} />
                 </span>
-                <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">{item.label}</span>
+                <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">
+                  {tr(item.label)}
+                </span>
               </Link>
             );
           })}

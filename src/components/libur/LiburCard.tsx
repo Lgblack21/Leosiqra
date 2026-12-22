@@ -20,9 +20,9 @@ import { FadeImg } from '@/components/ui/FadeImg';
 import { currentHoliday } from '@/lib/season';
 import { heroImage } from '@/components/dashboard/scene/images';
 import { monthTheme } from '@/components/dashboard/scene/theme';
+import { useTeks } from '@/lib/bahasa/teks';
 
-const fmt = (d: Date, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
-  d.toLocaleDateString('id-ID', o);
+const HARI: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
 // Dihitung di browser saja (build statis tidak tahu "hari ini"); di-cache per tanggal supaya snapshot stabil.
 let cache: { key: string; value: ReturnType<typeof liburBerikutnya> } | null = null;
 const snapshot = () => {
@@ -44,16 +44,18 @@ export function useLiburBerikutnya() {
 }
 
 export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const { tr, tgl, libur } = useTeks();
+  const fmt = (d: Date, o = HARI) => tgl(d, o);
   const [open, setOpen] = useState(false);
   const now = new Date();
   const next = useLiburBerikutnya();
   if (!next) return null;
   const n = dayDiff(now, next.mulai);
   const sedang = n <= 0;
-  const kapan = sedang ? 'Sedang libur' : n === 1 ? 'Besok' : `${n} hari lagi`;
+  const kapan = sedang ? tr('Sedang libur') : n === 1 ? tr('Besok') : tr('{n} hari lagi', { n });
   const panjang = next.hari >= 3;
   const bayar = hariKerjaSebelum(next.mulai);
-  const nama = next.libur.map((l) => l.nama).join(' · ');
+  const nama = [...new Set(next.libur.map((l) => libur(l.nama)))].join(' · ');
   if (variant === 'app') {
     // HP (PWA & APK): kartu bergambar — ilustrasi hari raya itu (public/hero/hari), kalau belum ada
     // pakai ilustrasi bulannya, kalau belum ada juga gradien + emoji.
@@ -64,7 +66,7 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={`Libur berikutnya: ${nama}, ${kapan}. Lihat semua tanggal merah`}
+          aria-label={tr('Libur berikutnya: {nama}, {kapan}. Lihat semua tanggal merah', { nama, kapan })}
           className="relative block h-[140px] w-full overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-orange-400 to-amber-300 text-left text-white shadow-[0_14px_30px_-18px_rgba(15,23,42,0.6)]"
         >
           {img ? (
@@ -88,7 +90,8 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             <span className="block truncate fs-16 font-black [text-shadow:0_1px_8px_rgba(0,0,0,.4)]">{nama}</span>
             <span className="mt-0.5 flex items-center gap-1 fs-12 font-semibold text-white/85">
               {fmt(next.mulai)}
-              {next.hari > 1 ? ` – ${fmt(next.selesai)}` : ''} · {next.hari} hari{panjang ? ' 🎉' : ''}
+              {next.hari > 1 ? ` – ${fmt(next.selesai)}` : ''} · {tr('{n} hari', { n: next.hari })}
+              {panjang ? ' 🎉' : ''}
               <ChevronRight size={14} className="ml-auto" />
             </span>
           </span>
@@ -146,6 +149,8 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 }
 
 function KalenderLibur({ onClose }: { onClose: () => void }) {
+  const { tr, tgl, libur } = useTeks();
+  const fmt = (d: Date, o = HARI) => tgl(d, o);
   useSyncExternalStore(liburStore.subscribe, liburStore.versi, () => 0);
   const years = tahunTersedia();
   const [year, setYear] = useState(() =>
@@ -165,7 +170,7 @@ function KalenderLibur({ onClose }: { onClose: () => void }) {
         className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-[#f6f5f1] sm:max-w-lg sm:rounded-[28px] dark:bg-slate-950"
       >
         <div className="flex items-center gap-2 px-5 pb-2 pt-4">
-          <p className="min-w-0 flex-1 fsh-20 font-black">Tanggal merah</p>
+          <p className="min-w-0 flex-1 fsh-20 font-black">{tr('Tanggal merah')}</p>
           <div className="flex rounded-full bg-slate-200/70 p-0.5 dark:bg-slate-800">
             {years.map((y) => (
               <button
@@ -183,7 +188,7 @@ function KalenderLibur({ onClose }: { onClose: () => void }) {
           </div>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-200/70"
           >
@@ -192,22 +197,25 @@ function KalenderLibur({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-1">
           <p className="fs-12.5 text-slate-500">
-            {list.filter((h) => h.jenis === 'libur').length} libur nasional ·{' '}
-            {list.filter((h) => h.jenis === 'cuti').length} cuti bersama · {panjang.length} libur panjang. Sesuai SKB 3
-            Menteri {year}
-            {sumberTahun(year) === 'api' ? ' (data API Indonesia).' : '.'}
+            {tr('{a} libur nasional · {b} cuti bersama · {c} libur panjang. Sesuai SKB 3 Menteri {y}', {
+              a: list.filter((h) => h.jenis === 'libur').length,
+              b: list.filter((h) => h.jenis === 'cuti').length,
+              c: panjang.length,
+              y: year,
+            })}
+            {sumberTahun(year) === 'api' ? tr(' (data API Indonesia).') : '.'}
           </p>
           {panjang.length ? (
             <section className="rounded-2xl bg-white p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-              <p className="mb-1.5 fs-12.5 font-black">🎉 Libur panjang</p>
+              <p className="mb-1.5 fs-12.5 font-black">{tr('🎉 Libur panjang')}</p>
               {panjang.map((r) => (
                 <p key={ymd(r.mulai)} className="flex justify-between gap-2 py-0.5 fs-12.5">
                   <span className="min-w-0 truncate text-slate-600 dark:text-slate-300">
-                    {r.libur.map((l) => l.nama).join(' + ')}
+                    {[...new Set(r.libur.map((l) => libur(l.nama)))].join(' + ')}
                   </span>
                   <span className="shrink-0 font-bold">
                     {fmt(r.mulai, { day: 'numeric', month: 'short' })}–
-                    {fmt(r.selesai, { day: 'numeric', month: 'short' })} · {r.hari} hari
+                    {fmt(r.selesai, { day: 'numeric', month: 'short' })} · {tr('{n} hari', { n: r.hari })}
                   </span>
                 </p>
               ))}
@@ -230,14 +238,14 @@ function KalenderLibur({ onClose }: { onClose: () => void }) {
                       )}
                     >
                       <span className="w-20 shrink-0 fs-12.5 font-bold">{fmt(parseYmd(h.date))}</span>
-                      <span className="min-w-0 flex-1 fs-13">{h.nama}</span>
+                      <span className="min-w-0 flex-1 fs-13">{libur(h.nama)}</span>
                       <span
                         className={cn(
                           'shrink-0 rounded-full px-2 py-0.5 fs-11 font-bold',
                           h.jenis === 'libur' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700',
                         )}
                       >
-                        {h.jenis === 'libur' ? 'Libur' : 'Cuti bersama'}
+                        {h.jenis === 'libur' ? tr('Libur') : tr('Cuti bersama')}
                       </span>
                     </div>
                   ))}

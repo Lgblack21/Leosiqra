@@ -8,11 +8,13 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { InstallAnimation } from '@/components/install/InstallAnimation';
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isStandaloneDisplay, type Platform } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pemasangan Input Cepat HARUS dari halaman /input-cepat: dialog install
 // browser selalu memasang aplikasi milik halaman yang sedang dibuka
 // (manifest Input Cepat), bukan aplikasi Leosiqra utama.
 function InstallBody({ platform }: { platform: Platform }) {
+  const { tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
   const [showSteps, setShowSteps] = useState(state !== 'available');
   const inApp = isInAppBrowser();
@@ -24,19 +26,21 @@ function InstallBody({ platform }: { platform: Platform }) {
           <Image src="/images/ikon/input-cepat-192.png" alt="" fill sizes="48px" className="object-cover" />
         </span>
         <p className="text-sm leading-snug text-slate-600">
-          Pasang <b>Input Cepat</b> di layar utama supaya bisa mencatat transaksi dalam hitungan detik — ikonnya berbeda
-          dari aplikasi Leosiqra, jadi tidak tertukar.
+          {tr(
+            'Pasang Input Cepat di layar utama supaya bisa mencatat transaksi dalam hitungan detik — ikonnya berbeda dari aplikasi Leosiqra, jadi tidak tertukar.',
+          )}
         </p>
       </div>
       {inApp && (
         <p className="rounded-2xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
-          Buka halaman ini di {platform === 'ios' ? 'Safari' : 'Chrome'} dulu — browser di dalam aplikasi lain tidak
-          bisa memasang aplikasi.
+          {tr('Buka halaman ini di {x} dulu — browser di dalam aplikasi lain tidak bisa memasang aplikasi.', {
+            x: platform === 'ios' ? 'Safari' : 'Chrome',
+          })}
         </p>
       )}
       {state === 'installed' ? (
         <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">
-          <Check size={16} /> Input Cepat terpasang — buka dari layar utama HP.
+          <Check size={16} /> {tr('Input Cepat terpasang — buka dari layar utama HP.')}
         </p>
       ) : state === 'available' ? (
         <button
@@ -44,7 +48,7 @@ function InstallBody({ platform }: { platform: Platform }) {
           onClick={() => promptInstall().then((r) => r !== 'accepted' && setShowSteps(true))}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-3.5 text-sm font-black text-white shadow-lg shadow-indigo-600/20 active:scale-[0.99]"
         >
-          <Download size={16} /> Pasang Input Cepat
+          <Download size={16} /> {tr('Pasang Input Cepat')}
         </button>
       ) : null}
       <button
@@ -52,14 +56,14 @@ function InstallBody({ platform }: { platform: Platform }) {
         onClick={() => setShowSteps((v) => !v)}
         className="flex w-full items-center justify-center gap-1 text-xs font-bold text-slate-500"
       >
-        {showSteps ? 'Sembunyikan langkah' : 'Lihat langkah pemasangan'}
+        {showSteps ? tr('Sembunyikan langkah') : tr('Lihat langkah pemasangan')}
         <ChevronDown size={14} className={cn('transition-transform', showSteps && 'rotate-180')} />
       </button>
       {showSteps && <InstallAnimation platform={platform} app="input-cepat" compact />}
       <p className="text-center fs-11 text-slate-400">
-        Mau aplikasi lengkapnya juga?{' '}
+        {tr('Mau aplikasi lengkapnya juga?')}{' '}
         <Link href="/install" className="font-bold text-indigo-600">
-          Pasang Leosiqra
+          {tr('Pasang Leosiqra')}
         </Link>
       </p>
     </div>
@@ -67,6 +71,7 @@ function InstallBody({ platform }: { platform: Platform }) {
 }
 
 export function InputCepatInstall() {
+  const { tr } = useTeks();
   const [platform, setPlatform] = useState<Platform>('android');
   const [hidden, setHidden] = useState(true);
   const [open, setOpen] = useState(false);
@@ -93,9 +98,9 @@ export function InputCepatInstall() {
         <span className="relative h-5 w-5 overflow-hidden rounded-md">
           <Image src="/images/ikon/input-cepat-192.png" alt="" fill sizes="20px" className="object-cover" />
         </span>
-        Pasang Input Cepat di layar utama HP
+        {tr('Pasang Input Cepat di layar utama HP')}
       </button>
-      <BottomSheet isOpen={open} onClose={() => setOpen(false)} title="Pasang Input Cepat">
+      <BottomSheet isOpen={open} onClose={() => setOpen(false)} title={tr('Pasang Input Cepat')}>
         <InstallBody platform={platform} />
       </BottomSheet>
     </>

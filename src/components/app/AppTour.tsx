@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, X } from 'lucide-react';
 import { FeatureDemo, HowTo, type DemoKind } from '@/components/tour/FeatureDemo';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
@@ -15,11 +16,11 @@ const DONE_KEY = 'leosiqra_app_tour_done';
 export const START_APP_TOUR_EVENT = 'leosiqra:start-app-tour';
 
 interface Step {
-  title: string;
-  content: string;
+  title: Teks;
+  content: Teks;
   demo: DemoKind;
-  how: string[];
-  link?: { href: string; label: string };
+  how: Teks[];
+  link?: { href: string; label: Teks };
 }
 
 const STEPS: Step[] = [
@@ -105,6 +106,7 @@ const readDone = () => {
 };
 
 export function AppTour() {
+  const { tr } = useTeks();
   const pathname = usePathname();
   const [active, setActive] = useState(false);
   const [step, setStep] = useState(0);
@@ -152,7 +154,7 @@ export function AppTour() {
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={s.title}
+            aria-label={tr(s.title)}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -175,7 +177,7 @@ export function AppTour() {
                   />
                 ))}
               </div>
-              <button type="button" onClick={finish} aria-label="Tutup tur" className="p-1 text-slate-400">
+              <button type="button" onClick={finish} aria-label={tr('Tutup tur')} className="p-1 text-slate-400">
                 <X size={18} />
               </button>
             </div>
@@ -188,18 +190,20 @@ export function AppTour() {
                 exit={{ opacity: 0, x: -24 }}
                 transition={{ duration: 0.25 }}
               >
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">{s.title}</h2>
-                <p className="mb-3 mt-1 fs-13 leading-relaxed text-slate-500 dark:text-slate-400">{s.content}</p>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">{tr(s.title)}</h2>
+                <p className="mb-3 mt-1 fs-13 leading-relaxed text-slate-500 dark:text-slate-400">{tr(s.content)}</p>
                 <FeatureDemo kind={s.demo} />
-                <p className="mb-1.5 mt-3 fs-10 font-black uppercase tracking-widest text-slate-400">Cara pakai</p>
-                <HowTo steps={s.how} />
+                <p className="mb-1.5 mt-3 fs-10 font-black uppercase tracking-widest text-slate-400">
+                  {tr('Cara pakai')}
+                </p>
+                <HowTo steps={s.how.map((x) => tr(x))} />
                 {s.link && (
                   <Link
                     href={s.link.href}
                     onClick={finish}
                     className="mt-4 flex items-center justify-center rounded-2xl bg-indigo-50 py-3 text-sm font-black text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
                   >
-                    {s.link.label}
+                    {tr(s.link.label)}
                   </Link>
                 )}
               </motion.div>
@@ -207,7 +211,7 @@ export function AppTour() {
 
             <div className="mt-5 flex items-center justify-between gap-2">
               <button type="button" onClick={finish} className="px-2 py-2 text-xs font-bold text-slate-400">
-                Lewati
+                {tr('Lewati')}
               </button>
               <div className="flex items-center gap-2">
                 {step > 0 && (
@@ -217,7 +221,7 @@ export function AppTour() {
                       lightTap();
                       setStep(step - 1);
                     }}
-                    aria-label="Kembali"
+                    aria-label={tr('Kembali')}
                     className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800"
                   >
                     <ChevronLeft size={18} />
@@ -232,7 +236,7 @@ export function AppTour() {
                   }}
                   className="h-11 rounded-xl bg-indigo-600 px-6 text-sm font-black text-white shadow-lg shadow-indigo-600/20 active:scale-95"
                 >
-                  {isLast ? 'Selesai' : 'Lanjut'}
+                  {isLast ? tr('Selesai') : tr('Lanjut')}
                 </button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck, X } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tawaran verifikasi 2 langkah. Daftar tidak lagi memaksa 2FA, jadi kartu ini
 // muncul di Beranda/Dashboard mulai 3 hari setelah user pertama terlihat di
@@ -30,6 +31,7 @@ const writeNum = (key: string, value: number) => {
 };
 
 export function SecurityNudge({ className }: { className?: string }) {
+  const { tr } = useTeks();
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,30 +76,32 @@ export function SecurityNudge({ className }: { className?: string }) {
         <ShieldCheck size={20} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-slate-900 dark:text-white">Amankan akunmu dengan verifikasi 2 langkah</p>
+        <p className="text-sm font-bold text-slate-900 dark:text-white">
+          {tr('Amankan akunmu dengan verifikasi 2 langkah')}
+        </p>
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-          Walau password-mu bocor, akun tetap aman — masuk butuh kode dari aplikasi Authenticator di HP-mu.
+          {tr('Walau password-mu bocor, akun tetap aman — masuk butuh kode dari aplikasi Authenticator di HP-mu.')}
         </p>
         <div className="flex items-center gap-3 mt-2.5">
           <Link
             href="/dashboard?pengaturan=privasi"
             className="inline-flex items-center rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
           >
-            Aktifkan sekarang
+            {tr('Aktifkan sekarang')}
           </Link>
           <button
             type="button"
             onClick={snooze}
             className="text-xs font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400"
           >
-            Nanti saja
+            {tr('Nanti saja')}
           </button>
         </div>
       </div>
       <button
         type="button"
         onClick={snooze}
-        aria-label="Tutup"
+        aria-label={tr('Tutup')}
         className="absolute right-3 top-3 rounded-lg p-1 text-slate-400 hover:text-slate-600"
       >
         <X size={16} />

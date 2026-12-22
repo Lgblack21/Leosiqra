@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Calculator, Delete } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRecordingPrefs } from '@/lib/useRecordingPrefs';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kalkulator mini untuk kolom nominal (Pengaturan → Keyboard nominal →
 // Kalkulator mini). Hitung "25000+12500×2" lalu "Pakai" mengisi kolomnya.
@@ -52,6 +53,7 @@ export function AmountCalculatorButton({
   onChange: (raw: string) => void;
   className?: string;
 }) {
+  const { tr } = useTeks();
   const { amountKeypad } = useRecordingPrefs();
   const [open, setOpen] = useState(false);
   const [expr, setExpr] = useState('');
@@ -85,8 +87,8 @@ export function AmountCalculatorButton({
           setExpr(value ? String(Number(value)).replace('.', ',') : '');
           setOpen(true);
         }}
-        aria-label="Buka kalkulator"
-        title="Kalkulator"
+        aria-label={tr('Buka kalkulator')}
+        title={tr('Kalkulator')}
         className={cn(
           'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100',
           className,
@@ -106,7 +108,7 @@ export function AmountCalculatorButton({
             />
             <motion.div
               role="dialog"
-              aria-label="Kalkulator nominal"
+              aria-label={tr('Kalkulator nominal')}
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
@@ -141,7 +143,7 @@ export function AmountCalculatorButton({
                 <button
                   type="button"
                   onClick={() => setExpr((e) => e.slice(0, -1))}
-                  aria-label="Hapus satu"
+                  aria-label={tr('Hapus satu')}
                   className="flex h-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 active:scale-95"
                 >
                   <Delete size={20} />
@@ -152,7 +154,7 @@ export function AmountCalculatorButton({
                   disabled={result === null || result <= 0}
                   className="col-span-2 h-14 rounded-2xl bg-indigo-600 fs-16 font-bold text-white disabled:bg-slate-200 disabled:text-slate-400 active:scale-95"
                 >
-                  Pakai
+                  {tr('Pakai')}
                 </button>
               </div>
             </motion.div>

@@ -6,23 +6,25 @@ import { accountService, Account } from '@/lib/services/accountService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
-import { cn, formatIDR, formatShortIDR, formatMoney, isIncomingTransaction, toLocalDateString } from '@/lib/utils';
+import { cn, formatIDR, formatMoney, isIncomingTransaction, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { TransactionDetailSheet } from '@/components/app/transactions/TransactionDetailSheet';
 import { txKind, txTitle, toIdr } from '@/components/app/transactions/txDisplay';
 import { useTags, tagStyle } from '@/lib/useTags';
 import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const FILTERS = ['Semua', 'Masuk', 'Keluar', 'Transfer'] as const;
 
 // Ringkasan bulan di kartu sempit: "Rp 15 jt", "Rp 165 rb" — angka penuh
 // tetap tersedia lewat title/tooltip.
-const compactIDR = (n: number) => `${n < 0 ? '−' : ''}${formatShortIDR(Math.abs(n))}`;
 type Filter = (typeof FILTERS)[number];
 
 export default function AppTransactionsPage() {
+  const { b, tr, kat, tgl, ringkas } = useTeks();
   useCategoryStyles(); // gambar ulang begitu emoji/warna kategori kustom dimuat
+  const compactIDR = (n: number) => `${n < 0 ? '−' : ''}${ringkas(Math.abs(n))}`;
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth());
   const [year, setYear] = useState(now.getFullYear());
@@ -58,7 +60,7 @@ export default function AppTransactionsPage() {
   }, []);
 
   const accountName = (id?: string) =>
-    id === 'Wallet' ? 'E-Wallet luar' : accounts.find((a) => a.id === id)?.name || '';
+    id === 'Wallet' ? tr('E-Wallet luar') : accounts.find((a) => a.id === id)?.name || '';
 
   // Catatan Hutang/Piutang (type "debt") bukan arus uang — punya halamannya sendiri.
   const monthTx = useMemo(
@@ -88,7 +90,7 @@ export default function AppTransactionsPage() {
         if (filter === 'Transfer' && kind !== 'transfer') return false;
         if (tagFilter && !(t.tags ?? []).some((x) => x.toLowerCase() === tagFilter.toLowerCase())) return false;
         if (!q) return true;
-        return `${t.note ?? ''} ${t.category ?? ''} ${t.subCategory ?? ''} ${accountName(t.accountId)} ${(t.tags ?? []).join(' ')}`
+        return `${t.note ?? ''} ${t.category ?? ''} ${t.subCategory ?? ''} ${accountName(t.accountId)} ${(t.tags ?? []).join(' ')} ${kat(t.category ?? '')} ${kat(t.subCategory ?? '')}`
           .toLowerCase()
           .includes(q);
       })
@@ -98,7 +100,7 @@ export default function AppTransactionsPage() {
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthTx, filter, query, accounts, tagFilter]);
+  }, [monthTx, filter, query, accounts, tagFilter, b]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Transaction[]>();
@@ -117,18 +119,14 @@ export default function AppTransactionsPage() {
     setYear(d.getFullYear());
   };
   const isCurrentMonth = month === now.getMonth() && year === now.getFullYear();
-  const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(
-    new Date(year, month, 1),
-  );
+  const monthLabel = tgl(new Date(year, month, 1), { month: 'long', year: 'numeric' });
   const today = toLocalDateString();
   const yesterday = toLocalDateString(new Date(Date.now() - 86400000));
   const dayLabel = (key: string) => {
-    if (key === today) return 'Hari ini';
-    if (key === yesterday) return 'Kemarin';
+    if (key === today) return tr('Hari ini');
+    if (key === yesterday) return tr('Kemarin');
     const [y, m, d] = key.split('-').map(Number);
-    return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(
-      new Date(y, m - 1, d),
-    );
+    return tgl(new Date(y, m - 1, d), { weekday: 'long', day: 'numeric', month: 'short' });
   };
 
   return (
@@ -143,7 +141,7 @@ export default function AppTransactionsPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari catatan, kategori, rekening..."
+                placeholder={tr('Cari catatan, kategori, rekening...')}
                 className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
               />
             )}
@@ -164,12 +162,12 @@ export default function AppTransactionsPage() {
                       : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800',
                   )}
                 >
-                  {f}
+                  {tr(f)}
                 </button>
               ))}
             </div>
             {tagPref.enabled && tagPref.list.length > 0 && (
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5" aria-label="Filter tag">
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5" aria-label={tr('Filter tag')}>
                 {tagPref.list.map((tg) => {
                   const on = tagFilter?.toLowerCase() === tg.name.toLowerCase();
                   return (
@@ -196,7 +194,7 @@ export default function AppTransactionsPage() {
             )}
           </div>
         }
-        title="Transaksi"
+        title={tr('Transaksi')}
         actions={
           <button
             type="button"
@@ -205,7 +203,7 @@ export default function AppTransactionsPage() {
               setSearchOpen((v) => !v);
               if (searchOpen) setQuery('');
             }}
-            aria-label={searchOpen ? 'Tutup pencarian' : 'Cari transaksi'}
+            aria-label={searchOpen ? tr('Tutup pencarian') : tr('Cari transaksi')}
             className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center text-white active:scale-95 transition-transform"
           >
             {searchOpen ? <X size={18} /> : <Search size={18} />}
@@ -217,7 +215,7 @@ export default function AppTransactionsPage() {
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              aria-label="Bulan sebelumnya"
+              aria-label={tr('Bulan sebelumnya')}
               className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/20 flex items-center justify-center active:scale-95 transition-transform"
             >
               <ChevronLeft size={18} />
@@ -227,7 +225,7 @@ export default function AppTransactionsPage() {
               type="button"
               onClick={() => shiftMonth(1)}
               disabled={isCurrentMonth}
-              aria-label="Bulan berikutnya"
+              aria-label={tr('Bulan berikutnya')}
               className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/20 flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30"
             >
               <ChevronRight size={18} />
@@ -235,9 +233,9 @@ export default function AppTransactionsPage() {
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[
-              ['Masuk', summary.masuk, 'text-emerald-200'],
-              ['Keluar', summary.keluar, 'text-rose-200'],
-              ['Net', summary.net, summary.net < 0 ? 'text-rose-200' : 'text-white'],
+              [tr('Masuk'), summary.masuk, 'text-emerald-200'],
+              [tr('Keluar'), summary.keluar, 'text-rose-200'],
+              [tr('Net'), summary.net, summary.net < 0 ? 'text-rose-200' : 'text-white'],
             ].map(([label, value, cls]) => (
               <div key={label as string} className="rounded-2xl bg-white/10 ring-1 ring-white/15 px-2 py-2.5 min-w-0">
                 <p className="fs-10 font-bold text-white/70 uppercase tracking-wider">{label}</p>
@@ -264,9 +262,9 @@ export default function AppTransactionsPage() {
           <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center">
             <Receipt size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
             <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">
-              {query || filter !== 'Semua' || tagFilter ? 'Tidak ada yang cocok' : 'Belum ada transaksi di bulan ini'}
+              {query || filter !== 'Semua' || tagFilter ? tr('Tidak ada yang cocok') : tr('Belum ada transaksi di bulan ini')}
             </p>
-            <p className="text-xs text-slate-400 mt-1">Tap tombol + untuk mencatat.</p>
+            <p className="text-xs text-slate-400 mt-1">{tr('Tap tombol + untuk mencatat.')}</p>
           </div>
         ) : (
           <div className="space-y-5">
@@ -299,8 +297,8 @@ export default function AppTransactionsPage() {
                       const incoming = isIncomingTransaction(t);
                       const subtitle =
                         kind === 'transfer'
-                          ? `${incoming ? 'Masuk ke' : 'Dari'} ${accountName(t.accountId)}`
-                          : [t.subCategory || t.category, accountName(t.accountId)].filter(Boolean).join(' · ');
+                          ? `${incoming ? tr('Masuk ke') : tr('Dari')} ${accountName(t.accountId)}`
+                          : [kat(t.subCategory || t.category), accountName(t.accountId)].filter(Boolean).join(' · ');
                       return (
                         <button
                           key={t.id}
@@ -329,7 +327,7 @@ export default function AppTransactionsPage() {
                           )}
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">
-                              {txTitle(t)}
+                              {txTitle(t, kat)}
                             </span>
                             <span className="block fs-11 font-medium text-slate-400 dark:text-slate-500 truncate">
                               {subtitle}

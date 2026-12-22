@@ -17,9 +17,9 @@ export const txKind = (tx: Transaction): TxKind => {
 
 // Judul yang enak dibaca: catatan tanpa awalan teknis "[Top Up Keluar] ",
 // lalu sub-kategori, lalu kategori.
-export const txTitle = (tx: Transaction) => {
+export const txTitle = (tx: Transaction, kat: (nama: string) => string = (n) => n) => {
   const note = (tx.note || '').replace(/^\[[^\]]+\]\s*/, '').trim();
-  return note || tx.subCategory || tx.category || 'Transaksi';
+  return note || kat(tx.subCategory || tx.category || 'Transaksi');
 };
 
 export const toIdr = (tx: Transaction) => Number(tx.amountIDR) || Number(tx.amount) || 0;

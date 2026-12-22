@@ -286,7 +286,7 @@ export async function buatPasskey(user: { uid: string; email: string }) {
   })) as PublicKeyCredential | null;
   const res = cred?.response as AuthenticatorAttestationResponse | undefined;
   const spki = res?.getPublicKey?.();
-  if (!cred || !spki || res?.getPublicKeyAlgorithm?.() !== -7) throw new Error('Face ID belum bisa dipakai di HP ini.');
+  if (!cred || !spki || res?.getPublicKeyAlgorithm?.() !== -7) throw new Error('Biometrik belum bisa dipakai di HP ini.');
   const k = bacaKunci();
   if (!k) throw new Error('Nyalakan kunci aplikasi dulu.');
   tulis({ ...k, bio: true, passkey: { id: b64u(cred.rawId), spki: b64u(spki) } });

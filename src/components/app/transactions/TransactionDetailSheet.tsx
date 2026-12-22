@@ -14,6 +14,7 @@ import type { Account } from '@/lib/services/accountService';
 import { cn, formatMoney, formatIDR, isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { txKind, txTitle } from './txDisplay';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   tx: Transaction | null;
@@ -25,6 +26,7 @@ const inputClass =
   'w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500';
 
 export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
+  const { tr, trBebas, kat, tgl } = useTeks();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +60,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
 
   const kind = txKind(tx);
   const accountName = (id?: string) =>
-    id === 'Wallet' ? 'E-Wallet luar' : accounts.find((a) => a.id === id)?.name || 'Rekening terhapus';
+    id === 'Wallet' ? tr('E-Wallet luar') : accounts.find((a) => a.id === id)?.name || tr('Rekening terhapus');
   // Baris yang ditautkan ke fitur lain (cicilan hutang, penempatan deposito,
   // setoran tabungan) dikelola dari halaman asalnya — mengubah/menghapusnya di
   // sini bisa membuat data fitur itu tidak sinkron.
@@ -82,7 +84,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
       notifyCollectionChanged('transactions');
     } catch (e) {
       setTxTags(before);
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan tag.');
+      setError(e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal menyimpan tag.'));
     } finally {
       setTagSaving(false);
     }
@@ -107,7 +109,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan perubahan.');
+      setError(e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal menyimpan perubahan.'));
     } finally {
       setBusy(false);
     }
@@ -126,7 +128,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus transaksi.');
+      setError(e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal menghapus transaksi.'));
       setBusy(false);
     }
   };
@@ -140,7 +142,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
         : 'text-indigo-600 dark:text-indigo-400';
 
   return (
-    <BottomSheet isOpen={Boolean(tx)} onClose={onClose} title={editing ? 'Ubah Transaksi' : 'Detail Transaksi'}>
+    <BottomSheet isOpen={Boolean(tx)} onClose={onClose} title={editing ? tr('Ubah Transaksi') : tr('Detail Transaksi')}>
       <div className="space-y-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <div className="text-center py-2">
           <span
@@ -158,7 +160,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
           {tx.currency && tx.currency !== 'IDR' && (
             <p className="text-xs font-bold text-slate-400 tabular-nums">≈ {formatIDR(Number(tx.amountIDR) || 0)}</p>
           )}
-          <p className="mt-1 text-sm font-bold text-slate-700 dark:text-slate-200">{txTitle(tx)}</p>
+          <p className="mt-1 text-sm font-bold text-slate-700 dark:text-slate-200">{txTitle(tx, kat)}</p>
         </div>
 
         {error && (
@@ -170,7 +172,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
         {editing ? (
           <div className="space-y-3">
             <CategorySelect
-              label="Kategori"
+              label={tr('Kategori')}
               value={category}
               type={kind === 'in' ? 'income' : 'expense'}
               onChange={setCategory}
@@ -183,18 +185,18 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
               max={toLocalDateString()}
               onChange={(e) => setDate(e.target.value)}
               className={inputClass}
-              aria-label="Tanggal"
+              aria-label={tr('Tanggal')}
             />
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Catatan"
+              placeholder={tr('Catatan')}
               className={inputClass}
-              aria-label="Catatan"
+              aria-label={tr('Catatan')}
             />
             <p className="fs-11 text-slate-400 px-1">
-              Nominal & rekening tidak bisa diubah di sini — hapus lalu catat ulang supaya saldo tetap benar.
+              {tr('Nominal & rekening tidak bisa diubah di sini — hapus lalu catat ulang supaya saldo tetap benar.')}
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button
@@ -202,7 +204,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
                 onClick={() => setEditing(false)}
                 className="py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-black text-slate-600 dark:text-slate-300"
               >
-                Batal
+                {tr('Batal')}
               </button>
               <button
                 type="button"
@@ -210,7 +212,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
                 disabled={busy || !date}
                 className="py-3.5 rounded-2xl bg-indigo-600 text-sm font-black text-white disabled:opacity-40"
               >
-                {busy ? 'Menyimpan...' : 'Simpan'}
+                {busy ? tr('Menyimpan...') : tr('Simpan')}
               </button>
             </div>
           </div>
@@ -219,22 +221,17 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
             <dl className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 divide-y divide-slate-100 dark:divide-slate-800 text-sm">
               {[
                 [
-                  'Tanggal',
-                  new Intl.DateTimeFormat('id-ID', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  }).format(new Date(tx.date)),
+                  tr('Tanggal'),
+                  tgl(new Date(tx.date), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
                 ],
-                ['Kategori', [tx.category, tx.subCategory].filter(Boolean).join(' · ') || '—'],
+                [tr('Kategori'), [kat(tx.category), kat(tx.subCategory || '')].filter(Boolean).join(' · ') || '—'],
                 isTransfer
                   ? [
-                      'Rekening',
+                      tr('Rekening'),
                       `${accountName(tx.accountId)}${tx.targetAccountId ? ` → ${accountName(tx.targetAccountId)}` : ''}`,
                     ]
-                  : ['Rekening', accountName(tx.accountId)],
-                ['Catatan', tx.note || '—'],
+                  : [tr('Rekening'), accountName(tx.accountId)],
+                [tr('Catatan'), tx.note || '—'],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-4 px-4 py-3">
                   <dt className="text-slate-400 font-bold shrink-0">{k}</dt>
@@ -256,8 +253,12 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
               <p className="flex gap-2 fs-11 text-slate-500 dark:text-slate-400 px-1">
                 <Info size={14} className="shrink-0 mt-px" />
                 {linked
-                  ? 'Transaksi ini bagian dari fitur lain (hutang, tabungan, atau investasi). Kelola dari halaman fitur tersebut.'
-                  : 'Transfer tidak bisa diubah. Menghapusnya ikut menghapus sisi pasangannya dan mengembalikan saldo kedua rekening.'}
+                  ? tr(
+                      'Transaksi ini bagian dari fitur lain (hutang, tabungan, atau investasi). Kelola dari halaman fitur tersebut.',
+                    )
+                  : tr(
+                      'Transfer tidak bisa diubah. Menghapusnya ikut menghapus sisi pasangannya dan mengembalikan saldo kedua rekening.',
+                    )}
               </p>
             )}
 
@@ -271,7 +272,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
                 disabled={!canEdit}
                 className="flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-black text-slate-700 dark:text-slate-200 disabled:opacity-40"
               >
-                <Pencil size={15} /> Ubah
+                <Pencil size={15} /> {tr('Ubah')}
               </button>
               <button
                 type="button"
@@ -284,7 +285,7 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
                     : 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
                 )}
               >
-                <Trash2 size={15} /> {busy ? 'Menghapus...' : confirmDelete ? 'Yakin hapus?' : 'Hapus'}
+                <Trash2 size={15} /> {busy ? tr('Menghapus...') : confirmDelete ? tr('Yakin hapus?') : tr('Hapus')}
               </button>
             </div>
             {tx.type === 'pengeluaran' && !linked && !isInvestmentFlow(tx) && tx.id && (
@@ -293,15 +294,15 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
                 onClick={() => lightTap()}
                 className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 text-sm font-black text-amber-700 dark:text-amber-300"
               >
-                <Package size={15} /> Jadikan barang di Barangku
+                <Package size={15} /> {tr('Jadikan barang di Barangku')}
               </Link>
             )}
             {confirmDelete && (
               <p className="fs-11 text-center text-slate-500 dark:text-slate-400">
                 {isTransfer
-                  ? 'Kedua sisi transfer dihapus & saldo kedua rekening dikembalikan.'
-                  : 'Saldo rekening akan dikembalikan.'}{' '}
-                Tap lagi untuk menghapus.
+                  ? tr('Kedua sisi transfer dihapus & saldo kedua rekening dikembalikan.')
+                  : tr('Saldo rekening akan dikembalikan.')}{' '}
+                {tr('Tap lagi untuk menghapus.')}
               </p>
             )}
           </>
