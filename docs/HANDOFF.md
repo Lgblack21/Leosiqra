@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.21.0, bareng 4.19.0–4.20.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.22.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.22.0 (web) SIAP, MENUNGGU "gas" (belum di-merge/deploy), Worker BERUBAH, SQL 0054, native tidak berubah: Usahaku Tahap 2 (invoice, pelanggan, foto nota, varian/SKU/barcode).**
+- **2026-12-22 — 4.22.0 (web) DI-DEPLOY 22 Des setelah "gas" (PR #52, pastikan di run Deploy main terakhir), Worker BERUBAH, SQL 0054, native tidak berubah: Usahaku Tahap 2 (invoice, pelanggan, foto nota, varian/SKU/barcode).**
   Worker `handleShopSales`: `/api/member/shops/:id/(pelanggan|invoice|nota)` + `/api/staff/shops/:id/nota/:entryId`, 404 untuk usaha `pinjaman`.
   Pelanggan = nama di penjualan (party/buyer); `shop_customers` hanya kontak. Invoice: satu nomor per penjualan/pesanan, isinya selalu dibaca dari
   penjualannya; nomor tidak dipakai ulang. Foto nota di R2 `nota/{owner}/{shop}/`, kunci di `payload_json.nota` (tanpa SQL).
