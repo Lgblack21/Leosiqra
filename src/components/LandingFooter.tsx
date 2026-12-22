@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSignedInHome } from '@/lib/useSignedInHome';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 // variant "dark" untuk landing (Dark Luxury); halaman lain tetap terang.
 export const LandingFooter = ({ variant = 'light' }: { variant?: 'light' | 'dark' }) => {
@@ -22,7 +23,7 @@ export const LandingFooter = ({ variant = 'light' }: { variant?: 'light' | 'dark
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Image src="/images/ikon/lambang.png" alt="Leosiqra Logo" width={32} height={32} className="object-contain" />
-              <h3 className={`font-serif font-black text-xl tracking-tight ${title}`}>Leosiqra</h3>
+              <LogoTulisan tinggi={25} putih={dark} />
             </div>
             <p className={`${text} font-medium leading-relaxed text-xs max-w-[240px]`}>
               Platform finansial pribadi untuk melihat arus kas, target, dan investasi dengan lebih rapi dan tenang.

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { ChevronLeft, Mic, ShieldCheck, Sparkles } from 'lucide-react';
 import { LeoMascot, type LeoMood } from '@/components/mascot/LeoMascot';
 import { BalanceChip, BudgetChip, TxChip, VoiceChip } from './FinanceChips';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 // Kerangka halaman masuk/daftar (tema terang, bersih).
 // - Laptop (≥ lg): dua kolom — kiri panel brand pastel (diam saat digulir) berisi judul, 3 keunggulan, dan pita
@@ -40,7 +41,7 @@ const Brand = ({ light = false }: { light?: boolean }) => (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)]">
       <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={40} height={40} className="h-10 w-10 object-contain" />
     </span>
-    <span className={`fsh-21 font-extrabold tracking-tight ${light ? 'text-white' : 'text-slate-900'}`}>Leosiqra</span>
+    <LogoTulisan tinggi={28} putih={light} />
   </Link>
 );
 

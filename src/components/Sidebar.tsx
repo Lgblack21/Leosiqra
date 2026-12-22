@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, X, ShieldCheck, Plus, Settings, Sparkles, LayoutGrid, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -241,7 +241,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
             title="Ringkasan"
           >
             <Image src="/images/ikon/lambang.png" alt="" width={34} height={34} className="wm-logo object-contain" />
-            <Wordmark className={cn('fs-19 font-extrabold tracking-tight text-slate-900', fullOnly)} />
+            <LogoTulisan tinggi={26} kilau className={fullOnly} />
           </Link>
           <div className={cn('flex items-center gap-1', fullOnly)}>
             <button

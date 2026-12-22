@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BrandBackdrop } from './FinanceChips';
 import { LeoMascot, type LeoMood } from '@/components/mascot/LeoMascot';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 // Kerangka halaman auth sekunder (lupa/reset password): latar gradasi indigo
 // yang sama dengan masuk/daftar, satu kartu di tengah, Leo mengintip di tepi
@@ -30,7 +31,7 @@ export function AuthCard({
         <div style={d(0)} className="auth-enter">
           <Link href="/" className="flex items-center gap-2.5 text-slate-900">
             <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={32} height={32} />
-            <span className="text-xl font-extrabold tracking-tight">Leosiqra</span>
+            <LogoTulisan tinggi={26} />
           </Link>
         </div>
         <div className="mt-6 w-full max-w-[440px]">

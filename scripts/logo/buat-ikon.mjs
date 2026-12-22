@@ -164,7 +164,8 @@ await simpan(lambang, 192, `${akar}src/app/icon.png`);
 // Badge notifikasi Android: hanya alfanya yang dipakai sistem.
 await simpan(await tengah(emblem, 1000), 96, `${IKON}badge.png`);
 
-// Tulisan biru tua untuk latar terang (daun tetap biru cerah).
+// Logo tulisan: putih (latar gelap) dan biru tua (latar terang); daunnya tetap biru cerah.
+await sharp(`${sumber}tulisan-putih.png`).resize({ width: 720 }).png({ compressionLevel: 9 }).toFile(`${IKON}tulisan-putih.png`);
 {
   const { data, info } = await sharp(`${sumber}tulisan-putih.png`).resize({ width: 720 }).raw().toBuffer({ resolveWithObject: true });
   for (let i = 0; i < data.length; i += 4) {

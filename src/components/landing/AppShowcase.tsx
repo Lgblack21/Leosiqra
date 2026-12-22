@@ -19,6 +19,7 @@ import {
   Check,
 } from 'lucide-react';
 import { CountUp } from './CountUp';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 const W = 1120; // ukuran desain jendela; diskalakan mengikuti lebar container
 const H = 680;
@@ -775,7 +776,7 @@ export function AppShowcase() {
                 <div className="flex items-center gap-2 px-2 py-2">
                   {/* eslint-disable-next-line @next/next/no-img-element -- ikon kecil statis di mockup */}
                   <img src="/images/ikon/lambang.png" alt="" className="h-7 w-7 object-contain" />
-                  <span className="fs-14 font-extrabold tracking-tight text-slate-900">Leosiqra</span>
+                  <LogoTulisan tinggi={19} />
                 </div>
                 <nav className="mt-4 space-y-1">
                   {SCREENS.map((s, i) => {

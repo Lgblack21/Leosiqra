@@ -40,6 +40,7 @@ import {
 } from '@/lib/demoData';
 import { parseQuickText } from '@/lib/quick/parse';
 import { cn, formatIDR } from '@/lib/utils';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 // Mode contoh: aplikasi Leosiqra dengan data rekaan (lib/demoData), tanpa akun
 // dan tanpa server. Transaksi contoh bisa ditambah/diubah/dihapus — tersimpan
@@ -110,7 +111,7 @@ export default function ContohPage() {
       <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-slate-200/70 bg-white px-4 py-6 lg:flex">
         <Link href="/" className="flex items-center gap-2.5 px-2">
           <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={30} height={30} />
-          <span className="fs-19 font-extrabold tracking-tight">Leosiqra</span>
+          <LogoTulisan tinggi={25} />
         </Link>
         <span className="mx-2 mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 fs-11 font-bold text-amber-700">
           <Sparkles size={12} /> Mode contoh

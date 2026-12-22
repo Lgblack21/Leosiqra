@@ -209,6 +209,8 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 Leosiqra punya wajah baru: huruf L dari dua helai daun, biru tua dengan gelombang biru.
 
 - **Logo baru di semua tempat**: situs, menu samping, halaman masuk, layar pembuka, dan tab browser.
+- **Nama Leosiqra sekarang pakai logo tulisannya**, bukan huruf biasa: di menu samping, bagian atas situs,
+  halaman masuk, dan Beranda aplikasi HP. Di mode gelap warnanya jadi putih.
 - **Input Cepat, Olahragaku, dan Tim ikut serasi.** Latarnya sama-sama biru tua bergelombang, warna
   gelombangnya beda (ungu, hijau, biru muda) supaya gampang dibedakan di layar utama.
 - **Ikon di layar utama:** di iPhone, hapus lalu tambahkan lagi ke Layar Utama supaya ikonnya berganti.

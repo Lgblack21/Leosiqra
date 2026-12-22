@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { ArrowLeft, Menu, X } from 'lucide-react';
 import { useSignedInHome } from '@/lib/useSignedInHome';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 const SECTIONS = [
   { id: 'produk', label: 'Produk' },
@@ -67,14 +68,14 @@ export const Navbar = ({ variant = 'light' }: { variant?: 'light' | 'clean' }) =
                 className="h-full w-full object-contain"
               />
             </span>
-            <span className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">Leosiqra</span>
+            <LogoTulisan tinggi={26} className="max-[400px]:!h-5 max-[400px]:!w-[74px] max-[350px]:hidden" />
           </Link>
         ) : (
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0">
             <div className="w-8 h-8 sm:w-10 sm:h-10 relative group-hover:rotate-6 transition-transform">
               <Image src="/images/ikon/lambang.png" alt="Leosiqra Logo" fill sizes="40px" className="object-contain" />
             </div>
-            <span className="font-serif font-black text-xl sm:text-2xl tracking-tight text-[#1E293B]">Leosiqra</span>
+            <LogoTulisan tinggi={28} className="max-[400px]:!h-5 max-[400px]:!w-[74px] max-[350px]:hidden" />
           </Link>
         )}
 

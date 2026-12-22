@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 interface AdminSidebarProps {
   isOpen?: boolean;
@@ -122,11 +123,11 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
             }}
           >
             <div className="bg-slate-800 rounded-[20px] p-3 border border-slate-700 shadow-sm flex items-center gap-3 transition-all">
-              <div className="w-10 h-10 flex items-center justify-center shrink-0 overflow-hidden bg-white rounded-lg">
-                <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={34} height={34} className="object-contain" />
+              <div className="w-10 h-10 flex items-center justify-center shrink-0 overflow-hidden rounded-lg">
+                <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={40} height={40} className="object-contain" />
               </div>
               <div className="flex flex-col">
-                <span className="font-black text-lg text-white tracking-tight leading-none mb-1">Leosiqra</span>
+                <LogoTulisan tinggi={24} putih className="mb-1" />
                 <span className="fs-8 font-black text-indigo-400 uppercase tracking-[0.1em] leading-none">
                   ADMIN PANEL
                 </span>

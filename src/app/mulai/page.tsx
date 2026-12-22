@@ -41,6 +41,7 @@ import {
   type GuestOnboarding,
 } from '@/lib/guestOnboarding';
 import { cn, formatIDR } from '@/lib/utils';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 // Onboarding sebelum punya akun: 0 sambutan → 1 tujuan → 2 cara mencatat →
 // 3 pengingat → 4 catatan pertama → 5 selesai ("Simpan ke akun" = daftar).
@@ -188,7 +189,7 @@ export default function MulaiPage() {
                   className="h-9 w-9 object-contain"
                 />
               </span>
-              <span className="fs-19 font-extrabold tracking-tight">Leosiqra</span>
+              <LogoTulisan tinggi={26} />
             </Link>
           ) : (
             <button

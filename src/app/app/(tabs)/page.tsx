@@ -25,6 +25,7 @@ import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { useLeoPrefs } from '@/lib/useLeoPrefs';
 import { currentHoliday } from '@/lib/season';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
+import { LogoTulisan } from '@/components/brand/LogoTulisan';
 
 export default function AppHomePage() {
   const router = useRouter();
@@ -93,7 +94,7 @@ export default function AppHomePage() {
         // Saldo disembunyikan → Leo ikut tutup mata.
         <LeoMascot size={34} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
       )}
-      <span className="truncate text-lg font-extrabold tracking-tight">Leosiqra</span>
+      <LogoTulisan tinggi={25} putih className="max-[350px]:!h-[18px] max-[350px]:!w-[67px]" />
     </div>
   );
   const bandActions = (
