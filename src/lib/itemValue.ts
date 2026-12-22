@@ -1,4 +1,5 @@
 import { Car, Dumbbell, Package, Shirt, Smartphone, Sofa, Watch, WashingMachine, type LucideIcon } from 'lucide-react';
+import type { Teks } from '@/lib/bahasa/teks';
 import { toLocalDateString } from '@/lib/utils';
 
 // Barangku: kategori + perkiraan nilai sekarang. Penyusutan saldo menurun per
@@ -20,7 +21,7 @@ export type ItemStatus = 'aktif' | 'terjual' | 'hilang';
 
 export const CATEGORY_META: Record<
   ItemCategory,
-  { icon: LucideIcon; rate: number; floor: number; hint: string; tone: string }
+  { icon: LucideIcon; rate: number; floor: number; hint: Teks; tone: string }
 > = {
   Elektronik: {
     icon: Smartphone,
@@ -121,33 +122,23 @@ export function itemCurrentValue(
   return Math.round(Math.max(price * meta.floor, price * Math.pow(1 - meta.rate, years)));
 }
 
-/** Umur barang, mis. "8 bulan", "2 tahun 3 bulan". */
-export function itemAgeLabel(purchaseDate: string | undefined, today = toLocalDateString()): string | null {
+/** Umur barang dalam bulan penuh (0 = baru); null kalau tanggal beli kosong atau di masa depan. */
+export function itemAgeMonths(purchaseDate: string | undefined, today = toLocalDateString()): number | null {
   if (!purchaseDate) return null;
   const [y1, m1, d1] = purchaseDate.split('-').map(Number);
   const [y2, m2, d2] = today.split('-').map(Number);
-  let months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
-  if (months < 0) return null;
-  if (months === 0) return 'Baru';
-  const years = Math.floor(months / 12);
-  months %= 12;
-  return [years ? `${years} tahun` : '', months ? `${months} bulan` : ''].filter(Boolean).join(' ');
+  const months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+  return months < 0 ? null : months;
 }
 
-/** Status garansi untuk lencana. */
+/** Status garansi untuk lencana: sisa hari + nadanya. */
 export function warrantyStatus(
   until: string | undefined,
   today = toLocalDateString(),
-): { label: string; tone: 'ok' | 'soon' | 'over' } | null {
+): { until: string; days: number; tone: 'ok' | 'soon' | 'over' } | null {
   if (!until) return null;
-  const n = daysBetween(today, until);
-  if (n < 0) return { label: 'Garansi habis', tone: 'over' };
-  if (n === 0) return { label: 'Garansi habis hari ini', tone: 'soon' };
-  if (n <= 30) return { label: `Garansi ${n} hari lagi`, tone: 'soon' };
-  const short = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${until}T00:00:00Z`),
-  );
-  return { label: `Garansi s/d ${short}`, tone: 'ok' };
+  const days = daysBetween(today, until);
+  return { until, days, tone: days < 0 ? 'over' : days <= 30 ? 'soon' : 'ok' };
 }
 
 // Tebak kategori dari teks bebas (catatan transaksi "Jadikan barang"). Kasar — user bisa ganti.

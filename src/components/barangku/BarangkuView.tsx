@@ -5,12 +5,13 @@ import { ChevronDown, Eye, EyeOff, Package, Plus, Search, ShieldAlert, TrendingD
 import { Modal } from '@/components/ui/Modal';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ItemEditor, type EditorPreset } from '@/components/barangku/ItemEditor';
+import { teksGaransi, teksKategoriBarang, teksUmur } from '@/components/barangku/teksBarang';
 import { itemService } from '@/lib/services/itemService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import {
   categoryMeta,
   guessItemCategory,
-  itemAgeLabel,
+  itemAgeMonths,
   itemCurrentValue,
   ITEM_CATEGORIES,
   warrantyStatus,
@@ -19,6 +20,7 @@ import {
 } from '@/lib/itemValue';
 import { transactionService } from '@/lib/services/transactionService';
 import { cn, formatIDR, isInvestmentFlow, toLocalDateString } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Barangku: daftar barang milik user + perkiraan nilai sekarang. Dipakai tab
 // Kekayaan (web, variant "web") dan /app/barangku (variant "app").
@@ -39,7 +41,7 @@ const STARTERS: EditorPreset[] = [
   { name: 'Kulkas', category: 'Rumah tangga' },
   { name: 'Sepeda', category: 'Hobi & olahraga' },
 ];
-const short = (n: number) => {
+const shortId = (n: number) => {
   if (n >= 1e9) return `Rp${(n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`;
   if (n >= 1e6) return `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
   if (n >= 1e3) return `Rp${Math.round(n / 1e3)} rb`;
@@ -55,6 +57,9 @@ export function BarangkuView({
   addSignal?: number;
   toast?: (msg: string) => void;
 }) {
+  const alat = useTeks();
+  const { b: bahasa, tr, trBebas, ringkas } = alat;
+  const short = bahasa === 'id' ? shortId : ringkas;
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -209,7 +214,7 @@ export function BarangkuView({
       onCancel={app ? undefined : () => setEditor(null)}
     />
   );
-  const editorTitle = editor?.item ? 'Ubah barang' : 'Tambah barang';
+  const editorTitle = editor?.item ? tr('Ubah barang') : tr('Tambah barang');
 
   if (items === null) {
     return (
@@ -231,7 +236,7 @@ export function BarangkuView({
           role="status"
           className="rounded-2xl bg-emerald-50 px-4 py-3 fs-13 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
         >
-          {flash}
+          {trBebas(flash)}
         </div>
       )}
       {error && (
@@ -239,7 +244,7 @@ export function BarangkuView({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
 
@@ -251,11 +256,11 @@ export function BarangkuView({
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 fs-13 font-semibold text-white/60">
-              Nilai barangmu sekarang
+              {tr('Nilai barangmu sekarang')}
               <button
                 type="button"
                 onClick={toggleHidden}
-                aria-label={hidden ? 'Tampilkan angka' : 'Sembunyikan angka'}
+                aria-label={hidden ? tr('Tampilkan angka') : tr('Sembunyikan angka')}
                 className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"
               >
                 {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -265,12 +270,12 @@ export function BarangkuView({
               {money(totalValue)}
             </p>
             <p className="mt-2 fs-13 text-white/60">
-              {active.length} barang
+              {tr('{n} barang', { n: active.length })}
               {totalCost > 0 && (
                 <>
                   {' '}
-                  · dibeli {hidden ? '••••' : short(totalCost)}
-                  {drop > 0 && <span className="text-amber-300"> · susut {drop}%</span>}
+                  · {tr('dibeli {a}', { a: hidden ? '••••' : short(totalCost) })}
+                  {drop > 0 && <span className="text-amber-300"> · {tr('susut {n}%', { n: drop })}</span>}
                 </>
               )}
             </p>
@@ -278,9 +283,11 @@ export function BarangkuView({
           <button
             type="button"
             onClick={() => setEditor({})}
-            className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 fs-13 font-bold text-slate-900 hover:bg-white/90"
+            // Warna dikunci: kartu ini selalu gelap, jadi tombolnya tetap putih juga di mode gelap.
+            style={{ backgroundColor: '#fff', color: '#0f172a' }}
+            className="flex items-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold hover:opacity-90"
           >
-            <Plus size={16} strokeWidth={2.6} /> Tambah barang
+            <Plus size={16} strokeWidth={2.6} /> {tr('Tambah barang')}
           </button>
         </div>
         {byCat.length > 0 && totalValue > 0 && (
@@ -289,7 +296,7 @@ export function BarangkuView({
               {byCat.map(({ c, value }) => (
                 <span
                   key={c}
-                  title={c}
+                  title={teksKategoriBarang(c, alat)}
                   className="h-full"
                   style={{ width: `${(value / totalValue) * 100}%`, background: CAT_COLOR[c] }}
                 />
@@ -299,20 +306,26 @@ export function BarangkuView({
               {byCat.slice(0, 5).map(({ c, value }) => (
                 <span key={c} className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full" style={{ background: CAT_COLOR[c] }} />
-                  {c} <b className="font-bold text-white">{Math.round((value / totalValue) * 100)}%</b>
+                  {teksKategoriBarang(c, alat)}{' '}
+                  <b className="font-bold text-white">{Math.round((value / totalValue) * 100)}%</b>
                 </span>
               ))}
             </div>
           </div>
         )}
         {soon.length > 0 && (
-          <p className="relative mt-4 flex items-center gap-2 rounded-2xl bg-amber-400/15 px-3 py-2 fs-12 font-semibold text-amber-200">
-            <ShieldAlert size={15} className="shrink-0" /> Garansi{' '}
-            {soon
-              .slice(0, 2)
-              .map((e) => e.it.name)
-              .join(', ')}
-            {soon.length > 2 ? ` +${soon.length - 2}` : ''} segera habis — cek kondisinya sebelum lewat.
+          <p
+            style={{ color: '#fde68a' }}
+            className="relative mt-4 flex items-center gap-2 rounded-2xl bg-amber-400/15 px-3 py-2 fs-12 font-semibold"
+          >
+            <ShieldAlert size={15} className="shrink-0" />{' '}
+            {tr('Garansi {a} segera habis — cek kondisinya sebelum lewat.', {
+              a:
+                soon
+                  .slice(0, 2)
+                  .map((e) => e.it.name)
+                  .join(', ') + (soon.length > 2 ? ` +${soon.length - 2}` : ''),
+            })}
           </p>
         )}
       </section>
@@ -322,10 +335,13 @@ export function BarangkuView({
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
             <Package size={26} />
           </span>
-          <h3 className="mt-4 fs-18 font-extrabold text-slate-900 dark:text-white">Catat barang yang kamu punya</h3>
+          <h3 className="mt-4 fs-18 font-extrabold text-slate-900 dark:text-white">
+            {tr('Catat barang yang kamu punya')}
+          </h3>
           <p className="mx-auto mt-1 max-w-sm fs-13 text-slate-500 dark:text-slate-400">
-            HP, motor, laptop, jam — lihat berapa nilainya sekarang, ikut dihitung di kekayaan bersih, dan diingatkan
-            sebelum garansinya habis.
+            {tr(
+              'HP, motor, laptop, jam — lihat berapa nilainya sekarang, ikut dihitung di kekayaan bersih, dan diingatkan sebelum garansinya habis.',
+            )}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {STARTERS.map((p) => {
@@ -334,13 +350,13 @@ export function BarangkuView({
                 <button
                   key={p.name}
                   type="button"
-                  onClick={() => setEditor({ preset: p })}
+                  onClick={() => setEditor({ preset: { ...p, name: trBebas(p.name ?? '') } })}
                   className="flex items-center gap-2 rounded-full bg-slate-100 py-1.5 pl-1.5 pr-3.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <span className={cn('flex h-7 w-7 items-center justify-center rounded-full', M.tone)}>
                     <M.icon size={14} />
                   </span>
-                  {p.name}
+                  {trBebas(p.name ?? '')}
                 </button>
               );
             })}
@@ -354,8 +370,8 @@ export function BarangkuView({
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Cari nama, merek, catatan…"
-                aria-label="Cari barang"
+                placeholder={tr('Cari nama, merek, catatan…')}
+                aria-label={tr('Cari barang')}
                 className="min-w-0 flex-1 bg-transparent fs-14 font-medium text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
               />
             </label>
@@ -364,12 +380,12 @@ export function BarangkuView({
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortId)}
-                  aria-label="Urutkan"
+                  aria-label={tr('Urutkan')}
                   className="appearance-none rounded-full bg-white py-2.5 pl-4 pr-9 fs-13 font-bold text-slate-700 ring-1 ring-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800"
                 >
                   {SORTS.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.label}
+                      {tr(s.label)}
                     </option>
                   ))}
                 </select>
@@ -390,7 +406,7 @@ export function BarangkuView({
                       : 'bg-white text-slate-600 ring-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800',
                   )}
                 >
-                  Terjual/hilang {inactiveCount}
+                  {tr('Terjual/hilang')} {inactiveCount}
                 </button>
               )}
             </div>
@@ -414,7 +430,7 @@ export function BarangkuView({
                     )}
                   >
                     {M && <M.icon size={14} />}
-                    {c}
+                    {c === 'Semua' ? tr('Semua') : teksKategoriBarang(c, alat)}
                   </button>
                 );
               })}
@@ -423,7 +439,7 @@ export function BarangkuView({
 
           {shown.length === 0 ? (
             <p className="py-10 text-center fs-13 text-slate-500 dark:text-slate-400">
-              {showInactive ? 'Tidak ada barang terjual/hilang.' : 'Tidak ada barang yang cocok.'}
+              {showInactive ? tr('Tidak ada barang terjual/hilang.') : tr('Tidak ada barang yang cocok.')}
             </p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -442,8 +458,9 @@ export function BarangkuView({
             </ul>
           )}
           <p className="px-1 fs-11 text-slate-400">
-            Nilai sekarang = perkiraan (turun mengikuti umur & kategori). Barang terjual/hilang tidak dihitung di
-            kekayaan.
+            {tr(
+              'Nilai sekarang = perkiraan (turun mengikuti umur & kategori). Barang terjual/hilang tidak dihitung di kekayaan.',
+            )}
           </p>
         </>
       )}
@@ -487,9 +504,11 @@ function ItemCard({
   onOpen: () => void;
   className: string;
 }) {
+  const alat = useTeks();
+  const { tr } = alat;
   const [broken, setBroken] = useState(false);
   const M = categoryMeta(item.category);
-  const age = itemAgeLabel(item.purchaseDate);
+  const age = itemAgeMonths(item.purchaseDate);
   const dropped = item.purchasePrice > 0 && value < item.purchasePrice - 0.5;
   return (
     <button
@@ -517,34 +536,44 @@ function ItemCard({
           </span>
         )}
         {warranty && warranty.tone !== 'ok' && item.status === 'aktif' && (
+          // Warna lencana dikunci (style): di mode gelap kelas warnanya dibalik dan teksnya hilang.
           <span
-            className={cn(
-              'absolute left-2 top-2 rounded-full px-2 py-0.5 fs-10 font-bold',
-              warranty.tone === 'soon' ? 'bg-amber-400 text-amber-950' : 'bg-slate-900/70 text-white',
-            )}
+            style={
+              warranty.tone === 'soon'
+                ? { backgroundColor: '#fbbf24', color: '#451a03' }
+                : { backgroundColor: 'rgba(15,23,42,0.7)', color: '#fff' }
+            }
+            className="absolute left-2 top-2 rounded-full px-2 py-0.5 fs-10 font-bold"
           >
-            {warranty.label}
+            {teksGaransi(warranty, alat)}
           </span>
         )}
         {item.status !== 'aktif' && (
-          <span className="absolute left-2 top-2 rounded-full bg-slate-900/75 px-2 py-0.5 fs-10 font-bold uppercase text-white">
-            {item.status}
+          <span
+            style={{ backgroundColor: 'rgba(15,23,42,0.75)', color: '#fff' }}
+            className="absolute left-2 top-2 rounded-full px-2 py-0.5 fs-10 font-bold uppercase"
+          >
+            {tr(item.status)}
           </span>
         )}
       </span>
       <span className="block p-3">
         <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{item.name}</span>
         <span className="block truncate fs-11 text-slate-500 dark:text-slate-400">
-          {[item.brand, item.variant].filter(Boolean).join(' · ') || item.category}
+          {[item.brand, item.variant].filter(Boolean).join(' · ') || teksKategoriBarang(item.category, alat)}
         </span>
         <span className="mt-1.5 flex items-baseline justify-between gap-2">
           <span className="truncate fs-15 font-extrabold tabular-nums text-slate-900 dark:text-white">
             {money(value)}
           </span>
-          {dropped && <TrendingDown size={13} className="shrink-0 text-amber-500" aria-label="Nilai turun" />}
+          {dropped && <TrendingDown size={13} className="shrink-0 text-amber-500" aria-label={tr('Nilai turun')} />}
         </span>
         <span className="block truncate fs-11 text-slate-400">
-          {age ? `Umur ${age}` : warranty?.tone === 'ok' ? warranty.label : 'Belum ada tanggal beli'}
+          {age != null
+            ? tr('Umur {a}', { a: teksUmur(age, alat) })
+            : warranty?.tone === 'ok'
+              ? teksGaransi(warranty, alat)
+              : tr('Belum ada tanggal beli')}
         </span>
       </span>
     </button>

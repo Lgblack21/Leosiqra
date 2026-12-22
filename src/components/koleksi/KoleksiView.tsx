@@ -29,6 +29,7 @@ import {
   type SteamLink,
 } from '@/lib/collectibles';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const HIDE_KEY = 'leosiqra-hide-balance';
 const SORTS = [
@@ -44,13 +45,20 @@ const KINDS = [
   { id: 'steam', label: 'Steam' },
   { id: 'lainnya', label: 'Lainnya' },
 ] as const;
-const short = (n: number) => {
+const shortId = (n: number) => {
   const a = Math.abs(n);
   if (a >= 1e9) return `Rp${(a / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`;
   if (a >= 1e6) return `Rp${(a / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
   if (a >= 1e3) return `Rp${Math.round(a / 1e3)} rb`;
   return formatIDR(Math.round(a));
 };
+
+/** Nominal ringkas tanpa tanda; bentuk Indonesia memakai satu desimal. */
+function usePendek() {
+  const { b, ringkas } = useTeks();
+  return b === 'id' ? shortId : (n: number) => ringkas(Math.round(Math.abs(n)));
+}
+const JAM = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } as const;
 
 export function KoleksiView({
   variant,
@@ -61,6 +69,8 @@ export function KoleksiView({
   addSignal?: number;
   toast?: (m: string) => void;
 }) {
+  const { b: bahasa, tr, trBebas, kat, tgl } = useTeks();
+  const short = usePendek();
   const [items, setItems] = useState<Collectible[] | null>(null);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [steam, setSteam] = useState<SteamLink | null>(null);
@@ -207,7 +217,7 @@ export function KoleksiView({
       onDone={done}
     />
   );
-  const editorTitle = editor?.item ? 'Ubah koleksi' : editor?.steam ? 'Steam' : 'Tambah koleksi';
+  const editorTitle = editor?.item ? tr('Ubah koleksi') : editor?.steam ? 'Steam' : tr('Tambah koleksi');
   const kinds = KINDS.filter((k) => k.id === 'semua' || enriched.some((e) => e.it.kind === k.id));
 
   if (items === null) {
@@ -230,7 +240,7 @@ export function KoleksiView({
           role="status"
           className="rounded-2xl bg-emerald-50 px-4 py-3 fs-13 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
         >
-          {flash}
+          {trBebas(flash)}
         </div>
       )}
       {error && (
@@ -238,7 +248,7 @@ export function KoleksiView({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
 
@@ -250,11 +260,11 @@ export function KoleksiView({
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 fs-13 font-semibold text-white/60">
-              Nilai koleksimu
+              {tr('Nilai koleksimu')}
               <button
                 type="button"
                 onClick={toggleHidden}
-                aria-label={hidden ? 'Tampilkan angka' : 'Sembunyikan angka'}
+                aria-label={hidden ? tr('Tampilkan angka') : tr('Sembunyikan angka')}
                 className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"
               >
                 {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -273,29 +283,33 @@ export function KoleksiView({
                 {totalGain >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
                 {hidden ? '••••' : `${totalGain >= 0 ? '+' : '−'}${short(totalGain)}`}
                 {gainPct != null &&
-                  ` (${totalGain >= 0 ? '+' : '−'}${Math.abs(gainPct).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%)`}{' '}
-                dari modal {hidden ? '••••' : short(totalCost)}
+                  ` (${totalGain >= 0 ? '+' : '−'}${Math.abs(gainPct).toLocaleString(bahasa === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 1 })}%)`}{' '}
+                {tr('dari modal {a}', { a: hidden ? '••••' : short(totalCost) })}
               </p>
             ) : (
-              <p className="mt-2 fs-13 text-white/60">{totalQty} item · isi harga beli untuk melihat untung/rugi</p>
+              <p className="mt-2 fs-13 text-white/60">
+                {tr('{n} item · isi harga beli untuk melihat untung/rugi', { n: totalQty })}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={() => setEditor({})}
-            className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 fs-13 font-bold text-slate-900 hover:bg-white/90"
+            // Warna dikunci: kartu ini selalu gelap, jadi tombolnya tetap putih juga di mode gelap.
+            style={{ backgroundColor: '#fff', color: '#0f172a' }}
+            className="flex items-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold hover:opacity-90"
           >
-            <Plus size={16} strokeWidth={2.6} /> Tambah
+            <Plus size={16} strokeWidth={2.6} /> {tr('Tambah')}
           </button>
         </div>
         <Spark history={history} hidden={hidden} />
         <p className="relative mt-2 flex items-center gap-1.5 fs-11 text-white/45">
           <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} />
           {refreshing
-            ? 'Memperbarui harga pasar…'
+            ? tr('Memperbarui harga pasar…')
             : lastUpdate
-              ? `Harga pasar diperbarui ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(lastUpdate))}`
-              : 'Harga kartu Pokémon & item Steam diperbarui otomatis tiap hari'}
+              ? tr('Harga pasar diperbarui {a}', { a: tgl(new Date(lastUpdate), JAM) })
+              : tr('Harga kartu Pokémon & item Steam diperbarui otomatis tiap hari')}
         </p>
       </section>
 
@@ -309,16 +323,14 @@ export function KoleksiView({
             🎮
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block fs-14 font-bold text-slate-900 dark:text-white">Steam terhubung</span>
+            <span className="block fs-14 font-bold text-slate-900 dark:text-white">{tr('Steam terhubung')}</span>
             <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">
-              {enriched.filter((e) => e.it.kind === 'steam').length} item CS2
-              {steam.syncedAt
-                ? ` · sinkron ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(steam.syncedAt))}`
-                : ''}
+              {tr('{n} item CS2', { n: enriched.filter((e) => e.it.kind === 'steam').length })}
+              {steam.syncedAt ? ` · ${tr('sinkron {a}', { a: tgl(new Date(steam.syncedAt), JAM) })}` : ''}
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <RefreshCw size={13} /> Sinkron
+            <RefreshCw size={13} /> {tr('Sinkron')}
           </span>
         </button>
       )}
@@ -330,10 +342,11 @@ export function KoleksiView({
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
             <Layers size={26} />
           </span>
-          <h3 className="mt-4 fs-18 font-extrabold text-slate-900 dark:text-white">Mulai Koleksiku</h3>
+          <h3 className="mt-4 fs-18 font-extrabold text-slate-900 dark:text-white">{tr('Mulai Koleksiku')}</h3>
           <p className="mx-auto mt-1 max-w-sm fs-13 text-slate-500 dark:text-slate-400">
-            Kartu Pokémon & item Steam mengikuti harga pasar otomatis (dalam Rupiah). Sneakers, figur, LEGO, koin —
-            nilainya kamu isi sendiri. Semuanya ikut dihitung di kekayaan bersih.
+            {tr(
+              'Kartu Pokémon & item Steam mengikuti harga pasar otomatis (dalam Rupiah). Sneakers, figur, LEGO, koin — nilainya kamu isi sendiri. Semuanya ikut dihitung di kekayaan bersih.',
+            )}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <button
@@ -341,7 +354,7 @@ export function KoleksiView({
               onClick={() => setEditor({})}
               className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-5 py-2.5 fs-13 font-bold text-white hover:bg-violet-700"
             >
-              <Plus size={15} /> Tambah koleksi pertama
+              <Plus size={15} /> {tr('Tambah koleksi pertama')}
             </button>
             {!steam && (
               <button
@@ -349,7 +362,7 @@ export function KoleksiView({
                 onClick={() => setEditor({ steam: true })}
                 className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-5 py-2.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                🎮 Impor dari Steam
+                {tr('🎮 Impor dari Steam')}
               </button>
             )}
           </div>
@@ -362,8 +375,8 @@ export function KoleksiView({
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Cari nama, set, nomor…"
-                aria-label="Cari koleksi"
+                placeholder={tr('Cari nama, set, nomor…')}
+                aria-label={tr('Cari koleksi')}
                 className="min-w-0 flex-1 bg-transparent fs-14 font-medium text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
               />
             </label>
@@ -381,7 +394,7 @@ export function KoleksiView({
                         : 'text-slate-500 dark:text-slate-400',
                     )}
                   >
-                    {k.label}
+                    {k.id === 'lainnya' ? kat(k.label) : tr(k.label)}
                   </button>
                 ))}
               </div>
@@ -389,12 +402,12 @@ export function KoleksiView({
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortId)}
-                  aria-label="Urutkan"
+                  aria-label={tr('Urutkan')}
                   className="appearance-none rounded-full bg-white py-2.5 pl-4 pr-9 fs-13 font-bold text-slate-700 ring-1 ring-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800"
                 >
                   {SORTS.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.label}
+                      {tr(s.label)}
                     </option>
                   ))}
                 </select>
@@ -406,7 +419,7 @@ export function KoleksiView({
             </div>
           </div>
           {shown.length === 0 ? (
-            <p className="py-10 text-center fs-13 text-slate-500 dark:text-slate-400">Tidak ada yang cocok.</p>
+            <p className="py-10 text-center fs-13 text-slate-500 dark:text-slate-400">{tr('Tidak ada yang cocok.')}</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((e) => (
@@ -423,9 +436,9 @@ export function KoleksiView({
             </ul>
           )}
           <p className="px-1 fs-11 text-slate-400">
-            Harga Pokémon: TCGplayer (USD) / Cardmarket (EUR) lewat TCGdex. Item Steam: median penjualan Skinport /
-            Steam Market (USD). Dikonversi ke Rupiah — perkiraan, bukan tawaran jual. Koleksi lain memakai nilai yang
-            kamu isi.
+            {tr(
+              'Harga Pokémon: TCGplayer (USD) / Cardmarket (EUR) lewat TCGdex. Item Steam: median penjualan Skinport / Steam Market (USD). Dikonversi ke Rupiah — perkiraan, bukan tawaran jual. Koleksi lain memakai nilai yang kamu isi.',
+            )}
           </p>
         </>
       )}
@@ -456,6 +469,7 @@ function CollectibleCard({
   className: string;
   onOpen: () => void;
 }) {
+  const { tr } = useTeks();
   const { it, value, cost, gain } = e;
   const [broken, setBroken] = useState(false);
   const img = it.kind === 'lainnya' ? (it.hasPhoto ? collectibleService.photoUrl(it) : null) : marketImage(it);
@@ -499,12 +513,18 @@ function CollectibleCard({
           <Gem size={40} strokeWidth={1.4} className="text-violet-400" />
         )}
         {it.quantity > 1 && (
-          <span className="absolute right-2 top-2 rounded-full bg-slate-900/80 px-2 py-0.5 fs-11 font-extrabold text-white">
+          <span
+            style={{ backgroundColor: 'rgba(15,23,42,0.8)', color: '#fff' }}
+            className="absolute right-2 top-2 rounded-full px-2 py-0.5 fs-11 font-extrabold"
+          >
             ×{it.quantity}
           </span>
         )}
         {it.grade && (
-          <span className="absolute left-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 fs-10 font-extrabold text-amber-950">
+          <span
+            style={{ backgroundColor: '#fbbf24', color: '#451a03' }}
+            className="absolute left-2 top-2 rounded-full px-2 py-0.5 fs-10 font-extrabold"
+          >
             {it.grade}
           </span>
         )}
@@ -515,12 +535,12 @@ function CollectibleCard({
           {it.kind === 'pokemon'
             ? [it.setName, it.number && `#${it.number}`, variantLabel(it.variant)].filter(Boolean).join(' · ')
             : it.kind === 'steam'
-              ? (it.setName ?? 'Item CS2')
-              : (it.condition ?? 'Koleksi')}
+              ? (it.setName ?? tr('Item CS2'))
+              : tr(it.condition ?? 'Koleksi')}
         </span>
         <span className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2">
           {it.kind === 'steam' && it.marketPrice == null && !it.purchasePrice ? (
-            <span className="fs-12 font-semibold text-slate-400">Harga menyusul</span>
+            <span className="fs-12 font-semibold text-slate-400">{tr('Harga menyusul')}</span>
           ) : (
             <span className="fs-14 font-extrabold tabular-nums text-slate-900 dark:text-white">{money(value)}</span>
           )}
@@ -542,11 +562,12 @@ function CollectibleCard({
 }
 
 function SetProgress({ sets, className }: { sets: CollectibleSet[]; className: string }) {
+  const { tr } = useTeks();
   return (
     <section className={cn(className, 'p-4')}>
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">Progres set</h3>
-        <span className="fs-11 text-slate-400">kartu unik / jumlah resmi</span>
+        <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Progres set')}</h3>
+        <span className="fs-11 text-slate-400">{tr('kartu unik / jumlah resmi')}</span>
       </div>
       <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {sets.map((s) => {
@@ -574,7 +595,7 @@ function SetProgress({ sets, className }: { sets: CollectibleSet[]; className: s
                     full ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400',
                   )}
                 >
-                  {full ? 'Lengkap 🎉' : `${pct < 1 ? '<1' : Math.round(pct)}%`}
+                  {full ? tr('Lengkap 🎉') : `${pct < 1 ? '<1' : Math.round(pct)}%`}
                 </span>
               </span>
               <span
@@ -583,7 +604,7 @@ function SetProgress({ sets, className }: { sets: CollectibleSet[]; className: s
                 aria-valuemin={0}
                 aria-valuemax={s.official}
                 aria-valuenow={Math.min(s.owned, s.official)}
-                aria-label={`Progres ${s.name}`}
+                aria-label={tr('Progres {a}', { a: s.name })}
               >
                 <span
                   className={cn(
@@ -602,10 +623,12 @@ function SetProgress({ sets, className }: { sets: CollectibleSet[]; className: s
 }
 
 function Spark({ history, hidden }: { history: HistoryPoint[]; hidden: boolean }) {
+  const { tr, tgl } = useTeks();
+  const short = usePendek();
   if (history.length < 2) {
     return (
       <p className="relative mt-4 rounded-2xl bg-white/[0.06] px-3 py-2.5 fs-12 text-white/55">
-        Grafik nilai muncul setelah beberapa hari — tiap kali Koleksiku dibuka, nilainya dicatat.
+        {tr('Grafik nilai muncul setelah beberapa hari — tiap kali Koleksiku dibuka, nilainya dicatat.')}
       </p>
     );
   }
@@ -620,10 +643,7 @@ function Spark({ history, hidden }: { history: HistoryPoint[]; hidden: boolean }
   );
   const up = vals[vals.length - 1] >= vals[0];
   const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const fmt = (d: string) =>
-    new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-      new Date(`${d}T00:00:00Z`),
-    );
+  const fmt = (d: string) => tgl(new Date(`${d}T00:00:00Z`), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
     <div className="relative mt-4">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-[80px] w-full" aria-hidden>
@@ -645,7 +665,7 @@ function Spark({ history, hidden }: { history: HistoryPoint[]; hidden: boolean }
       </svg>
       <div className="flex justify-between fs-10 text-white/40">
         <span>{fmt(history[0].day)}</span>
-        <span>{hidden ? '' : `tertinggi ${short(max)}`}</span>
+        <span>{hidden ? '' : tr('tertinggi {a}', { a: short(max) })}</span>
         <span>{fmt(history[history.length - 1].day)}</span>
       </div>
     </div>

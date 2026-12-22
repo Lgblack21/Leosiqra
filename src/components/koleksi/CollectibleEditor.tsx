@@ -33,6 +33,7 @@ import {
   type SteamLink,
   type TcgCard,
 } from '@/lib/collectibles';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
 const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
@@ -93,6 +94,7 @@ function KindPicker({
   steamLinked: boolean;
   onPick: (k: 'pokemon' | 'lainnya' | 'steam') => void;
 }) {
+  const { tr } = useTeks();
   const opt = (
     k: 'pokemon' | 'lainnya' | 'steam',
     title: string,
@@ -124,7 +126,7 @@ function KindPicker({
           {title}
           {soon && (
             <span className="rounded-full bg-amber-100 px-1.5 py-0.5 fs-9 font-bold uppercase text-amber-700">
-              Segera
+              {tr('Segera')}
             </span>
           )}
         </span>
@@ -137,24 +139,24 @@ function KindPicker({
     <div className="space-y-2">
       {opt(
         'pokemon',
-        'Kartu Pokémon',
-        'Cari kartunya — foto & harga pasar otomatis, dalam Rupiah',
+        tr('Kartu Pokémon'),
+        tr('Cari kartunya — foto & harga pasar otomatis, dalam Rupiah'),
         <span className="fsh-22">⚡</span>,
         'bg-yellow-50 dark:bg-yellow-500/15',
       )}
       {opt(
         'lainnya',
-        'Koleksi lain',
-        'Sneakers, figur, LEGO, koin, perangko… nilainya kamu isi',
+        tr('Koleksi lain'),
+        tr('Sneakers, figur, LEGO, koin, perangko… nilainya kamu isi'),
         <Gem size={22} />,
         'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
       )}
       {opt(
         'steam',
-        'Item Steam (CS2)',
+        tr('Item Steam (CS2)'),
         steamLinked
-          ? 'Sudah terhubung — sinkron ulang inventaris & harga'
-          : 'Impor inventaris publik CS2 — skin, case, stiker + harga pasar',
+          ? tr('Sudah terhubung — sinkron ulang inventaris & harga')
+          : tr('Impor inventaris publik CS2 — skin, case, stiker + harga pasar'),
         <span className="fsh-20">🎮</span>,
         'bg-slate-100 dark:bg-slate-800',
       )}
@@ -171,6 +173,7 @@ function SteamImport({
   onBack?: () => void;
   onDone: (msg: string) => void;
 }) {
+  const { tr, trBebas, tgl } = useTeks();
   const [profile, setProfile] = useState('');
   const [busy, setBusy] = useState<'' | 'sync' | 'unlink'>('');
   const [error, setError] = useState('');
@@ -187,17 +190,25 @@ function SteamImport({
     try {
       const r = await collectibleService.steamImport(useSaved ? undefined : p);
       const parts = [
-        r.added && `${r.added} baru`,
-        r.updated && `${r.updated} diperbarui`,
-        r.removed && `${r.removed} sudah tidak ada`,
+        r.added && tr('{n} baru', { n: r.added }),
+        r.updated && tr('{n} diperbarui', { n: r.updated }),
+        r.removed && tr('{n} sudah tidak ada', { n: r.removed }),
       ]
         .filter(Boolean)
         .join(', ');
       const pending = r.total - r.priced;
       onDone(
         r.total === 0
-          ? 'Inventaris CS2 terbaca, tapi belum ada item yang bisa dijual di pasar.'
-          : `Steam tersinkron: ${r.total} item${parts ? ` (${parts})` : ''}.${pending > 0 ? ` Harga ${pending} item menyusul.` : ''}${r.truncated ? ' Sebagian tidak masuk (batas 2.000 koleksi).' : ''}`,
+          ? tr('Inventaris CS2 terbaca, tapi belum ada item yang bisa dijual di pasar.')
+          : [
+              parts
+                ? tr('Steam tersinkron: {n} item ({a}).', { n: r.total, a: parts })
+                : tr('Steam tersinkron: {n} item.', { n: r.total }),
+              pending > 0 ? tr('Harga {n} item menyusul.', { n: pending }) : '',
+              r.truncated ? tr('Sebagian tidak masuk (batas 2.000 koleksi).') : '',
+            ]
+              .filter(Boolean)
+              .join(' '),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Impor gagal. Coba lagi sebentar.');
@@ -212,16 +223,14 @@ function SteamImport({
     setBusy('unlink');
     try {
       await collectibleService.steamUnlink();
-      onDone('Steam diputus. Item Steam dihapus dari Koleksiku.');
+      onDone(tr('Steam diputus. Item Steam dihapus dari Koleksiku.'));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memutus.');
       setBusy('');
     }
   };
   const synced = steam?.syncedAt
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-        new Date(steam.syncedAt),
-      )
+    ? tgl(new Date(steam.syncedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : null;
   return (
     <div className="space-y-4">
@@ -231,14 +240,15 @@ function SteamImport({
           onClick={onBack}
           className="flex items-center gap-1 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
         >
-          <ArrowLeft size={15} /> Jenis koleksi
+          <ArrowLeft size={15} /> {tr('Jenis koleksi')}
         </button>
       )}
       <div className="web-keep relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#0f172a_0%,#1e3a5f_100%)] p-4 text-white">
-        <p className="fs-15 font-extrabold">🎮 Inventaris CS2 → Koleksiku</p>
+        <p className="fs-15 font-extrabold">{tr('🎮 Inventaris CS2 → Koleksiku')}</p>
         <p className="mt-1 fs-12 leading-relaxed text-white/70">
-          Item yang bisa dijual (skin, case, stiker) masuk otomatis dengan gambar & harga pasar dalam Rupiah. Sinkron
-          ulang kapan saja — yang sudah terjual ikut terhapus.
+          {tr(
+            'Item yang bisa dijual (skin, case, stiker) masuk otomatis dengan gambar & harga pasar dalam Rupiah. Sinkron ulang kapan saja — yang sudah terjual ikut terhapus.',
+          )}
         </p>
       </div>
       {error && (
@@ -246,16 +256,16 @@ function SteamImport({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
       {steam ? (
         <div className="space-y-3">
           <div className="rounded-2xl bg-slate-50 px-4 py-3 dark:bg-slate-800/60">
-            <p className="fs-13 font-bold text-slate-900 dark:text-white">Terhubung ke Steam</p>
+            <p className="fs-13 font-bold text-slate-900 dark:text-white">{tr('Terhubung ke Steam')}</p>
             <p className="mt-0.5 break-all fs-12 text-slate-500 dark:text-slate-400">
               ID {steam.id}
-              {synced ? ` · sinkron terakhir ${synced}` : ''}
+              {synced ? ` · ${tr('sinkron terakhir {a}', { a: synced })}` : ''}
             </p>
           </div>
           <button
@@ -264,8 +274,8 @@ function SteamImport({
             disabled={Boolean(busy)}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600"
           >
-            {busy === 'sync' ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={17} />} Sinkron ulang
-            sekarang
+            {busy === 'sync' ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={17} />}{' '}
+            {tr('Sinkron ulang sekarang')}
           </button>
           <button
             type="button"
@@ -279,14 +289,14 @@ function SteamImport({
             )}
           >
             {busy === 'unlink' ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}{' '}
-            {confirmUnlink ? 'Yakin? Semua item Steam dihapus' : 'Putuskan Steam'}
+            {confirmUnlink ? tr('Yakin? Semua item Steam dihapus') : tr('Putuskan Steam')}
           </button>
         </div>
       ) : (
         <div className="space-y-3">
           <label className="block">
             <span className="mb-1.5 block fs-12 font-semibold text-slate-500 dark:text-slate-400">
-              Tautan profil Steam
+              {tr('Tautan profil Steam')}
             </span>
             <input
               autoFocus
@@ -295,26 +305,26 @@ function SteamImport({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void run(false);
               }}
-              placeholder="steamcommunity.com/id/namamu"
-              aria-label="Tautan profil Steam"
+              placeholder={tr('steamcommunity.com/id/namamu')}
+              aria-label={tr('Tautan profil Steam')}
               maxLength={200}
               className="w-full rounded-2xl bg-slate-100 px-4 py-3 fs-15 font-semibold text-slate-900 outline-none ring-2 ring-transparent placeholder:font-medium placeholder:text-slate-400 focus:bg-white focus:ring-indigo-500 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900"
             />
             <span className="mt-1 block px-1 fs-11 text-slate-400">
-              Bisa juga Steam ID 17 digit (7656119…). Tanpa login, tanpa kata sandi.
+              {tr('Bisa juga Steam ID 17 digit (7656119…). Tanpa login, tanpa kata sandi.')}
             </span>
           </label>
           <p className="flex gap-2 rounded-2xl bg-amber-50 px-3 py-2.5 fs-12 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
             <Lock size={14} className="mt-0.5 shrink-0" />
             <span>
-              Inventaris harus <b>Publik</b>: Steam → Profil → Edit Profil → Pengaturan Privasi → Inventaris → Publik.{' '}
+              {tr('Inventaris harus Publik: Steam → Profil → Edit Profil → Pengaturan Privasi → Inventaris → Publik.')}{' '}
               <a
                 href="https://steamcommunity.com/my/edit/settings"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-0.5 font-bold underline"
               >
-                Buka <ExternalLink size={11} />
+                {tr('Buka')} <ExternalLink size={11} />
               </a>
             </span>
           </p>
@@ -325,12 +335,12 @@ function SteamImport({
             className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600"
           >
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}{' '}
-            {busy ? 'Membaca inventaris…' : 'Impor inventaris'}
+            {busy ? tr('Membaca inventaris…') : tr('Impor inventaris')}
           </button>
         </div>
       )}
       <p className="px-1 fs-11 text-slate-400">
-        Harga: median penjualan Skinport (cadangan: Steam Market), USD → Rupiah. Perkiraan, bukan tawaran jual.
+        {tr('Harga: median penjualan Skinport (cadangan: Steam Market), USD → Rupiah. Perkiraan, bukan tawaran jual.')}
       </p>
     </div>
   );
@@ -345,6 +355,7 @@ function PokemonSearch({
   onBack: () => void;
   onPick: (c: TcgCard) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<TcgCard[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -380,7 +391,7 @@ function PokemonSearch({
         onClick={onBack}
         className="flex items-center gap-1 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
       >
-        <ArrowLeft size={15} /> Jenis koleksi
+        <ArrowLeft size={15} /> {tr('Jenis koleksi')}
       </button>
       <label className="flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 dark:bg-slate-800">
         {busy ? (
@@ -392,20 +403,21 @@ function PokemonSearch({
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Charizard, Pikachu 58/102…"
-          aria-label="Cari kartu Pokémon"
+          placeholder={tr('Charizard, Pikachu 58/102…')}
+          aria-label={tr('Cari kartu Pokémon')}
           className="min-w-0 flex-1 bg-transparent fs-15 font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400 dark:text-white"
         />
       </label>
-      {error && <p className="px-1 fs-13 font-semibold text-rose-600">{error}</p>}
+      {error && <p className="px-1 fs-13 font-semibold text-rose-600">{trBebas(error)}</p>}
       {!shown ? (
         <p className="px-1 fs-12 text-slate-500 dark:text-slate-400">
-          Ketik nama kartu (bahasa Inggris). Tambah nomor untuk mempersempit, mis. “Pikachu 58”. Data & harga: TCGdex
-          (TCGplayer/Cardmarket).
+          {tr(
+            'Ketik nama kartu (bahasa Inggris). Tambah nomor untuk mempersempit, mis. “Pikachu 58”. Data & harga: TCGdex (TCGplayer/Cardmarket).',
+          )}
         </p>
       ) : shown.length === 0 && !busy ? (
         <p className="py-6 text-center fs-13 text-slate-500 dark:text-slate-400">
-          Kartu tidak ditemukan. Coba ejaan Inggris, mis. “Charizard”.
+          {tr('Kartu tidak ditemukan. Coba ejaan Inggris, mis. “Charizard”.')}
         </p>
       ) : (
         <ul className="max-h-[56vh] space-y-1 overflow-y-auto pr-1">
@@ -433,9 +445,9 @@ function PokemonSearch({
                     </span>
                     <span className="mt-0.5 block fs-13 font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                       {p ? (
-                        `${idr != null ? formatIDR(Math.round(idr)) : fmtForeign(p.price, p.currency)} · harga pasar`
+                        `${idr != null ? formatIDR(Math.round(idr)) : fmtForeign(p.price, p.currency)} · ${tr('harga pasar')}`
                       ) : (
-                        <span className="font-semibold text-slate-400">Belum ada harga pasar</span>
+                        <span className="font-semibold text-slate-400">{tr('Belum ada harga pasar')}</span>
                       )}
                     </span>
                   </span>
@@ -462,6 +474,7 @@ function CollectibleForm({
   onBack?: () => void;
   onDone: (msg: string) => void;
 }) {
+  const { b, tr, trBebas } = useTeks();
   const isPokemon = item ? item.kind === 'pokemon' : Boolean(card);
   const isSteam = item?.kind === 'steam';
   const isMarket = isPokemon || isSteam;
@@ -490,7 +503,7 @@ function CollectibleForm({
     : item && isPokemon
       ? [item.setName, item.number && `#${item.number}`].filter(Boolean).join(' · ')
       : isSteam
-        ? (item?.setName ?? 'Item CS2')
+        ? (item?.setName ?? tr('Item CS2'))
         : '';
   const img = card
     ? tcgImage(card.image, 'high')
@@ -553,12 +566,16 @@ function CollectibleForm({
         await collectibleService.setPhoto(id, photo.base64);
       } catch (e) {
         setBusy(false);
-        onDone(`Tersimpan, tapi foto gagal diunggah${e instanceof Error && e.message ? `: ${e.message}` : '.'}`);
+        onDone(
+          e instanceof Error && e.message
+            ? tr('Tersimpan, tapi foto gagal diunggah: {a}', { a: trBebas(e.message) })
+            : tr('Tersimpan, tapi foto gagal diunggah.'),
+        );
         return;
       }
     }
     setBusy(false);
-    onDone(item ? 'Perubahan disimpan.' : `${title || name.trim()} masuk Koleksiku.`);
+    onDone(item ? tr('Perubahan disimpan.') : tr('{a} masuk Koleksiku.', { a: title || name.trim() }));
   };
 
   const remove = async () => {
@@ -570,7 +587,7 @@ function CollectibleForm({
     setBusy(true);
     try {
       await collectibleService.remove(item.id);
-      onDone('Koleksi dihapus.');
+      onDone(tr('Koleksi dihapus.'));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal menghapus.');
       setBusy(false);
@@ -596,7 +613,7 @@ function CollectibleForm({
           onClick={onBack}
           className="flex items-center gap-1 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
         >
-          <ArrowLeft size={15} /> {card ? 'Cari kartu lain' : 'Jenis koleksi'}
+          <ArrowLeft size={15} /> {card ? tr('Cari kartu lain') : tr('Jenis koleksi')}
         </button>
       )}
       {error && (
@@ -604,7 +621,7 @@ function CollectibleForm({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
 
@@ -642,8 +659,8 @@ function CollectibleForm({
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Nama, mis. Jordan 1 Chicago"
-                aria-label="Nama koleksi"
+                placeholder={tr('Nama, mis. Jordan 1 Chicago')}
+                aria-label={tr('Nama koleksi')}
                 maxLength={80}
                 className={cn(input, 'font-bold')}
                 autoFocus={!item}
@@ -654,14 +671,14 @@ function CollectibleForm({
                   onClick={() => camRef.current?.click()}
                   className="flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 py-2.5 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
-                  <Camera size={15} /> Kamera
+                  <Camera size={15} /> {tr('Kamera')}
                 </button>
                 <button
                   type="button"
                   onClick={() => galRef.current?.click()}
                   className="flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 py-2.5 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
-                  <ImagePlus size={15} /> Galeri
+                  <ImagePlus size={15} /> {tr('Galeri')}
                 </button>
               </div>
               <input
@@ -692,7 +709,7 @@ function CollectibleForm({
 
       {card && variants.length > 0 && (
         <div>
-          <span className={label}>Cetakan</span>
+          <span className={label}>{tr('Cetakan')}</span>
           <div className="flex flex-wrap gap-1.5">
             {variants.map(([k, p]) => {
               const idr = priceIdr(p.price, p.currency, rates);
@@ -717,19 +734,19 @@ function CollectibleForm({
       <div className="grid grid-cols-2 gap-3">
         {isSteam ? (
           <div>
-            <span className={label}>Jumlah</span>
+            <span className={label}>{b === 'id' ? 'Jumlah' : tr('Kuantitas')}</span>
             <p className="rounded-2xl bg-slate-100 px-4 py-3 fs-15 font-extrabold tabular-nums text-slate-900 dark:bg-slate-800 dark:text-white">
-              {qty} <span className="fs-11 font-semibold text-slate-400">dari inventaris</span>
+              {qty} <span className="fs-11 font-semibold text-slate-400">{tr('dari inventaris')}</span>
             </p>
           </div>
         ) : (
           <div>
-            <span className={label}>Jumlah</span>
+            <span className={label}>{b === 'id' ? 'Jumlah' : tr('Kuantitas')}</span>
             <div className="flex items-center justify-between rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => setQty((n) => Math.max(1, n - 1))}
-                aria-label="Kurangi"
+                aria-label={tr('Kurangi')}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
               >
                 <Minus size={16} />
@@ -738,7 +755,7 @@ function CollectibleForm({
               <button
                 type="button"
                 onClick={() => setQty((n) => Math.min(9999, n + 1))}
-                aria-label="Tambah"
+                aria-label={tr('Tambah')}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
               >
                 <Plus size={16} />
@@ -747,20 +764,20 @@ function CollectibleForm({
           </div>
         )}
         <label className="block">
-          <span className={label}>Harga beli / item</span>
+          <span className={label}>{tr('Harga beli / item')}</span>
           <span
             className={cn(
               input,
               'flex items-center gap-1.5 focus-within:bg-white focus-within:ring-indigo-500 dark:focus-within:bg-slate-900',
             )}
           >
-            <span className="text-slate-400">Rp</span>
+            <span className="text-slate-400">{tr('Rp')}</span>
             <input
               value={group(price)}
               onChange={(e) => setPrice(digits(e.target.value))}
               inputMode="numeric"
               placeholder="0"
-              aria-label="Harga beli per item"
+              aria-label={tr('Harga beli per item')}
               className="min-w-0 flex-1 bg-transparent tabular-nums outline-none"
             />
           </span>
@@ -769,25 +786,25 @@ function CollectibleForm({
 
       {!isMarket && (
         <label className="block">
-          <span className={label}>Nilai pasar sekarang / item</span>
+          <span className={label}>{tr('Nilai pasar sekarang / item')}</span>
           <span
             className={cn(
               input,
               'flex items-center gap-1.5 focus-within:bg-white focus-within:ring-indigo-500 dark:focus-within:bg-slate-900',
             )}
           >
-            <span className="text-slate-400">Rp</span>
+            <span className="text-slate-400">{tr('Rp')}</span>
             <input
               value={group(manual)}
               onChange={(e) => setManual(digits(e.target.value))}
               inputMode="numeric"
-              placeholder="Kosongkan = sama dengan harga beli"
-              aria-label="Nilai sekarang per item"
+              placeholder={tr('Kosongkan = sama dengan harga beli')}
+              aria-label={tr('Nilai sekarang per item')}
               className="min-w-0 flex-1 bg-transparent tabular-nums outline-none"
             />
           </span>
           <span className="mt-1 block px-1 fs-11 text-slate-400">
-            Cek harga jual terbaru di marketplace, lalu perbarui di sini sesekali.
+            {tr('Cek harga jual terbaru di marketplace, lalu perbarui di sini sesekali.')}
           </span>
         </label>
       )}
@@ -795,7 +812,8 @@ function CollectibleForm({
       <div className="rounded-3xl bg-slate-50 p-4 dark:bg-slate-800/60">
         <div className="flex items-baseline justify-between gap-3">
           <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">
-            Nilai sekarang{qty > 1 ? ` (${qty}×)` : ''}
+            {tr('Nilai sekarang')}
+            {qty > 1 ? ` (${qty}×)` : ''}
           </span>
           <span className="fsh-20 font-extrabold tabular-nums text-slate-900 dark:text-white">
             {formatIDR(Math.round(unitValue * qty))}
@@ -808,27 +826,28 @@ function CollectibleForm({
               gain >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
             )}
           >
-            {gain >= 0 ? '+' : '−'}
-            {formatIDR(Math.round(Math.abs(gain)))} dari harga beli
+            {tr('{a} dari harga beli', {
+              a: `${gain >= 0 ? '+' : '−'}${formatIDR(Math.round(Math.abs(gain)))}`,
+            })}
           </p>
         )}
         {isPokemon && (
           <p className="mt-1 fs-11 text-slate-400">
-            Harga pasar TCGplayer/Cardmarket, dikonversi ke Rupiah & diperbarui otomatis.
+            {tr('Harga pasar TCGplayer/Cardmarket, dikonversi ke Rupiah & diperbarui otomatis.')}
           </p>
         )}
         {isSteam && (
           <p className="mt-1 fs-11 text-slate-400">
             {item?.marketPrice != null
-              ? 'Median penjualan Skinport/Steam Market, dikonversi ke Rupiah & diperbarui otomatis.'
-              : 'Harga pasar sedang diambil — muncul setelah pembaruan berikutnya.'}
+              ? tr('Median penjualan Skinport/Steam Market, dikonversi ke Rupiah & diperbarui otomatis.')
+              : tr('Harga pasar sedang diambil — muncul setelah pembaruan berikutnya.')}
           </p>
         )}
       </div>
 
       {!isSteam && (
         <div>
-          <span className={label}>Kondisi</span>
+          <span className={label}>{tr('Kondisi')}</span>
           <div className="flex flex-wrap gap-1.5">
             {COLLECTIBLE_CONDITIONS.map((c) => (
               <button
@@ -837,7 +856,7 @@ function CollectibleForm({
                 onClick={() => setCondition(condition === c ? null : c)}
                 className={chip(condition === c)}
               >
-                {c}
+                {tr(c)}
               </button>
             ))}
           </div>
@@ -846,18 +865,18 @@ function CollectibleForm({
       <div className="grid grid-cols-2 gap-3">
         {!isSteam && (
           <label className="block">
-            <span className={label}>Grade</span>
+            <span className={label}>{tr('Grade')}</span>
             <input
               value={grade}
               onChange={(e) => setGrade(e.target.value)}
               maxLength={30}
-              placeholder="mis. PSA 10"
+              placeholder={tr('mis. PSA 10')}
               className={input}
             />
           </label>
         )}
         <label className={cn('block', isSteam && 'col-span-2')}>
-          <span className={label}>Didapat</span>
+          <span className={label}>{tr('Didapat')}</span>
           <input
             type="date"
             value={acquired}
@@ -868,13 +887,13 @@ function CollectibleForm({
         </label>
       </div>
       <label className="block">
-        <span className={label}>Catatan</span>
+        <span className={label}>{tr('Catatan')}</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           maxLength={500}
-          placeholder="Tempat beli, sleeve, lokasi simpan… (opsional)"
+          placeholder={tr('Tempat beli, sleeve, lokasi simpan… (opsional)')}
           className={cn(input, 'resize-none')}
         />
       </label>
@@ -886,7 +905,7 @@ function CollectibleForm({
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}{' '}
-        {item ? 'Simpan perubahan' : 'Simpan ke Koleksiku'}
+        {item ? tr('Simpan perubahan') : tr('Simpan ke Koleksiku')}
       </button>
       {item && (
         <button
@@ -900,12 +919,12 @@ function CollectibleForm({
               : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
           )}
         >
-          <Trash2 size={14} /> {confirmDelete ? 'Yakin hapus koleksi ini?' : 'Hapus dari Koleksiku'}
+          <Trash2 size={14} /> {confirmDelete ? tr('Yakin hapus koleksi ini?') : tr('Hapus dari Koleksiku')}
         </button>
       )}
       {item && isSteam && (
         <p className="text-center fs-11 text-slate-400">
-          Item yang dihapus muncul lagi saat sinkron Steam kalau masih ada di inventaris.
+          {tr('Item yang dihapus muncul lagi saat sinkron Steam kalau masih ada di inventaris.')}
         </p>
       )}
     </div>
