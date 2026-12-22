@@ -1,195 +1,86 @@
 'use client';
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { ChevronLeft, Mic, ShieldCheck, Sparkles } from 'lucide-react';
-import { LeoMascot, type LeoMood } from '@/components/mascot/LeoMascot';
-import { BalanceChip, BudgetChip, TxChip, VoiceChip } from './FinanceChips';
-import { LogoTulisan } from '@/components/brand/LogoTulisan';
+import { BarChart3, Mic, ShieldCheck } from 'lucide-react';
+import { Gelombang } from '@/components/situs/Gelombang';
+import { Merek } from '@/components/situs/Merek';
 
-// Kerangka halaman masuk/daftar (tema terang, bersih).
-// - Laptop (≥ lg): dua kolom — kiri panel brand pastel (diam saat digulir) berisi judul, 3 keunggulan, dan pita
-//   kartu fitur; kanan form di kartu putih dengan Leo mengintip di tepi atas.
-// - HP/tablet: pita pastel di atas (logo, judul, chip keunggulan), kartu form menumpuk di atasnya.
-const PERKS = [
-  { icon: Mic, title: 'Catat 5 detik', sub: 'Ketik, ngomong, atau foto struk.' },
-  { icon: Sparkles, title: 'Leo yang merangkum', sub: 'Saldo, budget, dan laporan tersusun sendiri.' },
-  { icon: ShieldCheck, title: 'Datamu aman', sub: 'Login terlindungi, verifikasi 2 langkah tersedia.' },
+// Kerangka halaman masuk & daftar website (aplikasi punya layar sendiri di /masuk).
+// - Laptop (≥ lg): panel navy dengan gelombang di kiri, form di kartu putih di kanan.
+// - HP/tablet: pita navy tipis berisi logo, form langsung di bawahnya.
+const KEUNGGULAN = [
+  { icon: Mic, teks: 'Catat lewat ketik, suara, atau foto struk' },
+  { icon: BarChart3, teks: 'Saldo, anggaran, dan laporan tersusun otomatis' },
+  { icon: ShieldCheck, teks: 'Verifikasi 2 langkah tersedia untuk akun Anda' },
 ];
-
-export function Aurora() {
-  // Cahaya pastel di latar terang. Tanpa filter blur (berat & bikin kedip di tablet): gradasi radial biasa,
-  // hanya transform yang bergerak.
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="auth-aurora absolute -left-40 -top-40 h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.18),transparent_65%)]" />
-      <div
-        className="auth-aurora absolute -right-32 top-1/4 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.2),transparent_65%)]"
-        style={{ animationDelay: '-6s' }}
-      />
-      <div
-        className="auth-aurora absolute -bottom-48 left-1/4 h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(168,85,247,0.14),transparent_65%)]"
-        style={{ animationDelay: '-11s' }}
-      />
-      <div className="absolute inset-0 bg-[radial-gradient(rgba(79,70,229,0.09)_1px,transparent_1px)] [background-size:22px_22px]" />
-    </div>
-  );
-}
-
-const Brand = ({ light = false }: { light?: boolean }) => (
-  <Link href="/" className="flex items-center gap-3">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.55)]">
-      <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={40} height={40} className="h-10 w-10 object-contain" />
-    </span>
-    <LogoTulisan tinggi={28} putih={light} />
-  </Link>
-);
 
 export function AuthLayout({
   headline,
   sub,
-  mood,
-  lookX,
+  judul,
+  deskripsi,
   children,
   footer,
-  backHref = '/mulai',
 }: {
   headline: string;
   sub: string;
-  mood: LeoMood;
-  lookX?: number;
+  judul: string;
+  deskripsi: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  backHref?: string;
 }) {
   // Jeda animasi masuk (CSS .auth-enter) per elemen.
-  const d = (k: number) => ({ '--d': `${0.08 + k * 0.08}s` }) as React.CSSProperties;
-  const back = (
-    <Link
-      href={backHref}
-      aria-label="Kembali"
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
-    >
-      <ChevronLeft size={20} />
-    </Link>
-  );
+  const d = (k: number) => ({ '--d': `${k * 0.07}s` }) as React.CSSProperties;
 
   return (
-    <div className="min-h-screen bg-[#f7f8fb] font-sans text-slate-900 selection:bg-indigo-100 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      {/* ── Panel brand (laptop) ── */}
-      <aside className="relative hidden overflow-hidden border-r border-slate-200/70 bg-gradient-to-br from-[#eef0ff] via-white to-[#fff5e4] text-slate-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:self-start">
-        <Aurora />
-        <div className="relative flex shrink-0 items-center gap-4 px-12 pt-10 xl:px-16 [@media(max-height:620px)]:pt-6">
-          {back}
-          <Brand />
-        </div>
-        <div className="relative flex flex-col px-12 pb-6 pt-[clamp(20px,6vh,72px)] xl:px-16">
-          <span
-            style={d(0)}
-            className="auth-enter relative inline-flex w-fit items-center gap-2 overflow-hidden rounded-full bg-amber-100 px-3.5 py-1.5 fs-13 font-bold text-amber-800 ring-1 ring-amber-200"
-          >
-            <span aria-hidden className="auth-shine" />
-            <Sparkles size={14} className="auth-twinkle" /> Gratis 14 hari · tanpa kartu kredit
-          </span>
-          {/* Satu <h1> per halaman = yang di pita HP (dibaca Googlebot mobile-first). Versi laptop
-              tetap heading level 1 bagi pembaca layar lewat role/aria-level. */}
-          <p
-            role="heading"
-            aria-level={1}
-            style={d(1)}
-            className="auth-enter mt-5 max-w-lg fsh-44 font-extrabold leading-[1.05] tracking-[-0.03em] xl:fsh-52 [@media(max-height:760px)]:mt-4 [@media(max-height:760px)]:fsh-40"
-          >
-            {headline}
-          </p>
-          <p
-            style={d(2)}
-            className="auth-enter mt-4 max-w-md fs-16 leading-relaxed text-slate-500 [@media(max-height:760px)]:hidden"
-          >
-            {sub}
-          </p>
-          {/* Pita kartu fitur yang berjalan terus (muat juga di layar pendek) */}
-          <div
-            aria-hidden
-            className="relative -mx-12 my-3 shrink-0 overflow-hidden py-4 [@media(max-height:620px)]:my-0 [@media(max-height:620px)]:py-2 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)] xl:-mx-16"
-          >
-            <div className="auth-ticker flex w-max items-center gap-6 pl-6">
-              {[0, 1].map((k) => (
-                <div key={k} className="flex shrink-0 items-center gap-6">
-                  <TxChip />
-                  <VoiceChip />
-                  <BudgetChip />
-                  <BalanceChip />
-                </div>
+    <div className="situs flex min-h-dvh flex-col bg-white font-sans lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <aside className="relative hidden overflow-hidden bg-brand-navy text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:self-start">
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(90%_60%_at_85%_0%,rgba(8,101,233,0.5),transparent_70%)]"
+        />
+        <Gelombang className="h-[34%]" />
+        <div className="relative flex h-full flex-col px-12 py-10 xl:px-16">
+          <Merek putih />
+          <div className="my-auto max-w-lg pb-[22vh] pt-8">
+            <p
+              style={d(0)}
+              className="auth-enter fsh-44 font-extrabold leading-[1.08] tracking-[-0.035em] text-balance xl:fsh-52"
+            >
+              {headline}
+            </p>
+            <p style={d(1)} className="auth-enter mt-5 max-w-md fs-17 leading-relaxed text-white/80">
+              {sub}
+            </p>
+            <ul className="mt-9 space-y-4 [@media(max-height:700px)]:hidden">
+              {KEUNGGULAN.map((k, i) => (
+                <li key={k.teks} style={d(2 + i)} className="auth-enter flex items-center gap-3.5 fs-15 text-white/90">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-sky ring-1 ring-white/15">
+                    <k.icon size={17} aria-hidden />
+                  </span>
+                  {k.teks}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-          <ul className="mt-2 max-w-md space-y-4 [@media(max-height:620px)]:space-y-2">
-            {PERKS.map((p, i) => (
-              <li key={p.title} style={d(3 + i)} className="auth-enter flex items-start gap-4">
-                <span
-                  className="paper-float flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-orange-400 text-slate-950 shadow-[0_10px_24px_-10px_rgba(251,191,36,0.9)]"
-                  style={{ animationDelay: `${-i * 1.6}s`, animationDuration: '4.5s' } as React.CSSProperties}
-                >
-                  <p.icon size={19} strokeWidth={2.4} />
-                </span>
-                <span>
-                  <span className="block fs-15.5 font-bold">{p.title}</span>
-                  <span className="block fs-14 text-slate-500 [@media(max-height:620px)]:hidden">{p.sub}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
       </aside>
 
-      {/* ── Kolom form ── */}
-      <main className="relative flex min-h-screen flex-col">
-        {/* Pita atas (HP/tablet) */}
-        <div className="relative overflow-hidden rounded-b-[36px] bg-gradient-to-br from-[#eef0ff] via-white to-[#fff5e4] px-5 pb-32 pt-5 text-slate-900 ring-1 ring-slate-200/60 sm:px-8 lg:hidden">
-          <Aurora />
-          <div className="relative flex items-center gap-3">
-            {back}
-            <Brand />
-          </div>
-          <h1
-            style={d(0)}
-            className="auth-enter relative mt-6 max-w-md fsh-30 font-extrabold leading-[1.1] tracking-tight"
-          >
-            {headline}
-          </h1>
-          <div style={d(1)} className="auth-enter relative mt-4 flex flex-wrap gap-2">
-            {PERKS.map((p) => (
-              <span
-                key={p.title}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 fs-12 font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200"
-              >
-                <p.icon size={13} className="text-amber-500" /> {p.title}
-              </span>
-            ))}
+      <main className="relative flex flex-1 flex-col lg:min-h-dvh lg:bg-brand-soft">
+        <div className="relative flex h-[92px] items-start justify-center overflow-hidden bg-brand-navy pt-5 lg:hidden">
+          <Gelombang className="h-9" />
+          <div className="relative">
+            <Merek putih tinggi={26} />
           </div>
         </div>
 
-        <div className="relative flex flex-1 flex-col items-center px-4 pb-10 sm:px-8 lg:justify-center lg:py-12">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(rgba(79,70,229,0.08)_1px,transparent_1px)] [background-size:22px_22px] lg:block"
-          />
-          <div className="relative -mt-[120px] w-full max-w-[440px] lg:mt-0">
-            {/* Leo mengintip di tepi atas kartu */}
-            <div style={d(1)} className="auth-enter pointer-events-none relative z-20 -mb-[30px] flex justify-center">
-              <LeoMascot mood={mood} lookX={lookX} size={124} interactive />
+        <div className="flex flex-1 flex-col items-center px-5 pb-10 pt-8 sm:px-8 sm:pt-12 lg:justify-center lg:py-12">
+          <div className="w-full max-w-[460px]">
+            <div style={d(1)} className="auth-enter lg:rounded-2xl lg:border lg:border-slate-200/80 lg:bg-white lg:p-10 lg:shadow-[0_24px_60px_-36px_rgba(7,27,89,0.35)]">
+              <h1 className="fsh-28 font-extrabold leading-tight tracking-[-0.03em] text-brand-navy sm:fsh-32">{judul}</h1>
+              <p className="mt-2 fs-15 leading-relaxed text-slate-600">{deskripsi}</p>
+              <div className="mt-7">{children}</div>
             </div>
-            <div
-              style={d(2)}
-              className="auth-enter relative z-10 rounded-[32px] bg-white p-6 pt-9 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.35)] ring-1 ring-slate-200/70 sm:p-9 sm:pt-11"
-            >
-              <span
-                aria-hidden
-                className="absolute inset-x-10 top-0 h-[3px] rounded-b-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400"
-              />
-              {children}
-            </div>
-            {footer && <div className="mt-5 text-center text-xs text-slate-400">{footer}</div>}
+            {footer && <div className="mt-6 text-center fs-13 leading-relaxed text-slate-500">{footer}</div>}
           </div>
         </div>
       </main>
@@ -197,14 +88,25 @@ export function AuthLayout({
   );
 }
 
-// Komponen kecil yang dipakai bersama halaman masuk & daftar.
-export const authInputWrap =
-  'group flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 transition-all focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-500/10';
-export const authInput =
-  'w-full bg-transparent py-3.5 fs-15 font-medium text-slate-900 outline-none placeholder:text-slate-400';
-export const authLabel = 'mb-1.5 block pl-1 fs-13 font-semibold text-slate-600';
-export const authPrimaryBtn =
-  'group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-4 fs-15 font-bold text-white shadow-[0_14px_30px_-12px_rgba(79,70,229,0.7)] transition-all hover:-translate-y-0.5 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0';
+// Cahaya pastel di latar terang, dipakai /mulai.
+export function Aurora() {
+  // Cahaya pastel di latar terang. Tanpa filter blur (berat & bikin kedip di tablet): gradasi radial biasa,
+  // hanya transform yang bergerak.
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="auth-aurora absolute -left-40 -top-40 h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(8,101,233,0.14),transparent_65%)]" />
+      <div
+        className="auth-aurora absolute -right-32 top-1/4 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(72,165,255,0.2),transparent_65%)]"
+        style={{ animationDelay: '-6s' }}
+      />
+      <div
+        className="auth-aurora absolute -bottom-48 left-1/4 h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(8,101,233,0.1),transparent_65%)]"
+        style={{ animationDelay: '-11s' }}
+      />
+      <div className="absolute inset-0 bg-[radial-gradient(rgba(8,101,233,0.09)_1px,transparent_1px)] [background-size:22px_22px]" />
+    </div>
+  );
+}
 
 export const GoogleIcon = ({ size = 18 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>

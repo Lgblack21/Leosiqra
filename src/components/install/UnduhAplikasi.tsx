@@ -9,6 +9,7 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isAppMode } from '@/lib/authNext';
 import { detectPlatform, isInAppBrowser, type Platform } from '@/lib/pwaInstall';
 import { ChangePasswordModal } from '@/components/modals/ChangePasswordModal';
+import { tombolBiru, tombolGaris } from '@/components/situs/gaya';
 import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
@@ -83,10 +84,6 @@ export function QrPasang({ className }: { className?: string }) {
   );
 }
 
-const tombolUtama =
-  'rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-7 py-4 text-sm font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(79,70,229,0.7)] transition-all hover:-translate-y-0.5';
-const tombolPutih =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-bold text-slate-800 ring-1 ring-slate-200 transition-colors hover:bg-slate-50';
 
 // Tautan ke cara pasang di iPhone (/install membuka tab iPhone sendiri dari ?hp=iphone).
 const IPHONE_HREF = '/install?hp=iphone#cara-pasang';
@@ -121,21 +118,20 @@ export function UnduhSection() {
   const p = usePerangkat();
   if (p === 'aplikasi') return null;
   return (
-    <section id="unduh" className="relative scroll-mt-24 px-5 py-20 sm:px-6 sm:py-28">
-      <div className="lp-card mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 rounded-[36px] p-8 sm:p-14 lg:grid-cols-[minmax(0,1fr)_auto]">
+    <section id="unduh" className="relative scroll-mt-20 px-5 pb-4 sm:px-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 rounded-2xl bg-brand-soft p-7 sm:p-12 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
-          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{tr('Unduh aplikasi')}</p>
-          <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">{tr('Lebih enak dibuka dari HP.')}</h2>
-          <p className="mt-5 max-w-xl leading-relaxed text-slate-500">
+          <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.03em] text-brand-navy sm:text-4xl">{tr('Lebih enak dibuka dari HP.')}</h2>
+          <p className="mt-5 max-w-xl leading-relaxed text-slate-600">
             {tr(
               'Di Android, unduh APK-nya. Di iPhone, untuk sementara Leosiqra dipasang lewat Safari ke layar utama. Akun dan datanya sama dengan yang di website, dan website tetap bisa dipakai tanpa memasang apa pun.',
             )}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {p !== 'ios' && <TombolUnduhApk className={tombolUtama} />}
+            {p !== 'ios' && <TombolUnduhApk className={tombolBiru} />}
             <Link
               href={IPHONE_HREF}
-              className={p === 'ios' ? cn('inline-flex items-center justify-center gap-2', tombolUtama) : tombolPutih}
+              className={p === 'ios' ? tombolBiru : tombolGaris}
             >
               <Share size={16} /> {tr('Pasang di iPhone')}
             </Link>

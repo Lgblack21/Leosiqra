@@ -115,15 +115,27 @@ export function InstallBanner() {
       .catch(() => ({}));
     // Beri waktu sebentar supaya event install dari Chrome sempat masuk, dan
     // iklan tidak langsung menutupi halaman begitu dibuka.
-    const wait = new Promise((r) => setTimeout(r, 2500));
+    // Di beranda website: tunggu pengunjung menggulir melewati layar pertama dulu.
+    const lewatHero = () => window.scrollY > window.innerHeight * 0.9;
+    let gulir: (() => void) | undefined;
+    const wait = Promise.all([
+      new Promise((r) => setTimeout(r, 2500)),
+      pathname !== '/' || lewatHero()
+        ? null
+        : new Promise<void>((r) => {
+            gulir = () => lewatHero() && r();
+            window.addEventListener('scroll', gulir, { passive: true });
+          }),
+    ]);
     Promise.all([related, opened, wait]).then(([rel, op]) => {
       if (alive)
         setSignals({ related: rel as boolean, opened: op as { leosiqra?: string; inputCepat?: string }, ready: true });
     });
     return () => {
       alive = false;
+      if (gulir) window.removeEventListener('scroll', gulir);
     };
-  }, [area]);
+  }, [area, pathname]);
 
   useEffect(() => {
     if (!area || !signals.ready) return;
@@ -200,6 +212,7 @@ export function InstallBanner() {
           exit={{ opacity: 0, y: 30, scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           className={cn(
+            area === 'public' && 'situs',
             // Banner ada di root layout (di luar ThemeProvider) → ikut mode gelap
             // sendiri di area yang punya mode gelap (/app & halaman member web).
             (pathname.startsWith('/app') || isMemberPath(pathname)) && readResolvedTheme() === 'dark' && 'dark',

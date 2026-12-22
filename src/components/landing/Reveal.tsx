@@ -2,7 +2,8 @@
 
 import { motion, useReducedMotion } from 'framer-motion';
 
-// Hormati "kurangi gerakan" di pengaturan perangkat: langsung tampil tanpa animasi.
+// Hormati "kurangi gerakan" di pengaturan perangkat: langsung tampil tanpa animasi. Markup awalnya
+// tetap sama dengan HTML statis (hanya durasinya 0) supaya tidak ada galat hydration.
 export function Reveal({
   children,
   delay = 0,
@@ -18,14 +19,13 @@ export function Reveal({
 }) {
   const reduce = useReducedMotion();
   const Comp = motion[as];
-  if (reduce) return <Comp className={className}>{children}</Comp>;
   return (
     <Comp
       className={className}
-      initial={{ opacity: 0, y, filter: 'blur(8px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.9, delay, ease: [0.16, 1, 0.3, 1] }}
+      transition={reduce ? { duration: 0 } : { duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </Comp>
