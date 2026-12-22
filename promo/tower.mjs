@@ -33,7 +33,11 @@ export const buildMetrik = (history, queue, stats) => {
     f.n += 1;
     byFormat.set(key, f);
   }
-  const week = queue.filter((q) => q.status === "terposting" && Date.now() - Date.parse(q.postAt) < 7 * 86400e3);
+  // Video masuk hitungan 7 hari kalau sudah tayang di minimal satu platform (punya id), diukur dari
+  // createdAt — BUKAN status/postAt: posting ulang IG/FB (POST /api/promo/queue {ulang}) mereset status ke
+  // "terjadwal" dan memajukan postAt, sehingga views YT video yang sudah tayang ikut hilang (12-22: 394 → 2).
+  const posted = (q) => Boolean(q.ig?.id || q.yt?.id || q.fb?.id);
+  const week = queue.filter((q) => posted(q) && Date.now() - Date.parse(q.createdAt || q.postAt) < 7 * 86400e3);
   const views = (p) => sumMetric(week, p, "views");
   const likes = (p) => sumMetric(week, p, "likes");
   return {

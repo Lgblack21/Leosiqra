@@ -53,7 +53,7 @@ export async function auditPage(url) {
   const links = [...h.matchAll(/<a\b[^>]+href=["']([^"'#]+)["']/gi)].map((m) => m[1]);
   const internal = links.filter((l) => l.startsWith("/") || l.includes("leosiqra.com")).length;
   if (r.status !== 200) issues.push(`HTTP ${r.status}`);
-  if (!title) issues.push("title kosong"); else if (title.length > 65) issues.push(`title ${title.length} karakter (>65, terpotong di Google)`); else if (title.length < 25) issues.push(`title pendek (${title.length})`);
+  if (!title) issues.push("title kosong"); else if (title.length > 65) issues.push(`title ${title.length} karakter (>65, terpotong di Google)`); else if (title.length < 25 && !/\/auth\//.test(url)) issues.push(`title pendek (${title.length})`); // halaman Masuk/Daftar sengaja ringkas (sitelink, 4.6.1)
   if (!desc) issues.push("meta description kosong"); else if (desc.length > 160) issues.push(`description ${desc.length} karakter (>160)`); else if (desc.length < 70) issues.push(`description pendek (${desc.length})`);
   if (!canonical) issues.push("tanpa canonical");
   if (h1 !== 1) issues.push(`jumlah h1 = ${h1} (idealnya 1)`);
