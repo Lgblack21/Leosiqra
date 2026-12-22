@@ -19,3 +19,7 @@ export const withNext = (path: string, next: string | null) =>
 // Dibuka sebagai aplikasi (PWA terpasang atau APK/iOS) → pakai layar masuk
 // aplikasi (/masuk), bukan halaman login/perkenalan website.
 export const isAppMode = () => isStandaloneDisplay() || isNativeApp();
+
+/** Masuk dari Input Cepat → minta sesi khusus input (server hanya mengizinkan mencatat). */
+export const loginScope = (next: string | null | undefined): 'input' | undefined =>
+  next && /^\/input-cepat(\/|\?|$)/.test(next) ? 'input' : undefined;

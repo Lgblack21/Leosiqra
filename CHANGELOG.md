@@ -200,6 +200,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.24.0 | 22 Des 2026 | Perapian Usahaku dan aplikasi Tim |
 | 4.24.1 | 22 Des 2026 | Logo pembuka tampil sebentar dulu |
 | 4.25.0 | 22 Des 2026 | Tetap bisa mencatat tanpa internet |
+| 4.25.1 | 22 Des 2026 | Keamanan: ganti sandi & Input Cepat khusus input |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -213,6 +214,17 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.25.1 — 2026-12-22 — Keamanan: ganti sandi & Input Cepat khusus input
+
+- **Ganti kata sandi sekarang mengeluarkan semua perangkat lain.** Kalau ada yang sempat masuk ke akunmu di
+  HP atau komputer lain, begitu kamu ganti sandi dia langsung keluar. Perangkat yang kamu pakai untuk
+  mengganti tetap masuk.
+- **Input Cepat jadi khusus input.** Masuk lewat Input Cepat sekarang cuma bisa mencatat: lihat rekening dan
+  saldonya, pilih kategori, simpan transaksi (termasuk yang tersimpan saat offline), dan membatalkan catatan
+  yang baru dibuat. Beranda, laporan, pengaturan, dan data lain tidak bisa dibuka dari situ. Cocok untuk HP
+  kasir atau HP keluarga yang ikut mencatat.
+- Yang sudah masuk di Input Cepat sebelum versi ini tetap seperti biasa sampai keluar lalu masuk lagi.
 
 ## 4.25.0 — 2026-12-22 — Tetap bisa mencatat tanpa internet
 

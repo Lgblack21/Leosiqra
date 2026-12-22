@@ -128,6 +128,8 @@ type AppUser = {
   email: string;
   name: string;
   role: "admin" | "user";
+  // "input" = sesi Input Cepat (hanya mencatat, lihat INPUT_SCOPE_ROUTES). Tidak ada = sesi penuh.
+  scope?: "input";
   plan: "FREE" | "PRO";
   // Paket yang sedang aktif (FREE/BASIC/PRO/MAX), diisi readSession. Lihat tierOf.
   tier?: Tier;
@@ -335,8 +337,14 @@ const legacySessionSignature = async (env: Env, sessionId: string) => {
   return toBase64Url(digest);
 };
 
-const createSessionToken = async (env: Env, sessionId: string) =>
-  `${sessionId}.${await signSession(env, sessionId)}`;
+// Sesi Input Cepat ("kunci khusus input"): token `<id>.i.<HMAC("input:"+id)>`. Cakupan ada di
+// tanda tangan (bukan kolom DB), jadi tidak bisa diubah klien jadi sesi penuh tanpa SESSION_SECRET.
+// Token lama/penuh tetap `<id>.<HMAC(id)>`.
+type SessionScope = "full" | "input";
+const createSessionToken = async (env: Env, sessionId: string, scope: SessionScope = "full") =>
+  scope === "input"
+    ? `${sessionId}.i.${await signSession(env, `input:${sessionId}`)}`
+    : `${sessionId}.${await signSession(env, sessionId)}`;
 
 const constantTimeEqual = (a: string, b: string) => {
   if (a.length !== b.length) {
@@ -497,7 +505,12 @@ const verifyPassword = async (env: Env, password: string, passwordHash: string) 
 const SESSION_TTL_SECONDS_WEB = 60 * 60 * 24 * 30;
 const SESSION_TTL_SECONDS_PWA = 60 * 60 * 24 * 365 * 100;
 
-const createSession = async (env: Env, request: Request, user: AppUser, options: { permanent?: boolean } = {}) => {
+const createSession = async (
+  env: Env,
+  request: Request,
+  user: AppUser,
+  options: { permanent?: boolean; scope?: SessionScope } = {}
+) => {
   const sessionId = generateId();
   const ttlSeconds = options.permanent ? SESSION_TTL_SECONDS_PWA : SESSION_TTL_SECONDS_WEB;
   const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
@@ -533,7 +546,7 @@ const createSession = async (env: Env, request: Request, user: AppUser, options:
   await env.DB.prepare(sql).bind(...bindValues).run();
 
   return {
-    token: await createSessionToken(env, sessionId),
+    token: await createSessionToken(env, sessionId, options.scope),
     expiresAt,
     maxAgeSeconds: ttlSeconds,
   };
@@ -581,18 +594,27 @@ const readSession = async (env: Env, request: Request) => {
     return null;
   }
 
-  const [sessionId, providedSignature] = token.split(".");
-  if (!sessionId || !providedSignature) {
-    return null;
-  }
-
-  const expectedHmac = await signSession(env, sessionId);
-  const legacySignature = await legacySessionSignature(env, sessionId);
-  if (
-    !constantTimeEqual(providedSignature, expectedHmac) &&
-    !constantTimeEqual(providedSignature, legacySignature)
-  ) {
-    return null;
+  const parts = token.split(".");
+  const sessionId = parts[0];
+  let scope: SessionScope = "full";
+  if (parts.length === 3 && parts[1] === "i") {
+    if (!sessionId || !parts[2] || !constantTimeEqual(parts[2], await signSession(env, `input:${sessionId}`))) {
+      return null;
+    }
+    scope = "input";
+  } else {
+    const providedSignature = parts.length === 2 ? parts[1] : "";
+    if (!sessionId || !providedSignature) {
+      return null;
+    }
+    const expectedHmac = await signSession(env, sessionId);
+    const legacySignature = await legacySessionSignature(env, sessionId);
+    if (
+      !constantTimeEqual(providedSignature, expectedHmac) &&
+      !constantTimeEqual(providedSignature, legacySignature)
+    ) {
+      return null;
+    }
   }
 
   type SessionJoinRow = {
@@ -661,9 +683,12 @@ const readSession = async (env: Env, request: Request) => {
 
   return {
     sessionId: result.session_id,
+    scope,
     user: {
       id: result.user_id,
-      role: result.role,
+      // Sesi Input Cepat tidak pernah membawa hak admin.
+      role: scope === "input" ? "user" : result.role,
+      ...(scope === "input" ? { scope } : {}),
       email: result.email,
       name: result.name,
       plan: result.plan,
@@ -778,6 +803,21 @@ async function handleDeleteSession(request: Request, env: Env, sessionId: string
   return json({ ok: true });
 }
 
+// Sesi Input Cepat hanya boleh memanggil daftar ini (selain itu 403, default tolak). Cukup untuk
+// layar Input Cepat: lihat rekening + saldo & kategori, catat transaksi (termasuk antrean offline),
+// bantuan AI teks/suara, lalu tag/lokasi/batal untuk catatan yang BARU dibuat (lihat INPUT_EDIT_WINDOW_MS).
+const INPUT_SCOPE_ROUTES: { method: string; path: RegExp; recentTx?: boolean }[] = [
+  { method: "GET", path: /^\/api\/member\/(accounts|categories|preferences|profile|transactions)$/ },
+  { method: "POST", path: /^\/api\/member\/(quick-transaction|transactions|categories|app-opened)$/ },
+  { method: "POST", path: /^\/api\/member\/ai\/(parse-transaction|transcribe)$/ },
+  { method: "GET", path: /^\/api\/member\/places\/search$/ },
+  { method: "PUT", path: /^\/api\/member\/(transactions|places)\/([^/]+)$/, recentTx: true },
+  { method: "DELETE", path: /^\/api\/member\/transactions\/([^/]+)$/, recentTx: true },
+];
+const INPUT_EDIT_WINDOW_MS = 30 * 60 * 1000;
+const inputOnly = () =>
+  json({ error: "Input Cepat hanya untuk mencatat transaksi. Buka aplikasi Leosiqra untuk fitur lainnya.", code: "input_only" }, { status: 403 });
+
 const requireSession = async (env: Env, request: Request, requiredRole?: "admin" | "user") => {
   const session = await readSession(env, request);
   if (!session) {
@@ -785,6 +825,20 @@ const requireSession = async (env: Env, request: Request, requiredRole?: "admin"
   }
   if (requiredRole === "admin" && session.user.role !== "admin") {
     return { error: json({ error: "Forbidden" }, { status: 403 }) };
+  }
+  if (session.scope === "input") {
+    const { pathname } = new URL(request.url);
+    const rule = INPUT_SCOPE_ROUTES.find((r) => r.method === request.method && r.path.test(pathname));
+    if (!rule || requiredRole === "admin") return { error: inputOnly() };
+    if (rule.recentTx) {
+      // Ubah/batal hanya untuk transaksi yang dicatat dalam 30 menit terakhir (jam server).
+      const txId = decodeURIComponent(pathname.split("/").pop() ?? "");
+      const tx = await env.DB.prepare("SELECT created_at FROM transactions WHERE id = ? AND user_id = ?")
+        .bind(txId, session.user.id)
+        .first<{ created_at: string | null }>();
+      const at = tx?.created_at ? Date.parse(tx.created_at.includes("T") ? tx.created_at : `${tx.created_at.replace(" ", "T")}Z`) : NaN;
+      if (!tx || !Number.isFinite(at) || Date.now() - at > INPUT_EDIT_WINDOW_MS) return { error: inputOnly() };
+    }
   }
   return { session };
 };
@@ -2924,6 +2978,8 @@ async function handleLogin(request: Request, env: Env) {
     password?: string;
     twoFactorToken?: string;
     isPwa?: boolean;
+    // "input" = login dari Input Cepat → sesi khusus input (lihat INPUT_SCOPE_ROUTES).
+    scope?: string;
   }>(request);
 
   if (!payload.email || !payload.password) {
@@ -3005,7 +3061,7 @@ async function handleLogin(request: Request, env: Env) {
       whatsapp: user.whatsapp,
       twoFactorEnabled: Boolean(user.two_factor_secret),
     },
-    { permanent: payload.isPwa === true }
+    { permanent: payload.isPwa === true, scope: payload.scope === "input" ? "input" : "full" }
   );
 
   // Non-fatal: batasi jumlah sesi web bersamaan & kabari device lain kalau ada
@@ -3056,7 +3112,10 @@ async function handleLogin(request: Request, env: Env) {
 }
 
 async function handleMe(request: Request, env: Env) {
-  const session = await readSession(env, request);
+  const read = await readSession(env, request);
+  // Sesi khusus input hanya "masuk" di Input Cepat; halaman lain melihatnya belum masuk
+  // (lalu meminta login penuh) — semua API selain mencatat juga ditolak requireSession.
+  const session = read?.scope === "input" && request.headers.get("x-leosiqra-halaman") !== "input-cepat" ? null : read;
   let settings: Awaited<ReturnType<typeof getMaintenanceSettings>> = null;
   try {
     settings = await getMaintenanceSettings(env);
@@ -3121,6 +3180,8 @@ const clearOauthStateCookie = () =>
 // dari sanitizeNext di src/lib/authNext.ts.
 const isAppNext = (value: string | null | undefined): value is string =>
   Boolean(value && /^\/(app|input-cepat|olahragaku|izinkan-ai)(\/|\?|$)/.test(value));
+// Masuk dari Input Cepat (next=/input-cepat) → sesi khusus input.
+const isInputNext = (value: string | null | undefined) => Boolean(value && /^\/input-cepat(\/|\?|$)/.test(value));
 
 const oauthNextCookie = (next: string) =>
   `oauth_next=${encodeURIComponent(next)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`;
@@ -3337,7 +3398,7 @@ async function handleGoogleCallback(request: Request, env: Env) {
     status: user.status,
     whatsapp: user.whatsapp,
     twoFactorEnabled: Boolean(user.two_factor_secret),
-  });
+  }, { scope: isInputNext(cookieNext) ? "input" : "full" });
 
   const destination =
     user.role === "admin"
@@ -3385,7 +3446,7 @@ async function handleGoogle2fa(request: Request, env: Env) {
       id: user.id, email: user.email, name: user.name, role: user.role, plan: user.plan,
       status: user.status, whatsapp: user.whatsapp, twoFactorEnabled: Boolean(user.two_factor_secret),
     },
-    { permanent: payload.isPwa === true }
+    { permanent: payload.isPwa === true, scope: isInputNext(pending.next) ? "input" : "full" }
   );
   const destination = user.role === "admin" ? "/admin" : isAppNext(pending.next) ? pending.next : "/dashboard";
   return jsonWithCookies(
@@ -3405,14 +3466,20 @@ async function handleListTransactions(request: Request, env: Env) {
   // Cap dinaikkan agar laporan bulanan/tahunan tidak diam-diam kehilangan transaksi lama
   // dari periode yang dipilih (dashboard menyaring berdasarkan tanggal di sisi client).
   const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 2000) : 50;
+  // Sesi Input Cepat hanya melihat catatan 2 hari terakhir (total "hari ini" + batal), bukan riwayat.
+  const inputOnlyScope = authResult.session.scope === "input";
   const rows = await env.DB.prepare(
     `SELECT *
        FROM transactions
-      WHERE user_id = ?
+      WHERE user_id = ?${inputOnlyScope ? " AND substr(date, 1, 10) >= ?" : ""}
       ORDER BY date DESC, created_at DESC
       LIMIT ?`
   )
-    .bind(authResult.session.user.id, limit)
+    .bind(
+      ...(inputOnlyScope
+        ? [authResult.session.user.id, new Date(Date.now() + 7 * 3_600_000 - 86_400_000).toISOString().slice(0, 10), limit]
+        : [authResult.session.user.id, limit])
+    )
     .all();
 
   return json({ items: rows.results });
@@ -7294,8 +7361,13 @@ async function handleChangeMemberPassword(request: Request, env: Env) {
     .bind(await hashPassword(env, payload.newPassword), user.id)
     .run();
   await revokeAllMcpTokens(env, user.id);
+  // Semua perangkat lain (web, PWA/APK yang "permanen", Input Cepat) ikut keluar — kalau ada yang
+  // sempat masuk diam-diam, ganti password harus menendangnya. Sesi yang dipakai sekarang tetap.
+  const others = await env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?")
+    .bind(user.id, authResult.session.sessionId)
+    .run();
 
-  return json({ ok: true });
+  return json({ ok: true, loggedOutOthers: others.meta?.changes ?? 0 });
 }
 
 async function handleUpdateMemberTwoFactor(request: Request, env: Env) {

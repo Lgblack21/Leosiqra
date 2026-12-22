@@ -11,6 +11,8 @@ export type User = {
   // menyesuaikan alur Ganti Password / Reset Data, yang keduanya butuh
   // verifikasi "password saat ini" yang tidak pernah ada untuk akun ini.
   hasPassword?: boolean;
+  /** 'input' = masuk lewat Input Cepat: server hanya mengizinkan mencatat transaksi. */
+  scope?: 'input';
 };
 
 type CompatUserPayload = {
@@ -21,10 +23,18 @@ type CompatUserPayload = {
   photoURL?: string | null;
   role?: string | null;
   hasPassword?: boolean;
+  scope?: string | null;
 };
+
+// Sesi khusus input hanya berlaku di Input Cepat; halaman lain menganggapnya belum masuk
+// (server juga menolak semua API selain pencatatan), jadi user diminta masuk dengan akun penuh.
+const diInputCepat = () => typeof window !== 'undefined' && /^\/input-cepat(\/|$)/.test(window.location.pathname);
 
 const toCompatUser = (payload: CompatUserPayload | null | undefined): User | null => {
   if (!payload || !payload.id) {
+    return null;
+  }
+  if (payload.scope === 'input' && !diInputCepat()) {
     return null;
   }
 
@@ -35,6 +45,7 @@ const toCompatUser = (payload: CompatUserPayload | null | undefined): User | nul
     photoURL: payload.photo_url ?? payload.photoURL ?? null,
     role: payload.role === 'admin' ? 'admin' : 'user',
     hasPassword: payload.hasPassword ?? true,
+    ...(payload.scope === 'input' ? { scope: 'input' as const } : {}),
   };
 };
 

@@ -97,6 +97,9 @@ export default function InputCepatPage() {
   const place = usePlaceDraft({ type, date: date ?? undefined, struk });
   const [undoItem, setUndoItem] = useState<UndoItem | null>(null);
   const [uid, setUid] = useState('');
+  // Masuk lewat Input Cepat = sesi khusus input: tanpa jalan ke beranda/profil/rekening
+  // (server juga menolak semua selain mencatat).
+  const [khususInput, setKhususInput] = useState(false);
   // Nominal "meletup" sebentar saat terisi dari ketik pintar / suara / struk.
   const amountControls = useAnimationControls();
 
@@ -139,6 +142,7 @@ export default function InputCepatPage() {
       }
       setAuthState('ok');
       setUid(u.uid);
+      setKhususInput(u.scope === 'input');
       reportAppOpened('input-cepat');
 
       const loadAccounts = () =>
@@ -363,14 +367,21 @@ export default function InputCepatPage() {
           className="md:pb-14"
           title={
             <div className="flex items-center gap-3 min-w-0">
+              {!khususInput && (
+                <Link
+                  href={homeHref}
+                  aria-label="Kembali ke menu utama"
+                  className="w-10 h-10 shrink-0 rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center active:scale-95 transition-transform"
+                >
+                  <ArrowLeft size={18} />
+                </Link>
+              )}
               <Link
-                href={homeHref}
-                aria-label="Kembali ke menu utama"
-                className="w-10 h-10 shrink-0 rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center active:scale-95 transition-transform"
+                href={khususInput ? '#' : linkProfil}
+                onClick={khususInput ? (e) => e.preventDefault() : undefined}
+                aria-disabled={khususInput || undefined}
+                className="flex items-center gap-3 min-w-0"
               >
-                <ArrowLeft size={18} />
-              </Link>
-              <Link href={linkProfil} className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-white/20 shrink-0 overflow-hidden ring-2 ring-white/40">
                   {/* Foto/avatar Leo dari profil terkini — sama dengan web & app HP. */}
                   {me ? (
@@ -391,6 +402,7 @@ export default function InputCepatPage() {
                   </h1>
                   <p className="fs-11 font-bold text-white/75 truncate">
                     {profile?.name ? `Halo, ${profile.name.split(' ')[0]}` : 'Leosiqra'}
+                    {khususInput ? ' · khusus input' : ''}
                   </p>
                 </div>
               </Link>
@@ -630,10 +642,16 @@ export default function InputCepatPage() {
                     {accounts.length === 0 ? (
                       <p className="text-xs font-medium text-slate-400">
                         Belum ada rekening.{' '}
-                        <Link href={linkRekening} className="text-indigo-600 font-bold underline">
-                          Buat dulu
-                        </Link>
-                        .
+                        {khususInput ? (
+                          'Buat dulu di aplikasi Leosiqra.'
+                        ) : (
+                          <>
+                            <Link href={linkRekening} className="text-indigo-600 font-bold underline">
+                              Buat dulu
+                            </Link>
+                            .
+                          </>
+                        )}
                       </p>
                     ) : (
                       // Rekening sebagai deretan kartu yang bisa digeser — pilih dengan satu ketukan.

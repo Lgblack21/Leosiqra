@@ -19,7 +19,7 @@ import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { isNativeApp } from '@/lib/pwaInstall';
-import { isAppMode, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
+import { isAppMode, loginScope, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
 
 export default function LoginPage() {
@@ -130,6 +130,7 @@ export default function LoginPage() {
           // Sesi PWA ter-install dibuat permanen di backend (lihat handleLogin) —
           // tab browser biasa tetap pakai masa berlaku normal.
           isPwa: isStandaloneDisplay() || isNativeApp(),
+          scope: loginScope(next),
         },
       });
 
@@ -164,6 +165,7 @@ export default function LoginPage() {
         password,
         twoFactorToken: enteredToken,
         isPwa: isStandaloneDisplay() || isNativeApp(),
+          scope: loginScope(next),
       },
     });
 

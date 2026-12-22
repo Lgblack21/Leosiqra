@@ -111,6 +111,12 @@ async function kirim<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...option
   if (options.json !== undefined) {
     headers.set('content-type', 'application/json');
   }
+  // Sesi khusus input (masuk dari Input Cepat) hanya dikenali /api/auth/me kalau permintaannya
+  // dari halaman Input Cepat; halaman lain melihatnya sebagai belum masuk. Bukan batas keamanan
+  // (server tetap menolak semua API selain mencatat), hanya supaya halaman lain minta masuk ulang.
+  if (typeof window !== 'undefined' && /^\/input-cepat(\/|$)/.test(window.location.pathname)) {
+    headers.set('x-leosiqra-halaman', 'input-cepat');
+  }
 
   const batas = batasMs ? new AbortController() : null;
   const timer = batas ? setTimeout(() => batas.abort(), batasMs) : undefined;
