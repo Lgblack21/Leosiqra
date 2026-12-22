@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { storeBuild } from '@/lib/storeBuild';
-import { NATIVE_CODE_BASE } from '@/lib/version';
+import { NATIVE_CODE_BASE, NATIVE_VERSION } from '@/lib/version';
 
 // Cek update APK Android dari GitHub Releases (repo publik). Release yang
 // punya file APK = APK baru (dibuat workflow "Rilis APK Android"); release tanpa
@@ -19,6 +19,9 @@ const APK_APP = /^leosiqra-android-(\d+\.\d+\.\d+)\.apk$/;
 const APK_LAMA = /^leosiqra-(\d+\.\d+\.\d+)\.apk$/;
 const CACHE_KEY = 'leosiqra:apk-update-cache:v2';
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000; // batas API GitHub tanpa login: 60/jam per IP
+// Web yang sedang dimuat tahu versi Aplikasi terbaru (NATIVE_VERSION). Kalau hasil cek
+// tersimpan lebih lama dari itu, APK baru saja dirilis → cek lagi, tidak menunggu 6 jam.
+const RECHECK_STALE_MS = 5 * 60 * 1000;
 
 // trial = yang terpasang APK uji coba lama (dari Artifacts "Build APK Android",
 // versinya selalu 1.0.0 dan kuncinya beda dengan APK rilis). APK rilis tidak
@@ -75,19 +78,37 @@ export function latestApk(releases: unknown): Latest | null {
   return best;
 }
 
+// GitHub tidak bisa dicek (batas API per IP habis, sering terjadi di jaringan seluler):
+// pakai versi dari web yang dimuat; alamat filenya tetap (lihat release-android.yml).
+function latestFromWeb(): Latest {
+  const repo = 'https://github.com/Lgblack21/Leosiqra/releases';
+  return {
+    version: NATIVE_VERSION,
+    url: `${repo}/download/app-v${NATIVE_VERSION}/leosiqra-android-${NATIVE_VERSION}.apk`,
+    page: `${repo}/tag/app-v${NATIVE_VERSION}`,
+    jalur: 'app',
+  };
+}
+
 async function fetchLatest(force: boolean): Promise<Latest | null> {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (raw && !force) {
       const c = JSON.parse(raw) as { at: number; latest: Latest | null };
-      if (Date.now() - c.at < CHECK_EVERY_MS) return c.latest;
+      const basi = c.latest?.jalur !== 'app' || compareVersion(c.latest.version, NATIVE_VERSION) < 0;
+      if (Date.now() - c.at < (basi ? RECHECK_STALE_MS : CHECK_EVERY_MS)) return c.latest;
     }
   } catch {
     /* cache rusak → ambil ulang */
   }
-  const res = await fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } });
-  if (!res.ok) return null;
-  const latest = latestApk(await res.json());
+  let latest: Latest | null;
+  try {
+    const res = await fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return latestFromWeb();
+    latest = latestApk(await res.json());
+  } catch {
+    return latestFromWeb();
+  }
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), latest }));
   } catch {

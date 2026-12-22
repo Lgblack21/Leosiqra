@@ -191,6 +191,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.17.0 | 22 Des 2026 | Aplikasi HP lebih halus, tanpa glitch |
 | 4.18.0 | 22 Des 2026 | Logo baru Leosiqra |
 | 4.18.1 | 22 Des 2026 | Layar pembuka lebih bersih |
+| 4.18.2 | 22 Des 2026 | Link unduh APK di Pengaturan, termasuk di tablet |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -204,6 +205,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.18.2 — 2026-12-22 — Link unduh APK di Pengaturan, termasuk di tablet
+
+- **Link unduh update di Pengaturan** (APK Android) sekarang juga muncul di tablet posisi lebar. Sebelumnya cuma ada di tampilan sempit. Letaknya juga dipindah ke atas, dekat profil.
+- Kalau versi terbaru sudah terpasang, link itu **hilang sendiri** dari Pengaturan.
+- **APK baru lebih cepat ketahuan**, tidak perlu menunggu sampai 6 jam.
+- Kalau pengecekan ke GitHub gagal, aplikasi tidak lagi salah bilang "sudah terbaru".
 
 ## 4.18.1 — 2026-12-22 — Layar pembuka lebih bersih
 

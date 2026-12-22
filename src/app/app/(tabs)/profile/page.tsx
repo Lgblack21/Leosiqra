@@ -165,6 +165,8 @@ export default function ProfilePage() {
         )}
       </FadeIn>
 
+      <ApkUpdateCard />
+
       <FadeIn delay={0.03} className="grid grid-cols-2 gap-3">
         <Link
           href="/app/koin"
@@ -341,10 +343,6 @@ export default function ProfilePage() {
           AI agent
         </h2>
         <McpConnectCard />
-      </FadeIn>
-
-      <FadeIn delay={0.09}>
-        <ApkUpdateCard />
       </FadeIn>
 
       <FadeIn delay={0.1}>

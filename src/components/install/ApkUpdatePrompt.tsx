@@ -1,31 +1,32 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { App as CapacitorApp } from '@capacitor/app';
-import { Download, RefreshCw, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, X } from 'lucide-react';
 import { checkApkUpdate, openApkDownload, type ApkUpdate } from '@/lib/apkUpdate';
-import { storeBuild } from '@/lib/storeBuild';
 
 // Update APK Android dari GitHub Releases:
 // - ApkUpdatePrompt: kartu info di layar, paling banyak SEKALI sehari.
-// - ApkUpdateCard: menu tetap di Pengaturan (web & /app), badge NEW selama belum update.
+// - ApkUpdateCard: link unduh di Pengaturan (web & /app), tampil selama belum update.
 const SHOWN_KEY = 'leosiqra:apk-update-shown-day';
 const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD waktu lokal
 
-function useApkUpdate(delayMs: number) {
+function useApkUpdate() {
   const [update, setUpdate] = useState<ApkUpdate | null>(null);
   useEffect(() => {
     let alive = true;
-    const t = setTimeout(() => {
+    const cek = () => {
+      if (document.visibilityState !== 'visible') return;
       void checkApkUpdate().then((u) => alive && setUpdate(u));
-    }, delayMs);
+    };
+    cek();
+    // Balik dari browser / pemasang APK → cek lagi supaya kartunya ikut keadaan terbaru.
+    document.addEventListener('visibilitychange', cek);
     return () => {
       alive = false;
-      clearTimeout(t);
+      document.removeEventListener('visibilitychange', cek);
     };
-  }, [delayMs]);
-  return [update, setUpdate] as const;
+  }, []);
+  return update;
 }
 
 export function ApkUpdatePrompt() {
@@ -147,71 +148,36 @@ function NewBadge() {
   );
 }
 
-const noopSubscribe = () => () => {};
-
-// Menu "Update aplikasi" di Pengaturan — hanya tampil di APK Android.
+// Link unduh APK di Pengaturan (web & /app) — hanya di APK Android, dan hanya selama yang
+// terpasang belum versi terbaru. Setelah update terpasang, kartunya hilang sendiri.
 export function ApkUpdateCard({ className = '' }: { className?: string }) {
-  const [update, setUpdate] = useApkUpdate(0);
-  const [installed, setInstalled] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [checkedNow, setCheckedNow] = useState(false);
-  // Server/prerender = false, klien = cek Capacitor (hindari beda hasil saat hidrasi).
-  const native = useSyncExternalStore(
-    noopSubscribe,
-    // Versi Play Store diperbarui lewat Play → kartu update APK tidak ditampilkan.
-    () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && storeBuild() !== 'play',
-    () => false,
-  );
-
-  useEffect(() => {
-    if (!native) return;
-    CapacitorApp.getInfo()
-      .then((i) => setInstalled(i.version))
-      .catch(() => {});
-  }, [native]);
-
-  if (!native) return null;
-
-  const recheck = async () => {
-    setChecking(true);
-    setUpdate(await checkApkUpdate(true));
-    setChecking(false);
-    setCheckedNow(true);
-  };
+  const update = useApkUpdate();
+  if (!update) return null;
 
   return (
     <div className={className}>
       <button
         type="button"
-        onClick={() => (update ? openApkDownload(update.url) : void recheck())}
-        disabled={checking}
-        className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-left disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900"
+        onClick={() => openApkDownload(update.url)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-indigo-200 bg-white p-4 text-left dark:border-indigo-500/40 dark:bg-slate-900"
       >
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
-            update ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15'
-          }`}
-        >
-          {update ? <Download size={19} /> : <RefreshCw size={18} className={checking ? 'animate-spin' : ''} />}
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-indigo-600 text-white">
+          <Download size={19} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-            Update aplikasi {update && <NewBadge />}
+            Unduh update aplikasi <NewBadge />
           </span>
           <span className="block text-[13px] text-slate-500 dark:text-slate-400">
-            {update
-              ? update.trial
-                ? `Versi resmi ${update.latest} tersedia · yang terpasang versi uji coba. Ketuk untuk unduh.`
-                : update.lama
-                  ? `Android ${update.latest} tersedia · terpasang versi lama (${update.installed}). Ketuk untuk unduh.`
-                  : `Android ${update.latest} tersedia · terpasang ${update.installed}. Ketuk untuk unduh.`
-              : checking
-                ? 'Mengecek…'
-                : `Android ${installed ? `${installed} ` : ''}sudah terbaru${checkedNow ? '' : ' · ketuk untuk cek'}`}
+            {update.trial
+              ? `Versi resmi ${update.latest} tersedia · yang terpasang versi uji coba.`
+              : update.lama
+                ? `Android ${update.latest} tersedia · terpasang versi lama (${update.installed}).`
+                : `Android ${update.latest} tersedia · terpasang ${update.installed}.`}
           </span>
         </span>
       </button>
-      {update && <InstallHelp trial={update.trial} />}
+      <InstallHelp trial={update.trial} />
     </div>
   );
 }

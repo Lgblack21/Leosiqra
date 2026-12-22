@@ -1175,6 +1175,7 @@ export function SettingsPanel({
           {isPro ? 'PRO' : 'Gratis'}
         </span>
       </button>
+      <ApkUpdateCard />
       <label className="flex items-center gap-2.5 rounded-[14px] bg-white px-3 py-2.5 ring-1 ring-slate-200 transition focus-within:ring-indigo-300">
         <Search size={16} className="shrink-0 text-slate-400" />
         <input
@@ -1316,6 +1317,8 @@ export function SettingsPanel({
             </div>
           </div>
 
+          <ApkUpdateCard />
+
           {/* Cari pengaturan */}
           <label className="flex items-center gap-3 rounded-[18px] bg-slate-100 px-4 py-3 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-indigo-300">
             <Search size={18} className="shrink-0 text-slate-400" />
@@ -1446,8 +1449,6 @@ export function SettingsPanel({
                   onClick={() => nav('bantuan')}
                 />
               </div>
-
-              <ApkUpdateCard />
 
               <SectionLabel>Akun</SectionLabel>
               <Group>

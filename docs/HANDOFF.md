@@ -18,6 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.18.2 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
+  `ApkUpdateCard` dulu hanya di menu Pengaturan sempit, tidak ada di menu kiri layar ≥1024px (tablet mendatar). Sekarang di
+  keduanya + /app/profile (di atas), dan hilang kalau versi terpasang sudah terbaru. `apkUpdate.ts`: cache 6 jam diabaikan
+  (cek lagi tiap 5 menit) kalau lebih lama dari NATIVE_VERSION; API GitHub gagal → pakai NATIVE_VERSION.
+  Teruji Playwright (Capacitor & API di-mock). BELUM dicek di tablet asli.
 - **2026-12-22 — DEPLOY #290 (24fd1a3, tanpa SQL, versi tidak dinaikkan): posting ulang IG/FB.** Halaman FB lama terhapus
   (akun Meta Bos sempat banned) → IG/FB gagal 13–21 Des (9 video hanya YT). Bos buat Halaman baru "Leosiqra" + token System
   User baru, ganti secret `IG_ACCESS_TOKEN` & `FB_PAGE_ID` (IG_USER_ID tetap) → `/api/promo/meta-check` IG+FB ok.
