@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (live: web 4.17.0 + app 1.0.1, deploy main #288)
+Terakhir diperbarui: 2026-12-22 (live: web 4.18.0 + app 1.0.2 via #289, + Worker posting ulang via #290)
 
 ## Siapa sedang kerja
 
@@ -17,6 +17,15 @@ kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
 sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
+
+- **2026-12-22 — DEPLOY #290 (24fd1a3, tanpa SQL, versi tidak dinaikkan): posting ulang IG/FB.** Halaman FB lama terhapus
+  (akun Meta Bos sempat banned) → IG/FB gagal 13–21 Des (9 video hanya YT). Bos buat Halaman baru "Leosiqra" + token System
+  User baru, ganti secret `IG_ACCESS_TOKEN` & `FB_PAGE_ID` (IG_USER_ID tetap) → `/api/promo/meta-check` IG+FB ok.
+  Worker: `POST /api/promo/queue {id, ulang:["ig","fb"], postAt}` mereset HANYA platform tanpa id (YT tidak dobel), item
+  harus ada & tidak terjadwal. 9 video dijadwal ulang 2 jam sekali 22/12 08:47 → 23/12 00:47 WIB; video pertama TERBUKTI
+  (IG reel/DhO6aajhFOA, FB reel/1608863541008931). Catatan: #289 (aad80af) sudah men-deploy 4.18.0 + logo sebelum ini —
+  entri "4.18.0 BELUM di-deploy" di bawah sudah basi. Patch "terposting sebagian" (Tower dev/fix-kesalahan-posting-sebagian-20261217)
+  masih belum di main.
 
 - **2026-12-22 — 4.18.0 (web) + app 1.0.2 SIAP, BELUM di-deploy, tanpa SQL, native BERUBAH (ikon, splash).**
   Logo baru Leosiqra (huruf L daun, biru tua). Semua ikon dibuat dari `scripts/logo/buat-ikon.mjs` (sumber di
