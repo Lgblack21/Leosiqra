@@ -809,8 +809,8 @@ async function handleDeleteSession(request: Request, env: Env, sessionId: string
 
 // ── Keamanan ala aplikasi bank (migrasi 0056) ─────────────────────────────────────────────────
 // 1) Satu HP aplikasi (APK/iOS) per akun: login aplikasi dari HP lain wajib kode email, lalu HP lama
-//    keluar dan PIN/sidik jarinya terhapus. Admin bisa memberi izin sekali (30 menit) setelah verifikasi.
-// 2) Kunci aplikasi opsional (PIN 6 digit, sidik jari/Face ID) yang juga ditegakkan server:
+//    keluar dan kunci aplikasi/biometriknya terhapus. Admin bisa memberi izin sekali (30 menit) setelah verifikasi.
+// 2) Kunci aplikasi opsional (biometrik atau kata sandi akun, tanpa PIN) yang juga ditegakkan server:
 //    sesi aplikasi yang terkunci hanya boleh memanggil /api/member/app-lock/*.
 // Request aplikasi dikenali dari penanda user agent WebView (capacitor.config.ts → appendUserAgent).
 // Penanda bisa dipalsukan, tapi hanya merugikan pemalsunya sendiri (dia jadi terikat aturan 1 HP).
@@ -925,7 +925,7 @@ async function loginGate(
 }
 
 // Setelah sesi aplikasi dibuat: ikat HP ini ke akun. HP lama (kalau beda) dikeluarkan dan
-// PIN/sidik jarinya dihapus. Dipanggil hanya untuk request aplikasi.
+// kunci aplikasi/biometriknya dihapus. Dipanggil hanya untuk request aplikasi.
 async function bindAppDevice(env: Env, request: Request, userId: string, sessionId: string, deviceId: string | null) {
   const platform = appPlatformOf(request);
   if (!platform) return;
@@ -982,7 +982,7 @@ async function appDeviceGate(env: Env, request: Request, session: { sessionId: s
   const { pathname } = new URL(request.url);
   if ((row.pin_hash || row.bio_hash) && !pathname.startsWith("/api/member/app-lock")) {
     const until = row.unlocked_until ? Date.parse(row.unlocked_until) : 0;
-    if (!(until > Date.now())) return json({ error: "Aplikasi terkunci. Masukkan PIN dulu.", code: "app_locked" }, { status: 423 });
+    if (!(until > Date.now())) return json({ error: "Aplikasi terkunci. Masuk dulu.", code: "app_locked" }, { status: 423 });
     // Geser batas kunci (jarang ditulis: hanya kalau sisa < setengah jendela).
     if (until - Date.now() < APP_UNLOCK_WINDOW_MS / 2) {
       await env.DB.prepare("UPDATE app_devices SET unlocked_until = ?, last_seen_at = ? WHERE user_id = ?")
@@ -1296,17 +1296,42 @@ async function handleLoginCode(request: Request, env: Env) {
   return finishPendingLogin(env, request, user, pending);
 }
 
-// ── Kunci aplikasi (PIN & sidik jari/Face ID), hanya dari aplikasi ─────────────────────────
-// GET    /api/member/app-lock            → { aktif, pin, bio, terkunci, hp }
-// POST   /api/member/app-lock/pin        { pin, currentPin? }   pasang/ganti PIN (6 angka)
-// DELETE /api/member/app-lock/pin        { pin }                matikan kunci (PIN & sidik jari)
-// POST   /api/member/app-lock/bio        { secret }             nyalakan sidik jari/Face ID (butuh PIN)
-// DELETE /api/member/app-lock/bio                               matikan sidik jari/Face ID
-// POST   /api/member/app-lock/unlock     { pin } | { secret }   buka kunci
+// ── Kunci aplikasi (kata sandi akun + biometrik), gaya aplikasi bank ───────────────────────
+// Keputusan Bos (22 Des 2026): tanpa PIN/pola. Layar kunci "Halo, nama · username disensor · Masuk":
+// Masuk = biometrik; gagal/tidak dipasang = kata sandi akun. Tetap opsional.
+// app_devices.pin_hash dipakai sebagai PENANDA "kunci aktif" (nilai 'sandi'); hash PIN lama dari
+// aplikasi 1.1.0 juga dianggap aktif, tapi bukanya sekarang pakai kata sandi akun.
+// GET    /api/member/app-lock            → { aktif, bio, terkunci, hp, nama, label, punyaSandi }
+// POST   /api/member/app-lock/aktif      { password }           nyalakan kunci
+// DELETE /api/member/app-lock/aktif      { password }           matikan kunci (biometrik ikut mati)
+// POST   /api/member/app-lock/bio        { secret }             nyalakan biometrik (kunci harus aktif)
+// DELETE /api/member/app-lock/bio                               matikan biometrik
+// POST   /api/member/app-lock/unlock     { password } | { secret }  buka kunci
 // POST   /api/member/app-lock/lock                              kunci sekarang (aplikasi ke latar belakang)
-// POST   /api/member/app-lock/reset      { password }           lupa PIN: buka & matikan kunci pakai kata sandi akun
-const PIN_RE = /^\d{6}$/;
 const BIO_SECRET_RE = /^[A-Za-z0-9_-]{32,128}$/;
+const KUNCI_AKTIF = "sandi";
+
+// "LE*********1": username kalau ada, kalau belum ada bagian depan email. Tidak pernah dikirim utuh.
+const sensorLabel = (username: string | null | undefined, email: string) => {
+  const dasar = (username || email.split("@")[0] || "").toUpperCase();
+  if (dasar.length <= 3) return `${dasar.slice(0, 1)}***`;
+  return `${dasar.slice(0, 2)}${"*".repeat(Math.max(3, dasar.length - 3))}${dasar.slice(-1)}`;
+};
+const identitasKunci = async (env: Env, userId: string) => {
+  const u = await env.DB.prepare("SELECT name, email, username, password_hash FROM users WHERE id = ?")
+    .bind(userId)
+    .first<{ name: string; email: string; username: string | null; password_hash: string }>();
+  return {
+    nama: u?.name ?? "",
+    label: u ? sensorLabel(u.username, u.email) : "",
+    punyaSandi: Boolean(u && !u.password_hash.startsWith("oauth$")),
+    hash: u?.password_hash ?? "",
+  };
+};
+const sandiCocok = async (env: Env, hash: string, password: unknown) =>
+  typeof password === "string" && password.length > 0 && password.length <= 200 && Boolean(hash) && !hash.startsWith("oauth$") &&
+  (await verifyPassword(env, password, hash)).ok;
+
 async function handleAppLock(request: Request, env: Env) {
   const auth = await requireSession(env, request);
   if (auth.error) return auth.error;
@@ -1320,19 +1345,28 @@ async function handleAppLock(request: Request, env: Env) {
   const { pathname } = new URL(request.url);
   const sub = pathname.slice("/api/member/app-lock".length);
   const method = request.method;
-  const terkunci = Boolean(row.pin_hash || row.bio_hash) && !((row.unlocked_until ? Date.parse(row.unlocked_until) : 0) > Date.now());
+  const aktif = Boolean(row.pin_hash);
+  const terkunci = aktif && !((row.unlocked_until ? Date.parse(row.unlocked_until) : 0) > Date.now());
   const until = () => new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString();
-  const status = (r: Pick<AppDeviceRow, "pin_hash" | "bio_hash">, kunci = false) =>
-    json({ aktif: Boolean(r.pin_hash), pin: Boolean(r.pin_hash), bio: Boolean(r.bio_hash), terkunci: kunci, hp: row.label });
+  const id = await identitasKunci(env, userId);
+  const status = (r: { aktif: boolean; bio: boolean }, kunci = false) =>
+    json({ aktif: r.aktif, bio: r.bio, terkunci: kunci, hp: row.label, nama: id.nama, label: id.label, punyaSandi: id.punyaSandi });
 
-  if (sub === "" && method === "GET") return status(row, terkunci);
+  if (sub === "" && method === "GET") {
+    // PIN lama (aplikasi 1.1.0) di akun Google tanpa kata sandi: tidak ada cara membukanya lagi → matikan.
+    if (aktif && row.pin_hash !== KUNCI_AKTIF && !id.punyaSandi) {
+      await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0 WHERE user_id = ?").bind(userId).run();
+      return status({ aktif: false, bio: false });
+    }
+    return status({ aktif, bio: Boolean(row.bio_hash) }, terkunci);
+  }
 
   if (sub === "/lock" && method === "POST") {
     await env.DB.prepare("UPDATE app_devices SET unlocked_until = ? WHERE user_id = ?").bind(nowIso(), userId).run();
     return json({ ok: true });
   }
 
-  type Body = { pin?: string; currentPin?: string; secret?: string; password?: string };
+  type Body = { password?: string; secret?: string };
   const body = await parseJson<Body>(request).catch(() => ({}) as Body);
 
   if (sub === "/unlock" && method === "POST") {
@@ -1342,82 +1376,81 @@ async function handleAppLock(request: Request, env: Env) {
     let ok = false;
     if (typeof body.secret === "string" && row.bio_hash) {
       ok = BIO_SECRET_RE.test(body.secret) && constantTimeEqual(row.bio_hash, await sha256Hex(`bio:${userId}:${body.secret}`));
-    } else if (typeof body.pin === "string" && row.pin_hash) {
-      ok = PIN_RE.test(body.pin) && (await verifyPassword(env, body.pin, row.pin_hash)).ok;
+    } else if (typeof body.password === "string") {
+      ok = await sandiCocok(env, id.hash, body.password);
     } else {
-      return json({ error: "Kunci aplikasi tidak aktif." }, { status: 400 });
+      return json({ error: "Masukkan kata sandi." }, { status: 400 });
     }
     if (!ok) {
       const gagal = row.pin_fails + 1;
       if (gagal >= APP_PIN_MAX_FAILS) {
-        // Salah 5 kali: keluarkan HP ini & hapus PIN/sidik jari → wajib masuk lagi dengan sandi.
+        // Salah 5 kali: keluarkan HP ini & matikan kuncinya → wajib masuk lagi dari awal.
         await env.DB.batch([
           env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0, session_id = NULL WHERE user_id = ?").bind(userId),
           env.DB.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").bind(auth.session.sessionId, userId),
         ]);
         return jsonWithCookies(
-          { error: "PIN salah 5 kali. Demi keamanan kamu dikeluarkan; masuk lagi dengan email & kata sandi.", code: "pin_blocked" },
+          { error: "Salah 5 kali. Demi keamanan kamu dikeluarkan; masuk lagi dengan email & kata sandi.", code: "pin_blocked" },
           [clearSessionCookie(env), clearRoleCookie(env)],
           { status: 401 }
         );
       }
       await env.DB.prepare("UPDATE app_devices SET pin_fails = ? WHERE user_id = ?").bind(gagal, userId).run();
-      return json({ error: `PIN salah. Sisa ${APP_PIN_MAX_FAILS - gagal} kali coba.`, sisa: APP_PIN_MAX_FAILS - gagal }, { status: 401 });
+      const sisa = APP_PIN_MAX_FAILS - gagal;
+      return json({ error: body.secret ? "Biometrik tidak cocok. Masuk pakai kata sandi." : `Kata sandi salah. Sisa ${sisa} kali coba.`, sisa }, { status: 401 });
     }
     await env.DB.prepare("UPDATE app_devices SET pin_fails = 0, unlocked_until = ?, last_seen_at = ? WHERE user_id = ?").bind(until(), nowIso(), userId).run();
     return json({ ok: true });
   }
 
-  if (sub === "/reset" && method === "POST") {
+  // Mengubah pengaturan kunci hanya saat aplikasi terbuka (tidak terkunci).
+  if (terkunci) return json({ error: "Aplikasi terkunci. Masuk dulu.", code: "app_locked" }, { status: 423 });
+
+  if (sub === "/aktif" && (method === "POST" || method === "DELETE")) {
+    if (!id.punyaSandi) {
+      return json({ error: "Akunmu masuk dengan Google dan belum punya kata sandi. Buat kata sandi dulu di Keamanan akun.", code: "butuh_sandi" }, { status: 400 });
+    }
     if (!(await checkRateLimit(env, [`app-lock:${userId}`]))) {
       return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });
     }
-    const akun = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ?").bind(userId).first<{ password_hash: string }>();
-    const benar =
-      Boolean(akun) && typeof body.password === "string" && !akun!.password_hash.startsWith("oauth$") &&
-      (await verifyPassword(env, body.password, akun!.password_hash)).ok;
-    if (!benar) return json({ error: "Kata sandi salah." }, { status: 401 });
-    await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0, unlocked_until = ? WHERE user_id = ?")
-      .bind(until(), userId)
-      .run();
-    return status({ pin_hash: null, bio_hash: null });
-  }
-
-  // Mengubah pengaturan kunci hanya saat aplikasi terbuka (tidak terkunci).
-  if (terkunci) return json({ error: "Aplikasi terkunci. Masukkan PIN dulu.", code: "app_locked" }, { status: 423 });
-
-  if (sub === "/pin" && method === "POST") {
-    if (typeof body.pin !== "string" || !PIN_RE.test(body.pin)) return json({ error: "PIN harus 6 angka." }, { status: 400 });
-    if (/^(\d)\1{5}$/.test(body.pin) || "0123456789".includes(body.pin) || "9876543210".includes(body.pin)) {
-      return json({ error: "PIN terlalu mudah ditebak. Hindari angka kembar atau berurutan." }, { status: 400 });
-    }
-    if (row.pin_hash && !(typeof body.currentPin === "string" && (await verifyPassword(env, body.currentPin, row.pin_hash)).ok)) {
-      return json({ error: "PIN lama salah." }, { status: 401 });
-    }
-    await env.DB.prepare("UPDATE app_devices SET pin_hash = ?, pin_fails = 0, unlocked_until = ? WHERE user_id = ?")
-      .bind(await hashPassword(env, body.pin), until(), userId)
-      .run();
-    return status({ pin_hash: "x", bio_hash: row.bio_hash });
-  }
-  if (sub === "/pin" && method === "DELETE") {
-    if (!row.pin_hash) return status(row);
-    if (!(typeof body.pin === "string" && (await verifyPassword(env, body.pin, row.pin_hash)).ok)) {
-      return json({ error: "PIN salah." }, { status: 401 });
+    if (!(await sandiCocok(env, id.hash, body.password))) return json({ error: "Kata sandi salah." }, { status: 401 });
+    if (method === "POST") {
+      await env.DB.prepare("UPDATE app_devices SET pin_hash = ?, pin_fails = 0, unlocked_until = ? WHERE user_id = ?").bind(KUNCI_AKTIF, until(), userId).run();
+      return status({ aktif: true, bio: Boolean(row.bio_hash) });
     }
     await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0 WHERE user_id = ?").bind(userId).run();
-    return status({ pin_hash: null, bio_hash: null });
+    return status({ aktif: false, bio: false });
   }
   if (sub === "/bio" && method === "POST") {
-    if (!row.pin_hash) return json({ error: "Pasang PIN dulu sebelum menyalakan sidik jari/Face ID." }, { status: 400 });
-    if (typeof body.secret !== "string" || !BIO_SECRET_RE.test(body.secret)) return json({ error: "Data sidik jari tidak valid." }, { status: 400 });
+    if (!aktif) return json({ error: "Nyalakan kunci aplikasi dulu." }, { status: 400 });
+    if (typeof body.secret !== "string" || !BIO_SECRET_RE.test(body.secret)) return json({ error: "Data biometrik tidak valid." }, { status: 400 });
     await env.DB.prepare("UPDATE app_devices SET bio_hash = ? WHERE user_id = ?").bind(await sha256Hex(`bio:${userId}:${body.secret}`), userId).run();
-    return status({ pin_hash: row.pin_hash, bio_hash: "x" });
+    return status({ aktif, bio: true });
   }
   if (sub === "/bio" && method === "DELETE") {
     await env.DB.prepare("UPDATE app_devices SET bio_hash = NULL WHERE user_id = ?").bind(userId).run();
-    return status({ pin_hash: row.pin_hash, bio_hash: null });
+    return status({ aktif, bio: false });
   }
   return json({ error: "Not found" }, { status: 404 });
+}
+
+// PWA iPhone: kunci dipegang perangkat, tapi kata sandi tetap dicek server (tidak pernah disimpan di HP).
+// GET  /api/member/kunci-web             → { nama, label, punyaSandi }
+// POST /api/member/kunci-web  { password } → { ok } | 401 { sisa }
+async function handleKunciWeb(request: Request, env: Env) {
+  const auth = await requireSession(env, request);
+  if (auth.error) return auth.error;
+  if (auth.session.scope === "input") return inputOnly();
+  const userId = auth.session.user.id;
+  const id = await identitasKunci(env, userId);
+  if (request.method === "GET") return json({ nama: id.nama, label: id.label, punyaSandi: id.punyaSandi });
+  if (request.method !== "POST") return json({ error: "Method tidak didukung." }, { status: 405 });
+  if (!(await checkRateLimit(env, [`app-lock:${userId}`, `app-lock:ip:${clientIpOf(request)}`]))) {
+    return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });
+  }
+  const body = await parseJson<{ password?: string }>(request).catch(() => ({}) as { password?: string });
+  if (!id.punyaSandi) return json({ error: "Akunmu belum punya kata sandi.", code: "butuh_sandi" }, { status: 400 });
+  return (await sandiCocok(env, id.hash, body.password)) ? json({ ok: true }) : json({ error: "Kata sandi salah." }, { status: 401 });
 }
 
 // ── Admin: izin masuk di HP baru tanpa kode email (member tidak bisa menerima email) ──────────
@@ -27340,6 +27373,10 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
       if (url.pathname === "/api/member/persetujuan" || url.pathname.startsWith("/api/member/persetujuan/")) {
         const approvalId = url.pathname.slice("/api/member/persetujuan/".length) || null;
         return await handleMemberApprovals(request, env, approvalId);
+      }
+
+      if (url.pathname === "/api/member/kunci-web") {
+        return await handleKunciWeb(request, env);
       }
 
       if (url.pathname === "/api/member/app-lock" || url.pathname.startsWith("/api/member/app-lock/")) {
