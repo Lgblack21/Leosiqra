@@ -17,6 +17,12 @@ import { chromium } from "playwright";
 const W = 390;
 const H = 844;
 const SCALE = 2;
+// Halaman di luar /app (mis. /input-cepat) punya tata letak desktop mulai
+// breakpoint md (768px). Zoom CSS tidak mengubah lebar yang dilihat media query,
+// jadi viewport 780 memicu layout 2 kolom yang dijepit ke 390px (kesalahan
+// rekam-quick-breakpoint-md). Lebar rekam halaman itu dibatasi di bawah 768.
+const MD = 768;
+const recW = (shot) => (SHOTS[shot].path.startsWith("/app") ? W * SCALE : Math.min(W * SCALE, MD - 2));
 
 // Shot yang bisa direkam → apa yang dilakukan "jari" di layar. Hanya fitur yang
 // ada di content.mjs FEATURES. Scan struk & suara butuh kamera/mikrofon asli,
@@ -283,14 +289,14 @@ export const recordClips = async (planPath, out, log = console.log) => {
       const pub = Boolean(SHOTS[scene.shot].public);
       const ctx = await browser.newContext({
         ...(pub ? { userAgent: MOBILE_UA } : { storageState: state }),
-        viewport: pub ? { width: W, height: H } : { width: W * SCALE, height: H * SCALE },
+        viewport: pub ? { width: W, height: H } : { width: recW(scene.shot), height: H * SCALE },
         deviceScaleFactor: 1,
         isMobile: true,
         hasTouch: true,
         locale: "id-ID",
         timezoneId: "Asia/Jakarta",
         ignoreHTTPSErrors: true,
-        recordVideo: { dir, size: pub ? { width: W, height: H } : { width: W * SCALE, height: H * SCALE } },
+        recordVideo: { dir, size: pub ? { width: W, height: H } : { width: recW(scene.shot), height: H * SCALE } },
       });
       await ctx.addInitScript(pub ? INIT_PUB : INIT);
       const page = await ctx.newPage();
@@ -299,6 +305,8 @@ export const recordClips = async (planPath, out, log = console.log) => {
       try {
         await gotoSettled(page, `${base}${SHOTS[scene.shot].path}`);
         if (!pub && /\/auth\/login|\/onboarding/.test(page.url())) throw new Error(`diarahkan ke ${page.url()}`);
+        // Penjaga: layout desktop (md) di klip HP = gagal, bukan lolos diam-diam.
+        if (!pub && (await page.evaluate((md) => matchMedia(`(min-width: ${md}px)`).matches, MD))) throw new Error(`tata letak desktop (lebar ≥ ${MD}px) di klip HP`);
         // Klip mulai setelah splash "Memuat Leosiqra" hilang.
         await page.getByLabel("Memuat Leosiqra").waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
         await pause(page, 250);
