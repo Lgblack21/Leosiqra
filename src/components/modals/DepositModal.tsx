@@ -10,6 +10,7 @@ import { CategorySelect } from '@/components/CategorySelect';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface DepositModalProps {
   userId: string;
@@ -19,6 +20,7 @@ interface DepositModalProps {
 }
 
 export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModalProps) => {
+  const { tr, trBebas } = useTeks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -107,7 +109,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
   const handleCreate = async () => {
     if (!userId || !formData.name || !formData.amountInvested) return;
     if (!formData.accountId) {
-      setError('Pilih rekening sumber/tujuan dana dulu.');
+      setError(tr('Pilih rekening sumber/tujuan dana dulu.'));
       return;
     }
     setError('');
@@ -157,7 +159,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
       });
     } catch (e) {
       console.error(e);
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan deposito. Silakan coba lagi.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan deposito. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -167,34 +169,38 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={editData ? 'Edit Deposito' : 'Buka Deposito Baru'}
+      title={editData ? tr('Edit Deposito') : tr('Buka Deposito Baru')}
       maxWidth="max-w-lg"
     >
       <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            {trBebas(error)}
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nama Deposito</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Nama Deposito')}
+            </label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-              placeholder="Deposito Fleksi..."
+              placeholder={tr('Deposito Fleksi...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all"
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Bank / Institusi</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Bank / Institusi')}
+            </label>
             <input
               type="text"
               value={formData.platform}
               onChange={(e) => setFormData((p) => ({ ...p, platform: e.target.value }))}
-              placeholder="BCA, Mandiri..."
+              placeholder={tr('BCA, Mandiri...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all"
             />
           </div>
@@ -202,7 +208,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Nominal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Nominal')}</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
                 {getCurrencySymbol(formData.currency)}
@@ -218,7 +224,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
           <CurrencySelect
             value={formData.currency}
             onChange={(val) => setFormData({ ...formData, currency: val })}
-            label="Mata Uang"
+            label={tr('Mata Uang')}
           />
         </div>
 
@@ -230,31 +236,31 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
               </div>
               <div>
                 <p className="fs-9 font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">
-                  Terkonversi ke IDR
+                  {tr('Terkonversi ke IDR')}
                 </p>
                 <p className="text-sm font-black text-slate-900 leading-none">
                   ~ {formatCurrency(convertedAmount, 'IDR')}
                 </p>
               </div>
             </div>
-            <span className="fs-10 font-medium text-slate-400 italic">Live Rate</span>
+            <span className="fs-10 font-medium text-slate-400 italic">{tr('Live Rate')}</span>
           </div>
         )}
 
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Durasi</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Durasi')}</label>
             <div className="relative">
               <input
                 type="text"
                 readOnly
-                value={`${calculateDays(formData.dateInvested, formData.targetDate)} Hari`}
+                value={tr('{n} Hari', { n: calculateDays(formData.dateInvested, formData.targetDate) })}
                 className="w-full bg-slate-100 border-none rounded-xl py-3 px-4 text-sm font-bold text-slate-500 cursor-not-allowed"
               />
             </div>
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Bunga %</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Bunga %')}</label>
             <input
               type="number"
               step="0.01"
@@ -265,7 +271,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Pajak %</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Pajak %')}</label>
             <input
               type="number"
               step="0.01"
@@ -279,7 +285,9 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tanggal Penempatan</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Tanggal Penempatan')}
+            </label>
             <input
               type="date"
               value={formData.dateInvested}
@@ -289,7 +297,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
           </div>
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1 text-indigo-500">
-              Tanggal Jatuh Tempo
+              {tr('Tanggal Jatuh Tempo')}
             </label>
             <input
               type="date"
@@ -301,7 +309,9 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Rekening / Sumber</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Rekening / Sumber')}
+            </label>
             <div className="relative">
               <select
                 value={formData.accountId}
@@ -315,7 +325,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
                 }}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer"
               >
-                <option value="">Pilih Rekening</option>
+                <option value="">{tr('Pilih Rekening')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -331,16 +341,18 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
           <div className="space-y-2">
             {editData ? (
               <>
-                <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tipe Transaksi</label>
+                <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+                  {tr('Tipe Transaksi')}
+                </label>
                 <div className="relative">
                   <select
                     value={formData.transactionType}
                     onChange={(e) => setFormData((p) => ({ ...p, transactionType: e.target.value }))}
                     className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer"
                   >
-                    <option value="Penempatan">Penempatan</option>
-                    <option value="Penarikan">Penarikan</option>
-                    <option value="Bunga">Bunga</option>
+                    <option value="Penempatan">{tr('Penempatan')}</option>
+                    <option value="Penarikan">{tr('Penarikan')}</option>
+                    <option value="Bunga">{tr('Bunga')}</option>
                   </select>
                   <ChevronDown
                     size={14}
@@ -351,7 +363,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
             ) : (
               <>
                 <label className="fs-10 font-black text-emerald-600 uppercase tracking-widest pl-1">
-                  Perlakuan Saat Jatuh Tempo
+                  {tr('Perlakuan Saat Jatuh Tempo')}
                 </label>
                 <div className="relative">
                   <select
@@ -361,9 +373,9 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
                     }
                     className="w-full appearance-none bg-emerald-50/50 border border-emerald-100 focus:ring-2 focus:ring-emerald-100 rounded-xl py-3 px-4 text-sm font-bold text-emerald-700 transition-all cursor-pointer"
                   >
-                    <option value="cairkan">Cairkan Semua (Pokok + Bunga)</option>
-                    <option value="aro_bunga">ARO - Bunga Cair, Pokok Diperpanjang</option>
-                    <option value="aro_full">ARO - Pokok + Bunga Diperpanjang</option>
+                    <option value="cairkan">{tr('Cairkan Semua (Pokok + Bunga)')}</option>
+                    <option value="aro_bunga">{tr('ARO - Bunga Cair, Pokok Diperpanjang')}</option>
+                    <option value="aro_full">{tr('ARO - Pokok + Bunga Diperpanjang')}</option>
                   </select>
                   <ChevronDown
                     size={14}
@@ -378,7 +390,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
         {editData && formData.transactionType === 'Penempatan' && (
           <div className="space-y-2">
             <label className="fs-10 font-black text-emerald-600 uppercase tracking-widest pl-1">
-              Perlakuan Saat Jatuh Tempo
+              {tr('Perlakuan Saat Jatuh Tempo')}
             </label>
             <div className="relative">
               <select
@@ -388,9 +400,9 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
                 }
                 className="w-full appearance-none bg-emerald-50/50 border border-emerald-100 focus:ring-2 focus:ring-emerald-100 rounded-xl py-3 px-4 text-sm font-bold text-emerald-700 transition-all cursor-pointer"
               >
-                <option value="cairkan">Cairkan Semua (Pokok + Bunga)</option>
-                <option value="aro_bunga">ARO - Bunga Cair, Pokok Diperpanjang</option>
-                <option value="aro_full">ARO - Pokok + Bunga Diperpanjang</option>
+                <option value="cairkan">{tr('Cairkan Semua (Pokok + Bunga)')}</option>
+                <option value="aro_bunga">{tr('ARO - Bunga Cair, Pokok Diperpanjang')}</option>
+                <option value="aro_full">{tr('ARO - Pokok + Bunga Diperpanjang')}</option>
               </select>
               <ChevronDown
                 size={14}
@@ -403,7 +415,7 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
             <CategorySelect
-              label="Kategori Deposito"
+              label={tr('Kategori Deposito')}
               value={formData.category}
               type="expense"
               onChange={(val: string) => setFormData((p) => ({ ...p, category: val }))}
@@ -418,11 +430,11 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
           className="w-full bg-indigo-600 disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black transition-all mt-6 shadow-xl shadow-indigo-100 flex items-center justify-center gap-2"
         >
           {loading ? (
-            'Menyimpan...'
+            tr('Menyimpan...')
           ) : (
             <>
               <Save size={18} />
-              Simpan Deposito
+              {tr('Simpan Deposito')}
             </>
           )}
         </button>

@@ -89,7 +89,7 @@ export const teksId = ALAT.id;
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
 const SUDAH =
-  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring)(\/|$)/;
+  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data)(\/|$)/;
 
 /** Alat terjemahan bahasa aktif. Objeknya tetap selama bahasanya sama (aman jadi dependensi hook). */
 export function useTeks(): AlatTeks {

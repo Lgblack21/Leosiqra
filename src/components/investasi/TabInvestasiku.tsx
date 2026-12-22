@@ -33,17 +33,37 @@ import { KabarList, type KabarState } from '@/components/investasi/TabKabar';
 import type { InvestTab } from '@/components/investasi/InvestShell';
 import { useModal } from '@/context/ModalContext';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Total portofolio = semua posisi non-Planned, dalam IDR (amountIDR/currentValueIDR).
 
 type Kind = 'Saham' | 'Deposito' | 'Lainnya';
 const KIND: Record<
   Kind,
-  { label: string; color: string; href: string; modal: 'saham' | 'deposito' | 'investasi_lain'; emoji: string }
+  {
+    label: Teks;
+    belum: Teks;
+    tambah: Teks;
+    color: string;
+    href: string;
+    modal: 'saham' | 'deposito' | 'investasi_lain';
+    emoji: string;
+  }
 > = {
-  Saham: { label: 'Saham', color: '#6366f1', href: '/investasi/saham', modal: 'saham', emoji: '📈' },
+  Saham: {
+    label: 'Saham',
+    belum: 'Belum ada saham',
+    tambah: 'Tambah saham',
+    color: '#6366f1',
+    href: '/investasi/saham',
+    modal: 'saham',
+    emoji: '📈',
+  },
   Deposito: {
     label: 'Deposito',
+
+    belum: 'Belum ada deposito',
+    tambah: 'Tambah deposito',
     color: '#10b981',
     href: '/investasi/deposito',
     modal: 'deposito',
@@ -51,6 +71,9 @@ const KIND: Record<
   },
   Lainnya: {
     label: 'Lainnya',
+
+    belum: 'Belum ada investasi lainnya',
+    tambah: 'Tambah investasi lainnya',
     color: '#f59e0b',
     href: '/investasi/lainnya',
     modal: 'investasi_lain',
@@ -59,7 +82,7 @@ const KIND: Record<
 };
 const idrInvested = (i: Investment) => Number(i.amountIDR) || Number(i.amountInvested) || 0;
 const idrCurrent = (i: Investment) => Number(i.currentValueIDR) || Number(i.currentValue) || 0;
-const short = (n: number) =>
+const shortId = (n: number) =>
   Math.abs(n) >= 1e9
     ? `Rp${(n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
     : Math.abs(n) >= 1e6
@@ -73,30 +96,33 @@ const short = (n: number) =>
 type Preset = { id: string; label: string; rate: number; tax: number; note: string };
 // Seri SBN ritel dengan kupon tertinggi + deposito di bunga penjaminan LPS
 // (lib/sbnData.ts, angka resmi per tanggal tertentu) + contoh reksa dana.
-const GENERIC: Preset[] = [
+const contohUmum = (tr: AlatTeks['tr']): Preset[] => [
   ...SBN_RETAIL.slice(0, 2).map((s) => ({
     id: s.code,
     label: s.code,
     rate: s.coupon,
     tax: TAX_SBN,
-    note: `kupon ${s.code} (${s.floating ? 'mengambang' : 'tetap'}), pajak ${TAX_SBN}%`,
+    note: tr(s.floating ? 'kupon {k} (mengambang), pajak {p}%' : 'kupon {k} (tetap), pajak {p}%', {
+      k: s.code,
+      p: TAX_SBN,
+    }),
   })),
   {
     id: 'dep',
-    label: 'Deposito LPS',
+    label: tr('Deposito LPS'),
     rate: LPS.bankUmum,
     tax: TAX_DEPOSITO,
-    note: `deposito di bunga penjaminan LPS ${LPS.bankUmum}%`,
+    note: tr('deposito di bunga penjaminan LPS {p}%', { p: LPS.bankUmum }),
   },
   {
     id: 'rdpu',
-    label: 'Reksa dana pasar uang',
+    label: tr('Reksa dana pasar uang'),
     rate: 4.5,
     tax: 0,
-    note: 'contoh imbal hasil reksa dana pasar uang (perkiraan), tanpa pajak',
+    note: tr('contoh imbal hasil reksa dana pasar uang (perkiraan), tanpa pajak'),
   },
 ];
-const PERIODS = [
+const PERIODS: { id: string; label: Teks; months: number }[] = [
   { id: '1b', label: '1 bln', months: 1 },
   { id: '3b', label: '3 bln', months: 3 },
   { id: '6b', label: '6 bln', months: 6 },
@@ -105,8 +131,12 @@ const PERIODS = [
 ];
 const STEP = 1_000_000;
 
+const namaJenis = (k: Kind | 'Semua', tr: AlatTeks['tr'], kat: AlatTeks['kat']) =>
+  k === 'Lainnya' ? kat('Lainnya') : tr(k);
+
 // Donat alokasi (SVG): satu lingkaran per jenis, digeser lewat stroke-dashoffset.
 function Donut({ alloc, total, reduce }: { alloc: { k: Kind; value: number }[]; total: number; reduce: boolean }) {
+  const { tr, kat } = useTeks();
   const R = 52;
   const C = 2 * Math.PI * R;
   const top = alloc.slice().sort((a, b) => b.value - a.value)[0];
@@ -145,10 +175,10 @@ function Donut({ alloc, total, reduce }: { alloc: { k: Kind; value: number }[]; 
             <span className="fs-20 font-extrabold leading-none tabular-nums">
               {Math.round((top.value / total) * 100)}%
             </span>
-            <span className="mt-0.5 fs-11 font-semibold text-white/60">{KIND[top.k].label}</span>
+            <span className="mt-0.5 fs-11 font-semibold text-white/60">{namaJenis(top.k, tr, kat)}</span>
           </>
         ) : (
-          <span className="px-4 fs-11 font-semibold text-white/60">Belum ada aset</span>
+          <span className="px-4 fs-11 font-semibold text-white/60">{tr('Belum ada aset')}</span>
         )}
       </div>
     </div>
@@ -166,6 +196,8 @@ export function TabInvestasiku({
 }) {
   const reduce = useReducedMotion();
   const { openModal } = useModal();
+  const { b, tr, trBebas, kat, tgl, ringkas } = useTeks();
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(n));
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<'Semua' | Kind>('Semua');
@@ -225,10 +257,10 @@ export function TabInvestasiku({
         label: i.name.replace(/\s*\(.*\)$/, ''),
         rate: i.returnPercentage,
         tax: i.taxPercentage ?? 20,
-        note: 'bunga depositomu',
+        note: tr('bunga depositomu'),
       }));
-    return [...mine, ...GENERIC];
-  }, [investments]);
+    return [...mine, ...contohUmum(tr)];
+  }, [investments, tr]);
   const [amount, setAmount] = useState(10_000_000);
   const [editing, setEditing] = useState(false);
   const [presetId, setPresetId] = useState<string>(SBN_RETAIL[0]?.code ?? 'dep');
@@ -246,7 +278,7 @@ export function TabInvestasiku({
   const endDate = (() => {
     const d = new Date();
     d.setMonth(d.getMonth() + period.months);
-    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+    return tgl(d, { day: 'numeric', month: 'short', year: 'numeric' });
   })();
 
   const m = market;
@@ -279,7 +311,7 @@ export function TabInvestasiku({
             <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 fs-11 font-bold uppercase tracking-wider text-white/75 ring-1 ring-white/10">
-                  <Sparkles size={12} className="text-emerald-300" /> Nilai investasi
+                  <Sparkles size={12} className="text-emerald-300" /> {tr('Nilai investasi')}
                 </p>
                 <p className="mt-2 fsh-34 font-extrabold leading-none tracking-tight tabular-nums md:fsh-40">
                   {formatIDR(totalNilai)}
@@ -295,22 +327,24 @@ export function TabInvestasiku({
                     {selisih >= 0 ? '+' : '−'}
                     {short(Math.abs(selisih))} ({roi >= 0 ? '+' : ''}
                     {roi.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%)
-                    <span className="font-medium text-white/50">dari modal</span>
+                    <span className="font-medium text-white/50">{tr('dari modal')}</span>
                   </p>
                 ) : (
                   <p className="mt-3 max-w-sm fs-13 text-white/65">
-                    Catat saham, deposito, emas, reksa dana, atau kripto yang kamu punya. Nilainya ikut harga pasar.
+                    {tr(
+                      'Catat saham, deposito, emas, reksa dana, atau kripto yang kamu punya. Nilainya ikut harga pasar.',
+                    )}
                   </p>
                 )}
                 <dl className="mt-5 grid max-w-md grid-cols-3 divide-x divide-white/10 rounded-2xl bg-white/[0.06] py-3 ring-1 ring-white/10">
                   {[
-                    { k: 'Modal', v: short(totalModal) },
+                    { k: tr('Modal'), v: short(totalModal) },
                     {
-                      k: selisih >= 0 ? 'Untung' : 'Rugi',
+                      k: tr(selisih >= 0 ? 'Untung' : 'Rugi'),
                       v: totalModal > 0 ? short(Math.abs(selisih)) : '—',
                       tone: totalModal > 0 ? (selisih >= 0 ? 'text-emerald-300' : 'text-rose-300') : '',
                     },
-                    { k: 'Aset', v: `${investments.length}` },
+                    { k: tr('Aset'), v: `${investments.length}` },
                   ].map((s) => (
                     <div key={s.k} className="min-w-0 px-3 text-center">
                       <dt className="fs-11 font-semibold text-white/50">{s.k}</dt>
@@ -331,7 +365,7 @@ export function TabInvestasiku({
                         className="flex w-full items-center gap-2 rounded-lg px-1.5 py-0.5 fs-12 text-white/75 hover:bg-white/10 hover:text-white"
                       >
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: KIND[a.k].color }} />
-                        <span className="flex-1 text-left">{KIND[a.k].label}</span>
+                        <span className="flex-1 text-left">{namaJenis(a.k, tr, kat)}</span>
                         <span className="font-bold text-white tabular-nums">
                           {totalNilai > 0 ? Math.round((a.value / totalNilai) * 100) : 0}%
                         </span>
@@ -352,7 +386,7 @@ export function TabInvestasiku({
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
                     <Plus size={13} />
                   </span>
-                  {KIND[k].label}
+                  {namaJenis(k, tr, kat)}
                 </button>
               ))}
             </div>
@@ -362,8 +396,8 @@ export function TabInvestasiku({
           <section>
             <div className="mb-3 flex items-end justify-between gap-2">
               <div>
-                <h2 className="fs-18 font-extrabold tracking-tight text-slate-900">Portofolio</h2>
-                <p className="fs-12 text-slate-500">Ketuk kartu untuk menyaring, ketuk aset untuk detail</p>
+                <h2 className="fs-18 font-extrabold tracking-tight text-slate-900">{tr('Portofolio')}</h2>
+                <p className="fs-12 text-slate-500">{tr('Ketuk kartu untuk menyaring, ketuk aset untuk detail')}</p>
               </div>
             </div>
             <div className="mb-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
@@ -399,7 +433,7 @@ export function TabInvestasiku({
                         {items.length}
                       </span>
                     </span>
-                    <span className="mt-2 block fs-12 font-semibold text-slate-500">{t}</span>
+                    <span className="mt-2 block fs-12 font-semibold text-slate-500">{namaJenis(t, tr, kat)}</span>
                     <span className="block truncate fs-16 font-extrabold text-slate-900 tabular-nums">
                       {short(nilai)}
                     </span>
@@ -410,7 +444,7 @@ export function TabInvestasiku({
                       )}
                     >
                       {modal === 0
-                        ? 'belum ada'
+                        ? tr('belum ada')
                         : `${p >= 0 ? '+' : ''}${p.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`}
                     </span>
                   </button>
@@ -427,17 +461,17 @@ export function TabInvestasiku({
               <div className="rounded-[24px] bg-white p-8 text-center ring-1 ring-slate-100">
                 <p className="text-[40px] leading-none">{tab === 'Semua' ? '🌱' : KIND[tab].emoji}</p>
                 <p className="mt-3 fs-15 font-bold text-slate-900">
-                  Belum ada {tab === 'Semua' ? 'investasi' : tab.toLowerCase()}
+                  {tr(tab === 'Semua' ? 'Belum ada investasi' : KIND[tab].belum)}
                 </p>
                 <p className="mx-auto mt-1 max-w-xs fs-13 text-slate-500">
-                  Catat saham, deposito, emas, reksa dana, atau kripto yang kamu punya.
+                  {tr('Catat saham, deposito, emas, reksa dana, atau kripto yang kamu punya.')}
                 </p>
                 <button
                   type="button"
                   onClick={() => openModal(tab === 'Semua' ? 'investasi_lain' : KIND[tab].modal)}
                   className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 fs-13 font-bold text-white hover:bg-slate-800"
                 >
-                  <Plus size={15} /> Tambah {tab === 'Semua' ? 'investasi' : tab.toLowerCase()}
+                  <Plus size={15} /> {tr(tab === 'Semua' ? 'Tambah investasi' : KIND[tab].tambah)}
                 </button>
               </div>
             ) : (
@@ -476,16 +510,18 @@ export function TabInvestasiku({
                         <div className="min-w-0 flex-1">
                           <p className="truncate fs-14 font-bold text-slate-900">{inv.name}</p>
                           <p className="truncate fs-12 text-slate-500">
-                            {inv.category && kind === 'Lainnya' ? inv.category : KIND[kind].label}
+                            {inv.category && kind === 'Lainnya' ? trBebas(inv.category) : namaJenis(kind, tr, kat)}
                             {inv.platform ? ` · ${inv.platform}` : ''}
                             {kind === 'Saham' && inv.sharesCount
-                              ? ` · ${inv.sharesCount.toLocaleString('id-ID')} lembar`
+                              ? ` · ${tr('{n} lembar', { n: inv.sharesCount.toLocaleString('id-ID') })}`
                               : ''}
-                            {kind === 'Deposito' && inv.returnPercentage ? ` · ${inv.returnPercentage}%/thn` : ''}
+                            {kind === 'Deposito' && inv.returnPercentage
+                              ? ` · ${tr('{a}%/thn', { a: inv.returnPercentage })}`
+                              : ''}
                           </p>
                           <span
                             className="mt-1.5 flex items-center gap-2"
-                            title={`${Math.round(weight)}% dari portofolio`}
+                            title={tr('{a}% dari portofolio', { a: Math.round(weight) })}
                           >
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                               <motion.span
@@ -532,19 +568,19 @@ export function TabInvestasiku({
                 <Calculator size={20} />
               </span>
               <div className="min-w-0">
-                <h2 className="fs-17 font-extrabold tracking-tight text-slate-900">Simulasi hasil</h2>
-                <p className="fs-12 text-slate-500">Kalau uangmu ditaruh sekarang, jadi berapa nanti?</p>
+                <h2 className="fs-17 font-extrabold tracking-tight text-slate-900">{tr('Simulasi hasil')}</h2>
+                <p className="fs-12 text-slate-500">{tr('Kalau uangmu ditaruh sekarang, jadi berapa nanti?')}</p>
               </div>
             </div>
             <div className="grid gap-5 p-5 md:grid-cols-2 md:p-6">
               <div className="min-w-0 space-y-4">
                 <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
-                  <p className="text-center fs-12 font-semibold text-slate-500">Mau taruh berapa?</p>
+                  <p className="text-center fs-12 font-semibold text-slate-500">{tr('Mau taruh berapa?')}</p>
                   <div className="mt-1 flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={() => setAmount((a) => Math.max(STEP, a - STEP))}
-                      aria-label="Kurangi"
+                      aria-label={tr('Kurangi')}
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-100"
                     >
                       <Minus size={16} />
@@ -557,24 +593,24 @@ export function TabInvestasiku({
                         onChange={(e) => setAmount(Math.min(1e12, Number(e.target.value.replace(/\D/g, '')) || 0))}
                         onBlur={() => setEditing(false)}
                         onKeyDown={(e) => e.key === 'Enter' && setEditing(false)}
-                        aria-label="Nominal simulasi"
+                        aria-label={tr('Nominal simulasi')}
                         className="w-full min-w-0 bg-transparent text-center fsh-26 font-extrabold tracking-tight text-slate-900 outline-none"
                       />
                     ) : (
                       <button
                         type="button"
                         onClick={() => setEditing(true)}
-                        title="Ketuk untuk mengubah"
+                        title={tr('Ketuk untuk mengubah')}
                         className="min-w-0 flex-1 truncate fsh-26 font-extrabold tracking-tight text-slate-900 tabular-nums"
                       >
-                        <span className="mr-1 fs-15 font-semibold text-slate-400">Rp</span>
+                        <span className="mr-1 fs-15 font-semibold text-slate-400">{tr('Rp')}</span>
                         {amount.toLocaleString('id-ID')}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setAmount((a) => Math.min(1e12, a + STEP))}
-                      aria-label="Tambah"
+                      aria-label={tr('Tambah')}
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-100"
                     >
                       <Plus size={16} />
@@ -583,7 +619,7 @@ export function TabInvestasiku({
                 </div>
 
                 <div>
-                  <p className="mb-1.5 fs-12 font-semibold text-slate-500">Ditaruh di</p>
+                  <p className="mb-1.5 fs-12 font-semibold text-slate-500">{tr('Ditaruh di')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {presets.map((p) => (
                       <button
@@ -609,7 +645,7 @@ export function TabInvestasiku({
 
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 fs-12 text-slate-500 ring-1 ring-slate-200">
-                    Bunga
+                    {tr('Bunga')}
                     <input
                       inputMode="decimal"
                       value={rateOverride[preset.id] ?? String(preset.rate).replace('.', ',')}
@@ -619,12 +655,12 @@ export function TabInvestasiku({
                           [preset.id]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 5),
                         }))
                       }
-                      aria-label="Bunga per tahun"
+                      aria-label={tr('Bunga per tahun')}
                       className="w-12 bg-transparent text-right font-bold text-slate-900 outline-none"
                     />
-                    % / thn
+                    {tr('% / thn')}
                   </label>
-                  <span className="fs-11 text-slate-400">bisa diubah sesuai produk yang kamu lihat</span>
+                  <span className="fs-11 text-slate-400">{tr('bisa diubah sesuai produk yang kamu lihat')}</span>
                 </div>
 
                 <div className="flex rounded-full bg-slate-100 p-1">
@@ -640,19 +676,20 @@ export function TabInvestasiku({
                           : 'text-slate-500 hover:text-slate-800',
                       )}
                     >
-                      {p.label}
+                      {tr(p.label)}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="flex min-w-0 flex-col rounded-[22px] bg-gradient-to-br from-emerald-50 via-white to-white p-4 ring-1 ring-emerald-100">
-                <p className="fs-12 font-semibold text-slate-500">Saldo kamu {endDate}</p>
+                <p className="fs-12 font-semibold text-slate-500">{tr('Saldo kamu {t}', { t: endDate })}</p>
                 <p className="fsh-28 font-extrabold tracking-tight text-slate-900 tabular-nums">
                   {formatIDR(amount + gain)}
                 </p>
                 <p className="fs-12 text-slate-500">
-                  <span className="font-bold text-emerald-600">+{formatIDR(gain)}</span> setelah pajak {preset.tax}%
+                  <span className="font-bold text-emerald-600">+{formatIDR(gain)}</span>{' '}
+                  {tr('setelah pajak {p}%', { p: preset.tax })}
                 </p>
                 <div className="mt-auto flex h-28 items-end gap-1 pt-4 md:h-auto md:min-h-28 md:flex-1" aria-hidden>
                   {bars.map((b, k) => (
@@ -671,12 +708,12 @@ export function TabInvestasiku({
                   ))}
                 </div>
                 <div className="mt-1 flex justify-between fs-11 text-slate-400">
-                  <span>Hari ini</span>
-                  <span>{period.label}</span>
+                  <span>{tr('Hari ini')}</span>
+                  <span>{tr(period.label)}</span>
                 </div>
                 {preset.id !== 'dep' && preset.tax > 0 && (
                   <p className="mt-3 rounded-xl bg-white px-3 py-2 fs-12 text-slate-600 ring-1 ring-slate-100">
-                    Deposito LPS {LPS.bankUmum}%:{' '}
+                    {tr('Deposito LPS')} {LPS.bankUmum}%:{' '}
                     <span className="font-semibold">
                       +
                       {formatIDR(
@@ -688,12 +725,14 @@ export function TabInvestasiku({
                         {' '}
                         ·{' '}
                         <span className="font-semibold text-emerald-600">
-                          {preset.label} lebih banyak{' '}
-                          {formatIDR(
-                            Math.round(
-                              gain - amount * (LPS.bankUmum / 100) * (1 - TAX_DEPOSITO / 100) * (period.months / 12),
+                          {tr('{nama} lebih banyak {n}', {
+                            nama: preset.label,
+                            n: formatIDR(
+                              Math.round(
+                                gain - amount * (LPS.bankUmum / 100) * (1 - TAX_DEPOSITO / 100) * (period.months / 12),
+                              ),
                             ),
-                          )}
+                          })}
                         </span>
                       </>
                     )}
@@ -702,7 +741,7 @@ export function TabInvestasiku({
               </div>
             </div>
             <p className="border-t border-slate-100 bg-slate-50/60 px-5 py-2.5 fs-11 text-slate-400 md:px-6">
-              Hitungan: {preset.note}, bunga sederhana. Ini perkiraan, bukan janji hasil.
+              {tr('Hitungan: {a}, bunga sederhana. Ini perkiraan, bukan janji hasil.', { a: preset.note })}
             </p>
           </section>
         </div>
@@ -713,14 +752,14 @@ export function TabInvestasiku({
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <Newspaper size={16} />
                 </span>
-                Kabar minggu ini
+                {tr('Kabar minggu ini')}
               </h2>
               <button
                 type="button"
                 onClick={() => go('kabar')}
                 className="flex items-center gap-0.5 fs-12 font-semibold text-indigo-600 hover:underline"
               >
-                Lihat semua <ChevronRight size={14} />
+                {tr('Lihat semua')} <ChevronRight size={14} />
               </button>
             </div>
             <KabarList kabar={kabar} limit={3} compact onOpenAll={() => go('kabar')} />
@@ -732,13 +771,13 @@ export function TabInvestasiku({
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Coins size={16} />
                 </span>
-                Harga pasar
+                {tr('Harga pasar')}
               </h2>
               <button
                 type="button"
                 onClick={() => void m.refresh()}
                 disabled={m.loading}
-                aria-label="Perbarui harga"
+                aria-label={tr('Perbarui harga')}
                 className="flex items-center gap-1 rounded-full px-2 py-1 fs-11 font-semibold text-slate-500 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw size={13} className={m.loading ? 'animate-spin' : ''} />
@@ -747,10 +786,10 @@ export function TabInvestasiku({
                   : '…'}
               </button>
             </div>
-            {m.error && <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 fs-12 text-rose-600">{m.error}</p>}
+            {m.error && <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 fs-12 text-rose-600">{trBebas(m.error)}</p>}
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/60 p-3">
-                <p className="fs-11 font-semibold text-amber-700">🥇 Emas / gram</p>
+                <p className="fs-11 font-semibold text-amber-700">{tr('🥇 Emas / gram')}</p>
                 <p className="mt-0.5 fs-15 font-extrabold text-slate-900 tabular-nums">
                   {goldGram ? short(goldGram) : '—'}
                 </p>
@@ -762,16 +801,16 @@ export function TabInvestasiku({
                     )}
                   >
                     {m.gold.change_24h >= 0 ? '+' : ''}
-                    {m.gold.change_24h.toFixed(2)}% 24j
+                    {m.gold.change_24h.toFixed(2)}% {tr('24j')}
                   </p>
                 )}
               </div>
               <div className="rounded-2xl bg-gradient-to-br from-sky-50 to-sky-100/60 p-3">
-                <p className="fs-11 font-semibold text-sky-700">💵 USD / IDR</p>
+                <p className="fs-11 font-semibold text-sky-700">{tr('💵 USD / IDR')}</p>
                 <p className="mt-0.5 fs-15 font-extrabold text-slate-900 tabular-nums">
                   {m.usdIdrRate ? Math.round(m.usdIdrRate).toLocaleString('id-ID') : '—'}
                 </p>
-                <p className="fs-11 text-slate-500">kurs tengah</p>
+                <p className="fs-11 text-slate-500">{tr('kurs tengah')}</p>
               </div>
             </div>
           </section>
@@ -782,14 +821,14 @@ export function TabInvestasiku({
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
                   <Bitcoin size={16} />
                 </span>
-                Kripto
+                {tr('Kripto')}
               </h3>
               <button
                 type="button"
                 onClick={() => m.setShowWatchlistModal(true)}
                 className="flex items-center gap-1 fs-12 font-semibold text-indigo-600 hover:underline"
               >
-                <Settings2 size={13} /> Pilih koin
+                <Settings2 size={13} /> {tr('Pilih koin')}
               </button>
             </div>
             {m.loading && !m.lastUpdated ? (
@@ -799,7 +838,7 @@ export function TabInvestasiku({
                 ))}
               </div>
             ) : m.cryptoData.length === 0 ? (
-              <p className="py-4 text-center fs-13 text-slate-500">Data kripto belum tersedia.</p>
+              <p className="py-4 text-center fs-13 text-slate-500">{tr('Data kripto belum tersedia.')}</p>
             ) : (
               <ul className="space-y-1">
                 {m.cryptoData.map((c) => (
@@ -841,11 +880,11 @@ export function TabInvestasiku({
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                 <Globe2 size={16} />
               </span>
-              Kurs ke Rupiah
+              {tr('Kurs ke Rupiah')}
             </h3>
             {m.exchangeRates.length === 0 ? (
               <p className="py-3 text-center fs-13 text-slate-500">
-                {m.loading ? 'Memuat…' : 'Data kurs belum tersedia.'}
+                {m.loading ? tr('Memuat…') : tr('Data kurs belum tersedia.')}
               </p>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -868,7 +907,7 @@ export function TabInvestasiku({
               </ul>
             )}
             <p className="mt-2 flex items-center gap-1 fs-11 text-slate-400">
-              <ShieldCheck size={12} /> Sumber: CoinGecko & Open Exchange Rates · perbarui otomatis tiap menit
+              <ShieldCheck size={12} /> {tr('Sumber: CoinGecko & Open Exchange Rates · perbarui otomatis tiap menit')}
             </p>
           </section>
         </aside>

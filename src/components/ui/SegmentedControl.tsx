@@ -8,12 +8,15 @@ export function SegmentedControl<T extends string>({
   onChange,
   className,
   ariaLabel,
+  labelOf,
 }: {
   options: readonly T[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
   ariaLabel?: string;
+  /** Teks yang ditampilkan untuk sebuah opsi (mis. terjemahannya); nilainya tetap opsi itu sendiri. */
+  labelOf?: (opt: T) => string;
 }) {
   return (
     <div
@@ -33,7 +36,7 @@ export function SegmentedControl<T extends string>({
             opt === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
           )}
         >
-          {opt}
+          {labelOf ? labelOf(opt) : opt}
         </button>
       ))}
     </div>

@@ -40,6 +40,7 @@ import { useModal } from '@/context/ModalContext';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { cn, formatIDR } from '@/lib/utils';
 import type { KekayaanTab } from '@/components/kekayaan/KekayaanShell';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Semua angka dari lib/netWorth (rumus sama dengan Rekening, Investasiku & panel Hutang).
 
@@ -64,14 +65,14 @@ const TYPE_EMOJI: Record<string, string> = {
   Cash: '💵',
   'Investment Account': '📈',
 };
-const TYPE_LABEL: Record<string, string> = {
+const TYPE_LABEL: Record<string, Teks> = {
   'Bank Account': 'Bank',
   'E-Wallet': 'E-wallet',
   Cash: 'Tunai',
   'Investment Account': 'Rekening investasi',
 };
 const INV_EMOJI: Record<string, string> = { Saham: '📈', Deposito: '🏦', Lainnya: '🪙' };
-const short = (n: number) => {
+const shortId = (n: number) => {
   const a = Math.abs(n);
   const s = n < 0 ? '−' : '';
   if (a >= 1e9) return `${s}Rp${(a / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`;
@@ -79,14 +80,17 @@ const short = (n: number) => {
   if (a >= 1e3) return `${s}Rp${Math.round(a / 1e3)} rb`;
   return `${s}${formatIDR(a)}`;
 };
-const fmtDay = (d: Date) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(d);
-const dueLabel = (iso: string, days: number) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  const date = fmtDay(new Date(y, m - 1, d));
-  return days <= 0 ? `${date} · hari ini` : days === 1 ? `${date} · besok` : `${date} · ${days} hari lagi`;
-};
+const HARI_BULAN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 
 export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) => void; onAddAccount: () => void }) {
+  const { b: bahasa, tr, trBebas, tgl, ringkas } = useTeks();
+  const short = (n: number) => (bahasa === 'id' ? shortId(n) : ringkas(n).replace('-', '−'));
+  const fmtDay = (d: Date) => tgl(d, HARI_BULAN);
+  const dueLabel = (iso: string, days: number) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const sisa = days <= 0 ? tr('hari ini') : days === 1 ? tr('besok') : tr('{n} hari lagi', { n: days });
+    return `${fmtDay(new Date(y, m - 1, d))} · ${sisa}`;
+  };
   const reduce = useReducedMotion();
   const { openModal } = useModal();
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -269,11 +273,11 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
         <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:items-center">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-2.5 pr-1 fs-11 font-bold uppercase tracking-wider text-white/75 ring-1 ring-white/10">
-              <Sparkles size={12} className="text-emerald-300" /> Kekayaan bersih
+              <Sparkles size={12} className="text-emerald-300" /> {tr('Kekayaan bersih')}
               <button
                 type="button"
                 onClick={toggleHidden}
-                aria-label={hidden ? 'Tampilkan angka' : 'Sembunyikan angka'}
+                aria-label={hidden ? tr('Tampilkan angka') : tr('Sembunyikan angka')}
                 className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"
               >
                 {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -294,16 +298,16 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               )}
             >
               {delta >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
-              {delta >= 0 ? 'Naik' : 'Turun'} {shortM(Math.abs(delta))}
+              {delta >= 0 ? tr('Naik') : tr('Turun')} {shortM(Math.abs(delta))}
               <span className="font-medium text-white/50">
-                dalam {range === 30 ? '30 hari' : range === 90 ? '3 bulan' : '1 tahun'}
+                {tr(range === 30 ? 'dalam 30 hari' : range === 90 ? 'dalam 3 bulan' : 'dalam 1 tahun')}
               </span>
             </p>
             <dl className="mt-5 grid max-w-md grid-cols-3 divide-x divide-white/10 rounded-2xl bg-white/[0.06] py-3 ring-1 ring-white/10">
               {[
-                { k: 'Aset', v: shortM(t.assets), tone: 'text-emerald-300' },
-                { k: 'Kewajiban', v: shortM(t.liabilities), tone: t.liabilities > 0 ? 'text-rose-300' : '' },
-                { k: 'Utang/aset', v: t.liabilities > 0 ? `${Math.round(debtRatio * 100)}%` : '0%', tone: '' },
+                { k: tr('Aset'), v: shortM(t.assets), tone: 'text-emerald-300' },
+                { k: tr('Kewajiban'), v: shortM(t.liabilities), tone: t.liabilities > 0 ? 'text-rose-300' : '' },
+                { k: tr('Utang/aset'), v: t.liabilities > 0 ? `${Math.round(debtRatio * 100)}%` : '0%', tone: '' },
               ].map((s) => (
                 <div key={s.k} className="min-w-0 px-3 text-center">
                   <dt className="fs-11 font-semibold text-white/50">{s.k}</dt>
@@ -315,8 +319,8 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
 
           <div className="min-w-0 rounded-[22px] bg-white/[0.04] p-3 ring-1 ring-white/10 md:p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="fs-12 font-semibold text-white/60">Jejak kekayaan</p>
-              <div role="tablist" aria-label="Rentang waktu" className="flex gap-1 rounded-full bg-white/10 p-1">
+              <p className="fs-12 font-semibold text-white/60">{tr('Jejak kekayaan')}</p>
+              <div role="tablist" aria-label={tr('Rentang waktu')} className="flex gap-1 rounded-full bg-white/10 p-1">
                 {RANGES.map((r) => (
                   <button
                     key={r.id}
@@ -329,7 +333,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                       range === r.id ? 'bg-emerald-300 text-slate-950' : 'text-white/70 hover:text-white',
                     )}
                   >
-                    {r.label}
+                    {tr(r.label)}
                   </button>
                 ))}
               </div>
@@ -338,19 +342,20 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
           </div>
         </div>
         <p className="relative mt-4 border-t border-white/10 pt-3 fs-11 text-white/40">
-          Garis = perkiraan dari pemasukan & pengeluaran yang tercatat. Naik-turun harga investasi & saldo yang diubah
-          manual tidak ikut.
+          {tr(
+            'Garis = perkiraan dari pemasukan & pengeluaran yang tercatat. Naik-turun harga investasi & saldo yang diubah manual tidak ikut.',
+          )}
         </p>
       </section>
 
       <section className="rounded-[26px] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-100 md:p-5">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <h2 className="fs-18 font-extrabold tracking-tight text-slate-900">Komposisi</h2>
-            <p className="fs-12 text-slate-500">Ketuk kartu untuk lompat ke rinciannya</p>
+            <h2 className="fs-18 font-extrabold tracking-tight text-slate-900">{tr('Komposisi')}</h2>
+            <p className="fs-12 text-slate-500">{tr('Ketuk kartu untuk lompat ke rinciannya')}</p>
           </div>
           <p className="fs-12 font-semibold tabular-nums text-slate-500">
-            Total aset <span className="font-extrabold text-slate-900">{shortM(t.assets)}</span>
+            {tr('Total aset')} <span className="font-extrabold text-slate-900">{shortM(t.assets)}</span>
           </p>
         </div>
         {compTotal > 0 && (
@@ -358,7 +363,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
             {comp.map((g, i) => (
               <motion.span
                 key={g.id}
-                title={g.label}
+                title={tr(g.label)}
                 initial={reduce ? false : { width: 0 }}
                 animate={{ width: `${(g.value / compTotal) * 100}%` }}
                 transition={{ duration: 0.7, delay: i * 0.06 }}
@@ -370,27 +375,32 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
         )}
         {compTotal <= 0 && t.liabilities <= 0 ? (
           <p className="mt-3 rounded-2xl bg-slate-50 px-4 py-6 text-center fs-13 text-slate-500">
-            Belum ada aset tercatat. Mulai dari rekening, tabungan, atau investasi yang kamu punya.
+            {tr('Belum ada aset tercatat. Mulai dari rekening, tabungan, atau investasi yang kamu punya.')}
           </p>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
             {[
               ...comp.map((g) => ({
                 id: g.id as string,
-                label: g.label,
+                label: tr(g.label),
                 icon: g.icon,
                 color: g.color,
                 value: g.value,
-                note: `${((p) => (p > 0 && p < 1 ? '<1' : Math.round(p)))((g.value / compTotal) * 100)}% dari aset`,
+                note: tr('{a}% dari aset', {
+                  a: ((p) => (p > 0 && p < 1 ? '<1' : Math.round(p)))((g.value / compTotal) * 100),
+                }),
                 neg: false,
               })),
               {
                 id: 'kewajiban',
-                label: 'Kewajiban',
+                label: tr('Kewajiban'),
                 icon: Landmark,
                 color: '#fb7185',
                 value: t.liabilities,
-                note: t.liabilities > 0 ? `${cycles.length + nw.hutang.length} tagihan & utang` : 'Bebas utang 🎉',
+                note:
+                  t.liabilities > 0
+                    ? tr('{n} tagihan & utang', { n: cycles.length + nw.hutang.length })
+                    : tr('Bebas utang 🎉'),
                 neg: true,
               },
             ].map((g, i) => (
@@ -438,7 +448,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
             id="cash"
             color={GROUP.cash.color}
             share={share(t.cash)}
-            title="Kas & rekening"
+            title={tr('Kas & rekening')}
             total={money(t.cash)}
             count={nw.cash.length}
             action={
@@ -446,12 +456,12 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                 href="/rekening"
                 className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
-                Buka Rekening <ChevronRight size={14} />
+                {tr('Buka Rekening')} <ChevronRight size={14} />
               </Link>
             }
           >
             {nw.cash.length === 0 ? (
-              <Empty text="Belum ada rekening." onAdd={onAddAccount} label="Tambah akun" />
+              <Empty text={tr('Belum ada rekening.')} onAdd={onAddAccount} label={tr('Tambah akun')} />
             ) : (
               nw.cash.map(({ account, value }) => (
                 <Row
@@ -471,7 +481,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                     />
                   }
                   title={account.name}
-                  sub={`${TYPE_LABEL[account.type] ?? account.type}${account.purpose === 'nabung' ? ' · 🐷 Nabung' : account.purpose === 'belanja' ? ' · 🛒 Belanja' : ''}${account.currency && account.currency !== 'IDR' ? ` · ${account.currency}` : ''}`}
+                  sub={`${TYPE_LABEL[account.type] ? tr(TYPE_LABEL[account.type]) : account.type}${account.purpose === 'nabung' ? ` · ${tr('🐷 Nabung')}` : account.purpose === 'belanja' ? ` · ${tr('🛒 Belanja')}` : ''}${account.currency && account.currency !== 'IDR' ? ` · ${account.currency}` : ''}`}
                   value={money(value)}
                   negative={value < 0}
                 />
@@ -485,7 +495,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               id="savings"
               color={GROUP.savings.color}
               share={share(t.savings)}
-              title="Tabungan"
+              title={tr('Tabungan')}
               total={money(t.savings)}
               count={goals.length}
               action={
@@ -494,15 +504,15 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   onClick={() => go('tabungan')}
                   className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  Kelola <ChevronRight size={14} />
+                  {tr('Kelola')} <ChevronRight size={14} />
                 </button>
               }
             >
               {goals.length === 0 ? (
                 <Empty
-                  text={t.savings > 0 ? 'Tabungan tanpa target.' : 'Belum ada tabungan.'}
+                  text={t.savings > 0 ? tr('Tabungan tanpa target.') : tr('Belum ada tabungan.')}
                   onAdd={() => go('tabungan')}
-                  label="Buat target"
+                  label={tr('Buat target')}
                 />
               ) : (
                 goals.slice(0, 5).map((g) => {
@@ -535,7 +545,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                               </span>
                             </span>
                           ) : (
-                            <span className="block fs-12 text-slate-500">Tanpa nominal target</span>
+                            <span className="block fs-12 text-slate-500">{tr('Tanpa nominal target')}</span>
                           )}
                         </span>
                         <span className="whitespace-nowrap fs-14 font-bold tabular-nums text-slate-900">
@@ -555,7 +565,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               id="investments"
               color={GROUP.investments.color}
               share={share(t.investments)}
-              title="Investasi"
+              title={tr('Investasi')}
               total={money(t.investments)}
               count={nw.investments.length}
               action={
@@ -563,12 +573,16 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   href="/investment"
                   className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  Buka Investasiku <ChevronRight size={14} />
+                  {tr('Buka Investasiku')} <ChevronRight size={14} />
                 </Link>
               }
             >
               {nw.investments.length === 0 ? (
-                <Empty text="Belum ada investasi." onAdd={() => openModal('investasi_lain')} label="Tambah investasi" />
+                <Empty
+                  text={tr('Belum ada investasi.')}
+                  onAdd={() => openModal('investasi_lain')}
+                  label={tr('Tambah investasi')}
+                />
               ) : (
                 nw.investments
                   .slice()
@@ -588,7 +602,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                         title={inv.name}
                         sub={
                           <>
-                            {inv.stockCode || inv.type}
+                            {inv.stockCode || trBebas(inv.type)}
                             {cost > 0 && Math.abs(gain) >= 1 && !hidden && (
                               <span className={gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
                                 {' '}
@@ -613,7 +627,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               id="items"
               color={GROUP.items.color}
               share={share(t.items)}
-              title="Barangku"
+              title={tr('Barangku')}
               total={money(t.items)}
               count={activeItems.length}
               action={
@@ -622,15 +636,15 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   onClick={() => go('barangku')}
                   className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  Kelola <ChevronRight size={14} />
+                  {tr('Kelola')} <ChevronRight size={14} />
                 </button>
               }
             >
               {activeItems.length === 0 ? (
                 <Empty
-                  text="HP, motor, laptop yang kamu punya belum dicatat."
+                  text={tr('HP, motor, laptop yang kamu punya belum dicatat.')}
                   onAdd={() => go('barangku')}
-                  label="Catat barang"
+                  label={tr('Catat barang')}
                 />
               ) : (
                 activeItems.slice(0, 5).map(({ it, value }) => {
@@ -641,7 +655,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                       onClick={() => go('barangku')}
                       icon={<M.icon size={18} className="text-amber-600" />}
                       title={it.name}
-                      sub={[it.brand, it.category].filter(Boolean).join(' · ')}
+                      sub={[it.brand, it.category && trBebas(it.category)].filter(Boolean).join(' · ')}
                       value={money(value)}
                     />
                   );
@@ -656,7 +670,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               id="collectibles"
               color={GROUP.collectibles.color}
               share={share(t.collectibles)}
-              title="Koleksiku"
+              title={tr('Koleksiku')}
               total={money(t.collectibles)}
               count={colRows.length}
               action={
@@ -665,7 +679,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   onClick={() => go('koleksi')}
                   className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  Kelola <ChevronRight size={14} />
+                  {tr('Kelola')} <ChevronRight size={14} />
                 </button>
               }
             >
@@ -682,7 +696,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                     )
                   }
                   title={c.quantity > 1 ? `${c.name} ×${c.quantity}` : c.name}
-                  sub={[c.setName, c.number && `#${c.number}`].filter(Boolean).join(' · ') || 'Koleksi'}
+                  sub={[c.setName, c.number && `#${c.number}`].filter(Boolean).join(' · ') || tr('Koleksi')}
                   value={money(value)}
                 />
               ))}
@@ -695,7 +709,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               id="piutang"
               color={GROUP.piutang.color}
               share={share(t.piutang)}
-              title="Piutang"
+              title={tr('Piutang')}
               total={money(t.piutang)}
               count={nw.piutang.length}
               action={
@@ -704,15 +718,15 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   onClick={() => go('hutang')}
                   className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  Kelola <ChevronRight size={14} />
+                  {tr('Kelola')} <ChevronRight size={14} />
                 </button>
               }
             >
               {nw.piutang.length === 0 ? (
                 <Empty
-                  text="Tidak ada uang yang dipinjam orang."
+                  text={tr('Tidak ada uang yang dipinjam orang.')}
                   onAdd={() => openModal('hutang_piutang')}
-                  label="Catat piutang"
+                  label={tr('Catat piutang')}
                 />
               ) : (
                 nw.piutang.slice(0, 5).map((p) => (
@@ -725,7 +739,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                       </span>
                     }
                     title={p.name}
-                    sub={`Sejak ${fmtDay(p.date)}${p.remaining < p.total - 0.5 ? ` · sisa dari ${shortM(p.total)}` : ''}`}
+                    sub={`${tr('Sejak {t}', { t: fmtDay(p.date) })}${p.remaining < p.total - 0.5 ? ` · ${tr('sisa dari {a}', { a: shortM(p.total) })}` : ''}`}
                     value={money(p.remaining)}
                   />
                 ))
@@ -737,7 +751,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
             icon={Landmark}
             id="kewajiban"
             color="#fb7185"
-            title="Kewajiban"
+            title={tr('Kewajiban')}
             total={t.liabilities > 0 ? `−${money(t.liabilities)}` : money(0)}
             count={cycles.length + nw.hutang.length}
             action={
@@ -746,12 +760,16 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                 onClick={() => go('hutang')}
                 className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
-                Kelola <ChevronRight size={14} />
+                {tr('Kelola')} <ChevronRight size={14} />
               </button>
             }
           >
             {cycles.length + nw.hutang.length === 0 ? (
-              <Empty text="Tidak ada utang. 🎉" onAdd={() => openModal('hutang_piutang')} label="Catat hutang" />
+              <Empty
+                text={tr('Tidak ada utang. 🎉')}
+                onAdd={() => openModal('hutang_piutang')}
+                label={tr('Catat hutang')}
+              />
             ) : (
               <>
                 {cycles
@@ -764,8 +782,8 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                       title={account.name}
                       sub={
                         cycle && cycle.amountDue > 0
-                          ? `Jatuh tempo ${dueLabel(cycle.dueDate, cycle.daysUntilDue)}`
-                          : 'Kartu kredit · terpakai'
+                          ? tr('Jatuh tempo {a}', { a: dueLabel(cycle.dueDate, cycle.daysUntilDue) })
+                          : tr('Kartu kredit · terpakai')
                       }
                       value={`−${money(used)}`}
                       negative
@@ -781,7 +799,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                       </span>
                     }
                     title={h.name}
-                    sub={`${h.note ?? 'Hutang'} · sejak ${fmtDay(h.date)}`}
+                    sub={`${h.note ? trBebas(h.note) : tr('Hutang')} · ${tr('sejak {t}', { t: fmtDay(h.date) })}`}
                     value={`−${money(h.remaining)}`}
                     negative
                   />
@@ -823,12 +841,12 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                 tone: 'bg-emerald-50 text-emerald-600',
                 on: () => openModal('hutang_piutang'),
               },
-            ].filter(Boolean) as { label: string; icon: typeof Wallet; tone: string; on: () => void }[];
+            ].filter(Boolean) as { label: Teks; icon: typeof Wallet; tone: string; on: () => void }[];
             if (!empties.length) return null;
             return (
               <section className="rounded-[24px] border-2 border-dashed border-slate-200 p-4">
                 <p className="fs-13 font-semibold text-slate-500">
-                  Belum dicatat — tambahkan supaya kekayaanmu lengkap
+                  {tr('Belum dicatat — tambahkan supaya kekayaanmu lengkap')}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {empties.map((e) => (
@@ -841,7 +859,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                       <span className={cn('flex h-7 w-7 items-center justify-center rounded-full', e.tone)}>
                         <e.icon size={14} />
                       </span>
-                      {e.label}
+                      {tr(e.label)}
                       <Plus size={13} className="text-slate-400" />
                     </button>
                   ))}
@@ -854,7 +872,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
         <aside className="space-y-4 lg:sticky lg:top-4">
           <section className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-100">
             <h3 className="flex items-center gap-2 fs-16 font-bold text-slate-900">
-              <Scale size={17} className="text-slate-400" /> Kesehatan utang
+              <Scale size={17} className="text-slate-400" /> {tr('Kesehatan utang')}
             </h3>
             <div className="relative mx-auto mt-3 flex max-w-[220px] justify-center">
               <Gauge ratio={debtRatio} reduce={Boolean(reduce)} />
@@ -862,7 +880,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                 <span className="block fsh-26 font-extrabold leading-none tabular-nums text-slate-900">
                   {t.liabilities > 0 ? `${Math.round(debtRatio * 100)}%` : '0%'}
                 </span>
-                <span className="fs-11 font-semibold text-slate-400">utang dari aset</span>
+                <span className="fs-11 font-semibold text-slate-400">{tr('utang dari aset')}</span>
               </span>
             </div>
             <p
@@ -876,12 +894,12 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               )}
             >
               {t.liabilities <= 0
-                ? 'Bebas utang — mantap.'
+                ? tr('Bebas utang — mantap.')
                 : debtRatio > 0.5
-                  ? 'Cukup berat, prioritaskan pelunasan.'
+                  ? tr('Cukup berat, prioritaskan pelunasan.')
                   : debtRatio > 0.3
-                    ? 'Masih wajar, jangan bertambah.'
-                    : 'Sehat. Pertahankan.'}
+                    ? tr('Masih wajar, jangan bertambah.')
+                    : tr('Sehat. Pertahankan.')}
             </p>
           </section>
 
@@ -889,13 +907,13 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
             <section className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-100">
               <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 fs-16 font-bold text-slate-900">
-                  <CreditCard size={17} className="text-slate-400" /> Tagihan kartu
+                  <CreditCard size={17} className="text-slate-400" /> {tr('Tagihan kartu')}
                 </h3>
                 <Link
                   href="/rekening"
                   className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 fs-12 font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  Semua
+                  {tr('Semua')}
                 </Link>
               </div>
               <ul className="mt-3 space-y-2">
@@ -932,16 +950,18 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
               aria-hidden
               className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-emerald-500/20 blur-3xl"
             />
-            <h3 className="relative fs-16 font-bold">Tambah ke kekayaan</h3>
-            <p className="relative fs-12 text-white/60">Yang belum dicatat belum ikut terhitung.</p>
+            <h3 className="relative fs-16 font-bold">{tr('Tambah ke kekayaan')}</h3>
+            <p className="relative fs-12 text-white/60">{tr('Yang belum dicatat belum ikut terhitung.')}</p>
             <div className="relative mt-3 grid grid-cols-2 gap-2">
-              {[
-                { label: 'Akun', emoji: '🏦', on: onAddAccount },
-                { label: 'Target tabungan', emoji: '🐷', on: () => go('tabungan') },
-                { label: 'Investasi / emas', emoji: '🪙', on: () => openModal('investasi_lain') },
-                { label: 'Hutang / piutang', emoji: '🤝', on: () => openModal('hutang_piutang') },
-                { label: 'Barang (HP, motor, laptop)', emoji: '📦', on: () => go('barangku') },
-              ].map((a) => (
+              {(
+                [
+                  { label: 'Akun', emoji: '🏦', on: onAddAccount },
+                  { label: 'Target tabungan', emoji: '🐷', on: () => go('tabungan') },
+                  { label: 'Investasi / emas', emoji: '🪙', on: () => openModal('investasi_lain') },
+                  { label: 'Hutang / piutang', emoji: '🤝', on: () => openModal('hutang_piutang') },
+                  { label: 'Barang (HP, motor, laptop)', emoji: '📦', on: () => go('barangku') },
+                ] satisfies { label: Teks; emoji: string; on: () => void }[]
+              ).map((a) => (
                 <button
                   key={a.label}
                   type="button"
@@ -951,7 +971,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   <span aria-hidden className="fs-16">
                     {a.emoji}
                   </span>
-                  <span className="min-w-0 flex-1 leading-tight">{a.label}</span>
+                  <span className="min-w-0 flex-1 leading-tight">{tr(a.label)}</span>
                   <Plus size={14} className="shrink-0 text-white/60" />
                 </button>
               ))}
@@ -984,6 +1004,7 @@ function Group({
   action: ReactNode;
   children: ReactNode;
 }) {
+  const { tr } = useTeks();
   const [open, setOpen] = useState(true);
   return (
     <section
@@ -1015,7 +1036,7 @@ function Group({
             </span>
             {share != null && (
               <span className="block fs-12 font-semibold text-slate-400">
-                {share < 1 ? '<1' : Math.round(share)}% dari aset
+                {tr('{a}% dari aset', { a: share < 1 ? '<1' : Math.round(share) })}
               </span>
             )}
           </span>
@@ -1145,6 +1166,8 @@ function TrailChart({
   hidden: boolean;
   reduce: boolean;
 }) {
+  const { tr, tgl } = useTeks();
+  const fmtDay = (d: Date) => tgl(d, HARI_BULAN);
   const [hover, setHover] = useState<number | null>(null);
   if (points.length < 2) return null;
   const W = 600;
@@ -1176,7 +1199,7 @@ function TrailChart({
         }}
         onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label="Grafik jejak kekayaan bersih"
+        aria-label={tr('Grafik jejak kekayaan bersih')}
       >
         <defs>
           <linearGradient id="nw-fill" x1="0" x2="0" y1="0" y2="1">
@@ -1209,7 +1232,7 @@ function TrailChart({
       <div className="mt-2 flex items-center justify-between fs-11 text-white/50">
         <span>{fmtDay(points[0].date)}</span>
         <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold text-white tabular-nums">
-          {fmtDay(points[h].date)} · {hidden ? 'Rp ••••' : formatIDR(points[h].value)}
+          {fmtDay(points[h].date)} · {hidden ? <>{tr('Rp ••••')}</> : formatIDR(points[h].value)}
         </span>
         <span>{fmtDay(points[points.length - 1].date)}</span>
       </div>

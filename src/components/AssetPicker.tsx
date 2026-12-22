@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Coins } from 'lucide-react';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { loadPopularCoins, searchCoins } from '@/lib/coingecko';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export interface AssetPickerOption {
   name: string;
@@ -32,6 +33,7 @@ interface AssetComboboxProps {
 }
 
 export const AssetCombobox = ({ value, onChange, onSelect, disabled, placeholder, className }: AssetComboboxProps) => {
+  const { tr } = useTeks();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [cryptoOptions, setCryptoOptions] = useState<AssetPickerOption[]>([]);
@@ -129,14 +131,14 @@ export const AssetCombobox = ({ value, onChange, onSelect, disabled, placeholder
         <div className="absolute z-20 left-0 right-0 mt-2 max-h-72 overflow-y-auto bg-white border border-slate-100 rounded-2xl shadow-xl p-2 custom-scrollbar">
           {loading && (
             <p className="fs-10 text-slate-400 text-center py-4 font-bold">
-              {q ? `Mencari "${q}"...` : 'Memuat daftar koin...'}
+              {q ? tr('Mencari "{a}"...', { a: q }) : tr('Memuat daftar koin...')}
             </p>
           )}
 
           {!loading && kripto.length > 0 && (
             <div className="mb-2">
               <p className="fs-9 font-black text-slate-400 uppercase tracking-widest px-2 py-1">
-                {q ? 'Hasil Pencarian Koin' : 'Kripto Populer'}
+                {q ? tr('Hasil Pencarian Koin') : tr('Kripto Populer')}
               </p>
               {kripto.map((opt) => (
                 <button
@@ -159,7 +161,7 @@ export const AssetCombobox = ({ value, onChange, onSelect, disabled, placeholder
 
           {!loading && emas.length > 0 && (
             <div>
-              <p className="fs-9 font-black text-slate-400 uppercase tracking-widest px-2 py-1">Emas & Perak</p>
+              <p className="fs-9 font-black text-slate-400 uppercase tracking-widest px-2 py-1">{tr('Emas & Perak')}</p>
               {emas.map((opt) => (
                 <button
                   key={opt.name}
@@ -178,7 +180,7 @@ export const AssetCombobox = ({ value, onChange, onSelect, disabled, placeholder
 
           {!loading && totalCount === 0 && (
             <p className="fs-10 text-slate-400 text-center py-4 font-bold">
-              Tidak ditemukan — nama ini akan dipakai sebagai judul manual.
+              {tr('Tidak ditemukan — nama ini akan dipakai sebagai judul manual.')}
             </p>
           )}
         </div>

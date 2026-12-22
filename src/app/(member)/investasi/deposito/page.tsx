@@ -12,8 +12,10 @@ import { collection, query, where, onSnapshot } from '@/lib/cf-firestore';
 import { cn } from '@/lib/utils';
 import { DepositModal } from '@/components/modals/DepositModal';
 import { useCountUp } from '@/lib/hooks/useCountUp';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function DepositoPage() {
+  const { tr, trBebas, kat, tgl } = useTeks();
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -83,7 +85,7 @@ export default function DepositoPage() {
 
   const getCategoryName = (id: string) => {
     const cat = categories.find((c) => c.id === id);
-    return cat ? `${cat.category} - ${cat.subCategory}` : id || '-';
+    return cat ? `${kat(cat.category)} - ${kat(cat.subCategory)}` : id || '-';
   };
 
   // Portofolio deposito bersifat all-time: penempatan lama tidak "hilang" saat berpindah bulan.
@@ -128,8 +130,7 @@ export default function DepositoPage() {
       return `${currency || ''} ${formatRp(n)}`.trim();
     }
   };
-  const formatDate = (d: Date) =>
-    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+  const formatDate = (d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' });
   const formatTime = (d: Date) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
 
   // Cairkan manual, bisa kapan saja (beda dari cron yang cuma jalan pas jatuh
@@ -148,8 +149,18 @@ export default function DepositoPage() {
     const totalToAccount = invested + interestOnly;
 
     const confirmMsg = isMatured
-      ? `Cairkan "${inv.name}"? Pokok + bunga (${formatAmount(totalToAccount, inv.currency)}) akan masuk ke rekening sumber.`
-      : `"${inv.name}" belum jatuh tempo (${inv.targetDate ? formatDate(inv.targetDate) : '-'}). Cairkan sekarang akan MENGHANGUSKAN bunga — hanya pokok (${formatAmount(invested, inv.currency)}) yang masuk ke rekening, dan deposito ini tidak akan diperpanjang lagi. Lanjutkan?`;
+      ? tr('Cairkan "{nama}"? Pokok + bunga ({n}) akan masuk ke rekening sumber.', {
+          nama: inv.name,
+          n: formatAmount(totalToAccount, inv.currency),
+        })
+      : tr(
+          '"{nama}" belum jatuh tempo ({t}). Cairkan sekarang akan MENGHANGUSKAN bunga — hanya pokok ({n}) yang masuk ke rekening, dan deposito ini tidak akan diperpanjang lagi. Lanjutkan?',
+          {
+            nama: inv.name,
+            t: inv.targetDate ? formatDate(inv.targetDate) : '-',
+            n: formatAmount(invested, inv.currency),
+          },
+        );
     if (!window.confirm(confirmMsg)) return;
 
     // Server mencairkan secara atomik: baris penarikan + tutup deposito +
@@ -157,7 +168,9 @@ export default function DepositoPage() {
     try {
       await investmentService.cairkan(inv.id);
     } catch (e) {
-      window.alert(e instanceof Error && e.message ? e.message : 'Gagal mencairkan deposito. Silakan coba lagi.');
+      window.alert(
+        e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal mencairkan deposito. Silakan coba lagi.'),
+      );
     }
   };
 
@@ -169,9 +182,9 @@ export default function DepositoPage() {
             <Banknote size={22} />
           </div>
           <div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Deposito</h1>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">{tr('Deposito')}</h1>
             <p className="fs-10 md:text-sm font-medium text-slate-400 mt-1 max-w-xl">
-              Kelola seluruh penempatan dana deposito Anda.
+              {tr('Kelola seluruh penempatan dana deposito Anda.')}
             </p>
           </div>
         </div>
@@ -184,7 +197,7 @@ export default function DepositoPage() {
             className="px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-black flex items-center justify-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
           >
             <PlusCircle size={18} />
-            <span className="hidden md:inline">Buka Deposito</span>
+            <span className="hidden md:inline">{tr('Buka Deposito')}</span>
           </button>
         </div>
       </div>
@@ -195,14 +208,14 @@ export default function DepositoPage() {
             <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600">
               <Banknote size={20} />
             </div>
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Total Deposito</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Total Deposito')}</p>
           </div>
           <div>
             <h3 className="text-3xl font-black text-slate-900 leading-tight tabular-nums">
-              Rp {formatRp(Math.round(animatedTotalDeposited))}
+              {tr('Rp')} {formatRp(Math.round(animatedTotalDeposited))}
             </h3>
             <p className="fs-10 font-bold text-slate-400 mt-1 uppercase tracking-wider">
-              {realInvestments.length} penempatan aktif
+              {tr('{n} penempatan aktif', { n: realInvestments.length })}
             </p>
           </div>
           <Banknote
@@ -216,13 +229,13 @@ export default function DepositoPage() {
             <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
               <Percent size={20} />
             </div>
-            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Rata-rata Bunga/Thn</p>
+            <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Rata-rata Bunga/Thn')}</p>
           </div>
           <div>
             <h3 className="text-3xl font-black text-slate-900 leading-tight tabular-nums">
               {animatedAvgRate.toFixed(2)}%
             </h3>
-            <p className="fs-10 font-bold text-slate-400 mt-1">Per Annum</p>
+            <p className="fs-10 font-bold text-slate-400 mt-1">{tr('Per Annum')}</p>
           </div>
           <Percent
             size={48}
@@ -233,12 +246,12 @@ export default function DepositoPage() {
 
       <div className="bg-white rounded-[20px] md:rounded-[32px] border border-slate-50 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-sm font-medium text-slate-400">Memuat data deposito...</div>
+          <div className="p-12 text-center text-sm font-medium text-slate-400">{tr('Memuat data deposito...')}</div>
         ) : filteredInvestments.length === 0 ? (
           <div className="p-10">
             <EmptyState
-              title="Belum ada deposito"
-              description="Belum ada penempatan deposito yang tercatat."
+              title={tr('Belum ada deposito')}
+              description={tr('Belum ada penempatan deposito yang tercatat.')}
               icon={<Banknote size={24} />}
             />
           </div>
@@ -248,43 +261,43 @@ export default function DepositoPage() {
               <thead>
                 <tr className="border-b border-slate-50">
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    No
+                    {tr('No')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Jam
+                    {tr('Jam')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Tgl Penempatan
+                    {tr('Tgl Penempatan')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-indigo-400 uppercase tracking-widest whitespace-nowrap">
-                    Tgl Jatuh Tempo
+                    {tr('Tgl Jatuh Tempo')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Nama Deposito
+                    {tr('Nama Deposito')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Bank/Institusi
+                    {tr('Bank/Institusi')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-right">
-                    Nominal
+                    {tr('Nominal')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-right">
-                    Durasi
+                    {tr('Durasi')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    Bunga %
+                    {tr('Bunga %')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Tipe
+                    {tr('Tipe')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Kategori
+                    {tr('Kategori')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                    Rekening
+                    {tr('Rekening')}
                   </th>
                   <th className="px-4 md:px-6 py-5 fs-10 font-black text-slate-400 uppercase tracking-widest whitespace-nowrap text-center">
-                    Aksi
+                    {tr('Aksi')}
                   </th>
                 </tr>
               </thead>
@@ -324,7 +337,7 @@ export default function DepositoPage() {
                           <p className="text-sm font-black text-slate-900">{inv.name}</p>
                           {estimasiCair !== null && (
                             <span className="fs-9 font-bold text-emerald-500 mt-0.5">
-                              Estimasi cair: {formatAmount(estimasiCair, inv.currency)}
+                              {tr('Estimasi cair:')} {formatAmount(estimasiCair, inv.currency)}
                             </span>
                           )}
                         </div>
@@ -338,7 +351,9 @@ export default function DepositoPage() {
                         {formatAmount(inv.amountInvested, inv.currency)}
                       </td>
                       <td className="px-4 md:px-6 py-5 text-right whitespace-nowrap">
-                        <span className="text-sm font-bold text-slate-600">{inv.durationDays || 0} Hari</span>
+                        <span className="text-sm font-bold text-slate-600">
+                          {tr('{n} Hari', { n: inv.durationDays || 0 })}
+                        </span>
                       </td>
                       <td className="px-4 md:px-6 py-5 text-center whitespace-nowrap">
                         <span className="px-3 py-1 bg-emerald-50 text-emerald-600 fs-10 font-black rounded-lg">
@@ -346,7 +361,7 @@ export default function DepositoPage() {
                         </span>
                       </td>
                       <td className="px-4 md:px-6 py-5 whitespace-nowrap">
-                        <span className="text-xs font-bold text-slate-600">{inv.transactionType || '-'}</span>
+                        <span className="text-xs font-bold text-slate-600">{trBebas(inv.transactionType || '-')}</span>
                         {inv.transactionType === 'Penempatan' && inv.status === 'Active' && (
                           <span
                             className={cn(
@@ -359,10 +374,10 @@ export default function DepositoPage() {
                             )}
                           >
                             {inv.maturityAction === 'aro_full'
-                              ? 'ARO Pokok+Bunga'
+                              ? tr('ARO Pokok+Bunga')
                               : inv.maturityAction === 'aro_bunga'
-                                ? 'ARO Bunga'
-                                : 'Cairkan Otomatis'}
+                                ? tr('ARO Bunga')
+                                : tr('Cairkan Otomatis')}
                           </span>
                         )}
                       </td>
@@ -399,7 +414,9 @@ export default function DepositoPage() {
                                 if (
                                   user &&
                                   inv.id &&
-                                  confirm(`Hapus deposito ${inv.name}? Saldo rekening akan disesuaikan kembali.`)
+                                  confirm(
+                                    tr('Hapus deposito {a}? Saldo rekening akan disesuaikan kembali.', { a: inv.name }),
+                                  )
                                 ) {
                                   await investmentService.hardDeleteInvestment(inv);
                                 }

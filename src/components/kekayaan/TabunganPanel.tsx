@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { Wallet, Trash2, Plus, ArrowDownLeft, ArrowUpRight, Pencil, Search, PiggyBank } from 'lucide-react';
 import { savingsService, Saving } from '@/lib/services/savingsService';
 import { Account } from '@/lib/services/accountService';
@@ -18,6 +18,7 @@ import { targetColor, targetIcon, monthsUntil, neededPerMonth } from '@/lib/targ
 import { useFeedback } from '@/components/ui/Feedback';
 import { INTERVAL_LABEL } from '@/lib/recurringIntervals';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Setor/tarik lewat SavingsModal (saldo rekening diubah atomik di server), target lewat TargetFormModal.
 
@@ -32,19 +33,20 @@ function TargetCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const color = targetColor(goal);
   const pct = goal.targetAmount ? Math.max(0, Math.min(100, (goal.currentTotal / goal.targetAmount) * 100)) : 0;
   const done = Boolean(goal.targetAmount) && goal.currentTotal >= (goal.targetAmount ?? 0);
   const months = monthsUntil(goal.targetDate);
   const need = goal.targetAmount ? neededPerMonth(goal.targetAmount, goal.currentTotal, goal.targetDate) : null;
   const status = done
-    ? { text: 'Tercapai', cls: 'bg-emerald-50 text-emerald-700' }
+    ? { text: tr('Tercapai'), cls: 'bg-emerald-50 text-emerald-700' }
     : goal.status === 'PAUSED' && goal.monthlyAmount > 0
-      ? { text: 'Dijeda', cls: 'bg-amber-50 text-amber-700' }
+      ? { text: tr('Dijeda'), cls: 'bg-amber-50 text-amber-700' }
       : months === 0
-        ? { text: 'Lewat tanggal', cls: 'bg-rose-50 text-rose-700' }
+        ? { text: tr('Lewat tanggal'), cls: 'bg-rose-50 text-rose-700' }
         : months
-          ? { text: `${months} bln lagi`, cls: 'bg-slate-100 text-slate-600' }
+          ? { text: tr('{n} bln lagi', { n: months }), cls: 'bg-slate-100 text-slate-600' }
           : null;
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-[24px] bg-white p-5 ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(15,23,42,0.35)]">
@@ -60,8 +62,11 @@ function TargetCard({
           <p className="truncate fs-16 font-bold text-slate-900">{goal.name}</p>
           <p className="fs-12 text-slate-500">
             {goal.monthlyAmount > 0
-              ? `Otomatis ${formatIDR(goal.monthlyAmount)} ${INTERVAL_LABEL[goal.interval]?.toLowerCase() ?? ''}`
-              : 'Setor manual'}
+              ? tr('Otomatis {a} {b}', {
+                  a: formatIDR(goal.monthlyAmount),
+                  b: trBebas(INTERVAL_LABEL[goal.interval] ?? '').toLowerCase(),
+                })
+              : tr('Setor manual')}
           </p>
         </div>
         {status && (
@@ -87,12 +92,12 @@ function TargetCard({
               />
             </div>
             <p className="mt-1.5 fs-12 tabular-nums text-slate-500">
-              dari {formatIDR(goal.targetAmount)}
-              {need ? ` · butuh ± ${formatIDR(need)}/bln` : ''}
+              {tr('dari {a}', { a: formatIDR(goal.targetAmount) })}
+              {need ? ` · ${tr('butuh ± {a}/bln', { a: formatIDR(need) })}` : ''}
             </p>
           </>
         ) : (
-          <p className="mt-1 fs-12 text-slate-500">terkumpul · belum ada nominal target</p>
+          <p className="mt-1 fs-12 text-slate-500">{tr('terkumpul · belum ada nominal target')}</p>
         )}
       </div>
 
@@ -103,12 +108,12 @@ function TargetCard({
           className="flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 fs-14 font-semibold text-white transition hover:brightness-110"
           style={{ background: color }}
         >
-          <Plus size={16} strokeWidth={2.5} /> Setor
+          <Plus size={16} strokeWidth={2.5} /> {tr('Setor')}
         </button>
         <button
           type="button"
           onClick={onEdit}
-          aria-label={`Ubah ${goal.name}`}
+          aria-label={tr('Ubah {a}', { a: goal.name })}
           className="rounded-full bg-slate-100 p-2.5 text-slate-600 hover:bg-slate-200"
         >
           <Pencil size={15} />
@@ -116,7 +121,7 @@ function TargetCard({
         <button
           type="button"
           onClick={onDelete}
-          aria-label={`Hapus ${goal.name}`}
+          aria-label={tr('Hapus {a}', { a: goal.name })}
           className="rounded-full bg-slate-100 p-2.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
         >
           <Trash2 size={15} />
@@ -127,6 +132,7 @@ function TargetCard({
 }
 
 export default function TabunganPanel() {
+  const { tr, trBebas, kat, tgl } = useTeks();
   const [savings, setSavings] = useState<Saving[]>([]);
   // Semua setoran/penarikan sepanjang waktu — saldo tabungan adalah akumulasi,
   // bukan cuma transaksi bulan yang sedang dipilih di MonthPicker.
@@ -330,8 +336,7 @@ export default function TabunganPanel() {
       return `${currency || ''} ${formatRp(n)}`.trim();
     }
   };
-  const formatDate = (d: Date) =>
-    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+  const formatDate = useCallback((d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' }), [tgl]);
   // Riwayat dikelompokkan per tanggal (data sudah urut terbaru dulu).
   const grouped = useMemo(() => {
     const out: { day: string; items: Saving[] }[] = [];
@@ -341,14 +346,19 @@ export default function TabunganPanel() {
       else out.push({ day, items: [item] });
     }
     return out;
-  }, [filtered]);
+  }, [filtered, formatDate]);
 
   const handleDelete = async (item: Saving) => {
     if (!item.id) return;
     const ok = await confirm({
-      title: 'Hapus catatan ini?',
-      message: `${item.transactionType === 'Penarikan' ? 'Penarikan' : 'Setoran'} ${formatAmount(item.amount, item.currency)} dihapus dan saldo rekeningnya dikembalikan.`,
-      confirmLabel: 'Hapus',
+      title: tr('Hapus catatan ini?'),
+      message: tr(
+        item.transactionType === 'Penarikan'
+          ? 'Penarikan {a} dihapus dan saldo rekeningnya dikembalikan.'
+          : 'Setoran {a} dihapus dan saldo rekeningnya dikembalikan.',
+        { a: formatAmount(item.amount, item.currency) },
+      ),
+      confirmLabel: tr('Hapus'),
       danger: true,
     });
     if (!ok) return;
@@ -358,7 +368,7 @@ export default function TabunganPanel() {
       await savingsService.deleteSaving(item);
     } catch (e) {
       console.error(e);
-      setError('Gagal menghapus catatan. Silakan coba lagi.');
+      setError(tr('Gagal menghapus catatan. Silakan coba lagi.'));
     } finally {
       setDeletingId(null);
     }
@@ -366,18 +376,18 @@ export default function TabunganPanel() {
 
   const deleteTarget = async (goal: SavingsGoal) => {
     const ok = await confirm({
-      title: `Hapus target "${goal.name}"?`,
-      message: 'Setoran yang sudah masuk tetap tersimpan di tabungan — hanya targetnya yang hilang.',
-      confirmLabel: 'Hapus target',
+      title: tr('Hapus target "{a}"?', { a: goal.name }),
+      message: tr('Setoran yang sudah masuk tetap tersimpan di tabungan — hanya targetnya yang hilang.'),
+      confirmLabel: tr('Hapus target'),
       danger: true,
     });
     if (!ok) return;
     try {
       await recurringService.deleteRecurring(goal.id);
-      toast.success('Target dihapus.');
+      toast.success(tr('Target dihapus.'));
       loadGoals();
     } catch {
-      toast.error('Gagal menghapus target.');
+      toast.error(tr('Gagal menghapus target.'));
     }
   };
 
@@ -386,17 +396,15 @@ export default function TabunganPanel() {
     setDepositCategory(category);
     setShowModal(true);
   };
-  const periodLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(
-    new Date(selectedYear, selectedMonth),
-  );
+  const periodLabel = tgl(new Date(selectedYear, selectedMonth), { month: 'long', year: 'numeric' });
 
   return (
     <div className="mx-auto mb-12 max-w-[1400px] space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900 md:fsh-26">Tabungan</h2>
-            <p className="fs-14 text-slate-500">Sisihkan sedikit demi sedikit untuk tujuanmu.</p>
+            <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900 md:fsh-26">{tr('Tabungan')}</h2>
+            <p className="fs-14 text-slate-500">{tr('Sisihkan sedikit demi sedikit untuk tujuanmu.')}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -405,14 +413,14 @@ export default function TabunganPanel() {
             onClick={() => openSaving('Penarikan')}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 sm:flex-none"
           >
-            <ArrowUpRight size={16} /> Tarik
+            <ArrowUpRight size={16} /> {tr('Tarik')}
           </button>
           <button
             type="button"
             onClick={() => openSaving('Setoran')}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-5 py-2.5 fs-14 font-semibold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 sm:flex-none"
           >
-            <ArrowDownLeft size={16} /> Setor
+            <ArrowDownLeft size={16} /> {tr('Setor')}
           </button>
         </div>
       </div>
@@ -429,7 +437,7 @@ export default function TabunganPanel() {
         <div className="relative grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr] md:items-end">
           <div>
             <p className="flex items-center gap-2 fs-14 text-white/70">
-              <PiggyBank size={16} /> Total tabungan
+              <PiggyBank size={16} /> {tr('Total tabungan')}
             </p>
             <p
               className={cn(
@@ -441,16 +449,16 @@ export default function TabunganPanel() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2 fs-13 tabular-nums">
               <span className="rounded-full bg-white/10 px-3 py-1">
-                Bulan ini <span className="font-semibold text-emerald-300">+{formatIDR(monthSetor)}</span>
+                {tr('Bulan ini')} <span className="font-semibold text-emerald-300">+{formatIDR(monthSetor)}</span>
               </span>
               <span className="rounded-full bg-white/10 px-3 py-1">
-                ditarik <span className="font-semibold text-rose-300">−{formatIDR(monthTarik)}</span>
+                {tr('ditarik')} <span className="font-semibold text-rose-300">−{formatIDR(monthTarik)}</span>
               </span>
             </div>
           </div>
           <div className="rounded-[22px] bg-white/10 p-4 backdrop-blur">
             <div className="flex items-baseline justify-between">
-              <p className="fs-13 text-white/70">{goals.length} target</p>
+              <p className="fs-13 text-white/70">{tr('{n} target', { n: goals.length })}</p>
               {targetAim > 0 && (
                 <p className="fs-13 font-semibold tabular-nums">
                   {Math.min(100, Math.floor((targetSaved / targetAim) * 100))}%
@@ -464,7 +472,9 @@ export default function TabunganPanel() {
               />
             </div>
             <p className="mt-2 fs-12 tabular-nums text-white/70">
-              {targetAim > 0 ? `${formatIDR(targetSaved)} dari ${formatIDR(targetAim)}` : 'Belum ada nominal target'}
+              {targetAim > 0
+                ? tr('{a} dari {b}', { a: formatIDR(targetSaved), b: formatIDR(targetAim) })
+                : tr('Belum ada nominal target')}
             </p>
           </div>
         </div>
@@ -472,30 +482,30 @@ export default function TabunganPanel() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="fs-18 font-bold text-slate-900">Target</h2>
+          <h2 className="fs-18 font-bold text-slate-900">{tr('Target')}</h2>
           <button
             type="button"
             onClick={() => setTargetModal({ open: true, goal: null, preset: null })}
             className="flex items-center gap-1 fs-14 font-semibold text-indigo-600 hover:text-indigo-700"
           >
-            <Plus size={16} /> Target baru
+            <Plus size={16} /> {tr('Target baru')}
           </button>
         </div>
         {goals.length === 0 ? (
           <div className="rounded-[24px] border-2 border-dashed border-slate-200 bg-white/60 p-5">
-            <p className="fs-15 font-semibold text-slate-900">Mau nabung untuk apa?</p>
+            <p className="fs-15 font-semibold text-slate-900">{tr('Mau nabung untuk apa?')}</p>
             <p className="mt-0.5 fs-13 text-slate-500">
-              Pilih salah satu atau buat sendiri — progresnya dihitung dari setoranmu.
+              {tr('Pilih salah satu atau buat sendiri — progresnya dihitung dari setoranmu.')}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {TARGET_SUGGESTIONS.map((sg) => (
                 <button
                   key={sg.name}
                   type="button"
-                  onClick={() => setTargetModal({ open: true, goal: null, preset: sg })}
+                  onClick={() => setTargetModal({ open: true, goal: null, preset: { ...sg, name: trBebas(sg.name) } })}
                   className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 fs-14 font-medium text-slate-700 ring-1 ring-slate-200 transition hover:ring-indigo-300"
                 >
-                  <span aria-hidden>{sg.icon}</span> {sg.name}
+                  <span aria-hidden>{sg.icon}</span> {trBebas(sg.name)}
                 </button>
               ))}
               <button
@@ -503,7 +513,7 @@ export default function TabunganPanel() {
                 onClick={() => setTargetModal({ open: true, goal: null, preset: null })}
                 className="flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-2 fs-14 font-semibold text-white hover:bg-indigo-700"
               >
-                <Plus size={15} /> Buat sendiri
+                <Plus size={15} /> {tr('Buat sendiri')}
               </button>
             </div>
           </div>
@@ -526,7 +536,7 @@ export default function TabunganPanel() {
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
                 <Plus size={22} />
               </span>
-              <span className="fs-14 font-semibold">Tambah target</span>
+              <span className="fs-14 font-semibold">{tr('Tambah target')}</span>
             </button>
           </div>
         )}
@@ -534,7 +544,7 @@ export default function TabunganPanel() {
 
       {otherPots.length > 0 && (
         <section className="space-y-3">
-          <h2 className="px-1 fs-18 font-bold text-slate-900">Pos tabungan lain</h2>
+          <h2 className="px-1 fs-18 font-bold text-slate-900">{tr('Pos tabungan lain')}</h2>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {otherPots.map(([cat, bal]) => (
               <button
@@ -543,7 +553,7 @@ export default function TabunganPanel() {
                 onClick={() => openSaving('Setoran', cat)}
                 className="min-w-[160px] shrink-0 rounded-[20px] bg-white p-4 text-left ring-1 ring-slate-200/70 hover:ring-indigo-200"
               >
-                <p className="truncate fs-13 text-slate-500">{cat}</p>
+                <p className="truncate fs-13 text-slate-500">{kat(cat)}</p>
                 <p className={cn('mt-0.5 fs-16 font-bold tabular-nums', bal < 0 ? 'text-rose-600' : 'text-slate-900')}>
                   {formatIDR(bal)}
                 </p>
@@ -558,7 +568,7 @@ export default function TabunganPanel() {
       <section className="overflow-hidden rounded-[28px] bg-white ring-1 ring-slate-200/70">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
           <div>
-            <h2 className="fs-18 font-bold text-slate-900">Riwayat</h2>
+            <h2 className="fs-18 font-bold text-slate-900">{tr('Riwayat')}</h2>
             <p className="fs-13 text-slate-500">{periodLabel}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -571,7 +581,7 @@ export default function TabunganPanel() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari…"
+                placeholder={tr('Cari…')}
                 className="w-full rounded-full bg-slate-100 py-2.5 pl-10 pr-4 fs-14 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -586,14 +596,14 @@ export default function TabunganPanel() {
         </div>
 
         {loading ? (
-          <p className="p-10 text-center fs-14 text-slate-400">Memuat…</p>
+          <p className="p-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
         ) : grouped.length === 0 ? (
           <div className="flex flex-col items-center gap-2 p-10 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
               <Wallet size={22} />
             </span>
             <p className="fs-15 font-semibold text-slate-800">
-              {searchQuery ? 'Tidak ada yang cocok' : 'Belum ada setoran bulan ini'}
+              {searchQuery ? tr('Tidak ada yang cocok') : tr('Belum ada setoran bulan ini')}
             </p>
             {!searchQuery && (
               <button
@@ -601,7 +611,7 @@ export default function TabunganPanel() {
                 onClick={() => openSaving('Setoran')}
                 className="mt-1 fs-14 font-semibold text-indigo-600"
               >
-                Catat setoran
+                {tr('Catat setoran')}
               </button>
             )}
           </div>
@@ -627,12 +637,12 @@ export default function TabunganPanel() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate fs-15 font-semibold text-slate-900">
-                            {item.description || (out ? 'Penarikan' : 'Setoran')}
+                            {item.description || tr(out ? 'Penarikan' : 'Setoran')}
                           </p>
                           <p className="truncate fs-12 text-slate-500">
-                            {target?.name ?? item.category}
-                            {item.subCategory ? ` · ${item.subCategory}` : ''} · {out ? 'ke' : 'dari'}{' '}
-                            {getAccountName(item.fromAccount || '')}
+                            {target?.name ?? kat(item.category)}
+                            {item.subCategory ? ` · ${kat(item.subCategory)}` : ''} ·{' '}
+                            {tr(out ? 'ke {a}' : 'dari rekening {a}', { a: getAccountName(item.fromAccount || '') })}
                           </p>
                         </div>
                         <p
@@ -648,7 +658,7 @@ export default function TabunganPanel() {
                           type="button"
                           onClick={() => void handleDelete(item)}
                           disabled={deletingId === item.id}
-                          aria-label="Hapus catatan"
+                          aria-label={tr('Hapus catatan')}
                           className="shrink-0 rounded-full p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
                         >
                           <Trash2 size={15} />
@@ -663,9 +673,9 @@ export default function TabunganPanel() {
         )}
         {!loading && savings.length > 0 && (
           <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 fs-13 md:px-6">
-            <span className="text-slate-500">{savings.length} catatan</span>
+            <span className="text-slate-500">{tr('{n} catatan', { n: savings.length })}</span>
             <span className="font-semibold tabular-nums text-slate-700">
-              Bersih {monthSetor - monthTarik < 0 ? '−' : '+'}
+              {tr('Bersih')} {monthSetor - monthTarik < 0 ? '−' : '+'}
               {formatIDR(Math.abs(monthSetor - monthTarik))}
             </span>
           </div>

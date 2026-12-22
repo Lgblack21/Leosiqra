@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { investmentService, StockSearchResult } from '@/lib/services/investmentService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface StockComboboxProps {
   value: string;
@@ -15,6 +16,7 @@ interface StockComboboxProps {
 }
 
 export const StockCombobox = ({ value, onChange, onSelect, disabled, placeholder, className }: StockComboboxProps) => {
+  const { tr } = useTeks();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<StockSearchResult[]>([]);
@@ -90,7 +92,9 @@ export const StockCombobox = ({ value, onChange, onSelect, disabled, placeholder
 
       {open && !disabled && q && (
         <div className="absolute z-20 left-0 right-0 mt-2 max-h-72 overflow-y-auto bg-white border border-slate-100 rounded-2xl shadow-xl p-2 custom-scrollbar">
-          {loading && <p className="fs-10 text-slate-400 text-center py-4 font-bold">Mencari &quot;{q}&quot;...</p>}
+          {loading && (
+            <p className="fs-10 text-slate-400 text-center py-4 font-bold">{tr('Mencari "{a}"...', { a: q })}</p>
+          )}
 
           {!loading &&
             results.length > 0 &&
@@ -118,7 +122,7 @@ export const StockCombobox = ({ value, onChange, onSelect, disabled, placeholder
 
           {!loading && results.length === 0 && (
             <p className="fs-10 text-slate-400 text-center py-4 font-bold">
-              Tidak ditemukan — kode ini akan dipakai sebagai input manual.
+              {tr('Tidak ditemukan — kode ini akan dipakai sebagai input manual.')}
             </p>
           )}
         </div>

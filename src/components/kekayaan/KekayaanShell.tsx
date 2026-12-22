@@ -27,13 +27,14 @@ import { BarangkuView } from '@/components/barangku/BarangkuView';
 import { KoleksiView } from '@/components/koleksi/KoleksiView';
 import { useFeedback } from '@/components/ui/Feedback';
 import { cn } from '@/lib/utils';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Tab di hash URL (#tabungan, #hutang, #barangku) supaya tautan lama (/tabungan, /transactions/debt)
 // bisa diarahkan ke sini.
 
 export type KekayaanTab = 'ringkasan' | 'tabungan' | 'hutang' | 'barangku' | 'koleksi';
 // `short` = label di HP (4 tab harus muat tanpa digeser).
-const TABS: { id: KekayaanTab; label: string; short: string; icon: typeof PieChart }[] = [
+const TABS: { id: KekayaanTab; label: Teks; short: Teks; icon: typeof PieChart }[] = [
   { id: 'ringkasan', label: 'Ringkasan', short: 'Ringkasan', icon: PieChart },
   { id: 'tabungan', label: 'Tabungan', short: 'Tabungan', icon: PiggyBank },
   { id: 'hutang', label: 'Hutang & Piutang', short: 'Hutang', icon: HandCoins },
@@ -49,6 +50,7 @@ export function KekayaanShell() {
   const reduce = useReducedMotion();
   const [tab, setTab] = useState<KekayaanTab>('ringkasan');
   const { openModal } = useModal();
+  const { tr } = useTeks();
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [investOpen, setInvestOpen] = useState(false);
@@ -69,7 +71,7 @@ export function KekayaanShell() {
     setMenuOpen(false);
     f();
   };
-  const ADD: { label: string; desc: string; icon: typeof Plus; tone: string; on?: () => void }[] = [
+  const ADD: { label: Teks; desc: Teks; icon: typeof Plus; tone: string; on?: () => void }[] = [
     { label: 'Akun', desc: 'Bank, e-wallet, tunai', icon: Wallet, tone: 'bg-sky-50 text-sky-600', on: addAccount },
     {
       label: 'Kartu kredit',
@@ -150,17 +152,19 @@ export function KekayaanShell() {
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">Kekayaan</h1>
-            <p className="fs-14 text-slate-500">Semua yang kamu punya dan yang masih harus dibayar, di satu tempat.</p>
+            <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-30">{tr('Kekayaan')}</h1>
+            <p className="fs-14 text-slate-500">
+              {tr('Semua yang kamu punya dan yang masih harus dibayar, di satu tempat.')}
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              aria-label="Tambah"
+              aria-label={tr('Tambah')}
               className="flex h-10 w-10 items-center justify-center gap-1.5 rounded-full bg-slate-900 fs-13 font-bold text-white shadow-sm hover:bg-slate-800 sm:h-auto sm:w-auto sm:px-4 sm:py-2.5"
             >
-              <Plus size={17} strokeWidth={2.6} /> <span className="hidden sm:inline">Tambah</span>
+              <Plus size={17} strokeWidth={2.6} /> <span className="hidden sm:inline">{tr('Tambah')}</span>
             </button>
             <HeaderSlot />
           </div>
@@ -168,7 +172,7 @@ export function KekayaanShell() {
         <LayoutGroup id="kekayaan-tabs">
           <div
             role="tablist"
-            aria-label="Bagian kekayaan"
+            aria-label={tr('Bagian kekayaan')}
             className="no-scrollbar flex gap-0.5 overflow-x-auto rounded-full bg-slate-100 p-1 md:inline-flex md:gap-1"
           >
             {TABS.map((t) => {
@@ -193,8 +197,8 @@ export function KekayaanShell() {
                     />
                   )}
                   <t.icon size={15} className="relative hidden sm:block" />
-                  <span className="relative sm:hidden">{t.short}</span>
-                  <span className="relative hidden sm:inline">{t.label}</span>
+                  <span className="relative sm:hidden">{tr(t.short)}</span>
+                  <span className="relative hidden sm:inline">{tr(t.label)}</span>
                 </button>
               );
             })}
@@ -202,7 +206,7 @@ export function KekayaanShell() {
         </LayoutGroup>
       </div>
 
-      <Modal isOpen={menuOpen} onClose={() => setMenuOpen(false)} title="Tambah ke kekayaan" maxWidth="max-w-lg">
+      <Modal isOpen={menuOpen} onClose={() => setMenuOpen(false)} title={tr('Tambah ke kekayaan')} maxWidth="max-w-lg">
         <div className="grid grid-cols-2 gap-2">
           {ADD.map((a, i) => (
             <motion.button
@@ -224,13 +228,13 @@ export function KekayaanShell() {
               </span>
               <span className="min-w-0">
                 <span className={cn('block fs-14 font-bold', a.on ? 'text-slate-900' : 'text-slate-400')}>
-                  {a.label}
+                  {tr(a.label)}
                 </span>
-                <span className="block fs-11 leading-snug text-slate-400">{a.desc}</span>
+                <span className="block fs-11 leading-snug text-slate-400">{tr(a.desc)}</span>
               </span>
               {!a.on && (
                 <span className="absolute right-2 top-2 rounded-full bg-amber-100 px-1.5 py-0.5 fs-9 font-bold uppercase text-amber-700">
-                  Segera
+                  {tr('Segera')}
                 </span>
               )}
             </motion.button>

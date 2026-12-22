@@ -5,6 +5,7 @@ import { Search, X, Check } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { loadPopularCoins, searchCoins, CoinOption } from '@/lib/coingecko';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export const MAX_WATCHLIST_COINS = 10;
 
@@ -16,6 +17,7 @@ interface CryptoWatchlistModalProps {
 }
 
 export const CryptoWatchlistModal = ({ isOpen, onClose, initialSelected, onSave }: CryptoWatchlistModalProps) => {
+  const { tr } = useTeks();
   const [selected, setSelected] = useState<CoinOption[]>(initialSelected);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CoinOption[]>([]);
@@ -58,7 +60,12 @@ export const CryptoWatchlistModal = ({ isOpen, onClose, initialSelected, onSave 
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Pilih Koin (Maks. ${MAX_WATCHLIST_COINS})`} maxWidth="max-w-md">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={tr('Pilih Koin (Maks. {a})', { a: MAX_WATCHLIST_COINS })}
+      maxWidth="max-w-md"
+    >
       <div className="space-y-4">
         {selected.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -86,17 +93,17 @@ export const CryptoWatchlistModal = ({ isOpen, onClose, initialSelected, onSave 
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari koin..."
+            placeholder={tr('Cari koin...')}
             className="w-full bg-slate-50 border-none rounded-xl py-3 pl-9 pr-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-blue-100 transition-all"
           />
         </div>
 
         <p className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-          {selected.length}/{MAX_WATCHLIST_COINS} dipilih
+          {tr('{a}/{b} dipilih', { a: selected.length, b: MAX_WATCHLIST_COINS })}
         </p>
 
         <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
-          {loading && <p className="text-xs font-bold text-slate-400 text-center py-6">Memuat...</p>}
+          {loading && <p className="text-xs font-bold text-slate-400 text-center py-6">{tr('Memuat...')}</p>}
           {!loading &&
             results.map((coin) => {
               const active = isSelected(coin.id);
@@ -124,7 +131,7 @@ export const CryptoWatchlistModal = ({ isOpen, onClose, initialSelected, onSave 
               );
             })}
           {!loading && results.length === 0 && (
-            <p className="text-xs font-bold text-slate-400 text-center py-6">Tidak ditemukan.</p>
+            <p className="text-xs font-bold text-slate-400 text-center py-6">{tr('Tidak ditemukan.')}</p>
           )}
         </div>
 
@@ -136,7 +143,7 @@ export const CryptoWatchlistModal = ({ isOpen, onClose, initialSelected, onSave 
           }}
           className="w-full bg-indigo-600 text-white py-3.5 rounded-xl text-sm font-black transition-all shadow-xl shadow-indigo-100"
         >
-          Simpan
+          {tr('Simpan')}
         </button>
       </div>
     </Modal>

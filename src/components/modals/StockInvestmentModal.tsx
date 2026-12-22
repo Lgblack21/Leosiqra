@@ -13,6 +13,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { formatCurrency, toLocalDateString } from '@/lib/utils';
 import { StockCombobox } from '@/components/StockPicker';
 import { StockSearchResult } from '@/lib/services/investmentService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface StockInvestmentModalProps {
   userId: string;
@@ -23,6 +24,7 @@ interface StockInvestmentModalProps {
 }
 
 export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initialData }: StockInvestmentModalProps) => {
+  const { tr, trBebas } = useTeks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -56,7 +58,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
       setFormData((prev) => ({ ...prev, logoUrl: url }));
     } catch (error) {
       console.error('Upload failed:', error);
-      alert('Gagal mengunggah logo.');
+      alert(tr('Gagal mengunggah logo.'));
     } finally {
       setUploading(false);
     }
@@ -137,7 +139,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
   const handleCreate = async () => {
     if (!userId || !formData.stockCode || !formData.sharesCount || !formData.pricePerShare) return;
     if (!formData.accountId) {
-      setError('Pilih rekening sumber/tujuan dana dulu.');
+      setError(tr('Pilih rekening sumber/tujuan dana dulu.'));
       return;
     }
     setError('');
@@ -156,7 +158,9 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
           date: formData.dateInvested,
         });
       } else if (editData && editData.transactionType === 'Jual') {
-        setError('Catatan penjualan tidak bisa diedit. Hapus catatan ini (posisi asal dipulihkan), lalu jual ulang.');
+        setError(
+          tr('Catatan penjualan tidak bisa diedit. Hapus catatan ini (posisi asal dipulihkan), lalu jual ulang.'),
+        );
         return;
       } else {
         const position = {
@@ -196,7 +200,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
       });
     } catch (e) {
       console.error(e);
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan posisi saham. Silakan coba lagi.');
+      setError(e instanceof Error ? e.message : tr('Gagal menyimpan posisi saham. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -206,18 +210,20 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={editData ? 'Edit Posisi Saham' : initialData ? 'Jual Posisi Saham' : 'Tambah Posisi Saham'}
+      title={editData ? tr('Edit Posisi Saham') : initialData ? tr('Jual Posisi Saham') : tr('Tambah Posisi Saham')}
       maxWidth="max-w-lg"
     >
       <div className="space-y-4 max-h-[75vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            {trBebas(error)}
           </div>
         )}
 
         <div className="space-y-2">
-          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tipe Transaksi</label>
+          <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+            {tr('Tipe Transaksi')}
+          </label>
           <div className="relative">
             <select
               value={formData.transactionType}
@@ -227,8 +233,8 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
               disabled
               className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer disabled:opacity-60"
             >
-              <option value="Beli">Beli (Pengeluaran)</option>
-              <option value="Jual">Jual (Pemasukan)</option>
+              <option value="Beli">{tr('Beli (Pengeluaran)')}</option>
+              <option value="Jual">{tr('Jual (Pemasukan)')}</option>
             </select>
             <ChevronDown
               size={14}
@@ -239,7 +245,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Kode Saham</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Kode Saham')}</label>
             <StockCombobox
               value={formData.stockCode}
               onChange={(val) => setFormData((p) => ({ ...p, stockCode: val }))}
@@ -252,16 +258,16 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
                 }))
               }
               disabled={!!initialData}
-              placeholder="Cari BBCA, TLKM, AAPL..."
+              placeholder={tr('Cari BBCA, TLKM, AAPL...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 pl-4 pr-9 text-sm font-bold text-slate-700 transition-all disabled:opacity-60"
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Icon/Logo</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Icon/Logo')}</label>
             <div className={`flex items-center gap-3 ${initialData ? 'opacity-60 grayscale' : ''}`}>
               <div className="relative w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200 shrink-0">
                 {formData.logoUrl ? (
-                  <Image src={formData.logoUrl} alt="Logo Preview" fill className="object-contain" />
+                  <Image src={formData.logoUrl} alt={tr('Logo Preview')} fill className="object-contain" />
                 ) : (
                   <ImageIcon className="text-slate-300" size={16} />
                 )}
@@ -288,7 +294,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
                 ) : (
                   <>
                     <ImageIcon size={12} />
-                    {formData.logoUrl ? 'Ganti' : 'Upload'}
+                    {formData.logoUrl ? tr('Ganti') : tr('Upload')}
                   </>
                 )}
               </button>
@@ -298,20 +304,20 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Kode Bursa</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Kode Bursa')}</label>
             <input
               type="text"
               value={formData.exchangeCode}
               onChange={(e) => setFormData((p) => ({ ...p, exchangeCode: e.target.value.toUpperCase() }))}
               disabled={!!initialData}
-              placeholder="IDX, NYSE..."
+              placeholder={tr('IDX, NYSE...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all disabled:opacity-60"
             />
           </div>
           <CurrencySelect
             value={formData.currency}
             onChange={(val) => setFormData({ ...formData, currency: val })}
-            label="Mata Uang"
+            label={tr('Mata Uang')}
             className={initialData ? 'opacity-60 grayscale' : ''}
           />
         </div>
@@ -324,20 +330,22 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
               </div>
               <div>
                 <p className="fs-9 font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">
-                  Total Terkonversi (IDR)
+                  {tr('Total Terkonversi (IDR)')}
                 </p>
                 <p className="text-sm font-black text-slate-900 leading-none">
                   ~ {formatCurrency(convertedAmount, 'IDR')}
                 </p>
               </div>
             </div>
-            <span className="fs-10 font-medium text-slate-400 italic">Live Rate</span>
+            <span className="fs-10 font-medium text-slate-400 italic">{tr('Live Rate')}</span>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Lembar (Qty)</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Lembar (Qty)')}
+            </label>
             <input
               type="number"
               value={formData.sharesCount}
@@ -348,7 +356,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
           </div>
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-              {formData.transactionType === 'Jual' ? 'Harga Jual / Lembar' : 'Harga Beli / Lembar'}
+              {formData.transactionType === 'Jual' ? tr('Harga Jual / Lembar') : tr('Harga Beli / Lembar')}
             </label>
             <NumberInput
               value={formData.pricePerShare}
@@ -361,7 +369,9 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Rekening / RDN</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Rekening / RDN')}
+            </label>
             <div className="relative">
               <select
                 value={formData.accountId}
@@ -376,7 +386,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
                 disabled={!!initialData}
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer disabled:opacity-60"
               >
-                <option value="">Pilih Rekening</option>
+                <option value="">{tr('Pilih Rekening')}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.currency})
@@ -390,13 +400,15 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
             </div>
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Platform Broker</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
+              {tr('Platform Broker')}
+            </label>
             <input
               type="text"
               value={formData.platform}
               onChange={(e) => setFormData((p) => ({ ...p, platform: e.target.value }))}
               disabled={!!initialData}
-              placeholder="Stockbit, Ajaib..."
+              placeholder={tr('Stockbit, Ajaib...')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all disabled:opacity-60"
             />
           </div>
@@ -405,17 +417,17 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-              Valuasi Saat Ini (Estimasi)
+              {tr('Valuasi Saat Ini (Estimasi)')}
             </label>
             <NumberInput
               value={formData.currentValue}
               onChange={(val) => setFormData((p) => ({ ...p, currentValue: val }))}
-              placeholder="Opsional"
+              placeholder={tr('Opsional')}
               className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all"
             />
           </div>
           <div className="space-y-2">
-            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">Tanggal</label>
+            <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{tr('Tanggal')}</label>
             <input
               type="date"
               value={formData.dateInvested}
@@ -431,11 +443,11 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
           className="w-full bg-indigo-600 disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black transition-all mt-6 shadow-xl shadow-indigo-100 flex items-center justify-center gap-2"
         >
           {loading ? (
-            'Menyimpan...'
+            tr('Menyimpan...')
           ) : (
             <>
               <Save size={18} />
-              {formData.transactionType === 'Jual' ? 'Konfirmasi Penjualan Saham' : 'Simpan Posisi Saham'}
+              {formData.transactionType === 'Jual' ? tr('Konfirmasi Penjualan Saham') : tr('Simpan Posisi Saham')}
             </>
           )}
         </button>
