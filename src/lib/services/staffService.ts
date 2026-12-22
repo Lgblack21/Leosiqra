@@ -86,6 +86,13 @@ export const staffService = {
       },
     });
   },
+  /** Tutup kasir akun tim: alasan = kenapa belum bisa (null = bisa). Saldo seharusnya sengaja tidak dikirim. */
+  async tutupInfo(shopId: string) {
+    return cloudflareApi<{ kas_name: string | null; alasan: string | null }>(`/api/staff/shops/${shopId}/tutup`);
+  },
+  async tutup(shopId: string, requestId: string, counted: number) {
+    return cloudflareApi<{ diff: number }>(`/api/staff/shops/${shopId}/tutup`, { method: 'POST', json: { request_id: requestId, counted } });
+  },
   async changePassword(current: string, next: string) {
     await cloudflareApi('/api/staff/password', { method: 'POST', json: { current, next } });
   },

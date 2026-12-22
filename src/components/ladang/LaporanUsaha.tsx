@@ -321,7 +321,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                   icon: TrendingUp,
                   label: 'Omzet',
                   value: formatIDR(sum.omzet),
-                  sub: `${formatIDR(sum.perHari)} / hari`,
+                  sub: sum.retur ? `sudah dikurangi retur ${formatIDR(sum.retur)}` : `${formatIDR(sum.perHari)} / hari`,
                   hi: true,
                   d: delta(sum.omzet, prevSum?.omzet),
                 },
@@ -377,7 +377,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               ))}
             </motion.section>
             <p className="-mt-4 fs-11.5 leading-relaxed text-slate-400">
-              Laba di sini = omzet − biaya yang tercatat (dasar kas), belum dikurangi modal barang (HPP). Pembanding:{' '}
+              Laba di sini = omzet − biaya yang tercatat{sum.selisihKas ? ` ${sum.selisihKas < 0 ? '−' : '+'} selisih tutup kasir ${formatIDR(Math.abs(sum.selisihKas))}` : ''} (dasar kas), belum dikurangi modal barang (HPP). Pembanding:{' '}
               {(() => {
                 const p = previousRange(data.range.from, data.range.to);
                 return periodeLabel(p.from, p.to);
@@ -480,6 +480,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                       { k: 'Laba kotor', v: sum.hppInfo.labaKotor, bold: true, pct: sum.hppInfo.marginKotor },
                       { k: '− Potongan marketplace', v: -sum.hppInfo.feeExp, muted: true },
                       { k: '− Biaya operasional', v: -sum.hppInfo.operasional, muted: true },
+                      ...(sum.selisihKas ? [{ k: sum.selisihKas < 0 ? '− Uang kasir kurang' : '+ Uang kasir lebih', v: sum.selisihKas, muted: true }] : []),
                       { k: 'Laba bersih', v: sum.hppInfo.labaBersih, bold: true, pct: sum.hppInfo.marginBersih, hi: true },
                     ].map((row) => (
                       <div
@@ -886,7 +887,7 @@ function Chart({
                   transformOrigin: 'bottom',
                 }}
                 initial={reduce ? false : { scaleY: 0 }}
-                animate={{ scaleY: 1, height: `${(b.omzet / max) * 100}%` }}
+                animate={{ scaleY: 1, height: `${(Math.max(0, b.omzet) / max) * 100}%` }}
                 transition={{ duration: 0.6, delay: 0.1 + i * 0.012, ease: [0.16, 1, 0.3, 1] }}
               />
               {b.biaya > 0 && (

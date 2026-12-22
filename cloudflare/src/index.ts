@@ -10981,7 +10981,7 @@ const shopBook = async (env: Env, ownerId: string, shopId: string) => {
     throw e;
   }
 };
-type BookEntryType = "jual" | "biaya" | "setor" | "ambil" | "pindah" | "saldo_awal" | "bayar_piutang" | "pesanan" | "dp" | "bayar_utang" | "pinjam_cair" | "pinjam_admin" | "angsuran" | "pinjam_diskon" | "simpanan_masuk" | "simpanan_tarik" | "simpanan_pakai" | "pinjam_bunga";
+type BookEntryType = "jual" | "biaya" | "setor" | "ambil" | "pindah" | "saldo_awal" | "bayar_piutang" | "pesanan" | "dp" | "bayar_utang" | "pinjam_cair" | "pinjam_admin" | "angsuran" | "pinjam_diskon" | "simpanan_masuk" | "simpanan_tarik" | "simpanan_pakai" | "pinjam_bunga" | "tutup_kas" | "retur";
 type BookEntry = {
   id: string; key: string; type: BookEntryType; date: string; amount: number; fee?: number; net: number;
   accountId: string | null; toAccountId?: string | null; personalAccountId?: string | null; personalTxId?: string | null;
@@ -11211,10 +11211,11 @@ const saleCost = async (env: Env, ownerId: string, shopId: string, items: SaleLi
 const SHOP_BOOK_TX_LOCKED = "Ini setor modal / ambil uang dari Usahaku. Ubah atau hapus dari Usahaku › Kas supaya saldo usaha ikut menyesuaikan.";
 
 // Baris buku tidak masuk: kirim ulang (entry_key sudah ada) atau saldo kas tunai tidak cukup.
-const transferRejected = async (env: Env, ownerId: string, key: string, kas: { id: string; name: string }) => {
+const transferRejected = async (env: Env, ownerId: string, key: string, kas: { id: string; name: string }, need?: number) => {
   const dup = await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND entry_key = ?").bind(ownerId, key).first();
   if (dup) return json({ error: "Sudah tercatat." }, { status: 409 });
   const now = await env.DB.prepare("SELECT balance FROM shop_accounts WHERE id = ? AND owner_id = ?").bind(kas.id, ownerId).first<{ balance: number }>();
+  if (need !== undefined && Number(now?.balance) >= need) return json({ error: "Datanya baru saja berubah. Tutup lalu buka lagi formnya." }, { status: 409 });
   return json(
     { error: `Saldo ${kas.name} cuma Rp${Math.max(0, Math.round(Number(now?.balance) || 0)).toLocaleString("id-ID")}. Kas tunai tidak bisa minus — kalau ada penjualan yang belum dicatat, catat dulu.`, code: KAS_KURANG },
     { status: 409 }
@@ -11242,10 +11243,10 @@ async function handleShopBook(request: Request, env: Env, ownerId: string, shop:
       // Ringkasan hari ini & bulan ini (omzet kotor, potongan marketplace, biaya).
       const sum = async (a: string, b: string) =>
         (await env.DB.prepare(
-          `SELECT COALESCE(SUM(CASE WHEN type = 'jual' THEN amount END), 0) AS omzet, COALESCE(SUM(CASE WHEN type = 'jual' THEN fee END), 0) AS fee,
-                  COALESCE(SUM(CASE WHEN type = 'biaya' THEN amount END), 0) AS biaya, COUNT(CASE WHEN type = 'jual' THEN 1 END) AS nota
+          `SELECT COALESCE(SUM(CASE WHEN type = 'jual' THEN amount WHEN type = 'retur' THEN -amount END), 0) AS omzet, COALESCE(SUM(CASE WHEN type = 'jual' THEN fee END), 0) AS fee,
+                  COALESCE(SUM(CASE WHEN type = 'biaya' THEN amount END), 0) AS biaya, COALESCE(SUM(CASE WHEN type = 'tutup_kas' THEN net END), 0) AS selisih, COUNT(CASE WHEN type = 'jual' THEN 1 END) AS nota
              FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND date BETWEEN ? AND ?`
-        ).bind(ownerId, shop.id, a, b).first<{ omzet: number; fee: number; biaya: number; nota: number }>()) ?? { omzet: 0, fee: 0, biaya: 0, nota: 0 };
+        ).bind(ownerId, shop.id, a, b).first<{ omzet: number; fee: number; biaya: number; selisih: number; nota: number }>()) ?? { omzet: 0, fee: 0, biaya: 0, selisih: 0, nota: 0 };
       // Bon yang belum lunas: jumlah yang sudah dibayar per bon.
       // + pesanan terbuka: DP yang sudah masuk per pesanan (map yang sama).
       const bonIds = pending.filter((e) => ["bon", "tempo"].includes(String((e as { pay_method?: string }).pay_method)) || (e as { type?: string }).type === "pesanan").map((e) => String((e as { id: string }).id));
@@ -11459,7 +11460,7 @@ async function handleShopBook(request: Request, env: Env, ownerId: string, shop:
     }
 
     if (action === "entries" && sub && /^[0-9a-f-]{36}$/i.test(sub)) {
-      const entry = await env.DB.prepare("SELECT id, type, amount, fee, net, account_id, to_account_id, personal_account_id, personal_tx_id, status, pay_method, buyer FROM shop_entries WHERE id = ? AND owner_id = ? AND shop_id = ?").bind(sub, ownerId, shop.id).first<{ id: string; type: BookEntryType; amount: number; fee: number; net: number; account_id: string | null; to_account_id: string | null; personal_account_id: string | null; personal_tx_id: string | null; status: string; pay_method: string | null; buyer: string | null }>();
+      const entry = await env.DB.prepare("SELECT id, type, amount, fee, net, account_id, to_account_id, personal_account_id, personal_tx_id, status, pay_method, buyer, payload_json, created_at FROM shop_entries WHERE id = ? AND owner_id = ? AND shop_id = ?").bind(sub, ownerId, shop.id).first<{ id: string; type: BookEntryType; amount: number; fee: number; net: number; account_id: string | null; to_account_id: string | null; personal_account_id: string | null; personal_tx_id: string | null; status: string; pay_method: string | null; buyer: string | null; payload_json: string | null; created_at: string }>();
       if (!entry) return json({ error: "Catatan tidak ditemukan." }, { status: 404 });
       // Penjualan marketplace cair: masuk ke kas pilihan, nominal cair boleh beda dari perkiraan.
       // Pesanan: tambah DP, diambil (jadi penjualan; DP → pembayaran; sisa dibayar sekarang atau jadi bon), batal.
@@ -11674,6 +11675,17 @@ async function handleShopBook(request: Request, env: Env, ownerId: string, shop:
         }
         // Pinjaman: uang diserahkan/admin dihapus lewat "Hapus pinjaman" (cek angsuran + kas di sana).
         if (entry.type === "pinjam_cair" || entry.type === "pinjam_admin" || entry.type === "simpanan_masuk") return json({ error: "Catatan ini bagian dari pinjaman. Hapus lewat menu Pinjaman." }, { status: 409 });
+        // Tutup kasir: hanya yang terakhir (menghapus yang lama membuat hitungan sesudahnya salah).
+        // Pemindahan QRIS/transfer & potongan bon ikut induknya, tidak dihapus sendiri.
+        const linked = parsePayload(entry.payload_json);
+        if (entry.type === "pindah" && linked.tutupId) return json({ error: "Pemindahan ini bagian dari tutup kasir. Hapus tutup kasirnya kalau mau membatalkan." }, { status: 409 });
+        if (entry.type === "bayar_piutang" && linked.returId) return json({ error: "Potongan bon ini berasal dari retur. Hapus returnya kalau mau membatalkan." }, { status: 409 });
+        if (entry.type === "tutup_kas" && (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND account_id = ? AND type = 'tutup_kas' AND created_at > ? LIMIT 1").bind(ownerId, entry.account_id, entry.created_at).first())) {
+          return json({ error: "Yang bisa dihapus hanya tutup kasir terakhir." }, { status: 409 });
+        }
+        if (entry.type === "jual" && (await bonReady(env)) && (await env.DB.prepare("SELECT 1 FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'retur' LIMIT 1").bind(ownerId, entry.id).first())) {
+          return json({ error: "Penjualan ini sudah ada returnya. Hapus returnya dulu." }, { status: 409 });
+        }
         if (entry.type === "pinjam_bunga") return json({ error: "Bayar bunga dihapus lewat detail pinjaman (supaya jadwalnya ikut kembali)." }, { status: 409 });
         if (entry.type === "pinjam_diskon") return json({ error: "Potongan ini bagian dari pelunasan. Hapus angsuran pelunasannya kalau mau membatalkan." }, { status: 409 });
         if (entry.type === "simpanan_pakai") return json({ error: "Ini simpanan yang dipakai bayar angsuran. Hapus angsurannya kalau mau membatalkan." }, { status: 409 });
@@ -11736,6 +11748,26 @@ async function handleShopBook(request: Request, env: Env, ownerId: string, shop:
           return json({ error: "Bon ini sudah ada pembayarannya. Hapus pembayarannya dulu." }, { status: 409 });
         }
         const stmts: D1PreparedStatement[] = [...(await stockRevertStatements(env, ownerId, [entry.id], "shop_entries"))];
+        if (entry.type === "tutup_kas" && entry.account_id) {
+          const move = await env.DB.prepare("SELECT id, account_id, to_account_id, net FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'pindah' AND json_valid(payload_json) AND json_extract(payload_json, '$.tutupId') = ?").bind(ownerId, shop.id, entry.id).first<{ id: string; account_id: string; to_account_id: string; net: number }>();
+          stmts.push(kasDelta(env, ownerId, entry.account_id, -entry.net, entry.id));
+          if (move) {
+            const gone = await env.DB.prepare("SELECT name FROM shop_accounts WHERE id = ? AND owner_id = ? AND archived_at IS NOT NULL").bind(move.to_account_id, ownerId).first<{ name: string }>();
+            if (gone) return json({ error: `Tutup kasir ini memindahkan uang ke kas "${gone.name}" yang sudah dihapus, jadi tidak bisa dihapus.` }, { status: 409 });
+            stmts.push(kasDelta(env, ownerId, move.account_id, move.net, move.id), kasDelta(env, ownerId, move.to_account_id, -move.net, move.id), env.DB.prepare("DELETE FROM shop_entries WHERE id = ? AND owner_id = ?").bind(move.id, ownerId));
+          }
+        }
+        // Retur dihapus → uang kembali ke kas; potongan bon dicabut dan bon terbuka lagi. (Stok dibalik di atas.)
+        if (entry.type === "retur") {
+          if (entry.account_id) stmts.push(kasDelta(env, ownerId, entry.account_id, entry.net, entry.id));
+          const ref = await env.DB.prepare("SELECT ref_id FROM shop_entries WHERE id = ? AND owner_id = ?").bind(entry.id, ownerId).first<{ ref_id: string | null }>();
+          if (ref?.ref_id && linked.potongBon) {
+            stmts.push(
+              env.DB.prepare("DELETE FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'bayar_piutang' AND json_valid(payload_json) AND json_extract(payload_json, '$.returId') = ?").bind(ownerId, ref.ref_id, entry.id),
+              env.DB.prepare(`UPDATE shop_entries SET status = 'menunggu', settled_at = NULL WHERE id = ? AND owner_id = ? AND pay_method = 'bon' AND amount > ${BON_PAID_SQL}`).bind(ref.ref_id, ownerId, ownerId, ref.ref_id),
+            );
+          }
+        }
         // Pembayaran utang dihapus → kas kembali & utang terbuka lagi.
         if (entry.type === "bayar_utang" && entry.account_id) {
           const ref = await env.DB.prepare("SELECT ref_id FROM shop_entries WHERE id = ? AND owner_id = ?").bind(entry.id, ownerId).first<{ ref_id: string | null }>();
@@ -11790,6 +11822,329 @@ async function handleShopBook(request: Request, env: Env, ownerId: string, shop:
   } catch (e) {
     if (bookTableMissing(e)) return json({ error: BOOK_NOT_READY }, { status: 503 });
     if (costTableMissing(e)) return json({ error: COST_NOT_READY }, { status: 503 });
+    if (e instanceof Error && e.message === "Payload JSON tidak valid.") return json({ error: "Payload JSON tidak valid." }, { status: 400 });
+    throw e;
+  }
+}
+
+// ── Usahaku › tutup kasir, retur, arus kas, biaya rutin ─────────────────────
+// Tutup kasir & retur = baris shop_entries biasa (tipe 'tutup_kas' / 'retur'), jadi tidak butuh migrasi:
+//   tutup_kas: amount = uang yang dihitung, net = selisih (hitung − seharusnya). Saldo kas jadi = hitungan.
+//   retur    : amount = omzet yang dibatalkan, net = uang yang keluar dari kas, ref_id = penjualan asal.
+// Biaya rutin = tabel shop_recurring (migrasi 0053). Usaha jenis pinjaman tidak memakai bagian ini.
+const recurringTableMissing = (e: unknown) => e instanceof Error && /no such table: shop_recurring/i.test(e.message);
+const RECURRING_NOT_READY = "Biaya rutin belum aktif (menunggu pembaruan database). Coba lagi nanti.";
+const RECURRING_MAX = 30;
+const parsePayload = (raw: string | null | undefined): Record<string, unknown> => {
+  try { const v = raw ? JSON.parse(raw) : null; return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {}; } catch { return {}; }
+};
+const finiteNum = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+// Keadaan laci sebuah kas tunai: saldo tercatat, tutup terakhir, dan penjualan QRIS/transfer yang ikut
+// tercatat di kas ini sejak tutup terakhir (uangnya tidak ada di laci → harus dipisah saat menghitung).
+const cashState = async (env: Env, ownerId: string, kasId: string) => {
+  const kas = await env.DB.prepare("SELECT balance FROM shop_accounts WHERE id = ? AND owner_id = ?").bind(kasId, ownerId).first<{ balance: number }>();
+  const last = await env.DB.prepare("SELECT id, amount, net, date, created_at, by_name, payload_json FROM shop_entries WHERE owner_id = ? AND account_id = ? AND type = 'tutup_kas' ORDER BY created_at DESC LIMIT 1").bind(ownerId, kasId).first<{ id: string; amount: number; net: number; date: string; created_at: string; by_name: string | null; payload_json: string | null }>();
+  const nt = await env.DB.prepare("SELECT COALESCE(SUM(net), 0) AS n FROM shop_entries WHERE owner_id = ? AND account_id = ? AND type = 'jual' AND status = 'selesai' AND pay_method IN ('qris', 'transfer') AND created_at > ?").bind(ownerId, kasId, last?.created_at ?? "").first<{ n: number }>();
+  return { balance: Math.round(Number(kas?.balance) || 0), nonTunai: Math.max(0, Math.round(Number(nt?.n) || 0)), last: last ?? null };
+};
+const closeCash = async (env: Env, ownerId: string, shopId: string, input: { requestId: string; kas: ShopAccountRow; counted: number; nonTunai: number; dest: ShopAccountRow | null; jaga: string; by?: { id: string; name: string }; balance: number }) => {
+  const { kas, counted, nonTunai, dest } = input;
+  const expected = input.balance - nonTunai;
+  const diff = counted - expected;
+  const id = generateId();
+  const moveId = generateId();
+  const key = `tutup:${input.requestId}`;
+  const date = todayWIB();
+  const r = await env.DB.batch([
+    // Saldo harus masih sama dengan yang dipakai menghitung selisih — kalau ada penjualan/biaya yang masuk
+    // di sela-selanya, batal semua dan orangnya diminta mengulang.
+    bookInsert(env, ownerId, shopId, {
+      id, key, type: "tutup_kas", date, amount: counted, net: diff, accountId: kas.id, by: input.by ?? null,
+      note: diff === 0 ? "Tutup kasir · pas" : diff < 0 ? "Tutup kasir · uang kurang" : "Tutup kasir · uang lebih",
+      payload: { counted, expected, nonTunai, ...(input.jaga ? { jaga: input.jaga } : {}) },
+    }, { sql: "EXISTS (SELECT 1 FROM shop_accounts WHERE id = ? AND owner_id = ? AND archived_at IS NULL AND kind = 'kas' AND balance = ?)", binds: [kas.id, ownerId, input.balance] }),
+    kasDelta(env, ownerId, kas.id, diff, id),
+    ...(nonTunai > 0 && dest
+      ? [
+          bookInsert(env, ownerId, shopId, { id: moveId, key: `tutuppindah:${input.requestId}`, type: "pindah", date, amount: nonTunai, net: nonTunai, accountId: kas.id, toAccountId: dest.id, note: `QRIS/transfer: ${kas.name} → ${dest.name}`, payload: { tutupId: id }, by: input.by ?? null }, { sql: "EXISTS (SELECT 1 FROM shop_entries WHERE id = ? AND owner_id = ?)", binds: [id, ownerId] }),
+          kasDelta(env, ownerId, kas.id, -nonTunai, moveId),
+          kasDelta(env, ownerId, dest.id, nonTunai, moveId),
+        ]
+      : []),
+  ]);
+  if (!r[0]?.meta.changes) {
+    const dup = await env.DB.prepare("SELECT net FROM shop_entries WHERE owner_id = ? AND entry_key = ?").bind(ownerId, key).first<{ net: number }>();
+    if (dup) return json({ error: "Tutup kasir ini sudah tersimpan." }, { status: 409 });
+    return json({ error: "Baru saja ada catatan masuk di kas ini. Hitungannya dimuat ulang, cek lagi lalu simpan.", code: "saldo_berubah" }, { status: 409 });
+  }
+  await publishShopBook(env, ownerId, shopId);
+  return json({ ok: true, id, expected, counted, diff, non_tunai: nonTunai }, { status: 201 });
+};
+
+// Jadwal biaya rutin: bulanan (tanggal 1–31, dipotong ke akhir bulan) atau mingguan (1 = Senin … 7 = Minggu).
+const monthDate = (y: number, m0: number, day: number) => {
+  const last = new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m0, Math.min(day, last))).toISOString().slice(0, 10);
+};
+const firstRecurring = (freq: string, day: number, from: string) => {
+  const [y, m] = from.split("-").map(Number);
+  if (freq === "mingguan") {
+    const dow = new Date(`${from}T00:00:00Z`).getUTCDay() || 7;
+    return shiftDateStr(from, (day - dow + 7) % 7);
+  }
+  const d = monthDate(y, m - 1, day);
+  return d >= from ? d : monthDate(y, m, day);
+};
+const nextRecurring = (freq: string, day: number, due: string) => {
+  if (freq === "mingguan") return shiftDateStr(due, 7);
+  const [y, m] = due.split("-").map(Number);
+  return monthDate(y, m, day);
+};
+type ShopRutinRow = { id: string; owner_id: string; shop_id: string; name: string; kind: string; amount: number; account_id: string | null; freq: string; day: number; mode: string; next_date: string; notified_for: string | null };
+// Catat satu jatuh tempo. Kunci entri = id + tanggal jatuh tempo → dipanggil dua kali tetap satu biaya.
+// Tanggal berikutnya hanya maju kalau jadwalnya masih menunjuk jatuh tempo yang sama.
+const recordRecurring = async (env: Env, row: ShopRutinRow, shopName: string, opts: { amount: number; accountId: string; date: string }) => {
+  const res = await recordBookExpense(env, row.owner_id, { id: row.shop_id, name: shopName }, { expenseKey: `rutin:${row.id}:${row.next_date}`, amount: opts.amount, item: row.name, kind: row.kind, accountId: opts.accountId, date: opts.date });
+  if (!res.ok && "error" in res && res.error) return { ok: false as const, error: res.error };
+  const adv = await env.DB.prepare("UPDATE shop_recurring SET next_date = ?, notified_for = NULL, updated_at = ? WHERE id = ? AND owner_id = ? AND next_date = ?").bind(nextRecurring(row.freq, row.day, row.next_date), nowIso(), row.id, row.owner_id, row.next_date).run();
+  return { ok: true as const, fresh: res.ok && adv.meta.changes > 0 };
+};
+
+// /api/member/shops/:id/(tutup|retur|arus|rutin)… — pemilik saja, bukan usaha pinjaman.
+async function handleShopOps(request: Request, env: Env, ownerId: string, shop: { id: string; name: string }, parts: string[]) {
+  const [action, sub, op] = parts;
+  try {
+    const book = await shopBook(env, ownerId, shop.id);
+    if (!book.on) return json({ error: "Aktifkan buku usaha dulu." }, { status: 409 });
+    const dateIn = (v: unknown, min = "2000-01-01") => (isRealDateStr(v) && v <= todayWIB() && v >= min ? v : todayWIB());
+
+    // ── Tutup kasir
+    if (action === "tutup" && !sub) {
+      if (request.method === "GET") {
+        const kas = [];
+        for (const k of book.accounts.filter((a) => a.kind === "kas")) {
+          const s = await cashState(env, ownerId, k.id);
+          kas.push({ id: k.id, name: k.name, balance: s.balance, non_tunai: s.nonTunai, last_at: s.last?.created_at ?? null, last_amount: s.last?.amount ?? null });
+        }
+        const rows = (await env.DB.prepare(
+          "SELECT id, date, amount, net, account_id, note, by_name, created_at, payload_json FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'tutup_kas' ORDER BY created_at DESC LIMIT 60"
+        ).bind(ownerId, shop.id).all<{ payload_json: string | null }>()).results ?? [];
+        return json({ kas, history: rows.map(({ payload_json, ...r }) => { const p = parsePayload(payload_json); return { ...r, expected: finiteNum(p.expected), non_tunai: finiteNum(p.nonTunai), jaga: typeof p.jaga === "string" ? p.jaga : null }; }) });
+      }
+      if (request.method === "POST") {
+        const raw = await parseJson<Record<string, unknown>>(request);
+        const requestId = reqId(raw.request_id);
+        if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        const kas = book.accounts.find((a) => a.id === raw.shop_account_id && a.kind === "kas");
+        if (!kas) return json({ error: "Pilih kas tunai yang dihitung." }, { status: 400 });
+        const counted = typeof raw.counted === "number" ? shopMoney(raw.counted) : null;
+        if (counted === null) return json({ error: "Isi jumlah uang di laci." }, { status: 400 });
+        const nonTunai = raw.non_tunai === undefined ? 0 : typeof raw.non_tunai === "number" ? shopMoney(raw.non_tunai) : null;
+        if (nonTunai === null) return json({ error: "Nominal QRIS/transfer tidak valid." }, { status: 400 });
+        const dest = nonTunai > 0 ? book.accounts.find((a) => a.id === raw.to_account_id && a.id !== kas.id) ?? null : null;
+        if (nonTunai > 0 && !dest) return json({ error: "Pilih kas tujuan untuk uang QRIS/transfer." }, { status: 400 });
+        const balance = typeof raw.balance === "number" && Number.isFinite(raw.balance) ? Math.round(raw.balance) : null;
+        if (balance === null) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        return await closeCash(env, ownerId, shop.id, { requestId, kas, counted, nonTunai, dest, jaga: shopText(raw.jaga, 40), balance });
+      }
+    }
+
+    // ── Retur: barang dari sebuah penjualan dikembalikan.
+    if (action === "retur" && sub && /^[0-9a-f-]{36}$/i.test(sub) && !op) {
+      if (!(await bonReady(env))) return json({ error: "Retur belum aktif (menunggu pembaruan database). Coba lagi nanti." }, { status: 503 });
+      const sale = await env.DB.prepare("SELECT id, type, date, amount, status, pay_method, channel, channel_type, buyer, by_name, note, payload_json FROM shop_entries WHERE id = ? AND owner_id = ? AND shop_id = ?").bind(sub, ownerId, shop.id).first<{ id: string; type: string; date: string; amount: number; status: string; pay_method: string | null; channel: string | null; channel_type: string | null; buyer: string | null; by_name: string | null; note: string | null; payload_json: string | null }>();
+      if (!sale || sale.type !== "jual" || sale.pay_method === "dp") return json({ error: "Penjualan tidak ditemukan." }, { status: 404 });
+      const p = parsePayload(sale.payload_json);
+      const items = (Array.isArray(p.items) ? (p.items as Record<string, unknown>[]) : []).slice(0, 30).map((x) => ({
+        name: shopText(x?.name, 80), price: Math.round(finiteNum(x?.price)), qty: finiteNum(x?.qty), key: typeof x?.key === "string" ? x.key : "",
+        ...(typeof x?.cost === "number" && Number.isFinite(x.cost) && x.cost >= 0 ? { cost: x.cost, costSrc: x.costSrc === "resep" ? "resep" : "manual" } : {}),
+      }));
+      const prior = (await env.DB.prepare("SELECT id, amount, payload_json FROM shop_entries WHERE owner_id = ? AND ref_id = ? AND type = 'retur'").bind(ownerId, sale.id).all<{ id: string; amount: number; payload_json: string | null }>()).results ?? [];
+      const back = items.map(() => 0);
+      let backAmount = 0;
+      for (const r of prior) {
+        backAmount += Number(r.amount) || 0;
+        const list = parsePayload(r.payload_json).items;
+        for (const it of Array.isArray(list) ? (list as Record<string, unknown>[]) : []) if (typeof it.i === "number" && it.i in back) back[it.i] += finiteNum(it.qty);
+      }
+      const isBon = sale.pay_method === "bon";
+      const paid = isBon ? Number((await env.DB.prepare(`SELECT ${BON_PAID_SQL} AS n`).bind(ownerId, sale.id).first<{ n: number }>())?.n) || 0 : sale.amount;
+      const sisaBon = isBon ? Math.max(0, sale.amount - paid) : 0;
+      const belumCair = !isBon && sale.status === "menunggu";
+      if (request.method === "GET") {
+        return json({
+          date: sale.date, amount: sale.amount, returned: backAmount, product: sale.note, buyer: sale.buyer, sisa_bon: sisaBon, belum_cair: belumCair,
+          // Modal tidak ikut dikirim — layar retur tidak membutuhkannya.
+          items: items.map((x, i) => ({ i, name: x.name, price: x.price, qty: x.qty, left: Math.max(0, x.qty - back[i]) })),
+        });
+      }
+      if (request.method === "POST") {
+        if (belumCair) return json({ error: "Uang penjualan ini belum cair. Kalau semua barangnya balik, hapus penjualannya. Kalau cuma sebagian, tandai cair dulu lalu catat returnya." }, { status: 409 });
+        const raw = await parseJson<Record<string, unknown>>(request);
+        const requestId = reqId(raw.request_id);
+        if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        const amount = typeof raw.amount === "number" ? shopMoney(raw.amount) : null;
+        if (!amount) return json({ error: "Isi nominal yang dikembalikan." }, { status: 400 });
+        if (amount > sale.amount - backAmount) return json({ error: `Melebihi sisa penjualan ini (${rupiah(Math.max(0, sale.amount - backAmount))}).` }, { status: 400 });
+        const picked: { i: number; qty: number }[] = [];
+        for (const it of (Array.isArray(raw.items) ? (raw.items as Record<string, unknown>[]) : []).slice(0, 30)) {
+          const i = it?.i;
+          const qty = it?.qty;
+          if (typeof i !== "number" || !(i in items) || picked.some((x) => x.i === i) || !Number.isInteger(qty) || (qty as number) < 1) return json({ error: "Jumlah barang tidak valid." }, { status: 400 });
+          if ((qty as number) > items[i].qty - back[i]) return json({ error: `${items[i].name} yang bisa diretur tinggal ${Math.max(0, items[i].qty - back[i])}.` }, { status: 400 });
+          picked.push({ i, qty: qty as number });
+        }
+        if (items.length && !picked.length) return json({ error: "Pilih barang yang dikembalikan." }, { status: 400 });
+        const restock = raw.restock === true;
+        // Bon yang belum lunas: retur memotong sisa bon dulu; sisanya baru uang keluar dari kas.
+        const potongBon = Math.min(amount, sisaBon);
+        const cash = amount - potongBon;
+        const kas = cash > 0 ? pickBookAccount(raw.shop_account_id, book) : null;
+        if (cash > 0 && !kas) return json({ error: "Pilih kas yang dipakai mengembalikan uang." }, { status: 400 });
+        const lines = picked.map(({ i, qty }) => ({ i, ...items[i], qty }));
+        // Modal per transaksi (mis. dropship): modal yang kembali sebanding nilai barang yang diretur.
+        const total = items.reduce((a, x) => a + x.price * x.qty, 0);
+        const share = total > 0 ? lines.reduce((a, x) => a + x.price * x.qty, 0) / total : amount / sale.amount;
+        const cogs = p.cogsSrc === "transaksi" && typeof p.cogs === "number" && Number.isFinite(p.cogs) ? Math.round(p.cogs * share) : null;
+        const id = generateId();
+        const key = `retur:${requestId}`;
+        const date = dateIn(raw.date, sale.date);
+        // Stok: hanya bahan yang memang berkurang oleh penjualan ini, tidak lebih dari yang belum dikembalikan.
+        const moves: StockMoveInput[] = [];
+        if (restock && lines.length) {
+          try {
+            const ids = [sale.id, ...prior.map((x) => x.id)];
+            const used = new Map(((await env.DB.prepare(`SELECT material_id, SUM(qty) AS n FROM shop_stock_moves WHERE owner_id = ? AND ref_tx_id IN (${ids.map(() => "?").join(",")}) AND reverted_at IS NULL GROUP BY material_id`).bind(ownerId, ...ids).all<{ material_id: string; n: number }>()).results ?? []).map((x) => [x.material_id, -Number(x.n)]));
+            const habis = items.every((x, i) => back[i] + (picked.find((k) => k.i === i)?.qty ?? 0) >= x.qty);
+            const want = habis && !prior.length
+              ? [...used].map(([materialId, qty]) => ({ materialId, qty }))
+              : (await saleStockMoves(env, ownerId, shop.id, lines, requestId)).map((m) => ({ materialId: m.materialId, qty: -m.qty }));
+            for (const m of want) {
+              const qty = r3(Math.min(m.qty, used.get(m.materialId) ?? 0));
+              if (qty > 0) moves.push({ materialId: m.materialId, qty, kind: "masuk", key: `retur:${requestId}:${m.materialId}`, note: "Retur penjualan" });
+            }
+          } catch (e) { if (!stockTableMissing(e)) throw e; }
+        }
+        const RETUR_SQL = "FROM shop_entries r WHERE r.owner_id = ? AND r.ref_id = ? AND r.type = 'retur'";
+        const cek = kas ? cashEnough(ownerId, kas.id, cash) : null;
+        const party = sale.buyer || "pelanggan";
+        const res = await env.DB.batch([
+          bookInsert(env, ownerId, shop.id, {
+            id, key, type: "retur", date, amount, net: cash, accountId: kas?.id ?? null, refId: sale.id, channel: sale.channel, channelType: sale.channel_type === "marketplace" ? "marketplace" : "langsung",
+            buyer: sale.buyer, note: [lines.map((x) => `${x.name} ${x.qty}×`).join(", ") || sale.note || "Penjualan", shopText(raw.note, 80)].filter(Boolean).join(" · ").slice(0, 200),
+            payload: { items: lines, restock, ...(cogs !== null ? { cogs } : {}), ...(potongBon ? { potongBon } : {}), saleDate: sale.date, saleStaff: p.source === "website" ? "Website" : sale.by_name || "Pemilik", product: typeof p.product === "string" ? p.product : null },
+          }, {
+            // Semua angka di atas dihitung dari keadaan yang dibaca tadi → pastikan belum berubah.
+            sql: `EXISTS (SELECT 1 FROM shop_entries s WHERE s.id = ? AND s.owner_id = ? AND s.type = 'jual' AND s.status = ?) AND (SELECT COUNT(*) ${RETUR_SQL}) = ?${isBon ? ` AND ${BON_PAID_SQL} = ?` : ""}${cek ? ` AND ${cek.sql}` : ""}`,
+            binds: [sale.id, ownerId, sale.status, ownerId, sale.id, prior.length, ...(isBon ? [ownerId, sale.id, paid] : []), ...(cek?.binds ?? [])],
+          }),
+          ...(kas ? [kasDelta(env, ownerId, kas.id, -cash, id)] : []),
+          ...(potongBon
+            ? [
+                bookInsert(env, ownerId, shop.id, { id: generateId(), key: `returbon:${requestId}`, type: "bayar_piutang", date, amount: potongBon, net: potongBon, accountId: null, refId: sale.id, party, buyer: party, note: `Bon dipotong retur · ${party}`, payload: { returId: id } }, { sql: "EXISTS (SELECT 1 FROM shop_entries WHERE id = ? AND owner_id = ?)", binds: [id, ownerId] }),
+                env.DB.prepare(`UPDATE shop_entries SET status = 'selesai', settled_at = ? WHERE id = ? AND owner_id = ? AND status = 'menunggu' AND amount <= ${BON_PAID_SQL}`).bind(nowIso(), sale.id, ownerId, ownerId, sale.id),
+              ]
+            : []),
+          ...moves.flatMap((m) => stockMoveStatements(env, ownerId, shop.id, m, date, id, "shop_entries")),
+        ]);
+        if (!res[0]?.meta.changes) return kas ? await transferRejected(env, ownerId, key, kas, cash) : json({ error: "Data penjualan ini baru saja berubah. Tutup lalu buka lagi returnya." }, { status: 409 });
+        await publishShopBook(env, ownerId, shop.id);
+        return json({ ok: true, id, cash, potong_bon: potongBon, stok: moves.length }, { status: 201 });
+      }
+    }
+
+    // ── Arus kas: uang yang benar-benar masuk/keluar kas usaha per bulan. Penjualan marketplace dihitung
+    // di bulan uangnya cair; bon & tempo di bulan dibayar. Jumlah semua bulan = saldo kas sekarang.
+    if (action === "arus" && !sub && request.method === "GET") {
+      const rows = (await env.DB.prepare(
+        `SELECT CASE WHEN type = 'jual' AND channel_type = 'marketplace' AND settled_at IS NOT NULL THEN strftime('%Y-%m', settled_at, '+7 hours') ELSE substr(date, 1, 7) END AS m, type,
+                CASE WHEN type = 'biaya' THEN COALESCE(category, 'Lainnya') WHEN type = 'jual' THEN COALESCE(channel_type, 'langsung') WHEN type = 'tutup_kas' THEN CASE WHEN net < 0 THEN 'kurang' ELSE 'lebih' END ELSE '' END AS cat,
+                SUM(CASE WHEN type IN ('biaya', 'bayar_utang', 'ambil', 'retur') THEN -net ELSE net END) AS total
+           FROM shop_entries
+          WHERE owner_id = ? AND shop_id = ? AND account_id IS NOT NULL AND status = 'selesai' AND type IN ('jual', 'biaya', 'setor', 'ambil', 'saldo_awal', 'bayar_piutang', 'dp', 'bayar_utang', 'retur', 'tutup_kas')
+          GROUP BY m, type, cat ORDER BY m`
+      ).bind(ownerId, shop.id).all<{ m: string; type: string; cat: string; total: number }>()).results ?? [];
+      const saldo = (await listShopAccounts(env, ownerId, shop.id)).reduce((a, k) => a + (Number(k.balance) || 0), 0);
+      return json({ saldo, today: todayWIB(), rows });
+    }
+
+    // ── Biaya rutin
+    if (action === "rutin") {
+      const read = async (raw: Record<string, unknown>) => {
+        const name = shopText(raw.name, 60);
+        if (!name) return "Isi nama biayanya, mis. Sewa kios.";
+        const amount = typeof raw.amount === "number" ? shopMoney(raw.amount) : null;
+        if (!amount) return "Isi nominalnya.";
+        const freq = raw.freq === "mingguan" ? "mingguan" : "bulanan";
+        const day = raw.day;
+        if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > (freq === "mingguan" ? 7 : 31)) return "Pilih harinya.";
+        const kas = pickBookAccount(raw.shop_account_id, book);
+        if (!kas) return "Pilih kas usaha.";
+        return { name, amount, freq, day: day as number, kind: shopExpenseKind(raw.kind), mode: raw.mode === "otomatis" ? "otomatis" : "ingatkan", accountId: kas.id };
+      };
+      if (!sub && request.method === "GET") {
+        try {
+          const items = (await env.DB.prepare("SELECT id, name, kind, amount, account_id, freq, day, mode, next_date FROM shop_recurring WHERE owner_id = ? AND shop_id = ? ORDER BY next_date ASC, created_at ASC").bind(ownerId, shop.id).all()).results ?? [];
+          return json({ ready: true, today: todayWIB(), items });
+        } catch (e) { if (recurringTableMissing(e)) return json({ ready: false, today: todayWIB(), items: [] }); throw e; }
+      }
+      if (!sub && request.method === "POST") {
+        const raw = await parseJson<Record<string, unknown>>(request);
+        const id = reqId(raw.request_id); // id baris = request_id → kirim ulang tidak menambah jadwal kedua
+        if (!id) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        const f = await read(raw);
+        if (typeof f === "string") return json({ error: f }, { status: 400 });
+        const now = nowIso();
+        const r = await env.DB.prepare(
+          `INSERT OR IGNORE INTO shop_recurring (id, owner_id, shop_id, name, kind, amount, account_id, freq, day, mode, next_date, created_at, updated_at)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM shop_recurring WHERE owner_id = ? AND shop_id = ?) < ?`
+        ).bind(id, ownerId, shop.id, f.name, f.kind, f.amount, f.accountId, f.freq, f.day, f.mode, firstRecurring(f.freq, f.day, todayWIB()), now, now, ownerId, shop.id, RECURRING_MAX).run();
+        if (!r.meta.changes) return json({ error: `Maksimal ${RECURRING_MAX} biaya rutin per usaha (atau sudah tersimpan).` }, { status: 409 });
+        await publishShopBook(env, ownerId, shop.id);
+        return json({ ok: true, id }, { status: 201 });
+      }
+      if (sub && /^[0-9a-f-]{36}$/i.test(sub)) {
+        const row = await env.DB.prepare("SELECT id, owner_id, shop_id, name, kind, amount, account_id, freq, day, mode, next_date, notified_for FROM shop_recurring WHERE id = ? AND owner_id = ? AND shop_id = ?").bind(sub, ownerId, shop.id).first<ShopRutinRow>();
+        if (!row) return json({ error: "Biaya rutin tidak ditemukan." }, { status: 404 });
+        if (!op && request.method === "PUT") {
+          const f = await read(await parseJson<Record<string, unknown>>(request));
+          if (typeof f === "string") return json({ error: f }, { status: 400 });
+          // Jadwal diubah → jatuh tempo dihitung ulang dari hari ini. Nama/nominal saja → jatuh tempo tetap.
+          const next = f.freq !== row.freq || f.day !== row.day ? firstRecurring(f.freq, f.day, todayWIB()) : row.next_date;
+          await env.DB.prepare("UPDATE shop_recurring SET name = ?, kind = ?, amount = ?, account_id = ?, freq = ?, day = ?, mode = ?, next_date = ?, notified_for = NULL, updated_at = ? WHERE id = ? AND owner_id = ?").bind(f.name, f.kind, f.amount, f.accountId, f.freq, f.day, f.mode, next, nowIso(), sub, ownerId).run();
+          await publishShopBook(env, ownerId, shop.id);
+          return json({ ok: true });
+        }
+        if (!op && request.method === "DELETE") {
+          await env.DB.prepare("DELETE FROM shop_recurring WHERE id = ? AND owner_id = ?").bind(sub, ownerId).run();
+          await publishShopBook(env, ownerId, shop.id);
+          return json({ ok: true });
+        }
+        if ((op === "catat" || op === "lewati") && request.method === "POST") {
+          const raw = await parseJson<Record<string, unknown>>(request);
+          // Tombol ditekan dua kali / dari dua perangkat: jatuh temponya sudah maju → tidak dicatat lagi.
+          if (raw.due !== row.next_date) return json({ error: "Biaya ini sudah dicatat atau jadwalnya berubah. Muat ulang halaman." }, { status: 409 });
+          if (op === "lewati") {
+            await env.DB.prepare("UPDATE shop_recurring SET next_date = ?, notified_for = NULL, updated_at = ? WHERE id = ? AND owner_id = ? AND next_date = ?").bind(nextRecurring(row.freq, row.day, row.next_date), nowIso(), sub, ownerId, row.next_date).run();
+            await publishShopBook(env, ownerId, shop.id);
+            return json({ ok: true });
+          }
+          const amount = typeof raw.amount === "number" ? shopMoney(raw.amount) : null;
+          if (!amount) return json({ error: "Isi nominalnya." }, { status: 400 });
+          const kas = pickBookAccount(raw.shop_account_id, book);
+          if (!kas) return json({ error: "Pilih kas usaha." }, { status: 400 });
+          const r = await recordRecurring(env, row, shop.name, { amount, accountId: kas.id, date: dateIn(raw.date) });
+          if (!r.ok) return json({ error: r.error, code: KAS_KURANG }, { status: 409 });
+          await publishShopBook(env, ownerId, shop.id);
+          return json({ ok: true }, { status: 201 });
+        }
+      }
+    }
+    return json({ error: "Not found" }, { status: 404 });
+  } catch (e) {
+    if (bookTableMissing(e)) return json({ error: BOOK_NOT_READY }, { status: 503 });
+    if (recurringTableMissing(e)) return json({ error: RECURRING_NOT_READY }, { status: 503 });
     if (e instanceof Error && e.message === "Payload JSON tidak valid.") return json({ error: "Payload JSON tidak valid." }, { status: 400 });
     throw e;
   }
@@ -13128,7 +13483,7 @@ async function handleStaffRoutes(request: Request, env: Env, pathname: string) {
       return json({ ok: true });
     }
     // Penagih & Petugas hanya untuk usaha pinjaman — kasir, biaya, dan stok ditolak di server (bukan sekadar disembunyikan di UI).
-    if (staff.role !== "kasir" && /^\/api\/staff\/shops\/[0-9a-f-]{36}\/(stock|sale|expense)(\/|$)/i.test(pathname)) return json({ error: "Akunmu khusus usaha pinjaman." }, { status: 403 });
+    if (staff.role !== "kasir" && /^\/api\/staff\/shops\/[0-9a-f-]{36}\/(stock|sale|expense|tutup)(\/|$)/i.test(pathname)) return json({ error: "Akunmu khusus usaha pinjaman." }, { status: 403 });
     // Petugas: tampilan pinjaman yang sama dengan pemilik, dengan izin terbatas (lihat staffLoanAllowed).
     const lm = /^\/api\/staff\/shops\/([0-9a-f-]{36})\/pinjaman((?:\/[A-Za-z0-9-]+){0,5})$/i.exec(pathname);
     if (lm) {
@@ -13196,6 +13551,30 @@ async function handleStaffRoutes(request: Request, env: Env, pathname: string) {
         throw e;
       }
       return json({ error: "Not found" }, { status: 404 });
+    }
+    // Kasir menutup kasnya sendiri: hitung uang di laci → selisihnya tercatat atas namanya. Saldo yang
+    // seharusnya TIDAK ditampilkan sebelum dihitung. Pertama kali harus pemilik (menentukan titik awal).
+    const tm = /^\/api\/staff\/shops\/([0-9a-f-]{36})\/tutup$/i.exec(pathname);
+    if (tm) {
+      if (!ids.includes(tm[1])) return json({ error: "Usaha ini tidak diberikan untuk akunmu." }, { status: 403 });
+      const tShop = await env.DB.prepare("SELECT id, name, kind FROM shops WHERE id = ? AND user_id = ?").bind(tm[1], staff.owner_id).first<{ id: string; name: string; kind: string | null }>();
+      if (!tShop || tShop.kind === "pinjaman") return json({ error: "Usaha tidak ditemukan." }, { status: 404 });
+      const book = await shopBook(env, staff.owner_id, tShop.id);
+      const kas = book.on ? staffKas(staff, tShop.id, book) : null;
+      const state = kas?.kind === "kas" ? await cashState(env, staff.owner_id, kas.id) : null;
+      const dest = book.accounts.find((a) => a.kind === "bank" || a.kind === "ewallet") ?? null;
+      const alasan = !kas || !state ? "Akunmu tidak memegang kas tunai." : !state.last ? "Tutup kasir pertama harus dilakukan pemilik usaha." : state.nonTunai > 0 && !dest ? "Pemilik perlu menambah kas bank/e-wallet dulu supaya uang QRIS/transfer bisa dipisah." : null;
+      if (request.method === "GET") return json({ kas_name: kas?.name ?? null, alasan, last_at: state?.last?.created_at ?? null });
+      if (request.method === "POST") {
+        if (alasan || !kas || !state) return json({ error: alasan ?? "Akunmu tidak memegang kas tunai." }, { status: 409 });
+        const raw = await parseJson<Record<string, unknown>>(request);
+        const requestId = reqId(raw.request_id);
+        if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+        const counted = typeof raw.counted === "number" ? shopMoney(raw.counted) : null;
+        if (counted === null) return json({ error: "Isi jumlah uang di laci." }, { status: 400 });
+        return await closeCash(env, staff.owner_id, tShop.id, { requestId, kas, counted, nonTunai: state.nonTunai, dest, jaga: staff.name, by: { id: staff.id, name: staff.name }, balance: state.balance });
+      }
+      return json({ error: "Method not allowed" }, { status: 405 });
     }
     const m = /^\/api\/staff\/shops\/([0-9a-f-]{36})\/(sale|expense)$/i.exec(pathname);
     if (m && request.method === "POST") {
@@ -13440,9 +13819,9 @@ async function handleShopRoutes(request: Request, env: Env, pathname: string) {
           // Ringkasan buku usaha per toko: omzet hari ini & bulan ini, biaya + potongan bulan ini.
           const today = todayWIB();
           const s = (await env.DB.prepare(
-            `SELECT shop_id, COALESCE(SUM(CASE WHEN type = 'jual' AND date = ? THEN amount END), 0) AS day,
-                    COALESCE(SUM(CASE WHEN type = 'jual' THEN amount END), 0) AS month,
-                    COALESCE(SUM(CASE WHEN type = 'biaya' THEN amount WHEN type = 'jual' THEN fee END), 0) AS cost
+            `SELECT shop_id, COALESCE(SUM(CASE WHEN date <> ? THEN 0 WHEN type = 'jual' THEN amount WHEN type = 'retur' THEN -amount END), 0) AS day,
+                    COALESCE(SUM(CASE WHEN type = 'jual' THEN amount WHEN type = 'retur' THEN -amount END), 0) AS month,
+                    COALESCE(SUM(CASE WHEN type = 'biaya' THEN amount WHEN type = 'jual' THEN fee WHEN type = 'tutup_kas' THEN -net END), 0) AS cost
                FROM shop_entries WHERE owner_id = ? AND date BETWEEN ? AND ? GROUP BY shop_id`
           ).bind(today, userId, `${today.slice(0, 8)}01`, today).all<{ shop_id: string; day: number; month: number; cost: number }>()).results ?? [];
           sums = Object.fromEntries(s.map((r) => [r.shop_id, { day: r.day, month: r.month, cost: r.cost }]));
@@ -13492,6 +13871,11 @@ async function handleShopRoutes(request: Request, env: Env, pathname: string) {
       const bookShop = await env.DB.prepare("SELECT id, name FROM shops WHERE id = ? AND user_id = ?").bind(id, userId).first<{ id: string; name: string }>();
       if (!bookShop) return json({ error: "Usaha tidak ditemukan." }, { status: 404 });
       return await handleShopBook(request, env, userId, bookShop, [action, extra, ...more].filter((x): x is string => Boolean(x)));
+    }
+    if ((action === "tutup" || action === "retur" || action === "arus" || action === "rutin") && /^[0-9a-f-]{36}$/i.test(id ?? "")) {
+      const opsShop = await env.DB.prepare("SELECT id, name, kind FROM shops WHERE id = ? AND user_id = ?").bind(id, userId).first<{ id: string; name: string; kind: string | null }>();
+      if (!opsShop || opsShop.kind === "pinjaman") return json({ error: "Usaha tidak ditemukan." }, { status: 404 });
+      return await handleShopOps(request, env, userId, { id: opsShop.id, name: opsShop.name }, [action, extra, ...more].filter((x): x is string => Boolean(x)));
     }
     if (action === "pinjaman" && /^[0-9a-f-]{36}$/i.test(id ?? "")) {
       const loanShop = await env.DB.prepare("SELECT id, name FROM shops WHERE id = ? AND user_id = ?").bind(id, userId).first<{ id: string; name: string }>();
@@ -13636,6 +14020,20 @@ async function handleShopRoutes(request: Request, env: Env, pathname: string) {
         sales.sort(byDate);
         expenses.sort(byDate);
       } catch (e) { if (!bookTableMissing(e)) throw e; }
+      // Retur (mengurangi omzet) & selisih tutup kasir (mempengaruhi laba) di periode ini.
+      const returs: unknown[] = [];
+      const selisih: unknown[] = [];
+      try {
+        const rowsOps = (await env.DB.prepare(
+          "SELECT id, type, date, amount, net, channel, note, by_name, payload_json FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type IN ('retur', 'tutup_kas') AND date BETWEEN ? AND ? ORDER BY date ASC, created_at ASC LIMIT ?"
+        ).bind(userId, id, from, to, REPORT_MAX).all<{ id: string; type: string; date: string; amount: number; net: number; channel: string | null; note: string | null; by_name: string | null; payload_json: string | null }>()).results ?? [];
+        for (const r of rowsOps) {
+          const p = parsePayload(r.payload_json);
+          if (r.type === "tutup_kas") { if (num(r.net) !== 0) selisih.push({ id: r.id, date: r.date, amount: Math.round(num(r.net)), staff: txt(p.jaga, 40) || txt(r.by_name, 60) || null }); continue; }
+          const items = (Array.isArray(p.items) ? (p.items as Record<string, unknown>[]) : []).flatMap((o) => { const name = txt(o?.name, 80); return name ? [{ name, price: Math.round(num(o.price)), qty: Math.max(0, num(o.qty)), ...(txt(o.key, 170) ? { key: txt(o.key, 170) } : {}), ...(typeof o.cost === "number" && o.cost >= 0 ? { cost: o.cost } : {}) }] : []; });
+          returs.push({ id: r.id, date: r.date, amount: Math.round(num(r.amount)), channel: r.channel ?? null, staff: txt(p.saleStaff, 60) || null, product: txt(p.product, 120) || null, note: r.note ?? "", restock: p.restock === true, items, ...(typeof p.cogs === "number" ? { cogs: Math.round(p.cogs) } : {}) });
+        }
+      } catch (e) { if (!bookTableMissing(e)) throw e; }
       let materials: unknown[] = [];
       let moves: unknown[] = [];
       try {
@@ -13652,6 +14050,8 @@ async function handleShopRoutes(request: Request, env: Env, pathname: string) {
         range: { from, to },
         sales,
         expenses,
+        returs,
+        selisih,
         materials,
         moves,
         truncated: rows.length > REPORT_MAX || bookCount > REPORT_MAX,
@@ -13799,9 +14199,10 @@ const deleteShopExtrasForUser = async (env: Env, userId: string) => {
     "DELETE FROM shop_entries WHERE owner_id = ?",
     "DELETE FROM shop_accounts WHERE owner_id = ?",
     "DELETE FROM shop_costs WHERE owner_id = ?",
+    "DELETE FROM shop_recurring WHERE owner_id = ?",
   ]) {
     try { await env.DB.prepare(sql).bind(userId).run(); } catch (e) {
-      if (!staffTableMissing(e) && !stockTableMissing(e) && !bookTableMissing(e) && !costTableMissing(e)) console.error("Hapus data tim/stok gagal:", e instanceof Error ? e.message : e);
+      if (!staffTableMissing(e) && !stockTableMissing(e) && !bookTableMissing(e) && !costTableMissing(e) && !recurringTableMissing(e)) console.error("Hapus data tim/stok gagal:", e instanceof Error ? e.message : e);
     }
   }
 };
@@ -13812,6 +14213,7 @@ const deleteShopExtras = async (env: Env, userId: string, shopId: string) => {
     ["DELETE FROM shop_entries WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
     ["DELETE FROM shop_accounts WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
     ["DELETE FROM shop_costs WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
+    ["DELETE FROM shop_recurring WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
     ["DELETE FROM shop_recipes WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
     ["DELETE FROM shop_stock_moves WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
     ["DELETE FROM shop_materials WHERE owner_id = ? AND shop_id = ?", [userId, shopId]],
@@ -13823,7 +14225,7 @@ const deleteShopExtras = async (env: Env, userId: string, shopId: string) => {
   ];
   for (const [sql, args] of stmts) {
     try { await env.DB.prepare(sql).bind(...args).run(); } catch (e) {
-      if (!staffTableMissing(e) && !stockTableMissing(e) && !bookTableMissing(e) && !costTableMissing(e)) console.error("Hapus data usaha gagal:", e instanceof Error ? e.message : e);
+      if (!staffTableMissing(e) && !stockTableMissing(e) && !bookTableMissing(e) && !costTableMissing(e) && !recurringTableMissing(e)) console.error("Hapus data usaha gagal:", e instanceof Error ? e.message : e);
     }
   }
 };
@@ -22079,6 +22481,51 @@ const sendShopLoanDigest = async (env: Env) => {
   }
 };
 
+// Biaya rutin usaha (migrasi 0053), harian 10:00 WIB. mode 'otomatis' → dicatat sebagai biaya di tanggal
+// jatuh temponya; 'ingatkan' → push sekali per jatuh tempo, pemilik yang mencatat. Aman dijalankan dua kali:
+// biaya berkunci unik (rutin:<id>:<tanggal>) dan tiap push diklaim dulu (next_date maju / notified_for).
+const processShopRecurring = async (env: Env) => {
+  const today = todayWIB();
+  let rows: (ShopRutinRow & { shop_name: string })[];
+  try {
+    rows = (await env.DB.prepare(
+      `SELECT r.id, r.owner_id, r.shop_id, r.name, r.kind, r.amount, r.account_id, r.freq, r.day, r.mode, r.next_date, r.notified_for, s.name AS shop_name
+         FROM shop_recurring r JOIN shops s ON s.id = r.shop_id AND s.user_id = r.owner_id JOIN users us ON us.id = r.owner_id
+        WHERE r.next_date <= ? AND COALESCE(us.status, '') <> 'NONAKTIF' AND (r.mode = 'otomatis' OR COALESCE(r.notified_for, '') <> r.next_date)
+        ORDER BY r.next_date LIMIT 2000`
+    ).bind(today).all<ShopRutinRow & { shop_name: string }>()).results ?? [];
+  } catch (e) {
+    if (recurringTableMissing(e)) return;
+    throw e;
+  }
+  const claim = async (r: ShopRutinRow) =>
+    (await env.DB.prepare("UPDATE shop_recurring SET notified_for = ? WHERE id = ? AND next_date = ? AND COALESCE(notified_for, '') <> ?").bind(r.next_date, r.id, r.next_date, r.next_date).run()).meta.changes > 0;
+  for (const r of rows) {
+    try {
+      const url = `/usahaku?id=${encodeURIComponent(r.shop_id)}#biaya`;
+      if (r.mode !== "otomatis") {
+        if (await claim(r)) await sendWebPushToUser(env, r.owner_id, `🧾 Waktunya bayar ${r.name}`, `${formatRupiahForPush(r.amount)} untuk ${r.shop_name}. Sudah dibayar? Catat di Usahaku › Biaya.`, url);
+        continue;
+      }
+      // Cron sempat mati / jadwal lama: kejar yang terlewat, dibatasi supaya tidak berputar terus.
+      for (let n = 0; n < 12 && r.next_date <= today; n++) {
+        const book = await shopBook(env, r.owner_id, r.shop_id);
+        const kas = book.accounts.find((a) => a.id === r.account_id);
+        const res = kas ? await recordRecurring(env, r, r.shop_name, { amount: r.amount, accountId: kas.id, date: r.next_date }) : { ok: false as const, error: "Kas yang dipilih sudah tidak ada." };
+        if (!res.ok) {
+          if (await claim(r)) await sendWebPushToUser(env, r.owner_id, `⚠️ ${r.name} belum tercatat`, `${res.error} Cek di Usahaku › Biaya.`, url);
+          break;
+        }
+        if (res.fresh) await sendWebPushToUser(env, r.owner_id, `🧾 ${r.name} dicatat otomatis`, `${formatRupiahForPush(r.amount)} dari ${kas?.name ?? "kas"} · ${r.shop_name}.`, url);
+        r.next_date = nextRecurring(r.freq, r.day, r.next_date);
+        r.notified_for = null;
+      }
+    } catch (error) {
+      console.error(`Biaya rutin usaha ${r.id} gagal:`, error);
+    }
+  }
+};
+
 const sendShopUtangReminders = async (env: Env) => {
   const today = todayWIB();
   const t3 = shiftDateStr(today, 3);
@@ -26249,6 +26696,7 @@ const worker = {
     ctx.waitUntil(sendDebtDueReminders(env).catch((error) => console.error("Pengingat jatuh tempo hutang:", error)));
     ctx.waitUntil(sendWarrantyReminders(env).catch((error) => console.error("Pengingat garansi:", error)));
     ctx.waitUntil(sendShopUtangReminders(env).catch((error) => console.error("Pengingat utang supplier:", error)));
+    ctx.waitUntil(processShopRecurring(env).catch((error) => console.error("Biaya rutin usaha:", error)));
     ctx.waitUntil(sendSubscriptionReminders(env).catch((error) => console.error("Pengingat langganan:", error)));
     ctx.waitUntil(cleanupNotifications(env).catch((error) => console.error("Bersihkan notifikasi:", error)));
     // Senin: wawasan mingguan; tanggal 1: rekap bulan lalu (push, bisa dimatikan user).

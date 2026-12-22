@@ -68,8 +68,10 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     ws.getCell('A3').value = r.shop.tagline;
   }
   const kpi: [string, number, string][] = [
-    ['Omzet', s.omzet, RP],
+    [s.retur ? 'Omzet (sudah dikurangi retur)' : 'Omzet', s.omzet, RP],
+    ...(s.retur ? ([['Retur', s.retur, RP]] as [string, number, string][]) : []),
     ['Biaya usaha', s.biaya, RP],
+    ...(s.selisihKas ? ([['Selisih tutup kasir', s.selisihKas, RP]] as [string, number, string][]) : []),
     ['Laba (dasar kas, belum HPP)', s.laba, RP],
     ['Margin', s.margin, '0.0%'],
     ['Jumlah transaksi', s.trx, '#,##0'],
@@ -102,6 +104,7 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
       ['Laba kotor', h.labaKotor, RP],
       ['Potongan marketplace', h.feeExp, RP],
       ['Biaya operasional', h.operasional, RP],
+      ...(s.selisihKas ? ([['Selisih tutup kasir', s.selisihKas, RP]] as [string, number, string][]) : []),
       ['Laba bersih', h.labaBersih, RP],
       ['Cakupan modal (omzet bermodal)', h.coverage, '0%'],
     ];
@@ -206,6 +209,30 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     color,
   );
   sales.getColumn(1).numFmt = 'dd/mm/yyyy';
+
+  // ── Retur
+  if (r.returs?.length) {
+    const ret = wb.addWorksheet('Retur');
+    table(
+      ret,
+      [
+        { h: 'Tanggal', w: 13 },
+        { h: 'Barang', w: 34 },
+        { h: 'Barang kembali dijual', w: 20 },
+        { h: 'Catatan', w: 30 },
+        { h: 'Nominal', w: 15, num: true },
+      ],
+      r.returs.map((x) => [
+        asDate(x.date),
+        x.items.map((i) => `${i.name} ${i.qty}×`).join(', ') || x.product || '—',
+        x.restock ? 'Ya' : 'Tidak',
+        x.note,
+        x.amount,
+      ]),
+      color,
+    );
+    ret.getColumn(1).numFmt = 'dd/mm/yyyy';
+  }
 
   // ── Produk
   table(

@@ -3,6 +3,7 @@
 import { LogoUsaha } from '@/components/usahaku/LogoUsaha';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Calculator,
   AlertTriangle,
   ChevronRight,
   KeyRound,
@@ -19,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { teksSelisih } from '@/lib/services/shopOpsService';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { staffService, staffStockService, type StaffMe, type StaffSale, type StaffTagihan, type TagihanLoan } from '@/lib/services/staffService';
 import { kindOf } from '@/lib/usaha/jenis';
@@ -606,6 +608,8 @@ function StaffKasir({
   const [lines, setLines] = useState<Line[]>([]);
   const [sheet, setSheet] = useState(false);
   const [spending, setSpending] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const bisaTutup = Boolean(me.kasNames[shop.id]);
   const add = (p: ShopProduct) =>
     setLines((l) => {
       const k = lineKey(p);
@@ -668,6 +672,11 @@ function StaffKasir({
             <button type="button" onClick={() => setSpending(true)} className={actBtn}>
               <Wallet size={15} /> Biaya
             </button>
+            {bisaTutup && (
+              <button type="button" onClick={() => setClosing(true)} className={actBtn}>
+                <Calculator size={15} /> Tutup kasir
+              </button>
+            )}
             <button type="button" onClick={onStock} className={actBtn}>
               <Package size={15} /> Stok
               {low > 0 && (
@@ -686,6 +695,11 @@ function StaffKasir({
               <span className="rounded-full bg-amber-400 px-1.5 fs-10 font-extrabold text-slate-900">{low}</span>
             )}
           </button>
+          {bisaTutup && (
+            <button type="button" onClick={() => setClosing(true)} className={cn(actBtn, 'col-span-2 rounded-2xl py-2.5')}>
+              <Calculator size={15} /> Tutup kasir
+            </button>
+          )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
           {[
@@ -773,7 +787,80 @@ function StaffKasir({
           />
         </div>
       </BottomSheet>
+      <BottomSheet isOpen={closing} onClose={() => setClosing(false)} title="Tutup kasir">
+        <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          {closing && <TutupTim shopId={shop.id} onClose={() => setClosing(false)} />}
+        </div>
+      </BottomSheet>
       <TodayList list={todayShop} title="Hari ini" />
+    </div>
+  );
+}
+
+// Kasir menghitung laci tanpa melihat saldo yang seharusnya; hasilnya (pas/kurang/lebih) baru muncul setelah disimpan.
+function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) {
+  const [info, setInfo] = useState<{ kas_name: string | null; alasan: string | null } | null>(null);
+  const [counted, setCounted] = useState('');
+  const [diff, setDiff] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [requestId] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    staffService
+      .tutupInfo(shopId)
+      .then(setInfo)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Gagal memuat.'));
+  }, [shopId]);
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      setDiff((await staffService.tutup(shopId, requestId, Number(counted))).diff);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan.');
+    }
+    setBusy(false);
+  };
+  const btn = 'w-full rounded-full bg-emerald-600 py-3.5 fs-14 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50';
+  if (diff !== null)
+    return (
+      <div className="space-y-4 text-center">
+        <p className={cn('fsh-26 font-black tabular-nums', diff === 0 ? 'text-emerald-700' : diff < 0 ? 'text-rose-600' : 'text-amber-600')}>{teksSelisih(diff)}</p>
+        <p className="fs-13 text-slate-500">Hitunganmu tersimpan dan bisa dilihat pemilik usaha.</p>
+        <button type="button" onClick={onClose} className={btn}>
+          Selesai
+        </button>
+      </div>
+    );
+  return (
+    <div className="space-y-3">
+      {error && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600">
+          {error}
+        </p>
+      )}
+      {!info ? (
+        !error && <div className="h-32 animate-pulse rounded-2xl bg-slate-100" />
+      ) : info.alasan ? (
+        <p className="fs-14 leading-relaxed text-slate-600">{info.alasan}</p>
+      ) : (
+        <>
+          <label className="block">
+            <span className="mb-1 block fs-13 font-bold text-slate-700">Uang tunai di {info.kas_name} sekarang</span>
+            <input
+              value={counted === '' ? '' : Number(counted).toLocaleString('id-ID')}
+              onChange={(e) => setCounted(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              inputMode="numeric"
+              placeholder="Rp 0"
+              className="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 fsh-22 font-extrabold tabular-nums text-slate-900 outline-none focus:border-emerald-500"
+            />
+          </label>
+          <p className="fs-12 text-slate-500">Hitung uang tunai saja. QRIS dan transfer tidak ikut.</p>
+          <button type="button" onClick={save} disabled={busy || counted === ''} className={btn}>
+            {busy ? 'Menyimpan…' : 'Simpan hitungan'}
+          </button>
+        </>
+      )}
     </div>
   );
 }
