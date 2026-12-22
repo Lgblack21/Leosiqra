@@ -76,7 +76,7 @@ export function PinjamanLaporan({ shop }: { shop: Shop }) {
           {
             label: `Pendapatan ${label}`,
             nilai: formatIDR(k.pendapatan),
-            ket: `admin ${formatIDR(k.admin)} · jasa ${formatIDR(k.jasa)}`,
+            ket: `admin ${formatIDR(k.admin)} · jasa ${formatIDR(k.jasa)}${k.denda > 0 ? ` · denda ${formatIDR(k.denda)}` : ''}`,
             tone: 'text-emerald-700 dark:text-emerald-300',
           },
           { label: 'Angsuran masuk', nilai: formatIDR(k.masuk.total), ket: `${k.masuk.n} kali bayar` },

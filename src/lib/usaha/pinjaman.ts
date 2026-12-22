@@ -1,7 +1,7 @@
 // Hitungan usaha Pinjaman (harian/mingguan/bulanan) — docs/rancangan/usahaku-pinjaman.md bagian 4.
 // Semua rupiah bulat. Jadwal dibuat di sini (melompati tanggal merah/Minggu) lalu dikunci server saat disimpan.
 import { liburPada, parseYmd, tahunTersedia, ymd } from '@/lib/hariLibur';
-import type { Loan, LoanBunga, LoanPayment, LoanReport, LoanReportRow } from '@/lib/services/shopLoanService';
+import type { DendaSetting, Loan, LoanBunga, LoanDenda, LoanPayment, LoanReport, LoanReportRow } from '@/lib/services/shopLoanService';
 
 export type LiburOpsi = { minggu: boolean; cuti: boolean };
 
@@ -100,6 +100,28 @@ export function statusPinjaman(l: Loan, today: string): StatusPinjaman {
     sisa: Math.max(0, l.total - l.paid),
   };
 }
+/**
+ * Denda telat yang disarankan untuk pembayaran di tanggal `date` (0 = tidak kena / fitur mati). Tidak pernah menambah sisa
+ * pinjaman: hanya usulan yang bisa diubah saat menerima angsuran.
+ * per 'hari': dihitung dari jadwal tertua yang belum dibayar, dilanjutkan dari denda terakhir supaya hari yang sama tidak
+ * kena dua kali. per 'angsuran': sekali untuk tiap jadwal telat yang belum pernah didenda.
+ */
+export function hitungDenda(l: Loan, set: DendaSetting, dendas: LoanDenda[], date: string) {
+  if (!set.on || l.status === 'lunas') return { nominal: 0, ket: '' };
+  const telat = l.dueDates.slice(Math.floor(l.paid / Math.max(1, l.installment))).filter((d) => d < date && hariAntara(d, date) > set.toleransi);
+  if (!telat.length) return { nominal: 0, ket: '' };
+  const satu = set.satuan === 'persen' ? Math.round((l.installment * set.nilai) / 100) : set.nilai;
+  const lama = dendas.filter((d) => d.loanId === l.id);
+  const sudah = new Set(lama.flatMap((d) => d.dues));
+  const terakhir = lama.reduce((a, d) => (d.date > a ? d.date : a), '');
+  const n =
+    set.per === 'angsuran'
+      ? telat.filter((d) => !sudah.has(d)).length
+      : Math.max(0, Math.min(hariAntara(telat[0], date) - set.toleransi, terakhir ? hariAntara(terakhir, date) : Infinity));
+  const penuh = n * satu;
+  const nominal = set.maks > 0 ? Math.min(set.maks, penuh) : penuh;
+  return { nominal, ket: n ? `${n} ${set.per === 'angsuran' ? 'angsuran telat' : 'hari telat'} × ${satu.toLocaleString('id-ID')}${nominal < penuh ? ', dibatasi maksimal' : ''}` : '' };
+}
 export const kelompokTelat = (telat: number) =>
   telat <= 0 ? 'lancar' : telat <= 7 ? '1–7 hari' : telat <= 30 ? '8–30 hari' : 'lebih dari 30 hari';
 
@@ -114,7 +136,7 @@ export const modalDiLuar = (l: Loan) => (l.status === 'lunas' ? 0 : Math.max(0, 
  * Jasa per angsuran = jasa diakui (kumulatif setelah) − (sebelum), urut tanggal.
  * Bayar bunga saja: seluruh bunganya jasa, admin perpanjangannya admin (di tanggal bayar).
  */
-export function pendapatan(loans: Loan[], payments: LoanPayment[], from: string, to: string, bunga: LoanBunga[] = []) {
+export function pendapatan(loans: Loan[], payments: LoanPayment[], from: string, to: string, bunga: LoanBunga[] = [], dendas: LoanDenda[] = []) {
   let admin = 0;
   let jasa = 0;
   const byLoan = new Map<string, LoanPayment[]>();
@@ -135,7 +157,8 @@ export function pendapatan(loans: Loan[], payments: LoanPayment[], from: string,
     jasa += b.amount;
     admin += b.admin;
   }
-  return { admin, jasa, total: admin + jasa };
+  const denda = dendas.filter((d) => d.date >= from && d.date <= to).reduce((a, d) => a + d.amount, 0);
+  return { admin, jasa, denda, total: admin + jasa + denda };
 }
 
 // ── Laporan per periode (data dari /pinjaman/laporan) ─────────────────────────
@@ -180,6 +203,7 @@ export function rekapLaporan(r: LoanReport) {
   const cair = rows.filter((x) => x.l.disbursedOn >= from && x.l.disbursedOn <= to);
   const sum = (list: BarisLaporan[], f: (x: BarisLaporan) => number) => list.reduce((a, x) => a + f(x), 0);
   const aktifAkhir = rows.filter((x) => x.sisa > 0);
+  const denda = r.dendas.reduce((a, d) => a + d.amount, 0);
   return {
     rows,
     cair: {
@@ -189,7 +213,8 @@ export function rekapLaporan(r: LoanReport) {
     },
     admin: sum(rows, (x) => x.admin),
     jasa: sum(rows, (x) => x.jasa),
-    pendapatan: sum(rows, (x) => x.admin + x.jasa),
+    denda,
+    pendapatan: sum(rows, (x) => x.admin + x.jasa) + denda,
     masuk: { n: r.payments.length + (r.bunga ?? []).length, total: r.payments.reduce((a, p) => a + p.amount, 0) + (r.bunga ?? []).reduce((a, b) => a + b.amount, 0) },
     beredar: sum(aktifAkhir, (x) => x.sisa),
     modal: sum(aktifAkhir, (x) => x.modal),

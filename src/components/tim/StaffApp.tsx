@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Loader2,
   LogOut,
+  MessageCircle,
   IdCard,
   NotebookPen,
   Users,
@@ -25,10 +26,12 @@ import { teksSelisih } from '@/lib/services/shopOpsService';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { staffService, staffStockService, type StaffMe, type StaffSale, type StaffTagihan, type TagihanLoan } from '@/lib/services/staffService';
 import { kindOf } from '@/lib/usaha/jenis';
-import { statusPinjaman } from '@/lib/usaha/pinjaman';
+import { hitungDenda, statusPinjaman } from '@/lib/usaha/pinjaman';
 import { setLoanApiRoot, type Borrower, type Loan } from '@/lib/services/shopLoanService';
 import { KartuPinjaman } from '@/components/usahaku/KartuPinjaman';
-import { BarisTagihan, EMAS, Inisial, KepalaTagihan, Kosong, NAVY_BG, PanelUtama } from '@/components/usahaku/PinjamanUi';
+import { DendaIsian } from '@/components/usahaku/Denda';
+import { IngatkanUrut } from '@/components/usahaku/IngatkanUrut';
+import { BarisTagihan, EMAS, Inisial, KartuPegang, KepalaTagihan, Kosong, NAVY_BG, PanelUtama } from '@/components/usahaku/PinjamanUi';
 import type { ShopBook } from '@/lib/services/shopBookService';
 import { PinjamanView, type PinjamanTab } from '@/components/usahaku/PinjamanView';
 import { PetugasCtx } from '@/components/usahaku/petugas';
@@ -1024,6 +1027,7 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
   const [error, setError] = useState('');
   const [pay, setPay] = useState<TagihanLoan | null>(null);
   const [kartu, setKartu] = useState<TagihanLoan | null>(null);
+  const [ingat, setIngat] = useState(false);
   const [q, setQ] = useState('');
   const load = useCallback(async () => {
     try {
@@ -1051,6 +1055,8 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
     .filter(({ l }) => !q.trim() || `${l.name} ${l.memberNo ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const perlu = rows.filter((r) => r.st.tagihan > 0).sort((a, b) => b.st.telat - a.st.telat || a.l.name.localeCompare(b.l.name));
   const aman = rows.filter((r) => r.st.tagihan <= 0);
+  const telat = perlu.filter((r) => r.st.telat > 0);
+  const pesan = (nama: string, tagihan: number) => `Halo ${nama}, mengingatkan angsuran ${shop.name} hari ini ${formatIDR(tagihan)}. Terima kasih 🙏`;
   const target = perlu.reduce((a, r) => a + r.st.tagihan, 0);
   const masuk = data.loans.reduce((a, l) => a + l.paidByMeToday, 0);
 
@@ -1080,6 +1086,12 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
           <AlertTriangle size={16} className="mt-0.5 shrink-0" /> Pemilik usaha belum menyiapkan kas usaha. Angsuran belum bisa dicatat.
         </p>
       )}
+      {data.pegang && <KartuPegang p={data.pegang} />}
+      {telat.length > 1 && !q.trim() && (
+        <button type="button" onClick={() => setIngat(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white fs-13 font-bold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 md:w-auto md:px-4">
+          <MessageCircle size={16} /> Ingatkan semua yang telat ({telat.length})
+        </button>
+      )}
       {data.loans.length > 6 && (
         <input
           type="search"
@@ -1105,7 +1117,7 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
                 ket={`${l.memberNo ? `${l.memberNo} · ` : ''}ke-${st.ke} dari ${l.count} · ${l.frequency}`}
                 st={st}
                 hariIni={0}
-                wa={l.wa ? waLink(l.wa, `Halo ${l.name}, mengingatkan angsuran ${shop.name} hari ini ${formatIDR(st.tagihan)}. Terima kasih 🙏`) : null}
+                wa={l.wa ? waLink(l.wa, pesan(l.name, st.tagihan)) : null}
                 onBuka={() => setKartu(l)}
                 onTerima={() => setPay(l)}
                 aksi={kartuBtn(l)}
@@ -1139,6 +1151,17 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
         </section>
       )}
 
+      <BottomSheet isOpen={ingat} onClose={() => setIngat(false)} title="Ingatkan yang telat">
+        {ingat && (
+          <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
+            <IngatkanUrut
+              kunci={`${shop.id}:${data.today}`}
+              list={telat.map(({ l, st }) => ({ id: l.id, nama: l.name, wa: l.wa, ket: `telat ${st.telat} hari`, tagihan: st.tagihan, pesan: pesan(l.name, st.tagihan) }))}
+              onDone={() => setIngat(false)}
+            />
+          </div>
+        )}
+      </BottomSheet>
       <BottomSheet isOpen={!!kartu} onClose={() => setKartu(null)} title={kartu ? `Kartu pinjaman · ${kartu.name}` : 'Kartu pinjaman'}>
         {kartu && (
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
@@ -1152,11 +1175,12 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
             key={pay.id}
             loan={pay}
             st={statusPinjaman(asLoan(pay), data.today)}
+            saranDenda={hitungDenda(asLoan(pay), data.denda, data.dendas, data.today)}
             kasName={data.kasName}
-            onSave={async (amount, requestId) => {
-              const r = await staffService.terima(shop.id, pay.id, { requestId, amount });
+            onSave={async (amount, requestId, denda) => {
+              const r = await staffService.terima(shop.id, pay.id, { requestId, amount, denda });
               setPay(null);
-              say(r.lunas ? `${pay.name} lunas. 🎉` : `Angsuran ${formatIDR(amount)} dari ${pay.name} tercatat.`);
+              say(r.lunas ? `${pay.name} lunas. 🎉` : `Angsuran ${formatIDR(amount)}${denda ? ` + denda ${formatIDR(denda)}` : ''} dari ${pay.name} tercatat.`);
               await load();
             }}
           />
@@ -1169,14 +1193,17 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
 function TerimaForm({
   loan,
   st,
+  saranDenda,
   kasName,
   onSave,
 }: {
+  saranDenda: ReturnType<typeof hitungDenda>;
   loan: TagihanLoan;
   st: ReturnType<typeof statusPinjaman>;
   kasName: string | null;
-  onSave: (amount: number, requestId: string) => Promise<void>;
+  onSave: (amount: number, requestId: string, denda: number) => Promise<void>;
 }) {
+  const [denda, setDenda] = useState(saranDenda.nominal);
   const [amount, setAmount] = useState(String(Math.min(st.sisa, st.tagihan > 0 ? st.tagihan : loan.installment)));
   const [requestId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
@@ -1189,7 +1216,7 @@ function TerimaForm({
     setBusy(true);
     setError('');
     try {
-      await onSave(n, requestId);
+      await onSave(n, requestId, denda);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal mencatat. Coba lagi.');
       setBusy(false);
@@ -1213,6 +1240,7 @@ function TerimaForm({
           ))}
         </div>
       )}
+      {saranDenda.nominal > 0 && <DendaIsian saran={saranDenda} nilai={denda} onUbah={setDenda} />}
       <p className="fs-11 text-slate-500">Masuk ke {kasName ?? 'kas usaha'} · dicatat atas namamu, tanggal hari ini.</p>
       {error && (
         <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600">
@@ -1225,7 +1253,7 @@ function TerimaForm({
         onClick={submit}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-15 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
       >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />} Terima {n > 0 ? formatIDR(n) : ''}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />} Terima {n > 0 ? formatIDR(n + denda) : ''}
       </button>
     </div>
   );

@@ -163,16 +163,18 @@ type Form =
   | { k: 'bon' | 'utang'; entry: BookEntry; sisa: number }
   | { k: 'o_dp' | 'o_ambil' | 'o_batal'; entry: BookEntry; dp: number };
 export type BerandaView = 'ringkasan' | 'kas' | 'biaya' | 'tagihan';
-const KAS_TYPES = new Set(['setor', 'ambil', 'pindah', 'saldo_awal', 'pinjam_cair', 'pinjam_admin', 'angsuran', 'simpanan_tarik', 'pinjam_bunga', 'tutup_kas']);
+const KAS_TYPES = new Set(['setor', 'ambil', 'pindah', 'saldo_awal', 'pinjam_cair', 'pinjam_admin', 'angsuran', 'simpanan_tarik', 'pinjam_bunga', 'pinjam_denda', 'tutup_kas']);
+// Setoran tim masuk riwayat Kas hanya kalau uangnya benar-benar pindah kas.
+const masukKas = (e: ShopBook['entries'][number]) => KAS_TYPES.has(e.type) || (e.type === 'setor_tim' && Boolean(e.accountId));
 // Filter riwayat Kas per jenis uang (usaha simpan pinjam): admin, cicilan, simpanan dipisah.
 type KasEntry = ShopBook['entries'][number];
 const KAS_FILTER: [string, string, (e: KasEntry) => boolean][] = [
   ['semua', 'Semua', () => true],
   ['cair', 'Pencairan', (e) => e.type === 'pinjam_cair'],
   ['admin', 'Admin', () => false], // dirender RincianUang (nama + nominal)
-  ['cicilan', 'Cicilan', (e) => e.type === 'angsuran' || e.type === 'pinjam_bunga'],
+  ['cicilan', 'Cicilan', (e) => e.type === 'angsuran' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda'],
   ['simpanan', 'Simpanan', () => false], // dirender RincianUang
-  ['modal', 'Modal & pindah', (e) => e.type === 'setor' || e.type === 'ambil' || e.type === 'pindah' || e.type === 'saldo_awal'],
+  ['modal', 'Modal & pindah', (e) => e.type === 'setor' || e.type === 'ambil' || e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'saldo_awal'],
 ];
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
 // WA pelanggan → nomor internasional untuk wa.me (08… → 628…). Tanpa nomor: pilih kontak di WA.
@@ -364,12 +366,13 @@ export function BerandaUsaha({
             <PanelUtama className="p-4 pb-5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-center md:gap-6 md:p-6">
               <div>
                 <p className="fs-13 font-semibold text-white/75">Uang kas kita · {label}</p>
-                <p className="fsh-26 font-extrabold tabular-nums tracking-tight md:fsh-28">{formatIDR(uang.adminTotal + uang.cicilan)}</p>
+                <p className="fsh-26 font-extrabold tabular-nums tracking-tight md:fsh-28">{formatIDR(uang.adminTotal + uang.cicilan + uang.denda)}</p>
               </div>
               <dl className="mt-3 divide-y divide-white/10 border-t border-white/10 md:mt-0 md:border-l md:border-t-0 md:pl-6">
                 {[
                   ['Admin', uang.adminTotal],
                   [uang.adaBunga ? 'Cicilan & bunga' : 'Cicilan', uang.cicilan],
+                  ...(uang.denda > 0 ? [['Denda telat', uang.denda]] : []),
                   ['Simpanan peminjam (titipan, terpisah)', uang.simpananTotal],
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-3 py-2 fs-13">
@@ -405,7 +408,7 @@ export function BerandaUsaha({
             <RincianUang judul="Simpanan" baris={uang.simpanan} total={uang.simpananTotal} label={label} />
           ) : (
             <Riwayat
-              entries={book.entries.filter((e) => (KAS_TYPES.has(e.type) || (usahaPinjam && e.type === 'biaya' && e.category === 'Hadiah anggota')) && (KAS_FILTER.find(([id]) => id === kasFilter)?.[2] ?? (() => true))(e))}
+              entries={book.entries.filter((e) => (masukKas(e) || (usahaPinjam && e.type === 'biaya' && e.category === 'Hadiah anggota')) && (KAS_FILTER.find(([id]) => id === kasFilter)?.[2] ?? (() => true))(e))}
               accName={accName}
               onRemove={remove}
               label={label}
@@ -794,6 +797,8 @@ const ENTRY_LABEL: Record<string, string> = {
   pinjam_cair: 'Pinjaman keluar',
   pinjam_admin: 'Admin pinjaman',
   pinjam_bunga: 'Bayar bunga',
+  pinjam_denda: 'Denda telat',
+  setor_tim: 'Setoran tim',
   simpanan_tarik: 'Simpanan diambil',
   angsuran: 'Angsuran',
   retur: 'Retur',
@@ -806,6 +811,7 @@ function uangPinjaman(entries: BookEntry[]) {
   const simpanan: BarisUang[] = [];
   let cicilan = 0;
   let adaBunga = false;
+  let denda = 0;
   for (const e of entries) {
     if (e.status === 'batal') continue;
     const nama = e.buyer || e.party || e.note || 'Peminjam';
@@ -818,12 +824,13 @@ function uangPinjaman(entries: BookEntry[]) {
       cicilan += e.amount;
       if (e.type === 'pinjam_bunga') adaBunga = true;
     }
+    else if (e.type === 'pinjam_denda') denda += e.amount;
     else if (e.type === 'simpanan_masuk') simpanan.push({ id: e.id, nama, nominal: e.amount });
     else if (e.type === 'simpanan_tarik') simpanan.push({ id: e.id, nama, nominal: -e.amount, ket: 'diambil' });
     else if (e.type === 'simpanan_pakai') simpanan.push({ id: e.id, nama, nominal: -e.amount, ket: 'bayar cicilan' });
   }
   const sum = (l: BarisUang[]) => l.reduce((a, b) => a + b.nominal, 0);
-  return { admin, simpanan, cicilan, adaBunga, adminTotal: sum(admin), simpananTotal: sum(simpanan) };
+  return { admin, simpanan, cicilan, adaBunga, denda, adminTotal: sum(admin), simpananTotal: sum(simpanan) };
 }
 
 function RincianUang({ judul, baris, total, label }: { judul: string; baris: BarisUang[]; total: number; label: string }) {
@@ -947,14 +954,14 @@ function Riwayat({
       </p>
       <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
         {list.map((e, i) => {
-          const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga' || (e.type === 'tutup_kas' && e.net > 0);
+          const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda' || (e.type === 'tutup_kas' && e.net > 0);
           const cair = e.type === 'pinjam_cair'; // kas keluar = uang diserahkan (net), admin dipotong ada di fee
-          const neutral = e.type === 'pindah' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0); // pesanan belum menyentuh kas
+          const neutral = e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0); // pesanan belum menyentuh kas
           const detail = [
             perHari ? '' : e.date,
             e.type === 'jual' ? [e.channel, e.channelType === 'langsung' ? payLabel(e.payMethod) : '', e.reseller ? 'reseller' : ''] : [],
             e.type === 'biaya' ? e.category : '',
-            e.type === 'pindah' ? `${accName(e.accountId)} → ${accName(e.toAccountId)}` : e.accountId ? accName(e.accountId) : '',
+            e.type === 'pindah' || e.type === 'setor_tim' ? `${accName(e.accountId)} → ${accName(e.toAccountId)}` : e.accountId ? accName(e.accountId) : '',
             e.byName ? `oleh ${e.byName}` : '',
           ]
             .flat()

@@ -77,8 +77,19 @@ export type LoanBunga = { id: string; loanId: string; date: string; amount: numb
 /** Hadiah / THR anggota (biaya "Hadiah anggota", kas keluar). */
 export type LoanHadiah = { id: string; borrowerId: string; date: string; amount: number; note: string | null; jenis: string; level: string | null; createdAt: string };
 export type LoanReportRow = Loan & { borrowerName: string; borrowerWa: string | null; paidBefore: number; paidTo: number };
-export type LoanReport = { range: { from: string; to: string }; today: string; loans: LoanReportRow[]; payments: LoanPayment[]; bunga: LoanBunga[]; truncated: boolean };
-export type LoanBook = { today: string; memberReady: boolean; collateralReady: boolean; loadedAt: number; borrowers: Borrower[]; loans: Loan[]; payments: LoanPayment[]; bunga: LoanBunga[]; hadiah: LoanHadiah[] };
+export type LoanReport = { range: { from: string; to: string }; today: string; loans: LoanReportRow[]; payments: LoanPayment[]; bunga: LoanBunga[]; dendas: LoanDenda[]; truncated: boolean };
+export type LoanBook = { today: string; memberReady: boolean; collateralReady: boolean; loadedAt: number; borrowers: Borrower[]; loans: Loan[]; payments: LoanPayment[]; bunga: LoanBunga[]; hadiah: LoanHadiah[]; denda: DendaSetting; dendas: LoanDenda[]; pegang: Pegang | null };
+/** Denda telat: mati sampai pemilik menyalakan. ready = tabel pengaturannya sudah ada (migrasi 0055). */
+export type DendaSetting = { on: boolean; satuan: 'rp' | 'persen'; nilai: number; per: 'hari' | 'angsuran'; toleransi: number; maks: number; ready: boolean };
+export const DENDA_MATI: DendaSetting = { on: false, satuan: 'rp', nilai: 0, per: 'hari', toleransi: 0, maks: 0, ready: false };
+/** Denda yang sudah diterima (di luar angsuran, tidak mengurangi sisa). dues = jadwal telat yang didenda. */
+export type LoanDenda = { id: string; loanId: string; date: string; amount: number; dues: string[]; payId: string | null; byName: string | null };
+/** Uang tunai usaha yang sedang dipegang akun tim ini. null = pemilik belum memakai setoran tim. */
+export type Pegang = { held: number; last: { date: string; amount: number } | null };
+export type AnggotaSetoran = { id: string; name: string; role: string; active: boolean; kasId: string | null; kasName: string | null; held: number };
+export type RekapTim = { date: string; staffId: string | null; type: string; n: number; total: number };
+export type Setoran = { id: string; staffId: string; nama: string; date: string; arah: 'terima' | 'kasih'; amount: number; fromId: string | null; toId: string | null; note: string | null; createdAt: string };
+export type TimPinjaman = { today: string; range: { from: string; to: string }; started: boolean; members: AnggotaSetoran[]; rekap: RekapTim[]; setoran: Setoran[] };
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
@@ -95,6 +106,19 @@ const bungaFromRow = (p: Row): LoanBunga => ({
   byName: str(p.by_name),
   fromSavings: Boolean(p.from_savings),
 });
+export const dendaDariServer = (v: unknown): DendaSetting => (v && typeof v === 'object' ? { ...DENDA_MATI, ...(v as DendaSetting) } : DENDA_MATI);
+export const dendasDariServer = (v: unknown): LoanDenda[] =>
+  ((v as Row[] | undefined) ?? []).map((d) => {
+    let dues: string[] = [];
+    try {
+      const x = JSON.parse(String(d.dues ?? '[]'));
+      if (Array.isArray(x)) dues = x.filter((s): s is string => typeof s === 'string');
+    } catch {
+      /* rincian rusak → kosong */
+    }
+    return { id: String(d.id), loanId: String(d.ref_id ?? ''), date: String(d.date ?? ''), amount: num(d.amount), dues, payId: str(d.pay_id), byName: str(d.by_name) };
+  });
+export const pegangDariServer = (v: unknown): Pegang | null => (v && typeof v === 'object' ? (v as Pegang) : null);
 const loanFromRow = (r: Row): Loan => {
   let dueDates: string[] = [];
   try {
@@ -174,6 +198,9 @@ export const shopLoanService = {
         fromSavings: Boolean(p.from_savings),
       })),
       bunga: ((r.bunga as Row[]) ?? []).map(bungaFromRow),
+      denda: dendaDariServer(r.denda),
+      dendas: dendasDariServer(r.dendas),
+      pegang: pegangDariServer(r.pegang),
       hadiah: ((r.hadiah as Row[]) ?? []).map((h) => ({
         id: String(h.id),
         borrowerId: String(h.ref_id ?? ''),
@@ -194,6 +221,7 @@ export const shopLoanService = {
       range: rg,
       today: String(r.today ?? ''),
       truncated: Boolean(r.truncated),
+      dendas: dendasDariServer(r.dendas),
       bunga: ((r.bunga as Row[]) ?? []).map(bungaFromRow),
       loans: ((r.loans as Row[]) ?? []).map((x) => ({
         ...loanFromRow(x),
@@ -287,7 +315,7 @@ export const shopLoanService = {
     changed();
     return r;
   },
-  async pay(shopId: string, loanId: string, input: { requestId: string; amount: number; accountId: string; date?: string; settle?: { discount: number }; fromSavings?: boolean }) {
+  async pay(shopId: string, loanId: string, input: { requestId: string; amount: number; accountId: string; date?: string; settle?: { discount: number }; fromSavings?: boolean; denda?: number }) {
     const r = await cloudflareApi<{ id: string; lunas: boolean }>(`${ROOT}/${shopId}/pinjaman/loans/${loanId}/pay`, {
       method: 'POST',
       json: {
@@ -296,11 +324,50 @@ export const shopLoanService = {
         shop_account_id: input.accountId,
         date: input.date,
         ...(input.settle ? { settle: true, discount: input.settle.discount } : {}),
+        ...(input.denda ? { denda: input.denda } : {}),
         ...(input.fromSavings ? { from_savings: true } : {}),
       },
     });
     changed();
     return r;
+  },
+  /** Setoran tim + rekap per petugas (khusus pemilik). */
+  async tim(shopId: string, range: { from: string; to: string } | null): Promise<TimPinjaman> {
+    const r = await cloudflareApi<Row>(`${ROOT}/${shopId}/pinjaman/tim${range ? `?from=${range.from}&to=${range.to}` : ''}`);
+    return {
+      today: String(r.today ?? ''),
+      range: (r.range as { from: string; to: string }) ?? { from: '', to: '' },
+      started: Boolean(r.started),
+      members: ((r.members as Row[]) ?? []).map((m) => ({ id: String(m.id), name: String(m.name ?? ''), role: String(m.role ?? ''), active: Boolean(m.active), kasId: str(m.kas_id), kasName: str(m.kas_name), held: num(m.held) })),
+      rekap: ((r.rekap as Row[]) ?? []).map((x) => ({ date: String(x.date), staffId: str(x.staff_id), type: String(x.type), n: num(x.n), total: num(x.total) })),
+      setoran: ((r.setoran as Row[]) ?? []).map((x) => ({
+        id: String(x.id),
+        staffId: String(x.staff_id ?? ''),
+        nama: String(x.party ?? ''),
+        date: String(x.date ?? ''),
+        arah: x.category === 'kasih' ? 'kasih' : 'terima',
+        amount: num(x.amount),
+        fromId: str(x.account_id),
+        toId: str(x.to_account_id),
+        note: str(x.note),
+        createdAt: String(x.created_at ?? ''),
+      })),
+    };
+  },
+  async mulaiSetoran(shopId: string, sisa: Record<string, number>) {
+    await cloudflareApi(`${ROOT}/${shopId}/pinjaman/tim/mulai`, { method: 'POST', json: { sisa } });
+    changed();
+  },
+  async catatSetoran(shopId: string, input: { requestId: string; staffId: string; arah: 'terima' | 'kasih'; amount: number; accountId: string; note?: string }) {
+    await cloudflareApi(`${ROOT}/${shopId}/pinjaman/tim`, {
+      method: 'POST',
+      json: { request_id: input.requestId, staff_id: input.staffId, arah: input.arah, amount: input.amount, shop_account_id: input.accountId, note: input.note },
+    });
+    changed();
+  },
+  async simpanDenda(shopId: string, d: Omit<DendaSetting, 'ready'>) {
+    await cloudflareApi(`${ROOT}/${shopId}/pinjaman/denda`, { method: 'PUT', json: d });
+    changed();
   },
   /** Bayar bunga saja: sisa tetap, jadwal yang belum dibayar mundur 1 bulan. Admin perpanjangan opsional. */
   async payBunga(shopId: string, loanId: string, input: { requestId: string; amount: number; admin?: number; accountId: string; date?: string; fromSavings?: boolean }) {
