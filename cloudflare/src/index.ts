@@ -9236,6 +9236,70 @@ async function deleteUserCompletely(env: Env, userId: string) {
   await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
 }
 
+// Bahan verifikasi identitas untuk admin (mis. sebelum membuka kunci HP member yang tidak bisa
+// menerima kode email): data yang bisa ditanyakan balik ke member TANPA membuka isi keuangannya.
+// Tidak pernah memuat sandi, PIN, kode OTP, saldo, atau nominal transaksi.
+async function adminVerifyData(env: Env, userId: string, email: string) {
+  const safe = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+  const [user, sessions, accounts, tx, logs] = await Promise.all([
+    safe(
+      env.DB.prepare(
+        `SELECT username, created_at, CASE WHEN password_hash LIKE 'oauth$%' THEN 'google' ELSE 'sandi' END AS login_method
+           FROM users WHERE id = ?`
+      )
+        .bind(userId)
+        .first<{ username: string | null; created_at: string | null; login_method: string }>(),
+      null
+    ),
+    safe(
+      env.DB.prepare(
+        `SELECT created_at, expires_at, last_seen_at, user_agent FROM sessions
+          WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_seen_at, created_at) DESC LIMIT 10`
+      )
+        .bind(userId, nowIso())
+        .all<{ created_at: string; expires_at: string; last_seen_at: string | null; user_agent: string | null }>()
+        .then((r) => r.results ?? []),
+      []
+    ),
+    safe(
+      env.DB.prepare("SELECT name, type FROM accounts WHERE user_id = ? ORDER BY name LIMIT 30")
+        .bind(userId)
+        .all<{ name: string; type: string | null }>()
+        .then((r) => r.results ?? []),
+      []
+    ),
+    safe(
+      env.DB.prepare("SELECT COUNT(*) AS n, MAX(created_at) AS terakhir FROM transactions WHERE user_id = ?")
+        .bind(userId)
+        .first<{ n: number; terakhir: string | null }>(),
+      null
+    ),
+    safe(
+      env.DB.prepare(
+        "SELECT admin_email, action, note, timestamp FROM admin_logs WHERE target = ? ORDER BY timestamp DESC LIMIT 20"
+      )
+        .bind(email)
+        .all<{ admin_email: string; action: string; note: string; timestamp: string }>()
+        .then((r) => r.results ?? []),
+      []
+    ),
+  ]);
+  return {
+    username: user?.username ?? null,
+    terdaftar: user?.created_at ?? null,
+    metodeMasuk: user?.login_method ?? null,
+    perangkat: sessions.map((x) => ({
+      label: describeUserAgent(x.user_agent),
+      masuk: x.created_at,
+      terakhirAktif: x.last_seen_at ?? x.created_at,
+      permanen: isPermanentSession(x.created_at, x.expires_at),
+    })),
+    rekening: accounts.map((a) => ({ name: a.name, type: a.type })),
+    transaksi: { jumlah: tx?.n ?? 0, terakhirDicatat: tx?.terakhir ?? null },
+    riwayatAdmin: logs,
+  };
+}
+
 async function handleAdminUserById(request: Request, env: Env, userId: string) {
   const authResult = await requireSession(env, request, "admin");
   if (authResult.error) {
@@ -9259,7 +9323,7 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     )
       .bind(userId)
       .first();
-    return json({ item });
+    return json({ item, verifikasi: await adminVerifyData(env, userId, target.email) });
   }
 
   if (request.method === "DELETE") {

@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { TIER_LABEL, tierOfUser, type Tier } from '@/lib/paket';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { MemberDetail, waLink } from '@/components/admin/MemberDetail';
 
 type AppSettings = {
   free_plan_days?: number;
@@ -23,6 +24,8 @@ type AdminUserRow = {
   expired_at?: string | null;
   photo_url?: string | null;
   has_2fa?: number;
+  whatsapp?: string | null;
+  created_at?: string | null;
 };
 
 const rowTier = (r: AdminUserRow) => tierOfUser({ plan: r.plan, paket: r.paket, expiredAt: r.expired_at });
@@ -31,6 +34,7 @@ export default function AdminUserPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [detail, setDetail] = useState<AdminUserRow | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
 
   // Terima pencarian dari luar (mis. Quick Command di Dashboard Admin) lewat ?q=
@@ -195,6 +199,7 @@ export default function AdminUserPage() {
     (u) =>
       (u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         u.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (u.whatsapp ?? '').replace(/\D/g, '').includes(searchQuery.replace(/\D/g, '') || '\u0000') ||
         u.id?.includes(searchQuery)) &&
       u.role === 'user' &&
       u.status !== 'GUEST',
@@ -210,7 +215,7 @@ export default function AdminUserPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={15} />
             <input
               type="text"
-              placeholder="Cari ID / nama / email"
+              placeholder="Cari ID / nama / email / WA"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full sm:w-72 pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl fs-13 font-medium placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
@@ -231,7 +236,7 @@ export default function AdminUserPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-100">
-                {['ID', 'NAMA', 'EMAIL', 'PLAN', 'STATUS', 'EXPIRED', 'AKSI'].map((head) => (
+                {['ID', 'NAMA', 'EMAIL', 'WHATSAPP', 'DAFTAR', 'PLAN', 'STATUS', 'EXPIRED', 'AKSI'].map((head) => (
                   <th
                     key={head}
                     className="text-left py-3 px-3 fs-10 font-black text-slate-400 tracking-widest uppercase"
@@ -244,7 +249,7 @@ export default function AdminUserPage() {
             <tbody className="divide-y divide-slate-50">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center">
+                  <td colSpan={9} className="py-16 text-center">
                     <div className="flex flex-col items-center gap-3">
                       <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
                       <p className="fs-11 font-black text-slate-400 uppercase tracking-widest">Memuat data member...</p>
@@ -253,7 +258,7 @@ export default function AdminUserPage() {
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-slate-400 font-medium italic">
+                  <td colSpan={9} className="py-16 text-center text-slate-400 font-medium italic">
                     Tidak ada pengguna yang ditemukan.
                   </td>
                 </tr>
@@ -272,7 +277,14 @@ export default function AdminUserPage() {
                             {row.name?.[0] || 'U'}
                           </div>
                         )}
-                        <p className="fs-13 font-black text-slate-900">{row.name || 'Anonymous'}</p>
+                        <button
+                          type="button"
+                          onClick={() => setDetail(row)}
+                          title="Lihat data member"
+                          className="fs-13 font-black text-slate-900 hover:text-indigo-600 hover:underline text-left"
+                        >
+                          {row.name || 'Anonymous'}
+                        </button>
                         {row.has_2fa ? (
                           <span
                             title="Verifikasi 2 langkah aktif"
@@ -284,6 +296,25 @@ export default function AdminUserPage() {
                       </div>
                     </td>
                     <td className="py-4 px-3 fs-13 font-medium text-slate-500">{row.email}</td>
+                    <td className="py-4 px-3 fs-12 font-bold">
+                      {waLink(row.whatsapp) ? (
+                        <a
+                          href={waLink(row.whatsapp)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-600 hover:underline"
+                        >
+                          {row.whatsapp}
+                        </a>
+                      ) : (
+                        <span className="text-slate-300 italic font-medium">-</span>
+                      )}
+                    </td>
+                    <td className="py-4 px-3 fs-12 font-bold text-slate-500 whitespace-nowrap">
+                      {row.created_at
+                        ? new Date(row.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+                        : '-'}
+                    </td>
                     <td className="py-4 px-3">
                       <select
                         value={rowTier(row)}
@@ -359,6 +390,7 @@ export default function AdminUserPage() {
           </table>
         </div>
       </div>
+      <MemberDetail row={detail} onClose={() => setDetail(null)} />
     </div>
   );
 }
