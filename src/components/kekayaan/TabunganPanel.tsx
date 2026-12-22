@@ -132,7 +132,7 @@ function TargetCard({
 }
 
 export default function TabunganPanel() {
-  const { tr, trBebas, kat, tgl } = useTeks();
+  const { b, tr, trBebas, kat, tgl } = useTeks();
   const [savings, setSavings] = useState<Saving[]>([]);
   // Semua setoran/penarikan sepanjang waktu — saldo tabungan adalah akumulasi,
   // bukan cuma transaksi bulan yang sedang dipilih di MonthPicker.
@@ -642,7 +642,9 @@ export default function TabunganPanel() {
                           <p className="truncate fs-12 text-slate-500">
                             {target?.name ?? kat(item.category)}
                             {item.subCategory ? ` · ${kat(item.subCategory)}` : ''} ·{' '}
-                            {tr(out ? 'ke {a}' : 'dari rekening {a}', { a: getAccountName(item.fromAccount || '') })}
+                            {!out && b === 'id'
+                              ? `dari ${getAccountName(item.fromAccount || '')}`
+                              : tr(out ? 'ke {a}' : 'dari rekening {a}', { a: getAccountName(item.fromAccount || '') })}
                           </p>
                         </div>
                         <p

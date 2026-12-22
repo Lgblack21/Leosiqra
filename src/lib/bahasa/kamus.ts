@@ -3964,7 +3964,7 @@ export const KAMUS = {
   Durasi: ['Duration', '期限'],
   'Bunga %': ['Interest %', '利率 %'],
   'Estimasi cair:': ['Est. payout:', '预计到账：'],
-  '{n} Hari': ['{n} Days', '{n} 天'],
+  '{n} Hari': ['{n} day(s)', '{n} 天'],
   'ARO Pokok+Bunga': ['ARO Principal+Interest', 'ARO 本金+利息'],
   'ARO Bunga': ['ARO Interest', 'ARO 利息'],
   'Cairkan Otomatis': ['Automatic Payout', '自动兑付'],

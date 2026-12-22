@@ -219,7 +219,7 @@ export default function OtherInvestmentsPage() {
 
   const getCategoryName = (id: string) => {
     const cat = categories.find((c) => c.id === id);
-    return cat ? `${kat(cat.category)} - ${kat(cat.subCategory)}` : id || '-';
+    return cat ? `${kat(cat.category)} - ${kat(cat.subCategory)}` : id ? trBebas(id) : '-';
   };
 
   // Portofolio aset alternatif bersifat all-time: posisi lama tidak "hilang" saat berpindah bulan.

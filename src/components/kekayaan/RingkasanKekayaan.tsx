@@ -83,7 +83,7 @@ const shortId = (n: number) => {
 const HARI_BULAN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 
 export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) => void; onAddAccount: () => void }) {
-  const { b: bahasa, tr, trBebas, tgl, ringkas } = useTeks();
+  const { b: bahasa, tr, trBebas, kat, tgl, ringkas } = useTeks();
   const short = (n: number) => (bahasa === 'id' ? shortId(n) : ringkas(n).replace('-', '−'));
   const fmtDay = (d: Date) => tgl(d, HARI_BULAN);
   const dueLabel = (iso: string, days: number) => {
@@ -602,7 +602,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                         title={inv.name}
                         sub={
                           <>
-                            {inv.stockCode || trBebas(inv.type)}
+                            {inv.stockCode || (inv.type === 'Lainnya' ? kat(inv.type) : trBebas(inv.type))}
                             {cost > 0 && Math.abs(gain) >= 1 && !hidden && (
                               <span className={gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
                                 {' '}
