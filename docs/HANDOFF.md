@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.34.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.35.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.35.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3D = web panel Pengaturan, `/impor`, `/aplikasi`.** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-22 — 4.35.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51164283185, PR 68): 3 bahasa tahap 3D = web panel Pengaturan, `/impor`, `/aplikasi`.** Tanpa SQL, native & Worker tidak berubah.
   `BahasaSelalu` + `useTeks(true)` di `teks.ts`: isi panel Pengaturan ikut pilihan bahasa di semua rute, juga yang belum masuk `SUDAH`. `SUDAH` ditambah `impor|aplikasi`.
   Nama tema & label paket diterjemahkan saat tampil lewat `trBebas()`. Kata konfirmasi `HAPUS SEMUA DATA` dan judul kolom CSV sengaja tetap Indonesia.
   Belum: EmoneyScanner (tahap 4), onboarding, AI Leo, Kotak Masuk & hub fitur di web, pesan error dari server.
