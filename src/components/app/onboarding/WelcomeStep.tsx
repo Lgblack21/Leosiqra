@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { FileCheck, Wallet, Zap } from 'lucide-react';
 import { auth } from '@/lib/cf-client';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface WelcomeStepProps {
   onNext: () => void;
@@ -27,26 +28,27 @@ const TILES = [
     icon: FileCheck,
     tile: 'bg-emerald-500',
   },
-];
+] as const;
 
 export function WelcomeStep({ onNext }: WelcomeStepProps) {
+  const { tr } = useTeks();
   const name = auth.currentUser?.displayName?.split(' ')[0] || '';
 
   return (
     <div className="flex flex-col px-6 pt-12">
       <span className="w-12 h-12 flex items-center justify-center">
-        <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={48} height={48} className="object-contain" />
+        <Image src="/images/ikon/lambang.png" alt={tr('Leosiqra')} width={48} height={48} className="object-contain" />
       </span>
       <p className="mt-8 fs-15 font-semibold text-indigo-600 dark:text-indigo-400">
-        {name ? `Halo, ${name}` : 'Selamat datang'}
+        {name ? tr('Halo, {a}', { a: name }) : tr('Selamat datang')}
       </p>
       <h1 className="mt-1.5 fsh-38 leading-[1.03] font-black tracking-[-0.03em] text-slate-900 dark:text-white">
-        Keuangan rapi,
+        {tr('Keuangan rapi,')}
         <br />
-        mulai di sini.
+        {tr('mulai di sini.')}
       </h1>
       <p className="mt-4 fs-16 leading-relaxed text-slate-500 dark:text-slate-400">
-        Siapkan rekening pertama, lalu langsung catat transaksi.
+        {tr('Siapkan rekening pertama, lalu langsung catat transaksi.')}
       </p>
 
       <div className="mt-8 bg-white dark:bg-slate-900 rounded-[22px] divide-y divide-slate-100 dark:divide-slate-800">
@@ -56,8 +58,8 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
               <t.icon size={17} />
             </span>
             <span className="min-w-0">
-              <span className="block fs-15 font-bold text-slate-900 dark:text-white">{t.title}</span>
-              <span className="block fs-13 text-slate-500 dark:text-slate-400">{t.desc}</span>
+              <span className="block fs-15 font-bold text-slate-900 dark:text-white">{tr(t.title)}</span>
+              <span className="block fs-13 text-slate-500 dark:text-slate-400">{tr(t.desc)}</span>
             </span>
           </div>
         ))}
@@ -68,7 +70,7 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
         onClick={onNext}
         className="mt-10 w-full h-12 rounded-full bg-indigo-600 text-white font-bold fs-15 active:scale-[0.98] transition-all"
       >
-        Mulai
+        {tr('Mulai')}
       </button>
     </div>
   );

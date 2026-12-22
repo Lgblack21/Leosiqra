@@ -7,21 +7,20 @@ import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-
 import { Bell, CheckCheck, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notificationService, type AppNotification } from '@/lib/services/notificationService';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Riwayat notifikasi (lonceng) — dipakai panel lonceng web (NotificationBell)
 // dan halaman /app/notifikasi. Varian dark: hanya aktif di /app (scope .dark);
 // web memakai .web-dark yang memetakan ulang warna sendiri.
 
-const timeAgo = (iso: string) => {
+const timeAgo = (iso: string, { tr, tgl }: AlatTeks) => {
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  if (mins < 1) return 'baru saja';
-  if (mins < 60) return `${mins} mnt lalu`;
+  if (mins < 1) return tr('baru saja');
+  if (mins < 60) return tr('{n} mnt lalu', { n: mins });
   const h = Math.round(mins / 60);
-  if (h < 24) return `${h} jam lalu`;
+  if (h < 24) return tr('{n} jam lalu', { n: h });
   const d = Math.round(h / 24);
-  return d < 7
-    ? `${d} hari lalu`
-    : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(iso));
+  return d < 7 ? tr('{n} hari lalu', { n: d }) : tgl(new Date(iso), { day: 'numeric', month: 'short' });
 };
 
 // Lama tombol Urungkan tampil setelah notifikasi dihapus.
@@ -31,6 +30,7 @@ const byNewest = (a: AppNotification, b: AppNotification) => Date.parse(b.create
 // pollMs: muat ulang berkala (lonceng di header); 0 = hanya saat dipasang &
 // saat tab aktif lagi.
 export function useNotifications(pollMs = 0) {
+  const { tr } = useTeks();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [unread, setUnread] = useState(0);
   // Notifikasi terakhir yang dihapus (untuk Urungkan) + pesan gagal.
@@ -90,22 +90,25 @@ export function useNotifications(pollMs = 0) {
   }, [undo, error]);
 
   // Tidak permanen: server hanya menandai deleted_at, Urungkan memulihkannya.
-  const remove = useCallback((n: AppNotification) => {
-    pending.current.add(n.id);
-    setItems((cur) => cur?.filter((x) => x.id !== n.id) ?? cur);
-    if (!n.read) setUnread((u) => Math.max(0, u - 1));
-    setError(null);
-    setUndo(n);
-    notificationService
-      .remove(n.id)
-      .catch((e: unknown) => {
-        setItems((cur) => (cur && !cur.some((x) => x.id === n.id) ? [...cur, n].sort(byNewest) : cur));
-        if (!n.read) setUnread((u) => u + 1);
-        setUndo((u) => (u?.id === n.id ? null : u));
-        setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus notifikasi.');
-      })
-      .finally(() => pending.current.delete(n.id));
-  }, []);
+  const remove = useCallback(
+    (n: AppNotification) => {
+      pending.current.add(n.id);
+      setItems((cur) => cur?.filter((x) => x.id !== n.id) ?? cur);
+      if (!n.read) setUnread((u) => Math.max(0, u - 1));
+      setError(null);
+      setUndo(n);
+      notificationService
+        .remove(n.id)
+        .catch((e: unknown) => {
+          setItems((cur) => (cur && !cur.some((x) => x.id === n.id) ? [...cur, n].sort(byNewest) : cur));
+          if (!n.read) setUnread((u) => u + 1);
+          setUndo((u) => (u?.id === n.id ? null : u));
+          setError(e instanceof Error && e.message ? e.message : tr('Gagal menghapus notifikasi.'));
+        })
+        .finally(() => pending.current.delete(n.id));
+    },
+    [tr],
+  );
 
   const restore = useCallback(() => {
     const n = undo;
@@ -159,6 +162,7 @@ export function NotificationItems({
   // /app membuka URL dengan caranya sendiri (openAppNotificationUrl: versi app, sheet transaksi).
   openUrl?: (url: string) => void;
 }) {
+  const { tr } = useTeks();
   const router = useRouter();
   const { items, markRead } = state;
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -174,7 +178,7 @@ export function NotificationItems({
     else router.push(url);
   };
 
-  if (items === null) return <p className="py-10 text-center fs-13 text-slate-400">Memuat…</p>;
+  if (items === null) return <p className="py-10 text-center fs-13 text-slate-400">{tr('Memuat…')}</p>;
   if (items.length === 0) {
     return (
       <>
@@ -182,9 +186,9 @@ export function NotificationItems({
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
             <Bell size={22} />
           </span>
-          <p className="mt-3 fs-14 font-semibold text-slate-800 dark:text-slate-100">Belum ada notifikasi</p>
+          <p className="mt-3 fs-14 font-semibold text-slate-800 dark:text-slate-100">{tr('Belum ada notifikasi')}</p>
           <p className="mx-auto mt-0.5 max-w-[260px] fs-12 text-slate-500 dark:text-slate-400">
-            Pengingat, ringkasan harian & wawasan dari Leosiqra akan muncul di sini.
+            {tr('Pengingat, ringkasan harian & wawasan dari Leosiqra akan muncul di sini.')}
           </p>
         </div>
         <UndoToast state={state} />
@@ -220,10 +224,10 @@ export function NotificationItems({
                   className="ml-8 flex items-center gap-1 rounded-full px-2 py-1 fs-12 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
                 >
                   <ChevronDown size={14} className={cn('transition-transform', expanded && 'rotate-180')} />
-                  {expanded ? 'Sembunyikan' : `${rest.length} notifikasi serupa sebelumnya`}
+                  {expanded ? tr('Sembunyikan') : tr('{a} notifikasi serupa sebelumnya', { a: rest.length })}
                   {!expanded && unreadRest > 0 && (
                     <span className="ml-1 rounded-full bg-indigo-500 px-1.5 fs-10 font-bold text-white">
-                      {unreadRest} baru
+                      {tr('{n} baru', { n: unreadRest })}
                     </span>
                   )}
                 </button>
@@ -238,6 +242,8 @@ export function NotificationItems({
 }
 
 function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: () => void; onRemove: () => void }) {
+  const { tr } = useTeks();
+  const teks = useTeks();
   const reduce = useReducedMotion();
   // Arah keluar: ikut arah geser; tombol X = ke kanan.
   const [dir, setDir] = useState(1);
@@ -302,7 +308,7 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
             {n.body && (
               <span className="mt-0.5 block fs-12 leading-snug text-slate-500 dark:text-slate-400">{n.body}</span>
             )}
-            <span className="mt-1 block fs-11 text-slate-400 dark:text-slate-500">{timeAgo(n.createdAt)}</span>
+            <span className="mt-1 block fs-11 text-slate-400 dark:text-slate-500">{timeAgo(n.createdAt, teks)}</span>
           </span>
         </button>
         <button
@@ -311,8 +317,8 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
             setDir(1);
             onRemove();
           }}
-          aria-label={`Hapus notifikasi: ${n.title}`}
-          title="Hapus"
+          aria-label={tr('Hapus notifikasi: {a}', { a: n.title })}
+          title={tr('Hapus')}
           className="m-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 focus-visible:opacity-100 group-hover:opacity-100 dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 [@media(hover:hover)]:opacity-0"
         >
           <X size={16} />
@@ -325,6 +331,7 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
 // Toast "Notifikasi dihapus · Urungkan" — lewat portal supaya tidak ikut
 // terpotong panel; selalu gelap supaya terbaca di tema terang & gelap.
 function UndoToast({ state }: { state: ReturnType<typeof useNotifications> }) {
+  const { tr } = useTeks();
   // Hanya dirender setelah daftar dimuat (klien), jadi document pasti ada.
   const { undo, error, restore } = state;
   const show = undo ?? error;
@@ -345,14 +352,14 @@ function UndoToast({ state }: { state: ReturnType<typeof useNotifications> }) {
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             className="pointer-events-auto flex items-center gap-3 overflow-hidden rounded-full bg-slate-900 py-2 pl-4 pr-2 fs-13 text-white shadow-xl ring-1 ring-white/10"
           >
-            <span>{undo ? 'Notifikasi dihapus' : error}</span>
+            <span>{undo ? tr('Notifikasi dihapus') : error}</span>
             {undo && (
               <button
                 type="button"
                 onClick={restore}
                 className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-semibold text-indigo-200 hover:bg-white/20"
               >
-                <RotateCcw size={13} /> Urungkan
+                <RotateCcw size={13} /> {tr('Urungkan')}
               </button>
             )}
           </motion.div>
@@ -364,6 +371,7 @@ function UndoToast({ state }: { state: ReturnType<typeof useNotifications> }) {
 }
 
 export function ReadAllButton({ state }: { state: ReturnType<typeof useNotifications> }) {
+  const { tr } = useTeks();
   return (
     <button
       type="button"
@@ -371,7 +379,7 @@ export function ReadAllButton({ state }: { state: ReturnType<typeof useNotificat
       disabled={!state.unread}
       className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-100 py-2.5 fs-13 font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
     >
-      <CheckCheck size={15} /> Tandai semua dibaca
+      <CheckCheck size={15} /> {tr('Tandai semua dibaca')}
     </button>
   );
 }

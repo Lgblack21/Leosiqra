@@ -15,23 +15,28 @@ import {
   type Tier,
 } from '@/lib/paket';
 import { cn } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 const rp = (n: number) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
-const monthsLabel = (m: number) => (m === 12 ? '1 tahun' : `${m} bulan`);
+const monthsLabel = (m: number, { tr }: AlatTeks) => (m === 12 ? tr('1 tahun') : tr('{n} bulan', { n: m }));
 
-const perks = (t: PaidTier): string[] => {
+const perks = (t: PaidTier, { tr }: AlatTeks): string[] => {
   const l = TIER_LIMITS[t];
   const base = [
-    `Chat Leo ${l.chat}×, scan struk ${l.scan}×, catat suara ${l.voice}× per hari`,
-    `${l.story} ilustrasi AI Cerita per bulan`,
-    `${l.wallets} dompet bersama, ${l.members} orang per dompet`,
-    `${l.staff} akun tim Usahaku`,
+    tr('Chat Leo {a}×, scan struk {b}×, catat suara {c}× per hari', { a: l.chat, b: l.scan, c: l.voice }),
+    tr('{n} ilustrasi AI Cerita per bulan', { n: l.story }),
+    tr('{a} dompet bersama, {b} orang per dompet', { a: l.wallets, b: l.members }),
+    tr('{n} akun tim Usahaku', { n: l.staff }),
   ];
   if (t === 'BASIC') return base;
   if (t === 'PRO')
-    return ['Program Olahragaku dan fitur PRO Usahaku', 'Catat lewat Claude/ChatGPT, aplikasi terhubung', ...base];
-  return ['Semua yang ada di PRO', ...base];
+    return [
+      tr('Program Olahragaku dan fitur PRO Usahaku'),
+      tr('Catat lewat Claude/ChatGPT, aplikasi terhubung'),
+      ...base,
+    ];
+  return [tr('Semua yang ada di PRO'), ...base];
 };
 
 /** Harga satu paket + durasi; kalau admin punya dua entri kembar, yang termurah menang. */
@@ -54,6 +59,8 @@ export function PaketPicker({
   current: Tier;
   sempit?: boolean;
 }) {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const durations = useMemo(
     () => [...new Set(packages.map((p) => Number(p.durationMonths) || 1))].sort((a, b) => a - b),
     [packages],
@@ -73,7 +80,7 @@ export function PaketPicker({
       {durations.length > 1 && (
         <div
           role="group"
-          aria-label="Lama langganan"
+          aria-label={tr('Lama langganan')}
           className="flex rounded-[22px] bg-slate-100 p-1 dark:bg-slate-800"
         >
           {durations.map((m) => {
@@ -93,14 +100,14 @@ export function PaketPicker({
                   on ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-500',
                 )}
               >
-                {monthsLabel(m)}
+                {monthsLabel(m, teks)}
                 <span
                   className={cn(
                     'fs-11',
                     save ? 'text-emerald-600 dark:text-emerald-400' : 'font-medium text-slate-400',
                   )}
                 >
-                  {save ? `hemat ${save}%` : 'harga normal'}
+                  {save ? tr('hemat {a}%', { a: save }) : tr('harga normal')}
                 </span>
               </button>
             );
@@ -131,37 +138,39 @@ export function PaketPicker({
                 <span className="fs-18 font-extrabold text-slate-900 dark:text-white">{TIER_LABEL[t]}</span>
                 {current === t ? (
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 fs-11 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                    Paketmu
+                    {tr('Paketmu')}
                   </span>
                 ) : packages.some((x) => packageTier(x) === t && x.isPopular) ? (
                   <span className="rounded-full bg-indigo-50 px-2.5 py-1 fs-11 font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                    Populer
+                    {tr('Populer')}
                   </span>
                 ) : null}
               </span>
-              <span className="fs-13 text-slate-500 dark:text-slate-400">{TIER_TAGLINE[t]}</span>
+              <span className="fs-13 text-slate-500 dark:text-slate-400">{trBebas(TIER_TAGLINE[t])}</span>
               {p ? (
                 <>
                   <span className="mt-3 flex items-baseline gap-1 text-slate-900 dark:text-white">
                     <span className="fsh-26 font-black tracking-tight">{rp(p.price / months)}</span>
-                    <span className="fs-13 text-slate-500 dark:text-slate-400">/bulan</span>
+                    <span className="fs-13 text-slate-500 dark:text-slate-400">{tr('/bulan')}</span>
                   </span>
                   <span className="fs-12 text-slate-500 dark:text-slate-400">
                     {months > 1
-                      ? `${rp(p.price)} untuk ${monthsLabel(months)}${save ? `, hemat ${save}%` : ''}`
-                      : 'Bayar per bulan'}
+                      ? `${tr('{a} untuk {b}', { a: rp(p.price), b: monthsLabel(months, teks) })}${save ? `, ${tr('hemat {a}%', { a: save })}` : ''}`
+                      : tr('Bayar per bulan')}
                   </span>
                   {Number(p.bonus) > 0 && (
                     <span className="mt-3 flex items-center gap-1.5 rounded-2xl bg-amber-50 px-3 py-2 fs-13 font-bold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-                      <Coins size={15} className="shrink-0" /> Bonus {nf(Number(p.bonus))} LSQ
+                      <Coins size={15} className="shrink-0" /> {tr('Bonus')} {nf(Number(p.bonus))} LSQ
                     </span>
                   )}
                 </>
               ) : (
-                <span className="mt-3 fs-13 text-slate-500">Belum ada untuk {monthsLabel(months)}</span>
+                <span className="mt-3 fs-13 text-slate-500">
+                  {tr('Belum ada untuk {x}', { x: monthsLabel(months, teks) })}
+                </span>
               )}
               <span className="mt-4 block space-y-2">
-                {perks(t).map((x) => (
+                {perks(t, teks).map((x) => (
                   <span
                     key={x}
                     className="flex items-start gap-2 fs-13 leading-snug text-slate-600 dark:text-slate-300"
@@ -190,6 +199,8 @@ export function PindahPaketNote({
   current: Tier;
   expiredAt?: string | null;
 }) {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const to = packageTier(selected);
   const [now] = useState(() => Date.now());
   if (current === 'FREE' || current === to || !expiredAt) return null;
@@ -203,10 +214,16 @@ export function PindahPaketNote({
   if (days < 1 || !from || !target) return null;
   return (
     <p className="rounded-2xl bg-indigo-50 p-3 fs-13 leading-snug text-indigo-900 dark:bg-indigo-500/10 dark:text-indigo-200">
-      Sisa {Math.floor(days)} hari {TIER_LABEL[current]}-mu tidak hangus. Nilainya jadi sekitar{' '}
-      {Math.floor((days * from) / target)} hari {TIER_LABEL[to]}, ditambah {monthsLabel(selected.durationMonths)} yang
-      kamu beli.
-      {tierRank(to) < tierRank(current) ? ` Fitur ${TIER_LABEL[current]} berhenti begitu pembayaran disetujui.` : ''}
+      {tr('Sisa {a} hari {b}-mu tidak hangus. Nilainya jadi sekitar {c} hari {d}, ditambah {e} yang kamu beli.', {
+        a: Math.floor(days),
+        b: trBebas(TIER_LABEL[current]),
+        c: Math.floor((days * from) / target),
+        d: TIER_LABEL[to],
+        e: monthsLabel(selected.durationMonths, teks),
+      })}
+      {tierRank(to) < tierRank(current)
+        ? ` ${tr('Fitur {a} berhenti begitu pembayaran disetujui.', { a: trBebas(TIER_LABEL[current]) })}`
+        : ''}
     </p>
   );
 }

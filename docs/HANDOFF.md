@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.31.0 (web saja), "gas" 22 Des, satu deploy bareng 4.30.0 (PR 63, kunci otomatis + banner; cek run terakhir Deploy main): 3 bahasa tahap 2 = halaman uang /app + chat/scan/suara, paket, LSQ, keamanan, Kotak Masuk, notifikasi.** Tanpa SQL,
+  native & Worker tidak berubah. Komponen bersama (settings, paket, inbox, AiChat, …) sudah pakai `useTeks()`, tapi di web tetap Indonesia karena regex `SUDAH`.
+  Kata bermakna dua: 'Lainnya' = menu More → untuk "lain-lain" pakai `kat('Lainnya')`; 'Keluar' = uang keluar → tombol logout 'Keluar akun'.
+  Kata konfirmasi `HAPUS AKUN` sengaja tidak diterjemahkan (dicek server). Belum: dompet bersama, langganan, koleksi, barangku, ladang, e-money (tahap 4), panel `KunciAplikasiPengaturan`.
 - **2026-12-22 — 4.29.1 (web saja), LIVE bareng 4.29.0 (Bos bilang "gas"): celah kunci lewat banner ditutup.** Penyebab: banner layar depan
   membuka https://leosiqra.com → di Android tautan itu bisa terbuka di PWA Leosiqra terpasang (WebAPK, berbagi cookie dengan Chrome)
   → `/` di PWA dialihkan ke `/app` → sudah masuk & tanpa kunci (kunci PWA dulu khusus iPhone). Bukan bug server: sesi APK yang terkunci

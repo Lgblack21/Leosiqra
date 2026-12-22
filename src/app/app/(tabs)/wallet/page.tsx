@@ -15,6 +15,7 @@ import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const GROUPS = [
   { key: 'Cash', label: 'Cash' },
@@ -42,6 +43,7 @@ const formatIDR = (n: number) =>
 const canAdjust = (a: Account) => Boolean(a.id) && !isCreditAccountType(a.type);
 
 export default function WalletPage() {
+  const { tr, trBebas, kat } = useTeks();
   const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -88,21 +90,21 @@ export default function WalletPage() {
     <div>
       <AppTopBand
         diam="semua"
-        title="Rekening"
+        title={tr('Rekening')}
         actions={
           <button
             type="button"
             onClick={() => setIsAddOpen(true)}
-            aria-label="Tambah rekening"
+            aria-label={tr('Tambah rekening')}
             className="flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 fs-12 font-black text-white ring-1 ring-white/25 active:scale-95 transition-transform"
           >
-            <Plus size={16} /> Rekening
+            <Plus size={16} /> {tr('Rekening')}
           </button>
         }
       >
         <div className="mt-4 rounded-3xl bg-white/10 p-5 ring-1 ring-white/15">
           <div className="flex items-center gap-2">
-            <p className="text-xs font-bold text-white/75 uppercase tracking-widest">Total Saldo</p>
+            <p className="text-xs font-bold text-white/75 uppercase tracking-widest">{tr('Total Saldo')}</p>
             <button
               type="button"
               onClick={() => {
@@ -110,16 +112,16 @@ export default function WalletPage() {
                 toggleHidden();
               }}
               className="text-white/75 p-0.5"
-              aria-label={hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+              aria-label={hidden ? tr('Tampilkan saldo') : tr('Sembunyikan saldo')}
             >
               {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
           <p className="text-3xl font-black mt-1 tabular-nums">
-            {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
+            {hidden ? tr('Rp ••••••••') : <AnimatedNumber value={totalBalance} format={formatIDR} />}
           </p>
           <p className="mt-3 inline-flex rounded-full bg-white/15 px-2.5 py-1 fs-11 font-bold text-white/90 ring-1 ring-white/20">
-            {accounts.length} rekening &middot; dihitung dalam rupiah
+            {tr('{n} rekening', { n: accounts.length })} &middot; {tr('dihitung dalam rupiah')}
           </p>
         </div>
       </AppTopBand>
@@ -128,13 +130,13 @@ export default function WalletPage() {
         {accounts.length === 0 ? (
           <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 text-center">
             <WalletIcon size={24} className="mx-auto text-slate-300 dark:text-slate-600" />
-            <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">Belum ada rekening.</p>
+            <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">{tr('Belum ada rekening.')}</p>
           </div>
         ) : (
           grouped.map((group) => (
             <div key={group.key}>
               <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 px-1">
-                {group.label}
+                {group.key === 'Lainnya' ? kat('Lainnya') : tr(group.label)}
               </h2>
               <StaggerList className="overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                 {group.accounts.map((acc) => (
@@ -152,7 +154,7 @@ export default function WalletPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{acc.name}</p>
                         <p className="fs-11 font-medium text-slate-400 dark:text-slate-500">
-                          {acc.type} &middot; {acc.currency}
+                          {trBebas(acc.type)} &middot; {acc.currency}
                         </p>
                       </div>
                       <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums shrink-0">

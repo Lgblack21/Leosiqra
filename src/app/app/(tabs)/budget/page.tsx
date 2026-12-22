@@ -20,11 +20,11 @@ import { cn, formatIDR } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { AddBudgetSheet } from '@/components/app/budget/AddBudgetSheet';
-
-const monthLabel = (y: number, m: number) =>
-  new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(y, m, 1));
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function AppBudgetPage() {
+  const { tr, kat, tgl } = useTeks();
+  const monthLabel = (y: number, m: number) => tgl(new Date(y, m, 1), { month: 'long', year: 'numeric' });
   const [budgets, setBudgets] = useState<Budget[] | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categoryNames, setCategoryNames] = useState<string[]>([]);
@@ -113,7 +113,7 @@ export default function AppBudgetPage() {
       await budgetService.deleteBudget(id);
       lightTap();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus budget.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menghapus budget.'));
     } finally {
       setConfirmId(null);
     }
@@ -136,16 +136,16 @@ export default function AppBudgetPage() {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-black text-slate-900 dark:text-white truncate">{budget.category}</p>
+            <p className="text-sm font-black text-slate-900 dark:text-white truncate">{kat(budget.category)}</p>
             <p className="fs-11 text-slate-400 tabular-nums">
-              {formatIDR(total)} dari {formatIDR(budget.amount)}
-              {budget.period === 'yearly' ? ' / tahun' : ''}
+              {tr('{a} dari {b}', { a: formatIDR(total), b: formatIDR(budget.amount) })}
+              {budget.period === 'yearly' ? ` ${tr('/ tahun')}` : ''}
             </p>
           </div>
           <button
             type="button"
             onClick={() => budget.id && remove(budget.id)}
-            aria-label={confirmId === budget.id ? 'Yakin hapus budget' : 'Hapus budget'}
+            aria-label={confirmId === budget.id ? tr('Yakin hapus budget') : tr('Hapus budget')}
             className={cn(
               'shrink-0 rounded-full fs-11 font-black transition-colors',
               confirmId === budget.id
@@ -153,7 +153,7 @@ export default function AppBudgetPage() {
                 : 'text-slate-300 dark:text-slate-600 p-1.5',
             )}
           >
-            {confirmId === budget.id ? 'Hapus?' : <Trash2 size={15} />}
+            {confirmId === budget.id ? tr('Hapus?') : <Trash2 size={15} />}
           </button>
         </div>
         <div className="mt-3 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -167,11 +167,11 @@ export default function AppBudgetPage() {
         >
           {isSpend
             ? isOver
-              ? `Lewat ${formatIDR(-left)} (${percentage.toFixed(0)}%)`
-              : `Sisa ${formatIDR(left)} · ${percentage.toFixed(0)}%`
+              ? tr('Lewat {a} ({b}%)', { a: formatIDR(-left), b: percentage.toFixed(0) })
+              : tr('Sisa {a} · {b}%', { a: formatIDR(left), b: percentage.toFixed(0) })
             : left > 0
-              ? `Kurang ${formatIDR(left)} · ${percentage.toFixed(0)}%`
-              : `Tercapai 🎉 ${percentage.toFixed(0)}%`}
+              ? tr('Kurang {a} · {b}%', { a: formatIDR(left), b: percentage.toFixed(0) })
+              : tr('Tercapai 🎉 {a}%', { a: percentage.toFixed(0) })}
         </p>
       </li>
     );
@@ -183,12 +183,12 @@ export default function AppBudgetPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/app/more"
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
           >
             <ChevronLeft size={20} />
           </Link>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">Budget</h1>
+          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Budget')}</h1>
         </div>
         <button
           type="button"
@@ -198,18 +198,28 @@ export default function AppBudgetPage() {
           }}
           className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
         >
-          <Plus size={14} /> Tambah
+          <Plus size={14} /> {tr('Tambah')}
         </button>
       </FadeIn>
 
       <div className="flex items-center justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-2 py-1.5">
-        <button type="button" onClick={() => shift(-1)} aria-label="Bulan sebelumnya" className="p-2 text-slate-400">
+        <button
+          type="button"
+          onClick={() => shift(-1)}
+          aria-label={tr('Bulan sebelumnya')}
+          className="p-2 text-slate-400"
+        >
           <ChevronLeft size={18} />
         </button>
         <span className="text-sm font-black text-slate-900 dark:text-white capitalize">
           {startDay === 1 ? monthLabel(cursor.y, cursor.m) : formatBudgetPeriod(period)}
         </span>
-        <button type="button" onClick={() => shift(1)} aria-label="Bulan berikutnya" className="p-2 text-slate-400">
+        <button
+          type="button"
+          onClick={() => shift(1)}
+          aria-label={tr('Bulan berikutnya')}
+          className="p-2 text-slate-400"
+        >
           <ChevronRight size={18} />
         </button>
       </div>
@@ -217,17 +227,19 @@ export default function AppBudgetPage() {
       {limitTotal > 0 && (
         <FadeIn className="rounded-3xl bg-gradient-to-br from-teal-500 to-emerald-500 text-white p-5 shadow-lg shadow-teal-200/50 dark:shadow-none">
           <p className="fs-10 font-bold uppercase tracking-wider text-white/80">
-            Terpakai {startDay === 1 ? 'bulan ini' : 'periode ini'}
+            {startDay === 1 ? tr('Terpakai bulan ini') : tr('Terpakai periode ini')}
           </p>
           <p className="mt-1 text-2xl font-black tabular-nums">{formatIDR(usedTotal)}</p>
-          <p className="fs-11 text-white/80 tabular-nums">dari total batas {formatIDR(limitTotal)}</p>
+          <p className="fs-11 text-white/80 tabular-nums">{tr('dari total batas {a}', { a: formatIDR(limitTotal) })}</p>
           <div className="mt-3 h-2 rounded-full bg-white/25 overflow-hidden">
             <div
               className="h-full rounded-full bg-white transition-all duration-500"
               style={{ width: `${Math.min(100, (usedTotal / limitTotal) * 100)}%` }}
             />
           </div>
-          {overCount > 0 && <p className="mt-2 fs-11 font-bold">⚠️ {overCount} kategori melewati batas</p>}
+          {overCount > 0 && (
+            <p className="mt-2 fs-11 font-bold">⚠️ {tr('{n} kategori melewati batas', { n: overCount })}</p>
+          )}
         </FadeIn>
       )}
 
@@ -246,15 +258,15 @@ export default function AppBudgetPage() {
       ) : all.length === 0 ? (
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center">
           <Target size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">Belum ada budget</p>
-          <p className="text-xs text-slate-400 mt-1">Set batas pengeluaran per kategori, mis. Makanan.</p>
+          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">{tr('Belum ada budget')}</p>
+          <p className="text-xs text-slate-400 mt-1">{tr('Set batas pengeluaran per kategori, mis. Makanan.')}</p>
         </div>
       ) : (
         <>
           {spending.length > 0 && (
             <section>
               <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 px-1">
-                Batas pengeluaran
+                {tr('Batas pengeluaran')}
               </h2>
               <ul className="space-y-3">{spending.map(renderRow)}</ul>
             </section>
@@ -262,7 +274,7 @@ export default function AppBudgetPage() {
           {income.length > 0 && (
             <section>
               <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 px-1">
-                Target pemasukan
+                {tr('Target pemasukan')}
               </h2>
               <ul className="space-y-3">{income.map(renderRow)}</ul>
             </section>

@@ -9,6 +9,7 @@ import { investmentService, Investment } from '@/lib/services/investmentService'
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { Field, NumberField, inputClass } from './fields';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   inv: Investment | null;
@@ -18,8 +19,6 @@ interface Props {
 
 type Mode = 'view' | 'sell' | 'edit';
 
-const fmtDate = (d?: Date) =>
-  d ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d) : '—';
 const MATURITY_LABEL: Record<string, string> = {
   cairkan: 'Cairkan ke rekening',
   aro_bunga: 'Bunga cair, pokok diperpanjang',
@@ -27,6 +26,8 @@ const MATURITY_LABEL: Record<string, string> = {
 };
 
 export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
+  const { tr, trBebas, tgl } = useTeks();
+  const fmtDate = (d?: Date) => (d ? tgl(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
   const [mode, setMode] = useState<Mode>('view');
   const [confirm, setConfirm] = useState<'delete' | 'cairkan' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,7 +70,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
   const isStock = inv.type === 'Saham';
   const isDeposit = inv.type === 'Deposito';
   const held = Number(isStock ? inv.sharesCount : inv.quantity) || 0;
-  const unit = isStock ? 'lembar' : inv.unit || 'unit';
+  const unit = trBebas(isStock ? 'lembar' : inv.unit || 'unit');
   const invested = Number(inv.amountInvested) || 0;
   const current = Number(inv.currentValue) || 0;
   const gain = current - invested;
@@ -95,7 +96,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
       lightTap();
       if (msg) setDone(msg);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -113,13 +114,19 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
       setMode('view');
       setQty('');
       setPrice('');
-      return `Terjual — ${formatMoney(res.proceeds, currency)} masuk ke ${accounts.find((a) => a.id === toAccount)?.name ?? 'rekening'}`;
+      return tr('Terjual — {a} masuk ke {r}', {
+        a: formatMoney(res.proceeds, currency),
+        r: accounts.find((a) => a.id === toAccount)?.name ?? tr('rekening'),
+      });
     });
 
   const doCairkan = () =>
     run(async () => {
       const res = await investmentService.cairkan(inv.id!);
-      return `Dicairkan — ${formatMoney(res.total, currency)} masuk ke ${account?.name ?? 'rekening'}`;
+      return tr('Dicairkan — {a} masuk ke {r}', {
+        a: formatMoney(res.total, currency),
+        r: account?.name ?? tr('rekening'),
+      });
     });
 
   const doDelete = () =>
@@ -148,20 +155,20 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
           : {}),
       });
       setMode('view');
-      return 'Tersimpan';
+      return tr('Tersimpan');
     });
 
   const fetchLive = async () => {
     try {
       const res = await investmentService.getStockPrice(inv.stockCode || inv.name, inv.exchangeCode || 'IDX');
       if ((res.currency || 'IDR') === currency) setPrice(String(res.price));
-      else setError(`Harga live dalam ${res.currency} — isi harga jual dalam ${currency}.`);
+      else setError(tr('Harga live dalam {a} — isi harga jual dalam {b}.', { a: res.currency, b: currency }));
     } catch {
-      setError('Harga live tidak ditemukan — isi manual.');
+      setError(tr('Harga live tidak ditemukan — isi manual.'));
     }
   };
 
-  const title = mode === 'sell' ? `Jual ${inv.name}` : mode === 'edit' ? 'Edit Posisi' : inv.name;
+  const title = mode === 'sell' ? tr('Jual {a}', { a: inv.name }) : mode === 'edit' ? tr('Edit Posisi') : inv.name;
 
   return (
     <BottomSheet
@@ -172,9 +179,10 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
         mode === 'sell' ? (
           <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
             <div className="flex justify-between text-xs mb-3 px-1 tabular-nums">
-              <span className="text-slate-400">Hasil {formatMoney(proceeds, currency)}</span>
+              <span className="text-slate-400">{tr('Hasil {a}', { a: formatMoney(proceeds, currency) })}</span>
               <span className={cn('font-black', proceeds - costSold >= 0 ? 'text-emerald-600' : 'text-rose-500')}>
-                {proceeds - costSold >= 0 ? 'Untung' : 'Rugi'} {formatMoney(Math.abs(proceeds - costSold), currency)}
+                {proceeds - costSold >= 0 ? tr('Untung') : tr('Rugi')}{' '}
+                {formatMoney(Math.abs(proceeds - costSold), currency)}
               </span>
             </div>
             <button
@@ -183,7 +191,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
               disabled={!sellValid || busy}
               className="w-full py-4 rounded-2xl bg-emerald-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
             >
-              {busy ? 'Menyimpan...' : `Jual ${sellQty > 0 ? `${sellQty} ${unit}` : ''}`}
+              {busy ? tr('Menyimpan...') : tr('Jual {a}', { a: sellQty > 0 ? `${sellQty} ${unit}` : '' })}
             </button>
           </div>
         ) : mode === 'edit' ? (
@@ -193,7 +201,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
               onClick={() => setMode('view')}
               className="py-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-sm"
             >
-              Batal
+              {tr('Batal')}
             </button>
             <button
               type="button"
@@ -201,7 +209,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
               disabled={busy}
               className="py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40"
             >
-              {busy ? 'Menyimpan...' : 'Simpan'}
+              {busy ? tr('Menyimpan...') : tr('Simpan')}
             </button>
           </div>
         ) : undefined
@@ -223,9 +231,9 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
           <>
             <div className="rounded-3xl bg-slate-50 dark:bg-slate-800/60 p-5">
               <p className="text-xs font-bold text-slate-400">
-                {inv.type}
-                {inv.platform ? ` · ${inv.platform}` : ''} · {inv.transactionType ?? '—'}
-                {inv.status === 'Closed' ? ' · Selesai' : ''}
+                {trBebas(inv.type)}
+                {inv.platform ? ` · ${inv.platform}` : ''} · {trBebas(inv.transactionType ?? '—')}
+                {inv.status === 'Closed' ? ` ${tr('· Selesai')}` : ''}
               </p>
               <p className="mt-1 text-3xl font-black text-slate-900 dark:text-white tabular-nums">
                 {formatMoney(current, currency)}
@@ -239,18 +247,23 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
               <dl className="mt-4 space-y-1.5 text-xs">
                 {(
                   [
-                    [isSaleRow ? 'Modal terjual' : isDeposit ? 'Pokok' : 'Modal', formatMoney(invested, currency)],
-                    held > 0 ? ['Jumlah', `${held.toLocaleString('id-ID')} ${unit}`] : null,
+                    [tr(isSaleRow ? 'Modal terjual' : isDeposit ? 'Pokok' : 'Modal'), formatMoney(invested, currency)],
+                    held > 0 ? [tr('Jumlah'), `${held.toLocaleString('id-ID')} ${unit}`] : null,
                     isStock && inv.pricePerShare
-                      ? ['Harga beli/lembar', formatMoney(inv.pricePerShare, currency)]
+                      ? [tr('Harga beli/lembar'), formatMoney(inv.pricePerShare, currency)]
                       : null,
-                    isDeposit ? ['Bunga', `${inv.returnPercentage}%/th · pajak ${inv.taxPercentage ?? 0}%`] : null,
-                    isDeposit && inv.targetDate ? ['Jatuh tempo', fmtDate(inv.targetDate)] : null,
+                    isDeposit
+                      ? [
+                          tr('Bunga'),
+                          tr('{a}%/th · pajak {b}%', { a: inv.returnPercentage ?? 0, b: inv.taxPercentage ?? 0 }),
+                        ]
+                      : null,
+                    isDeposit && inv.targetDate ? [tr('Jatuh tempo'), fmtDate(inv.targetDate)] : null,
                     isDeposit && inv.maturityAction
-                      ? ['Saat jatuh tempo', MATURITY_LABEL[inv.maturityAction] ?? inv.maturityAction]
+                      ? [tr('Saat jatuh tempo'), trBebas(MATURITY_LABEL[inv.maturityAction] ?? inv.maturityAction)]
                       : null,
-                    ['Tanggal', fmtDate(inv.dateInvested)],
-                    ['Rekening', account?.name ?? '—'],
+                    [tr('Tanggal'), fmtDate(inv.dateInvested)],
+                    [tr('Rekening'), account?.name ?? '—'],
                   ].filter(Boolean) as Array<[string, string]>
                 ).map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-3">
@@ -272,7 +285,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
                   }}
                   className="flex items-center justify-center gap-1.5 py-3.5 rounded-2xl bg-emerald-600 text-white text-sm font-black"
                 >
-                  <ArrowUpRight size={16} /> Jual
+                  <ArrowUpRight size={16} /> {tr('Jual')}
                 </button>
               )}
               {canCairkan && (
@@ -285,7 +298,7 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
                     confirm === 'cairkan' ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white',
                   )}
                 >
-                  <Wallet size={16} /> {confirm === 'cairkan' ? 'Yakin cairkan?' : 'Cairkan'}
+                  <Wallet size={16} /> {confirm === 'cairkan' ? tr('Yakin cairkan?') : tr('Cairkan')}
                 </button>
               )}
               <button
@@ -297,15 +310,19 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
                 }}
                 className="flex items-center justify-center gap-1.5 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-black"
               >
-                <Pencil size={15} /> Edit
+                <Pencil size={15} /> {tr('Edit')}
               </button>
             </div>
             {confirm === 'cairkan' && (
               <p className="fs-11 text-center text-slate-500 px-2">
                 {matured
-                  ? `Pokok + bunga masuk ke ${account?.name ?? 'rekening sumber'}.`
-                  : `Belum jatuh tempo (${fmtDate(inv.targetDate)}) — bunga HANGUS, hanya pokok ${formatMoney(invested, currency)} yang masuk ke ${account?.name ?? 'rekening sumber'}.`}{' '}
-                Tap lagi untuk lanjut.
+                  ? tr('Pokok + bunga masuk ke {a}.', { a: account?.name ?? tr('rekening sumber') })
+                  : tr('Belum jatuh tempo ({a}) — bunga HANGUS, hanya pokok {b} yang masuk ke {c}.', {
+                      a: fmtDate(inv.targetDate),
+                      b: formatMoney(invested, currency),
+                      c: account?.name ?? tr('rekening sumber'),
+                    })}{' '}
+                {tr('Tap lagi untuk lanjut.')}
               </p>
             )}
 
@@ -320,16 +337,19 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
                   : 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
               )}
             >
-              <Trash2 size={15} /> {confirm === 'delete' ? 'Yakin hapus?' : 'Hapus catatan'}
+              <Trash2 size={15} /> {confirm === 'delete' ? tr('Yakin hapus?') : tr('Hapus catatan')}
             </button>
             {confirm === 'delete' && (
               <p className="fs-11 text-center text-slate-500 px-2">
                 {isSaleRow
-                  ? `Uang hasil jual ditarik lagi dari ${account?.name ?? 'rekening'} dan ${unit} dikembalikan ke posisi asal.`
+                  ? tr('Uang hasil jual ditarik lagi dari {a} dan {b} dikembalikan ke posisi asal.', {
+                      a: account?.name ?? tr('rekening'),
+                      b: unit,
+                    })
                   : inv.transactionType === 'Penarikan'
-                    ? 'Dana pencairan ditarik lagi dan deposito asal dibuka kembali.'
-                    : `Efeknya ke saldo ${account?.name ?? 'rekening'} dibatalkan.`}{' '}
-                Tap lagi untuk menghapus.
+                    ? tr('Dana pencairan ditarik lagi dan deposito asal dibuka kembali.')
+                    : tr('Efeknya ke saldo {a} dibatalkan.', { a: account?.name ?? tr('rekening') })}{' '}
+                {tr('Tap lagi untuk menghapus.')}
               </p>
             )}
           </>
@@ -337,10 +357,13 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
 
         {mode === 'sell' && (
           <>
-            <Field label={`Jumlah dijual (${unit})`} hint={`Dimiliki ${held.toLocaleString('id-ID')} ${unit}`}>
+            <Field
+              label={tr('Jumlah dijual ({a})', { a: unit })}
+              hint={tr('Dimiliki {a} {b}', { a: held.toLocaleString('id-ID'), b: unit })}
+            >
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <NumberField value={qty} onChange={setQty} ariaLabel="Jumlah dijual" />
+                  <NumberField value={qty} onChange={setQty} ariaLabel={tr('Jumlah dijual')} />
                 </div>
                 <button
                   type="button"
@@ -350,14 +373,14 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
                   }}
                   className="shrink-0 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-600 dark:text-slate-300"
                 >
-                  Semua
+                  {tr('Semua')}
                 </button>
               </div>
             </Field>
-            <Field label={`Harga jual / ${isStock ? 'lembar' : unit} (${currency})`}>
+            <Field label={tr('Harga jual / {a} ({b})', { a: unit, b: currency })}>
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <NumberField value={price} onChange={setPrice} ariaLabel="Harga jual" />
+                  <NumberField value={price} onChange={setPrice} ariaLabel={tr('Harga jual')} />
                 </div>
                 {isStock && (
                   <button
@@ -365,20 +388,22 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
                     onClick={fetchLive}
                     className="shrink-0 px-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-1"
                   >
-                    <RefreshCw size={13} /> Live
+                    <RefreshCw size={13} /> {tr('Live')}
                   </button>
                 )}
               </div>
             </Field>
-            {sellQty > held && <p className="fs-11 font-bold text-rose-500 px-1">Melebihi jumlah yang dimiliki.</p>}
+            {sellQty > held && (
+              <p className="fs-11 font-bold text-rose-500 px-1">{tr('Melebihi jumlah yang dimiliki.')}</p>
+            )}
             <AccountPicker
               accounts={accounts}
               value={toAccount}
               onChange={setToAccount}
-              label="Uang masuk ke rekening"
+              label={tr('Uang masuk ke rekening')}
             />
             <button type="button" onClick={() => setMode('view')} className="text-xs font-bold text-slate-400 px-1">
-              ← Kembali ke detail
+              {tr('← Kembali ke detail')}
             </button>
           </>
         )}
@@ -386,33 +411,35 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
         {mode === 'edit' && (
           <>
             {!isStock && (
-              <Field label="Nama">
+              <Field label={tr('Nama')}>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  aria-label="Nama"
+                  aria-label={tr('Nama')}
                   className={inputClass}
                 />
               </Field>
             )}
-            <Field label="Platform / bank">
+            <Field label={tr('Platform / bank')}>
               <input
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value)}
-                aria-label="Platform"
+                aria-label={tr('Platform')}
                 className={inputClass}
               />
             </Field>
             {canEditValue && (
               <Field
-                label={`Nilai sekarang (${currency})`}
-                hint="Untuk memperbarui untung/rugi. Tidak mengubah saldo rekening."
+                label={tr('Nilai sekarang ({a})', { a: currency })}
+                hint={tr('Untuk memperbarui untung/rugi. Tidak mengubah saldo rekening.')}
               >
-                <NumberField value={currentValue} onChange={setCurrentValue} ariaLabel="Nilai sekarang" />
+                <NumberField value={currentValue} onChange={setCurrentValue} ariaLabel={tr('Nilai sekarang')} />
               </Field>
             )}
             <p className="fs-11 text-slate-400 px-1">
-              Salah jumlah, harga beli, atau rekening? Hapus catatan ini (saldo kembali otomatis) lalu catat ulang.
+              {tr(
+                'Salah jumlah, harga beli, atau rekening? Hapus catatan ini (saldo kembali otomatis) lalu catat ulang.',
+              )}
             </p>
           </>
         )}

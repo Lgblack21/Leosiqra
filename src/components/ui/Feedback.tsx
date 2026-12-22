@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pengganti alert()/confirm() bawaan browser: toast di pojok (gak ngeblok
 // UI) dan dialog konfirmasi yang bisa di-await:
@@ -49,6 +50,7 @@ const toneStyles: Record<ToastTone, { icon: typeof Info; className: string }> = 
 };
 
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
+  const { tr } = useTeks();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
   const nextId = useRef(0);
@@ -115,7 +117,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               <p className="flex-1 text-sm font-medium text-slate-700">{t.message}</p>
               <button
                 onClick={() => dismiss(t.id)}
-                aria-label="Tutup notifikasi"
+                aria-label={tr('Tutup notifikasi')}
                 className="text-slate-300 hover:text-slate-500 shrink-0"
               >
                 <X size={16} />
@@ -144,7 +146,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => settle(false)}
                 className="px-4 py-2.5 rounded-control text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
               >
-                {pending.cancelLabel ?? 'Batal'}
+                {pending.cancelLabel ?? tr('Batal')}
               </button>
               <button
                 onClick={() => settle(true)}
@@ -153,7 +155,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   pending.danger ? 'bg-rose-500 hover:bg-rose-600' : 'bg-indigo-600 hover:bg-indigo-700',
                 )}
               >
-                {pending.confirmLabel ?? 'Ya, lanjutkan'}
+                {pending.confirmLabel ?? tr('Ya, lanjutkan')}
               </button>
             </div>
           </div>

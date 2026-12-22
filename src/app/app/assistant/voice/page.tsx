@@ -8,6 +8,7 @@ import { startSpeech, type SpeechSession } from '@/lib/speech';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { TransactionReviewForm, ParsedTransactionSuggestion } from '@/components/app/assistant/TransactionReviewForm';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type VoiceState = 'idle' | 'listening' | 'transcribed' | 'processing' | 'ready' | 'error';
 
@@ -31,6 +32,7 @@ function WaveformBars() {
 }
 
 export default function AssistantVoicePage() {
+  const { tr } = useTeks();
   const router = useRouter();
   const [state, setState] = useState<VoiceState>('idle');
   const [transcript, setTranscript] = useState('');
@@ -87,11 +89,11 @@ export default function AssistantVoicePage() {
         setSuggestion(result.suggestion);
         setState('ready');
       } else {
-        setErrorMsg(result.error || 'AI tidak bisa membaca transaksi dari ucapan ini.');
+        setErrorMsg(result.error || tr('AI tidak bisa membaca transaksi dari ucapan ini.'));
         setState('error');
       }
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'AI tidak bisa membaca transaksi dari ucapan ini.');
+      setErrorMsg(e instanceof Error ? e.message : tr('AI tidak bisa membaca transaksi dari ucapan ini.'));
       setState('error');
     }
   };
@@ -112,7 +114,7 @@ export default function AssistantVoicePage() {
         >
           <ChevronLeft size={22} />
         </button>
-        <h1 className="text-sm font-black text-slate-900 dark:text-white">Voice</h1>
+        <h1 className="text-sm font-black text-slate-900 dark:text-white">{tr('Voice')}</h1>
       </div>
 
       <div className="flex-1 flex flex-col overflow-y-auto px-5 py-6 pb-[calc(env(safe-area-inset-bottom)+24px)]">
@@ -124,9 +126,9 @@ export default function AssistantVoicePage() {
                 <Mic size={32} />
               </div>
             </div>
-            <h2 className="text-lg font-black text-slate-900 dark:text-white mt-6">Catat via Suara</h2>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white mt-6">{tr('Catat via Suara')}</h2>
             <p className="text-sm font-medium text-slate-400 dark:text-slate-500 mt-1.5 max-w-xs">
-              Contoh: &quot;Beli kopi lima puluh ribu pakai Cash&quot;
+              {tr('Contoh: "Beli kopi lima puluh ribu pakai Cash"')}
             </p>
             <motion.button
               type="button"
@@ -137,12 +139,12 @@ export default function AssistantVoicePage() {
               <Mic size={28} />
             </motion.button>
             <div className="flex flex-wrap gap-2 justify-center mt-10 max-w-xs">
-              {['Beli kopi 25rb', 'Gajian 5jt', 'Bayar listrik 200rb'].map((hint) => (
+              {(['Beli kopi 25rb', 'Gajian 5jt', 'Bayar listrik 200rb'] as const).map((hint) => (
                 <span
                   key={hint}
                   className="fs-11 font-bold text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-full px-3 py-1.5"
                 >
-                  {hint}
+                  {tr(hint)}
                 </span>
               ))}
             </div>
@@ -158,10 +160,10 @@ export default function AssistantVoicePage() {
               </div>
             </div>
             <p className="text-xs font-bold text-slate-400 dark:text-slate-500 mt-6 uppercase tracking-widest">
-              Mendengarkan...
+              {tr('Mendengarkan...')}
             </p>
             <p className="text-base font-bold text-slate-900 dark:text-white mt-3 max-w-xs min-h-[3lh]">
-              {transcript || 'Silakan bicara...'}
+              {transcript || tr('Silakan bicara...')}
             </p>
             <motion.button
               type="button"
@@ -178,7 +180,7 @@ export default function AssistantVoicePage() {
           <div className="space-y-5 pt-6">
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-5">
               <label className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                Hasil Ucapan
+                {tr('Hasil Ucapan')}
               </label>
               <p className="text-base font-bold text-slate-900 dark:text-white mt-2">{transcript}</p>
             </div>
@@ -187,14 +189,14 @@ export default function AssistantVoicePage() {
               onClick={process}
               className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 flex items-center justify-center gap-2"
             >
-              <Sparkles size={16} /> Proses dengan AI
+              <Sparkles size={16} /> {tr('Proses dengan AI')}
             </button>
             <button
               type="button"
               onClick={reset}
               className="w-full py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold text-sm"
             >
-              Ulangi
+              {tr('Ulangi')}
             </button>
           </div>
         )}
@@ -202,7 +204,7 @@ export default function AssistantVoicePage() {
         {state === 'processing' && (
           <div className="flex flex-col items-center pt-16">
             <div className="w-10 h-10 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
-            <p className="text-sm font-bold text-slate-400 dark:text-slate-500 mt-4">Memproses...</p>
+            <p className="text-sm font-bold text-slate-400 dark:text-slate-500 mt-4">{tr('Memproses...')}</p>
           </div>
         )}
 
@@ -220,7 +222,7 @@ export default function AssistantVoicePage() {
               onClick={reset}
               className="w-full py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm"
             >
-              Coba Lagi
+              {tr('Coba Lagi')}
             </button>
             <button
               type="button"
@@ -230,7 +232,7 @@ export default function AssistantVoicePage() {
               }}
               className="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm"
             >
-              Isi Manual
+              {tr('Isi Manual')}
             </button>
           </div>
         )}

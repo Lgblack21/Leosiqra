@@ -10,6 +10,7 @@ import { FeedbackProvider } from '@/components/ui/Feedback';
 import { useNotifications, NotificationItems, ReadAllButton } from '@/components/notifications/NotificationList';
 import { RemindersView } from '@/components/settings/RemindersView';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Notifikasi & Pengingat versi HP — sama dengan lonceng web (riwayat dari
 // /api/member/notifications + RemindersView). Di aplikasi native belum ada
@@ -18,6 +19,7 @@ import { openAppNotificationUrl } from '@/lib/txPrefill';
 type Tab = 'notif' | 'pengingat';
 
 function AppNotifications() {
+  const { tr } = useTeks();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('notif');
   const notif = useNotifications();
@@ -36,7 +38,7 @@ function AppNotifications() {
   return (
     <div className="max-w-md mx-auto px-5 pt-8 pb-10 space-y-5">
       <FadeIn>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">Notifikasi</h1>
+        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Notifikasi')}</h1>
       </FadeIn>
 
       <div className="flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
@@ -57,7 +59,7 @@ function AppNotifications() {
                 : 'text-slate-500 dark:text-slate-400',
             )}
           >
-            <Icon size={14} /> {label}
+            <Icon size={14} /> {tr(label)}
             {id === 'notif' && notif.unread > 0 && (
               <span className="rounded-full bg-rose-500 px-1.5 fs-10 font-bold text-white">{notif.unread}</span>
             )}

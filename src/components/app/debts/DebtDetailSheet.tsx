@@ -12,6 +12,7 @@ import { cn, formatMoney } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { dueLabel, type DebtDue } from '@/lib/debtDue';
 import { DueDateField } from '@/components/app/debts/DueDateField';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   debt: Transaction | null;
@@ -21,10 +22,10 @@ interface Props {
   onClose: () => void;
 }
 
-const fmtDate = (d: Date | string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d));
-
 export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }: Props) {
+  const teks = useTeks();
+  const { tr, trBebas, tgl } = teks;
+  const fmtDate = (d: Date | string) => tgl(new Date(d), { day: 'numeric', month: 'short', year: 'numeric' });
   const [paying, setPaying] = useState(false);
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -86,8 +87,11 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
       lightTap();
       setDone(
         res.settled
-          ? `Lunas! ${formatMoney(res.paid, currency)} tercatat.`
-          : `${formatMoney(res.paid, currency)} tercatat. Sisa ${formatMoney(res.remaining, currency)}.`,
+          ? tr('Lunas! {a} tercatat.', { a: formatMoney(res.paid, currency) })
+          : tr('{a} tercatat. Sisa {b}.', {
+              a: formatMoney(res.paid, currency),
+              b: formatMoney(res.remaining, currency),
+            }),
       );
       setPaying(false);
       setAmount('');
@@ -108,14 +112,14 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
       await transactionService.updateTransaction(debt.id, { due: dueDraft });
       lightTap();
       setEditDue(false);
-      setDone(dueDraft ? 'Jatuh tempo disimpan.' : 'Jatuh tempo dihapus.');
+      setDone(dueDraft ? tr('Jatuh tempo disimpan.') : tr('Jatuh tempo dihapus.'));
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan jatuh tempo.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan jatuh tempo.'));
     } finally {
       setBusy(false);
     }
   };
-  const due = debt.due ? dueLabel(debt.due) : null;
+  const due = debt.due ? dueLabel(debt.due, undefined, teks) : null;
 
   const handleDelete = async () => {
     if (!confirmDelete) {
@@ -129,7 +133,7 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menghapus.'));
       setBusy(false);
     }
   };
@@ -138,7 +142,15 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
     <BottomSheet
       isOpen={Boolean(debt)}
       onClose={onClose}
-      title={paying ? (isHutang ? 'Bayar Hutang' : 'Terima Pembayaran') : isHutang ? 'Detail Hutang' : 'Detail Piutang'}
+      title={
+        paying
+          ? isHutang
+            ? tr('Bayar Hutang')
+            : tr('Terima Pembayaran')
+          : isHutang
+            ? tr('Detail Hutang')
+            : tr('Detail Piutang')
+      }
       footer={
         paying ? (
           <div className="pb-[env(safe-area-inset-bottom)]">
@@ -151,8 +163,11 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                 className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
               >
                 {busy
-                  ? 'Menyimpan...'
-                  : `Simpan ${amountNumber >= remaining ? 'Pelunasan' : 'Cicilan'} ${amountNumber > 0 ? groupDigits(amount) : ''}`}
+                  ? tr('Menyimpan...')
+                  : tr('Simpan {a} {b}', {
+                      a: tr(amountNumber >= remaining ? 'Pelunasan' : 'Cicilan'),
+                      b: amountNumber > 0 ? groupDigits(amount) : '',
+                    })}
               </button>
             </div>
           </div>
@@ -162,7 +177,9 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
       <div className="space-y-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <div className="rounded-3xl bg-slate-50 dark:bg-slate-800/60 p-5">
           <p className="text-xs font-bold text-slate-400">
-            {isHutang ? `Hutang ke ${debt.lenderName || '—'}` : `Piutang dari ${debt.lenderName || '—'}`}
+            {isHutang
+              ? tr('Hutang ke {a}', { a: debt.lenderName || '—' })
+              : tr('Piutang dari {a}', { a: debt.lenderName || '—' })}
           </p>
           <p
             className={cn(
@@ -170,10 +187,12 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
               lunas ? 'text-emerald-600' : isHutang ? 'text-rose-500' : 'text-emerald-600',
             )}
           >
-            {lunas ? 'Lunas' : formatMoney(remaining, currency)}
+            {lunas ? tr('Lunas') : formatMoney(remaining, currency)}
           </p>
           <p className="text-xs font-medium text-slate-400 tabular-nums">
-            {lunas ? `Pokok ${formatMoney(principal, currency)}` : `sisa dari ${formatMoney(principal, currency)}`}
+            {lunas
+              ? tr('Pokok {a}', { a: formatMoney(principal, currency) })
+              : tr('sisa dari {a}', { a: formatMoney(principal, currency) })}
           </p>
           <div className="mt-3 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
             <div
@@ -182,8 +201,8 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
             />
           </div>
           <p className="mt-2 fs-11 text-slate-400">
-            {debt.subCategory && debt.subCategory !== 'Piutang' ? `${debt.subCategory} · ` : ''}dicatat{' '}
-            {fmtDate(debt.date)}
+            {debt.subCategory && debt.subCategory !== 'Piutang' ? `${trBebas(debt.subCategory)} · ` : ''}
+            {tr('dicatat {t}', { t: fmtDate(debt.date) })}
             {debt.note ? ` · ${debt.note}` : ''}
           </p>
         </div>
@@ -215,7 +234,7 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                   }}
                   className="px-4 py-2 rounded-full text-xs font-black border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                 >
-                  {label} · {formatMoney(value as number, currency)}
+                  {trBebas(label as string)} · {formatMoney(value as number, currency)}
                 </button>
               ))}
             </div>
@@ -224,16 +243,16 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                 accounts={accounts}
                 value={accountId}
                 onChange={setAccountId}
-                label={isHutang ? 'Bayar dari rekening' : 'Masuk ke rekening'}
+                label={isHutang ? tr('Bayar dari rekening') : tr('Masuk ke rekening')}
               />
             )}
             {!needAccount && (
               <p className="fs-11 text-slate-400 px-1">
-                {isHutang ? 'Dibayar dari' : 'Masuk ke'} {accounts.find((a) => a.id === accountId)?.name}.
+                {isHutang ? tr('Dibayar dari') : tr('Masuk ke')} {accounts.find((a) => a.id === accountId)?.name}.
               </p>
             )}
             <button type="button" onClick={() => setPaying(false)} className="text-xs font-bold text-slate-400 px-1">
-              ← Kembali ke detail
+              {tr('← Kembali ke detail')}
             </button>
           </div>
         ) : (
@@ -249,7 +268,7 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                         onClick={() => setEditDue(false)}
                         className="flex-1 py-3 rounded-xl text-xs font-black bg-slate-100 dark:bg-slate-800 text-slate-500"
                       >
-                        Batal
+                        {tr('Batal')}
                       </button>
                       <button
                         type="button"
@@ -257,7 +276,7 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                         disabled={busy}
                         className="flex-1 py-3 rounded-xl text-xs font-black bg-indigo-600 text-white disabled:opacity-40"
                       >
-                        {busy ? 'Menyimpan...' : 'Simpan'}
+                        {busy ? tr('Menyimpan...') : tr('Simpan')}
                       </button>
                     </div>
                   </div>
@@ -283,14 +302,14 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                           due?.urgent ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100',
                         )}
                       >
-                        {due ? due.text : 'Belum ada jatuh tempo'}
+                        {due ? due.text : tr('Belum ada jatuh tempo')}
                       </span>
                       <span className="block fs-11 text-slate-400">
-                        {due ? 'Ketuk untuk ubah' : 'Atur supaya diingatkan H-3 & H-1'}
+                        {due ? tr('Ketuk untuk ubah') : tr('Atur supaya diingatkan H-3 & H-1')}
                       </span>
                     </span>
                     <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">
-                      {due ? 'Ubah' : 'Atur'}
+                      {due ? tr('Ubah') : tr('Atur')}
                     </span>
                   </button>
                 )}
@@ -307,21 +326,23 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                 }}
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-indigo-600 text-white text-sm font-black active:scale-[0.98] transition-all"
               >
-                <HandCoins size={17} /> {isHutang ? 'Bayar cicilan' : 'Catat pembayaran masuk'}
+                <HandCoins size={17} /> {isHutang ? tr('Bayar cicilan') : tr('Catat pembayaran masuk')}
               </button>
             )}
 
             <section>
-              <h3 className="text-xs font-black text-slate-500 dark:text-slate-400 mb-2 px-1">Riwayat pembayaran</h3>
+              <h3 className="text-xs font-black text-slate-500 dark:text-slate-400 mb-2 px-1">
+                {tr('Riwayat pembayaran')}
+              </h3>
               {history.length === 0 ? (
-                <p className="text-xs text-slate-400 px-1">Belum ada pembayaran.</p>
+                <p className="text-xs text-slate-400 px-1">{tr('Belum ada pembayaran.')}</p>
               ) : (
                 <ul className="rounded-2xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                   {history.map((p) => (
                     <li key={p.id} className="flex items-center justify-between px-4 py-3 text-sm">
                       <span>
                         <span className="block font-bold text-slate-800 dark:text-slate-100">
-                          {p.subCategory?.endsWith('Lunas') ? 'Pelunasan' : 'Cicilan'}
+                          {p.subCategory?.endsWith('Lunas') ? tr('Pelunasan') : tr('Cicilan')}
                         </span>
                         <span className="block fs-11 text-slate-400">{fmtDate(p.date)}</span>
                       </span>
@@ -345,11 +366,11 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
                   : 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
               )}
             >
-              <Trash2 size={15} /> {confirmDelete ? 'Yakin hapus catatan ini?' : 'Hapus catatan'}
+              <Trash2 size={15} /> {confirmDelete ? tr('Yakin hapus catatan ini?') : tr('Hapus catatan')}
             </button>
             {confirmDelete && (
               <p className="fs-11 text-center text-slate-500">
-                Riwayat pembayaran yang sudah tercatat tidak ikut terhapus. Tap lagi untuk menghapus.
+                {tr('Riwayat pembayaran yang sudah tercatat tidak ikut terhapus. Tap lagi untuk menghapus.')}
               </p>
             )}
           </>

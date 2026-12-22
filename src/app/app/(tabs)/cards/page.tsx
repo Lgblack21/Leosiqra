@@ -16,15 +16,14 @@ import { FadeIn } from '@/components/app/FadeIn';
 import { PayCardSheet } from '@/components/app/cards/PayCardSheet';
 import { CreditCardForm } from '@/components/rekening/CreditCardForm';
 import { WebViewFrame } from '@/components/app/WebViewFrame';
-
-const fmtDate = (d: string | Date) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
-    typeof d === 'string' ? new Date(`${d}T00:00:00`) : d,
-  );
-
-const dueLabel = (days: number) => (days < 0 ? `lewat ${-days} hari` : days === 0 ? 'hari ini' : `${days} hari lagi`);
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function AppCardsPage() {
+  const { tr, kat, tgl } = useTeks();
+  const fmtDate = (d: string | Date) =>
+    tgl(typeof d === 'string' ? new Date(`${d}T00:00:00`) : d, { day: 'numeric', month: 'short' });
+  const dueLabel = (days: number) =>
+    days < 0 ? tr('lewat {n} hari', { n: -days }) : days === 0 ? tr('hari ini') : tr('{n} hari lagi', { n: days });
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [payingId, setPayingId] = useState<string | null>(null);
@@ -64,12 +63,12 @@ export default function AppCardsPage() {
       <FadeIn className="flex items-center gap-2">
         <Link
           href="/app/more"
-          aria-label="Kembali"
+          aria-label={tr('Kembali')}
           className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
         >
           <ChevronLeft size={20} />
         </Link>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">Kartu Kredit</h1>
+        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Kartu Kredit')}</h1>
       </FadeIn>
 
       {accounts === null ? (
@@ -77,8 +76,10 @@ export default function AppCardsPage() {
       ) : cards.length === 0 ? (
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center">
           <CreditCard size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">Belum ada kartu kredit</p>
-          <p className="text-xs text-slate-400 mt-1">Tambahkan lewat tab Aset (tipe Credit Card).</p>
+          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">{tr('Belum ada kartu kredit')}</p>
+          <p className="text-xs text-slate-400 mt-1">
+            {tr('Tambahkan lewat Rekening di versi web (tipe Credit Card).')}
+          </p>
         </div>
       ) : (
         cards.map((card) => {
@@ -103,7 +104,7 @@ export default function AppCardsPage() {
                   <p className="text-sm font-black">{card.name}</p>
                   <CreditCard size={20} className="text-white/70" />
                 </div>
-                <p className="mt-5 fs-10 font-bold uppercase tracking-wider text-white/70">Terpakai</p>
+                <p className="mt-5 fs-10 font-bold uppercase tracking-wider text-white/70">{tr('Terpakai')}</p>
                 <p className="text-2xl font-black tabular-nums">{formatMoney(used, currency)}</p>
                 <div className="mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden">
                   <div
@@ -115,8 +116,12 @@ export default function AppCardsPage() {
                   />
                 </div>
                 <div className="mt-2 flex justify-between fs-11 text-white/80 tabular-nums">
-                  <span>Sisa {formatMoney(remaining, currency)}</span>
-                  <span>Limit {limit > 0 ? formatMoney(limit, currency) : '—'}</span>
+                  <span>
+                    {tr('Sisa')} {formatMoney(remaining, currency)}
+                  </span>
+                  <span>
+                    {tr('Limit')} {limit > 0 ? formatMoney(limit, currency) : '—'}
+                  </span>
                 </div>
               </div>
 
@@ -132,10 +137,10 @@ export default function AppCardsPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">
-                        Tagihan tercetak {fmtDate(cycle.statementDate)}
+                        {tr('Tagihan tercetak')} {fmtDate(cycle.statementDate)}
                       </p>
                       <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
-                        {cycle.amountDue > 0 ? formatMoney(cycle.amountDue, currency) : 'Lunas'}
+                        {cycle.amountDue > 0 ? formatMoney(cycle.amountDue, currency) : tr('Lunas')}
                       </p>
                     </div>
                     {cycle.amountDue > 0 && (
@@ -155,9 +160,11 @@ export default function AppCardsPage() {
                     )}
                   </div>
                   <p className="mt-1 fs-11 text-slate-400 tabular-nums">
-                    Jatuh tempo {fmtDate(cycle.dueDate)}
-                    {cycle.minPayment > 0 ? ` · minimum ${formatMoney(cycle.minPayment, currency)}` : ''}
-                    {` · cetak berikutnya ${fmtDate(cycle.nextStatementDate)}`}
+                    {tr('Jatuh tempo')} {fmtDate(cycle.dueDate)}
+                    {cycle.minPayment > 0
+                      ? ` ${tr('· minimum {a}', { a: formatMoney(cycle.minPayment, currency) })}`
+                      : ''}
+                    {` ${tr('· cetak berikutnya {a}', { a: fmtDate(cycle.nextStatementDate) })}`}
                   </p>
                 </div>
               ) : (
@@ -169,7 +176,7 @@ export default function AppCardsPage() {
                   }}
                   className="flex w-full items-center justify-between gap-2 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-xs text-slate-500"
                 >
-                  Atur tanggal cetak & jatuh tempo supaya tagihan dihitung otomatis
+                  {tr('Atur tanggal cetak & jatuh tempo supaya tagihan dihitung otomatis')}
                   <ChevronRight size={14} className="shrink-0 text-slate-300" />
                 </button>
               )}
@@ -183,7 +190,7 @@ export default function AppCardsPage() {
                 disabled={used <= 0}
                 className="w-full py-3.5 rounded-2xl bg-indigo-600 text-white text-sm font-black disabled:opacity-40 active:scale-[0.98] transition-all"
               >
-                {used > 0 ? 'Bayar tagihan' : 'Tidak ada tagihan'}
+                {used > 0 ? tr('Bayar tagihan') : tr('Tidak ada tagihan')}
               </button>
 
               {recent.length > 0 && (
@@ -194,7 +201,7 @@ export default function AppCardsPage() {
                       <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
                         <span className="min-w-0">
                           <span className="block text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                            {txTitle(t)}
+                            {txTitle(t, kat)}
                           </span>
                           <span className="block fs-11 text-slate-400">{fmtDate(new Date(t.date))}</span>
                         </span>

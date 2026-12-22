@@ -14,11 +14,14 @@ import { dueLabel } from '@/lib/debtDue';
 import { FadeIn } from '@/components/app/FadeIn';
 import { DebtDetailSheet } from '@/components/app/debts/DebtDetailSheet';
 import { AddDebtSheet } from '@/components/app/debts/AddDebtSheet';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const STATUS = ['Belum lunas', 'Lunas'] as const;
 const TYPES = ['Semua', 'Hutang', 'Piutang'] as const;
 
 export default function AppDebtsPage() {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const [transactions, setTransactions] = useState<Transaction[] | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [status, setStatus] = useState<(typeof STATUS)[number]>('Belum lunas');
@@ -80,12 +83,12 @@ export default function AppDebtsPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/app/more"
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
           >
             <ChevronLeft size={20} />
           </Link>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">Hutang & Piutang</h1>
+          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Hutang & Piutang')}</h1>
         </div>
         <button
           type="button"
@@ -95,24 +98,24 @@ export default function AppDebtsPage() {
           }}
           className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
         >
-          <Plus size={14} /> Catat
+          <Plus size={14} /> {tr('Catat')}
         </button>
       </FadeIn>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-rose-500 text-white p-4 shadow-lg shadow-rose-200/50 dark:shadow-none">
-          <p className="fs-10 font-bold uppercase tracking-wider text-white/80">Sisa hutang</p>
+          <p className="fs-10 font-bold uppercase tracking-wider text-white/80">{tr('Sisa hutang')}</p>
           <p key={sisaHutang} className="mt-1 text-lg font-black tabular-nums truncate animate-in">
             {formatIDR(sisaHutang)}
           </p>
-          <p className="fs-10 text-white/70">yang harus kamu bayar</p>
+          <p className="fs-10 text-white/70">{tr('yang harus kamu bayar')}</p>
         </div>
         <div className="rounded-3xl bg-emerald-500 text-white p-4 shadow-lg shadow-emerald-200/50 dark:shadow-none">
-          <p className="fs-10 font-bold uppercase tracking-wider text-white/80">Sisa piutang</p>
+          <p className="fs-10 font-bold uppercase tracking-wider text-white/80">{tr('Sisa piutang')}</p>
           <p key={sisaPiutang} className="mt-1 text-lg font-black tabular-nums truncate animate-in">
             {formatIDR(sisaPiutang)}
           </p>
-          <p className="fs-10 text-white/70">yang akan kamu terima</p>
+          <p className="fs-10 text-white/70">{tr('yang akan kamu terima')}</p>
         </div>
       </div>
 
@@ -131,7 +134,7 @@ export default function AppDebtsPage() {
                 status === s ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500',
               )}
             >
-              {s}
+              {tr(s)}
             </button>
           ))}
         </div>
@@ -151,7 +154,7 @@ export default function AppDebtsPage() {
                   : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800',
               )}
             >
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
@@ -167,7 +170,7 @@ export default function AppDebtsPage() {
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center">
           <HandCoins size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
           <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">
-            {status === 'Belum lunas' ? 'Tidak ada yang belum lunas 🎉' : 'Belum ada yang lunas'}
+            {status === 'Belum lunas' ? tr('Tidak ada yang belum lunas 🎉') : tr('Belum ada yang lunas')}
           </p>
         </div>
       ) : (
@@ -190,18 +193,18 @@ export default function AppDebtsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-black text-slate-900 dark:text-white truncate">
-                        {d.lenderName || d.note || d.category}
+                        {d.lenderName || d.note || tr(isHutang ? 'Hutang' : 'Piutang')}
                       </p>
                       <p className="fs-11 text-slate-400 truncate">
                         <span className={isHutang ? 'text-rose-500' : 'text-emerald-600'}>
-                          {isHutang ? 'Hutang' : 'Piutang'}
+                          {isHutang ? tr('Hutang') : tr('Piutang')}
                         </span>
-                        {isHutang && d.subCategory ? ` · ${d.subCategory}` : ''}
+                        {isHutang && d.subCategory ? ` · ${trBebas(d.subCategory)}` : ''}
                       </p>
                       {rem > 0 &&
                         d.due &&
                         (() => {
-                          const lbl = dueLabel(d.due);
+                          const lbl = dueLabel(d.due, undefined, teks);
                           return (
                             <p
                               className={cn(
@@ -221,11 +224,11 @@ export default function AppDebtsPage() {
                           rem <= 0 ? 'text-emerald-600' : isHutang ? 'text-rose-500' : 'text-emerald-600',
                         )}
                       >
-                        {rem <= 0 ? 'Lunas' : formatMoney(rem, d.currency || 'IDR')}
+                        {rem <= 0 ? tr('Lunas') : formatMoney(rem, d.currency || 'IDR')}
                       </p>
                       {rem > 0 && rem < principal && (
                         <p className="fs-10 text-slate-400 tabular-nums">
-                          dari {formatMoney(principal, d.currency || 'IDR')}
+                          {tr('dari {a}', { a: formatMoney(principal, d.currency || 'IDR') })}
                         </p>
                       )}
                     </div>

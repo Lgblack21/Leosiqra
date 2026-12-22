@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { TIER_LABEL, packageTier, tierOfUser } from '@/lib/paket';
 import { PaketPicker, PindahPaketNote } from './PaketPicker';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pembayaran: langganan (Basic/PRO/MAX) & top up LSQ, dipakai /contact (web) dan /app/paket (HP). Paket & harga dari server
 // (/api/member/payment-info: paket langganan pengaturan admin + paket koin "koin-N").
@@ -45,6 +46,7 @@ const isCoin = (p: { id: string }) => String(p.id).startsWith('koin-');
 const noopSubscribe = () => () => undefined;
 
 export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
+  const { tr, trBebas, tgl } = useTeks();
   // Build Play Store / App Store tidak boleh menjual barang digital di luar billing toko.
   const noPurchase = useSyncExternalStore(noopSubscribe, hideDigitalPurchases, () => false);
   const reduce = useReducedMotion();
@@ -173,7 +175,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
     } catch (e) {
       setProofPreview(null);
       setProofUrl(null);
-      setError(e instanceof Error ? e.message : 'Gagal mengunggah bukti.');
+      setError(e instanceof Error ? e.message : tr('Gagal mengunggah bukti.'));
     } finally {
       setUploading(false);
     }
@@ -181,7 +183,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
   const submit = async () => {
     if (!pkg) return;
     if (!proofUrl && !ref.trim()) {
-      setError('Unggah bukti transfer atau isi nomor referensinya.');
+      setError(tr('Unggah bukti transfer atau isi nomor referensinya.'));
       return;
     }
     setSending(true);
@@ -206,7 +208,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
       setProofPreview(null);
       void loadHistory();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal mengirim konfirmasi.');
+      setError(e instanceof Error ? e.message : tr('Gagal mengirim konfirmasi.'));
     } finally {
       setSending(false);
     }
@@ -218,11 +220,12 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 dark:text-white md:fsh-30">
-            Paket & Top up
+            {tr('Paket & Top up')}
           </h1>
           <p className="fs-14 text-slate-500">
-            Pilih paket langganan atau top up Leosiqra Coin (LSQ). Bayar lewat transfer atau QRIS, admin memverifikasi
-            maks. 1×24 jam.
+            {tr(
+              'Pilih paket langganan atau top up Leosiqra Coin (LSQ). Bayar lewat transfer atau QRIS, admin memverifikasi maks. 1×24 jam.',
+            )}
           </p>
         </div>
         <div className="flex gap-2">
@@ -236,8 +239,13 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
           >
             <Crown size={15} />{' '}
             {isPaid
-              ? `${TIER_LABEL[tier]} s.d. ${me?.expiredAt ? new Date(me.expiredAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}`
-              : 'Belum langganan'}
+              ? tr('{a} s.d. {t}', {
+                  a: TIER_LABEL[tier],
+                  t: me?.expiredAt
+                    ? tgl(new Date(me.expiredAt), { day: 'numeric', month: 'short', year: 'numeric' })
+                    : '—',
+                })
+              : tr('Belum langganan')}
           </span>
           {balance !== null && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-2 fs-13 font-bold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
@@ -255,9 +263,11 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
         >
           <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-emerald-600" />
           <div className="min-w-0 flex-1">
-            <p className="fs-15 font-bold text-emerald-900 dark:text-emerald-200">Konfirmasi {done} terkirim</p>
+            <p className="fs-15 font-bold text-emerald-900 dark:text-emerald-200">
+              {tr('Konfirmasi {x} terkirim', { x: done })}
+            </p>
             <p className="fs-13 text-emerald-800/80 dark:text-emerald-300/80">
-              Admin memverifikasi maks. 1×24 jam. Status bisa dilihat di Riwayat di bawah.
+              {tr('Admin memverifikasi maks. 1×24 jam. Status bisa dilihat di Riwayat di bawah.')}
             </p>
             {wa && (
               <a
@@ -266,14 +276,14 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 rel="noopener noreferrer"
                 className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 fs-12 font-bold text-white"
               >
-                <MessageCircle size={14} /> Kabari admin via WhatsApp
+                <MessageCircle size={14} /> {tr('Kabari admin via WhatsApp')}
               </a>
             )}
           </div>
           <button
             type="button"
             onClick={() => setDone(null)}
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="rounded-full p-1 text-emerald-700/70 hover:bg-emerald-100"
           >
             <X size={16} />
@@ -283,8 +293,9 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
 
       {noPurchase ? (
         <p className={cn(card, 'p-5 fs-14 leading-snug text-slate-500')}>
-          Pembelian paket dan top up LSQ tidak tersedia di aplikasi ini. Paket dan saldo LSQ yang sudah kamu punya tetap
-          bisa dipakai.
+          {tr(
+            'Pembelian paket dan top up LSQ tidak tersedia di aplikasi ini. Paket dan saldo LSQ yang sudah kamu punya tetap bisa dipakai.',
+          )}
         </p>
       ) : (
         <>
@@ -305,7 +316,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                   tab === k ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-500',
                 )}
               >
-                <Icon size={16} /> {label}
+                <Icon size={16} /> {trBebas(label)}
               </button>
             ))}
           </div>
@@ -324,7 +335,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 </div>
               ) : !list.length ? (
                 <p className={cn(card, 'p-6 text-center fs-14 text-slate-500')}>
-                  {tab === 'pro' ? 'Paket langganan belum diatur admin.' : 'Paket LSQ belum tersedia.'}
+                  {tab === 'pro' ? tr('Paket langganan belum diatur admin.') : tr('Paket LSQ belum tersedia.')}
                 </p>
               ) : tab === 'pro' ? null : (
                 <div className="grid grid-cols-2 gap-3">
@@ -370,16 +381,19 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
               <div className={cn(card, 'p-4 md:p-5')}>
                 {tab === 'pro' ? (
                   <>
-                    <p className="fs-14 font-bold text-slate-900 dark:text-white">Yang perlu kamu tahu</p>
+                    <p className="fs-14 font-bold text-slate-900 dark:text-white">{tr('Yang perlu kamu tahu')}</p>
                     <ul className="mt-3 list-disc space-y-2 pl-4 fs-13 leading-snug text-slate-600 dark:text-slate-300">
-                      <li>Catat transaksi, budget, laporan, kartu, investasi, dan pajak ada di semua paket.</li>
-                      <li>Bonus LSQ masuk otomatis begitu admin menyetujui pembayaranmu, tiap kali kamu langganan.</li>
-                      <li>Tidak ada tagihan otomatis. Kalau mau lanjut, kamu bayar lagi sendiri.</li>
+                      <li>{tr('Catat transaksi, budget, laporan, kartu, investasi, dan pajak ada di semua paket.')}</li>
+                      <li>
+                        {tr('Bonus LSQ masuk otomatis begitu admin menyetujui pembayaranmu, tiap kali kamu langganan.')}
+                      </li>
+                      <li>{tr('Tidak ada tagihan otomatis. Kalau mau lanjut, kamu bayar lagi sendiri.')}</li>
                       {redeem.length > 0 && (
                         <li>
-                          Punya LSQ? Tukar jadi paket di halaman Leosiqra Coin:{' '}
-                          {redeem.map((x) => `${x.label} ${nf(x.price)}`).join(', ')} LSQ per bulan. Tukar LSQ tidak
-                          dapat bonus.
+                          {tr(
+                            'Punya LSQ? Tukar jadi paket di halaman Leosiqra Coin: {x} LSQ per bulan. Tukar LSQ tidak dapat bonus.',
+                            { x: redeem.map((x) => `${x.label} ${nf(x.price)}`).join(', ') },
+                          )}
                         </li>
                       )}
                     </ul>
@@ -387,19 +401,21 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 ) : (
                   <>
                     <p className="flex items-center gap-2 fs-14 font-bold text-slate-900 dark:text-white">
-                      <Coins size={16} className="text-amber-500" /> LSQ dipakai untuk
+                      <Coins size={16} className="text-amber-500" /> {tr('LSQ dipakai untuk')}
                     </p>
                     <ul className="mt-3 space-y-2 fs-13 text-slate-600 dark:text-slate-300">
-                      <li>✨ Ilustrasi AI Cerita Hari Ini — 1.000 LSQ / gambar</li>
+                      <li>{tr('✨ Ilustrasi AI Cerita Hari Ini — 1.000 LSQ / gambar')}</li>
                       {redeem.map((x) => (
                         <li key={x.tier}>
-                          👑 Tukar paket {x.label} — {nf(x.price)} LSQ / bulan
+                          👑 {tr('Tukar paket {a} — {b} LSQ / bulan', { a: x.label, b: nf(x.price) })}
                         </li>
                       ))}
-                      <li>🔌 Aktivasi aplikasi terhubung</li>
+                      <li>{tr('🔌 Aktivasi aplikasi terhubung')}</li>
                     </ul>
                     <p className="mt-3 fs-12 text-slate-400">
-                      Kurs tetap 1 LSQ = Rp1. LSQ tidak bisa dicairkan jadi uang & tidak bisa dipindah ke akun lain.
+                      {tr(
+                        'Kurs tetap 1 LSQ = Rp1. LSQ tidak bisa dicairkan jadi uang & tidak bisa dipindah ke akun lain.',
+                      )}
                     </p>
                   </>
                 )}
@@ -409,10 +425,10 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
             <section className={cn(card, 'h-fit space-y-4 p-4 md:p-5 ', !sempit && 'lg:sticky lg:top-6')}>
               <div className="flex items-center justify-between rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-4 text-white">
                 <div className="min-w-0">
-                  <p className="fs-12 text-white/70">Total bayar</p>
+                  <p className="fs-12 text-white/70">{tr('Total bayar')}</p>
                   <p className="fsh-28 font-black leading-tight tracking-tight">{pkg ? rp(pkg.price) : '—'}</p>
                   <p className="truncate fs-12 text-white/80">
-                    {pkg ? (isCoin(pkg) ? `${nf(pkg.coins ?? pkg.price)} LSQ` : pkg.name) : 'Pilih paket'}
+                    {pkg ? (isCoin(pkg) ? `${nf(pkg.coins ?? pkg.price)} LSQ` : pkg.name) : tr('Pilih paket')}
                   </p>
                 </div>
                 {pkg && (
@@ -422,14 +438,14 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                     className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 fs-12 font-bold hover:bg-white/25"
                   >
                     {copied === 'amount' ? <Check size={13} /> : <Copy size={13} />}{' '}
-                    {copied === 'amount' ? 'Disalin' : 'Salin'}
+                    {copied === 'amount' ? tr('Disalin') : tr('Salin')}
                   </button>
                 )}
               </div>
 
               {pkg && !isCoin(pkg) && Number(pkg.bonus) > 0 && (
                 <p className="flex items-center gap-2 fs-13 font-semibold text-amber-700 dark:text-amber-300">
-                  <Coins size={15} /> Dapat bonus {nf(Number(pkg.bonus))} LSQ
+                  <Coins size={15} /> {tr('Dapat bonus {a} LSQ', { a: nf(Number(pkg.bonus)) })}
                 </p>
               )}
               {pkg && !isCoin(pkg) && (
@@ -437,7 +453,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
               )}
 
               <div>
-                <p className="mb-2 fs-13 font-bold text-slate-800 dark:text-slate-100">1. Bayar ke</p>
+                <p className="mb-2 fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('1. Bayar ke')}</p>
                 <div className="mb-2 flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
                   {(
                     [
@@ -456,7 +472,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                           : 'text-slate-500',
                       )}
                     >
-                      <Icon size={15} /> {label}
+                      <Icon size={15} /> {trBebas(label)}
                     </button>
                   ))}
                 </div>
@@ -479,12 +495,12 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                         className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 fs-12 font-bold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
                       >
                         {copied === 'bank' ? <Check size={13} /> : <Copy size={13} />}{' '}
-                        {copied === 'bank' ? 'Disalin' : 'Salin'}
+                        {copied === 'bank' ? tr('Disalin') : tr('Salin')}
                       </button>
                     </div>
                   ) : (
                     <p className="rounded-2xl bg-amber-50 p-3 fs-13 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-                      Rekening tujuan belum diatur admin. Pakai QRIS atau hubungi admin.
+                      {tr('Rekening tujuan belum diatur admin. Pakai QRIS atau hubungi admin.')}
                     </p>
                   )
                 ) : hasQris ? (
@@ -500,18 +516,18 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                       />
                     </div>
                     <p className="text-center fs-12 text-slate-500">
-                      {settings?.qrisText || 'Scan dengan aplikasi bank / e-wallet, bayar sesuai total.'}
+                      {settings?.qrisText || tr('Scan dengan aplikasi bank / e-wallet, bayar sesuai total.')}
                     </p>
                   </div>
                 ) : (
                   <p className="rounded-2xl bg-amber-50 p-3 fs-13 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-                    QRIS belum diatur admin. Pakai transfer bank.
+                    {tr('QRIS belum diatur admin. Pakai transfer bank.')}
                   </p>
                 )}
               </div>
 
               <div className="space-y-2.5">
-                <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">2. Kirim bukti</p>
+                <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('2. Kirim bukti')}</p>
                 <input
                   ref={fileRef}
                   type="file"
@@ -533,7 +549,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                     // eslint-disable-next-line @next/next/no-img-element -- pratinjau file lokal (blob)
                     <img
                       src={proofPreview}
-                      alt="Bukti transfer"
+                      alt={tr('Bukti transfer')}
                       className="h-14 w-14 shrink-0 rounded-xl object-cover"
                     />
                   ) : (
@@ -543,10 +559,14 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block fs-14 font-bold text-slate-800 dark:text-slate-100">
-                      {uploading ? 'Mengunggah…' : proofUrl ? 'Bukti terunggah' : 'Unggah screenshot bukti bayar'}
+                      {uploading
+                        ? tr('Mengunggah…')
+                        : proofUrl
+                          ? tr('Bukti terunggah')
+                          : tr('Unggah screenshot bukti bayar')}
                     </span>
                     <span className="block fs-12 text-slate-500">
-                      {proofUrl ? 'Ketuk untuk mengganti' : 'JPG / PNG, maks. 5 MB'}
+                      {proofUrl ? tr('Ketuk untuk mengganti') : tr('JPG / PNG, maks. 5 MB')}
                     </span>
                   </span>
                   {uploading ? (
@@ -558,7 +578,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 {tab === 'koin' && accounts.length > 0 && (
                   <label className="block space-y-1.5">
                     <span className="block px-1 fs-13 font-semibold text-slate-600 dark:text-slate-300">
-                      Dibayar dari rekening
+                      {tr('Dibayar dari rekening')}
                     </span>
                     <select
                       value={payFrom}
@@ -570,25 +590,27 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                           {a.name}
                         </option>
                       ))}
-                      <option value="">Jangan catat ke transaksi</option>
+                      <option value="">{tr('Jangan catat ke transaksi')}</option>
                     </select>
                     <span className="block px-1 fs-12 text-slate-500">
                       {payFrom
-                        ? 'Setelah admin menyetujui, top up ini otomatis masuk transaksi harian sebagai pengeluaran (Hiburan › Langganan) dan saldo rekeningnya ikut berkurang.'
-                        : 'Top up ini tidak akan dicatat di transaksi harianmu.'}
+                        ? tr(
+                            'Setelah admin menyetujui, top up ini otomatis masuk transaksi harian sebagai pengeluaran (Hiburan › Langganan) dan saldo rekeningnya ikut berkurang.',
+                          )
+                        : tr('Top up ini tidak akan dicatat di transaksi harianmu.')}
                     </span>
                   </label>
                 )}
                 <input
                   value={ref}
                   onChange={(e) => setRef(e.target.value.slice(0, 80))}
-                  placeholder="No. referensi transaksi (opsional jika ada bukti)"
+                  placeholder={tr('No. referensi transaksi (opsional jika ada bukti)')}
                   className="w-full rounded-2xl bg-slate-50 px-4 py-3 fs-14 outline-none ring-1 ring-slate-100 placeholder:text-slate-400 focus:bg-white focus:ring-indigo-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
                 />
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value.slice(0, 300))}
-                  placeholder="Catatan untuk admin (opsional)"
+                  placeholder={tr('Catatan untuk admin (opsional)')}
                   className="w-full rounded-2xl bg-slate-50 px-4 py-3 fs-14 outline-none ring-1 ring-slate-100 placeholder:text-slate-400 focus:bg-white focus:ring-indigo-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
                 />
               </div>
@@ -604,13 +626,13 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 disabled={!pkg || sending || uploading}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 py-4 fs-15 font-bold text-white shadow-lg shadow-slate-900/15 transition-transform active:scale-[0.98] disabled:opacity-50 dark:bg-white dark:text-slate-900"
               >
-                {sending ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />} Kirim konfirmasi
-                pembayaran
+                {sending ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}{' '}
+                {tr('Kirim konfirmasi pembayaran')}
               </button>
               <p className="text-center fs-11 text-slate-400">
-                Atas nama akun {me?.name || me?.email || 'kamu'}
+                {tr('Atas nama akun {x}', { x: me?.name || me?.email || tr('kamu') })}
                 {me?.email && me?.name ? ` · ${me.email}` : ''}.{' '}
-                {settings?.billingEmail ? `Kendala? ${settings.billingEmail}` : ''}
+                {settings?.billingEmail ? tr('Kendala? {a}', { a: settings.billingEmail }) : ''}
               </p>
             </section>
           </div>
@@ -619,7 +641,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
 
       {history.length > 0 && (
         <section className={cn(card, 'p-4 md:p-5')}>
-          <p className="mb-2 fs-15 font-bold text-slate-900 dark:text-white">Riwayat pembayaranku</p>
+          <p className="mb-2 fs-15 font-bold text-slate-900 dark:text-white">{tr('Riwayat pembayaranku')}</p>
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {history.map((h) => {
               let info: { name?: string; kind?: string } = {};
@@ -646,10 +668,10 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate fs-14 font-semibold text-slate-800 dark:text-slate-100">
-                      {info.name ?? 'Pembayaran'}
+                      {info.name ?? tr('Pembayaran')}
                     </span>
                     <span className="block fs-12 text-slate-400">
-                      {new Date(h.created_at).toLocaleString('id-ID', {
+                      {tgl(new Date(h.created_at), {
                         day: 'numeric',
                         month: 'short',
                         hour: '2-digit',
@@ -661,7 +683,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                   <span
                     className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 fs-12 font-bold', st.cls)}
                   >
-                    <st.Icon size={13} /> {st.label}
+                    <st.Icon size={13} /> {trBebas(st.label)}
                   </span>
                 </li>
               );

@@ -8,10 +8,12 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { TransactionReviewForm, ParsedTransactionSuggestion } from '@/components/app/assistant/TransactionReviewForm';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type ScanState = 'idle' | 'captured' | 'processing' | 'ready' | 'error';
 
 export default function AssistantScanPage() {
+  const { tr } = useTeks();
   const router = useRouter();
   const [state, setState] = useState<ScanState>('idle');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
@@ -51,11 +53,11 @@ export default function AssistantScanPage() {
         setSuggestion({ ...result.suggestion, attachment_id: result.attachmentId ?? null });
         setState('ready');
       } else {
-        setErrorMsg(result.error || 'AI tidak bisa membaca struk ini.');
+        setErrorMsg(result.error || tr('AI tidak bisa membaca struk ini.'));
         setState('error');
       }
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'AI tidak bisa membaca struk ini.');
+      setErrorMsg(e instanceof Error ? e.message : tr('AI tidak bisa membaca struk ini.'));
       setState('error');
     }
   };
@@ -76,7 +78,7 @@ export default function AssistantScanPage() {
         >
           <ChevronLeft size={22} />
         </button>
-        <h1 className="text-sm font-black text-slate-900 dark:text-white">AI Scan</h1>
+        <h1 className="text-sm font-black text-slate-900 dark:text-white">{tr('AI Scan')}</h1>
       </div>
 
       <div className="flex-1 flex flex-col overflow-y-auto px-5 py-6 pb-[calc(env(safe-area-inset-bottom)+24px)]">
@@ -95,9 +97,9 @@ export default function AssistantScanPage() {
                 <CameraIcon size={32} />
               </div>
             </div>
-            <h2 className="text-lg font-black text-slate-900 dark:text-white mt-6">Foto Struk / Nota</h2>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white mt-6">{tr('Foto Struk / Nota')}</h2>
             <p className="text-sm font-medium text-slate-400 dark:text-slate-500 mt-1.5 max-w-xs">
-              AI bakal baca nominal, kategori, dan catatan dari foto struk kamu.
+              {tr('AI bakal baca nominal, kategori, dan catatan dari foto struk kamu.')}
             </p>
             <motion.button
               type="button"
@@ -105,7 +107,7 @@ export default function AssistantScanPage() {
               whileTap={{ scale: 0.97 }}
               className="mt-8 w-full max-w-xs py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200"
             >
-              Ambil Foto Struk
+              {tr('Ambil Foto Struk')}
             </motion.button>
           </div>
         )}
@@ -114,7 +116,7 @@ export default function AssistantScanPage() {
           <div className="flex-1 flex flex-col items-center justify-center">
             <div className="relative w-full max-w-sm rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoDataUrl} alt="Struk" className="w-full block" />
+              <img src={photoDataUrl} alt={tr('Struk')} className="w-full block" />
               {state === 'processing' && (
                 <>
                   <div className="absolute inset-0 bg-indigo-950/10" />
@@ -131,7 +133,7 @@ export default function AssistantScanPage() {
                 className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 <Sparkles size={16} />
-                {state === 'processing' ? 'Memproses...' : 'Proses dengan AI'}
+                {state === 'processing' ? tr('Memproses...') : tr('Proses dengan AI')}
               </motion.button>
               <button
                 type="button"
@@ -139,7 +141,7 @@ export default function AssistantScanPage() {
                 disabled={state === 'processing'}
                 className="w-full py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                <RotateCcw size={14} /> Ambil Ulang
+                <RotateCcw size={14} /> {tr('Ambil Ulang')}
               </button>
             </div>
           </div>
@@ -159,7 +161,7 @@ export default function AssistantScanPage() {
               onClick={retake}
               className="w-full py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm"
             >
-              Coba Lagi
+              {tr('Coba Lagi')}
             </button>
             <button
               type="button"
@@ -169,7 +171,7 @@ export default function AssistantScanPage() {
               }}
               className="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm"
             >
-              Isi Manual
+              {tr('Isi Manual')}
             </button>
           </div>
         )}

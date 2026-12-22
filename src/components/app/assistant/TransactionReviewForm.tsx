@@ -13,6 +13,7 @@ import { AccountPicker } from '@/components/app/AccountPicker';
 import { cn } from '@/lib/utils';
 import { attachmentService } from '@/lib/services/attachmentService';
 import { usePlaceDraft } from '@/components/peta/PlaceDraft';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 export interface ParsedTransactionSuggestion {
   type: TxType;
@@ -39,13 +40,14 @@ const localToday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const CONFIDENCE_LABEL: Record<ParsedTransactionSuggestion['confidence'], string> = {
+const CONFIDENCE_LABEL: Record<ParsedTransactionSuggestion['confidence'], Teks> = {
   high: 'Yakin',
   medium: 'Cukup yakin',
   low: 'Kurang yakin',
 };
 
 export function TransactionReviewForm({ suggestion, onSaved }: TransactionReviewFormProps) {
+  const { tr } = useTeks();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [type, setType] = useState<TxType>(suggestion?.type ?? 'pengeluaran');
   const [amount, setAmount] = useState(suggestion?.amount ? String(suggestion.amount) : '');
@@ -115,7 +117,7 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
       notifyCollectionChanged('accounts');
       onSaved();
     } catch (e) {
-      setFeedback({ ok: false, msg: e instanceof Error ? e.message : 'Gagal menyimpan transaksi.' });
+      setFeedback({ ok: false, msg: e instanceof Error ? e.message : tr('Gagal menyimpan transaksi.') });
     } finally {
       setSubmitting(false);
     }
@@ -135,7 +137,9 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
           )}
         >
           <Sparkles size={14} />
-          AI menyarankan ini ({CONFIDENCE_LABEL[suggestion.confidence]}) — periksa dulu sebelum disimpan.
+          {tr('AI menyarankan ini ({x}) — periksa dulu sebelum disimpan.', {
+            x: tr(CONFIDENCE_LABEL[suggestion.confidence]),
+          })}
         </div>
       )}
 
@@ -149,11 +153,11 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
 
       <div className="bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 p-6">
         <label className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-          Nominal {selectedAccount ? `(${selectedAccount.currency})` : ''}
+          {tr('Nominal')} {selectedAccount ? `(${selectedAccount.currency})` : ''}
         </label>
         <div className="flex items-baseline gap-2 mt-2">
           <span className="text-2xl font-black text-slate-300 dark:text-slate-600">
-            {selectedAccount?.currency ?? 'Rp'}
+            {selectedAccount?.currency ?? tr('Rp')}
           </span>
           <NumberInput
             value={amount}
@@ -167,7 +171,9 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
       <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} />
 
       <label className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-700 dark:bg-slate-800">
-        <span className="fs-10 font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Tanggal</span>
+        <span className="fs-10 font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
+          {tr('Tanggal')}
+        </span>
         <input
           type="date"
           value={date}
@@ -181,13 +187,13 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
             onClick={() => setDate(today)}
             className="shrink-0 fs-11 font-bold text-indigo-600 dark:text-indigo-400"
           >
-            Hari ini
+            {tr('Hari ini')}
           </button>
         ) : null}
       </label>
 
       <CategorySelect
-        label="Kategori"
+        label={tr('Kategori')}
         value={category}
         type={type === 'pengeluaran' ? 'expense' : 'income'}
         onChange={setCategory}
@@ -199,7 +205,7 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
         type="text"
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Catatan (opsional)"
+        placeholder={tr('Catatan (opsional)')}
         className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-5 py-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/5"
       />
       {type === 'pengeluaran' ? place.chip : null}
@@ -210,7 +216,7 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
         disabled={!canSubmit}
         className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 disabled:opacity-40 disabled:shadow-none transition-all active:scale-[0.98]"
       >
-        {submitting ? 'Menyimpan...' : 'Simpan Transaksi'}
+        {submitting ? tr('Menyimpan...') : tr('Simpan Transaksi')}
       </button>
     </div>
   );

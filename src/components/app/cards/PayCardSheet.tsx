@@ -9,6 +9,7 @@ import { transferService } from '@/lib/services/transferService';
 import type { CardCycle } from '@/lib/creditCycle';
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   card: Account | null;
@@ -23,6 +24,7 @@ interface Props {
 // POST /api/member/transfer (atomik, kurs dikonversi server) — saldo kartu
 // naik, jadi terpakai turun, sama seperti bayar tagihan di Transfer & Top Up web.
 export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
+  const { tr, trBebas } = useTeks();
   const [amount, setAmount] = useState('');
   const [fromId, setFromId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,7 +74,7 @@ export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan pembayaran.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan pembayaran.'));
     } finally {
       setBusy(false);
     }
@@ -82,7 +84,7 @@ export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
     <BottomSheet
       isOpen
       onClose={onClose}
-      title={`Bayar ${card.name}`}
+      title={tr('Bayar {a}', { a: card.name })}
       footer={
         <div className="pb-[env(safe-area-inset-bottom)]">
           <AmountKeypad value={amount} onChange={setAmount} currencySymbol={from?.currency || 'IDR'} />
@@ -93,7 +95,7 @@ export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
               disabled={busy || !from || amountNumber <= 0}
               className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
             >
-              {busy ? 'Menyimpan...' : `Bayar ${amountNumber > 0 ? groupDigits(amount) : ''}`}
+              {busy ? tr('Menyimpan...') : tr('Bayar {a}', { a: amountNumber > 0 ? groupDigits(amount) : '' })}
             </button>
           </div>
         </div>
@@ -108,13 +110,13 @@ export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
 
         <div className="rounded-3xl bg-slate-50 dark:bg-slate-800/60 p-4 grid grid-cols-2 gap-3">
           <div>
-            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">Terpakai</p>
+            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">{tr('Terpakai')}</p>
             <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
               {formatMoney(used, cardCurrency)}
             </p>
           </div>
           <div>
-            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">Tagihan tercetak</p>
+            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">{tr('Tagihan tercetak')}</p>
             <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
               {cycle ? formatMoney(cycle.amountDue, cardCurrency) : '—'}
             </p>
@@ -138,20 +140,23 @@ export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
                     : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300',
                 )}
               >
-                {label} · {formatMoney(value, cardCurrency)}
+                {trBebas(label)} · {formatMoney(value, cardCurrency)}
               </button>
             ))}
           </div>
         )}
 
         {sources.length === 0 ? (
-          <p className="text-xs text-slate-400 px-1">Belum ada rekening biasa untuk membayar tagihan.</p>
+          <p className="text-xs text-slate-400 px-1">{tr('Belum ada rekening biasa untuk membayar tagihan.')}</p>
         ) : (
-          <AccountPicker accounts={sources} value={fromId} onChange={setFromId} label="Bayar dari rekening" />
+          <AccountPicker accounts={sources} value={fromId} onChange={setFromId} label={tr('Bayar dari rekening')} />
         )}
         {from && !sameCurrency && (
           <p className="fs-11 text-slate-400 px-1">
-            Nominal dalam {from.currency}; dikonversi otomatis ke {cardCurrency} dengan kurs hari ini.
+            {tr('Nominal dalam {a}; dikonversi otomatis ke {b} dengan kurs hari ini.', {
+              a: from.currency || 'IDR',
+              b: cardCurrency,
+            })}
           </p>
         )}
       </div>

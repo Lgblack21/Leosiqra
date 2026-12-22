@@ -14,14 +14,13 @@ import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { NilaiOtomatis } from '@/components/investasi/NilaiOtomatis';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Rumus ringkasan SAMA dengan halaman web Investasi (/investment):
 // semua posisi (kecuali proyeksi "Planned", sudah difilter service) dijumlah
 // dalam IDR via amountIDR/currentValueIDR.
 const idrInvested = (i: Investment) => Number(i.amountIDR) || Number(i.amountInvested) || 0;
 const idrCurrent = (i: Investment) => Number(i.currentValueIDR) || Number(i.currentValue) || 0;
-const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
 
 const GROUPS = [
   { key: 'Saham', label: 'Saham', icon: LineChart, bar: 'bg-emerald-600' },
@@ -31,6 +30,8 @@ const GROUPS = [
 const groupOf = (i: Investment) => (i.type === 'Saham' || i.type === 'Deposito' ? i.type : 'Lainnya');
 
 export default function AppInvestmentsPage() {
+  const { tr, trBebas, kat, tgl } = useTeks();
+  const fmtDate = (d: Date) => tgl(d, { day: 'numeric', month: 'short', year: 'numeric' });
   const [items, setItems] = useState<Investment[] | null>(null);
   const [filter, setFilter] = useState<string>('Semua');
   const [status, setStatus] = useState<'Aktif' | 'Selesai'>('Aktif');
@@ -79,12 +80,12 @@ export default function AppInvestmentsPage() {
       <FadeIn className="flex items-center gap-2">
         <Link
           href="/app/more"
-          aria-label="Kembali"
+          aria-label={tr('Kembali')}
           className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
         >
           <ChevronLeft size={20} />
         </Link>
-        <h1 className="flex-1 text-xl font-black text-slate-900 dark:text-white">Investasi</h1>
+        <h1 className="flex-1 text-xl font-black text-slate-900 dark:text-white">{tr('Investasi')}</h1>
         <button
           type="button"
           onClick={() => {
@@ -93,7 +94,7 @@ export default function AppInvestmentsPage() {
           }}
           className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
         >
-          <Plus size={14} /> Tambah
+          <Plus size={14} /> {tr('Tambah')}
         </button>
       </FadeIn>
 
@@ -101,7 +102,7 @@ export default function AppInvestmentsPage() {
         delay={0.05}
         className="rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white p-5 shadow-lg shadow-blue-200/50 dark:shadow-none"
       >
-        <p className="fs-10 font-bold uppercase tracking-wider text-white/80">Nilai portofolio</p>
+        <p className="fs-10 font-bold uppercase tracking-wider text-white/80">{tr('Nilai portofolio')}</p>
         <p className="mt-1 text-3xl font-black tabular-nums">
           <AnimatedNumber value={aset} format={formatIDR} />
         </p>
@@ -117,7 +118,7 @@ export default function AppInvestmentsPage() {
             {formatIDR(Math.abs(gain))} ({roi >= 0 ? '+' : ''}
             {roi.toFixed(2)}%)
           </span>
-          <span className="text-white/75">modal {formatIDR(modal)}</span>
+          <span className="text-white/75">{tr('modal {a}', { a: formatIDR(modal) })}</span>
         </div>
         {aset > 0 && (
           <>
@@ -133,8 +134,8 @@ export default function AppInvestmentsPage() {
                 .filter((a) => a.value > 0)
                 .map((a) => (
                   <span key={a.key} className="flex items-center gap-1.5">
-                    <span className={cn('w-2 h-2 rounded-full', a.bar)} /> {a.label}{' '}
-                    {Math.round((a.value / aset) * 100)}%
+                    <span className={cn('w-2 h-2 rounded-full', a.bar)} />{' '}
+                    {a.label === 'Lainnya' ? kat(a.label) : tr(a.label)} {Math.round((a.value / aset) * 100)}%
                   </span>
                 ))}
             </div>
@@ -157,7 +158,7 @@ export default function AppInvestmentsPage() {
               status === s ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500',
             )}
           >
-            {s === 'Aktif' ? 'Aktif' : 'Selesai / terjual'}
+            {s === 'Aktif' ? tr('Aktif') : tr('Selesai / terjual')}
           </button>
         ))}
       </div>
@@ -178,7 +179,7 @@ export default function AppInvestmentsPage() {
                 : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800',
             )}
           >
-            {f}
+            {f === 'Lainnya' ? kat(f) : trBebas(f)}
           </button>
         ))}
       </div>
@@ -192,7 +193,7 @@ export default function AppInvestmentsPage() {
       ) : visible.length === 0 ? (
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center">
           <TrendingUp size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">Belum ada investasi</p>
+          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">{tr('Belum ada investasi')}</p>
         </div>
       ) : (
         <ul className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
@@ -219,10 +220,10 @@ export default function AppInvestmentsPage() {
                       {i.name}
                     </span>
                     <span className="block fs-11 text-slate-400 truncate">
-                      {i.platform || i.type}
-                      {i.transactionType ? ` · ${i.transactionType}` : ''}
-                      {isDeposit && i.targetDate ? ` · jatuh tempo ${fmtDate(i.targetDate)}` : ''}
-                      {isDeposit && i.returnPercentage ? ` · ${i.returnPercentage}%/th` : ''}
+                      {i.platform || trBebas(i.type)}
+                      {i.transactionType ? ` · ${trBebas(i.transactionType)}` : ''}
+                      {isDeposit && i.targetDate ? ` ${tr('· jatuh tempo {a}', { a: fmtDate(i.targetDate) })}` : ''}
+                      {isDeposit && i.returnPercentage ? ` ${tr('· {a}%/th', { a: i.returnPercentage })}` : ''}
                     </span>
                   </span>
                   <span className="text-right shrink-0">

@@ -1,22 +1,22 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { hariKerjaSebelum, isAkhirPekan, isHariKerja, liburPada, liburStore } from '@/lib/hariLibur';
+import { hariKerjaSebelum, isHariKerja, liburPada, liburStore } from '@/lib/hariLibur';
 import { muatHariLibur } from '@/lib/hariLiburApi';
 import { cn } from '@/lib/utils';
-
-const fmt = (d: Date) => d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Peringatan kecil di transaksi rutin: jatuh tempo di tanggal merah / akhir pekan → bank bisa tutup,
 // sarankan hari kerja sebelumnya.
 export function LiburHint({ date, className }: { date: Date; className?: string }) {
+  const { tr, tgl, libur: namaLibur } = useTeks();
   useSyncExternalStore(liburStore.subscribe, liburStore.versi, () => 0);
   useEffect(() => {
     void muatHariLibur();
   }, []);
   if (isHariKerja(date)) return null;
   const libur = liburPada(date);
-  const alasan = libur.length ? libur[0].nama : isAkhirPekan(date) ? 'akhir pekan' : 'hari libur';
+  const alasan = libur.length ? namaLibur(libur[0].nama) : '';
   return (
     <p
       className={cn(
@@ -24,8 +24,17 @@ export function LiburHint({ date, className }: { date: Date; className?: string 
         className,
       )}
     >
-      📅 Jatuh di {libur.length ? 'tanggal merah' : 'akhir pekan'} ({alasan}). Transfer/bayar paling aman{' '}
-      {fmt(hariKerjaSebelum(date))}.
+      📅{' '}
+      {tr(
+        alasan
+          ? 'Jatuh di {x} ({a}). Transfer/bayar paling aman {t}.'
+          : 'Jatuh di {x}. Transfer/bayar paling aman {t}.',
+        {
+          x: tr(libur.length ? 'tanggal merah' : 'akhir pekan'),
+          a: alasan,
+          t: tgl(hariKerjaSebelum(date), { weekday: 'short', day: 'numeric', month: 'short' }),
+        },
+      )}
     </p>
   );
 }

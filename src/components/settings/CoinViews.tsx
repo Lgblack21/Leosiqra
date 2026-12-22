@@ -23,6 +23,7 @@ import { LeoCoin } from '@/components/coin/LeoCoin';
 import { LSQ_NAME, LSQ_RULE, LSQ_SYMBOL, formatLsq } from '@/lib/lsq';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { TIER_LABEL, tierRank, type PaidTier, type Tier } from '@/lib/paket';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const noopSubscribe = () => () => {};
 
@@ -75,8 +76,7 @@ export type CoinData = {
 
 const nf = (n: number) => n.toLocaleString('id-ID');
 const rp = (n: number) => `Rp ${nf(n)}`;
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(iso));
+const DM = { day: 'numeric', month: 'short' } as const;
 
 const KIND: Record<string, { label: string; icon: React.ElementType }> = {
   signup: { label: 'Hadiah selamat datang', icon: Gift },
@@ -102,6 +102,7 @@ const KIND: Record<string, { label: string; icon: React.ElementType }> = {
 // Kartu dompet ala aset kripto (ikon koin + ticker), tapi nilainya tetap: 1 LSQ = Rp1.
 // Sengaja tanpa grafik harga / persen naik-turun — LSQ bukan investasi.
 export function LsqWalletCard({ balance, action }: { balance: number; action?: React.ReactNode }) {
+  const { tr, trBebas } = useTeks();
   return (
     <div className="web-keep relative overflow-hidden rounded-[26px] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-900 p-5 text-white shadow-lg shadow-indigo-950/20">
       <div className="pointer-events-none absolute -right-10 -top-10 opacity-25">
@@ -111,18 +112,18 @@ export function LsqWalletCard({ balance, action }: { balance: number; action?: R
         <LeoCoin size={40} />
         <span className="min-w-0 flex-1">
           <span className="block fs-15 font-bold">{LSQ_NAME}</span>
-          <span className="block fs-12 text-indigo-200/80">Mata uang Leosiqra</span>
+          <span className="block fs-12 text-indigo-200/80">{tr('Mata uang Leosiqra')}</span>
         </span>
         <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono fs-12 font-bold tracking-widest text-indigo-100 ring-1 ring-white/15">
           {LSQ_SYMBOL}
         </span>
       </div>
-      <p className="relative mt-5 fs-13 text-indigo-200/80">Saldo</p>
+      <p className="relative mt-5 fs-13 text-indigo-200/80">{tr('Saldo')}</p>
       <p className="relative mt-1 flex items-baseline gap-2 font-bold leading-none tracking-tight">
         <span className="fsh-40">{nf(balance)}</span>
         <span className="font-mono fs-16 text-indigo-200">{LSQ_SYMBOL}</span>
       </p>
-      <p className="relative mt-2 fs-12 text-indigo-200/70">{LSQ_RULE}</p>
+      <p className="relative mt-2 fs-12 text-indigo-200/70">{trBebas(LSQ_RULE)}</p>
       {action && <div className="relative mt-4">{action}</div>}
     </div>
   );
@@ -134,6 +135,7 @@ export function CoinIcon({ size = 20 }: { size?: number }) {
 
 // Satu sumber data untuk ketiga tampilan; dimuat ulang sesudah tukar/tarik.
 export function useCoins() {
+  const { tr } = useTeks();
   const [data, setData] = useState<CoinData | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -141,9 +143,9 @@ export function useCoins() {
       setData(await cloudflareApi<CoinData>('/api/member/coins'));
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat saldo LSQ.');
+      setError(e instanceof Error ? e.message : tr('Gagal memuat saldo LSQ.'));
     }
-  }, []);
+  }, [tr]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data koin sekali saat dibuka
     void load();
@@ -161,7 +163,8 @@ const Label = ({ children }: { children: React.ReactNode }) => (
 );
 
 function HistoryList({ rows }: { rows: LedgerRow[] }) {
-  if (!rows.length) return <p className="px-5 py-4 fs-14 text-slate-500">Belum ada riwayat LSQ.</p>;
+  const { tr, trBebas, tgl } = useTeks();
+  if (!rows.length) return <p className="px-5 py-4 fs-14 text-slate-500">{tr('Belum ada riwayat LSQ.')}</p>;
   return (
     <>
       {rows.map((r) => {
@@ -173,8 +176,8 @@ function HistoryList({ rows }: { rows: LedgerRow[] }) {
               <Icon size={18} className="text-slate-600" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate fs-15 font-medium text-slate-900">{k.label}</span>
-              <span className="block fs-13 text-slate-500">{shortDate(r.created_at)}</span>
+              <span className="block truncate fs-15 font-medium text-slate-900">{trBebas(k.label)}</span>
+              <span className="block fs-13 text-slate-500">{tgl(new Date(r.created_at), DM)}</span>
             </span>
             <span
               className={cn(
@@ -193,6 +196,7 @@ function HistoryList({ rows }: { rows: LedgerRow[] }) {
 }
 
 function Unavailable({ error, onRetry }: { error: string; onRetry: () => void }) {
+  const { tr } = useTeks();
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-5 text-center">
       <p className="fs-14 text-slate-600">{error}</p>
@@ -201,13 +205,14 @@ function Unavailable({ error, onRetry }: { error: string; onRetry: () => void })
         onClick={onRetry}
         className="rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200"
       >
-        Coba lagi
+        {tr('Coba lagi')}
       </button>
     </div>
   );
 }
 
 function CodeInput({ onApplied }: { onApplied: () => void }) {
+  const { tr } = useTeks();
   const { toast } = useFeedback();
   const [chars, setChars] = useState<string[]>(Array(6).fill(''));
   const [busy, setBusy] = useState(false);
@@ -233,10 +238,10 @@ function CodeInput({ onApplied }: { onApplied: () => void }) {
     setBusy(true);
     try {
       await cloudflareApi('/api/member/coins/apply-code', { method: 'POST', json: { code } });
-      toast.success('Kode dipakai! Bonus cair setelah kamu aktif mencatat.');
+      toast.success(tr('Kode dipakai! Bonus cair setelah kamu aktif mencatat.'));
       onApplied();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal memakai kode.');
+      setErr(e instanceof Error ? e.message : tr('Gagal memakai kode.'));
     } finally {
       setBusy(false);
     }
@@ -257,14 +262,14 @@ function CodeInput({ onApplied }: { onApplied: () => void }) {
               if (e.key === 'Backspace' && !v && i > 0) refs.current[i - 1]?.focus();
             }}
             maxLength={6}
-            aria-label={`Karakter kode ${i + 1}`}
+            aria-label={tr('Karakter kode {a}', { a: i + 1 })}
             autoCapitalize="characters"
             className="h-12 w-11 rounded-xl bg-white text-center fs-18 font-bold uppercase text-slate-900 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400"
           />
         ))}
       </div>
       <p className={cn('text-center fs-13', err ? 'text-rose-600' : 'text-slate-500')}>
-        {err || 'Kode bisa ditambahkan dalam 30 hari pertama akunmu.'}
+        {err || tr('Kode bisa ditambahkan dalam 30 hari pertama akunmu.')}
       </p>
       <button
         type="button"
@@ -272,7 +277,7 @@ function CodeInput({ onApplied }: { onApplied: () => void }) {
         disabled={code.length !== 6 || busy}
         className="w-full rounded-full bg-slate-900 py-3 fs-15 font-bold text-white disabled:bg-slate-200 disabled:text-slate-400"
       >
-        {busy ? 'Memproses…' : 'Pakai kode'}
+        {busy ? tr('Memproses…') : tr('Pakai kode')}
       </button>
     </div>
   );
@@ -287,24 +292,28 @@ function ReferralView({
   go: (v: CoinView) => void;
   openPaket: () => void;
 }) {
+  const { tr } = useTeks();
   const { toast } = useFeedback();
   const { data, error, reload } = coins;
   if (!data)
     return error ? (
       <Unavailable error={error} onRetry={reload} />
     ) : (
-      <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>
+      <p className="py-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
     );
   const r = data.rules;
 
   const share = async () => {
     const link = `${window.location.origin}/auth/register?ref=${data.code}`;
-    const text = `Yuk catat keuangan bareng Leosiqra! Daftar lewat link ini & pakai kode ${data.code} biar dapat bonus Leosiqra Coin (LSQ).`;
+    const text = tr(
+      'Yuk catat keuangan bareng Leosiqra! Daftar lewat link ini & pakai kode {a} biar dapat bonus Leosiqra Coin (LSQ).',
+      { a: data.code },
+    );
     try {
       if (navigator.share) await navigator.share({ title: 'Leosiqra', text, url: link });
       else {
         await navigator.clipboard.writeText(`${text} ${link}`);
-        toast.success('Link ajakan disalin.');
+        toast.success(tr('Link ajakan disalin.'));
       }
     } catch {
       // dibatalkan user — tidak apa-apa
@@ -321,7 +330,7 @@ function ReferralView({
             onClick={openPaket}
             className="flex items-center gap-1 rounded-full bg-white/10 px-4 py-1.5 fs-14 text-white ring-1 ring-white/15 hover:bg-white/20"
           >
-            Lihat paket <ChevronRight size={15} />
+            {tr('Lihat paket')} <ChevronRight size={15} />
           </button>
         }
       />
@@ -331,51 +340,57 @@ function ReferralView({
           onClick={share}
           className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white"
         >
-          <Share2 size={16} /> Ajak teman
+          <Share2 size={16} /> {tr('Ajak teman')}
         </button>
         <button
           type="button"
           onClick={() => go('koin')}
           className="rounded-full bg-slate-100 py-3.5 fs-15 font-bold text-slate-800 hover:bg-slate-200"
         >
-          Kelola LSQ
+          {tr('Kelola LSQ')}
         </button>
       </div>
       <div className="flex items-center justify-between rounded-[22px] bg-indigo-50 px-5 py-3.5">
-        <span className="fs-14 text-indigo-900/70">Kode kamu</span>
+        <span className="fs-14 text-indigo-900/70">{tr('Kode kamu')}</span>
         <span className="font-mono fs-18 font-bold tracking-[0.2em] text-indigo-700">{data.code}</span>
       </div>
 
       <Group>
         <div className="flex items-center gap-3 px-5 py-3.5">
           <CoinIcon size={20} />
-          <span className="flex-1 fs-15 text-slate-600">Hadiah</span>
+          <span className="flex-1 fs-15 text-slate-600">{tr('Hadiah')}</span>
           <span className="fs-15 font-semibold text-slate-900">
-            {data.friends.total ? `${data.friends.total} teman · ${data.friends.active} aktif` : 'Belum ada teman'}
+            {data.friends.total
+              ? tr('{a} teman · {b} aktif', { a: data.friends.total, b: data.friends.active })
+              : tr('Belum ada teman')}
           </span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-slate-200/60 py-4 text-center">
           <div>
-            <p className="fs-13 text-slate-500">LSQ didapat</p>
+            <p className="fs-13 text-slate-500">{tr('LSQ didapat')}</p>
             <p className="mt-1 fsh-24 font-bold text-slate-900">{nf(data.earned)}</p>
           </div>
           <div>
-            <p className="fs-13 text-slate-500">Dari referral</p>
+            <p className="fs-13 text-slate-500">{tr('Dari referral')}</p>
             <p className="mt-1 fsh-24 font-bold text-slate-900">{formatLsq(data.fromReferralIdr)}</p>
           </div>
         </div>
       </Group>
 
-      <Label>Cara dapat LSQ</Label>
+      <Label>{tr('Cara dapat LSQ')}</Label>
       <Group>
         {[
           [
-            'Teman pakai kodemu & aktif mencatat',
+            tr('Teman pakai kodemu & aktif mencatat'),
             `+${nf(r.refActiveReferrer)}`,
-            `Aktif = ${r.activeMinTx} transaksi di ${r.activeMinDays} hari berbeda. Temanmu dapat +${nf(r.refActiveReferee)}.`,
+            tr('Aktif = {a} transaksi di {b} hari berbeda. Temanmu dapat +{c}.', {
+              a: r.activeMinTx,
+              b: r.activeMinDays,
+              c: nf(r.refActiveReferee),
+            }),
           ],
-          ['Teman berlangganan', `+${nf(r.refPro)}`, 'Sekali per teman.'],
-          ['Mencatat 30 hari berturut-turut', `+${nf(r.streak)}`, 'Maksimal sekali per bulan.'],
+          [tr('Teman berlangganan'), `+${nf(r.refPro)}`, tr('Sekali per teman.')],
+          [tr('Mencatat 30 hari berturut-turut'), `+${nf(r.streak)}`, tr('Maksimal sekali per bulan.')],
         ].map(([t, v, d]) => (
           <div key={t} className="flex items-center gap-4 px-5 py-3.5">
             <span className="min-w-0 flex-1">
@@ -389,7 +404,7 @@ function ReferralView({
         ))}
       </Group>
 
-      <Label>Riwayat LSQ</Label>
+      <Label>{tr('Riwayat LSQ')}</Label>
       <Group>
         <HistoryList rows={data.history.slice(0, 3)} />
         {data.history.length > 3 && (
@@ -398,14 +413,14 @@ function ReferralView({
             onClick={() => go('koin-riwayat')}
             className="flex w-full items-center px-5 py-4 text-left fs-15 text-slate-900 hover:bg-slate-100/70"
           >
-            <span className="flex-1">Lihat semua</span> <ChevronRight size={18} className="text-slate-400" />
+            <span className="flex-1">{tr('Lihat semua')}</span> <ChevronRight size={18} className="text-slate-400" />
           </button>
         )}
       </Group>
 
       {data.canApplyCode && (
         <>
-          <Label>Punya kode referral?</Label>
+          <Label>{tr('Punya kode referral?')}</Label>
           <CodeInput onApplied={reload} />
         </>
       )}
@@ -418,8 +433,8 @@ function ReferralView({
         >
           <Network size={20} className="shrink-0 text-slate-600" />
           <span className="min-w-0 flex-1">
-            <span className="block fs-16 text-slate-900">Kawananmu</span>
-            <span className="block fs-13 text-slate-500">Lihat siapa saja yang bergabung lewat kodemu</span>
+            <span className="block fs-16 text-slate-900">{tr('Kawananmu')}</span>
+            <span className="block fs-13 text-slate-500">{tr('Lihat siapa saja yang bergabung lewat kodemu')}</span>
           </span>
           <ChevronRight size={18} className="text-slate-400" />
         </button>
@@ -438,6 +453,7 @@ type Team = {
 // Kawananmu — jaringan ajakan dalam bentuk "batu singa" bertingkat. Hadiah
 // hanya dari teman yang KAMU ajak langsung; tingkat di bawahnya cuma hitungan.
 function KawananView() {
+  const { tr, tgl } = useTeks();
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -445,9 +461,9 @@ function KawananView() {
       setTeam(await cloudflareApi<Team>('/api/member/coins/team'));
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat kawanan.');
+      setError(e instanceof Error ? e.message : tr('Gagal memuat kawanan.'));
     }
-  }, []);
+  }, [tr]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- muat sekali saat dibuka
     void load();
@@ -456,7 +472,7 @@ function KawananView() {
     return error ? (
       <Unavailable error={error} onRetry={load} />
     ) : (
-      <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>
+      <p className="py-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
     );
 
   const r = team.rules;
@@ -465,40 +481,48 @@ function KawananView() {
         .slice(0, 2)
         .map((f) => f.name)
         .join(', ')}${team.friends.length > 2 ? ` +${team.friends.length - 2}` : ''}`
-    : 'Belum ada';
+    : tr('Belum ada');
   const tiers = [
-    { label: 'Pengajakmu', value: team.upline ?? 'Kamu bergabung sendiri', cls: 'bg-indigo-500 text-white', w: '58%' },
-    { label: 'Kamu', value: 'Pemimpin kawanan', cls: 'bg-slate-900 text-white', w: '72%' },
-    { label: 'Teman yang kamu ajak', value: friendsLabel, cls: 'bg-indigo-200 text-indigo-950', w: '86%' },
     {
-      label: 'Teman dari temanmu',
-      value: team.secondLevel ? `${team.secondLevel} orang` : 'Belum ada',
+      label: tr('Pengajakmu'),
+      value: team.upline ?? tr('Kamu bergabung sendiri'),
+      cls: 'bg-indigo-500 text-white',
+      w: '58%',
+    },
+    { label: tr('Kamu'), value: tr('Pemimpin kawanan'), cls: 'bg-slate-900 text-white', w: '72%' },
+    { label: tr('Teman yang kamu ajak'), value: friendsLabel, cls: 'bg-indigo-200 text-indigo-950', w: '86%' },
+    {
+      label: tr('Teman dari temanmu'),
+      value: team.secondLevel ? tr('{n} orang', { n: team.secondLevel }) : tr('Belum ada'),
       cls: 'bg-indigo-100 text-indigo-900',
       w: '100%',
     },
   ];
   const STATUS = {
-    menunggu: { label: 'Belum aktif', cls: 'bg-slate-200 text-slate-600' },
-    aktif: { label: 'Aktif', cls: 'bg-emerald-100 text-emerald-700' },
+    menunggu: { label: tr('Belum aktif'), cls: 'bg-slate-200 text-slate-600' },
+    aktif: { label: tr('Aktif'), cls: 'bg-emerald-100 text-emerald-700' },
     pro: { label: 'PRO', cls: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white' },
   } as const;
 
   return (
     <div className="space-y-4">
-      <Label>Teman yang kamu ajak · {team.friends.length}</Label>
+      <Label>
+        {tr('Teman yang kamu ajak ·')} {team.friends.length}
+      </Label>
       {!team.friends.length && (
         <p className="rounded-[22px] bg-slate-50 px-5 py-4 fs-14 leading-relaxed text-slate-600">
-          Belum ada yang memakai kodemu. Bagikan lewat tombol <b>Ajak teman</b> — temanmu cukup daftar dari tautanmu
-          atau memasukkan kodenya.
+          {tr(
+            'Belum ada yang memakai kodemu. Bagikan lewat tombol Ajak teman — temanmu cukup daftar dari tautanmu atau memasukkan kodenya.',
+          )}
         </p>
       )}
 
       <div className="flex flex-col items-center gap-2 rounded-[22px] bg-slate-50 px-4 pb-6 pt-5">
-        <p className="fs-17 font-semibold text-slate-900">Batu Singa</p>
+        <p className="fs-17 font-semibold text-slate-900">{tr('Batu Singa')}</p>
         <p className="-mt-1 pb-1 fs-13 text-slate-500">
           {team.friends.length
-            ? `Kawananmu ${team.friends.length + team.secondLevel} singa`
-            : 'Kawananmu masih sendiri'}
+            ? tr('Kawananmu {a} singa', { a: team.friends.length + team.secondLevel })
+            : tr('Kawananmu masih sendiri')}
         </p>
         <span className="fsh-44 leading-none" aria-hidden>
           🦁
@@ -515,30 +539,32 @@ function KawananView() {
         ))}
       </div>
 
-      <Label>Hadiahmu</Label>
+      <Label>{tr('Hadiahmu')}</Label>
       <Group>
         <div className="flex items-center gap-4 px-5 py-3.5">
-          <span className="min-w-0 flex-1 fs-15 text-slate-900">Tiap teman aktif mencatat</span>
+          <span className="min-w-0 flex-1 fs-15 text-slate-900">{tr('Tiap teman aktif mencatat')}</span>
           <span className="flex items-center gap-1.5 fs-15 font-semibold text-emerald-600">
             +{nf(r.refActiveReferrer)} <CoinIcon size={16} />
           </span>
         </div>
         <div className="flex items-center gap-4 px-5 py-3.5">
-          <span className="min-w-0 flex-1 fs-15 text-slate-900">Tiap teman berlangganan</span>
+          <span className="min-w-0 flex-1 fs-15 text-slate-900">{tr('Tiap teman berlangganan')}</span>
           <span className="flex items-center gap-1.5 fs-15 font-semibold text-emerald-600">
             +{nf(r.refPro)} <CoinIcon size={16} />
           </span>
         </div>
       </Group>
       <p className="px-1 fs-13 leading-snug text-slate-500">
-        Hadiah hanya dari teman yang kamu ajak langsung. Teman dianggap aktif setelah mencatat {r.activeMinTx} transaksi
-        di {r.activeMinDays} hari berbeda.
+        {tr(
+          'Hadiah hanya dari teman yang kamu ajak langsung. Teman dianggap aktif setelah mencatat {a} transaksi di {b} hari berbeda.',
+          { a: r.activeMinTx, b: r.activeMinDays },
+        )}
       </p>
 
-      <Label>Kawananmu</Label>
+      <Label>{tr('Kawananmu')}</Label>
       <Group>
         {team.friends.length === 0 ? (
-          <p className="px-5 py-4 fs-14 text-slate-500">Belum ada yang bergabung dengan kodemu.</p>
+          <p className="px-5 py-4 fs-14 text-slate-500">{tr('Belum ada yang bergabung dengan kodemu.')}</p>
         ) : (
           team.friends.map((f, i) => (
             <div key={`${f.name}-${i}`} className="flex items-center gap-4 px-5 py-3.5">
@@ -547,7 +573,9 @@ function KawananView() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate fs-15 font-medium text-slate-900">{f.name}</span>
-                <span className="block fs-13 text-slate-500">Bergabung {shortDate(f.joinedAt)}</span>
+                <span className="block fs-13 text-slate-500">
+                  {tr('Bergabung {t}', { t: tgl(new Date(f.joinedAt), DM) })}
+                </span>
               </span>
               <span className={cn('rounded-full px-2.5 py-1 fs-12 font-semibold', STATUS[f.status].cls)}>
                 {STATUS[f.status].label}
@@ -561,6 +589,7 @@ function KawananView() {
 }
 
 function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
+  const { tr, trBebas, tgl } = useTeks();
   const { toast, confirm } = useFeedback();
   const { data, error, reload } = coins;
   const [months, setMonths] = useState(1);
@@ -571,7 +600,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
     return error ? (
       <Unavailable error={error} onRetry={reload} />
     ) : (
-      <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>
+      <p className="py-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
     );
   const r = data.rules;
   const options = data.redeem?.length
@@ -589,12 +618,16 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
 
   const redeem = async () => {
     const ok = await confirm({
-      title: `Tukar ${formatLsq(cost)}?`,
+      title: tr('Tukar {a}?', { a: formatLsq(cost) }),
       message:
         current !== 'FREE' && current !== chosen.tier
-          ? `${chosen.label} ${months} bulan langsung aktif. Sisa masa ${TIER_LABEL[current]}-mu dikonversi menurut nilainya.`
-          : `${chosen.label} ${months} bulan langsung aktif (ditambahkan ke masa aktif sekarang).`,
-      confirmLabel: 'Tukar',
+          ? tr('{a} {b} bulan langsung aktif. Sisa masa {c}-mu dikonversi menurut nilainya.', {
+              a: chosen.label,
+              b: months,
+              c: TIER_LABEL[current],
+            })
+          : tr('{a} {b} bulan langsung aktif (ditambahkan ke masa aktif sekarang).', { a: chosen.label, b: months }),
+      confirmLabel: tr('Tukar'),
     });
     if (!ok) return;
     setBusy(true);
@@ -603,11 +636,11 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         method: 'POST',
         json: { months, tier: chosen.tier, price: chosen.price },
       });
-      toast.success(`${chosen.label} ${months} bulan aktif!`);
+      toast.success(tr('{a} {b} bulan aktif!', { a: chosen.label, b: months }));
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       await reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menukar LSQ.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menukar LSQ.'));
     } finally {
       setBusy(false);
     }
@@ -623,10 +656,10 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
     <div className="space-y-4">
       <LsqWalletCard balance={data.balance} />
 
-      <Label>Tukar jadi langganan</Label>
+      <Label>{tr('Tukar jadi langganan')}</Label>
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
         {options.length > 1 && (
-          <div role="group" aria-label="Paket" className="flex rounded-full bg-slate-200/60 p-1">
+          <div role="group" aria-label={tr('Paket')} className="flex rounded-full bg-slate-200/60 p-1">
             {options.map((o) => (
               <button
                 key={o.tier}
@@ -654,7 +687,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
                 months === m ? 'bg-white ring-2 ring-slate-900' : 'bg-white/60 ring-slate-200',
               )}
             >
-              <span className="block fs-15 font-bold text-slate-900">{m} bulan</span>
+              <span className="block fs-15 font-bold text-slate-900">{tr('{n} bulan', { n: m })}</span>
               <span className="mt-0.5 flex items-center justify-center gap-1 fs-13 text-slate-500">
                 {formatLsq(chosen.price * m)}
               </span>
@@ -669,10 +702,10 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Crown size={16} />}
           {lower
-            ? `${TIER_LABEL[current]}-mu masih aktif`
+            ? tr('{a}-mu masih aktif', { a: TIER_LABEL[current] })
             : data.balance < cost
-              ? `Kurang ${formatLsq(cost - data.balance)}`
-              : `Tukar jadi ${chosen.label} ${months} bulan`}
+              ? tr('Kurang {a}', { a: formatLsq(cost - data.balance) })
+              : tr('Tukar jadi {a} {b} bulan', { a: chosen.label, b: months })}
         </button>
       </div>
 
@@ -680,15 +713,16 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
           hanya di web. LSQ yang sudah dimiliki tetap bisa dipakai (lihat src/lib/storeBuild.ts). */}
       {noPurchase ? (
         <p className="rounded-[22px] bg-slate-50 p-4 fs-13 leading-snug text-slate-500">
-          Saldo LSQ bisa dipakai di aplikasi ini. Top up LSQ tidak tersedia di aplikasi.
+          {tr('Saldo LSQ bisa dipakai di aplikasi ini. Top up LSQ tidak tersedia di aplikasi.')}
         </p>
       ) : (
         <>
-          <Label>Top up LSQ</Label>
+          <Label>{tr('Top up LSQ')}</Label>
           <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
             <p className="fs-13 leading-snug text-slate-500">
-              Kurs tetap 1 LSQ = Rp1. LSQ hanya dipakai di dalam Leosiqra, tidak bisa dicairkan jadi uang dan tidak bisa
-              dikirim ke akun lain.
+              {tr(
+                'Kurs tetap 1 LSQ = Rp1. LSQ hanya dipakai di dalam Leosiqra, tidak bisa dicairkan jadi uang dan tidak bisa dikirim ke akun lain.',
+              )}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {[10, 25, 50, 100].map((k) => (
@@ -705,7 +739,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
               ))}
             </div>
             <p className="fs-12 text-slate-400">
-              Bayar lewat transfer bank / QRIS, LSQ masuk setelah admin memverifikasi.
+              {tr('Bayar lewat transfer bank / QRIS, LSQ masuk setelah admin memverifikasi.')}
             </p>
           </div>
         </>
@@ -713,13 +747,13 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
 
       {data.prices && data.prices.length > 0 && (
         <>
-          <Label>Dipakai untuk</Label>
+          <Label>{tr('Dipakai untuk')}</Label>
           <Group>
             {data.prices.map((p) => (
               <div key={p.key} className="flex items-center gap-4 px-5 py-3">
-                <span className="min-w-0 flex-1 fs-14 text-slate-700">{p.label}</span>
+                <span className="min-w-0 flex-1 fs-14 text-slate-700">{trBebas(p.label)}</span>
                 <span className="shrink-0 fs-14 font-semibold text-slate-900">
-                  {formatLsq(p.price)} <span className="font-normal text-slate-400">/ {p.per}</span>
+                  {formatLsq(p.price)} <span className="font-normal text-slate-400">/ {trBebas(p.per)}</span>
                 </span>
               </div>
             ))}
@@ -729,9 +763,9 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
 
       {data.withdrawals.length > 0 && (
         <>
-          <Label>Riwayat tarik tunai (lama)</Label>
+          <Label>{tr('Riwayat tarik tunai (lama)')}</Label>
           <p className="-mt-1 px-1 fs-12 text-slate-400">
-            Penarikan sudah ditutup; pengajuan lama tetap diproses admin.
+            {tr('Penarikan sudah ditutup; pengajuan lama tetap diproses admin.')}
           </p>
           <Group>
             {data.withdrawals.map((w) => (
@@ -742,12 +776,12 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
                     {rp(w.amount_idr)} · {w.method}
                   </span>
                   <span className="block fs-13 text-slate-500">
-                    {shortDate(w.created_at)}
+                    {tgl(new Date(w.created_at), DM)}
                     {w.admin_note ? ` · ${w.admin_note}` : ''}
                   </span>
                 </span>
                 <span className={cn('rounded-full px-2.5 py-1 fs-12 font-semibold', STATUS[w.status])}>
-                  {w.status === 'MENUNGGU' ? 'Diproses' : w.status === 'DIBAYAR' ? 'Dibayar' : 'Ditolak'}
+                  {w.status === 'MENUNGGU' ? tr('Diproses') : w.status === 'DIBAYAR' ? tr('Dibayar') : tr('Ditolak')}
                 </span>
               </div>
             ))}
@@ -769,6 +803,7 @@ export function CoinSection({
   go: (v: CoinView) => void;
   openPaket: () => void;
 }) {
+  const { tr } = useTeks();
   const coins = useCoins();
   if (view === 'kawanan') return <KawananView />;
   if (view === 'koin') return <KelolaKoinView coins={coins} />;
@@ -777,7 +812,7 @@ export function CoinSection({
       return coins.error ? (
         <Unavailable error={coins.error} onRetry={coins.reload} />
       ) : (
-        <p className="py-10 text-center fs-14 text-slate-400">Memuat…</p>
+        <p className="py-10 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
       );
     return (
       <Group>
@@ -790,6 +825,7 @@ export function CoinSection({
 
 // Baris ringkas di tampilan Profil: saldo + pintu ke Referral.
 export function CoinProfileRows({ go }: { go: (v: CoinView) => void }) {
+  const { tr } = useTeks();
   const { data } = useCoins();
   return (
     <Group>
@@ -800,7 +836,7 @@ export function CoinProfileRows({ go }: { go: (v: CoinView) => void }) {
       >
         <span className="min-w-0 flex-1">
           <span className="block fs-16 text-slate-900">{LSQ_NAME}</span>
-          <span className="block fs-13 text-slate-500">Top up, tukar paket, bayar fitur AI</span>
+          <span className="block fs-13 text-slate-500">{tr('Top up, tukar paket, bayar fitur AI')}</span>
         </span>
         <span className="flex items-center gap-1.5 fs-16 font-semibold text-slate-900">
           <CoinIcon size={18} /> {data ? formatLsq(data.balance) : '—'}
@@ -813,8 +849,8 @@ export function CoinProfileRows({ go }: { go: (v: CoinView) => void }) {
         className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-slate-100/70"
       >
         <span className="min-w-0 flex-1">
-          <span className="block fs-16 text-slate-900">Referral</span>
-          <span className="block fs-13 text-slate-500">Ajak teman ke Leosiqra</span>
+          <span className="block fs-16 text-slate-900">{tr('Referral')}</span>
+          <span className="block fs-13 text-slate-500">{tr('Ajak teman ke Leosiqra')}</span>
         </span>
         <ChevronRight size={18} className="text-slate-400" />
       </button>

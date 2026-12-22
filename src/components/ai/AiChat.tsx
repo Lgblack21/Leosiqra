@@ -8,6 +8,7 @@ import { aiChatService } from '@/lib/services/aiChatService';
 import { AiMarkdown } from '@/components/ai/AiMarkdown';
 import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type Msg = { role: 'user' | 'model'; text: string; at: Date; fresh?: boolean };
 
@@ -110,6 +111,7 @@ export function AiChat({
   // Opsional: susun header & isi chat sendiri (mis. halaman web dengan panel samping).
   layout?: (header: React.ReactNode, chat: React.ReactNode) => React.ReactNode;
 }) {
+  const { tr, trBebas, tgl } = useTeks();
   const reduce = useReducedMotion();
   const [messages, setMessages] = useState<Msg[] | null>(null);
   const [input, setInput] = useState('');
@@ -167,7 +169,7 @@ export function AiChat({
           ...(cur ?? []),
           {
             role: 'model',
-            text: r.answer || 'Hmm, aku belum dapat jawabannya. Coba tanya lagi ya.',
+            text: r.answer || tr('Hmm, aku belum dapat jawabannya. Coba tanya lagi ya.'),
             at: new Date(),
             fresh: true,
           },
@@ -175,17 +177,17 @@ export function AiChat({
       } catch (e) {
         const raw = e instanceof Error ? e.message : '';
         const msg = /terlalu banyak/i.test(raw)
-          ? 'Pelan-pelan dulu ya 😅 kamu kirim banyak pesan barusan. Coba lagi sebentar lagi.'
+          ? tr('Pelan-pelan dulu ya 😅 kamu kirim banyak pesan barusan. Coba lagi sebentar lagi.')
           : /batas|kuota|AI Leosiqra|gangguan/i.test(raw)
             ? raw
-            : 'Waduh, aku lagi ada kendala nih. Coba kirim ulang sebentar lagi ya.';
+            : tr('Waduh, aku lagi ada kendala nih. Coba kirim ulang sebentar lagi ya.');
         setMessages((cur) => [...(cur ?? []), { role: 'model', text: msg, at: new Date(), fresh: true }]);
       } finally {
         setThinking(false);
         loadQuota();
       }
     },
-    [thinking, loadQuota],
+    [thinking, loadQuota, tr],
   );
 
   const reset = useCallback(async () => {
@@ -227,24 +229,25 @@ export function AiChat({
           >
             <LeoMascot mood="happy" size={variant === 'web' ? 128 : 112} interactive />
             <h2 className="mt-3 fsh-20 font-extrabold tracking-tight text-slate-900 dark:text-white md:fsh-22">
-              Hai! Aku Leo 👋
+              {tr('Hai! Aku Leo 👋')}
             </h2>
             <p className="mt-1 max-w-md fs-13 leading-relaxed text-slate-500 dark:text-slate-400">
-              Aku nyambung ke catatan keuanganmu & data pasar terbaru. Tanya aja santai — pengeluaran, budget, tabungan,
-              investasi.
+              {tr(
+                'Aku nyambung ke catatan keuanganmu & data pasar terbaru. Tanya aja santai — pengeluaran, budget, tabungan, investasi.',
+              )}
             </p>
             <div className="mt-5 flex w-full flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s, i) => (
                 <motion.button
                   key={s.label}
                   type="button"
-                  onClick={() => send(s.prompt)}
+                  onClick={() => send(trBebas(s.prompt))}
                   initial={reduce ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 + i * 0.05 }}
                   className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 fs-13 font-semibold text-slate-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
                 >
-                  <span aria-hidden>{s.emoji}</span> {s.label}
+                  <span aria-hidden>{s.emoji}</span> {trBebas(s.label)}
                 </motion.button>
               ))}
             </div>
@@ -279,12 +282,12 @@ export function AiChat({
                       )}
                     </div>
                     <div className="mt-1 flex items-center gap-2 px-1 fs-10 font-semibold text-slate-400">
-                      {m.at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                      {tgl(m.at, { hour: '2-digit', minute: '2-digit' })}
                       {m.role === 'model' && (
                         <button
                           type="button"
                           onClick={() => copy(m.text, i)}
-                          aria-label="Salin jawaban"
+                          aria-label={tr('Salin jawaban')}
                           className="rounded-md p-1 opacity-60 transition-opacity hover:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                         >
                           {copied === i ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
@@ -297,10 +300,10 @@ export function AiChat({
                           <button
                             key={f}
                             type="button"
-                            onClick={() => send(f)}
+                            onClick={() => send(trBebas(f))}
                             className="rounded-full border border-indigo-100 bg-indigo-50/60 px-3 py-1.5 fs-12 font-bold text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300"
                           >
-                            {f}
+                            {trBebas(f)}
                           </button>
                         ))}
                       </div>
@@ -313,7 +316,7 @@ export function AiChat({
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3">
                 <AiOrb size={32} thinking />
                 <div className="flex items-center gap-2 rounded-3xl rounded-tl-lg border border-slate-100 bg-white px-4 py-3 fs-13 font-semibold text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  Leo lagi mikir
+                  {tr('Leo lagi mikir')}
                   <span className="flex gap-1">
                     {[0, 1, 2].map((d) => (
                       <motion.span
@@ -345,10 +348,10 @@ export function AiChat({
                   key={s.label}
                   type="button"
                   disabled={thinking}
-                  onClick={() => send(s.prompt)}
+                  onClick={() => send(trBebas(s.prompt))}
                   className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-600 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300"
                 >
-                  {s.emoji} {s.label}
+                  {s.emoji} {trBebas(s.label)}
                 </button>
               ))}
             </div>
@@ -365,15 +368,15 @@ export function AiChat({
                 }
               }}
               rows={1}
-              placeholder="Tanya Leo soal keuanganmu…"
-              aria-label="Pesan untuk Leo"
+              placeholder={tr('Tanya Leo soal keuanganmu…')}
+              aria-label={tr('Pesan untuk Leo')}
               className="max-h-[140px] min-h-[24px] flex-1 resize-none bg-transparent py-2.5 fs-15 text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
             />
             <button
               type="button"
               onClick={() => send(input)}
               disabled={!input.trim() || thinking}
-              aria-label="Kirim"
+              aria-label={tr('Kirim')}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/30 transition-all active:scale-90 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:from-slate-700 dark:disabled:to-slate-700"
             >
               <ArrowUp size={18} strokeWidth={2.6} />
@@ -388,12 +391,12 @@ export function AiChat({
                     : 'font-semibold text-slate-500 dark:text-slate-400'
                 }
               >
-                Sisa {Math.max(0, quota.limit - quota.used)}/{quota.limit} chat hari ini
-                {!quota.isPro ? ` · PRO ${quota.pro}×/hari` : ''} ·{' '}
+                {tr('Sisa {a}/{b} chat hari ini', { a: Math.max(0, quota.limit - quota.used), b: quota.limit })}
+                {!quota.isPro ? ` ${tr('· PRO {a}×/hari', { a: quota.pro })}` : ''} ·{' '}
               </span>
             )}
-            {variant === 'web' ? 'Enter untuk kirim · Shift+Enter baris baru · ' : ''}AI bisa keliru — cek lagi sebelum
-            ambil keputusan penting.
+            {variant === 'web' ? `${tr('Enter untuk kirim · Shift+Enter baris baru')} · ` : ''}
+            {tr('AI bisa keliru — cek lagi sebelum ambil keputusan penting.')}
           </p>
         </div>
       </div>

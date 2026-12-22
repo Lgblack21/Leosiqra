@@ -36,16 +36,16 @@ import { useMyAvatar } from '@/lib/useMyAvatar';
 import { useTema } from '@/lib/tema';
 import { PilihBahasa } from '@/components/settings/PilihBahasa';
 import { TemaStrip } from '@/components/settings/TemaPicker';
-import { useTeks } from '@/lib/bahasa/teks';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
+const THEME_OPTIONS: { value: ThemeMode; label: Teks; icon: typeof Sun }[] = [
   { value: 'light', label: 'Terang', icon: Sun },
   { value: 'dark', label: 'Gelap', icon: Moon },
   { value: 'system', label: 'Sistem', icon: Smartphone },
 ];
 
 export default function ProfilePage() {
-  const { tr } = useTeks();
+  const { tr, trBebas } = useTeks();
   const router = useRouter();
   const versi = useVersiPlatform();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -76,7 +76,7 @@ export default function ProfilePage() {
     return Number.isFinite(diff) && diff >= 0 ? diff : null;
   })();
 
-  const displayName = me?.name || profile?.name || user?.displayName || 'Pengguna';
+  const displayName = me?.name || profile?.name || user?.displayName || tr('Pengguna');
   const initials = displayName
     .split(' ')
     .map((w) => w[0])
@@ -107,7 +107,7 @@ export default function ProfilePage() {
       });
       setReport({ ...report, enabled: res.enabled });
     } catch (e) {
-      setReportError(e instanceof Error ? e.message : 'Gagal mengubah pengaturan.');
+      setReportError(e instanceof Error ? e.message : tr('Gagal mengubah pengaturan.'));
     } finally {
       setReportSaving(false);
     }
@@ -160,12 +160,14 @@ export default function ProfilePage() {
             </span>
           )}
           <span className="rounded-full bg-white/15 px-3 py-1.5 fs-11 font-bold text-white/90">
-            {temaInfo.emoji} Tema {temaInfo.nama}
+            {temaInfo.emoji} {tr('Tema {x}', { x: temaInfo.nama })}
           </span>
         </div>
         {remainingDays !== null && (
           <p className={`relative mt-2 fs-12 font-bold ${remainingDays <= 3 ? 'text-rose-200' : 'text-white/75'}`}>
-            {remainingDays === 0 ? 'Masa aktif berakhir hari ini' : `Masa aktif sisa ${remainingDays} hari`}
+            {remainingDays === 0
+              ? tr('Masa aktif berakhir hari ini')
+              : tr('Masa aktif sisa {a} hari', { a: remainingDays })}
           </p>
         )}
       </FadeIn>
@@ -181,8 +183,10 @@ export default function ProfilePage() {
             <Coins size={18} />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">Koin LSQ</span>
-            <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">Saldo & top up</span>
+            <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+              {tr('Koin LSQ')}
+            </span>
+            <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{tr('Saldo & top up')}</span>
           </span>
         </Link>
         <Link
@@ -193,7 +197,9 @@ export default function ProfilePage() {
             <History size={18} />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">Yang baru</span>
+            <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+              {tr('Yang baru')}
+            </span>
             <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{versi.label}</span>
           </span>
         </Link>
@@ -201,7 +207,7 @@ export default function ProfilePage() {
 
       <FadeIn delay={0.05}>
         <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1 mb-2">
-          Tampilan
+          {tr('Tampilan')}
         </h2>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-3">
           <div className="flex items-center gap-2.5">
@@ -209,12 +215,14 @@ export default function ProfilePage() {
               <Palette size={15} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">Tema</span>
-              <span className="block fs-11 text-slate-400 dark:text-slate-500">Warna & motif di semua halaman</span>
+              <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">{tr('Tema')}</span>
+              <span className="block fs-11 text-slate-400 dark:text-slate-500">
+                {tr('Warna & motif di semua halaman')}
+              </span>
             </span>
           </div>
           <TemaStrip />
-          <span className="block pt-1 text-sm font-bold text-slate-700 dark:text-slate-300">Mode</span>
+          <span className="block pt-1 text-sm font-bold text-slate-700 dark:text-slate-300">{tr('Mode')}</span>
           <div className="grid grid-cols-3 gap-2">
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
               const active = theme === value;
@@ -233,12 +241,12 @@ export default function ProfilePage() {
                   }`}
                 >
                   <Icon size={16} />
-                  {label}
+                  {tr(label)}
                 </button>
               );
             })}
           </div>
-          <span className="block pt-1 text-sm font-bold text-slate-700 dark:text-slate-300">Ukuran teks</span>
+          <span className="block pt-1 text-sm font-bold text-slate-700 dark:text-slate-300">{tr('Ukuran teks')}</span>
           <div className="grid grid-cols-3 gap-2">
             {TEXT_SIZES.map((t) => {
               const active = textSize === t.id;
@@ -260,9 +268,9 @@ export default function ProfilePage() {
                     style={{ fontSize: t.id === 'kecil' ? 13 : t.id === 'sedang' ? 16 : 19 }}
                     className="font-black leading-none"
                   >
-                    Aa
+                    {tr('Aa')}
                   </span>
-                  {t.label}
+                  {trBebas(t.label)}
                 </button>
               );
             })}
@@ -276,7 +284,7 @@ export default function ProfilePage() {
             <span className="min-w-0 flex-1">
               {/* Selalu tiga bahasa: yang salah pilih bahasa tetap bisa menemukannya. */}
               <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">
-                Bahasa · Language · 语言
+                {tr('Bahasa · Language · 语言')}
               </span>
               <span className="block fs-11 text-slate-400 dark:text-slate-500">
                 {tr('Sebagian halaman masih berbahasa Indonesia')}
@@ -292,10 +300,10 @@ export default function ProfilePage() {
                 <Mail size={16} className="text-indigo-600 shrink-0" />
                 <div className="min-w-0">
                   <span className="text-sm font-bold text-slate-700 dark:text-slate-300 block">
-                    Laporan bulanan via email
+                    {tr('Laporan bulanan via email')}
                   </span>
                   <span className="fs-11 font-medium text-slate-400 dark:text-slate-500 block">
-                    Ringkasan keuangan tiap awal bulan
+                    {tr('Ringkasan keuangan tiap awal bulan')}
                   </span>
                 </div>
               </div>
@@ -303,7 +311,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={toggleReport}
                 disabled={reportSaving}
-                aria-label="Laporan bulanan via email"
+                aria-label={tr('Laporan bulanan via email')}
                 aria-pressed={report.enabled}
                 className={`w-11 h-6 rounded-full relative shrink-0 transition-colors disabled:opacity-50 ${
                   report.enabled ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'
@@ -321,7 +329,7 @@ export default function ProfilePage() {
 
       <FadeIn delay={0.075}>
         <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1 mb-2">
-          Akun & data
+          {tr('Akun & data')}
         </h2>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {(
@@ -351,8 +359,8 @@ export default function ProfilePage() {
                 <Icon size={17} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{t}</span>
-                <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{d}</span>
+                <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{tr(t)}</span>
+                <span className="block truncate fs-11 text-slate-400 dark:text-slate-500">{tr(d)}</span>
               </span>
               <ChevronRight size={16} className="shrink-0 text-slate-300 dark:text-slate-600" />
             </Link>
@@ -362,7 +370,7 @@ export default function ProfilePage() {
 
       <FadeIn delay={0.08}>
         <h2 className="fs-10 font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1 mb-2">
-          AI agent
+          {tr('AI agent')}
         </h2>
         <McpConnectCard />
       </FadeIn>
@@ -375,16 +383,16 @@ export default function ProfilePage() {
           className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-500/20 text-rose-500 font-bold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform"
         >
           <LogOut size={16} />
-          {loggingOut ? 'Keluar...' : 'Keluar'}
+          {loggingOut ? tr('Keluar...') : tr('Keluar akun')}
         </button>
       </FadeIn>
       <FadeIn delay={0.11}>
         <HapusAkunButton className="py-3.5 fs-14 dark:border-rose-500/20 dark:bg-slate-900" afterPath="/masuk" />
       </FadeIn>
       <Link href="/app/versi" className="block pb-2 text-center fs-11 font-bold text-slate-400 dark:text-slate-500">
-        Leosiqra {versi.label}
-        {versi.isi ? ` · isi ${versi.isi}` : ''} ·{' '}
-        <span className="text-indigo-500 dark:text-indigo-400">Riwayat versi</span>
+        {tr('Leosiqra')} {versi.label}
+        {versi.isi ? ` ${tr('· isi {a}', { a: versi.isi })}` : ''} ·{' '}
+        <span className="text-indigo-500 dark:text-indigo-400">{tr('Riwayat versi')}</span>
       </Link>
     </div>
   );

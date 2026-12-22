@@ -9,11 +9,7 @@ import { auth } from '@/lib/cf-client';
 import { ADJ_MAX_DAYS, adjustDailyPlan, adjustDelta, newAdjustRequestId } from '@/lib/balanceAdjust';
 import { cn, formatMoney } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
-
-const fmtDate = (ymd: string) => {
-  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
-};
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   account: Account | null;
@@ -38,6 +34,11 @@ export function AdjustBalanceSheet({ account, onClose, onDone }: Props) {
 }
 
 function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Account }) {
+  const { tr, tgl } = useTeks();
+  const fmtDate = (ymd: string) => {
+    const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);
+    return tgl(new Date(y, m - 1, d), { day: 'numeric', month: 'short' });
+  };
   const [actual, setActual] = useState('');
   const [note, setNote] = useState('');
   const [daily, setDaily] = useState(false);
@@ -80,12 +81,17 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
       const tanda = `${delta > 0 ? '+' : '−'}${formatMoney(Math.abs(delta), cur)}`;
       onDone(
         daily
-          ? `${delta > 0 ? 'Pemasukan' : 'Pengeluaran'} ${tanda} dicatat${r.days && r.days > 1 ? ` dalam ${r.days} hari` : ''} — saldo ${account.name} sudah pas`
-          : `Saldo ${account.name} disesuaikan ${tanda}`,
+          ? tr(
+              r.days && r.days > 1
+                ? '{t} {a} dicatat dalam {n} hari — saldo {r} sudah pas'
+                : '{t} {a} dicatat — saldo {r} sudah pas',
+              { t: tr(delta > 0 ? 'Pemasukan' : 'Pengeluaran'), a: tanda, n: r.days ?? 1, r: account.name },
+            )
+          : tr('Saldo {r} disesuaikan {a}', { r: account.name, a: tanda }),
       );
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan. Coba lagi.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan. Coba lagi.'));
       setBusy(false);
     }
   };
@@ -94,7 +100,7 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
     <BottomSheet
       isOpen
       onClose={onClose}
-      title="Sesuaikan saldo"
+      title={tr('Sesuaikan saldo')}
       footer={
         <div className="pb-[env(safe-area-inset-bottom)]">
           <AmountKeypad value={actual} onChange={setActual} currencySymbol={cur} />
@@ -105,7 +111,7 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
               disabled={busy || delta === null || delta === 0}
               className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
             >
-              {busy ? 'Menyimpan...' : 'Simpan'}
+              {busy ? tr('Menyimpan...') : tr('Simpan')}
             </button>
           </div>
         </div>
@@ -120,13 +126,13 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
 
         <div className="rounded-3xl bg-slate-50 dark:bg-slate-800/60 p-4 grid grid-cols-2 gap-3">
           <div className="min-w-0">
-            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">Tercatat</p>
+            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">{tr('Tercatat')}</p>
             <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
               {formatMoney(balance, cur)}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">Saldo sebenarnya</p>
+            <p className="fs-10 font-bold text-slate-400 uppercase tracking-wider">{tr('Saldo sebenarnya')}</p>
             <p className="text-sm font-black text-indigo-600 dark:text-indigo-400 tabular-nums truncate">
               {actualNum !== null ? formatMoney(actualNum, cur) : '—'}
             </p>
@@ -134,10 +140,10 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
         </div>
 
         <p className="px-1 text-xs text-slate-500 dark:text-slate-400">
-          Ketik saldo {account.name} sesuai m-banking atau dompet.{' '}
+          {tr('Ketik saldo {r} sesuai m-banking atau dompet.', { r: account.name })}{' '}
           {daily
-            ? 'Selisihnya dicatat sebagai pemasukan/pengeluaran harian.'
-            : 'Selisihnya dicatat sebagai penyesuaian, tidak dihitung pemasukan atau pengeluaran.'}
+            ? tr('Selisihnya dicatat sebagai pemasukan/pengeluaran harian.')
+            : tr('Selisihnya dicatat sebagai penyesuaian, tidak dihitung pemasukan atau pengeluaran.')}
         </p>
 
         {delta !== null && (
@@ -151,7 +157,9 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
                   : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
             )}
           >
-            <span>{delta === 0 ? 'Sudah sama, tidak ada selisih' : delta > 0 ? 'Saldo naik' : 'Saldo turun'}</span>
+            <span>
+              {delta === 0 ? tr('Sudah sama, tidak ada selisih') : delta > 0 ? tr('Saldo naik') : tr('Saldo turun')}
+            </span>
             {delta !== 0 && (
               <span className="tabular-nums">
                 {delta > 0 ? '+' : '−'}
@@ -181,20 +189,30 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
           />
           <span className="min-w-0">
             <span className="block text-xs font-black text-slate-900 dark:text-white">
-              Catat sebagai transaksi harian
+              {tr('Catat sebagai transaksi harian')}
             </span>
             <span className="block fs-11 text-slate-500 dark:text-slate-400">
-              Lama tidak mencatat? Selisihnya dibagi rata per hari sejak transaksi terakhir rekening ini, masuk ke
-              laporan sebagai {delta !== null && delta > 0 ? 'pemasukan' : 'pengeluaran'} tak tercatat.
+              {tr(
+                delta !== null && delta > 0
+                  ? 'Lama tidak mencatat? Selisihnya dibagi rata per hari sejak transaksi terakhir rekening ini, masuk ke laporan sebagai pemasukan tak tercatat.'
+                  : 'Lama tidak mencatat? Selisihnya dibagi rata per hari sejak transaksi terakhir rekening ini, masuk ke laporan sebagai pengeluaran tak tercatat.',
+              )}
             </span>
             {daily && delta !== null && delta !== 0 && (
               <span className="mt-1 block fs-11 font-bold text-indigo-700 dark:text-indigo-300">
                 {!plan
-                  ? 'Menghitung…'
+                  ? tr('Menghitung…')
                   : plan.days > 1
-                    ? `${plan.days} hari (${fmtDate(plan.from)} – ${fmtDate(plan.to)}) · ±${formatMoney(plan.perDay, cur)}/hari`
-                    : `1 catatan hari ini${plan.last ? ' (transaksi terakhir juga hari ini)' : ''}`}
-                {plan && plan.days === ADJ_MAX_DAYS ? ' · maks 60 hari terakhir' : ''}
+                    ? tr('{a} hari ({b} – {c}) · ±{d}/hari', {
+                        a: plan.days,
+                        b: fmtDate(plan.from),
+                        c: fmtDate(plan.to),
+                        d: formatMoney(plan.perDay, cur),
+                      })
+                    : plan.last
+                      ? tr('1 catatan hari ini (transaksi terakhir juga hari ini)')
+                      : tr('1 catatan hari ini')}
+                {plan && plan.days === ADJ_MAX_DAYS ? ` ${tr('· maks 60 hari terakhir')}` : ''}
               </span>
             )}
           </span>
@@ -204,7 +222,7 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
           value={note}
           maxLength={120}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Catatan (opsional), mis. biaya admin bank"
+          placeholder={tr('Catatan (opsional), mis. biaya admin bank')}
           className="w-full rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-300"
         />
       </div>

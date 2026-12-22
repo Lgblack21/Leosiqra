@@ -10,6 +10,7 @@ import { SAVING_GOALS } from '@/lib/savingsGoals';
 import { cn, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { RECURRING_INTERVALS, INTERVAL_LABEL } from '@/lib/recurringIntervals';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 type RType = RecurringTransaction['type'];
 type Interval = RecurringTransaction['interval'];
@@ -23,7 +24,7 @@ interface Props {
   editing: RecurringTransaction | null;
 }
 
-const TYPES: Array<[RType, string]> = [
+const TYPES: Array<[RType, Teks]> = [
   ['Pengeluaran', 'Keluar'],
   ['Pemasukan', 'Masuk'],
   ['Tabungan', 'Tabungan'],
@@ -42,6 +43,7 @@ const chip = (active: boolean) =>
   );
 
 export function RecurringSheet({ isOpen, onClose, accounts, categories, editing }: Props) {
+  const { tr, trBebas, kat } = useTeks();
   const [name, setName] = useState('');
   const [type, setType] = useState<RType>('Pengeluaran');
   const [category, setCategory] = useState('');
@@ -105,7 +107,7 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
       lightTap();
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan jadwal.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan jadwal.'));
     } finally {
       setBusy(false);
     }
@@ -115,7 +117,7 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={editing ? 'Edit Jadwal' : 'Jadwal Baru'}
+      title={editing ? tr('Edit Jadwal') : tr('Jadwal Baru')}
       footer={
         <div className="pb-[env(safe-area-inset-bottom)]">
           <AmountKeypad value={amount} onChange={setAmount} currencySymbol={account?.currency ?? 'IDR'} />
@@ -127,8 +129,11 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
               className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm disabled:opacity-40 active:scale-[0.98] transition-all"
             >
               {busy
-                ? 'Menyimpan...'
-                : `Simpan ${amountNumber > 0 ? groupDigits(amount) : ''} · ${INTERVAL_LABEL[interval].toLowerCase()}`}
+                ? tr('Menyimpan...')
+                : tr('Simpan {a} · {b}', {
+                    a: amountNumber > 0 ? groupDigits(amount) : '',
+                    b: trBebas(INTERVAL_LABEL[interval]).toLowerCase(),
+                  })}
             </button>
           </div>
         </div>
@@ -158,7 +163,7 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
                   : 'text-slate-500',
               )}
             >
-              {label}
+              {tr(label)}
             </button>
           ))}
         </div>
@@ -166,14 +171,14 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Nama, mis. Netflix / Gaji / Nabung DD"
+          placeholder={tr('Nama, mis. Netflix / Gaji / Nabung DD')}
           className={inputClass}
-          aria-label="Nama"
+          aria-label={tr('Nama')}
         />
 
         <div>
           <p className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2 px-1">
-            {type === 'Tabungan' ? 'Pos tabungan' : 'Kategori'}
+            {type === 'Tabungan' ? tr('Pos tabungan') : tr('Kategori')}
           </p>
           {options.length > 0 && (
             <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 mb-2">
@@ -187,7 +192,7 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
                   }}
                   className={chip(category === c)}
                 >
-                  {c}
+                  {kat(c)}
                 </button>
               ))}
             </div>
@@ -196,9 +201,9 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
             <input
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              placeholder="atau ketik kategori"
+              placeholder={tr('atau ketik kategori')}
               className={inputClass}
-              aria-label="Kategori"
+              aria-label={tr('Kategori')}
             />
           )}
         </div>
@@ -214,7 +219,7 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
               }}
               className={chip(interval === i)}
             >
-              {i}
+              {trBebas(i)}
             </button>
           ))}
         </div>
@@ -223,11 +228,11 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
           accounts={accounts}
           value={accountId}
           onChange={setAccountId}
-          label={type === 'Pemasukan' ? 'Masuk ke rekening' : 'Dari rekening'}
+          label={type === 'Pemasukan' ? tr('Masuk ke rekening') : tr('Dari rekening')}
         />
         <div>
           <label className="fs-10 font-black text-slate-400 uppercase tracking-widest mb-2 px-1 block">
-            Tanggal berikutnya
+            {tr('Tanggal berikutnya')}
           </label>
           <input
             type="date"
@@ -235,25 +240,25 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
             min={today}
             onChange={(e) => setNextDate(e.target.value)}
             className={inputClass}
-            aria-label="Tanggal berikutnya"
+            aria-label={tr('Tanggal berikutnya')}
           />
           {dateInvalid && !unchangedDate && (
             <p className="mt-2 px-1 fs-11 font-bold text-rose-500">
               {missedToday
-                ? 'Pencatatan hari ini sudah lewat (jam 10:00). Pilih besok atau setelahnya.'
-                : 'Tanggal lampau tidak akan dijalankan — pilih tanggal mendatang.'}
+                ? tr('Pencatatan hari ini sudah lewat (jam 10:00). Pilih besok atau setelahnya.')
+                : tr('Tanggal lampau tidak akan dijalankan — pilih tanggal mendatang.')}
             </p>
           )}
         </div>
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Catatan (opsional)"
+          placeholder={tr('Catatan (opsional)')}
           className={inputClass}
-          aria-label="Catatan"
+          aria-label={tr('Catatan')}
         />
         <p className="fs-11 text-slate-400 px-1">
-          Dicatat otomatis tiap jam 10:00 WIB pada tanggalnya, dan saldo rekening ikut berubah.
+          {tr('Dicatat otomatis tiap jam 10:00 WIB pada tanggalnya, dan saldo rekening ikut berubah.')}
         </p>
       </div>
     </BottomSheet>
