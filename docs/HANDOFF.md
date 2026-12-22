@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.20.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: paket Basic / PRO / MAX + bonus LSQ.**
+- **2026-12-22 — 4.21.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: paket Basic / PRO / MAX + bonus LSQ.**
   Kolom `users.plan` ber-CHECK FREE/PRO → paket disimpan di `metadata_json $.paket`: BASIC = plan FREE + BASIC, MAX = plan PRO + MAX
   (`tierOf`/`userTier`/`limitTier` di Worker; `src/lib/paket.ts` di klien, batasnya harus sama di dua tempat). Harga di admin ›
   Pengaturan › Member (`proPackages[].tier`; entri tanpa tier = PRO). Bonus `SUB_BONUS_PCT` 10% (ledger `sub_bonus`, sekali per tiket),

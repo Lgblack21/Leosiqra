@@ -192,7 +192,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.18.0 | 22 Des 2026 | Logo baru Leosiqra |
 | 4.18.1 | 22 Des 2026 | Layar pembuka lebih bersih |
 | 4.18.2 | 22 Des 2026 | Link unduh APK di Pengaturan, termasuk di tablet |
-| 4.20.0 | 22 Des 2026 | Paket Basic, PRO, dan MAX dengan bonus LSQ |
+| 4.21.0 | 22 Des 2026 | Paket Basic, PRO, dan MAX dengan bonus LSQ |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -207,7 +207,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.20.0 — 2026-12-22 — Paket Basic, PRO, dan MAX dengan bonus LSQ
+## 4.21.0 — 2026-12-22 — Paket Basic, PRO, dan MAX dengan bonus LSQ
 
 - **Tiga paket langganan: Basic, PRO, dan MAX.** Bedanya ada di jatah AI per hari, jumlah dompet bersama, dan akun tim Usahaku. Semua paket tetap bisa mencatat, bikin budget, dan lihat laporan.
 - **Bonus Leosiqra Coin tiap langganan.** Setiap pembayaran paket yang disetujui dapat LSQ sebesar 10% dari harganya.
