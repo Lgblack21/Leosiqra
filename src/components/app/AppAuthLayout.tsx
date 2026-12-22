@@ -17,19 +17,25 @@ export function AppAuthLayout({
   title,
   subtitle,
   backHref,
+  onBack,
   compact = false,
   children,
   bottom,
+  footer,
 }: {
   title: string;
   subtitle?: string;
   /** Tombol kembali di kiri atas (daftar / lupa sandi). */
   backHref?: string;
+  /** Tombol kembali tanpa pindah halaman (mis. dari form masuk ke layar depan). */
+  onBack?: () => void;
   /** Logo lebih kecil supaya form panjang (daftar) tetap muat. */
   compact?: boolean;
   children: React.ReactNode;
   /** Baris di bawah form, mis. "Belum punya akun? Daftar". */
   bottom?: React.ReactNode;
+  /** Pengganti catatan kaki bawaan (mis. versi terjemahan). */
+  footer?: React.ReactNode;
 }) {
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -43,10 +49,10 @@ export function AppAuthLayout({
       <EntranceBackdrop className="fixed" />
       {iosShield && <StatusBarShield color={iosShield} className="z-[60]" />}
 
-      {backHref && (
+      {(backHref || onBack) && (
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? router.back() : router.replace(backHref))}
+          onClick={() => (onBack ? onBack() : window.history.length > 1 ? router.back() : router.replace(backHref ?? '/masuk'))}
           aria-label="Kembali"
           className="absolute left-4 top-[calc(env(safe-area-inset-top)+12px)] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm ring-1 ring-white backdrop-blur active:scale-95"
         >
@@ -76,7 +82,7 @@ export function AppAuthLayout({
           {subtitle && <p className="mt-1 fs-14 font-medium text-slate-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
           {bottom && <div className="mt-6 text-center fs-14 font-medium text-slate-500">{bottom}</div>}
-          <EntranceFooter className="mt-7 fs-11 text-slate-400" />
+          {footer ?? <EntranceFooter className="mt-7 fs-11 text-slate-400" />}
         </div>
       </motion.section>
     </main>

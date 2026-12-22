@@ -149,12 +149,12 @@ async function kirim<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...option
     if (!response.ok) {
       // 5xx tanpa JSON = gangguan sebelum sampai ke Worker, bukan jawaban aplikasi.
       if (!terbaca && response.status >= 500 && modeAplikasi()) throw new GagalJaringan();
-      const { error: pesan, code } = (data as { error?: string; code?: string } | undefined) ?? {};
-      // Aplikasi: dikunci server (PIN) atau akun dipakai di HP lain → layar kunci di KunciAplikasi.
+      const { error: pesan, code, sisa } = (data as { error?: string; code?: string; sisa?: number } | undefined) ?? {};
+      // Aplikasi: dikunci server (kunci aplikasi) atau akun dipakai di HP lain → layar kunci di KunciAplikasi.
       if (typeof window !== 'undefined' && (response.status === 423 || code === 'device_moved' || code === 'pin_blocked')) {
         window.dispatchEvent(new CustomEvent(KUNCI_EVENT, { detail: { code: code ?? 'app_locked', pesan } }));
       }
-      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), { status: response.status, code });
+      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), { status: response.status, code, sisa });
     }
     // Terputus di tengah jawaban, atau halaman login Wi-Fi umum yang menyamar jadi jawaban.
     if (!terbaca) throw new GagalJaringan();

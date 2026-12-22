@@ -14,6 +14,10 @@ import { isNativeApp } from '@/lib/pwaInstall';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { loginScope, sanitizeNext, withNext } from '@/lib/authNext';
 import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
+import { BerandaDepan } from '@/components/app/BerandaDepan';
+import { applyBarColor } from '@/lib/themeColor';
+import { ENTRANCE_BAR } from '@/components/app/AppEntrance';
+import { t, useBahasa } from '@/lib/bahasaDepan';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
 import { googleAuthHref, readSignupSource } from '@/lib/signupSource';
 
@@ -35,6 +39,10 @@ export default function AppLoginPage() {
   const [next, setNext] = useState('/app');
   // HP/perangkat baru: tunggu persetujuan dari HP lama atau kode email.
   const [lanjutan, setLanjutan] = useState<LoginTertunda | null>(null);
+  // Layar depan gaya aplikasi bank (banner, Masuk / Buat Akun). Langsung ke form kalau datang
+  // dengan pesan galat Google atau untuk memasukkan kode email.
+  const [depan, setDepan] = useState(true);
+  const b = useBahasa();
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) void SplashScreen.hide();
@@ -45,6 +53,7 @@ export default function AppLoginPage() {
     const oauthError = params.get('error');
     if (oauthError) setError(oauthError.slice(0, 200));
     if (params.get('kode') === '1') setLanjutan({ mode: 'cek' });
+    if (oauthError || params.get('kode') === '1' || params.get('form') === '1') setDepan(false);
     // Sudah masuk (mis. tombol back) → langsung ke aplikasi.
     cloudflareApi<{ user?: { id?: string } | null }>('/api/auth/me')
       .then((r) => {
@@ -89,7 +98,7 @@ export default function AppLoginPage() {
       else if (tunda) setLanjutan(tunda);
       else go(r.user?.role);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'Gagal masuk. Periksa email dan sandi.');
+      setError(err instanceof Error && err.message ? err.message : t(b, 'gagalMasuk'));
     } finally {
       setLoading(false);
     }
@@ -114,15 +123,50 @@ export default function AppLoginPage() {
     return true;
   };
 
+  if (depan) {
+    return (
+      <main className="relative min-h-[100dvh]" style={{ colorScheme: 'light' }}>
+        <BarDepan />
+        <BerandaDepan
+          tengah={
+            <>
+              <p className="fs-15 font-medium text-slate-600">{t(b, 'selamatDatang')}</p>
+              <p className="mt-0.5 fs-24 font-extrabold tracking-tight text-[#1E3A8A]">Leosiqra</p>
+              <p className="mt-1.5 max-w-xs fs-14 leading-relaxed text-slate-500">{t(b, 'ajakan')}</p>
+            </>
+          }
+          aksi={
+            <div className="space-y-3">
+              <button type="button" onClick={() => setDepan(false)} className={appPrimaryBtn}>
+                {t(b, 'masuk')}
+              </button>
+              <Link
+                href={withNext('/masuk/daftar', next)}
+                className="flex h-14 w-full items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/20 bg-white fs-16 font-extrabold text-[#1E3A8A] active:scale-[0.98]"
+              >
+                {t(b, 'buatAkun')}
+              </Link>
+            </div>
+          }
+        />
+      </main>
+    );
+  }
+
   return (
     <AppAuthLayout
-      title="Selamat datang"
-      subtitle="Masuk untuk lanjut mencatat keuanganmu."
+      title={t(b, 'judulMasuk')}
+      subtitle={t(b, 'subMasuk')}
+      onBack={() => {
+        setError('');
+        setDepan(true);
+      }}
+      footer={<p className="mt-7 text-center fs-11 font-medium leading-relaxed text-slate-400">{t(b, 'catatanKaki')}</p>}
       bottom={
         <>
-          Belum punya akun?{' '}
+          {t(b, 'belumPunya')}{' '}
           <Link href={withNext('/masuk/daftar', next)} className={appLink}>
-            Daftar
+            {t(b, 'daftar')}
           </Link>
         </>
       }
@@ -143,8 +187,8 @@ export default function AppLoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            aria-label="Email"
+            placeholder={t(b, 'email')}
+            aria-label={t(b, 'email')}
             className={appInput}
           />
         </label>
@@ -156,14 +200,14 @@ export default function AppLoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Sandi"
-            aria-label="Sandi"
+            placeholder={t(b, 'sandi')}
+            aria-label={t(b, 'sandi')}
             className={appInput}
           />
           <button
             type="button"
             onClick={() => setShow((v) => !v)}
-            aria-label={show ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
+            aria-label={t(b, show ? 'sembunyiSandi' : 'lihatSandi')}
             className="shrink-0 p-1 text-slate-400"
           >
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -171,11 +215,11 @@ export default function AppLoginPage() {
         </label>
         <div className="flex justify-end">
           <Link href={withNext('/masuk/lupa-sandi', next)} className={`py-1 fs-13 ${appLink}`}>
-            Lupa sandi?
+            {t(b, 'lupaSandi')}
           </Link>
         </div>
         <button type="submit" disabled={loading || !email.trim() || !password} className={appPrimaryBtn}>
-          {loading ? <Loader2 size={20} className="animate-spin" /> : 'Masuk'}
+          {loading ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
         </button>
       </form>
 
@@ -183,14 +227,14 @@ export default function AppLoginPage() {
         <>
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-100" />
-            <span className="fs-12 font-medium text-slate-400">atau</span>
+            <span className="fs-12 font-medium text-slate-400">{t(b, 'atau')}</span>
             <span className="h-px flex-1 bg-slate-100" />
           </div>
           <a
             href={googleHref}
             className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white fs-15 font-bold text-slate-700 active:scale-[0.99]"
           >
-            <GoogleIcon size={19} /> Masuk dengan Google
+            <GoogleIcon size={19} /> {t(b, 'masukGoogle')}
           </a>
         </>
       )}
@@ -216,4 +260,10 @@ export default function AppLoginPage() {
       )}
     </AppAuthLayout>
   );
+}
+
+/** Bilah status Android ikut warna atas layar depan. */
+function BarDepan() {
+  useEffect(() => applyBarColor(ENTRANCE_BAR), []);
+  return null;
 }

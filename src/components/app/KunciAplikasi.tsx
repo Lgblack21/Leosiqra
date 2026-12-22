@@ -7,7 +7,10 @@ import { cloudflareApi, GagalJaringan, KUNCI_EVENT } from '@/lib/cloudflare-api'
 import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, type User } from '@/lib/cf-auth';
 import { refreshAllData } from '@/lib/cf-firestore';
-import { EntranceBackdrop, Wordmark } from '@/components/app/AppEntrance';
+import { EntranceBackdrop } from '@/components/app/AppEntrance';
+import { appField, appInput, appPrimaryBtn } from '@/components/app/AppAuthLayout';
+import { BerandaDepan } from '@/components/app/BerandaDepan';
+import { t, useBahasa } from '@/lib/bahasaDepan';
 import { IkonBio } from '@/components/app/IkonBio';
 import {
   KUNCI_SETELAH_MS,
@@ -17,7 +20,6 @@ import {
   bukaPasskey,
   catatSalah,
   hapusKunciLokal,
-  namaBio,
   nolkanSalah,
   simpanKunciLokal,
   tandaiBio,
@@ -257,6 +259,7 @@ function LayarKunci({
   bioAktif: boolean;
   onTerbuka: (tertunda?: { secret: string }) => void;
 }) {
+  const b = useBahasa();
   const [tahap, setTahap] = useState<'awal' | 'sandi'>('awal');
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
@@ -265,10 +268,11 @@ function LayarKunci({
   const [lihat, setLihat] = useState(false);
   const [goyang, setGoyang] = useState(false);
   const namaBesar = (nama || 'Sobat Leosiqra').toUpperCase();
+  const bioNama = jenisBio ? t(b, `bio.${jenisBio}`) : '';
 
   useEffect(() => {
     if (!bioAktif) return;
-    void bioTersedia().then((b) => setJenisBio(b.ada ? b.jenis : null));
+    void bioTersedia().then((x) => setJenisBio(x.ada ? x.jenis : null));
   }, [bioAktif]);
 
   const salah = (teks: string) => {
@@ -301,7 +305,7 @@ function LayarKunci({
         onTerbuka({ secret });
         return true;
       }
-      setPesan(e instanceof Error ? e.message : 'Biometrik belum berhasil.');
+      setPesan(e instanceof Error ? e.message : t(b, 'bioGagal', { bio: bioNama }));
       return false;
     } finally {
       setSibuk(false);
@@ -328,18 +332,21 @@ function LayarKunci({
       setSandi('');
       onTerbuka();
     } catch (err) {
+      const status = (err as { status?: number }).status;
       if (err instanceof GagalJaringan) {
-        setPesan(jenisBio ? `Kata sandi butuh internet. Tanpa internet, masuk pakai ${namaBio(jenisBio)}.` : 'Kata sandi butuh internet. Sambungkan dulu, lalu coba lagi.');
-      } else if (pwa && (err as { status?: number }).status === 401) {
+        setPesan(jenisBio ? t(b, 'sandiButuhNetBio', { bio: bioNama }) : t(b, 'sandiButuhNet'));
+      } else if (pwa && status === 401) {
         const sisa = catatSalah();
         if (sisa <= 0) {
-          setPesan('Salah 5 kali. Demi keamanan kamu dikeluarkan.');
+          setPesan(t(b, 'dikeluarkan5x'));
           await keluarLalu('/masuk');
           return;
         }
-        salah(`Kata sandi salah. Sisa ${sisa} kali coba.`);
+        salah(t(b, 'sandiSalahSisa', { n: sisa }));
       } else {
-        salah(err instanceof Error ? err.message : 'Gagal masuk.');
+        const sisa = (err as { sisa?: number }).sisa;
+        // Pesan server berbahasa Indonesia; untuk bahasa lain pakai terjemahan kalau polanya dikenal.
+        salah(status === 401 && b !== 'id' && typeof sisa === 'number' ? t(b, 'sandiSalahSisa', { n: sisa }) : err instanceof Error ? err.message : 'Gagal.');
       }
       setSandi('');
     } finally {
@@ -351,64 +358,72 @@ function LayarKunci({
     setSibuk(true);
     if (!(await keluarLalu(tujuan))) {
       setSibuk(false);
-      setPesan('Butuh internet. Sambungkan dulu, lalu coba lagi.');
+      setPesan(t(b, 'butuhNet'));
     }
   };
 
   const kepala = (
     <>
-      <p className="mt-1 fs-15 font-medium text-slate-600">Halo,</p>
-      <p className="mt-0.5 max-w-xs text-center fs-22 font-extrabold uppercase leading-tight tracking-wide text-slate-900">{namaBesar}</p>
-      {label && <p className="mt-1 fs-15 font-bold tracking-wider text-slate-500" aria-label="Username disensor">{label}</p>}
+      <p className="fs-15 font-medium text-slate-600">{t(b, 'halo')}</p>
+      <p className="mt-0.5 max-w-xs text-center fs-20 font-extrabold uppercase leading-tight tracking-wide text-slate-800">{namaBesar}</p>
+      {label && <p className="mt-1 fs-15 font-bold tracking-wider text-slate-500">{label}</p>}
     </>
   );
 
   return (
-    <div className="fixed inset-0 z-[10000] flex flex-col overflow-y-auto" style={{ colorScheme: 'light' }} role="dialog" aria-modal="true" aria-label="Aplikasi terkunci">
-      <EntranceBackdrop className="fixed" />
-      <div className="relative flex flex-1 flex-col items-center px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+8vh)]">
-        {tahap === 'awal' ? (
-          <>
-            <Wordmark size={52} tagline={false} />
-            <div className="mt-10 flex flex-col items-center">{kepala}</div>
-            <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-3 py-1 fs-13 font-bold text-indigo-700 disabled:opacity-50">
-              Ganti akun
-            </button>
-            {pesan && (
-              <p role="alert" className="mt-4 max-w-sm text-center fs-13 font-semibold text-rose-600">
-                {pesan}
-              </p>
-            )}
-            <div className="mt-auto w-full max-w-sm pt-10">
-              <button
-                type="button"
-                onClick={masuk}
-                disabled={sibuk}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 fs-16 font-bold text-white shadow-lg shadow-indigo-600/25 disabled:opacity-60"
-              >
-                {sibuk ? <Loader2 size={20} className="animate-spin" /> : 'Masuk'}
+    <div className="fixed inset-0 z-[10000] overflow-y-auto" style={{ colorScheme: 'light' }} role="dialog" aria-modal="true" aria-label="Aplikasi terkunci">
+      {tahap === 'awal' ? (
+        <BerandaDepan
+          tengah={
+            <>
+              {kepala}
+              <button type="button" onClick={() => pergi('/masuk')} disabled={sibuk} className="mt-2 py-1 fs-16 font-extrabold text-[#1E3A8A] disabled:opacity-50">
+                {t(b, 'gantiAkun')}
               </button>
-              {jenisBio && (
-                <p className="mt-3 flex items-center justify-center gap-1.5 fs-12 font-medium text-slate-500">
-                  <IkonBio jenis={jenisBio} size={14} /> Pakai {namaBio(jenisBio)}
+              {pesan && (
+                <p role="alert" className="mt-2 max-w-sm fs-13 font-semibold text-rose-600">
+                  {pesan}
                 </p>
               )}
-            </div>
-          </>
-        ) : (
-          <form onSubmit={kirimSandi} className="flex w-full max-w-sm flex-1 flex-col">
-            <div className="relative flex items-center justify-center">
-              <button type="button" onClick={() => { setTahap('awal'); setPesan(''); }} aria-label="Kembali" className="absolute left-0 rounded-full p-1.5 text-slate-600">
-                <ArrowLeft size={22} />
+            </>
+          }
+          aksi={
+            <>
+              <button type="button" onClick={masuk} disabled={sibuk} className={appPrimaryBtn}>
+                {sibuk ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
               </button>
-              <p className="fs-17 font-bold text-slate-900">Masuk</p>
+              {jenisBio && (
+                <p className="mt-2.5 flex items-center justify-center gap-1.5 fs-12 font-medium text-slate-500">
+                  <IkonBio jenis={jenisBio} size={14} /> {t(b, 'pakaiBio', { bio: bioNama })}
+                </p>
+              )}
+            </>
+          }
+        />
+      ) : (
+        <div className="relative flex min-h-full flex-col items-center px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+16px)]" lang={b === 'zh' ? 'zh-Hans' : b}>
+          <EntranceBackdrop className="fixed" />
+          <form onSubmit={kirimSandi} className="relative flex w-full max-w-sm flex-1 flex-col">
+            <div className="relative flex h-11 items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setTahap('awal');
+                  setPesan('');
+                }}
+                aria-label={t(b, 'kembali')}
+                className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm ring-1 ring-white"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <p className="fs-17 font-bold text-slate-900">{t(b, 'masuk')}</p>
             </div>
-            <div className="mt-8 flex flex-col items-center">{kepala}</div>
+            <div className="mt-10 flex flex-col items-center">{kepala}</div>
 
-            <label className="mt-8 block fs-13 font-semibold text-slate-600" htmlFor="sandi-kunci">
-              Kata sandi
+            <label className="mt-9 block fs-13 font-semibold text-slate-600" htmlFor="sandi-kunci">
+              {t(b, 'kataSandi')}
             </label>
-            <div className={cn('mt-1.5 flex items-center rounded-2xl border border-slate-200 bg-white pr-2 focus-within:border-indigo-400', goyang && 'animate-[goyang_0.4s_ease-in-out]')}>
+            <div className={cn(appField, 'mt-1.5 bg-white', goyang && 'animate-[goyang_0.4s_ease-in-out]')}>
               <input
                 id="sandi-kunci"
                 type={lihat ? 'text' : 'password'}
@@ -416,15 +431,15 @@ function LayarKunci({
                 onChange={(e) => setSandi(e.target.value)}
                 autoComplete="current-password"
                 autoFocus
-                placeholder="Kata sandi akun Leosiqra"
-                className="min-w-0 flex-1 rounded-2xl bg-transparent px-4 py-3.5 fs-15 text-slate-900 outline-none"
+                placeholder={t(b, 'sandiPlaceholder')}
+                className={appInput}
               />
-              <button type="button" onClick={() => setLihat((v) => !v)} aria-label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} className="p-2 text-slate-400">
+              <button type="button" onClick={() => setLihat((v) => !v)} aria-label={t(b, lihat ? 'sembunyiSandi' : 'lihatSandi')} className="shrink-0 p-1 text-slate-400">
                 {lihat ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
-            <button type="button" onClick={() => pergi('/masuk/lupa-sandi')} disabled={sibuk} className="mt-2 self-end py-1 fs-13 font-bold text-indigo-700 disabled:opacity-50">
-              Reset Password
+            <button type="button" onClick={() => pergi('/masuk/lupa-sandi')} disabled={sibuk} className="mt-2 self-end py-1 fs-13 font-extrabold text-[#1E3A8A] disabled:opacity-50">
+              {t(b, 'resetSandi')}
             </button>
             {pesan && (
               <p role="alert" className="mt-2 text-center fs-13 font-semibold text-rose-600">
@@ -433,28 +448,24 @@ function LayarKunci({
             )}
 
             <div className="mt-auto flex items-center gap-3 pt-10">
-              <button
-                type="submit"
-                disabled={!sandi || sibuk}
-                className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-indigo-600 fs-16 font-bold text-white disabled:bg-slate-300"
-              >
-                {sibuk ? <Loader2 size={20} className="animate-spin" /> : 'Masuk'}
+              <button type="submit" disabled={!sandi || sibuk} className={cn(appPrimaryBtn, 'flex-1')}>
+                {sibuk ? <Loader2 size={20} className="animate-spin" /> : t(b, 'masuk')}
               </button>
               {jenisBio && (
                 <button
                   type="button"
-                  onClick={() => void pakaiBio().then((ok) => ok || setPesan(`${namaBio(jenisBio)} belum berhasil. Pakai kata sandi.`))}
+                  onClick={() => void pakaiBio().then((ok) => ok || setPesan(t(b, 'bioGagal', { bio: bioNama })))}
                   disabled={sibuk}
-                  aria-label={`Masuk pakai ${namaBio(jenisBio)}`}
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-indigo-200 bg-white text-indigo-600 disabled:opacity-50"
+                  aria-label={t(b, 'pakaiBio', { bio: bioNama })}
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E3A8A]/25 bg-white text-[#1E3A8A] disabled:opacity-50"
                 >
                   <IkonBio jenis={jenisBio} size={jenisBio === 'keduanya' ? 20 : 26} />
                 </button>
               )}
             </div>
           </form>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -48,6 +48,8 @@ const kumpulkan = (halaman) => {
       for (const m of isi.matchAll(/([\w./~-]+\.woff2)/g)) tambah(`/_next/static/media/${m[1].split('/').pop()}`);
     } else {
       for (const m of isi.matchAll(/static\/chunks\/[\w.~-]+\.(?:js|css)/g)) tambah(`/_next/${m[0]}`, true);
+      // Ikon yang dipakai dari kode (mis. layar depan/kunci) juga harus ada tanpa internet.
+      for (const m of isi.matchAll(/\/images\/ikon\/[\w./-]+\.(?:png|webp|svg)/g)) if (!m[0].includes('1024')) tambah(m[0]);
     }
   }
   return { halaman: html, aset: [...aset].sort(), txt: txt.sort() };

@@ -26,6 +26,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   `app_devices.pin_hash` = penanda aktif ('sandi'); hash PIN 1.1.0 tetap dianggap aktif (dibuka pakai sandi), kecuali akun
   Google tanpa sandi → dimatikan otomatis. Salah 5x (sandi/biometrik) = sesi HP diputus. Android wajah kelas 2 → jalur
   verifyIdentity (bukan Keystore). PWA iPhone: passkey Face ID dicek di HP + sandi via server, salah 5x → logout.
+  Layar depan gaya myBCA (`BerandaDepan`, dipakai layar kunci + /masuk sebelum form): banner tetap di kode (fitur/panduan,
+  tanpa harga — aturan toko), tautan ke `https://leosiqra.com/...` supaya APK membukanya di browser HP; Layanan Lainnya
+  tidak bisa diklik; bahasa id/en/zh (`src/lib/bahasaDepan.ts`) baru untuk layar depan/masuk/sandi, sisanya belum.
   Diuji: Worker lokal (/tmp/uji/uji3.mjs) + Playwright PWA (passkey virtual). Belum diuji di HP asli.
 - **2026-12-22 — 4.27.0 (web) + aplikasi 1.1.0, LIVE 22 Des (Deploy main 51069564662). SQL 0056 sudah dikirim ke Bos (cek sudah dijalankan atau belum): keamanan tahap (b).**
   Tabel `app_devices` (1 HP aplikasi per akun, PIN/bio hash), `login_otps` (kode email + izin admin), `login_approvals` (persetujuan masuk).

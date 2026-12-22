@@ -203,7 +203,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.25.1 | 22 Des 2026 | Keamanan: ganti sandi & Input Cepat khusus input |
 | 4.26.0 | 22 Des 2026 | Unduh aplikasi dari website |
 | 4.27.0 | 22 Des 2026 | Keamanan ala bank: kunci PIN & sidik jari, persetujuan masuk dari HP |
-| 4.28.0 | 22 Des 2026 | Kunci aplikasi tanpa PIN: masuk pakai biometrik atau kata sandi |
+| 4.28.0 | 22 Des 2026 | Layar depan baru & kunci aplikasi tanpa PIN |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -218,7 +218,13 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.28.0 — 2026-12-22 — Kunci aplikasi tanpa PIN: masuk pakai biometrik atau kata sandi
+## 4.28.0 — 2026-12-22 — Layar depan baru & kunci aplikasi tanpa PIN
+
+- **Layar depan aplikasi baru.** Ada banner yang bisa digeser (ketuk untuk membuka website Leosiqra),
+  tombol **Pusat Bantuan**, daftar **Layanan Lainnya** (Olahragaku, Usahaku, Input Cepat), dan **Tentang
+  Leosiqra** berisi versi aplikasi. Tampil di layar kunci dan saat belum masuk (pilih Masuk atau Buat Akun).
+- **Pilih bahasa: Indonesia, English, atau 中文.** Untuk sekarang berlaku di layar depan, layar masuk, dan
+  halaman kata sandi. Isi aplikasi lainnya masih bahasa Indonesia.
 
 - **Layar kunci baru, tanpa PIN.** Tiap Leosiqra dibuka kamu disapa "Halo, NAMAMU" dengan username yang
   disensor (contoh LE*********1). Ketuk **Masuk**, lalu pakai biometrik. Kalau biometrik gagal atau belum
