@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.35.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3D = web panel Pengaturan, `/impor`, `/aplikasi`.** Tanpa SQL, native & Worker tidak berubah.
+  `BahasaSelalu` + `useTeks(true)` di `teks.ts`: isi panel Pengaturan ikut pilihan bahasa di semua rute, juga yang belum masuk `SUDAH`. `SUDAH` ditambah `impor|aplikasi`.
+  Nama tema & label paket diterjemahkan saat tampil lewat `trBebas()`. Kata konfirmasi `HAPUS SEMUA DATA` dan judul kolom CSV sengaja tetap Indonesia.
+  Belum: EmoneyScanner (tahap 4), onboarding, AI Leo, Kotak Masuk & hub fitur di web, pesan error dari server.
 - **2026-12-22 — 4.34.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51130534513, PR 67): 3 bahasa tahap 3C = web Kekayaan, Tabungan, Hutang & Piutang, Investasiku, `/investasi/*`, form saham/kripto/emas/deposito/target.**
   Tanpa SQL, native & Worker tidak berubah; hitungan dan data tersimpan tidak berubah. `SUDAH` ditambah `kekayaan|investment|investasi|tabungan|market-data`. `SegmentedControl` dapat prop opsional `labelOf`.
   Sekalian: kartu warna hitam (`cardColors.ts`) pakai `web-keep` supaya teks putihnya terbaca di mode gelap. Barangku & Koleksiku (tab di Kekayaan) masih Indonesia (tahap 4). Berikutnya: 3D isi Pengaturan, Impor.

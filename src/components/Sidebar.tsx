@@ -443,7 +443,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
               <span className="flex items-center gap-1.5">
                 {tier !== 'FREE' ? (
                   <span className="rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-2 py-px fs-10 font-black tracking-wider text-white">
-                    {TIER_LABEL[tier]}
+                    {trBebas(TIER_LABEL[tier])}
                   </span>
                 ) : (
                   <span className="rounded-full bg-slate-100 px-2 py-px fs-10.5 font-bold text-slate-500">

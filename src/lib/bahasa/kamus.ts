@@ -954,7 +954,7 @@ export const KAMUS = {
     'Set one to be reminded 3 days and 1 day before',
     '设置后会提前 3 天和 1 天提醒',
   ],
-  Atur: ['Set', '设置'],
+  Atur: ['Set up', '设置'],
   'Bayar cicilan': ['Pay installment', '分期还款'],
   'Catat pembayaran masuk': ['Record payment received', '记录收款'],
   'Riwayat pembayaran': ['Payment history', '付款记录'],
@@ -4587,7 +4587,7 @@ export const KAMUS = {
   ],
   '{a} dijeda.': ['{a} paused.', '{a} 已暂停。'],
   '{n} setoran tabungan otomatis ada di Target': [
-    '{n} automatic savings deposit(s) are in Goals',
+    '{n} automatic savings deposit(s) in Goals',
     '目标中有 {n} 笔自动存入',
   ],
   'Catat tanpa membuka menu: pasang sekali di app Pintasan iPhone. Tanpa token — memakai login Leosiqra di Safari. Hasilnya selalu kamu cek dulu sebelum tersimpan.':
@@ -5164,6 +5164,790 @@ export const KAMUS = {
       'Deposit towards a goal from the Savings page, or turn on automatic deposits. Pausing/deleting a goal doesn’t change the balance already saved.',
       '在储蓄页面向目标存入，或开启自动存入。暂停/删除目标不会改变已存余额。',
     ],
+  // Aplikasi terhubung & Impor mutasi
+  'Belum tersedia.': ['Not available yet.', '暂不可用。'],
+  'Gagal memuat status koneksi.': ['Couldn’t load the connection status.', '无法加载连接状态。'],
+  'Tersambung: {a} — Atur untuk menambah AI lain.': [
+    'Connected: {a} — open this to add another AI.',
+    '已连接：{a} — 点此可添加其他 AI。',
+  ],
+  '(izin baca saja)': ['(read-only access)', '（仅读取权限）'],
+  Buka: ['Open', '打开'],
+  Pasang: ['Install', '安装'],
+  'Gagal memeriksa koneksi.': ['Couldn’t check the connection.', '无法检查连接。'],
+  'Hubungkan {a}': ['Connect {a}', '连接 {a}'],
+  'Setelah ini kamu akan melihat nama mitra koneksi kami, Composio, layanan bersertifikat SOC 2 Type II yang menjaga koneksi ini tetap aman. Leosiqra tidak pernah melihat kata sandi {a}-mu.':
+    [
+      'Next you’ll see the name of our connection partner, Composio, a SOC 2 Type II certified service that keeps this connection safe. Leosiqra never sees your {a} password.',
+      '接下来你会看到我们的连接合作伙伴 Composio 的名称，它是通过 SOC 2 Type II 认证的服务，负责保障连接安全。Leosiqra 绝不会看到你的 {a} 密码。',
+    ],
+  'Lanjutkan ke {a}': ['Continue to {a}', '前往 {a}'],
+  'Gratis selama beta. Nanti {a} LSQ / {n} hari.': [
+    'Free during beta. Later {a} LSQ / {n} days.',
+    '测试期间免费。之后为 {a} LSQ / {n} 天。',
+  ],
+  'Perpanjang {a}?': ['Extend {a}?', '续期 {a}？'],
+  'Aktifkan {a}?': ['Activate {a}?', '激活 {a}？'],
+  '{a} LSQ untuk {n} hari': ['{a} LSQ for {n} days', '{a} LSQ，有效 {n} 天'],
+  '(ditambahkan setelah {t})': ['(added after {t})', '（从 {t} 之后累加）'],
+  '. Koin tidak dipotong otomatis — kamu akan diingatkan 3 hari sebelum habis.': [
+    '. Coins are never deducted automatically — you’ll be reminded 3 days before it runs out.',
+    '。金币不会自动扣除，到期前 3 天会提醒你。',
+  ],
+  Perpanjang: ['Extend', '续期'],
+  '{a} aktif {n} hari.': ['{a} is active for {n} days.', '{a} 已激活，有效 {n} 天。'],
+  '. Perpanjang kapan saja — sisa harinya tidak hilang.': [
+    '. Extend any time — you won’t lose the remaining days.',
+    '。随时可续期，剩余天数不会丢失。',
+  ],
+  '{a} butuh aktivasi:': ['{a} needs activation:', '{a} 需要激活：'],
+  '{a} LSQ / {n} hari': ['{a} LSQ / {n} days', '{a} LSQ / {n} 天'],
+  '. Gratis untuk member PRO.': ['. Free for PRO members.', '。PRO 会员免费。'],
+  'Bulan lalu belum ada transaksi — tidak ada yang ditulis.': [
+    'No transactions last month — nothing was written.',
+    '上个月没有交易，未写入任何内容。',
+  ],
+  'Laporan bulan lalu sudah ditulis ke Notion.': [
+    'Last month’s report has been written to Notion.',
+    '上个月的报告已写入 Notion。',
+  ],
+  'Tidak ada pesan baru': ['No new messages', '没有新消息'],
+  '{n} dilewati (bot/tanpa angka)': ['{n} skipped (bot/no amount)', '{n} 条已跳过（机器人/无金额）'],
+  'Tiap ±10 menit': ['About every 10 minutes', '约每 10 分钟'],
+  '. Hasilnya masuk Kotak Masuk.': ['. Results go to your Inbox.', '。结果会进入收件箱。'],
+  'Sudah sama — {n} transaksi.': ['Already up to date — {n} transaction(s).', '已是最新 — {n} 笔交易。'],
+  'Spreadsheet dibuat': ['Spreadsheet created', '表格已创建'],
+  '{n} transaksi disalin.': ['{n} transaction(s) copied.', '已复制 {n} 笔交易。'],
+  '{n} transaksi · diperbarui otomatis tiap hari': [
+    '{n} transaction(s) · updated automatically every day',
+    '{n} 笔交易 · 每天自动更新',
+  ],
+  '{n} dibuat': ['{n} created', '新建 {n} 个'],
+  '{n} diperbarui': ['{n} updated', '更新 {n} 个'],
+  '{n} dihapus': ['{n} deleted', '删除 {n} 个'],
+  '{n} tetap': ['{n} unchanged', '{n} 个未变'],
+  'Belum ada transaksi rutin atau kartu kredit dengan tanggal jatuh tempo.': [
+    'No recurring transactions or credit cards with a due date yet.',
+    '还没有定期交易或设有还款日的信用卡。',
+  ],
+  '{n} gagal, dicoba lagi besok': ['{n} failed, will retry tomorrow', '{n} 个失败，明天重试'],
+  '{n} acara · sinkron otomatis tiap hari': [
+    '{n} event(s) · synced automatically every day',
+    '{n} 个日程 · 每天自动同步',
+  ],
+  'Mulai {t}': ['Starts {t}', '{t} 开始'],
+  'Jangan simpan baris ini': ['Don’t save this row', '不保存此行'],
+  'Simpan baris ini': ['Save this row', '保存此行'],
+  'Satu kolom nominal (+/−)': ['One amount column (+/−)', '单列金额（+/−）'],
+  'Kolom debit & kredit': ['Debit & credit columns', '借方与贷方两列'],
+  'Tidak ada baris transaksi yang terbaca. Cek pemetaan kolom, atau coba template lain.': [
+    'No transaction rows could be read. Check the column mapping or try another template.',
+    '未读取到交易行。请检查列对应关系，或换一个模板。',
+  ],
+  'File berisi {n} baris — hanya {m} pertama yang ditampilkan.': [
+    'The file has {n} rows — only the first {m} are shown.',
+    '文件共 {n} 行，仅显示前 {m} 行。',
+  ],
+  'Tambahkan rekening dulu di menu Rekening, lalu pilih rekening pemilik mutasi ini.': [
+    'Add an account first in the Accounts menu, then choose the account this statement belongs to.',
+    '请先在“账户”菜单中添加账户，再选择此流水所属的账户。',
+  ],
+  '{n} gambar': ['{n} image(s)', '{n} 张图片'],
+  'Membaca CSV…': ['Reading CSV…', '正在读取 CSV…'],
+  'Membaca Excel…': ['Reading Excel…', '正在读取 Excel…'],
+  'Membaca PDF…': ['Reading PDF…', '正在读取 PDF…'],
+  'Format XLS lama belum didukung. Buka file-nya lalu simpan ulang sebagai XLSX atau CSV.': [
+    'The old XLS format isn’t supported yet. Open the file and save it again as XLSX or CSV.',
+    '暂不支持旧版 XLS 格式。请打开文件并另存为 XLSX 或 CSV。',
+  ],
+  'Tidak ada transaksi BCA yang terbaca. Pastikan ini e-statement BCA, atau pilih "Bank lain (dibaca AI)".': [
+    'No BCA transactions could be read. Make sure this is a BCA e-statement, or choose "Other banks (read by AI)".',
+    '未读取到 BCA 交易。请确认这是 BCA 电子对账单，或选择“其他银行（AI 读取）”。',
+  ],
+  'PDF ini tidak berisi teks (mungkin hasil scan). Coba unggah tangkapan layarnya.': [
+    'This PDF has no text (it may be a scan). Try uploading screenshots instead.',
+    '此 PDF 不含文字（可能是扫描件）。请尝试上传截图。',
+  ],
+  'AI membaca bagian {i} dari {n}…': ['AI is reading part {i} of {n}…', 'AI 正在读取第 {i}/{n} 部分…'],
+  'AI membaca mutasi…': ['AI is reading the statement…', 'AI 正在读取流水…'],
+  'AI membaca gambar {i} dari {n}…': ['AI is reading image {i} of {n}…', 'AI 正在读取第 {i}/{n} 张图片…'],
+  'AI membaca tangkapan layar…': ['AI is reading the screenshot…', 'AI 正在读取截图…'],
+  'Format belum didukung. Pakai PDF, XLSX, CSV, atau gambar (PNG/JPG).': [
+    'This format isn’t supported yet. Use PDF, XLSX, CSV, or an image (PNG/JPG).',
+    '暂不支持此格式。请使用 PDF、XLSX、CSV 或图片（PNG/JPG）。',
+  ],
+  'Gagal membaca file.': ['Couldn’t read the file.', '无法读取文件。'],
+  'File tidak berisi baris data.': ['The file has no data rows.', '文件中没有数据行。'],
+  'Kolom tanggal/nominal tidak terdeteksi otomatis — pilih kolomnya di bawah.': [
+    'The date/amount columns weren’t detected automatically — choose them below.',
+    '未能自动识别日期/金额列，请在下方选择。',
+  ],
+  '{n} transaksi disimpan': ['{n} transaction(s) saved', '已保存 {n} 笔交易'],
+  ', {n} dilewati (sudah ada/tidak valid)': [', {n} skipped (already exist/not valid)', '，跳过 {n} 笔（已存在/无效）'],
+  '{n} transaksi dari "{a}" akan dihapus. Saldo rekening tidak berubah.': [
+    '{n} transaction(s) from "{a}" will be deleted. The account balance won’t change.',
+    '来自“{a}”的 {n} 笔交易将被删除。账户余额不变。',
+  ],
+  '{n} transaksi impor dihapus.': ['{n} imported transaction(s) deleted.', '已删除 {n} 笔导入的交易。'],
+  'Taruh file mutasi di sini': ['Drop your statement file here', '将流水文件拖到这里'],
+  'Tangkapan layar': ['Screenshot', '截图'],
+  '{a} dikunci kata sandi': ['{a} is password-protected', '{a} 已加密'],
+  'Tutup pemetaan kolom': ['Close column mapping', '关闭列对应设置'],
+  'Kolom salah? Atur pemetaan kolom': ['Wrong columns? Adjust the column mapping', '列不对？调整列对应关系'],
+  '{n} baris': ['{n} row(s)', '{n} 行'],
+  '{n} sudah ada (tidak dicentang)': ['{n} already exist (unticked)', '{n} 条已存在（未勾选）'],
+  'Kosongkan semua': ['Clear all', '全部取消'],
+  'Pilih semua': ['Select all', '全选'],
+  '{n} dari {m} baris dipilih': ['{n} of {m} rows selected', '已选 {n}/{m} 行'],
+  'Masuk {a} · Keluar {b}': ['In {a} · Out {b}', '收入 {a} · 支出 {b}'],
+  'File CSV': ['CSV files', 'CSV 文件'],
+  'Cara lain memasukkan data': ['Other ways to add data', '其他录入方式'],
+  'Gratis untuk member PRO': ['Free for PRO members', 'PRO 会员免费'],
+  'Gratis selama beta': ['Free during beta', '测试期间免费'],
+  'Aktif sampai {t}': ['Active until {t}', '有效至 {t}'],
+  '{a} LSQ / {n} hari · gratis untuk PRO': ['{a} LSQ / {n} days · free for PRO', '{a} LSQ / {n} 天 · PRO 免费'],
+  'Jadwal di kalender': ['Schedule in your calendar', '日历中的日程'],
+  'Catat dari email': ['Record from email', '从邮件记账'],
+  'Tanya dari AI': ['Ask from AI', '通过 AI 提问'],
+  Terhubung: ['Connected', '已连接'],
+  'Hubungkan aplikasi yang sudah kamu pakai — asisten AI, pencatatan cepat dari HP, dan aplikasi lain yang menyusul.': [
+    'Connect the apps you already use — AI assistants, quick input from your phone, and more to come.',
+    '连接你已在使用的应用：AI 助手、手机快速记账，以及更多即将推出的应用。',
+  ],
+  'Hubungkan akun Gmail lewat mitra koneksi Composio. Pencatatan otomatis dari email menyusul.': [
+    'Connect your Gmail account through our connection partner Composio. Automatic recording from email is coming.',
+    '通过连接合作伙伴 Composio 连接 Gmail 账户。邮件自动记账即将推出。',
+  ],
+  'Transaksi rutin & jatuh tempo kartu kredit otomatis muncul di kalendermu.': [
+    'Recurring transactions & credit card due dates appear in your calendar automatically.',
+    '定期交易和信用卡还款日会自动出现在你的日历中。',
+  ],
+  'Tanya & catat keuangan dari asisten AI lewat MCP.': [
+    'Ask about & record your finances from an AI assistant via MCP.',
+    '通过 MCP 在 AI 助手中查询和记录财务。',
+  ],
+  'Salinan transaksimu di spreadsheet, ikut ter-update otomatis.': [
+    'A copy of your transactions in a spreadsheet, updated automatically.',
+    '将交易复制到表格，并自动更新。',
+  ],
+  'Transaksi rutin & jatuh tempo kartu kredit muncul di kalendermu.': [
+    'Recurring transactions & credit card due dates appear in your calendar.',
+    '定期交易和信用卡还款日会出现在你的日历中。',
+  ],
+  'Catat dari layar utama HP — ketik, suara, atau foto struk.': [
+    'Record from your phone’s home screen — type, speak, or snap a receipt.',
+    '从手机主屏幕记账：打字、语音或拍小票。',
+  ],
+  'Leosiqra di HP, Mac & PC': ['Leosiqra on phone, Mac & PC', '手机、Mac 和 PC 上的 Leosiqra'],
+  'Pasang sebagai aplikasi, buka langsung dari layar utama atau taskbar.': [
+    'Install it as an app and open it straight from your home screen or taskbar.',
+    '安装为应用，直接从主屏幕或任务栏打开。',
+  ],
+  'Pasang sebagai aplikasi, buka dari layar utama atau taskbar.': [
+    'Install it as an app and open it from your home screen or taskbar.',
+    '安装为应用，从主屏幕或任务栏打开。',
+  ],
+  'Leosiqra tidak pernah melihat kata sandi Google-mu. Memutuskan koneksi langsung mematikan tautannya.': [
+    'Leosiqra never sees your Google password. Disconnecting turns the link off right away.',
+    'Leosiqra 绝不会看到你的 Google 密码。断开连接后链接立即失效。',
+  ],
+  'Buat tautan baru?': ['Create a new link?', '创建新链接？'],
+  'Tautan lama langsung mati — spreadsheet/kalender yang memakainya harus diganti ke tautan baru.': [
+    'The old link stops working right away — any spreadsheet/calendar using it must be switched to the new link.',
+    '旧链接会立即失效，使用它的表格/日历需要换成新链接。',
+  ],
+  'Buat ulang': ['Create again', '重新创建'],
+  'Gagal membuat tautan.': ['Couldn’t create the link.', '无法创建链接。'],
+  'Putuskan koneksi?': ['Disconnect?', '断开连接？'],
+  'Tautan langsung mati. Data yang sudah tersalin di Google tidak ikut terhapus.': [
+    'The link stops working right away. Data already copied to Google is not deleted.',
+    '链接会立即失效。已复制到 Google 的数据不会被删除。',
+  ],
+  Putuskan: ['Disconnect', '断开'],
+  'Koneksi diputus.': ['Disconnected.', '已断开连接。'],
+  'Gagal memutus koneksi.': ['Couldn’t disconnect.', '无法断开连接。'],
+  'Disalin.': ['Copied.', '已复制。'],
+  'Gagal menyalin — tekan lama tautannya untuk menyalin manual.': [
+    'Couldn’t copy — press and hold the link to copy it yourself.',
+    '复制失败，请长按链接手动复制。',
+  ],
+  'Siapa pun yang memegang tautan ini bisa membaca isinya — jangan dibagikan. Kamu bisa membuat ulang atau memutusnya kapan saja.':
+    [
+      'Anyone with this link can read what’s in it — don’t share it. You can recreate or disconnect it at any time.',
+      '任何持有此链接的人都能查看其内容，请勿分享。你可以随时重新创建或断开。',
+    ],
+  'Buat tautan': ['Create link', '创建链接'],
+  'Gagal membuka halaman {a}.': ['Couldn’t open the {a} page.', '无法打开 {a} 页面。'],
+  'Putuskan {a}?': ['Disconnect {a}?', '断开 {a}？'],
+  'Acara jadwal buatan Leosiqra dihapus dari kalendermu, lalu aksesnya dicabut. Transaksi berulangmu di Leosiqra tidak berubah.':
+    [
+      'Events created by Leosiqra are deleted from your calendar, then its access is removed. Your recurring transactions in Leosiqra don’t change.',
+      'Leosiqra 创建的日程会从你的日历中删除，随后撤销访问权限。你在 Leosiqra 中的定期交易不变。',
+    ],
+  'Akses Leosiqra ke {a}-mu dicabut. Transaksi yang sudah tercatat tidak terhapus.': [
+    'Leosiqra’s access to your {a} is removed. Transactions already recorded are not deleted.',
+    '将撤销 Leosiqra 对你 {a} 的访问权限。已记录的交易不会被删除。',
+  ],
+  '{a} diputus.': ['{a} disconnected.', '{a} 已断开。'],
+  'Gagal memutus.': ['Couldn’t disconnect.', '无法断开。'],
+  'Memeriksa koneksi…': ['Checking the connection…', '正在检查连接…'],
+  'log {a}': ['log {a}', '日志 {a}'],
+  Periksa: ['Check', '检查'],
+  'Gratis untuk member PRO.': ['Free for PRO members.', 'PRO 会员免费。'],
+  'Gagal mengaktifkan.': ['Couldn’t activate.', '无法激活。'],
+  'Lihat saldo LSQ': ['View LSQ balance', '查看 LSQ 余额'],
+  'Gagal membaca halaman Notion.': ['Couldn’t read your Notion pages.', '无法读取 Notion 页面。'],
+  'Tulis ulang laporan?': ['Write the report again?', '重新写入报告？'],
+  'Laporan bulan lalu sudah ada di Notion. Tulis lagi akan membuat halaman baru.': [
+    'Last month’s report is already in Notion. Writing it again creates a new page.',
+    '上个月的报告已在 Notion 中。再次写入会创建新页面。',
+  ],
+  'Tulis lagi': ['Write again', '再次写入'],
+  'Gagal menulis laporan.': ['Couldn’t write the report.', '无法写入报告。'],
+  'Laporan bulanan': ['Monthly report', '月度报告'],
+  'Ditulis di bawah “{a}”': ['Written under “{a}”', '写入到“{a}”下'],
+  'Pilih halaman Notion tujuan dulu.': ['Choose a destination Notion page first.', '请先选择目标 Notion 页面。'],
+  'Tulis otomatis tiap awal bulan': ['Write automatically at the start of each month', '每月初自动写入'],
+  'Otomatis tiap tanggal 1–7 untuk bulan sebelumnya.': [
+    'Automatic on the 1st–7th for the previous month.',
+    '每月 1–7 日自动写入上个月的报告。',
+  ],
+  'Nyalakan untuk menulis otomatis tiap awal bulan.': [
+    'Turn on to write automatically at the start of each month.',
+    '开启后每月初自动写入。',
+  ],
+  'Belum ada halaman yang dibagikan. Putuskan lalu hubungkan lagi, dan pilih halaman tujuan saat login Notion.': [
+    'No pages have been shared yet. Disconnect, connect again, and choose the destination page when signing in to Notion.',
+    '还没有共享的页面。请断开后重新连接，并在登录 Notion 时选择目标页面。',
+  ],
+  'Buka di Notion': ['Open in Notion', '在 Notion 中打开'],
+  'Ganti halaman': ['Change page', '更换页面'],
+  'Pilih halaman Notion': ['Choose a Notion page', '选择 Notion 页面'],
+  'Tulis laporan bulan lalu': ['Write last month’s report', '写入上个月的报告'],
+  'Buka laporan terakhir': ['Open the latest report', '打开最近的报告'],
+  'Gagal membaca channel Slack.': ['Couldn’t read your Slack channels.', '无法读取 Slack 频道。'],
+  'Gagal memeriksa Slack.': ['Couldn’t check Slack.', '无法检查 Slack。'],
+  'Catat dari pesan channel': ['Record from channel messages', '从频道消息记账'],
+  'Pilih channel yang kamu pakai untuk catatan keuangan.': [
+    'Choose the channel you use for money notes.',
+    '选择你用来记账的频道。',
+  ],
+  'Baca pesan channel otomatis': ['Read channel messages automatically', '自动读取频道消息'],
+  'Contoh pesan: “makan siang 45rb pakai BCA” atau “gaji masuk 8jt”. Hanya pesan setelah channel dipilih yang dibaca.':
+    [
+      'Example messages: “lunch 45000 with BCA” or “salary in 8000000”. Only messages sent after you choose the channel are read.',
+      '消息示例：“午餐 45000 用 BCA”或“工资收入 8000000”。只会读取选择频道之后发送的消息。',
+    ],
+  'Cari nama channel': ['Search channel name', '搜索频道名称'],
+  'Channel tidak ditemukan. Coba cari dengan nama lain.': [
+    'Channel not found. Try another name.',
+    '未找到频道。请换个名称搜索。',
+  ],
+  'belum bergabung': ['not joined', '未加入'],
+  'Tutup daftar': ['Close list', '关闭列表'],
+  'Ganti channel': ['Change channel', '更换频道'],
+  'Pilih channel': ['Choose a channel', '选择频道'],
+  'Gagal menyalin.': ['Couldn’t copy.', '复制失败。'],
+  'Salinan transaksi': ['Transaction copy', '交易副本'],
+  'Belum ada spreadsheet — dibuat saat pertama kali disalin.': [
+    'No spreadsheet yet — it’s created the first time you copy.',
+    '还没有表格，首次复制时会自动创建。',
+  ],
+  'Sinkronkan sekarang': ['Sync now', '立即同步'],
+  'Buat spreadsheet & salin': ['Create spreadsheet & copy', '创建表格并复制'],
+  'Buka spreadsheet': ['Open spreadsheet', '打开表格'],
+  'Gagal menyinkronkan.': ['Couldn’t sync.', '同步失败。'],
+  'Transaksi rutin & jatuh tempo kartu kredit.': [
+    'Recurring transactions & credit card due dates.',
+    '定期交易和信用卡还款日。',
+  ],
+  'Acara jadwal': ['Scheduled event', '日程'],
+  'Tanggal belum terbaca — sinkronkan ulang': ['Date couldn’t be read — sync again', '无法读取日期，请重新同步'],
+  'Salin jadwal ke kalender': ['Copy schedule to calendar', '将日程复制到日历'],
+  'Sudah ada': ['Already exists', '已存在'],
+  'Kategori (kosong = Impor Mutasi)': ['Category (empty = Import Statement)', '类别（留空 = 导入流水）'],
+  '— tidak ada —': ['— none —', '— 无 —'],
+  'Cocokkan kolom file dengan data transaksi. Contoh baris pertama:': [
+    'Match the file’s columns to the transaction data. First row example:',
+    '将文件的列与交易数据对应。首行示例：',
+  ],
+  'Gagal menyimpan impor.': ['Couldn’t save the import.', '无法保存导入。'],
+  'Batalkan impor ini?': ['Undo this import?', '撤销此次导入？'],
+  'Batalkan impor': ['Undo import', '撤销导入'],
+  'Gagal membatalkan impor.': ['Couldn’t undo the import.', '无法撤销导入。'],
+  'Masukkan mutasi bank & e-wallet, lalu tinjau setiap baris sebelum disimpan.': [
+    'Bring in your bank & e-wallet statements, then review every row before saving.',
+    '导入银行和电子钱包流水，保存前逐行核对。',
+  ],
+  'Pilih rekening pemilik mutasi ini, lalu taruh file-nya.': [
+    'Choose the account this statement belongs to, then drop the file.',
+    '选择此流水所属的账户，然后放入文件。',
+  ],
+  'Template bank/penyedia': ['Bank/provider template', '银行/机构模板'],
+  'CSV & Excel dibaca langsung di perangkatmu. PDF bank lain & tangkapan layar aplikasi bank dibaca AI (maks. 40 halaman/gambar per hari). Kamu meninjau setiap baris sebelum ada yang disimpan.':
+    [
+      'CSV & Excel are read right on your device. PDFs from other banks & bank app screenshots are read by AI (up to 40 pages/images a day). You review every row before anything is saved.',
+      'CSV 和 Excel 直接在你的设备上读取。其他银行的 PDF 和银行应用截图由 AI 读取（每天最多 40 页/张）。保存前由你逐行核对。',
+    ],
+  'File tidak disimpan di server — hanya baris yang kamu pilih yang tercatat. Impor tidak mengubah saldo rekening.': [
+    'The file isn’t stored on our server — only the rows you choose are recorded. Importing doesn’t change the account balance.',
+    '文件不会保存在服务器上，只记录你选择的行。导入不会改变账户余额。',
+  ],
+  'Pilih file': ['Choose file', '选择文件'],
+  'Biasanya tanggal lahir atau sebagian nomor kartu — lihat email dari bank. Sandi hanya dipakai di perangkat ini untuk membuka file, tidak dikirim & tidak disimpan.':
+    [
+      'Usually your date of birth or part of your card number — check the bank’s email. The password is only used on this device to open the file; it’s never sent or stored.',
+      '通常是出生日期或部分卡号，请查看银行邮件。密码仅在此设备上用于打开文件，不会发送也不会保存。',
+    ],
+  'Kata sandinya salah, coba lagi.': ['Wrong password, try again.', '密码错误，请重试。'],
+  'Kata sandi PDF': ['PDF password', 'PDF 密码'],
+  'Batal, pilih file lain': ['Cancel, choose another file', '取消，选择其他文件'],
+  'Ganti file': ['Change file', '更换文件'],
+  'Setiap impor bisa dibatalkan.': ['Every import can be undone.', '每次导入都可以撤销。'],
+  'Belum ada riwayat impor': ['No imports yet', '还没有导入记录'],
+  'Impor terbaru akan muncul di sini.': ['Your latest imports will appear here.', '最近的导入会显示在这里。'],
+  'Unduh semua transaksimu (bisa dibuka di Excel/Sheets)': [
+    'Download all your transactions (opens in Excel/Sheets)',
+    '下载所有交易（可用 Excel/Sheets 打开）',
+  ],
+  'Template CSV': ['CSV template', 'CSV 模板'],
+  'Isi kolom Tanggal, Keterangan, Nominal (minus = keluar), lalu impor di atas': [
+    'Fill in the Tanggal (date), Keterangan (note), Nominal (amount, minus = out) columns, then import above',
+    '填写 Tanggal（日期）、Keterangan（备注）、Nominal（金额，负数 = 支出）列，然后在上方导入',
+  ],
+  'Scan struk & suara': ['Receipt scan & voice', '扫描小票与语音'],
+  'Foto struk atau ucapkan transaksinya — AI yang mengisi': [
+    'Snap a receipt or say the transaction — AI fills it in',
+    '拍小票或说出交易，AI 自动填写',
+  ],
+  'Email pembayaran jadi usulan di Kotak Masuk': [
+    'Payment emails become suggestions in your Inbox',
+    '付款邮件会成为收件箱中的建议',
+  ],
+  Slack: ['Slack', 'Slack'],
+  'Ketik pengeluaran di channel, jadi usulan transaksi': [
+    'Type an expense in a channel, it becomes a suggested transaction',
+    '在频道中输入支出，即可生成交易建议',
+  ],
+  'Suara, tangkapan layar & SMS bank': ['Voice, screenshots & bank SMS', '语音、截图和银行短信'],
+  Beta: ['Beta', '测试版'],
+  'Biar Leosiqra kerja sendiri.': ['Let Leosiqra do the work.', '让 Leosiqra 自动工作。'],
+  'Sambungkan aplikasi yang sudah kamu pakai. Leosiqra bisa menaruh jadwal keuanganmu di kalender, membaca email pembayaran, dan menjawab pertanyaan keuanganmu dari asisten AI.':
+    [
+      'Connect the apps you already use. Leosiqra can put your money schedule in your calendar, read payment emails, and answer your finance questions from an AI assistant.',
+      '连接你已在使用的应用。Leosiqra 可以把财务日程放进日历、读取付款邮件，并通过 AI 助手回答你的财务问题。',
+    ],
+  'Otomatis dari aplikasimu': ['Automatic from your apps', '来自应用的自动化'],
+  'Lewat mitra koneksi Composio — kamu masuk di situs Google, Notion atau Slack langsung, Leosiqra tidak pernah melihat kata sandimu.':
+    [
+      'Through our connection partner Composio — you sign in on the Google, Notion or Slack site directly, and Leosiqra never sees your password.',
+      '通过连接合作伙伴 Composio，你直接在 Google、Notion 或 Slack 网站登录，Leosiqra 绝不会看到你的密码。',
+    ],
+  'Catat lebih cepat': ['Record faster', '更快记账'],
+  'Koneksi dijaga Composio (SOC 2 Type II). Leosiqra tidak pernah melihat kata sandimu, dan kamu bisa memutus aplikasi kapan saja.':
+    [
+      'Connections are secured by Composio (SOC 2 Type II). Leosiqra never sees your password, and you can disconnect an app at any time.',
+      '连接由 Composio（SOC 2 Type II）保障。Leosiqra 绝不会看到你的密码，你可以随时断开应用。',
+    ],
+  Fungsinya: ['What it does', '功能'],
+  'Hubungkan Google Sheets': ['Connect Google Sheets', '连接 Google Sheets'],
+  'Leosiqra membuat tautan rahasia berisi transaksimu (maks. 5.000 terbaru). Tempel di Google Sheets, dan isinya ikut ter-update sendiri — Google mengambil ulang tiap ±1 jam.':
+    [
+      'Leosiqra creates a secret link with your transactions (latest 5,000 at most). Paste it into Google Sheets and it keeps itself up to date — Google refreshes it about every hour.',
+      'Leosiqra 会创建一个包含你交易的私密链接（最多最近 5,000 笔）。粘贴到 Google Sheets 后内容会自动更新，Google 约每小时刷新一次。',
+    ],
+  'Salin rumus di bawah.': ['Copy the formula below.', '复制下方公式。'],
+  'Buka Google Sheets baru, klik sel A1, lalu tempel.': [
+    'Open a new Google Sheet, click cell A1, then paste.',
+    '打开新的 Google Sheets，点击 A1 单元格并粘贴。',
+  ],
+  'Selesai — transaksimu muncul dan ikut ter-update.': [
+    'Done — your transactions appear and stay up to date.',
+    '完成，你的交易会显示并自动更新。',
+  ],
+  'Buka Google Sheets baru': ['Open a new Google Sheet', '打开新的 Google Sheets'],
+  'Rumus untuk sel A1': ['Formula for cell A1', 'A1 单元格公式'],
+  'Hubungkan Google Calendar': ['Connect Google Calendar', '连接 Google Calendar'],
+  'Leosiqra membuat tautan kalender rahasia berisi transaksi rutin aktif dan jatuh tempo kartu kredit (dengan pengingat 2 hari sebelumnya). Juga bisa dipakai di Kalender iPhone & Outlook.':
+    [
+      'Leosiqra creates a secret calendar link with your active recurring transactions and credit card due dates (with a reminder 2 days before). It also works in iPhone Calendar & Outlook.',
+      'Leosiqra 会创建一个私密日历链接，包含进行中的定期交易和信用卡还款日（提前 2 天提醒）。也可用于 iPhone 日历和 Outlook。',
+    ],
+  'Salin tautan di bawah.': ['Copy the link below.', '复制下方链接。'],
+  'Di Google Calendar (komputer): Setelan → Tambahkan kalender → Dari URL.': [
+    'In Google Calendar (on a computer): Settings → Add calendar → From URL.',
+    '在 Google 日历（电脑版）中：设置 → 添加日历 → 通过网址添加。',
+  ],
+  'Tempel tautan, lalu Tambahkan kalender.': ['Paste the link, then Add calendar.', '粘贴链接，然后点击“添加日历”。'],
+  'Buka Google Calendar': ['Open Google Calendar', '打开 Google Calendar'],
+  'Tautan kalender': ['Calendar link', '日历链接'],
+  'Leosiqra membaca email pembayaran (bank, e-wallet, toko) dari 3 hari terakhir, lalu AI mengusulkannya sebagai transaksi di Kotak Masuk — tidak ada yang tercatat sebelum kamu menekan Simpan. Isi email tidak disimpan; yang tersimpan hanya subjek, pengirim & usulannya.':
+    [
+      'Leosiqra reads payment emails (banks, e-wallets, stores) from the last 3 days, then AI suggests them as transactions in your Inbox — nothing is recorded until you press Save. Email content isn’t stored; only the subject, sender & suggestion are.',
+      'Leosiqra 会读取最近 3 天的付款邮件（银行、电子钱包、商店），再由 AI 在收件箱中生成交易建议。在你点击“保存”之前不会记录任何内容。邮件正文不会保存，只保存主题、发件人和建议。',
+    ],
+  'Leosiqra membaca pesan baru di SATU channel pilihanmu (mis. #catatan-keuangan), lalu AI mengusulkannya sebagai transaksi di Kotak Masuk — tidak ada yang tercatat sebelum kamu menekan Simpan. Pesan lama & channel lain tidak dibaca; pesan yang jadi usulan diberi reaksi ✅.':
+    [
+      'Leosiqra reads new messages in ONE channel you choose (e.g. #money-notes), then AI suggests them as transactions in your Inbox — nothing is recorded until you press Save. Old messages & other channels aren’t read; messages that become suggestions get a ✅ reaction.',
+      'Leosiqra 只读取你选择的一个频道中的新消息（例如 #记账），再由 AI 在收件箱中生成交易建议。在你点击“保存”之前不会记录任何内容。不会读取旧消息和其他频道；生成建议的消息会加上 ✅ 表情。',
+    ],
+  'Leosiqra menulis laporan keuangan bulanan (pemasukan, pengeluaran, kategori terbesar, anggaran) sebagai halaman baru di bawah halaman Notion pilihanmu. Saat login Notion, bagikan halaman tujuan ke Leosiqra — halaman lain tidak bisa dibaca.':
+    [
+      'Leosiqra writes a monthly finance report (income, expenses, top categories, budget) as a new page under the Notion page you choose. When signing in to Notion, share the destination page with Leosiqra — other pages can’t be read.',
+      'Leosiqra 会在你选择的 Notion 页面下新建页面，写入月度财务报告（收入、支出、最大类别、预算）。登录 Notion 时请将目标页面共享给 Leosiqra，其他页面无法读取。',
+    ],
+  'Leosiqra membuat spreadsheet "Leosiqra — Transaksi" di Google Drive-mu dan menyalin transaksimu ke sana (maks. 5.000 terbaru), lalu memperbaruinya tiap hari — termasuk transaksi yang kamu ubah atau hapus. Leosiqra tidak membaca file lain di Drive-mu.':
+    [
+      'Leosiqra creates a spreadsheet called "Leosiqra — Transaksi" in your Google Drive and copies your transactions there (latest 5,000 at most), then updates it every day — including transactions you edit or delete. Leosiqra doesn’t read other files in your Drive.',
+      'Leosiqra 会在你的 Google Drive 中创建名为“Leosiqra — Transaksi”的表格，将你的交易复制进去（最多最近 5,000 笔），并每天更新，包括你修改或删除的交易。Leosiqra 不会读取你 Drive 中的其他文件。',
+    ],
+  'Leosiqra menyalin jadwal transaksi berulang (pemasukan, pengeluaran, tabungan) dan jatuh tempo kartu kredit ke kalender utamamu sebagai pengingat, lalu memperbaruinya tiap hari. Pencatatannya tetap otomatis di Leosiqra — kalender hanya pengingat. Leosiqra tidak membaca acara lain di kalendermu.':
+    [
+      'Leosiqra copies your recurring transactions (income, expenses, savings) and credit card due dates to your main calendar as reminders, then updates them every day. Recording still happens automatically in Leosiqra — the calendar is only a reminder. Leosiqra doesn’t read other events in your calendar.',
+      'Leosiqra 会将定期交易（收入、支出、储蓄）和信用卡还款日复制到你的主日历作为提醒，并每天更新。记账仍在 Leosiqra 中自动完成，日历仅作提醒。Leosiqra 不会读取你日历中的其他日程。',
+    ],
+  'tiap hari': ['every day', '每天'],
+  'tiap minggu': ['every week', '每周'],
+  'tiap bulan': ['every month', '每月'],
+  'tiap tahun': ['every year', '每年'],
+  'Deteksi otomatis': ['Detect automatically', '自动识别'],
+  'CSV/Excel dibaca langsung, PDF BCA dengan pembaca khusus, sisanya AI': [
+    'CSV/Excel read directly, BCA PDFs with a dedicated reader, the rest by AI',
+    'CSV/Excel 直接读取，BCA 的 PDF 使用专用读取器，其余由 AI 读取',
+  ],
+  'BCA (e-statement PDF)': ['BCA (e-statement PDF)', 'BCA（电子对账单 PDF）'],
+  'Rekening koran BCA dari KlikBCA/myBCA': [
+    'BCA account statement from KlikBCA/myBCA',
+    '来自 KlikBCA/myBCA 的 BCA 对账单',
+  ],
+  'Bank lain (dibaca AI)': ['Other banks (read by AI)', '其他银行（AI 读取）'],
+  'PDF & tangkapan layar aplikasi bank apa pun': ['PDFs & screenshots from any bank app', '任何银行应用的 PDF 和截图'],
+  'Jenis (opsional: masuk/keluar)': ['Type (optional: in/out)', '类型（可选：收入/支出）'],
+  'Debit (keluar)': ['Debit (out)', '借方（支出）'],
+  'Kredit (masuk)': ['Credit (in)', '贷方（收入）'],
+  'Catatan dari email pembayaran, tanpa ketik ulang.': [
+    'Records from payment emails, no retyping.',
+    '从付款邮件记账，无需重新输入。',
+  ],
+  'Membaca email dari bank, e-wallet & toko': [
+    'Reads emails from banks, e-wallets & stores',
+    '读取银行、电子钱包和商店的邮件',
+  ],
+  'Diusulkan jadi transaksi — kamu yang menyetujui': [
+    'Suggested as transactions — you approve them',
+    '生成交易建议，由你确认',
+  ],
+  'Teks email tidak disimpan setelah dibaca': ['Email text isn’t stored after reading', '邮件内容读取后不会保存'],
+  'Hubungkan akun Gmail lewat Google.': ['Connect your Gmail account through Google.', '通过 Google 连接 Gmail 账户。'],
+  'Buka Kotak Masuk, cek usulannya, lalu Simpan atau Abaikan.': [
+    'Open your Inbox, check the suggestions, then Save or Dismiss.',
+    '打开收件箱，查看建议，然后保存或忽略。',
+  ],
+  'Jadwal transaksi berulang & jatuh tempo kartu muncul di kalendermu.': [
+    'Recurring transactions & card due dates appear in your calendar.',
+    '定期交易和信用卡还款日会出现在你的日历中。',
+  ],
+  'Transaksi berulang (gaji, langganan, tabungan) jadi pengingat': [
+    'Recurring transactions (salary, subscriptions, savings) become reminders',
+    '定期交易（工资、订阅、储蓄）成为提醒',
+  ],
+  'Jatuh tempo kartu kredit tiap bulan': ['Credit card due dates every month', '每月信用卡还款日'],
+  'Hanya pengingat — pencatatan tetap otomatis di Leosiqra': [
+    'Reminders only — recording still happens automatically in Leosiqra',
+    '仅作提醒，记账仍在 Leosiqra 中自动完成',
+  ],
+  'Hubungkan Google Calendar.': ['Connect Google Calendar.', '连接 Google Calendar。'],
+  'Tekan "Salin jadwal ke kalender".': ['Press "Copy schedule to calendar".', '点击“将日程复制到日历”。'],
+  'Selesai — Leosiqra memperbaruinya sendiri tiap hari.': [
+    'Done — Leosiqra updates it by itself every day.',
+    '完成，Leosiqra 每天自动更新。',
+  ],
+  'Salinan semua transaksimu di spreadsheet, selalu ter-update.': [
+    'A copy of all your transactions in a spreadsheet, always up to date.',
+    '将所有交易复制到表格，始终保持最新。',
+  ],
+  'Spreadsheet "Leosiqra — Transaksi" di Drive-mu': [
+    'A "Leosiqra — Transaksi" spreadsheet in your Drive',
+    '你 Drive 中的“Leosiqra — Transaksi”表格',
+  ],
+  'Ikut berubah saat transaksi diedit/dihapus': [
+    'Changes along when you edit/delete transactions',
+    '修改/删除交易时同步更新',
+  ],
+  'Enak untuk olah data, pivot & laporan sendiri': [
+    'Handy for your own analysis, pivots & reports',
+    '便于自行分析、制作透视表和报告',
+  ],
+  'Hubungkan Google Sheets.': ['Connect Google Sheets.', '连接 Google Sheets。'],
+  'Tekan "Buat spreadsheet & salin".': ['Press "Create spreadsheet & copy".', '点击“创建表格并复制”。'],
+  'Laporan keuangan bulanan otomatis di halaman Notion-mu.': [
+    'Automatic monthly finance reports in your Notion page.',
+    '在你的 Notion 页面中自动生成月度财务报告。',
+  ],
+  'Pemasukan, pengeluaran & selisih bulan lalu': [
+    'Last month’s income, expenses & difference',
+    '上个月的收入、支出和差额',
+  ],
+  'Kategori terbesar & status anggaran': ['Top categories & budget status', '最大类别和预算状态'],
+  'Ditulis otomatis tiap awal bulan': ['Written automatically at the start of each month', '每月初自动写入'],
+  'Hubungkan Notion & bagikan halaman tujuan.': [
+    'Connect Notion & share the destination page.',
+    '连接 Notion 并共享目标页面。',
+  ],
+  'Pilih halaman tujuan di Leosiqra.': ['Choose the destination page in Leosiqra.', '在 Leosiqra 中选择目标页面。'],
+  'Tulis sekarang, atau nyalakan otomatis tiap awal bulan.': [
+    'Write it now, or turn on automatic writing each month.',
+    '立即写入，或开启每月初自动写入。',
+  ],
+  'Ketik pengeluaran di channel Slack, jadi usulan transaksi.': [
+    'Type an expense in a Slack channel, it becomes a suggested transaction.',
+    '在 Slack 频道中输入支出，即可生成交易建议。',
+  ],
+  'Hanya satu channel pilihanmu yang dibaca': ['Only the one channel you choose is read', '只读取你选择的一个频道'],
+  '"makan 45rb pakai BCA" → diusulkan di Kotak Masuk': [
+    '"lunch 45000 with BCA" → suggested in your Inbox',
+    '“午餐 45000 用 BCA” → 收件箱中的建议',
+  ],
+  'Kamu yang menyetujui — tidak ada yang tercatat otomatis': [
+    'You approve them — nothing is recorded automatically',
+    '由你确认，不会自动记录',
+  ],
+  'Hubungkan Slack.': ['Connect Slack.', '连接 Slack。'],
+  'Pilih channel catatan keuangan (sebaiknya channel pribadi).': [
+    'Choose a channel for money notes (ideally a private one).',
+    '选择记账频道（建议使用私人频道）。',
+  ],
+  'Kirim pesan pengeluaran/pemasukan, lalu cek Kotak Masuk.': [
+    'Send an expense/income message, then check your Inbox.',
+    '发送支出/收入消息，然后查看收件箱。',
+  ],
+  'Tanya & catat keuangan langsung dari asisten AI favoritmu.': [
+    'Ask about & record your finances right from your favourite AI assistant.',
+    '直接在你喜欢的 AI 助手中查询和记录财务。',
+  ],
+  '"Pengeluaran makan bulan ini berapa?"': ['"How much did I spend on food this month?"', '“我这个月餐饮花了多少？”'],
+  '"Catat kopi 25rb pakai BCA"': ['"Record coffee 25000 with BCA"', '“记一笔咖啡 25000，用 BCA”'],
+  'Akses bisa dicabut kapan saja': ['Access can be removed at any time', '可随时撤销访问权限'],
+  'Buka Claude atau ChatGPT, tambahkan connector Leosiqra.': [
+    'Open Claude or ChatGPT and add the Leosiqra connector.',
+    '打开 Claude 或 ChatGPT，添加 Leosiqra 连接器。',
+  ],
+  'Masuk dengan akun Leosiqra & izinkan.': [
+    'Sign in with your Leosiqra account & allow access.',
+    '使用 Leosiqra 账户登录并授权。',
+  ],
+  'Mulai bertanya atau mencatat dari chat.': ['Start asking or recording from the chat.', '开始在聊天中提问或记账。'],
+  // Langkah Gmail
+  'Nyalakan "Baca email pembayaran otomatis" atau tekan Periksa email sekarang.': [
+    'Turn on automatic reading of payment emails, or press Check email now.',
+    '开启自动读取付款邮件，或点击“立即检查邮件”。',
+  ],
+  // Notifikasi, kontak, reset data, tema warna
+  'Kontak disimpan.': ['Contact saved.', '联系方式已保存。'],
+  Email: ['Email', '邮箱'],
+  'Email tidak bisa diubah.': ['Your email can’t be changed.', '邮箱无法修改。'],
+  'Nomor HP': ['Phone number', '手机号'],
+  Alamat: ['Address', '地址'],
+  'Jl. …': ['Street …', '街道 …'],
+  'Gagal mengubah notifikasi.': ['Couldn’t change notifications.', '无法更改通知。'],
+  'Gagal menyimpan pilihan notifikasi.': ['Couldn’t save your notification choices.', '无法保存通知选项。'],
+  'Gagal mengubah laporan bulanan.': ['Couldn’t change the monthly report.', '无法更改月度报告。'],
+  'Pengingat & laporan': ['Reminders & reports', '提醒与报告'],
+  'Notifikasi push': ['Push notifications', '推送通知'],
+  'Pengingat & ringkasan ke HP atau browser ini.': [
+    'Reminders & summaries to this phone or browser.',
+    '向此手机或浏览器发送提醒和摘要。',
+  ],
+  'Pasang dulu': ['Install first', '先安装'],
+  'Di iPhone, tambahkan Leosiqra ke Home Screen dulu: Share di Safari → "Add to Home Screen", lalu buka dari ikon itu.':
+    [
+      'On iPhone, add Leosiqra to your Home Screen first: Share in Safari → "Add to Home Screen", then open it from that icon.',
+      '在 iPhone 上，请先将 Leosiqra 添加到主屏幕：Safari 中点“共享”→“添加到主屏幕”，然后从该图标打开。',
+    ],
+  'Izinkan di Pengaturan HP → Aplikasi → Leosiqra → Notifikasi, lalu buka halaman ini lagi.': [
+    'Allow it in phone Settings → Apps → Leosiqra → Notifications, then open this page again.',
+    '请在手机设置 → 应用 → Leosiqra → 通知中允许，然后重新打开此页面。',
+  ],
+  'Notifikasi diblokir di browser ini. Buka ikon gembok/pengaturan situs di samping alamat → Notifikasi → Izinkan, lalu buka halaman ini lagi; push langsung aktif sendiri.':
+    [
+      'Notifications are blocked in this browser. Open the lock/site settings icon next to the address → Notifications → Allow, then open this page again; push turns on by itself.',
+      '此浏览器已屏蔽通知。请点击地址旁的锁形/网站设置图标 → 通知 → 允许，然后重新打开此页面，推送会自动开启。',
+    ],
+  'Pengingat tutup hari': ['End-of-day reminder', '每日收尾提醒'],
+  'Tiap malam jam {t}; tidak dikirim kalau hari itu sudah ada catatan. Butuh notifikasi push aktif.': [
+    'Every night at {t}; not sent if you’ve already recorded something that day. Needs push notifications on.',
+    '每晚 {t}；若当天已有记录则不发送。需要开启推送通知。',
+  ],
+  'Jam pengingat': ['Reminder time', '提醒时间'],
+  'Ringkasan pemasukan, pengeluaran & anggaran tiap awal bulan.': [
+    'A summary of income, expenses & budget at the start of each month.',
+    '每月初发送收入、支出和预算摘要。',
+  ],
+  'Segera hadir': ['Soon', '即将推出'],
+  'Kirim notifikasi push untuk': ['Send push notifications for', '推送通知内容'],
+  'Pilihan ini berlaku setelah notifikasi push dinyalakan di atas.': [
+    'These choices apply once push notifications are turned on above.',
+    '在上方开启推送通知后，这些选项才会生效。',
+  ],
+  'Gagal mereset data. Coba lagi.': ['Couldn’t reset your data. Try again.', '无法重置数据，请重试。'],
+  'Buka Input Cepat': ['Open Quick Input', '打开快速记账'],
+  'Catat dari HP — tambahkan ke layar utama biar tinggal tap.': [
+    'Record from your phone — add it to your home screen so it’s one tap away.',
+    '用手机记账：添加到主屏幕，一点即开。',
+  ],
+  'Pasang Leosiqra di HP': ['Install Leosiqra on your phone', '在手机上安装 Leosiqra'],
+  'Buka langsung dari layar utama, tanpa Play Store.': [
+    'Open it straight from your home screen, no Play Store needed.',
+    '直接从主屏幕打开，无需 Play 商店。',
+  ],
+  'Zona berbahaya': ['Danger zone', '危险操作'],
+  'Menghapus permanen semua transaksi, rekening, anggaran, investasi, tabungan, kategori, mata uang, transaksi rutin, dan riwayat chat AI. Akun (login, paket, riwayat pembayaran) tidak terhapus.':
+    [
+      'Permanently deletes all transactions, accounts, budgets, investments, savings, categories, currencies, recurring transactions, and AI chat history. Your account (login, plan, payment history) is not deleted.',
+      '永久删除所有交易、账户、预算、投资、储蓄、类别、货币、定期交易和 AI 聊天记录。你的登录账号（登录信息、套餐、付款记录）不会被删除。',
+    ],
+  'Reset semua data': ['Reset all data', '重置所有数据'],
+  'Mau hapus akun sekalian? Ada di': ['Want to delete your account too? It’s in', '想同时删除账号？请前往'],
+  'Privasi & keamanan → Hapus akun': ['Privacy & security → Delete account', '隐私与安全 → 删除账号'],
+  'Reset Semua Data': ['Reset All Data', '重置所有数据'],
+  'Semua data berhasil dihapus. Mengalihkan ke Ringkasan…': [
+    'All data has been deleted. Taking you to Overview…',
+    '所有数据已删除。正在返回概览…',
+  ],
+  'Tindakan ini': ['This action is', '此操作'],
+  'permanen dan tidak bisa dibatalkan': ['permanent and can’t be undone', '永久生效且无法撤销'],
+  '. Akun login tetap ada.': ['. Your login account stays.', '。登录账号会保留。'],
+  'Akun ini masuk pakai Google — sesi yang aktif jadi bukti identitas. Ketik frasa konfirmasi di bawah.': [
+    'This account signs in with Google — your active session proves who you are. Type the confirmation phrase below.',
+    '此账号使用 Google 登录，当前会话即为身份凭证。请在下方输入确认短语。',
+  ],
+  'Hapus semua data permanen': ['Delete all data permanently', '永久删除所有数据'],
+  'Data sudah yang terbaru.': ['Your data is up to date.', '数据已是最新。'],
+  'Gagal sinkron — cek koneksi internet lalu coba lagi.': [
+    'Couldn’t sync — check your internet connection and try again.',
+    '同步失败，请检查网络后重试。',
+  ],
+  Cloud: ['Cloud', '云端'],
+  'Sinkronkan data ke cloud': ['Sync data to the cloud', '将数据同步到云端'],
+  'Terakhir sinkron {t}': ['Last synced {t}', '上次同步 {t}'],
+  'Semua catatan tersimpan langsung di server.': [
+    'All your records are saved straight to the server.',
+    '所有记录都会直接保存到服务器。',
+  ],
+  'Simpan file lampiran': ['Save attachments', '保存附件'],
+  'Matikan untuk membaca foto struk tanpa menyimpannya di Leosiqra.': [
+    'Turn off to read receipt photos without storing them in Leosiqra.',
+    '关闭后，读取小票照片时不会将其保存在 Leosiqra。',
+  ],
+  'Hapus {a}?': ['Delete {a}?', '删除 {a}？'],
+  'Rekening & transaksi yang sudah memakai mata uang ini tidak berubah.': [
+    'Accounts & transactions already using this currency don’t change.',
+    '已使用此货币的账户和交易不会改变。',
+  ],
+  'Gagal menghapus mata uang.': ['Couldn’t delete the currency.', '无法删除货币。'],
+  'Mata uang yang bisa dipakai di rekening & transaksi. Semua laporan tetap dihitung dalam Rupiah.': [
+    'Currencies you can use in accounts & transactions. All reports are still calculated in Rupiah.',
+    '可用于账户和交易的货币。所有报表仍以印尼盾计算。',
+  ],
+  'Rupiah Indonesia': ['Indonesian Rupiah', '印尼盾'],
+  'IDR · mata uang utama': ['IDR · main currency', 'IDR · 主要货币'],
+  'Tambah mata uang': ['Add currency', '添加货币'],
+  'Pengingat buatanmu': ['Your own reminders', '你设置的提醒'],
+  'Saat pengingat di menu Pengingat jatuh tempo.': [
+    'When a reminder in the Reminders menu is due.',
+    '“提醒”菜单中的提醒到期时。',
+  ],
+  'Ringkasan harian': ['Daily summary', '每日摘要'],
+  'Lewat tengah malam: total keluar & masuk kemarin (kalau ada catatan).': [
+    'After midnight: yesterday’s total out & in (if anything was recorded).',
+    '午夜后：昨日支出与收入总额（如有记录）。',
+  ],
+  'Wawasan mingguan': ['Weekly insights', '每周洞察'],
+  'Senin pagi: hal paling penting dari pengeluaran 7 hari terakhir.': [
+    'Monday morning: the most important thing about your last 7 days of spending.',
+    '周一早上：最近 7 天支出中最重要的信息。',
+  ],
+  'Wawasan bulanan': ['Monthly insights', '每月洞察'],
+  'Tanggal 1: rekap masuk, keluar & kategori terbesar bulan lalu.': [
+    'On the 1st: last month’s income, expenses & top categories.',
+    '每月 1 日：上月收入、支出和最大类别汇总。',
+  ],
+  'Peringatan anggaran': ['Budget alerts', '预算提醒'],
+  'Saat belanja satu kategori mencapai 80% dan 100% anggarannya.': [
+    'When spending in a category reaches 80% and 100% of its budget.',
+    '某类别支出达到预算的 80% 和 100% 时。',
+  ],
+  'Tagihan & jatuh tempo': ['Bills & due dates', '账单与到期日'],
+  '3 hari sebelum transaksi rutin tercatat, dan H-3/H-1 jatuh tempo hutang/piutang.': [
+    '3 days before a recurring transaction is recorded, and 3 days/1 day before a debt or receivable is due.',
+    '定期交易入账前 3 天，以及借款/应收款到期前 3 天和 1 天。',
+  ],
+  'Sehari sebelum langganan ditagih, dan 2 hari sebelum masa coba gratis habis.': [
+    'The day before a subscription is charged, and 2 days before a free trial ends.',
+    '订阅扣费前 1 天，以及免费试用结束前 2 天。',
+  ],
+  'Garansi barang': ['Item warranties', '物品保修'],
+  '30 & 7 hari sebelum garansi barang di Barangku habis.': [
+    '30 & 7 days before the warranty of an item in My Items ends.',
+    '“我的物品”中的物品保修到期前 30 天和 7 天。',
+  ],
+  'Harga koleksi': ['Collection prices', '收藏品价格'],
+  'Saat harga kartu Pokémon / item Steam di Koleksiku naik atau turun ≥ 20%.': [
+    'When a Pokémon card / Steam item in My Collection goes up or down by ≥ 20%.',
+    '“我的收藏”中的宝可梦卡牌/Steam 物品价格涨跌 ≥ 20% 时。',
+  ],
+  'Tagihan pinjaman (Usahaku)': ['Loan collections (My Business)', '贷款收款（我的生意）'],
+  'Jam 07:00 WIB: berapa peminjam yang harus ditagih hari ini dan siapa yang nunggak.': [
+    'At 07:00 WIB: how many borrowers to collect from today and who is behind.',
+    'WIB 07:00：今天需向多少借款人收款，以及谁已逾期。',
+  ],
+  Default: ['Default', '默认'],
+  'Pink Imut': ['Cute Pink', '可爱粉'],
+  Ninja: ['Ninja', '忍者'],
+  Samudra: ['Ocean', '海洋'],
+  'Batik Emas': ['Golden Batik', '金色蜡染'],
+  Angkasa: ['Galaxy', '太空'],
+  Singa: ['Lion', '狮子'],
+  Kucing: ['Cat', '猫咪'],
+  Anjing: ['Dog', '狗狗'],
+  Astronot: ['Astronaut', '宇航员'],
+  'Biru-ungu khas Leosiqra, bersih tanpa motif.': [
+    'Leosiqra’s signature blue-purple, clean with no pattern.',
+    'Leosiqra 标志性蓝紫色，简洁无花纹。',
+  ],
+  'Pink pastel dengan hati, pita, dan titik-titik manis.': [
+    'Pastel pink with hearts, ribbons, and sweet little dots.',
+    '粉嫩色调，配爱心、丝带和可爱圆点。',
+  ],
+  'Oranye menyala, daun, dan bintang lempar. Semangat pantang menyerah.': [
+    'Fiery orange, leaves, and throwing stars. Never give up.',
+    '炽热橙色、树叶与飞镖。永不放弃的精神。',
+  ],
+  'Biru laut segar dengan ombak dan gelembung.': ['Fresh sea blue with waves and bubbles.', '清新海蓝，配海浪和气泡。'],
+  'Emas dan merah marun bermotif kawung, rasa Nusantara.': [
+    'Gold and maroon with a kawung pattern, a taste of the archipelago.',
+    '金色与栗红，配 kawung 蜡染花纹，充满印尼风情。',
+  ],
+  'Ungu galaksi, bintang, dan planet bercincin.': [
+    'Galaxy purple, stars, and a ringed planet.',
+    '银河紫、繁星与带环行星。',
+  ],
+  'Kuning keemasan dengan mahkota, tapak, dan bintang. Gagah seperti raja hutan.': [
+    'Golden yellow with crowns, paws, and stars. Bold as the king of the jungle.',
+    '金黄色，配皇冠、爪印和星星。如丛林之王般威风。',
+  ],
+  'Hijau mint dan pink lembut, wajah kucing, ikan, dan tapak kecil.': [
+    'Mint green and soft pink, cat faces, fish, and little paws.',
+    '薄荷绿与柔粉，配猫脸、小鱼和小爪印。',
+  ],
+  'Biru langit ceria dengan tulang, bola, dan jejak tapak.': [
+    'Cheerful sky blue with bones, balls, and paw prints.',
+    '明快天蓝，配骨头、小球和爪印。',
+  ],
+  'Biru angkasa dengan roket, planet, dan bintang.': [
+    'Space blue with rockets, planets, and stars.',
+    '太空蓝，配火箭、行星和星星。',
+  ],
 } as const satisfies Record<string, readonly [en: string, zh: string]>;
 
 export type Teks = keyof typeof KAMUS;

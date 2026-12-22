@@ -41,6 +41,7 @@ export function TemaPreview({ t, className, active }: { t: Tema; className?: str
 
 /** Kisi kartu tema (halaman Tampilan). */
 export function TemaGrid({ onPick }: { onPick?: () => void }) {
+  const { trBebas } = useTeks();
   const { tema, setTema } = useTema();
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -64,8 +65,10 @@ export function TemaGrid({ onPick }: { onPick?: () => void }) {
             )}
           >
             <TemaPreview t={t} active={on} className="h-24" />
-            <span className="mt-1.5 block px-1 fs-13 font-bold text-slate-900 dark:text-white">{t.nama}</span>
-            <span className="block px-1 pb-0.5 fs-11 leading-snug text-slate-500 dark:text-slate-400">{t.desc}</span>
+            <span className="mt-1.5 block px-1 fs-13 font-bold text-slate-900 dark:text-white">{trBebas(t.nama)}</span>
+            <span className="block px-1 pb-0.5 fs-11 leading-snug text-slate-500 dark:text-slate-400">
+              {trBebas(t.desc)}
+            </span>
           </button>
         );
       })}
@@ -75,7 +78,7 @@ export function TemaGrid({ onPick }: { onPick?: () => void }) {
 
 /** Deret bulatan tema yang bisa digeser (menu utama Pengaturan, Profil HP). */
 export function TemaStrip({ className }: { className?: string }) {
-  const { tr } = useTeks();
+  const { tr, trBebas } = useTeks();
   const { tema, setTema } = useTema();
   return (
     <div className={cn('no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 py-1', className)}>
@@ -86,7 +89,7 @@ export function TemaStrip({ className }: { className?: string }) {
             key={t.id}
             type="button"
             aria-pressed={on}
-            aria-label={tr('Tema {x}', { x: t.nama })}
+            aria-label={tr('Tema {x}', { x: trBebas(t.nama) })}
             onClick={() => {
               lightTap();
               setTema(t.id);
@@ -113,7 +116,7 @@ export function TemaStrip({ className }: { className?: string }) {
                 on ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400',
               )}
             >
-              {t.nama}
+              {trBebas(t.nama)}
             </span>
           </button>
         );

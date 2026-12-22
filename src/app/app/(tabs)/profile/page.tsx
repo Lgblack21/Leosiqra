@@ -156,11 +156,11 @@ export default function ProfilePage() {
         <div className="relative mt-3 flex flex-wrap items-center justify-center gap-2">
           {profile?.plan && (
             <span className="flex items-center gap-1.5 bg-amber-300 text-amber-950 rounded-full px-3 py-1.5 fs-11 font-black">
-              <Star size={12} fill="currentColor" /> {TIER_LABEL[tierOfUser(profile)]}
+              <Star size={12} fill="currentColor" /> {trBebas(TIER_LABEL[tierOfUser(profile)])}
             </span>
           )}
           <span className="rounded-full bg-white/15 px-3 py-1.5 fs-11 font-bold text-white/90">
-            {temaInfo.emoji} {tr('Tema {x}', { x: temaInfo.nama })}
+            {temaInfo.emoji} {tr('Tema {x}', { x: trBebas(temaInfo.nama) })}
           </span>
         </div>
         {remainingDays !== null && (

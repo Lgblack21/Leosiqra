@@ -44,13 +44,14 @@ import { TxTypeToggle } from '@/components/app/TxTypeToggle';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { CategorySelect } from '@/components/CategorySelect';
 import { useFeedback } from '@/components/ui/Feedback';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Impor = riwayat: saldo rekening tidak berubah. Semua baris ditinjau dulu; hanya yang dicentang tersimpan.
 
 type Template = 'auto' | 'bca' | 'ai';
 type Draft = ImportRow & { key: number; include: boolean; duplicate: boolean };
 
-const TEMPLATES: { id: Template; label: string; desc: string }[] = [
+const TEMPLATES: { id: Template; label: Teks; desc: Teks }[] = [
   {
     id: 'auto',
     label: 'Deteksi otomatis',
@@ -60,14 +61,11 @@ const TEMPLATES: { id: Template; label: string; desc: string }[] = [
   { id: 'ai', label: 'Bank lain (dibaca AI)', desc: 'PDF & tangkapan layar aplikasi bank apa pun' },
 ];
 const MAX_ROWS = 1000;
-const dateShort = (ymd: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: '2-digit' }).format(
-    new Date(`${ymd}T00:00:00`),
-  );
-const dateTime = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-    new Date(iso),
-  );
+type Tgl = AlatTeks['tgl'];
+const dateShort = (tgl: Tgl, ymd: string) =>
+  tgl(new Date(`${ymd}T00:00:00`), { day: 'numeric', month: 'short', year: '2-digit' });
+const dateTime = (tgl: Tgl, iso: string) =>
+  tgl(new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const extOf = (name: string) => name.toLowerCase().split('.').pop() ?? '';
 
 function DraftRow({
@@ -79,6 +77,7 @@ function DraftRow({
   currency?: string;
   onChange: (patch: Partial<Draft>) => void;
 }) {
+  const { tr, tgl, kat } = useTeks();
   const [open, setOpen] = useState(false);
   const incoming = draft.type === 'pemasukan';
   return (
@@ -87,7 +86,7 @@ function DraftRow({
         <button
           type="button"
           onClick={() => onChange({ include: !draft.include })}
-          aria-label={draft.include ? 'Jangan simpan baris ini' : 'Simpan baris ini'}
+          aria-label={draft.include ? tr('Jangan simpan baris ini') : tr('Simpan baris ini')}
           className={cn(
             'flex h-6 w-6 shrink-0 items-center justify-center rounded-md ring-1',
             draft.include ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white ring-slate-300',
@@ -102,14 +101,14 @@ function DraftRow({
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate fs-14 font-semibold text-slate-900">
-              {draft.note || 'Tanpa keterangan'}
+              {draft.note || tr('Tanpa keterangan')}
             </span>
             <span className="flex flex-wrap items-center gap-x-2 fs-12 text-slate-500">
-              {dateShort(draft.date)}
-              {draft.category && <span>· {draft.category}</span>}
+              {dateShort(tgl, draft.date)}
+              {draft.category && <span>· {kat(draft.category)}</span>}
               {draft.duplicate && (
                 <span className="rounded-full bg-amber-100 px-1.5 py-px fs-11 font-semibold text-amber-700">
-                  Sudah ada
+                  {tr('Sudah ada')}
                 </span>
               )}
             </span>
@@ -134,7 +133,10 @@ function DraftRow({
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block rounded-2xl bg-slate-50 px-4 py-2">
-              <span className="fs-12 font-semibold text-slate-500">Nominal{currency ? ` (${currency})` : ''}</span>
+              <span className="fs-12 font-semibold text-slate-500">
+                {tr('Nominal')}
+                {currency ? ` (${currency})` : ''}
+              </span>
               <NumberInput
                 value={String(draft.amount)}
                 onChange={(v) => onChange({ amount: Number(v || '0') })}
@@ -142,7 +144,7 @@ function DraftRow({
               />
             </label>
             <label className="block rounded-2xl bg-slate-50 px-4 py-2">
-              <span className="fs-12 font-semibold text-slate-500">Tanggal</span>
+              <span className="fs-12 font-semibold text-slate-500">{tr('Tanggal')}</span>
               <input
                 type="date"
                 value={draft.date}
@@ -154,11 +156,11 @@ function DraftRow({
           <input
             value={draft.note}
             onChange={(e) => onChange({ note: e.target.value })}
-            placeholder="Keterangan"
+            placeholder={tr('Keterangan')}
             className="w-full rounded-2xl bg-slate-50 px-4 py-3 fs-15 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400"
           />
           <CategorySelect
-            label="Kategori (kosong = Impor Mutasi)"
+            label={tr('Kategori (kosong = Impor Mutasi)')}
             value={draft.category ?? ''}
             type={incoming ? 'income' : 'expense'}
             onChange={(category) => onChange({ category })}
@@ -181,15 +183,16 @@ function MappingPanel({
   mapping: ColumnMapping;
   onChange: (m: ColumnMapping) => void;
 }) {
-  const select = (label: string, key: 'date' | 'note' | 'amount' | 'debit' | 'credit' | 'kind') => (
+  const { tr } = useTeks();
+  const select = (label: Teks, key: 'date' | 'note' | 'amount' | 'debit' | 'credit' | 'kind') => (
     <label className="block">
-      <span className="fs-12 font-semibold text-slate-500">{label}</span>
+      <span className="fs-12 font-semibold text-slate-500">{tr(label)}</span>
       <select
         value={mapping[key]}
         onChange={(e) => onChange({ ...mapping, [key]: e.target.value })}
         className="mt-1 w-full rounded-xl bg-white px-3 py-2 fs-14 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400"
       >
-        <option value="">— tidak ada —</option>
+        <option value="">{tr('— tidak ada —')}</option>
         {table.headers.map((h) => (
           <option key={h} value={h}>
             {h}
@@ -201,7 +204,7 @@ function MappingPanel({
   return (
     <div className="space-y-3 rounded-[20px] bg-slate-50 p-4">
       <p className="fs-13 text-slate-600">
-        Cocokkan kolom file dengan data transaksi. Contoh baris pertama:{' '}
+        {tr('Cocokkan kolom file dengan data transaksi. Contoh baris pertama:')}{' '}
         <span className="font-mono fs-12">{(table.rows[0] ?? []).slice(0, 5).join(' | ')}</span>
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -221,7 +224,7 @@ function MappingPanel({
                 : 'bg-white text-slate-600 ring-slate-200',
             )}
           >
-            {mode === 'single' ? 'Satu kolom nominal (+/−)' : 'Kolom debit & kredit'}
+            {mode === 'single' ? tr('Satu kolom nominal (+/−)') : tr('Kolom debit & kredit')}
           </button>
         ))}
       </div>
@@ -274,6 +277,7 @@ function OtherWay({
 }
 
 export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
+  const { tr, tgl } = useTeks();
   const { toast, confirm } = useFeedback();
   const inputRef = useRef<HTMLInputElement>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -322,11 +326,11 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
       const valid = parsed.filter((r) => r.date && r.amount > 0);
       if (!valid.length) {
         setDrafts(null);
-        setError('Tidak ada baris transaksi yang terbaca. Cek pemetaan kolom, atau coba template lain.');
+        setError(tr('Tidak ada baris transaksi yang terbaca. Cek pemetaan kolom, atau coba template lain.'));
         return;
       }
       if (valid.length > MAX_ROWS)
-        toast.info(`File berisi ${valid.length} baris — hanya ${MAX_ROWS} pertama yang ditampilkan.`);
+        toast.info(tr('File berisi {n} baris — hanya {m} pertama yang ditampilkan.', { n: valid.length, m: MAX_ROWS }));
       const list = valid.slice(0, MAX_ROWS);
       let dup = new Set<number>();
       if (forAccount)
@@ -343,7 +347,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
         })),
       );
     },
-    [toast],
+    [toast, tr],
   );
 
   // Ganti rekening saat meninjau → cek dobel ulang terhadap rekening baru.
@@ -389,25 +393,25 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
   const readFiles = async (files: File[], password?: string) => {
     if (!files.length) return;
     if (!accountId) {
-      setError('Tambahkan rekening dulu di menu Rekening, lalu pilih rekening pemilik mutasi ini.');
+      setError(tr('Tambahkan rekening dulu di menu Rekening, lalu pilih rekening pemilik mutasi ini.'));
       return;
     }
     reset();
     const first = files[0];
-    setFileName(files.length > 1 ? `${files.length} gambar` : first.name);
+    setFileName(files.length > 1 ? tr('{n} gambar', { n: files.length }) : first.name);
     const ext = extOf(first.name);
     try {
       if (ext === 'csv' || first.type === 'text/csv') {
-        setReading('Membaca CSV…');
+        setReading(tr('Membaca CSV…'));
         const t = tableFromCsv(await first.text());
         await loadTable(t);
       } else if (ext === 'xlsx') {
-        setReading('Membaca Excel…');
+        setReading(tr('Membaca Excel…'));
         await loadTable(await tableFromXlsx(first));
       } else if (ext === 'xls') {
-        setError('Format XLS lama belum didukung. Buka file-nya lalu simpan ulang sebagai XLSX atau CSV.');
+        setError(tr('Format XLS lama belum didukung. Buka file-nya lalu simpan ulang sebagai XLSX atau CSV.'));
       } else if (ext === 'pdf' || first.type === 'application/pdf') {
-        setReading('Membaca PDF…');
+        setReading(tr('Membaca PDF…'));
         let text: string;
         try {
           text = await extractPdfText(first, password);
@@ -427,19 +431,25 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
           }
           if (template === 'bca') {
             setError(
-              'Tidak ada transaksi BCA yang terbaca. Pastikan ini e-statement BCA, atau pilih "Bank lain (dibaca AI)".',
+              tr(
+                'Tidak ada transaksi BCA yang terbaca. Pastikan ini e-statement BCA, atau pilih "Bank lain (dibaca AI)".',
+              ),
             );
             return;
           }
         }
         const chunks = chunkText(text);
         if (!chunks.length || text.replace(/\s/g, '').length < 40) {
-          setError('PDF ini tidak berisi teks (mungkin hasil scan). Coba unggah tangkapan layarnya.');
+          setError(tr('PDF ini tidak berisi teks (mungkin hasil scan). Coba unggah tangkapan layarnya.'));
           return;
         }
         const rows: ParsedRow[] = [];
         for (let i = 0; i < chunks.length; i++) {
-          setReading(chunks.length > 1 ? `AI membaca bagian ${i + 1} dari ${chunks.length}…` : 'AI membaca mutasi…');
+          setReading(
+            chunks.length > 1
+              ? tr('AI membaca bagian {i} dari {n}…', { i: i + 1, n: chunks.length })
+              : tr('AI membaca mutasi…'),
+          );
           rows.push(...(await transactionImportService.readWithAi({ text: chunks[i] })));
         }
         await applyRows(rows, accountId);
@@ -448,7 +458,9 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
         const images = files.filter((f) => f.type.startsWith('image/')).slice(0, 10);
         for (let i = 0; i < images.length; i++) {
           setReading(
-            images.length > 1 ? `AI membaca gambar ${i + 1} dari ${images.length}…` : 'AI membaca tangkapan layar…',
+            images.length > 1
+              ? tr('AI membaca gambar {i} dari {n}…', { i: i + 1, n: images.length })
+              : tr('AI membaca tangkapan layar…'),
           );
           rows.push(
             ...(await transactionImportService.readWithAi({ imageBase64: await imageToJpegBase64(images[i]) })),
@@ -456,10 +468,10 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
         }
         await applyRows(rows, accountId);
       } else {
-        setError('Format belum didukung. Pakai PDF, XLSX, CSV, atau gambar (PNG/JPG).');
+        setError(tr('Format belum didukung. Pakai PDF, XLSX, CSV, atau gambar (PNG/JPG).'));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal membaca file.');
+      setError(e instanceof Error ? e.message : tr('Gagal membaca file.'));
     } finally {
       setReading('');
     }
@@ -467,7 +479,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
 
   async function loadTable(t: Table) {
     if (!t.rows.length) {
-      setError('File tidak berisi baris data.');
+      setError(tr('File tidak berisi baris data.'));
       return;
     }
     const m = guessMapping(t.headers);
@@ -475,7 +487,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
     setMapping(m);
     if (!mappingReady(m)) {
       setShowMapping(true);
-      setError('Kolom tanggal/nominal tidak terdeteksi otomatis — pilih kolomnya di bawah.');
+      setError(tr('Kolom tanggal/nominal tidak terdeteksi otomatis — pilih kolomnya di bawah.'));
       return;
     }
     await applyRows(rowsFromTable(t, m), accountId);
@@ -511,13 +523,13 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
         fileName,
       );
       toast.success(
-        `${res.inserted} transaksi disimpan${res.skipped ? `, ${res.skipped} dilewati (sudah ada/tidak valid)` : ''}.`,
+        `${tr('{n} transaksi disimpan', { n: res.inserted })}${res.skipped ? tr(', {n} dilewati (sudah ada/tidak valid)', { n: res.skipped }) : ''}${tr('.')}`,
       );
       notifyCollectionChanged('transactions');
       reset();
       loadHistory();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan impor.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan impor.'));
     } finally {
       setSaving(false);
     }
@@ -525,20 +537,23 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
 
   const undo = async (batch: ImportBatch) => {
     const ok = await confirm({
-      title: 'Batalkan impor ini?',
-      message: `${batch.rows_count} transaksi dari "${batch.name ?? 'Impor mutasi'}" akan dihapus. Saldo rekening tidak berubah.`,
-      confirmLabel: 'Batalkan impor',
+      title: tr('Batalkan impor ini?'),
+      message: tr('{n} transaksi dari "{a}" akan dihapus. Saldo rekening tidak berubah.', {
+        n: batch.rows_count,
+        a: batch.name ?? tr('Impor mutasi'),
+      }),
+      confirmLabel: tr('Batalkan impor'),
       danger: true,
     });
     if (!ok) return;
     setUndoing(batch.id);
     try {
       const r = await transactionImportService.undo(batch.id);
-      toast.success(`${r.deleted} transaksi impor dihapus.`);
+      toast.success(tr('{n} transaksi impor dihapus.', { n: r.deleted }));
       notifyCollectionChanged('transactions');
       loadHistory();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal membatalkan impor.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal membatalkan impor.'));
     } finally {
       setUndoing('');
     }
@@ -548,27 +563,27 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
     <div className={inPanel ? 'space-y-6' : 'mx-auto max-w-4xl space-y-6 pb-12'}>
       {!inPanel && (
         <div>
-          <h1 className="fsh-30 font-extrabold tracking-tight text-slate-900 md:fsh-38">Impor</h1>
+          <h1 className="fsh-30 font-extrabold tracking-tight text-slate-900 md:fsh-38">{tr('Impor')}</h1>
           <p className="mt-1 fs-15 text-slate-500">
-            Masukkan mutasi bank & e-wallet, lalu tinjau setiap baris sebelum disimpan.
+            {tr('Masukkan mutasi bank & e-wallet, lalu tinjau setiap baris sebelum disimpan.')}
           </p>
         </div>
       )}
 
       <section className={cn('space-y-4', !inPanel && 'rounded-[26px] bg-white p-4 ring-1 ring-slate-100 sm:p-6')}>
         {inPanel ? (
-          <p className="px-1 fs-14 text-slate-500">Pilih rekening pemilik mutasi ini, lalu taruh file-nya.</p>
+          <p className="px-1 fs-14 text-slate-500">{tr('Pilih rekening pemilik mutasi ini, lalu taruh file-nya.')}</p>
         ) : (
           <div>
-            <h2 className="fs-18 font-bold text-slate-900">Impor mutasi</h2>
-            <p className="fs-14 text-slate-500">Pilih rekening pemilik mutasi ini, lalu taruh file-nya.</p>
+            <h2 className="fs-18 font-bold text-slate-900">{tr('Impor mutasi')}</h2>
+            <p className="fs-14 text-slate-500">{tr('Pilih rekening pemilik mutasi ini, lalu taruh file-nya.')}</p>
           </div>
         )}
         <div className={cn('grid gap-3', !inPanel && 'md:grid-cols-2')}>
-          <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} label="Rekening" />
+          <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} label={tr('Rekening')} />
           <label className="block">
             <span className="pl-1 fs-10 font-black uppercase tracking-widest text-slate-400">
-              Template bank/penyedia
+              {tr('Template bank/penyedia')}
             </span>
             <select
               value={template}
@@ -577,12 +592,12 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
             >
               {TEMPLATES.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.label}
+                  {tr(t.label)}
                 </option>
               ))}
             </select>
             <span className="mt-1 block pl-1 fs-12 text-slate-500">
-              {TEMPLATES.find((t) => t.id === template)?.desc}
+              {tr((TEMPLATES.find((t) => t.id === template) ?? TEMPLATES[0]).desc)}
             </span>
           </label>
         </div>
@@ -607,19 +622,22 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-100">
               {reading ? <Loader2 size={28} className="animate-spin text-indigo-600" /> : <UploadCloud size={28} />}
             </span>
-            <p className="fs-18 font-bold text-slate-900">{reading || 'Taruh file mutasi di sini'}</p>
+            <p className="fs-18 font-bold text-slate-900">{reading || tr('Taruh file mutasi di sini')}</p>
             {!reading && (
               <>
                 <p className="max-w-lg fs-14 leading-relaxed text-slate-500">
-                  CSV & Excel dibaca langsung di perangkatmu. PDF bank lain & tangkapan layar aplikasi bank dibaca AI
-                  (maks. 40 halaman/gambar per hari). Kamu meninjau setiap baris sebelum ada yang disimpan.
+                  {tr(
+                    'CSV & Excel dibaca langsung di perangkatmu. PDF bank lain & tangkapan layar aplikasi bank dibaca AI (maks. 40 halaman/gambar per hari). Kamu meninjau setiap baris sebelum ada yang disimpan.',
+                  )}
                 </p>
                 <p className="flex max-w-lg items-start gap-1.5 fs-13 text-slate-500">
-                  <Lock size={14} className="mt-0.5 shrink-0 text-emerald-600" /> File tidak disimpan di server — hanya
-                  baris yang kamu pilih yang tercatat. Impor tidak mengubah saldo rekening.
+                  <Lock size={14} className="mt-0.5 shrink-0 text-emerald-600" />{' '}
+                  {tr(
+                    'File tidak disimpan di server — hanya baris yang kamu pilih yang tercatat. Impor tidak mengubah saldo rekening.',
+                  )}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {['PDF', 'XLSX', 'CSV', 'Tangkapan layar'].map((f) => (
+                  {['PDF', 'XLSX', 'CSV', tr('Tangkapan layar')].map((f) => (
                     <span
                       key={f}
                       className="rounded-full bg-white px-3 py-1 fs-12 font-semibold text-slate-600 ring-1 ring-slate-200"
@@ -633,7 +651,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                   onClick={() => inputRef.current?.click()}
                   className="mt-1 flex items-center gap-2 rounded-full bg-slate-900 px-6 py-3 fs-15 font-bold text-white hover:bg-indigo-600"
                 >
-                  <FolderOpen size={17} /> Pilih file
+                  <FolderOpen size={17} /> {tr('Pilih file')}
                 </button>
               </>
             )}
@@ -663,14 +681,17 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 <Lock size={18} />
               </span>
               <div className="min-w-0">
-                <p className="fs-15 font-bold text-slate-900">{fileName} dikunci kata sandi</p>
+                <p className="fs-15 font-bold text-slate-900">{tr('{a} dikunci kata sandi', { a: fileName })}</p>
                 <p className="fs-13 leading-snug text-slate-600">
-                  Biasanya tanggal lahir atau sebagian nomor kartu — lihat email dari bank. Sandi hanya dipakai di
-                  perangkat ini untuk membuka file, tidak dikirim & tidak disimpan.
+                  {tr(
+                    'Biasanya tanggal lahir atau sebagian nomor kartu — lihat email dari bank. Sandi hanya dipakai di perangkat ini untuk membuka file, tidak dikirim & tidak disimpan.',
+                  )}
                 </p>
               </div>
             </div>
-            {pdfLock.wrong && <p className="fs-13 font-semibold text-rose-600">Kata sandinya salah, coba lagi.</p>}
+            {pdfLock.wrong && (
+              <p className="fs-13 font-semibold text-rose-600">{tr('Kata sandinya salah, coba lagi.')}</p>
+            )}
             <div className="flex gap-2">
               <input
                 type="password"
@@ -678,8 +699,8 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 autoComplete="off"
                 value={pdfPassword}
                 onChange={(e) => setPdfPassword(e.target.value)}
-                placeholder="Kata sandi PDF"
-                aria-label="Kata sandi PDF"
+                placeholder={tr('Kata sandi PDF')}
+                aria-label={tr('Kata sandi PDF')}
                 className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 fs-15 text-slate-900 ring-1 ring-amber-200 outline-none focus:ring-2 focus:ring-amber-400"
               />
               <button
@@ -687,11 +708,11 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 disabled={!pdfPassword}
                 className="shrink-0 rounded-full bg-slate-900 px-5 fs-14 font-bold text-white disabled:opacity-40"
               >
-                Buka
+                {tr('Buka')}
               </button>
             </div>
             <button type="button" onClick={reset} className="fs-13 font-semibold text-slate-500 hover:text-slate-700">
-              Batal, pilih file lain
+              {tr('Batal, pilih file lain')}
             </button>
           </form>
         )}
@@ -710,7 +731,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
               className="flex items-center gap-2 fs-13 font-semibold text-indigo-600"
             >
               <SlidersHorizontal size={14} />{' '}
-              {showMapping ? 'Tutup pemetaan kolom' : 'Kolom salah? Atur pemetaan kolom'}
+              {showMapping ? tr('Tutup pemetaan kolom') : tr('Kolom salah? Atur pemetaan kolom')}
             </button>
             {showMapping && <MappingPanel table={table} mapping={mapping} onChange={(m) => void changeMapping(m)} />}
           </div>
@@ -720,8 +741,9 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="fs-14 text-slate-600">
-                <span className="font-semibold text-slate-900">{fileName}</span> · {drafts.length} baris
-                {duplicateCount ? ` · ${duplicateCount} sudah ada (tidak dicentang)` : ''}
+                <span className="font-semibold text-slate-900">{fileName}</span> ·{' '}
+                {tr('{n} baris', { n: drafts.length })}
+                {duplicateCount ? ` · ${tr('{n} sudah ada (tidak dicentang)', { n: duplicateCount })}` : ''}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -729,14 +751,14 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                   onClick={() => setDrafts((cur) => cur?.map((d) => ({ ...d, include: !allChosen })) ?? cur)}
                   className="rounded-full bg-slate-100 px-3 py-1.5 fs-13 font-semibold text-slate-700 hover:bg-slate-200"
                 >
-                  {allChosen ? 'Kosongkan semua' : 'Pilih semua'}
+                  {allChosen ? tr('Kosongkan semua') : tr('Pilih semua')}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
                   className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 fs-13 font-semibold text-slate-700 hover:bg-slate-200"
                 >
-                  <X size={14} /> Ganti file
+                  <X size={14} /> {tr('Ganti file')}
                 </button>
               </div>
             </div>
@@ -758,10 +780,13 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
               <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-[22px] bg-slate-900 p-3 pl-5 text-white shadow-2xl">
                 <span className="min-w-0 flex-1 fs-13 leading-tight">
                   <span className="block font-semibold">
-                    {chosen.length} dari {drafts.length} baris dipilih
+                    {tr('{n} dari {m} baris dipilih', { n: chosen.length, m: drafts.length })}
                   </span>
                   <span className="text-slate-300">
-                    Masuk {formatMoney(totalIn, account?.currency)} · Keluar {formatMoney(totalOut, account?.currency)}
+                    {tr('Masuk {a} · Keluar {b}', {
+                      a: formatMoney(totalIn, account?.currency),
+                      b: formatMoney(totalOut, account?.currency),
+                    })}
                   </span>
                 </span>
                 <button
@@ -770,7 +795,8 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                   disabled={!chosen.length || saving}
                   className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 fs-14 font-bold text-slate-900 disabled:opacity-50"
                 >
-                  {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Simpan {chosen.length}
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {tr('Simpan')}{' '}
+                  {chosen.length}
                 </button>
               </div>
             </div>
@@ -780,15 +806,15 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
 
       <section className={cn('space-y-3', !inPanel && 'rounded-[26px] bg-white p-4 ring-1 ring-slate-100 sm:p-6')}>
         <div>
-          <h2 className="fs-18 font-bold text-slate-900">Riwayat</h2>
-          <p className="fs-14 text-slate-500">Setiap impor bisa dibatalkan.</p>
+          <h2 className="fs-18 font-bold text-slate-900">{tr('Riwayat')}</h2>
+          <p className="fs-14 text-slate-500">{tr('Setiap impor bisa dibatalkan.')}</p>
         </div>
         {history === null ? (
-          <p className="py-6 text-center fs-14 text-slate-400">Memuat…</p>
+          <p className="py-6 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>
         ) : history.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="fs-16 font-semibold text-slate-800">Belum ada riwayat impor</p>
-            <p className="fs-14 text-slate-500">Impor terbaru akan muncul di sini.</p>
+            <p className="fs-16 font-semibold text-slate-800">{tr('Belum ada riwayat impor')}</p>
+            <p className="fs-14 text-slate-500">{tr('Impor terbaru akan muncul di sini.')}</p>
           </div>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -798,10 +824,12 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                   <FileSpreadsheet size={18} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate fs-15 font-semibold text-slate-900">{b.name ?? 'Impor mutasi'}</span>
+                  <span className="block truncate fs-15 font-semibold text-slate-900">
+                    {b.name ?? tr('Impor mutasi')}
+                  </span>
                   <span className="block fs-13 text-slate-500">
-                    {b.account_name ?? 'Rekening'} · {b.rows_count} transaksi · {dateShort(b.first_date)}–
-                    {dateShort(b.last_date)} · {dateTime(b.created_at)}
+                    {b.account_name ?? tr('Rekening')} · {tr('{n} transaksi', { n: b.rows_count })} ·{' '}
+                    {dateShort(tgl, b.first_date)}–{dateShort(tgl, b.last_date)} · {dateTime(tgl, b.created_at)}
                   </span>
                 </span>
                 <button
@@ -810,7 +838,8 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                   disabled={undoing === b.id}
                   className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 fs-13 font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
                 >
-                  {undoing === b.id ? <Loader2 size={14} className="animate-spin" /> : <Undo2 size={14} />} Batalkan
+                  {undoing === b.id ? <Loader2 size={14} className="animate-spin" /> : <Undo2 size={14} />}{' '}
+                  {tr('Batalkan')}
                 </button>
               </li>
             ))}
@@ -820,47 +849,47 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
 
       <section className={cn(!inPanel && 'rounded-[26px] bg-white ring-1 ring-slate-100')}>
         <h2 className={cn('fs-18 font-bold text-slate-900', !inPanel && 'px-4 pt-5 sm:px-5')}>
-          {inPanel ? 'File CSV' : 'Cara lain memasukkan data'}
+          {inPanel ? tr('File CSV') : tr('Cara lain memasukkan data')}
         </h2>
         <div className={cn('divide-y divide-slate-100 pb-2', inPanel && '-mx-4')}>
           <OtherWay
             href="/api/member/transactions/export.csv"
             icon={Download}
-            title="Ekspor CSV"
-            desc="Unduh semua transaksimu (bisa dibuka di Excel/Sheets)"
+            title={tr('Ekspor CSV')}
+            desc={tr('Unduh semua transaksimu (bisa dibuka di Excel/Sheets)')}
           />
           <OtherWay
             href={`data:text/csv;charset=utf-8,${encodeURIComponent(IMPORT_CSV_TEMPLATE)}`}
             download="template-impor-leosiqra.csv"
             icon={FileSpreadsheet}
-            title="Template CSV"
-            desc="Isi kolom Tanggal, Keterangan, Nominal (minus = keluar), lalu impor di atas"
+            title={tr('Template CSV')}
+            desc={tr('Isi kolom Tanggal, Keterangan, Nominal (minus = keluar), lalu impor di atas')}
           />
           {!inPanel && (
             <>
               <OtherWay
                 href="/input-cepat"
                 icon={Zap}
-                title="Scan struk & suara"
-                desc="Foto struk atau ucapkan transaksinya — AI yang mengisi"
+                title={tr('Scan struk & suara')}
+                desc={tr('Foto struk atau ucapkan transaksinya — AI yang mengisi')}
               />
               <OtherWay
                 href="/aplikasi?app=gmail"
                 icon={Mail}
-                title="Gmail"
-                desc="Email pembayaran jadi usulan di Kotak Masuk"
+                title={tr('Gmail')}
+                desc={tr('Email pembayaran jadi usulan di Kotak Masuk')}
               />
               <OtherWay
                 href="/aplikasi?app=slack"
                 icon={Hash}
-                title="Slack"
-                desc="Ketik pengeluaran di channel, jadi usulan transaksi"
+                title={tr('Slack')}
+                desc={tr('Ketik pengeluaran di channel, jadi usulan transaksi')}
               />
               <OtherWay
                 href="/dashboard?pengaturan=shortcut"
                 icon={Smartphone}
-                title="Shortcut iPhone"
-                desc="Suara, tangkapan layar & SMS bank"
+                title={tr('Shortcut iPhone')}
+                desc={tr('Suara, tangkapan layar & SMS bank')}
               />
             </>
           )}

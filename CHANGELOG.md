@@ -211,6 +211,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.32.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web, bagian pertama |
 | 4.33.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web: Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi Rutin |
 | 4.34.0 | 23 Des 2026 | Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa |
+| 4.35.0 | 23 Des 2026 | Pengaturan dan Impor dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -224,6 +225,15 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.35.0 — 2026-12-23 — Pengaturan dan Impor dalam 3 bahasa
+
+- **Isi Pengaturan di web sekarang bisa English dan 中文:** Profil, Paket, Preferensi, Notifikasi, Privasi, Target, Tag,
+  Cara mencatat, sampai nama dan keterangan tema warna.
+- **Impor mutasi dan Aplikasi terhubung ikut:** Gmail, Google Calendar, Google Sheets, Notion, Slack, serta Claude & ChatGPT.
+- **Pencarian di Pengaturan** bisa pakai kata Indonesia maupun bahasa yang kamu pilih.
+- Tombol keluar di Pengaturan sekarang tertulis "Keluar akun".
+- Yang masih bahasa Indonesia di web: Cek saldo e-money, AI Leo, Kotak Masuk, dan fitur tambahan seperti Langgananku dan Koleksiku.
 
 ## 4.34.0 — 2026-12-23 — Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa
 

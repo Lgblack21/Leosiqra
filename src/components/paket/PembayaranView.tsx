@@ -240,7 +240,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
             <Crown size={15} />{' '}
             {isPaid
               ? tr('{a} s.d. {t}', {
-                  a: TIER_LABEL[tier],
+                  a: trBebas(TIER_LABEL[tier]),
                   t: me?.expiredAt
                     ? tgl(new Date(me.expiredAt), { day: 'numeric', month: 'short', year: 'numeric' })
                     : '—',

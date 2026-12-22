@@ -624,7 +624,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
           ? tr('{a} {b} bulan langsung aktif. Sisa masa {c}-mu dikonversi menurut nilainya.', {
               a: chosen.label,
               b: months,
-              c: TIER_LABEL[current],
+              c: trBebas(TIER_LABEL[current]),
             })
           : tr('{a} {b} bulan langsung aktif (ditambahkan ke masa aktif sekarang).', { a: chosen.label, b: months }),
       confirmLabel: tr('Tukar'),
@@ -702,7 +702,7 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Crown size={16} />}
           {lower
-            ? tr('{a}-mu masih aktif', { a: TIER_LABEL[current] })
+            ? tr('{a}-mu masih aktif', { a: trBebas(TIER_LABEL[current]) })
             : data.balance < cost
               ? tr('Kurang {a}', { a: formatLsq(cost - data.balance) })
               : tr('Tukar jadi {a} {b} bulan', { a: chosen.label, b: months })}

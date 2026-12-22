@@ -29,6 +29,7 @@ import {
   type AppAccess,
 } from '@/components/settings/ConnectedApps';
 import { InboxControls, useInbox } from '@/components/inbox/InboxControls';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 function GmailInboxSection() {
   const inbox = useInbox();
@@ -46,10 +47,10 @@ type AppInfo = {
   name: string;
   icon: React.ElementType;
   tile: string;
-  tagline: string;
-  bullets: string[];
+  tagline: Teks;
+  bullets: Teks[];
   beta?: boolean;
-  steps: string[];
+  steps: Teks[];
 };
 
 const APPS: Record<AppId, AppInfo> = {
@@ -153,12 +154,14 @@ const APPS: Record<AppId, AppInfo> = {
   },
 };
 
-const StatusChip = ({ on }: { on: boolean }) =>
-  on ? (
+function StatusChip({ on }: { on: boolean }) {
+  const { tr } = useTeks();
+  return on ? (
     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 fs-12 font-semibold text-emerald-700">
-      <Check size={12} strokeWidth={3} /> Terhubung
+      <Check size={12} strokeWidth={3} /> {tr('Terhubung')}
     </span>
   ) : null;
+}
 
 function AppCard({
   app,
@@ -173,6 +176,7 @@ function AppCard({
   disabledNote?: string;
   price?: string;
 }) {
+  const { tr } = useTeks();
   const Icon = app.icon;
   return (
     <button
@@ -191,13 +195,13 @@ function AppCard({
             <span className="fs-17 font-bold text-slate-900 sm:fs-18">{app.name}</span>
             {app.beta && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 fs-11 font-bold uppercase tracking-wide text-amber-700">
-                Beta
+                {tr('Beta')}
               </span>
             )}
             <StatusChip on={Boolean(connected)} />
           </div>
           {price && <p className="mt-1 fs-12 font-semibold text-indigo-600">{price}</p>}
-          <p className="mt-1 fs-14 leading-snug text-slate-500">{app.tagline}</p>
+          <p className="mt-1 fs-14 leading-snug text-slate-500">{tr(app.tagline)}</p>
           {disabledNote && <p className="mt-1 fs-12 font-medium text-rose-500">{disabledNote}</p>}
         </div>
         <ChevronRight size={20} className="mt-3 shrink-0 text-slate-300 sm:hidden" />
@@ -205,7 +209,7 @@ function AppCard({
       <ul className="mt-4 hidden flex-1 space-y-2 sm:block">
         {app.bullets.map((b) => (
           <li key={b} className="flex items-start gap-2 fs-14 text-slate-600">
-            <Check size={16} className="mt-0.5 shrink-0 text-indigo-500" /> {b}
+            <Check size={16} className="mt-0.5 shrink-0 text-indigo-500" /> {tr(b)}
           </li>
         ))}
       </ul>
@@ -217,7 +221,7 @@ function AppCard({
             : 'bg-slate-900 text-white group-hover:bg-indigo-600',
         )}
       >
-        {connected ? 'Atur' : 'Hubungkan'} <ChevronRight size={16} />
+        {connected ? tr('Atur') : tr('Hubungkan')} <ChevronRight size={16} />
       </span>
     </button>
   );
@@ -256,16 +260,18 @@ const LinkCard = ({
   </a>
 );
 
-const priceLabel = (a?: AppAccess) => {
+const priceLabel = ({ tr, tgl }: AlatTeks, a?: AppAccess) => {
   if (!a) return undefined;
-  if (a.reason === 'pro') return 'Gratis untuk member PRO';
-  if (a.reason === 'beta') return 'Gratis selama beta';
+  if (a.reason === 'pro') return tr('Gratis untuk member PRO');
+  if (a.reason === 'beta') return tr('Gratis selama beta');
   if (a.reason === 'coins' && a.until)
-    return `Aktif sampai ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(a.until))}`;
-  return `${a.price.toLocaleString('id-ID')} LSQ / ${a.days} hari · gratis untuk PRO`;
+    return tr('Aktif sampai {t}', { t: tgl(new Date(a.until), { day: 'numeric', month: 'short' }) });
+  return tr('{a} LSQ / {n} hari · gratis untuk PRO', { a: a.price.toLocaleString('id-ID'), n: a.days });
 };
 
 function Hub({ open }: { open: (id: AppId) => void }) {
+  const teks = useTeks();
+  const { tr } = teks;
   const { apps } = useComposioApps();
   const composioNote = apps.state === 'error' ? apps.error : undefined;
   return (
@@ -274,19 +280,22 @@ function Hub({ open }: { open: (id: AppId) => void }) {
         <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex items-center gap-6">
           <div className="min-w-0 flex-1">
-            <p className="fs-13 font-semibold uppercase tracking-[0.18em] text-indigo-200">Aplikasi terhubung</p>
+            <p className="fs-13 font-semibold uppercase tracking-[0.18em] text-indigo-200">
+              {tr('Aplikasi terhubung')}
+            </p>
             <h1 className="mt-2 fsh-28 font-extrabold leading-tight tracking-tight md:fsh-38">
-              Biar Leosiqra kerja sendiri.
+              {tr('Biar Leosiqra kerja sendiri.')}
             </h1>
             <p className="mt-2 max-w-xl fs-15 leading-relaxed text-indigo-100">
-              Sambungkan aplikasi yang sudah kamu pakai. Leosiqra bisa menaruh jadwal keuanganmu di kalender, membaca
-              email pembayaran, dan menjawab pertanyaan keuanganmu dari asisten AI.
+              {tr(
+                'Sambungkan aplikasi yang sudah kamu pakai. Leosiqra bisa menaruh jadwal keuanganmu di kalender, membaca email pembayaran, dan menjawab pertanyaan keuanganmu dari asisten AI.',
+              )}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {[
-                [CalendarDays, 'Jadwal di kalender'],
-                [Mail, 'Catat dari email'],
-                [Sparkles, 'Tanya dari AI'],
+                [CalendarDays, tr('Jadwal di kalender')],
+                [Mail, tr('Catat dari email')],
+                [Sparkles, tr('Tanya dari AI')],
               ].map(([Icon, label]) => {
                 const I = Icon as React.ElementType;
                 return (
@@ -308,10 +317,11 @@ function Hub({ open }: { open: (id: AppId) => void }) {
       </section>
 
       <section>
-        <h2 className="mb-1 fs-18 font-bold text-slate-900">Otomatis dari aplikasimu</h2>
+        <h2 className="mb-1 fs-18 font-bold text-slate-900">{tr('Otomatis dari aplikasimu')}</h2>
         <p className="mb-4 fs-14 text-slate-500">
-          Lewat mitra koneksi Composio — kamu masuk di situs Google, Notion atau Slack langsung, Leosiqra tidak pernah
-          melihat kata sandimu.
+          {tr(
+            'Lewat mitra koneksi Composio — kamu masuk di situs Google, Notion atau Slack langsung, Leosiqra tidak pernah melihat kata sandimu.',
+          )}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           <AppCard
@@ -319,78 +329,80 @@ function Hub({ open }: { open: (id: AppId) => void }) {
             connected={apps.items.googlecalendar?.connected}
             onOpen={() => open('googlecalendar')}
             disabledNote={composioNote}
-            price={priceLabel(apps.access?.googlecalendar)}
+            price={priceLabel(teks, apps.access?.googlecalendar)}
           />
           <AppCard
             app={APPS.gmail}
             connected={apps.items.gmail?.connected}
             onOpen={() => open('gmail')}
             disabledNote={composioNote}
-            price={priceLabel(apps.access?.gmail)}
+            price={priceLabel(teks, apps.access?.gmail)}
           />
           <AppCard
             app={APPS.googlesheets}
             connected={apps.items.googlesheets?.connected}
             onOpen={() => open('googlesheets')}
             disabledNote={composioNote}
-            price={priceLabel(apps.access?.googlesheets)}
+            price={priceLabel(teks, apps.access?.googlesheets)}
           />
           <AppCard
             app={APPS.notion}
             connected={apps.items.notion?.connected}
             onOpen={() => open('notion')}
             disabledNote={composioNote}
-            price={priceLabel(apps.access?.notion)}
+            price={priceLabel(teks, apps.access?.notion)}
           />
           <AppCard
             app={APPS.slack}
             connected={apps.items.slack?.connected}
             onOpen={() => open('slack')}
             disabledNote={composioNote}
-            price={priceLabel(apps.access?.slack)}
+            price={priceLabel(teks, apps.access?.slack)}
           />
         </div>
       </section>
 
       <section>
-        <h2 className="mb-4 fs-18 font-bold text-slate-900">Asisten AI</h2>
+        <h2 className="mb-4 fs-18 font-bold text-slate-900">{tr('Asisten AI')}</h2>
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           <AppCard app={APPS.mcp} onOpen={() => open('mcp')} />
         </div>
       </section>
 
       <section>
-        <h2 className="mb-4 fs-18 font-bold text-slate-900">Catat lebih cepat</h2>
+        <h2 className="mb-4 fs-18 font-bold text-slate-900">{tr('Catat lebih cepat')}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <LinkCard
             href="/input-cepat"
             icon={Zap}
             tile="bg-amber-50 text-amber-600"
-            title="Input Cepat"
-            desc="Catat dari layar utama HP — ketik, suara, atau foto struk."
-            action="Buka"
+            title={tr('Input Cepat')}
+            desc={tr('Catat dari layar utama HP — ketik, suara, atau foto struk.')}
+            action={tr('Buka')}
           />
           <LinkCard
             href="/install"
             icon={MonitorSmartphone}
             tile="bg-slate-100 text-slate-700"
-            title="Leosiqra di HP, Mac & PC"
-            desc="Pasang sebagai aplikasi, buka dari layar utama atau taskbar."
-            action="Pasang"
+            title={tr('Leosiqra di HP, Mac & PC')}
+            desc={tr('Pasang sebagai aplikasi, buka dari layar utama atau taskbar.')}
+            action={tr('Pasang')}
           />
         </div>
       </section>
 
       <p className="flex items-start gap-2 px-1 fs-13 leading-relaxed text-slate-400">
         <ShieldCheck size={16} className="mt-0.5 shrink-0" />
-        Koneksi dijaga Composio (SOC 2 Type II). Leosiqra tidak pernah melihat kata sandimu, dan kamu bisa memutus
-        aplikasi kapan saja.
+        {tr(
+          'Koneksi dijaga Composio (SOC 2 Type II). Leosiqra tidak pernah melihat kata sandimu, dan kamu bisa memutus aplikasi kapan saja.',
+        )}
       </p>
     </div>
   );
 }
 
 function Detail({ id, back }: { id: AppId; back: () => void }) {
+  const { tr } = useTeks();
   const app = APPS[id];
   const Icon = app.icon;
   return (
@@ -400,7 +412,7 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
         onClick={back}
         className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
       >
-        <ArrowLeft size={16} /> Aplikasi terhubung
+        <ArrowLeft size={16} /> {tr('Aplikasi terhubung')}
       </button>
       <div className="flex items-center gap-4">
         <span className={cn('flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px]', app.tile)}>
@@ -411,11 +423,11 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
             <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 md:fsh-32">{app.name}</h1>
             {app.beta && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 fs-11 font-bold uppercase tracking-wide text-amber-700">
-                Beta
+                {tr('Beta')}
               </span>
             )}
           </div>
-          <p className="fs-15 text-slate-500">{app.tagline}</p>
+          <p className="fs-15 text-slate-500">{tr(app.tagline)}</p>
         </div>
       </div>
 
@@ -447,24 +459,24 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
         </div>
         <aside className="space-y-4">
           <div className="rounded-[24px] bg-white p-5 ring-1 ring-slate-100">
-            <p className="fs-15 font-bold text-slate-900">Fungsinya</p>
+            <p className="fs-15 font-bold text-slate-900">{tr('Fungsinya')}</p>
             <ul className="mt-3 space-y-2.5">
               {app.bullets.map((b) => (
                 <li key={b} className="flex items-start gap-2 fs-14 text-slate-600">
-                  <Check size={16} className="mt-0.5 shrink-0 text-indigo-500" /> {b}
+                  <Check size={16} className="mt-0.5 shrink-0 text-indigo-500" /> {tr(b)}
                 </li>
               ))}
             </ul>
           </div>
           <div className="rounded-[24px] bg-white p-5 ring-1 ring-slate-100">
-            <p className="fs-15 font-bold text-slate-900">Cara pakai</p>
+            <p className="fs-15 font-bold text-slate-900">{tr('Cara pakai')}</p>
             <ol className="mt-3 space-y-3">
               {app.steps.map((s, i) => (
                 <li key={s} className="flex gap-3 fs-14 leading-snug text-slate-600">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 fs-12 font-bold text-indigo-700">
                     {i + 1}
                   </span>
-                  {s}
+                  {tr(s)}
                 </li>
               ))}
             </ol>

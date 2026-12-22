@@ -492,7 +492,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
                 tab === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
               )}
             >
-              {TIER_LABEL[t]}
+              {trBebas(TIER_LABEL[t])}
             </button>
           ))}
         </div>
@@ -513,7 +513,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
         </div>
         <p className="relative mt-1 flex items-center gap-1.5 fs-15 font-semibold text-slate-500">
           {paid ? <Sparkles size={15} className="text-violet-500" /> : null}
-          {TIER_LABEL[tab]}
+          {trBebas(TIER_LABEL[tab])}
         </p>
         <h3 className="relative mt-1 fsh-26 font-extrabold leading-tight tracking-tight text-slate-900">
           {trBebas(TIER_TAGLINE[tab])}
@@ -615,7 +615,9 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
             onClick={onClose}
             className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 fs-16 font-bold text-white shadow-[0_12px_24px_-12px_rgba(79,70,229,0.8)]"
           >
-            {current ? tr('Perpanjang {a}', { a: TIER_LABEL[tab] }) : tr('Pilih {a}', { a: TIER_LABEL[tab] })}
+            {current
+              ? tr('Perpanjang {a}', { a: trBebas(TIER_LABEL[tab]) })
+              : tr('Pilih {a}', { a: trBebas(TIER_LABEL[tab]) })}
           </Link>
         ) : (
           <button
@@ -1135,7 +1137,7 @@ export function SettingsPanel({
         <span className="relative min-w-0 flex-1">
           <span className="block truncate fs-16 font-bold">{user?.name ?? tr('Memuat…')}</span>
           <span className="block truncate fs-12 text-white/75">
-            {temaInfo.emoji} {temaInfo.nama} ·{' '}
+            {temaInfo.emoji} {trBebas(temaInfo.nama)} ·{' '}
             {coins === null ? '—' : tr('{a} LSQ', { a: coins.toLocaleString('id-ID') })}
           </span>
         </span>
@@ -1145,7 +1147,7 @@ export function SettingsPanel({
             isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
           )}
         >
-          {TIER_LABEL[tier]}
+          {trBebas(TIER_LABEL[tier])}
         </span>
       </button>
       <ApkUpdateCard />
@@ -1211,7 +1213,7 @@ export function SettingsPanel({
         <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose-100">
           <LogOut size={16} />
         </span>
-        {tr('Keluar')}
+        {tr('Keluar akun')}
       </button>
     </div>
   );
@@ -1245,7 +1247,7 @@ export function SettingsPanel({
                   {days ? tr('Bersama Leosiqra {a} hari', { a: days }) : (user?.email ?? '')}
                 </span>
                 <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 fs-11 font-semibold text-white/90">
-                  {temaInfo.emoji} {tr('Tema {x}', { x: temaInfo.nama })}
+                  {temaInfo.emoji} {tr('Tema {x}', { x: trBebas(temaInfo.nama) })}
                 </span>
               </span>
               <span
@@ -1254,7 +1256,7 @@ export function SettingsPanel({
                   isPro ? 'bg-amber-300 text-[#451a03]' : 'bg-white/20 text-white',
                 )}
               >
-                {TIER_LABEL[tier]}
+                {trBebas(TIER_LABEL[tier])}
               </span>
             </button>
             <div className="relative grid grid-cols-3 gap-2 px-3 pb-3">
@@ -1263,7 +1265,7 @@ export function SettingsPanel({
                   k: 'paket',
                   art: <Sparkles size={17} />,
                   t: tr('Paket'),
-                  v: TIER_LABEL[tier],
+                  v: trBebas(TIER_LABEL[tier]),
                   on: () => nav('paket'),
                 },
                 {
@@ -1478,7 +1480,7 @@ export function SettingsPanel({
                 onClick={logout}
                 className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
               >
-                <LogOut size={17} /> {tr('Keluar')}
+                <LogOut size={17} /> {tr('Keluar akun')}
               </button>
 
               <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -1524,7 +1526,7 @@ export function SettingsPanel({
           </Group>
           <Group>
             <Row title={tr('Status akun')} value={user ? tr(STATUS_LABEL[user.status]) : '—'} />
-            <Row title={tr('Status langganan')} value={TIER_LABEL[tier]} />
+            <Row title={tr('Status langganan')} value={trBebas(TIER_LABEL[tier])} />
             {isPro && dateLong(user?.expiredAt, tgl) && (
               <Row title={tr('Aktif sampai')} value={dateLong(user?.expiredAt, tgl)!} />
             )}
@@ -1549,7 +1551,7 @@ export function SettingsPanel({
             onClick={logout}
             className="flex w-full items-center justify-center gap-2 rounded-[22px] bg-rose-50 py-3.5 fs-15 font-semibold text-rose-600 hover:bg-rose-100"
           >
-            <LogOut size={17} /> {tr('Keluar')}
+            <LogOut size={17} /> {tr('Keluar akun')}
           </button>
           {!isPro && (
             <div className="sticky bottom-0 -mx-6 bg-gradient-to-t from-white via-white to-white/0 px-6 pt-4">
@@ -1702,7 +1704,7 @@ export function SettingsPanel({
               icon={Palette}
               tint="bg-gradient-to-br from-indigo-500 to-violet-500 text-white"
               title={tr('Tema & tampilan')}
-              desc={`${temaInfo.emoji} ${temaInfo.nama} · ${tr(THEME_LABEL[theme])} · ${tr('Teks {a}', { a: trBebas(TEXT_SIZE_LABEL[textSize]) })}`}
+              desc={`${temaInfo.emoji} ${trBebas(temaInfo.nama)} · ${tr(THEME_LABEL[theme])} · ${tr('Teks {a}', { a: trBebas(TEXT_SIZE_LABEL[textSize]) })}`}
               onClick={() => setView('tema')}
             />
             <ToggleRow
