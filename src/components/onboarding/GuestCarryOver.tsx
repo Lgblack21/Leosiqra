@@ -6,6 +6,7 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeToPush } from '@/lib/pushNotifications';
 import { clearGuest, loadGuest, saveGuest, type GuestOnboarding } from '@/lib/guestOnboarding';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface AccountRow {
   id: string;
@@ -21,6 +22,7 @@ interface AccountRow {
 // atomik di Worker); begitu sukses, catatan dihapus dari browser supaya tidak
 // bisa tercatat dua kali.
 export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; dark?: boolean }) {
+  const { tr } = useTeks();
   const [guest, setGuest] = useState<GuestOnboarding | null>(null);
   const [accounts, setAccounts] = useState<AccountRow[] | null>(null);
   const [accountId, setAccountId] = useState('');
@@ -89,7 +91,7 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
       setGuest(rest);
       setNoteState('saved');
     } catch (e) {
-      setNoteError(e instanceof Error ? e.message : 'Gagal menyimpan catatan.');
+      setNoteError(e instanceof Error ? e.message : tr('Gagal menyimpan catatan.'));
       setNoteState('idle');
     }
   };
@@ -101,7 +103,7 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
       await subscribeToPush();
       setPushState('on');
     } catch (e) {
-      setPushError(e instanceof Error ? e.message : 'Gagal mengaktifkan notifikasi.');
+      setPushError(e instanceof Error ? e.message : tr('Gagal mengaktifkan notifikasi.'));
       setPushState('idle');
     }
   };
@@ -125,7 +127,7 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
             </span>
             <div className="min-w-0 flex-1">
               <p className={cn('fs-15 font-bold', strong)}>
-                {noteState === 'saved' ? 'Catatan pertama tersimpan' : 'Simpan catatan pertamamu?'}
+                {noteState === 'saved' ? tr('Catatan pertama tersimpan') : tr('Simpan catatan pertamamu?')}
               </p>
               <p className={cn('mt-0.5 fs-14', muted)}>
                 {note.note} · {note.type === 'pemasukan' ? '+' : '−'}
@@ -137,16 +139,16 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
           {noteState !== 'saved' &&
             (accounts === null ? (
               <p className={cn('mt-4 flex items-center gap-2 fs-13', muted)}>
-                <Loader2 size={14} className="animate-spin" /> Memuat rekening…
+                <Loader2 size={14} className="animate-spin" /> {tr('Memuat rekening…')}
               </p>
             ) : accounts.length === 0 ? (
               <p className={cn('mt-4 fs-13', muted)}>
-                Belum ada rekening rupiah. Catatan ini bisa kamu tambahkan nanti lewat tombol + di aplikasi.
+                {tr('Belum ada rekening rupiah. Catatan ini bisa kamu tambahkan nanti lewat tombol + di aplikasi.')}
               </p>
             ) : (
               <div className="mt-4 space-y-3">
                 <label className={cn('block fs-13 font-semibold', muted)}>
-                  Ke rekening
+                  {tr('Ke rekening')}
                   <select
                     value={accountId}
                     onChange={(e) => setAccountId(e.target.value)}
@@ -171,14 +173,14 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
                     className="flex h-10 items-center gap-2 rounded-full bg-indigo-600 px-5 fs-14 font-bold text-white disabled:opacity-60"
                   >
                     {noteState === 'saving' && <Loader2 size={14} className="animate-spin" />}
-                    Simpan
+                    {tr('Simpan')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setNoteState('skipped')}
                     className={cn('h-10 px-4 fs-14 font-semibold', muted)}
                   >
-                    Tidak usah
+                    {tr('Tidak usah')}
                   </button>
                 </div>
               </div>
@@ -193,11 +195,11 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
               <Bell size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className={cn('fs-15 font-bold', strong)}>Pengingat jam {guest.reminder.time}</p>
+              <p className={cn('fs-15 font-bold', strong)}>{tr('Pengingat jam {t}', { t: guest.reminder.time })}</p>
               <p className={cn('mt-0.5 fs-14', muted)}>
                 {pushState === 'on'
-                  ? 'Notifikasi aktif di perangkat ini.'
-                  : 'Izinkan notifikasi supaya pengingatnya sampai ke perangkat ini.'}
+                  ? tr('Notifikasi aktif di perangkat ini.')
+                  : tr('Izinkan notifikasi supaya pengingatnya sampai ke perangkat ini.')}
               </p>
             </div>
             {pushState === 'on' && <Check size={20} className="shrink-0 text-emerald-500" />}
@@ -215,9 +217,9 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
                 )}
               >
                 {pushState === 'working' && <Loader2 size={14} className="animate-spin" />}
-                Aktifkan notifikasi
+                {tr('Aktifkan notifikasi')}
               </button>
-              <p className={cn('mt-2 fs-12', muted)}>Bisa diatur ulang kapan saja di Profil → Notifikasi.</p>
+              <p className={cn('mt-2 fs-12', muted)}>{tr('Bisa diatur ulang kapan saja di Profil → Notifikasi.')}</p>
             </div>
           )}
         </div>
@@ -229,7 +231,7 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
         disabled={noteState === 'saving'}
         className="h-12 w-full rounded-full bg-indigo-600 fs-15 font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50"
       >
-        Masuk ke Leosiqra
+        {tr('Buka Leosiqra')}
       </button>
     </div>
   );

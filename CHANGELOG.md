@@ -212,6 +212,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.33.0 | 22 Des 2026 | Bahasa Inggris dan Mandarin di web: Transaksi, Rekening, Kartu Kredit, Anggaran, Transaksi Rutin |
 | 4.34.0 | 23 Des 2026 | Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa |
 | 4.35.0 | 23 Des 2026 | Pengaturan dan Impor dalam 3 bahasa |
+| 4.36.0 | 23 Des 2026 | AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -225,6 +226,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.36.0 — 2026-12-23 — AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa
+
+- **AI Leo, Kotak Masuk, dan Fitur lainnya** di web sekarang tersedia dalam Bahasa Indonesia, English, dan 中文. Begitu juga halaman Saran & Kritik dan tombol Leo di Investasiku.
+- **Setup awal akun baru** bisa dipilih bahasanya sejak layar pertama. Tur perkenalan dan langkah pasang aplikasi di akhir setup ikut bahasa itu.
+- **Diperbaiki:** tur perkenalan hilang begitu sampai di halaman Investasi. Sekarang turnya lanjut sampai selesai.
+- Pajak Center, Panduan, Usahaku, Dompet Bersama, dan beberapa fitur lain masih Bahasa Indonesia, menyusul di tahap berikutnya. Isi insight dan pesan error dari server juga belum.
 
 ## 4.35.0 — 2026-12-23 — Pengaturan dan Impor dalam 3 bahasa
 
