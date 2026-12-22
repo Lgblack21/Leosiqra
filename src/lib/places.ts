@@ -1,4 +1,5 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { kirimSusulan } from '@/lib/offline/antrean';
 import { isInvestmentFlow } from '@/lib/utils';
 
 // Peta Belanja: lokasi per transaksi (hanya dari tindakan user — GPS sekali, cari tempat, atau geser pin).
@@ -29,7 +30,7 @@ export const placeService = {
   set: (
     txId: string,
     p: { lat: number; lng: number; name?: string | null; address?: string | null; source: PlaceSource },
-  ) => cloudflareApi<{ ok: true }>(`/api/member/places/${encodeURIComponent(txId)}`, { method: 'PUT', json: p }),
+  ) => kirimSusulan(txId, `/api/member/places/${encodeURIComponent(txId)}`, 'PUT', p),
   remove: (txId: string) =>
     cloudflareApi<{ ok: true }>(`/api/member/places/${encodeURIComponent(txId)}`, { method: 'DELETE' }),
   removeAll: () => cloudflareApi<{ ok: true; deleted: number }>('/api/member/places', { method: 'DELETE' }),

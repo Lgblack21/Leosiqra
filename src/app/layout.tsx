@@ -104,6 +104,7 @@ const softwareAppJsonLd = {
 import MaintenanceGuard from '@/components/MaintenanceGuard';
 import StaleReloadGuard from '@/components/StaleReloadGuard';
 import VersionWatcher from '@/components/VersionWatcher';
+import SinkronOtomatis from '@/components/offline/SinkronOtomatis';
 import { NoZoomGuard } from '@/components/NoZoomGuard';
 import { TEXT_SIZE_BOOT } from '@/lib/textSizeBoot';
 import { TEMA_BOOT } from '@/lib/temaBoot';
@@ -145,6 +146,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <StaleReloadGuard />
         <VersionWatcher />
+        <SinkronOtomatis />
         <NoZoomGuard />
         <InstallPromptCatcher />
         <SignupSourceCatcher />

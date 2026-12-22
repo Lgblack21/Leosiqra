@@ -1,6 +1,6 @@
 {
   "name": "finance-tracker",
-  "version": "4.24.0",
+  "version": "4.25.0",
   "appVersion": "1.0.3",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/cek-rute-member.mjs && node scripts/salin-maplibre-worker.mjs",
     "build": "next build",
-    "postbuild": "node scripts/tulis-versi-json.mjs",
+    "postbuild": "node scripts/tulis-versi-json.mjs && node scripts/tulis-offline.mjs",
     "start": "next start",
     "lint": "eslint",
     "cf:dev": "wrangler dev cloudflare/src/index.ts",

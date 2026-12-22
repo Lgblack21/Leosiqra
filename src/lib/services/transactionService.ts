@@ -2,6 +2,7 @@ import { dueFromPayload, type DebtDue } from '@/lib/debtDue';
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 import { peekLast, rememberLast } from '../lastData';
+import { batalkanAntrean, cekMasihAntre, kirimCatatan } from '../offline/antrean';
 
 export type TransactionType = 'pemasukan' | 'pengeluaran' | 'transfer' | 'topup' | 'debt' | 'investasi' | 'tabungan';
 
@@ -52,40 +53,40 @@ const tagsFromPayload = (raw: unknown): string[] | undefined => {
 };
 
 export const transactionService = {
-  async createTransaction(data: Omit<Transaction, 'id' | 'createdAt'>) {
-    const result = await cloudflareApi<{ id: string }>('/api/member/transactions', {
-      method: 'POST',
-      json: {
-        type: data.type,
-        amount: Number(data.amount) || 0,
-        // amountIDR gagal dihitung klien → biarkan kosong supaya backend konversi
-        // sendiri (fetchIdrConversionRate). Jangan isi `data.amount` mentah: backend
-        // akan menganggapnya IDR final dan tidak pernah mengoreksinya.
-        ...(typeof data.amountIDR === 'number' && Number.isFinite(data.amountIDR)
-          ? { amount_idr: data.amountIDR }
-          : {}),
-        category: data.category,
-        sub_category: data.subCategory,
-        currency: data.currency || 'IDR',
-        account_id: data.accountId,
-        target_account_id: data.targetAccountId,
-        lender_name: data.lenderName,
-        total_debt: typeof data.totalDebt === 'number' ? data.totalDebt : undefined,
-        installment_tenor: typeof data.installmentTenor === 'number' ? data.installmentTenor : undefined,
-        monthly_interest: typeof data.monthlyInterest === 'number' ? data.monthlyInterest : undefined,
-        total_interest: typeof data.totalInterest === 'number' ? data.totalInterest : undefined,
-        payment_status: data.paymentStatus,
-        related_id: data.relatedId,
-        related_type: data.relatedType,
-        date: data.date.toISOString(),
-        display_date: data.displayDate || data.date.toISOString(),
-        note: data.note || null,
-        status: data.status,
-        ...(data.applyBalance ? { apply_balance: true } : {}),
-        ...(data.tags?.length ? { tags: data.tags } : {}),
-        ...(data.type === 'debt' && data.due ? { due: data.due } : {}),
-      },
-    });
+  // bolehAntre: simpan di HP kalau tidak ada internet (PWA/APK). Hanya untuk catatan yang selesai dalam SATU
+  // permintaan ini; alur yang masih mengubah saldo/total lewat permintaan lain tidak boleh, bisa setengah jadi.
+  async createTransaction(data: Omit<Transaction, 'id' | 'createdAt'>, opsi: { bolehAntre?: boolean } = {}) {
+    const json = {
+      type: data.type,
+      amount: Number(data.amount) || 0,
+      // amountIDR gagal dihitung klien → biarkan kosong supaya backend konversi
+      // sendiri (fetchIdrConversionRate). Jangan isi `data.amount` mentah: backend
+      // akan menganggapnya IDR final dan tidak pernah mengoreksinya.
+      ...(typeof data.amountIDR === 'number' && Number.isFinite(data.amountIDR) ? { amount_idr: data.amountIDR } : {}),
+      category: data.category,
+      sub_category: data.subCategory,
+      currency: data.currency || 'IDR',
+      account_id: data.accountId,
+      target_account_id: data.targetAccountId,
+      lender_name: data.lenderName,
+      total_debt: typeof data.totalDebt === 'number' ? data.totalDebt : undefined,
+      installment_tenor: typeof data.installmentTenor === 'number' ? data.installmentTenor : undefined,
+      monthly_interest: typeof data.monthlyInterest === 'number' ? data.monthlyInterest : undefined,
+      total_interest: typeof data.totalInterest === 'number' ? data.totalInterest : undefined,
+      payment_status: data.paymentStatus,
+      related_id: data.relatedId,
+      related_type: data.relatedType,
+      date: data.date.toISOString(),
+      display_date: data.displayDate || data.date.toISOString(),
+      note: data.note || null,
+      status: data.status,
+      ...(data.applyBalance ? { apply_balance: true } : {}),
+      ...(data.tags?.length ? { tags: data.tags } : {}),
+      ...(data.type === 'debt' && data.due ? { due: data.due } : {}),
+    };
+    const result = opsi.bolehAntre
+      ? await kirimCatatan({ jenis: 'transaksi', path: '/api/member/transactions', json })
+      : await cloudflareApi<{ id: string }>('/api/member/transactions', { method: 'POST', json });
     notifyCollectionChanged('transactions');
     if (data.applyBalance) notifyCollectionChanged('accounts');
     return result.id;
@@ -142,6 +143,8 @@ export const transactionService = {
   },
 
   async updateTransaction(id: string, data: Partial<Omit<Transaction, 'id' | 'createdAt'>>) {
+    if (await cekMasihAntre(id))
+      throw new Error('Catatan ini belum terkirim ke server. Ubah lagi setelah internet tersambung.');
     await cloudflareApi(`/api/member/transactions/${id}`, {
       method: 'PUT',
       json: {
@@ -178,6 +181,11 @@ export const transactionService = {
   // memakai perilaku lama (hapus saja) demi client versi lama yang masih
   // membalikkan saldo sendiri. Lihat handleDeleteTransaction di worker.
   async deleteTransaction(tx: Transaction) {
+    if (tx.id && (await batalkanAntrean(tx.id))) {
+      notifyCollectionChanged('accounts');
+      notifyCollectionChanged('transactions');
+      return [];
+    }
     const result = await cloudflareApi<{ ok: boolean; deletedIds?: string[] }>(
       `/api/member/transactions/${tx.id}?reverse=1`,
       { method: 'DELETE' },
