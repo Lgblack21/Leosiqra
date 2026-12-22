@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (live: web 4.18.0 + app 1.0.2, deploy main #289)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.18.1 + app 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.18.1 (web) + app 1.0.3 SIAP, BELUM di-deploy, PR #48, tanpa SQL, native BERUBAH (splash).**
+- **2026-12-22 — 4.18.1 (web) + app 1.0.3 DI-DEPLOY setelah "gas" (pastikan di run Deploy main terakhir & Release app-v1.0.3), PR #48, tanpa SQL, native BERUBAH (splash).**
   Kotak pucat di belakang logo splash (Safari iPhone): semua filter blur/drop-shadow & teks memudar di splash diganti
   gradien/box-shadow diam (`SplashDiam` di AppEntrance). Tablet: /app → web member menitip tanda (`lib/splashLanjut.ts`),
   kerangka member melanjutkan splash yang sama lewat `html[data-splash]`. Android: `windowSplashScreenAnimatedIcon` =
