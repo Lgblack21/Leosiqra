@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kurs tengah beberapa mata uang ke rupiah (sumber yang sama dengan konversi saldo).
 // Bukan kurs jual/beli bank — ditulis jelas supaya tidak disangka harga transaksi.
@@ -17,6 +18,7 @@ const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(n);
 
 export function KursCard() {
+  const { tr } = useTeks();
   const [rates, setRates] = useState<ExchangeRates | null>(null);
   useEffect(() => {
     exchangeRateService
@@ -35,11 +37,11 @@ export function KursCard() {
 
   return (
     <section>
-      <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">Kurs mata uang</h2>
+      <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">{tr('Kurs mata uang')}</h2>
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-4 py-3">
         <div className="flex justify-between border-b border-slate-100 pb-2 fs-11 font-black uppercase tracking-wider text-slate-400 dark:border-slate-800">
-          <span>Mata uang</span>
-          <span>Dalam rupiah</span>
+          <span>{tr('Mata uang')}</span>
+          <span>{tr('Dalam rupiah')}</span>
         </div>
         {rates === null ? (
           <div className="space-y-2 py-2">
@@ -67,7 +69,9 @@ export function KursCard() {
             ))}
           </ul>
         )}
-        <p className="pt-1 fs-11 font-medium text-slate-400">Kurs tengah, hanya perkiraan. Kurs bank bisa berbeda.</p>
+        <p className="pt-1 fs-11 font-medium text-slate-400">
+          {tr('Kurs tengah, hanya perkiraan. Kurs bank bisa berbeda.')}
+        </p>
       </div>
     </section>
   );

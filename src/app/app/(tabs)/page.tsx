@@ -26,8 +26,10 @@ import { useLeoPrefs } from '@/lib/useLeoPrefs';
 import { currentHoliday } from '@/lib/season';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function AppHomePage() {
+  const { tr } = useTeks();
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[] | null>(() => accountService.cachedUserAccounts() ?? null);
   const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
@@ -42,14 +44,14 @@ export default function AppHomePage() {
   const hour = today?.getHours();
   const greeting =
     hour === undefined
-      ? 'Halo,'
+      ? tr('Halo,')
       : hour < 4 || hour >= 18
-        ? 'Selamat malam,'
+        ? tr('Selamat malam,')
         : hour < 11
-          ? 'Selamat pagi,'
+          ? tr('Selamat pagi,')
           : hour < 15
-            ? 'Selamat siang,'
-            : 'Selamat sore,';
+            ? tr('Selamat siang,')
+            : tr('Selamat sore,');
   const season = today && leo.seasonal ? (currentHoliday(today)?.season ?? null) : null;
 
   useEffect(() => {
@@ -86,7 +88,7 @@ export default function AppHomePage() {
   // Skeleton ringan selagi accounts dimuat — layout.tsx auth-guard di atas
   // sudah render `null` selama cek sesi, jadi di sini butuh sesuatu yang
   // kelihatan (bukan blank lagi) supaya tidak terasa dobel-kosong di HP.
-  const name = auth.currentUser?.displayName || 'Pengguna';
+  const name = auth.currentUser?.displayName || tr('Pengguna');
   // Judul & tombol pita sama di kerangka muat dan halaman jadi → tidak ada lompatan saat data tiba.
   const bandTitle = (
     <div className="flex min-w-0 items-center gap-2">
@@ -166,7 +168,7 @@ export default function AppHomePage() {
             <SecurityNudge />
           </StaggerItem>
           <StaggerItem>
-            <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">Catatan keuangan</h2>
+            <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">{tr('Catatan keuangan')}</h2>
             <CashflowCard transactions={transactions} />
           </StaggerItem>
           <StaggerItem>

@@ -2,6 +2,7 @@
 
 import { ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type TxType = 'pengeluaran' | 'pemasukan';
 
@@ -11,6 +12,7 @@ interface TxTypeToggleProps {
 }
 
 export function TxTypeToggle({ value, onChange }: TxTypeToggleProps) {
+  const { tr } = useTeks();
   return (
     <div className="grid grid-cols-2 gap-3">
       <button
@@ -23,7 +25,7 @@ export function TxTypeToggle({ value, onChange }: TxTypeToggleProps) {
             : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500',
         )}
       >
-        <ArrowDownCircle size={16} /> Pengeluaran
+        <ArrowDownCircle size={16} /> {tr('Pengeluaran')}
       </button>
       <button
         type="button"
@@ -35,7 +37,7 @@ export function TxTypeToggle({ value, onChange }: TxTypeToggleProps) {
             : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500',
         )}
       >
-        <ArrowUpCircle size={16} /> Pemasukan
+        <ArrowUpCircle size={16} /> {tr('Pemasukan')}
       </button>
     </div>
   );

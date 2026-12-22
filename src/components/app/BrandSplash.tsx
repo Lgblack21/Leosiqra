@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SplashDiam } from '@/components/app/AppEntrance';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Layar pembuka bermerek untuk mode aplikasi (/app) dan Input Cepat, gaya
 // aplikasi bank: latar biru muda bergelombang, logo + LEOSIQRA di tengah, catatan
@@ -31,6 +32,7 @@ interface BrandSplashProps {
 }
 
 export function BrandSplash({ ready, badge, greetingName }: BrandSplashProps) {
+  const { tr } = useTeks();
   const [minElapsed, setMinElapsed] = useState(false);
   const [forceHide, setForceHide] = useState(false);
 
@@ -71,7 +73,11 @@ export function BrandSplash({ ready, badge, greetingName }: BrandSplashProps) {
                       ⚡ {badge}
                     </span>
                   )}
-                  {firstName && <p className="mt-6 fs-15 font-bold text-slate-600">Halo, {firstName} 👋</p>}
+                  {firstName && (
+                    <p className="mt-6 fs-15 font-bold text-slate-600">
+                      {tr('Halo,')} {firstName} 👋
+                    </p>
+                  )}
                 </>
               )
             }

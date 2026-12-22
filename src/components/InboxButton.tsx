@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Inbox } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pintasan Kotak Masuk di samping lonceng. Angka = usulan
 // transaksi yang menunggu ditinjau; diambil ulang saat pindah halaman (paling
@@ -18,6 +19,7 @@ const listeners = new Set<(n: number) => void>();
 
 // variant "app" = ukuran & gaya tombol di header Beranda app HP (samping lonceng).
 export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const { tr } = useTeks();
   const pathname = usePathname();
   const [count, setCount] = useState(lastCount);
   const href = variant === 'app' ? '/app/inbox' : '/kotak-masuk';
@@ -49,7 +51,7 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   return (
     <Link
       href={href}
-      aria-label={count ? `Kotak Masuk, ${count} usulan menunggu` : 'Kotak Masuk'}
+      aria-label={count ? tr('Kotak Masuk, {n} usulan menunggu', { n: count }) : tr('Kotak Masuk')}
       className={
         variant === 'app'
           ? 'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 active:scale-95 transition-transform'

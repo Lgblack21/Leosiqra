@@ -2,7 +2,7 @@
 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useTheme } from '@/context/ThemeContext';
-import { formatShortIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export interface CategorySlice {
   category: string;
@@ -35,11 +35,12 @@ interface TooltipPayloadItem {
 }
 
 function ChartTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayloadItem[] }) {
+  const { kat } = useTeks();
   if (!active || !payload?.length) return null;
   const item = payload[0].payload;
   return (
     <div className="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl shadow-lg px-3 py-2">
-      <p className="fs-11 font-black text-slate-900 dark:text-white">{item.category}</p>
+      <p className="fs-11 font-black text-slate-900 dark:text-white">{kat(item.category)}</p>
       <p className="fs-11 font-bold text-slate-500 dark:text-slate-400 tabular-nums">{formatFullIDR(item.amount)}</p>
     </div>
   );
@@ -49,6 +50,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
 // yang bisa panjang (Bahasa Indonesia), bar chart lebih terbaca di layar
 // sempit daripada pie/donut (lihat dataviz skill: choosing-a-form.md).
 export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
+  const { kat, ringkas } = useTeks();
   const height = Math.max(data.length * 44, 120);
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
@@ -60,6 +62,7 @@ export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
         <YAxis
           type="category"
           dataKey="category"
+          tickFormatter={kat}
           width={92}
           tickLine={false}
           axisLine={false}
@@ -75,7 +78,7 @@ export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
             fontSize: 11,
             fontWeight: 700,
             fill: isDark ? '#f1f5f9' : '#0b0b0b',
-            formatter: (value: unknown) => formatShortIDR(Number(value) || 0),
+            formatter: (value: unknown) => ringkas(Number(value) || 0),
           }}
         >
           {data.map((entry, index) => (

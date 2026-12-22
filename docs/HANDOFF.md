@@ -18,6 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.29.0 (web saja), MENUNGGU "gas": 3 bahasa (id/en/zh) tahap 1 = /app Beranda, menu bawah, Catat, Transaksi, Statistik + /input-cepat.** Tanpa SQL, native tidak berubah.
+  Pilihan bahasa tetap satu: `src/lib/bahasaDepan.ts`. Isi aplikasi: `const { tr } = useTeks()` (`src/lib/bahasa/teks.ts`), kuncinya teks Indonesia,
+  kamus `src/lib/bahasa/kamus.ts` (teks yang belum ada = tsc gagal). `kat()`/`libur()` menerjemahkan nama BAWAAN saat tampil saja; yang disimpan tetap
+  nama asli karena dicocokkan di kode. Aktif hanya di rute pada regex `SUDAH`; komponen bersama di web tetap Indonesia. Halaman baru: bungkus `tr()`, isi kamus.
+  Worker: field tambahan `nilai` di insight mingguan, `?bahasa=en|zh` di `/api/member/ai/transcribe` (hanya kalimat prompt).
+  `quick/parse.ts` arg ke-3 = bahasa; "1.5m" = 1,5 juta hanya di en/zh, di id tetap 1,5 miliar.
+  Tahap berikut: 2) sisa /app, 3) web member, 4) Usahaku/Olahragaku dll., 5) situs publik + teks Worker/email/AI.
 - **2026-12-22 — 4.28.0 (web saja), digabung & di-deploy 22 Des setelah "gas" (PR 60): kunci aplikasi tanpa PIN (gaya myBCA) + layar depan + latar daun + bahasa id/en/zh.**
   Layar kunci "Halo, NAMA · username disensor (`sensorLabel`, fallback depan email) · Ganti akun · Masuk"; Masuk = biometrik,
   gagal → halaman kata sandi akun (show/hide, Reset Password → logout + /masuk/lupa-sandi). Sandi SELALU dicek server

@@ -16,6 +16,7 @@ import { holidayTheme, monthTheme, skyGradient } from '@/components/dashboard/sc
 import { heroImage } from '@/components/dashboard/scene/images';
 import { currentHoliday } from '@/lib/season';
 import { useLeoPrefs } from '@/lib/useLeoPrefs';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface BalanceCardProps {
   accounts: Account[];
@@ -26,6 +27,7 @@ const formatIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
 export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
+  const { tr } = useTeks();
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const leo = useLeoPrefs();
   const [hidden, toggleHidden] = useBalanceVisibility();
@@ -81,7 +83,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
         <SkyScene now={clock} place={month.place} theme={theme} image={clock ? heroImg : null} />
         <div className="relative flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/25 px-3 py-1 fs-11 font-bold ring-1 ring-white/25">
-            <Wallet size={12} /> {accounts.length} rekening
+            <Wallet size={12} /> {tr('{n} rekening', { n: accounts.length })}
           </span>
           <button
             type="button"
@@ -90,13 +92,13 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
               toggleHidden();
             }}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/25 ring-1 ring-white/25"
-            aria-label={hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+            aria-label={hidden ? tr('Tampilkan saldo') : tr('Sembunyikan saldo')}
           >
             {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
         </div>
         <p className="relative mt-3 fs-11 font-bold uppercase tracking-widest text-white/80 [text-shadow:0_1px_6px_rgba(0,0,0,.25)]">
-          Total saldo
+          {tr('Total saldo')}
         </p>
         <p className="relative text-[30px] font-black leading-tight tabular-nums [text-shadow:0_2px_12px_rgba(0,0,0,.25)]">
           {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
@@ -108,7 +110,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
             <ArrowUpCircle size={17} />
           </span>
           <div className="min-w-0">
-            <p className="fs-11 font-bold text-slate-400">Masuk bulan ini</p>
+            <p className="fs-11 font-bold text-slate-400">{tr('Masuk bulan ini')}</p>
             <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
               {hidden ? 'Rp ••••' : <AnimatedNumber value={income} format={formatIDR} />}
             </p>
@@ -119,7 +121,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
             <ArrowDownCircle size={17} />
           </span>
           <div className="min-w-0">
-            <p className="fs-11 font-bold text-slate-400">Keluar bulan ini</p>
+            <p className="fs-11 font-bold text-slate-400">{tr('Keluar bulan ini')}</p>
             <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
               {hidden ? 'Rp ••••' : <AnimatedNumber value={expense} format={formatIDR} />}
             </p>
@@ -132,14 +134,14 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
           onClick={lightTap}
           className="flex items-center justify-center gap-2 py-3 text-[13px] font-black text-indigo-600 active:bg-slate-50 dark:text-indigo-400 dark:active:bg-slate-800"
         >
-          <ReceiptText size={16} /> Jejak transaksi
+          <ReceiptText size={16} /> {tr('Jejak transaksi')}
         </Link>
         <Link
           href="/app/wallet"
           onClick={lightTap}
           className="flex items-center justify-center gap-2 border-l border-slate-100 py-3 text-[13px] font-black text-indigo-600 active:bg-slate-50 dark:border-slate-800 dark:text-indigo-400 dark:active:bg-slate-800"
         >
-          <Landmark size={16} /> Semua rekening
+          <Landmark size={16} /> {tr('Semua rekening')}
         </Link>
       </div>
     </div>

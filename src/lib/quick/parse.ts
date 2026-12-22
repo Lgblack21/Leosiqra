@@ -237,11 +237,62 @@ const matchCategory = (text: string, ctx: ParseContext, type?: QuickType) => {
   return null;
 };
 
+// Teks bahasa Inggris/Mandarin: satuan uang & kata tanggal disamakan dulu ke bentuk Indonesia yang
+// sudah dikenal di atas. Hanya jalan kalau bahasa tampilan user memang en/zh, karena sebagian
+// singkatan bertabrakan: "1.5m" = 1,5 juta bagi penutur Inggris, tapi 1,5 miliar di Indonesia.
+const samakan = (text: string, bahasa: 'en' | 'zh') => {
+  const kaliKan = (s: string) =>
+    s.replace(/(\d+(?:\.\d+)?)\s*(亿|万|千)(?:(\d)(?!\d|\.)千?)?/g, (_m, n: string, u: string, sisa?: string) => {
+      const k = u === '亿' ? 1e8 : u === '万' ? 1e4 : 1e3;
+      // "3万5" = 35.000 (angka di belakang = satu tingkat di bawahnya)
+      return ` ${Math.round(Number(n) * k + (sisa ? (Number(sisa) * k) / 10 : 0))} `;
+    });
+  let s = text;
+  if (bahasa === 'zh') {
+    const ANGKA: Record<string, string> = {
+      一: '1',
+      二: '2',
+      两: '2',
+      三: '3',
+      四: '4',
+      五: '5',
+      六: '6',
+      七: '7',
+      八: '8',
+      九: '9',
+    };
+    s = s.replace(/[一二两三四五六七八九](?=[万千亿])|(?<=[万千亿])[一二两三四五六七八九]/g, (c) => ANGKA[c]);
+    s = kaliKan(s)
+      .replace(/(\d+)\s*天前/g, ' $1 hari lalu ')
+      .replace(/大前天/g, ' 3 hari lalu ')
+      .replace(/前天/g, ' kemarin lusa ')
+      .replace(/昨天|昨晚/g, ' kemarin ')
+      .replace(/今天|今早|今晚|刚才/g, ' hari ini ')
+      .replace(/印尼盾|卢比|盾/g, ' ')
+      // "用BCA" → "用 BCA" supaya nama rekening terbaca sebagai kata sendiri
+      .replace(/(\p{Script=Han})([A-Za-z])/gu, '$1 $2')
+      .replace(/([A-Za-z])(\p{Script=Han})/gu, '$1 $2');
+  }
+  return s
+    .replace(/(\d+(?:[.,]\d+)*)\s*(?:thousand|grand)\b/gi, '$1rb')
+    .replace(/(\d+(?:[.,]\d+)*)\s*(?:million|mio|mil|m)\b/gi, '$1jt')
+    .replace(/(\d+(?:[.,]\d+)*)\s*(?:billion|bn|b)\b/gi, '$1miliar')
+    .replace(/\b(?:the )?day before yesterday\b/gi, 'kemarin lusa')
+    .replace(/\byesterday\b|\blast night\b/gi, 'kemarin')
+    .replace(/\b(\d+)\s*days?\s*ago\b/gi, '$1 hari lalu')
+    .replace(/\b(?:today|this morning|this afternoon|tonight)\b/gi, 'hari ini');
+};
+const INCOME_LAIN =
+  /\b(salary|paycheck|wages?|received?|income|got paid|refund|sold|dividend|interest|gift from)\b|工资|薪水|收入|收到|奖金|退款|卖出|股息|利息/i;
+const EXPENSE_LAIN =
+  /\b(buy|bought|pay|paid|spent|spend|lunch|dinner|breakfast|groceries|coffee|rent|bill)\b|买|付|花|支出|午餐|晚餐|早餐|咖啡|房租|账单/i;
+const FILLER_LAIN = /\b(with|using|via|from|to|at|for|the|and|on|in|rp|idr)\b|[，。、]|用|在/gi;
+
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-export const parseQuickText = (input: string, ctx: ParseContext): QuickDraft => {
+export const parseQuickText = (input: string, ctx: ParseContext, bahasa: 'id' | 'en' | 'zh' = 'id'): QuickDraft => {
   const draft: QuickDraft = {};
-  let rest = wordsToDigits(input.trim());
+  let rest = wordsToDigits(bahasa === 'id' ? input.trim() : samakan(input.trim(), bahasa));
 
   const amount = parseAmount(rest);
   if (amount) {
@@ -260,6 +311,8 @@ export const parseQuickText = (input: string, ctx: ParseContext): QuickDraft => 
   }
   if (INCOME_WORDS.test(rest)) draft.type = 'pemasukan';
   else if (EXPENSE_WORDS.test(rest)) draft.type = 'pengeluaran';
+  else if (bahasa !== 'id' && INCOME_LAIN.test(rest)) draft.type = 'pemasukan';
+  else if (bahasa !== 'id' && EXPENSE_LAIN.test(rest)) draft.type = 'pengeluaran';
 
   const cat = matchCategory(rest, ctx, draft.type);
   if (cat) {
@@ -268,7 +321,10 @@ export const parseQuickText = (input: string, ctx: ParseContext): QuickDraft => 
     if (!draft.type && 'type' in cat && (cat.type === 'pemasukan' || cat.type === 'pengeluaran')) draft.type = cat.type;
   }
 
-  const note = rest.replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
+  const note = (bahasa === 'id' ? rest : rest.replace(FILLER_LAIN, ' '))
+    .replace(FILLER, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (note) draft.note = capitalize(note);
   return draft;
 };

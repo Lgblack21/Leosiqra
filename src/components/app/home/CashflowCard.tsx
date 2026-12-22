@@ -9,6 +9,7 @@ import { categoryVisual, useCategoryStyles } from '@/lib/categoryEmoji';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Catatan keuangan di Beranda: cincin pengeluaran per kategori bulan terpilih.
 // Aturan hitung sama dengan tab Statistik (tanpa beli/jual investasi, pakai amountIDR).
@@ -20,9 +21,9 @@ const C = 2 * Math.PI * R;
 
 const formatIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
-const monthLabel = (d: Date) => new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
 
 export function CashflowCard({ transactions }: { transactions: Transaction[] }) {
+  const { tr, tgl, kat } = useTeks();
   useCategoryStyles();
   const [hidden] = useBalanceVisibility();
   const [month, setMonth] = useState(() => {
@@ -79,17 +80,19 @@ export function CashflowCard({ transactions }: { transactions: Transaction[] }) 
         <button
           type="button"
           onClick={() => shift(-1)}
-          aria-label="Bulan sebelumnya"
+          aria-label={tr('Bulan sebelumnya')}
           className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 active:bg-white dark:text-slate-400 dark:active:bg-slate-700"
         >
           <ChevronLeft size={17} />
         </button>
-        <span className="text-sm font-black capitalize text-slate-800 dark:text-white">{monthLabel(month)}</span>
+        <span className="text-sm font-black capitalize text-slate-800 dark:text-white">
+          {tgl(month, { month: 'long', year: 'numeric' })}
+        </span>
         <button
           type="button"
           onClick={() => shift(1)}
           disabled={isCurrent}
-          aria-label="Bulan berikutnya"
+          aria-label={tr('Bulan berikutnya')}
           className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 active:bg-white disabled:opacity-30 dark:text-slate-400 dark:active:bg-slate-700"
         >
           <ChevronRight size={17} />
@@ -143,7 +146,7 @@ export function CashflowCard({ transactions }: { transactions: Transaction[] }) 
             </span>
           ))}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="fs-11 font-bold text-slate-400">Total pengeluaran</span>
+          <span className="fs-11 font-bold text-slate-400">{tr('Total pengeluaran')}</span>
           <span className="mt-0.5 text-[17px] font-black tabular-nums text-slate-900 dark:text-white">
             {hidden ? 'Rp ••••' : <AnimatedNumber value={total} format={formatIDR} />}
           </span>
@@ -151,14 +154,16 @@ export function CashflowCard({ transactions }: { transactions: Transaction[] }) 
       </div>
 
       {arcs.length === 0 ? (
-        <p className="mt-3 text-center text-xs font-semibold text-slate-400">Belum ada pengeluaran di bulan ini.</p>
+        <p className="mt-3 text-center text-xs font-semibold text-slate-400">
+          {tr('Belum ada pengeluaran di bulan ini.')}
+        </p>
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 px-1">
           {arcs.slice(0, 4).map((a) => (
             <li key={`l-${a.category}`} className="flex min-w-0 items-center gap-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: a.color }} />
               <span className="min-w-0 flex-1 truncate fs-12 font-semibold text-slate-600 dark:text-slate-300">
-                {a.category}
+                {kat(a.category)}
               </span>
               <span className="fs-12 font-black tabular-nums text-slate-900 dark:text-white">
                 {Math.round(a.frac * 100)}%
@@ -173,7 +178,7 @@ export function CashflowCard({ transactions }: { transactions: Transaction[] }) 
         onClick={lightTap}
         className="mt-3 flex items-center justify-center gap-1 border-t border-slate-100 pt-3 text-sm font-black text-indigo-600 dark:border-slate-800 dark:text-indigo-400"
       >
-        Lihat detail statistik <Arrow size={15} />
+        {tr('Lihat detail statistik')} <Arrow size={15} />
       </Link>
     </section>
   );

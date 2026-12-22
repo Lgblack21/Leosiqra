@@ -9,6 +9,7 @@ import { gamificationService, type GamificationData } from '@/lib/services/gamif
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
 import { lightTap } from '@/lib/haptics';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Koleksi yang memengaruhi XP — level dihitung ulang setelah salah satunya berubah.
 const WATCH = ['transactions', 'accounts', 'savings', 'investments', 'budgets', 'recurring'] as const;
@@ -33,6 +34,7 @@ const writeSeen = (uid: string, level: number) => {
 };
 
 export function LevelBadge() {
+  const { tr } = useTeks();
   const [data, setData] = useState<GamificationData | null>(null);
   const [open, setOpen] = useState(false);
   const [levelUp, setLevelUp] = useState<{ level: number; name: string } | null>(null);
@@ -83,7 +85,7 @@ export function LevelBadge() {
             lightTap();
             setOpen(true);
           }}
-          aria-label={`Level ${level}, lihat challenge`}
+          aria-label={tr('Level {n}, lihat challenge', { n: level })}
           className="flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 fs-11 font-black text-amber-200 ring-1 ring-white/25"
         >
           <Star size={12} fill="currentColor" /> Lvl {level}
@@ -103,7 +105,7 @@ export function LevelBadge() {
               className="absolute right-0 top-full z-20 mt-2 flex items-center gap-2 whitespace-nowrap rounded-2xl bg-slate-900 px-3.5 py-2.5 text-xs font-bold text-white shadow-xl"
             >
               <PartyPopper size={15} className="text-amber-300" />
-              Naik ke Lv {levelUp.level} · {levelUp.name}!
+              {tr('Naik ke Lv {n} · {nama}!', { n: levelUp.level, nama: levelUp.name })}
             </motion.button>
           )}
         </AnimatePresence>

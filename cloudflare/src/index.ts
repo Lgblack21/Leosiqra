@@ -10719,6 +10719,15 @@ async function handleTranscribe(request: Request, env: Env) {
   const openRouter = await getOpenRouterKey(env);
   if (!openRouter) return json({ error: "AI belum dikonfigurasi." }, { status: 503 });
 
+  // Bahasa tampilan user (?bahasa=en|zh); selain itu bahasa Indonesia seperti biasa.
+  const bahasa = new URL(request.url).searchParams.get("bahasa");
+  const ucapan =
+    bahasa === "en"
+      ? "bahasa Inggris, kadang bercampur bahasa Indonesia"
+      : bahasa === "zh"
+        ? "bahasa Mandarin, tulis dengan aksara sederhana, kadang bercampur bahasa Indonesia/Inggris"
+        : "bahasa Indonesia, kadang bercampur bahasa daerah/Inggris";
+
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -10740,7 +10749,7 @@ async function handleTranscribe(request: Request, env: Env) {
               {
                 type: "text",
                 text:
-                  "Transkripsikan ucapan dalam rekaman ini (bahasa Indonesia, kadang bercampur bahasa daerah/Inggris) PERSIS seperti yang diucapkan, satu baris, tanpa penjelasan, tanpa tanda kutip. Tulis nominal seperti diucapkan (mis. 'bakso 25 ribu'). Kalau tidak ada ucapan yang jelas, balas persis: -",
+                  `Transkripsikan ucapan dalam rekaman ini (${ucapan}) PERSIS seperti yang diucapkan, satu baris, tanpa penjelasan, tanpa tanda kutip. Tulis nominal seperti diucapkan (mis. 'bakso 25 ribu'). Kalau tidak ada ucapan yang jelas, balas persis: -`,
               },
               { type: "input_audio", input_audio: { data: bytesToBase64(bytes), format: "wav" } },
             ],
@@ -21868,6 +21877,16 @@ type WeeklyInsight = {
   title: string;
   body: string;
   cta: { label: string; web: string; app: string };
+  // Angka mentah kalimatnya: klien berbahasa lain menyusun ulang teksnya sendiri.
+  nilai: {
+    jenis: "naik" | "turun" | "nabung" | "nabung-jeda" | "rekap" | "kosong";
+    kategori?: string;
+    persen?: number;
+    kini?: number;
+    lalu?: number;
+    jumlah?: number;
+    terbesar?: number;
+  };
 };
 
 const WEEKLY_SAVING_BLOCKS = 12;
@@ -21937,6 +21956,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
       title: `Pengeluaran ${spike.category} naik ${pct}% minggu ini`,
       body: `7 hari terakhir ${formatRupiahForPush(spike.now)}, minggu sebelumnya ${formatRupiahForPush(spike.prev)}.`,
       cta: { label: "Atur budget", web: "/budget", app: "/app/budget" },
+      nilai: { jenis: "naik", kategori: spike.category, persen: pct, kini: spike.now, lalu: spike.prev },
     });
   }
 
@@ -21949,6 +21969,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
       title: `Pengeluaran turun ${pct}% minggu ini`,
       body: `7 hari terakhir ${formatRupiahForPush(totalNow)}, minggu sebelumnya ${formatRupiahForPush(totalPrev)}. Pertahankan!`,
       cta: { label: "Lihat statistik", web: "/dashboard", app: "/app/statistics" },
+      nilai: { jenis: "turun", persen: pct, kini: totalNow, lalu: totalPrev },
     });
   }
 
@@ -21977,6 +21998,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
         ? `Setoran bersih minggu ini ${formatRupiahForPush(netByBlock[0])}.`
         : "Belum ada setoran tabungan dalam 7 hari terakhir.",
       cta: { label: thisWeekSaved ? "Lihat tabungan" : "Setor tabungan", web: "/tabungan", app: "/app/savings" },
+      nilai: { jenis: thisWeekSaved ? "nabung" : "nabung-jeda", jumlah: streak, kini: netByBlock[0] },
     });
   }
 
@@ -21991,6 +22013,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
         title: `Minggu ini keluar ${formatRupiahForPush(totalNow)} dari ${countNow} transaksi`,
         body: `Terbesar: ${top.category} (${formatRupiahForPush(top.now)}).`,
         cta: { label: "Lihat detail", web: "/transactions/daily", app: "/app/transactions" },
+        nilai: { jenis: "rekap", kategori: top.category, terbesar: top.now, kini: totalNow, jumlah: countNow },
       });
     } else if (items.length === 0) {
       items.push({
@@ -21999,6 +22022,7 @@ const computeWeeklyInsights = async (env: Env, userId: string) => {
         title: "Belum ada pengeluaran tercatat 7 hari terakhir",
         body: "Catat pengeluaranmu supaya AI Leosiqra bisa memberi insight mingguan yang akurat.",
         cta: { label: "Catat transaksi", web: "/transactions/daily", app: "/app/transactions" },
+        nilai: { jenis: "kosong" },
       });
     }
   }

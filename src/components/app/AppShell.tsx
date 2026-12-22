@@ -22,6 +22,7 @@ import { syncPushSubscription } from '@/lib/pushNotifications';
 import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
 import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
+import { useLangDokumen } from '@/lib/bahasa/teks';
 import { isAppMode } from '@/lib/authNext';
 
 // Native splash (drawable/splash.png) cuma nyala sekilas selama Android/iOS
@@ -145,6 +146,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 function ThemedShell({ children }: { children: React.ReactNode }) {
   const { resolvedTheme } = useTheme();
   const pita = usePitaColor();
+  useLangDokumen();
   return (
     <div className={resolvedTheme === 'dark' ? 'dark' : ''}>
       <StatusBarShield color={pita} />

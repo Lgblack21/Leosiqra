@@ -6,11 +6,12 @@ import { motion } from 'framer-motion';
 import { Home, ListOrdered, Wallet, LayoutGrid } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { usePitaColor } from '@/components/app/AppTopBand';
 
 interface TabItem {
   key: string;
-  label: string;
+  label: Teks;
   icon: React.ElementType;
   href: string;
   /** Rute lain yang membuat tab ini aktif (halaman di dalam menu tab tsb). */
@@ -47,6 +48,7 @@ const RIGHT: TabItem[] = [
 ];
 
 function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
+  const { tr } = useTeks();
   const Icon = tab.icon;
   const active =
     tab.href === '/app'
@@ -80,12 +82,13 @@ function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
           <Icon size={21} strokeWidth={active ? 2.4 : 2} fill={active ? 'currentColor' : 'none'} fillOpacity={0.18} />
         </motion.span>
       </span>
-      {tab.label}
+      {tr(tab.label)}
     </Link>
   );
 }
 
 export function BottomTabBar() {
+  const { tr } = useTeks();
   const pathname = usePathname();
   const color = usePitaColor();
   return (
@@ -100,7 +103,7 @@ export function BottomTabBar() {
           <Tab key={t.key} tab={t} pathname={pathname} />
         ))}
         <span aria-hidden className="flex items-end justify-center pb-2 fs-10.5 font-bold text-white/80">
-          Catat
+          {tr('Catat')}
         </span>
         {RIGHT.map((t) => (
           <Tab key={t.key} tab={t} pathname={pathname} />

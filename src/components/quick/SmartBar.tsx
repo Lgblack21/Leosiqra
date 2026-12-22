@@ -7,6 +7,7 @@ import { lightTap } from '@/lib/haptics';
 import { parseQuickText, type ParseContext, type QuickDraft } from '@/lib/quick/parse';
 import { aiParse, imageFileToBase64 } from '@/lib/quick/ai';
 import { startSpeech, speechSupport, type SpeechSession } from '@/lib/speech';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type DraftSource = 'text' | 'voice' | 'scan';
 
@@ -38,6 +39,7 @@ const defined = <T extends object>(o: T) =>
 // diisi ke form oleh pemanggil — tidak ada yang langsung tersimpan, user
 // selalu melihat & mengonfirmasi dulu.
 export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layout = 'bar' }: Props) {
+  const { b, tr, trBebas, kat } = useTeks();
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
@@ -53,14 +55,14 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
   useEffect(() => () => sessionRef.current?.stop(), []);
   const autoStarted = useRef(false);
 
-  const preview = useMemo(() => (text.trim() ? parseQuickText(text, ctx) : null), [text, ctx]);
+  const preview = useMemo(() => (text.trim() ? parseQuickText(text, ctx, b) : null), [text, ctx, b]);
   const accountName = (id?: string) => ctx.accounts.find((a) => a.id === id)?.name;
   const busy = status.kind === 'listening' || status.kind === 'thinking';
 
   const applyText = () => {
     if (!text.trim() || busy) return;
     lightTap();
-    onDraft(parseQuickText(text, ctx), 'text');
+    onDraft(parseQuickText(text, ctx, b), 'text');
     setText('');
   };
 
@@ -74,18 +76,18 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
       return;
     }
     setText(said);
-    setStatus({ kind: 'thinking', label: 'AI membaca ucapanmu…' });
-    const local = parseQuickText(said, ctxRef.current);
+    setStatus({ kind: 'thinking', label: tr('AI membaca ucapanmu…') });
+    const local = parseQuickText(said, ctxRef.current, b);
     try {
       const ai = await aiParse({ text: said });
       const { confidence, ...fields } = ai;
       onDraft(
         { ...local, ...defined(fields) },
         source,
-        confidence === 'low' ? 'AI kurang yakin — cek lagi isinya.' : undefined,
+        confidence === 'low' ? tr('AI kurang yakin — cek lagi isinya.') : undefined,
       );
     } catch {
-      onDraft(local, source, 'AI sedang tidak tersedia — diisi dari teks saja.');
+      onDraft(local, source, tr('AI sedang tidak tersedia — diisi dari teks saja.'));
     }
     setText('');
     setStatus({ kind: 'idle' });
@@ -100,16 +102,19 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
     if (busy) return;
     setText('');
     setStatus({ kind: 'listening' });
-    const session = await startSpeech({
-      onPartial: (t) => setText(t),
-      onEnd: (t) => {
-        void finishVoice(t);
+    const session = await startSpeech(
+      {
+        onPartial: (t) => setText(t),
+        onEnd: (t) => {
+          void finishVoice(t);
+        },
+        onError: (msg) => {
+          sessionRef.current = null;
+          setStatus({ kind: 'error', msg: trBebas(msg) });
+        },
       },
-      onError: (msg) => {
-        sessionRef.current = null;
-        setStatus({ kind: 'error', msg });
-      },
-    });
+      b,
+    );
     if (session) sessionRef.current = session;
   };
 
@@ -129,9 +134,12 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
         const type = item.types.find((t) => t.startsWith('image/'));
         if (type) return void onPhoto(new File([await item.getType(type)], 'layar.png', { type }));
       }
-      setStatus({ kind: 'error', msg: 'Clipboard tidak berisi gambar. Jalankan lagi shortcut-nya.' });
+      setStatus({ kind: 'error', msg: tr('Clipboard tidak berisi gambar. Jalankan lagi shortcut-nya.') });
     } catch {
-      setStatus({ kind: 'error', msg: 'Izin membaca clipboard ditolak — pakai tombol kamera untuk memilih gambar.' });
+      setStatus({
+        kind: 'error',
+        msg: tr('Izin membaca clipboard ditolak — pakai tombol kamera untuk memilih gambar.'),
+      });
     }
   };
 
@@ -144,7 +152,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
 
   const onPhoto = async (file: File | undefined) => {
     if (!file) return;
-    setStatus({ kind: 'thinking', label: 'AI membaca struk…' });
+    setStatus({ kind: 'thinking', label: tr('AI membaca struk…') });
     try {
       const imageBase64 = await imageFileToBase64(file);
       const ai = await aiParse({ imageBase64 });
@@ -152,11 +160,14 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
       onDraft(
         defined(fields),
         'scan',
-        confidence === 'low' ? 'Struk kurang jelas — cek lagi nominal & kategorinya.' : undefined,
+        confidence === 'low' ? tr('Struk kurang jelas — cek lagi nominal & kategorinya.') : undefined,
       );
       setStatus({ kind: 'idle' });
     } catch (e) {
-      setStatus({ kind: 'error', msg: e instanceof Error && e.message ? e.message : 'Gagal membaca struk.' });
+      setStatus({
+        kind: 'error',
+        msg: e instanceof Error && e.message ? trBebas(e.message) : tr('Gagal membaca struk.'),
+      });
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -165,8 +176,10 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
   const chips = preview
     ? ([
         preview.amount ? new Intl.NumberFormat('id-ID').format(preview.amount) : null,
-        preview.type === 'pemasukan' ? 'Pemasukan' : preview.type === 'pengeluaran' ? 'Pengeluaran' : null,
-        preview.category ? `${preview.category}${preview.subCategory ? ` › ${preview.subCategory}` : ''}` : null,
+        preview.type === 'pemasukan' ? tr('Pemasukan') : preview.type === 'pengeluaran' ? tr('Pengeluaran') : null,
+        preview.category
+          ? `${kat(preview.category)}${preview.subCategory ? ` › ${kat(preview.subCategory)}` : ''}`
+          : null,
         accountName(preview.accountId) ?? null,
         preview.date
           ? preview.date === ctx.today
@@ -196,7 +209,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
               <button
                 type="button"
                 onClick={toggleMic}
-                aria-label="Berhenti"
+                aria-label={tr('Berhenti')}
                 className="relative flex h-20 w-20 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg shadow-rose-300/50"
               >
                 <span aria-hidden className="absolute inset-0 rounded-full">
@@ -211,7 +224,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
               </span>
             )}
             <p className="fs-14 font-extrabold text-slate-900 dark:text-white">
-              {listening ? 'Mendengarkan… ketuk untuk selesai' : status.kind === 'thinking' ? status.label : ''}
+              {listening ? tr('Mendengarkan… ketuk untuk selesai') : status.kind === 'thinking' ? status.label : ''}
             </p>
             {text && (
               <p className="max-w-full fs-13 font-semibold text-slate-500 dark:text-slate-400">&ldquo;{text}&rdquo;</p>
@@ -231,8 +244,8 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                     applyText();
                   }
                 }}
-                placeholder="mis. 25rb kopi bca kemarin"
-                aria-label="Ketik pintar"
+                placeholder={tr('mis. 25rb kopi bca kemarin')}
+                aria-label={tr('Ketik pintar')}
                 enterKeyHint="done"
                 className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400 dark:text-white"
               />
@@ -242,7 +255,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                 disabled={!text.trim()}
                 className="flex h-10 shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 text-xs font-black text-white disabled:opacity-40"
               >
-                Isi <CornerDownLeft size={13} />
+                {tr('Isi')} <CornerDownLeft size={13} />
               </button>
             </div>
             {chips.length > 0 && (
@@ -266,7 +279,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
               }}
               className="w-full py-2 fs-12 font-bold text-slate-400"
             >
-              Kembali ke pilihan
+              {tr('Kembali ke pilihan')}
             </button>
           </div>
         ) : (
@@ -281,7 +294,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white">
                   <Mic size={22} />
                 </span>
-                Suara
+                {tr('Suara')}
               </button>
               <button
                 type="button"
@@ -294,7 +307,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500 text-white">
                   <Camera size={22} />
                 </span>
-                Foto struk
+                {tr('Foto struk')}
               </button>
               <button
                 type="button"
@@ -307,13 +320,13 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white">
                   <Keyboard size={22} />
                 </span>
-                Ketik
+                {tr('Ketik')}
               </button>
             </div>
             <p className="px-2 text-center fs-12 font-medium text-slate-400 dark:text-slate-500">
               {canSpeak
-                ? 'Contoh: “makan siang 35 ribu pakai BCA”. Hasilnya dicek dulu sebelum disimpan.'
-                : 'Suara tidak didukung di perangkat ini — pakai foto struk atau ketik.'}
+                ? tr('Contoh: “makan siang 35 ribu pakai BCA”. Hasilnya dicek dulu sebelum disimpan.')
+                : tr('Suara tidak didukung di perangkat ini — pakai foto struk atau ketik.')}
             </p>
           </>
         )}
@@ -330,7 +343,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
           onClick={() => void pasteImage()}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-4 text-sm font-black text-white shadow-lg shadow-indigo-200 active:scale-[0.99]"
         >
-          <ClipboardPaste size={18} /> Tempel tangkapan layar
+          <ClipboardPaste size={18} /> {tr('Tempel tangkapan layar')}
         </button>
       )}
       {autoStart === 'foto' && status.kind === 'idle' && (
@@ -342,7 +355,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
           }}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-4 text-sm font-black text-white shadow-lg shadow-indigo-200 active:scale-[0.99]"
         >
-          <Camera size={18} /> Foto struk sekarang
+          <Camera size={18} /> {tr('Foto struk sekarang')}
         </button>
       )}
       <div
@@ -364,8 +377,10 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
             }
           }}
           readOnly={busy}
-          placeholder={status.kind === 'listening' ? 'Mendengarkan… bicara sekarang' : 'Ketik: 25rb kopi bca kemarin'}
-          aria-label="Ketik pintar"
+          placeholder={
+            status.kind === 'listening' ? tr('Mendengarkan… bicara sekarang') : tr('Ketik: 25rb kopi bca kemarin')
+          }
+          aria-label={tr('Ketik pintar')}
           enterKeyHint="done"
           className="flex-1 min-w-0 bg-transparent py-2 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-medium outline-none"
         />
@@ -373,10 +388,10 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
           <button
             type="button"
             onClick={applyText}
-            aria-label="Isi form"
+            aria-label={tr('Isi form')}
             className="shrink-0 h-10 px-3 rounded-xl bg-indigo-600 text-white flex items-center gap-1 text-xs font-black"
           >
-            Isi <CornerDownLeft size={13} />
+            {tr('Isi')} <CornerDownLeft size={13} />
           </button>
         ) : (
           <>
@@ -387,7 +402,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                 fileRef.current?.click();
               }}
               disabled={busy}
-              aria-label="Scan struk"
+              aria-label={tr('Scan struk')}
               className="shrink-0 w-10 h-10 rounded-xl text-slate-500 dark:text-slate-400 flex items-center justify-center disabled:opacity-40"
             >
               <Camera size={18} />
@@ -397,7 +412,7 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
                 type="button"
                 onClick={toggleMic}
                 disabled={status.kind === 'thinking'}
-                aria-label={status.kind === 'listening' ? 'Berhenti' : 'Input suara'}
+                aria-label={status.kind === 'listening' ? tr('Berhenti') : tr('Input suara')}
                 className={cn(
                   'relative shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white transition-colors disabled:opacity-40',
                   status.kind === 'listening' ? 'bg-rose-500' : 'bg-indigo-600',

@@ -21,6 +21,16 @@ export interface WeeklyInsight {
   title: string;
   body: string;
   cta: { label: string; web: string; app: string };
+  /** Angka mentah untuk menyusun kalimatnya dalam bahasa lain (Worker lama belum mengirim). */
+  nilai?: {
+    jenis: 'naik' | 'turun' | 'nabung' | 'nabung-jeda' | 'rekap' | 'kosong';
+    kategori?: string;
+    persen?: number;
+    kini?: number;
+    lalu?: number;
+    jumlah?: number;
+    terbesar?: number;
+  };
 }
 
 export const weeklyInsightService = {

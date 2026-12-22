@@ -84,13 +84,19 @@ const nativeErrorText = (raw: string): string | null => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export const startSpeech = async (cb: SpeechCallbacks, lang = 'id-ID'): Promise<SpeechSession | null> => {
+const KODE_SUARA = { id: 'id-ID', en: 'en-US', zh: 'zh-CN' } as const;
+
+export const startSpeech = async (
+  cb: SpeechCallbacks,
+  bahasa: keyof typeof KODE_SUARA = 'id',
+): Promise<SpeechSession | null> => {
+  const lang = KODE_SUARA[bahasa];
   const support = speechSupport();
   if (!support) {
     cb.onError('Perangkat/browser ini belum mendukung input suara. Pakai ketik pintar saja.');
     return null;
   }
-  if (support === 'recorder') return startRecorder(cb);
+  if (support === 'recorder') return startRecorder(cb, bahasa);
 
   if (support === 'native') {
     // Plugin @capacitor-community/speech-recognition 7 di Android:
@@ -294,7 +300,7 @@ const encodeWav = (chunks: Float32Array[], inRate: number): Blob => {
   return new Blob([buf], { type: 'audio/wav' });
 };
 
-const startRecorder = async (cb: SpeechCallbacks): Promise<SpeechSession | null> => {
+const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUARA): Promise<SpeechSession | null> => {
   const AC =
     window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   // AudioContext dibuat sinkron di dalam ketukan (iOS mewajibkan gesture pengguna).
@@ -315,14 +321,14 @@ const startRecorder = async (cb: SpeechCallbacks): Promise<SpeechSession | null>
       // cukup izin mikrofon). Di browser tetap tampilkan pesan izin.
       if (Capacitor.isNativePlatform()) {
         recorderBroken = true;
-        return startSpeech(cb);
+        return startSpeech(cb, bahasa);
       }
       cb.onError('Izin mikrofon ditolak. Aktifkan izin mikrofon untuk Leosiqra di pengaturan HP.');
       return null;
     }
     // Perangkat/WebView tidak mendukung perekaman langsung → pakai mesin suara bawaan.
     recorderBroken = true;
-    return startSpeech(cb);
+    return startSpeech(cb, bahasa);
   }
   const src = ac.createMediaStreamSource(stream);
   const proc = ac.createScriptProcessor(4096, 1, 1);
@@ -353,7 +359,7 @@ const startRecorder = async (cb: SpeechCallbacks): Promise<SpeechSession | null>
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/member/ai/transcribe`, {
+      const res = await fetch(`${API_BASE}/api/member/ai/transcribe${bahasa === 'id' ? '' : `?bahasa=${bahasa}`}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'audio/wav' },
