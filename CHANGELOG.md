@@ -215,7 +215,10 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 ## 4.24.1 — 2026-12-22 — Logo pembuka tampil sebentar dulu
 
-- (tulis perubahan yang terasa user di sini)
+- **Logo Leosiqra kelihatan dulu pas aplikasi dibuka.** Di PWA, APK, dan Input Cepat, layar pembuka sekarang
+  tampil sekitar 1,5 detik, kayak aplikasi lain. Dulu kalau belum masuk, layarnya langsung lompat ke halaman
+  masuk tanpa sempat kelihatan logonya.
+- Kalau HP-nya lambat, logonya gak ditahan lebih lama lagi. Hitungannya mulai dari aplikasi dibuka.
 
 ## 4.24.0 — 2026-12-22 — Perapian Usahaku dan aplikasi Tim
 
