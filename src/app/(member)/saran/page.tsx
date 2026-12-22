@@ -2,8 +2,10 @@
 
 import { MessageSquareHeart } from 'lucide-react';
 import { FeedbackPanel } from '@/components/feedback/Feedback';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function SaranPage() {
+  const { tr } = useTeks();
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-16">
       <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 p-6 text-white shadow-xl shadow-indigo-600/20 md:rounded-[32px] md:p-9">
@@ -14,10 +16,11 @@ export default function SaranPage() {
             <MessageSquareHeart size={24} />
           </span>
           <div>
-            <h1 className="text-2xl font-black md:text-3xl">Saran & Kritik</h1>
+            <h1 className="text-2xl font-black md:text-3xl">{tr('Saran & Kritik')}</h1>
             <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-indigo-100">
-              Bantu kami bikin Leosiqra lebih baik. Setiap masukan dibaca langsung oleh tim, dan balasannya muncul di
-              riwayat di bawah.
+              {tr(
+                'Bantu kami bikin Leosiqra lebih baik. Setiap masukan dibaca langsung oleh tim, dan balasannya muncul di riwayat di bawah.',
+              )}
             </p>
           </div>
         </div>

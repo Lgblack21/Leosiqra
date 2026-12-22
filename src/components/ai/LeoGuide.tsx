@@ -9,6 +9,7 @@ import { AiMarkdown } from '@/components/ai/AiMarkdown';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { LEO_GUIDES, type LeoAccessory, type LeoGuideTopic } from '@/lib/leoGuides';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Aksesori Leo per halaman, digambar di atas AiOrb (koordinat viewBox 120×120 yang sama).
 function Accessory({ kind }: { kind: LeoAccessory }) {
@@ -127,6 +128,7 @@ type Msg = { role: 'user' | 'leo'; text: string };
 // Tombol Leo (pojok kanan atas halaman fitur) + popup: materi singkat, pertanyaan sesuai
 // halaman, dan obrolan langsung dengan Leo tanpa pindah halaman.
 export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className?: string }) {
+  const { tr, trBebas } = useTeks();
   const guide = LEO_GUIDES[topic];
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -168,7 +170,7 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
         });
         setMsgs((m) => [
           ...m,
-          { role: 'leo', text: r.answer || 'Hmm, aku belum dapat jawabannya. Coba tanya lagi ya.' },
+          { role: 'leo', text: r.answer || tr('Hmm, aku belum dapat jawabannya. Coba tanya lagi ya.') },
         ]);
       } catch (e) {
         const raw = e instanceof Error ? e.message : '';
@@ -178,18 +180,18 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
             role: 'leo',
             text: /batas|kuota|terlalu|gangguan|AI/i.test(raw)
               ? raw
-              : 'Waduh, aku lagi ada kendala. Coba kirim ulang sebentar lagi ya.',
+              : tr('Waduh, aku lagi ada kendala. Coba kirim ulang sebentar lagi ya.'),
           },
         ]);
       } finally {
         setThinking(false);
       }
     },
-    [thinking, topic],
+    [thinking, topic, tr],
   );
 
   const asked = new Set(msgs.filter((m) => m.role === 'user').map((m) => m.text));
-  const suggestions = guide.questions.filter((q) => !asked.has(q));
+  const suggestions = guide.questions.map(trBebas).filter((q) => !asked.has(q));
 
   const panel = (
     <AnimatePresence>
@@ -202,14 +204,14 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
         >
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           />
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={`Tanya ${guide.name}`}
+            aria-label={tr('Tanya {a}', { a: trBebas(guide.name) })}
             className="relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:max-h-[min(720px,90dvh)] sm:max-w-[440px] sm:rounded-[28px] dark:bg-slate-900"
             initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -221,7 +223,7 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Tutup"
+                aria-label={tr('Tutup')}
                 className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 hover:bg-white/30"
               >
                 <X size={18} />
@@ -234,8 +236,8 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
                   <LeoBadge topic={topic} size={60} thinking={thinking} />
                 </motion.span>
                 <div className="min-w-0 pr-8">
-                  <div className="fs-17 font-black leading-tight">{guide.name}</div>
-                  <p className="mt-0.5 fs-13 leading-snug text-white/90">{guide.greeting}</p>
+                  <div className="fs-17 font-black leading-tight">{trBebas(guide.name)}</div>
+                  <p className="mt-0.5 fs-13 leading-snug text-white/90">{trBebas(guide.greeting)}</p>
                 </div>
               </div>
             </div>
@@ -244,7 +246,7 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
               {msgs.length === 0 ? (
                 <div>
                   <div className="mb-2 px-1 fs-11 font-bold uppercase tracking-widest text-slate-400">
-                    Materi singkat
+                    {tr('Materi singkat')}
                   </div>
                   <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">
                     {guide.facts.map((f) => (
@@ -253,8 +255,12 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
                         className="w-[220px] shrink-0 snap-start rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-100 dark:bg-slate-800/70 dark:ring-slate-800"
                       >
                         <div className="text-xl">{f.emoji}</div>
-                        <div className="mt-1 fs-13 font-bold text-slate-800 dark:text-slate-100">{f.title}</div>
-                        <p className="mt-0.5 fs-12 leading-relaxed text-slate-500 dark:text-slate-400">{f.body}</p>
+                        <div className="mt-1 fs-13 font-bold text-slate-800 dark:text-slate-100">
+                          {trBebas(f.title)}
+                        </div>
+                        <p className="mt-0.5 fs-12 leading-relaxed text-slate-500 dark:text-slate-400">
+                          {trBebas(f.body)}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -279,14 +285,14 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
               )}
               {thinking ? (
                 <div className="flex items-center gap-2 fs-12 font-semibold text-slate-400">
-                  <LeoBadge topic={topic} size={28} thinking /> Leo lagi mikir…
+                  <LeoBadge topic={topic} size={28} thinking /> {tr('Leo lagi mikir…')}
                 </div>
               ) : null}
 
               {suggestions.length ? (
                 <div>
                   <div className="mb-2 flex items-center gap-1.5 px-1 fs-11 font-bold uppercase tracking-widest text-slate-400">
-                    <Sparkles size={12} /> {msgs.length ? 'Tanya lagi' : 'Tanya Leo'}
+                    <Sparkles size={12} /> {msgs.length ? tr('Tanya lagi') : tr('Tanya Leo')}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {suggestions.map((q) => (
@@ -323,13 +329,13 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
                     void ask(input);
                   }
                 }}
-                placeholder="Tanya apa aja ke Leo…"
+                placeholder={tr('Tanya apa aja ke Leo…')}
                 maxLength={2000}
                 className="max-h-28 min-h-[42px] flex-1 resize-none rounded-2xl bg-slate-100 px-3.5 py-2.5 fs-14 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-300 dark:bg-slate-800 dark:text-slate-100"
               />
               <button
                 type="submit"
-                aria-label="Kirim"
+                aria-label={tr('Kirim')}
                 disabled={!input.trim() || thinking}
                 className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-slate-900 text-white disabled:opacity-40 dark:bg-indigo-600"
               >
@@ -347,7 +353,7 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Tanya ${guide.name}`}
+        aria-label={tr('Tanya {a}', { a: trBebas(guide.name) })}
         className={cn(
           // flex + ukuran pasti: tanpa ini tombol inline ikut tinggi baris teks (lebih tinggi dari
           // lencananya) → lingkaran ganda yang melenceng di bawah wajah Leo.

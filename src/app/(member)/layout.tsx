@@ -185,6 +185,8 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
               <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} initialView={settingsView} />
             </div>
             <GlobalModalWrapper />
+            {/* Tur perkenalan singgah di Investasiku; tanpa ini turnya hilang di langkah itu. */}
+            {pathname === '/investment' && <OnboardingTour />}
           </div>
         </ModalProvider>
       </FeedbackProvider>

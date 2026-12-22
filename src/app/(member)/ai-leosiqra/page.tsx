@@ -6,16 +6,18 @@ import { AiChat, AiOrb } from '@/components/ai/AiChat';
 import { HeaderSlot } from '@/components/Header';
 import { insightService, UserInsight } from '@/lib/services/insightService';
 import { cn } from '@/lib/utils';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // AI Leosiqra = ngobrol dengan Leo. Kolom utama chat; di desktop panel kanan
 // berisi insight proaktif dari backend (anomali, proyeksi budget, tren).
-const INSIGHT_LABEL: Record<string, string> = {
+const INSIGHT_LABEL: Record<string, Teks | undefined> = {
   anomaly: 'Anomali',
   budget_pace: 'Proyeksi anggaran',
   trend: 'Tren bulanan',
 };
 
 export default function AILeosiqraPage() {
+  const { tr } = useTeks();
   const [insights, setInsights] = useState<UserInsight[]>([]);
 
   useEffect(() => {
@@ -34,18 +36,20 @@ export default function AILeosiqraPage() {
             <div className="flex min-w-0 items-center gap-3">
               <AiOrb size={44} thinking={thinking} />
               <div className="min-w-0">
-                <h1 className="fsh-26 font-extrabold leading-tight tracking-tight text-slate-900 md:fsh-30">AI Leo</h1>
+                <h1 className="fsh-26 font-extrabold leading-tight tracking-tight text-slate-900 md:fsh-30">
+                  {tr('AI Leo')}
+                </h1>
                 <p className="flex items-center gap-1.5 fs-13 text-slate-500">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   </span>
                   {thinking ? (
-                    'Leo lagi mikir…'
+                    tr('Leo lagi mikir…')
                   ) : (
                     <>
-                      Terhubung ke <span className="hidden sm:inline">catatan keuangan</span>
-                      <span className="sm:hidden">data</span>mu
+                      <span className="hidden sm:inline">{tr('Terhubung ke catatan keuanganmu')}</span>
+                      <span className="sm:hidden">{tr('Terhubung ke datamu')}</span>
                     </>
                   )}
                 </p>
@@ -56,12 +60,12 @@ export default function AILeosiqraPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm('Mulai obrolan baru? Riwayat chat ini akan dihapus.')) reset();
+                    if (confirm(tr('Mulai obrolan baru? Riwayat chat ini akan dihapus.'))) reset();
                   }}
-                  aria-label="Obrolan baru"
+                  aria-label={tr('Obrolan baru')}
                   className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 fs-13 font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-rose-50 hover:text-rose-600"
                 >
-                  <RotateCcw size={15} /> <span className="hidden sm:inline">Obrolan baru</span>
+                  <RotateCcw size={15} /> <span className="hidden sm:inline">{tr('Obrolan baru')}</span>
                 </button>
               )}
               <HeaderSlot />
@@ -78,8 +82,8 @@ export default function AILeosiqraPage() {
               <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto lg:flex">
                 <div className="space-y-2 rounded-[20px] bg-white p-3.5 ring-1 ring-slate-100">
                   {[
-                    { icon: ShieldCheck, text: 'Baca catatan keuanganmu', tone: 'text-emerald-600 bg-emerald-50' },
-                    { icon: LineChart, text: 'Harga kripto, emas & kurs terbaru', tone: 'text-sky-600 bg-sky-50' },
+                    { icon: ShieldCheck, text: tr('Baca catatan keuanganmu'), tone: 'text-emerald-600 bg-emerald-50' },
+                    { icon: LineChart, text: tr('Harga kripto, emas & kurs terbaru'), tone: 'text-sky-600 bg-sky-50' },
                   ].map((t) => (
                     <p key={t.text} className="flex items-center gap-2.5 fs-12 font-semibold text-slate-600">
                       <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', t.tone)}>
@@ -91,7 +95,7 @@ export default function AILeosiqraPage() {
                 </div>
                 {insights.length > 0 && (
                   <div>
-                    <p className="mb-1.5 px-1 fs-12 font-bold text-slate-500">Insight buat kamu</p>
+                    <p className="mb-1.5 px-1 fs-12 font-bold text-slate-500">{tr('Insight buat kamu')}</p>
                     <ul className="divide-y divide-slate-100 overflow-hidden rounded-[20px] bg-white ring-1 ring-slate-100">
                       {insights.slice(0, 5).map((ins) => (
                         <li key={ins.id} className="px-3.5 py-2.5">
@@ -108,7 +112,7 @@ export default function AILeosiqraPage() {
                             ) : (
                               <TrendingDown size={12} />
                             )}
-                            {INSIGHT_LABEL[ins.type] ?? 'Insight'}
+                            {tr(INSIGHT_LABEL[ins.type] ?? 'Insight')}
                           </p>
                           <p className="mt-0.5 fs-13 font-semibold leading-snug text-slate-900">{ins.title}</p>
                           <p className="mt-0.5 line-clamp-2 fs-12 leading-snug text-slate-500" title={ins.body}>

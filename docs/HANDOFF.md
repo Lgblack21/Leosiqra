@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.34.0; app tetap 1.0.3)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.35.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -23,7 +23,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
   R1/R2 dari pre-deploy review: feed `/api/feed/*` akun NONAKTIF ditolak sama seperti token salah & tautannya dihapus (akun yang diaktifkan lagi membuat tautan baru); lima sinkron Composio menyaring NONAKTIF dan membaca ulang status di antara panggilan keluar, ditumpangkan ke query yang sudah ada (Cloudflare paket Free: 50 query D1 per proses).
   2FA: kunci dari server, `enc1.` = AES-GCM turunan SESSION_SECRET (**ganti SESSION_SECRET = kunci baru tidak terbaca**), kunci lama polos tetap dibaca. Rollback Worker: akun dengan kunci `enc1.` tidak bisa login di Worker lama → lihat laporan `IMPLEMENTASI_TAHAP_1.md` di berkas project.
-- **2026-12-22 — 4.35.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3D = web panel Pengaturan, `/impor`, `/aplikasi`.** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-22 — 4.36.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 3E (penutup tahap 3) = web AI Leo, Kotak Masuk, `/fitur`, `/saran`, `/onboarding` + tur + layar pasang aplikasi.** Tanpa SQL, native & Worker tidak berubah.
+  `SUDAH` ditambah `ai-leosiqra|kotak-masuk|fitur|onboarding|saran`. `UnduhAplikasi` & `FeatureDemo` dipakai juga di `/`, `/install`, `/panduan-fitur`: di sana tetap Indonesia. Popup `LeoGuide` baru topik investasi (topik lain tahap 4).
+  Bug lama diperbaiki: `OnboardingTour` tidak dipasang di layout layar penuh, jadi turnya hilang di `/investment` (langkah 4 dari 9).
+  Belum: Pajak Center, `/panduan-fitur`, `/versi`, isi insight & pesan error server, tahap 4 (Usahaku, Dompet Bersama, dll.), tahap 5 (website publik, Worker).
+- **2026-12-22 — 4.35.0 (web saja), "gas" 22 Des, LIVE 22 Des (run 51164283185, PR 68): 3 bahasa tahap 3D = web panel Pengaturan, `/impor`, `/aplikasi`.** Tanpa SQL, native & Worker tidak berubah.
   `BahasaSelalu` + `useTeks(true)` di `teks.ts`: isi panel Pengaturan ikut pilihan bahasa di semua rute, juga yang belum masuk `SUDAH`. `SUDAH` ditambah `impor|aplikasi`.
   Nama tema & label paket diterjemahkan saat tampil lewat `trBebas()`. Kata konfirmasi `HAPUS SEMUA DATA` dan judul kolom CSV sengaja tetap Indonesia.
   Belum: EmoneyScanner (tahap 4), onboarding, AI Leo, Kotak Masuk & hub fitur di web, pesan error dari server.

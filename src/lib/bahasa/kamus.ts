@@ -5978,6 +5978,418 @@ export const KAMUS = {
     'Space blue with rockets, planets, and stars.',
     '太空蓝，配火箭、行星和星星。',
   ],
+  // Tahap 3E: AI Leo, Kotak Masuk, fitur, onboarding
+  'Leo lagi mikir…': ['Leo is thinking…', 'Leo 正在思考…'],
+  'Terhubung ke catatan keuanganmu': ['Connected to your money records', '已连接你的财务记录'],
+  'Terhubung ke datamu': ['Connected to your data', '已连接你的数据'],
+  'Baca catatan keuanganmu': ['Reads your money records', '读取你的财务记录'],
+  'Harga kripto, emas & kurs terbaru': ['Latest crypto, gold & exchange rates', '最新加密货币、黄金和汇率'],
+  'Insight buat kamu': ['Insights for you', '给你的洞察'],
+  Insight: ['Insight', '洞察'],
+  Anomali: ['Anomaly', '异常'],
+  'Proyeksi anggaran': ['Budget forecast', '预算预测'],
+  'Tren bulanan': ['Monthly trend', '月度趋势'],
+  'Usulan transaksi dari email pembayaran & pesan Slack-mu. Simpan yang benar, abaikan sisanya — tidak ada yang tercatat tanpa persetujuanmu.':
+    [
+      'Suggested transactions from your payment emails & Slack messages. Save the right ones, ignore the rest. Nothing is recorded without your approval.',
+      '来自付款邮件和 Slack 消息的交易建议。正确的保存，其余忽略。未经你同意不会记录任何内容。',
+    ],
+  'Usulan baru muncul di sini setelah Leosiqra membaca email pembayaran atau pesan Slack (otomatis, atau tekan Periksa sekarang).':
+    [
+      'New suggestions appear here after Leosiqra reads a payment email or Slack message (automatically, or tap Check now).',
+      'Leosiqra 读取付款邮件或 Slack 消息后，新建议会显示在这里（自动读取，或点“立即检查”）。',
+    ],
+  'Bantu kami bikin Leosiqra lebih baik. Setiap masukan dibaca langsung oleh tim, dan balasannya muncul di riwayat di bawah.':
+    [
+      'Help us make Leosiqra better. The team reads every message, and replies appear in the history below.',
+      '帮助我们改进 Leosiqra。团队会阅读每条反馈，回复会显示在下方的历史记录中。',
+    ],
+  'Sesi belum siap, coba sesaat lagi.': [
+    "Your session isn't ready yet. Try again in a moment.",
+    '会话尚未就绪，请稍后再试。',
+  ],
+  'Siapkan akun': ['Set up your account', '设置账号'],
+  'Kurang dari 2 menit. Semua bisa diubah lagi nanti di Pengaturan.': [
+    'Less than 2 minutes. You can change everything later in Settings.',
+    '不到 2 分钟。之后都可以在设置中修改。',
+  ],
+  'Empat langkah singkat untuk menyiapkan akunmu. Setelah itu kami antar keliling fitur biar nggak bingung.': [
+    "Four short steps to set up your account. After that, we'll show you around the features.",
+    '四个简单步骤完成账号设置，之后我们会带你了解各项功能。',
+  ],
+  'Nama lengkap': ['Full name', '姓名'],
+  'mis. Leo Wendry': ['e.g. Leo Wendry', '例如 Leo Wendry'],
+  'Nomor WhatsApp': ['WhatsApp number', 'WhatsApp 号码'],
+  'mis. BCA / OVO / Dompet': ['e.g. BCA / OVO / Wallet', '例如 BCA / OVO / 钱包'],
+  'Mulai setup': ['Start setup', '开始设置'],
+  'Selesai & mulai': ['Finish & start', '完成并开始'],
+  'Fitur yang belum ada di menu samping.': [
+    "Features that aren't in the side menu yet.",
+    '尚未显示在侧边菜单中的功能。',
+  ],
+  'Catatan pertama tersimpan': ['First record saved', '第一条记录已保存'],
+  'Simpan catatan pertamamu?': ['Save your first record?', '保存你的第一条记录？'],
+  'Memuat rekening…': ['Loading accounts…', '正在加载账户…'],
+  'Belum ada rekening rupiah. Catatan ini bisa kamu tambahkan nanti lewat tombol + di aplikasi.': [
+    "You don't have a rupiah account yet. You can add this record later with the + button in the app.",
+    '还没有印尼盾账户。之后可以用应用里的 + 按钮添加这条记录。',
+  ],
+  'Ke rekening': ['Account', '账户'],
+  'Tidak usah': ['No thanks', '不用了'],
+  'Notifikasi aktif di perangkat ini.': ['Notifications are on for this device.', '此设备已开启通知。'],
+  'Izinkan notifikasi supaya pengingatnya sampai ke perangkat ini.': [
+    'Allow notifications so reminders reach this device.',
+    '允许通知，提醒才能送达此设备。',
+  ],
+  'Aktifkan notifikasi': ['Turn on notifications', '开启通知'],
+  'Bisa diatur ulang kapan saja di Profil → Notifikasi.': [
+    'You can change this anytime in Profile → Notifications.',
+    '可随时在“个人资料 → 通知”中修改。',
+  ],
+  '📱 Pasang Leosiqra & Input Cepat di HP': [
+    '📱 Install Leosiqra & Quick Input on your phone',
+    '📱 在手机上安装 Leosiqra 和快速记账',
+  ],
+  'QR ke leosiqra.com/install': ['QR code to leosiqra.com/install', 'leosiqra.com/install 二维码'],
+  'Unduh aplikasi Android': ['Download the Android app', '下载安卓应用'],
+  'Pasang di iPhone': ['Install on iPhone', '在 iPhone 上安装'],
+  'Unduh aplikasi di HP': ['Get the app on your phone', '在手机上获取应用'],
+  'Unduh aplikasi': ['Get the app', '获取应用'],
+  'Lebih enak dibuka dari HP.': ['Better on your phone.', '在手机上用更方便。'],
+  'Di Android, unduh APK-nya. Di iPhone, untuk sementara Leosiqra dipasang lewat Safari ke layar utama. Akun dan datanya sama dengan yang di website, dan website tetap bisa dipakai tanpa memasang apa pun.':
+    [
+      'On Android, download the APK. On iPhone, for now Leosiqra is added to the Home Screen through Safari. Your account and data are the same as on the website, and the website still works without installing anything.',
+      '安卓请下载 APK。iPhone 目前通过 Safari 添加到主屏幕。账号和数据与网站相同，不安装也可以继续使用网站。',
+    ],
+  'HP kamu Android?': ['Using Android?', '你用的是安卓手机？'],
+  'Arahkan kamera HP ke sini': ['Point your phone camera here', '用手机相机对准这里'],
+  'Salin alamat': ['Copy address', '复制网址'],
+  'Buat password dulu': ['Create a password first', '请先创建密码'],
+  'Kamu daftar pakai Google, sedangkan di APK masuknya pakai email dan password.': [
+    'You signed up with Google, but the APK signs in with email and password.',
+    '你是用 Google 注册的，而 APK 需要用邮箱和密码登录。',
+  ],
+  'Buat password': ['Create password', '创建密码'],
+  'Akunmu sudah siap': ['Your account is ready', '你的账号已准备好'],
+  'Pasang di iPhone-mu.': ['Install it on your iPhone.', '安装到你的 iPhone。'],
+  'Lanjut di aplikasinya.': ['Continue in the app.', '在应用中继续。'],
+  'Pasang juga di HP.': ['Install it on your phone too.', '也安装到手机上。'],
+  'Untuk sementara Leosiqra di iPhone dipasang lewat Safari. Data yang barusan kamu isi ikut terbawa.': [
+    'For now, Leosiqra on iPhone is installed through Safari. The details you just entered come along.',
+    '目前 iPhone 版通过 Safari 安装。你刚填写的数据会一起带过去。',
+  ],
+  'Data yang barusan kamu isi ikut terbawa, tinggal masuk dengan akun yang sama.': [
+    'The details you just entered come along. Just sign in with the same account.',
+    '你刚填写的数据会一起带过去，用同一账号登录即可。',
+  ],
+  'Arahkan kamera HP ke QR ini': ['Point your phone camera at this QR code', '用手机相机扫描此二维码'],
+  'Lanjut di website dulu': ['Continue on the website for now', '先继续使用网站'],
+  'Bisa dipasang kapan saja lewat leosiqra.com/install. Website tetap bisa dipakai penuh.': [
+    'You can install it anytime from leosiqra.com/install. The website stays fully usable.',
+    '可随时通过 leosiqra.com/install 安装。网站仍可完整使用。',
+  ],
+  'Tersimpan · saldo GoPay ter-update': ['Saved · GoPay balance updated', '已保存 · GoPay 余额已更新'],
+  'Terpakai dari limit Rp 20 jt': ['Used of Rp 20M limit', '已用额度（共 Rp 2000万）'],
+  'Jatuh tempo 5 Okt · minimum Rp 760.000': ['Due 5 Oct · minimum Rp 760.000', '10月5日到期 · 最低 Rp 760.000'],
+  'Target Rp 20 jt': ['Goal Rp 20M', '目标 Rp 2000万'],
+  '+ Setor Rp 5 jt': ['+ Deposit Rp 5M', '+ 存入 Rp 500万'],
+  'Budget bulan ini': ["This month's budget", '本月预算'],
+  'Hiburan hampir habis!': ['Entertainment is almost used up!', '娱乐预算快用完了！'],
+  'Sisa utang': ['Debt left', '剩余欠款'],
+  'Bayar cicilan dari BCA': ['Pay installment from BCA', '用 BCA 还分期'],
+  'Sisa & saldo BCA ter-update otomatis ✓': [
+    'Debt & BCA balance updated automatically ✓',
+    '欠款与 BCA 余额已自动更新 ✓',
+  ],
+  'Laporan tahunan': ['Yearly report', '年度报告'],
+  'PPh terutang': ['Income tax due', '应缴所得税'],
+  'Aku boros di mana bulan ini?': ['Where did I overspend this month?', '我这个月哪里花多了？'],
+  'Kategori & sub-kategori': ['Categories & subcategories', '类别与子类别'],
+  'Akun lebih aman ✓': ['Account is safer ✓', '账号更安全 ✓'],
+  'Tambah Cepat': ['Quick Add', '快速添加'],
+  'Terbaca · Belanja': ['Read · Shopping', '已识别 · 购物'],
+  '“makan siang 35 ribu”': ['“lunch 35 thousand”', '“午饭 3万5”'],
+  'Mendengarkan…': ['Listening…', '正在聆听…'],
+  'Rp 35.000 · Makanan': ['Rp 35.000 · Food', 'Rp 35.000 · 餐饮'],
+  'Siap mencatat!': ['Ready to record!', '可以开始记账了！'],
+  'Mulai dari transaksi pertamamu hari ini': ['Start with your first transaction today', '从今天的第一笔交易开始'],
+  'Gagal menyimpan setup. Coba lagi ya.': ["Couldn't save the setup. Please try again.", '设置保存失败,请重试。'],
+  'Langkah {i} dari {n}': ['Step {i} of {n}', '第 {i} 步，共 {n} 步'],
+  'Akun siap': ['Account ready', '账号已就绪'],
+  'Selamat datang, {a}': ['Welcome, {a}', '欢迎，{a}'],
+  'Langkah {i} · {t}': ['Step {i} · {t}', '第 {i} 步 · {t}'],
+  'Saldo saat ini ({a})': ['Current balance ({a})', '当前余额（{a}）'],
+  'Gagal menyimpan catatan.': ["Couldn't save the record.", '记录保存失败。'],
+  'Gagal mengaktifkan notifikasi.': ["Couldn't turn on notifications.", '通知开启失败。'],
+  'Pengingat jam {t}': ['Reminder at {t}', '{t} 提醒'],
+  'Keliling Aplikasi': ['App tour', '应用导览'],
+  'Unduh APK Android': ['Download Android APK', '下载安卓 APK'],
+  'Halaman ini terbuka di dalam aplikasi lain, jadi belum bisa memasang Leosiqra. Buka {a} di {b}.': [
+    "This page is open inside another app, so Leosiqra can't be installed from here. Open {a} in {b}.",
+    '此页面是在其他应用内打开的，无法安装 Leosiqra。请在 {b} 中打开 {a}。',
+  ],
+  'Android langsung dapat tombol unduh APK, iPhone dapat cara pasang lewat Safari. Bisa juga buka {a} di HP.': [
+    'Android gets an APK download button, iPhone gets the steps for Safari. You can also open {a} on your phone.',
+    '安卓会显示 APK 下载按钮，iPhone 会显示 Safari 安装步骤。也可以在手机上打开 {a}。',
+  ],
+  '25rb kopi gopay': ['25k coffee gopay', '咖啡 2.5万 gopay'],
+  'Pengeluaran Hiburan naik 49% dari rata-rata — terbesar dari langganan & nonton.': [
+    'Entertainment spending is up 49% from average, mostly subscriptions & movies.',
+    '娱乐支出比平均高 49%，主要来自订阅和观影。',
+  ],
+  'US Dollar': ['US Dollar', '美元'],
+  Euro: ['Euro', '欧元'],
+  'Singapore Dollar': ['Singapore Dollar', '新加坡元'],
+  'Malaysian Ringgit': ['Malaysian Ringgit', '马来西亚林吉特'],
+  'Japanese Yen': ['Japanese Yen', '日元'],
+  'British Pound': ['British Pound', '英镑'],
+  'Australian Dollar': ['Australian Dollar', '澳元'],
+  'Cambodian Riel': ['Cambodian Riel', '柬埔寨瑞尔'],
+  'Chinese Yuan': ['Chinese Yuan', '人民币'],
+  'Thai Baht': ['Thai Baht', '泰铢'],
+  'Korean Won': ['Korean Won', '韩元'],
+  'Uang Tunai': ['Cash', '现金'],
+  'Kenalan dulu.': ["Let's get acquainted.", '先认识一下。'],
+  'Nama ini yang tampil di aplikasi dan dipakai untuk menyapamu.': [
+    "This name appears in the app and is how we'll greet you.",
+    '这个名字会显示在应用中，也用来称呼你。',
+  ],
+  'Mata uang utama.': ['Main currency.', '主要货币。'],
+  'Dipakai untuk mencatat dan merangkum keuanganmu. Mata uang lain bisa ditambah nanti.': [
+    'Used to record and sum up your money. You can add other currencies later.',
+    '用于记录和汇总你的财务。其他货币可以之后添加。',
+  ],
+  'Kategori transaksi.': ['Transaction categories.', '交易类别。'],
+  'Kami siapkan kategori yang umum dipakai. Matikan yang tidak perlu — semua bisa diubah nanti.': [
+    "We've prepared the common categories. Turn off what you don't need. You can change everything later.",
+    '我们准备了常用类别。不需要的可以关闭，之后都能修改。',
+  ],
+  'Pilih bank atau e-wallet lalu isi saldo saat ini. Boleh dilewati kalau belum siap.': [
+    "Pick a bank or e-wallet and enter the current balance. You can skip this if you're not ready.",
+    '选择银行或电子钱包，填写当前余额。还没准备好可以跳过。',
+  ],
+  'Ringkasan harta & penghasilan untuk SPT tahunan.': [
+    'A summary of assets & income for your annual tax return (SPT).',
+    '用于年度报税（SPT）的资产与收入汇总。',
+  ],
+  'Dashboard — Beranda kamu': ['Dashboard: your home', '仪表盘：你的首页'],
+  'Ini pusat kendali: total aset, pemasukan, pengeluaran, dan ringkasan keuangan kamu dalam satu layar. Semua angka di sini otomatis mengikuti transaksi yang kamu catat.':
+    [
+      'This is your control center: total assets, income, expenses, and a money summary on one screen. Every number here follows the transactions you record.',
+      '这里是控制中心：总资产、收入、支出和财务概览都在一屏。所有数字都会随你记录的交易自动更新。',
+    ],
+  'Lihat saldo bersih semua rekening di kartu hijau': [
+    'See the net balance of all accounts on the green card',
+    '在绿色卡片上查看所有账户的净余额',
+  ],
+  'Pantau pemasukan vs pengeluaran bulan ini': ["Track this month's income vs expenses", '查看本月收入与支出'],
+  'Ganti bulan lewat pemilih tanggal di kanan atas': [
+    'Change the month with the date picker at the top right',
+    '用右上角的日期选择器切换月份',
+  ],
+  'Input Transaksi': ['Add Transactions', '记录交易'],
+  'Catat setiap pemasukan & pengeluaran di sini. Pilih rekening, kategori, dan nominal — saldo rekening langsung ter-update otomatis.':
+    [
+      'Record every income & expense here. Pick an account, category, and amount, and the account balance updates automatically.',
+      '在这里记录每笔收入和支出。选择账户、类别和金额，账户余额会自动更新。',
+    ],
+  'Ketik singkat seperti “25rb kopi gopay”': [
+    'Type something short like “25k coffee gopay”',
+    '简短输入，例如“咖啡 2.5万 gopay”',
+  ],
+  'Nominal, kategori & rekening terisi otomatis': [
+    'Amount, category & account fill in automatically',
+    '金额、类别和账户自动填好',
+  ],
+  'Tekan Simpan — saldo rekening langsung ter-update': [
+    'Press Save and the account balance updates right away',
+    '点保存，账户余额立即更新',
+  ],
+  'Semua rekening bank, e-wallet, uang tunai, dan kartu kredit/paylater kamu berkumpul di sini lengkap dengan saldonya.':
+    [
+      'All your bank accounts, e-wallets, cash, and credit cards/paylater are here with their balances.',
+      '你的银行账户、电子钱包、现金和信用卡/先享后付都在这里，并显示余额。',
+    ],
+  'Tambah rekening bank, e-wallet, atau tunai': [
+    'Add a bank account, e-wallet, or cash',
+    '添加银行账户、电子钱包或现金',
+  ],
+  'Isi saldo saat ini sekali saja': ['Enter the current balance just once', '只需填写一次当前余额'],
+  'Saldo berubah sendiri setiap kamu mencatat': [
+    'The balance changes by itself every time you record',
+    '每次记账后余额自动变化',
+  ],
+  'Pantau saham, deposito, emas, dan aset lain. Harga saham/kripto tersinkron otomatis biar nilai portofoliomu selalu terkini.':
+    [
+      'Track stocks, time deposits, gold, and other assets. Stock/crypto prices sync automatically so your portfolio value stays current.',
+      '追踪股票、定期存款、黄金和其他资产。股票/加密货币价格自动同步，让投资组合市值保持最新。',
+    ],
+  'Catat pembelian saham, emas, atau deposito': [
+    'Record a stock, gold, or time deposit purchase',
+    '记录买入股票、黄金或定期存款',
+  ],
+  'Nilai & keuntungan dihitung otomatis': ['Value & profit are calculated automatically', '市值和收益自动计算'],
+  'Lihat alokasi portofolio per jenis aset': [
+    'See your portfolio allocation by asset type',
+    '按资产类型查看投资组合分布',
+  ],
+  'Kekayaan & Tabungan': ['Net Worth & Savings', '净资产与储蓄'],
+  'Lihat kekayaan bersihmu (aset − utang) di satu tempat, buat target tabungan, dan catat hutang & piutang.': [
+    'See your net worth (assets − debts) in one place, set savings goals, and record debts & money lent.',
+    '在一处查看净资产（资产 − 负债），设定储蓄目标，记录借入和借出。',
+  ],
+  'Pilih tujuan: Dana Darurat, Liburan, dll': [
+    'Pick a goal: Emergency Fund, Vacation, etc.',
+    '选择目标：应急金、度假等',
+  ],
+  'Catat setoran dari rekening mana saja': ['Record deposits from any account', '从任意账户记录存入'],
+  'Pantau progres sampai target tercapai': ['Track progress until you reach the goal', '跟踪进度直到达成目标'],
+  'Hitung SPT/PPh otomatis dari data penghasilanmu — salah satu fitur andalan Leosiqra biar urusan pajak nggak bikin pusing.':
+    [
+      "Calculates your tax return (SPT/PPh) from your income data, one of Leosiqra's key features to take the headache out of taxes.",
+      '根据你的收入数据自动计算 SPT/PPh 税款，是 Leosiqra 的主打功能之一，让报税不再头疼。',
+    ],
+  'Pilih status PTKP (TK/K & tanggungan)': [
+    'Choose your PTKP status (TK/K & dependents)',
+    '选择 PTKP 状态（TK/K 及受抚养人）',
+  ],
+  'Penghasilan setahun diringkas otomatis': ['Your yearly income is summed up automatically', '全年收入自动汇总'],
+  'Unduh draft SPT (Excel/PDF) untuk dicocokkan': [
+    'Download a draft SPT (Excel/PDF) to check against',
+    '下载 SPT 草稿（Excel/PDF）进行核对',
+  ],
+  'AI Leosiqra': ['Leosiqra AI', 'Leosiqra AI'],
+  'Asisten AI yang paham datamu. Tanya apa aja: "berapa pengeluaran bulan ini?", "aku boros di mana?", dan dapat jawaban langsung.':
+    [
+      'An AI assistant that knows your data. Ask anything: "how much did I spend this month?", "where did I overspend?", and get an answer right away.',
+      '了解你数据的 AI 助手。随便问：“这个月花了多少？”“我哪里花多了？”，马上得到回答。',
+    ],
+  'Ketik pertanyaan soal keuanganmu': ['Type a question about your money', '输入关于你财务的问题'],
+  'AI membaca datamu dan menjawab langsung': [
+    'The AI reads your data and answers right away',
+    'AI 读取你的数据并立即回答',
+  ],
+  'Pakai pertanyaan cepat kalau bingung mulai': [
+    "Use the quick questions if you're not sure where to start",
+    '不知道问什么时，可用快捷问题',
+  ],
+  'Semua Fitur & Kategori': ['All Features & Categories', '所有功能与类别'],
+  'Semua fitur Leosiqra ada di sini. Nyalakan/matikan fitur di menu samping lewat Atur fitur (data tidak hilang). Kategori, anggaran & mata uang diatur di Pengaturan → Kategori & Anggaran.':
+    [
+      'All Leosiqra features are here. Turn features on or off in the side menu through Manage features (no data is lost). Categories, budgets & currencies are set in Settings → Categories & Budgets.',
+      'Leosiqra 的所有功能都在这里。通过“管理功能”可在侧边菜单中开启或关闭功能（数据不会丢失）。类别、预算和货币在“设置 → 类别与预算”中设置。',
+    ],
+  'Buka Pengaturan → Kategori & Anggaran': ['Open Settings → Categories & Budgets', '打开“设置 → 类别与预算”'],
+  'Tambah kategori, subkategori & anggaran bulanan': [
+    'Add categories, subcategories & monthly budgets',
+    '添加类别、子类别和每月预算',
+  ],
+  'Dipakai di semua form pencatatan': ['Used in every recording form', '用于所有记账表单'],
+  'Profil & Pengaturan — Selesai! 🎉': ['Profile & Settings: all done! 🎉', '个人资料与设置：完成！🎉'],
+  'Profil, foto, keamanan 2FA, notifikasi, dan langganan ada di Pengaturan (foto profil di menu kiri). Itu dia keliling singkatnya — selamat menikmati Leosiqra!':
+    [
+      "Profile, photo, 2FA security, notifications, and subscription are in Settings (your profile photo in the left menu). That's the quick tour. Enjoy Leosiqra!",
+      '个人资料、头像、两步验证、通知和订阅都在“设置”中（左侧菜单的头像）。导览到此结束，祝你使用愉快！',
+    ],
+  'Pengaturan → Ubah profil untuk foto & username': [
+    'Settings → Edit profile for photo & username',
+    '“设置 → 编辑个人资料”可修改头像和用户名',
+  ],
+  'Privasi & keamanan → Verifikasi 2 langkah': ['Privacy & security → 2-step verification', '“隐私与安全 → 两步验证”'],
+  'Pasang aplikasi di HP lewat tombol di bawah': [
+    'Install the app on your phone with the button below',
+    '用下方按钮在手机上安装应用',
+  ],
+  'Ketuk Unduh APK, lalu buka filenya dari notifikasi unduhan.': [
+    'Tap Download APK, then open the file from the download notification.',
+    '点“下载 APK”，然后从下载通知中打开文件。',
+  ],
+  'Kalau Android minta izin memasang dari browser, izinkan, lalu ketuk Pasang.': [
+    'If Android asks for permission to install from the browser, allow it, then tap Install.',
+    '如果安卓询问是否允许从浏览器安装，请允许，然后点“安装”。',
+  ],
+  'Buka Leosiqra dan masuk dengan akun yang sama.': [
+    'Open Leosiqra and sign in with the same account.',
+    '打开 Leosiqra，用同一账号登录。',
+  ],
+  'Ketuk tombol Bagikan di Safari (kotak dengan panah ke atas).': [
+    'Tap the Share button in Safari (the square with an up arrow).',
+    '点 Safari 的“共享”按钮（带向上箭头的方框）。',
+  ],
+  'Pilih “Tambahkan ke Layar Utama”, lalu ketuk “Tambah”.': [
+    'Choose “Add to Home Screen”, then tap “Add”.',
+    '选择“添加到主屏幕”，然后点“添加”。',
+  ],
+  'Buka Leosiqra dari layar utama dan masuk dengan akun yang sama.': [
+    'Open Leosiqra from the Home Screen and sign in with the same account.',
+    '从主屏幕打开 Leosiqra，用同一账号登录。',
+  ],
+  'Makanan › Kopi': ['Food › Coffee', '餐饮 › 咖啡'],
+  Dompet: ['Wallet', '钱包'],
+  Makanan: ['Food', '餐饮'],
+  Transportasi: ['Transport', '交通'],
+  Hiburan: ['Entertainment', '娱乐'],
+  '25 tiap bulan': ['25th of every month', '每月25日'],
+  '6 tiap bulan': ['6th of every month', '每月6日'],
+  '5 tiap bulan': ['5th of every month', '每月5日'],
+  '+ Rp 8,5 jt': ['+ Rp 8.5M', '+ Rp 850万'],
+  '− Rp 186 rb': ['− Rp 186K', '− Rp 18.6万'],
+  '− Rp 385 rb': ['− Rp 385K', '− Rp 38.5万'],
+  'Penghasilan neto': ['Net income', '净收入'],
+  'PTKP (K/1)': ['Tax-free allowance (K/1)', '免税额 (K/1)'],
+  PKP: ['Taxable income', '应税收入'],
+  'Rp 96 jt': ['Rp 96M', 'Rp 9600万'],
+  'Rp 63 jt': ['Rp 63M', 'Rp 6300万'],
+  'Rp 33 jt': ['Rp 33M', 'Rp 3300万'],
+  'Rekening & Aset': ['Accounts & Assets', '账户与资产'],
+  Perencanaan: ['Planning', '规划'],
+  Kopi: ['Coffee', '咖啡'],
+  'Makanan · GoPay': ['Food · GoPay', '餐饮 · GoPay'],
+  'Pemasukan · BCA': ['Income · BCA', '收入 · BCA'],
+  Bensin: ['Fuel', '加油'],
+  'Transportasi · Tunai': ['Transport · Cash', '交通 · 现金'],
+  Belanja: ['Shopping', '购物'],
+  // Popup Leo (topik investasi) & Teduh
+  'Waduh, aku lagi ada kendala. Coba kirim ulang sebentar lagi ya.': [
+    "Oops, I'm having trouble right now. Please send it again shortly.",
+    '哎呀，我这边出了点问题，请稍后重发。',
+  ],
+  'Tanya {a}': ['Ask {a}', '问问{a}'],
+  'Materi singkat': ['Quick tips', '小知识'],
+  'Tanya lagi': ['Ask more', '继续提问'],
+  'Tanya apa aja ke Leo…': ['Ask Leo anything…', '随便问 Leo…'],
+  'Leo si Investor': ['Leo the Investor', '投资家 Leo'],
+  'Mau ngobrol soal portofolio? Aku bantu jelasin pelan-pelan.': [
+    "Want to talk about your portfolio? I'll explain it step by step.",
+    '想聊聊投资组合吗？我慢慢讲给你听。',
+  ],
+  'Dana darurat dulu': ['Emergency fund first', '先备应急金'],
+  'Siapkan dana darurat sebelum menaruh uang di instrumen yang naik-turun.': [
+    'Set up an emergency fund before putting money into things that go up and down.',
+    '在投入会涨跌的产品之前，先准备好应急金。',
+  ],
+  'Jangan satu keranjang': ['Not all in one basket', '别放在一个篮子里'],
+  'Sebar ke beberapa jenis investasi supaya risiko lebih terkendali.': [
+    'Spread across several types of investments to keep risk under control.',
+    '分散到几类投资，让风险更可控。',
+  ],
+  'Rutin lebih ringan': ['Regular is easier', '定期更轻松'],
+  'Investasi kecil tiap bulan lebih mudah dijalani daripada menunggu waktu yang pas.': [
+    'Small monthly investments are easier to keep up than waiting for the right time.',
+    '每月小额投资，比等待最佳时机更容易坚持。',
+  ],
+  'Gimana kondisi portofolioku?': ['How is my portfolio doing?', '我的投资组合情况如何？'],
+  'Jelasin beda reksa dana dan saham': [
+    'Explain the difference between mutual funds and stocks',
+    '解释一下基金和股票的区别',
+  ],
+  'Berapa dana darurat ideal buat aku?': ["What's the ideal emergency fund for me?", '我的理想应急金是多少?'],
+  "Kitab suci & ketenangan — mulai dari Al-Qur'an": [
+    "Scripture & calm, starting with the Qur'an",
+    '经典与宁静，从《古兰经》开始',
+  ],
+  // Tutup onboarding
+  'Buka Leosiqra': ['Open Leosiqra', '打开 Leosiqra'],
 } as const satisfies Record<string, readonly [en: string, zh: string]>;
 
 export type Teks = keyof typeof KAMUS;
