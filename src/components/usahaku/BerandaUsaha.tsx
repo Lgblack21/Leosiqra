@@ -33,6 +33,7 @@ import { UsahaSheet } from './UsahaSheet';
 import { BiayaRutin } from './BiayaRutin';
 import { ReturForm } from './ReturForm';
 import { InvoiceSheet } from './Invoice';
+import { PanelUtama } from './PinjamanUi';
 import { LihatNota } from './FotoNota';
 import { shopSalesService } from '@/lib/services/shopSalesService';
 import { GrafikOmzet, ProdukTerlaris, useRingkasanToko } from './RingkasanGrafik';
@@ -360,24 +361,24 @@ export function BerandaUsaha({
           </div>
           <PeriodPicker range={book.range} onRange={onRange} />
           {usahaPinjam && (
-            <section className="rounded-[26px] bg-emerald-600 p-4 text-white">
-              <p className="fs-12 font-semibold text-emerald-100">Uang kas kita · {label}</p>
-              <p className="fsh-26 font-black tabular-nums">{formatIDR(uang.adminTotal + uang.cicilan)}</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <span className="rounded-2xl bg-white/15 px-3 py-2">
-                  <span className="block fs-11 text-emerald-100">Admin</span>
-                  <b className="block truncate fs-14 tabular-nums">{formatIDR(uang.adminTotal)}</b>
-                </span>
-                <span className="rounded-2xl bg-white/15 px-3 py-2">
-                  <span className="block fs-11 text-emerald-100">{uang.adaBunga ? 'Cicilan & bunga' : 'Cicilan'}</span>
-                  <b className="block truncate fs-14 tabular-nums">{formatIDR(uang.cicilan)}</b>
-                </span>
+            <PanelUtama className="p-4 pb-5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-center md:gap-6 md:p-6">
+              <div>
+                <p className="fs-13 font-semibold text-white/75">Uang kas kita · {label}</p>
+                <p className="fsh-26 font-extrabold tabular-nums tracking-tight md:fsh-28">{formatIDR(uang.adminTotal + uang.cicilan)}</p>
               </div>
-              <p className="mt-2 flex justify-between gap-2 fs-12 text-emerald-50">
-                <span>Simpanan peminjam (titipan, terpisah)</span>
-                <b className="tabular-nums">{formatIDR(uang.simpananTotal)}</b>
-              </p>
-            </section>
+              <dl className="mt-3 divide-y divide-white/10 border-t border-white/10 md:mt-0 md:border-l md:border-t-0 md:pl-6">
+                {[
+                  ['Admin', uang.adminTotal],
+                  [uang.adaBunga ? 'Cicilan & bunga' : 'Cicilan', uang.cicilan],
+                  ['Simpanan peminjam (titipan, terpisah)', uang.simpananTotal],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-3 py-2 fs-13">
+                    <dt className="text-white/75">{k}</dt>
+                    <dd className="shrink-0 font-extrabold tabular-nums">{formatIDR(Number(v))}</dd>
+                  </div>
+                ))}
+              </dl>
+            </PanelUtama>
           )}
           {usahaPinjam && (
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 no-scrollbar" role="tablist" aria-label="Jenis uang">
@@ -409,7 +410,7 @@ export function BerandaUsaha({
               onRemove={remove}
               label={label}
               truncated={book.truncated}
-              perHari={!usahaPinjam && shop.kind !== 'pinjaman'}
+              perHari
             />
           )}
         </>
@@ -926,7 +927,7 @@ function Riwayat({
   onNota?: (e: BookEntry) => void;
   label: string;
   truncated: boolean;
-  /** Dikelompokkan per tanggal & ringkas (toko). Usaha pinjaman tetap memakai daftar lama. */
+  /** Dikelompokkan per tanggal & ringkas. */
   perHari?: boolean;
 }) {
   const [all, setAll] = useState(false);

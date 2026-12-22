@@ -18,6 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-22 — 4.23.0 (web) SIAP DI PR, BELUM DEPLOY (tunggu "gas"), Worker/SQL/native tidak berubah: tampilan baru usaha simpan pinjam + Tim.**
+  Izin Bos hanya untuk TAMPILAN pinjaman ("redesain aja angka jangan berubah"); data, hitungan, dan perilaku tetap tidak boleh diubah.
+  Komponen bersama `components/usahaku/PinjamanUi.tsx` (navy + emas). Usaha pinjaman memakai kerangka & menu bawah yang sama dengan toko.
+  Tim = halaman penuh `/usahaku#tim` dan menu Tim di tiap usaha (`TeamManager` prop `variant`). `/tim` (StaffApp) didesain ulang.
+  Teks lama "Petugas tidak bisa mencairkan" salah sejak 3.46.1, sudah dikoreksi. CHANGELOG sengaja tidak menyebut pinjaman (aturan 18 Nov).
+  Teruji Playwright + API tiruan: 71 layar, semua angka rupiah di 27 layar sama dengan versi lama, isi request 10 aksi identik.
+  BELUM dicek: data D1 asli, HP/APK asli.
+
 - **2026-12-22 — 4.22.0 (web) DI-DEPLOY 22 Des setelah "gas" (PR #52, pastikan di run Deploy main terakhir), Worker BERUBAH, SQL 0054, native tidak berubah: Usahaku Tahap 2 (invoice, pelanggan, foto nota, varian/SKU/barcode).**
   Worker `handleShopSales`: `/api/member/shops/:id/(pelanggan|invoice|nota)` + `/api/staff/shops/:id/nota/:entryId`, 404 untuk usaha `pinjaman`.
   Pelanggan = nama di penjualan (party/buyer); `shop_customers` hanya kontak. Invoice: satu nomor per penjualan/pesanan, isinya selalu dibaca dari

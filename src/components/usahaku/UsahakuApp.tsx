@@ -18,6 +18,7 @@ import {
   ReceiptText,
   Settings,
   Store,
+  UserCog,
   Users,
   Wallet,
   X,
@@ -27,6 +28,7 @@ import { LaporanUsaha } from '@/components/ladang/LaporanUsaha';
 import { StockView } from '@/components/ladang/StockView';
 import { ExpenseForm } from '@/components/ladang/ExpenseForm';
 import { ShopDetail, UsahaView } from '@/components/ladang/UsahaView';
+import { TeamManager } from '@/components/ladang/TeamManager';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { shopService, type Shop } from '@/lib/services/shopService';
 import { shopBookService, type ShopBook } from '@/lib/services/shopBookService';
@@ -59,7 +61,8 @@ const TABS = [
   { id: 'arus', label: 'Arus kas', icon: ArrowLeftRight, group: 'Keuangan', desc: 'Uang masuk dan keluar kas usaha tiap bulan', book: true },
   { id: 'stok', label: 'Stok', icon: Package, group: 'Keuangan', desc: 'Bahan, resep, dan pergerakan stok' },
   { id: 'laporan', label: 'Laporan', icon: BarChart3, group: 'Analisis', desc: 'Laporan usaha per periode, bisa diunduh Excel' },
-  { id: 'pengaturan', label: 'Pengaturan', icon: Settings, group: 'Analisis', desc: 'Profil toko, kas, katalog, dan tim' },
+  { id: 'tim', label: 'Tim', icon: UserCog, group: 'Analisis', desc: 'Akun kasir, petugas, dan penagih yang membantu usahamu' },
+  { id: 'pengaturan', label: 'Pengaturan', icon: Settings, group: 'Analisis', desc: 'Profil toko, kas, dan katalog' },
 ] as const;
 // Jenis usaha Pinjaman: menu sendiri (tanpa kasir/stok) — docs/rancangan/usahaku-pinjaman.md.
 const LOAN_TABS = [
@@ -69,6 +72,7 @@ const LOAN_TABS = [
   { id: 'peminjam', label: 'Anggota', icon: Users, group: 'Toko', desc: 'Daftar anggota, data diri, dan kartu anggota', book: true },
   { id: 'kas', label: 'Kas', icon: Wallet, group: 'Keuangan', desc: 'Saldo kas, setor modal, ambil uang, pindah kas', book: true },
   { id: 'laporan', label: 'Laporan', icon: BarChart3, group: 'Analisis', desc: 'Pendapatan, angsuran, dan uang beredar per periode, bisa diunduh Excel', book: true },
+  { id: 'tim', label: 'Tim', icon: UserCog, group: 'Analisis', desc: 'Akun kasir, petugas, dan penagih yang membantu usahamu' },
   { id: 'pengaturan', label: 'Pengaturan', icon: Settings, group: 'Analisis', desc: 'Profil usaha dan kas' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'] | (typeof LOAN_TABS)[number]['id'];
@@ -195,6 +199,35 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     </div>
   ) : null;
 
+  // ── Tim (dari daftar usaha, /usahaku#tim) ──
+  if (!id && tab === 'tim')
+    return (
+      <div className={latar}>
+        <div className={cn(wrap, 'pb-32')}>
+          <header className="mb-5 md:mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('beranda');
+                window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 fs-13 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <ArrowLeft size={15} /> Usahaku
+            </button>
+            <h1 className="mt-3 fsh-28 font-black tracking-tight text-slate-900 md:fsh-32 dark:text-white">Tim</h1>
+            <p className="mt-1 fs-14 text-slate-500 dark:text-slate-400">Akun kasir, petugas, dan penagih yang membantu usahamu.</p>
+          </header>
+          {shops === null ? (
+            <div className="h-72 animate-pulse rounded-[28px] bg-slate-200/70 dark:bg-slate-800" />
+          ) : (
+            <TeamManager variant={variant} shops={shops} onToast={say} />
+          )}
+          {toastEl}
+        </div>
+      </div>
+    );
+
   // ── Daftar usaha ──
   if (!id) {
     return (
@@ -284,7 +317,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
         if (!items.length) return null;
         return (
           <div key={g}>
-            <p className="px-3 pb-1.5 fs-11 font-bold uppercase tracking-[0.12em] text-slate-400">{g}</p>
+            <p className="px-3 pb-1.5 fs-11 font-bold uppercase tracking-[0.12em] text-slate-400">{loanShop && g === 'Toko' ? 'Usaha' : g}</p>
             <ul className="space-y-0.5">
               {items.map((t) => {
                 const active = t.id === current.id;
@@ -336,7 +369,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
           href={`${base}/usahaku`}
           className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 fs-12 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >
-          <ArrowLeft size={14} /> Semua toko
+          <ArrowLeft size={14} /> {loanShop ? 'Semua usaha' : 'Semua toko'}
         </Link>
         <div className="mt-3 flex items-center gap-3 px-1">
           <LogoUsaha src={shop.style.logoUrl} alt="" fallback={shop.emoji || kind?.emoji || '🏪'} className="h-11 w-11 rounded-xl fsh-22" />
@@ -358,7 +391,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   const asideCls = 'flex flex-col bg-white dark:bg-slate-900';
 
   return (
-    <div className={loanShop ? 'min-h-screen' : latar}>
+    <div className={latar}>
       {/* Desktop: menu samping tetap */}
       <aside className={cn(asideCls, 'fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200/80 lg:flex dark:border-slate-800 print:hidden')}>
         {sidebar}
@@ -391,32 +424,18 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
       <div className="lg:pl-64">
         <header
           className={cn(
-            'sticky top-0 z-30 border-b border-slate-200/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 print:hidden',
-            // bg-white/90 punya padanan di mode gelap web (.web-dark); kerangka usaha pinjaman sengaja tidak diubah.
-            loanShop ? 'bg-white/85' : 'bg-white/90',
+            'sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 print:hidden',
             app && 'pt-[env(safe-area-inset-top)]',
           )}
         >
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:px-8">
-            {!loanShop && (
-              <Link
-                href={`${base}/usahaku`}
-                aria-label="Semua toko"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 lg:hidden dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
-              >
-                <ArrowLeft size={18} />
-              </Link>
-            )}
-            {loanShop && (
-            <button
-              type="button"
-              onClick={() => setDrawer(true)}
-              aria-label="Buka menu toko"
+            <Link
+              href={`${base}/usahaku`}
+              aria-label={loanShop ? 'Semua usaha' : 'Semua toko'}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 lg:hidden dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
             >
-              <Menu size={19} />
-            </button>
-            )}
+              <ArrowLeft size={18} />
+            </Link>
             <div className="min-w-0 flex-1">
               <p className="truncate fs-12 font-semibold text-slate-400 lg:hidden">{shop.name}</p>
               <h1 className="truncate fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22 dark:text-white">{current.label}</h1>
@@ -428,10 +447,9 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
                 <button
                   type="button"
                   onClick={() => go('tagihan')}
-                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 fs-13 font-bold text-white hover:bg-emerald-700 sm:px-4"
+                  className="hidden h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 lg:flex"
                 >
-                  <HandCoins size={16} /> <span className="hidden sm:inline">Tagihan hari ini</span>
-                  <span className="sm:hidden">Tagihan</span>
+                  <HandCoins size={16} /> Tagihan hari ini
                 </button>
               )
             ) : (
@@ -446,7 +464,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
           </div>
         </header>
 
-        <main className={cn('mx-auto max-w-6xl px-4 pt-5 md:px-8 md:pt-6', loanShop ? 'pb-24' : 'pb-[calc(env(safe-area-inset-bottom)+112px)] lg:pb-24')}>
+        <main className={"mx-auto max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+112px)] pt-5 md:px-8 md:pt-6 lg:pb-24"}>
           {loanView &&
             (bookOn && book ? (
               <PinjamanView shop={shop} book={book} variant={variant} view={loanView} onNav={(v) => go(v === 'ringkasan' ? 'beranda' : v)} onToast={say} />
@@ -497,7 +515,8 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
             </div>
           )}
           {current.id === 'laporan' && (loanShop ? <PinjamanLaporan shop={shop} /> : <LaporanUsaha variant={variant} embedded />)}
-          {current.id === 'pengaturan' && !loanShop && (
+          {current.id === 'tim' && <TeamManager variant={variant} shops={shops} shopId={shop.id} onToast={say} />}
+          {current.id === 'pengaturan' && (
             <PengaturanToko
               shop={shop}
               accounts={book?.accounts ?? null}
@@ -506,36 +525,31 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
               onDeleted={() => router.push(`${base}/usahaku`)}
             />
           )}
-          {current.id === 'pengaturan' && loanShop && (
-            <div className="space-y-5">
-              <PengaturanUsaha shop={shop} accounts={book?.accounts ?? null} onToast={say} />
-              <div className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 md:p-6 dark:bg-slate-900 dark:ring-slate-800">
-                <ShopDetail
-                  shop={shop}
-                  sales={[]}
-                  onToast={say}
-                  onLeave={() => go('beranda')}
-                  onDeleted={() => router.push(`${base}/usahaku`)}
-                />
-              </div>
-            </div>
-          )}
         </main>
       </div>
 
-      {!loanShop && (
-        <MenuBawah tabs={tabs} current={current.id} badge={badge} go={(t) => go(t as TabId)} drawer={drawer} openDrawer={() => setDrawer(true)} />
-      )}
+      <MenuBawah
+        urutan={loanShop ? BAWAH_PINJAMAN : BAWAH}
+        tabs={tabs}
+        current={current.id}
+        badge={badge}
+        go={(t) => go(t as TabId)}
+        drawer={drawer}
+        openDrawer={() => setDrawer(true)}
+      />
       {buySheet}
       {toastEl}
     </div>
   );
 }
 
-// ── HP/tablet: menu bawah toko (usaha pinjaman tetap memakai laci) ──
-// 4 bagian tersering dengan Kasir di tengah + Menu (laci). Toko tanpa buku usaha diisi Stok/Laporan.
+// ── HP/tablet: menu bawah ──
+// 4 bagian tersering, yang pertama jadi tombol utama di tengah (Kasir / Tagihan) + Menu (laci).
+// Toko tanpa buku usaha diisi Stok/Laporan.
 const BAWAH = ['kasir', 'beranda', 'tagihan', 'biaya', 'laporan', 'stok'];
+const BAWAH_PINJAMAN = ['tagihan', 'beranda', 'pinjaman', 'peminjam', 'laporan', 'tim', 'pengaturan'];
 function MenuBawah({
+  urutan,
   tabs,
   current,
   badge,
@@ -543,6 +557,7 @@ function MenuBawah({
   drawer,
   openDrawer,
 }: {
+  urutan: string[];
   tabs: readonly { id: string; label: string; icon: typeof Store }[];
   current: string;
   badge: Partial<Record<string, number>>;
@@ -550,18 +565,18 @@ function MenuBawah({
   drawer: boolean;
   openDrawer: () => void;
 }) {
-  const [kasir, ...lain] = BAWAH.flatMap((x) => tabs.filter((t) => t.id === x)).slice(0, 4);
-  const items = [...lain.slice(0, 2), kasir, ...lain.slice(2)];
+  const [utamaTab, ...lain] = urutan.flatMap((x) => tabs.filter((t) => t.id === x)).slice(0, 4);
+  const items = [...lain.slice(0, 2), utamaTab, ...lain.slice(2)];
   const tone = (on: boolean) => (on ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400');
   const btn = 'flex w-full flex-col items-center gap-0.5 rounded-xl py-1 fs-11 font-bold';
   return (
     <nav
-      aria-label="Menu bawah toko"
+      aria-label="Menu bawah"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden dark:border-slate-800 dark:bg-slate-900/95 print:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-end px-2 py-1.5">
         {items.map((t) => {
-          const utama = t.id === 'kasir';
+          const utama = t.id === utamaTab.id;
           const active = t.id === current;
           const n = badge[t.id] ?? 0;
           return (
@@ -580,7 +595,7 @@ function MenuBawah({
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate">{t.id === 'tagihan' ? 'Pesanan' : t.label}</span>
+                <span className="max-w-full truncate">{t.id === 'tagihan' ? (utama ? 'Tagihan' : 'Pesanan') : t.label}</span>
               </button>
             </li>
           );
@@ -634,7 +649,7 @@ function PengaturanToko({
               bagian === b.id ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300',
             )}
           >
-            {b.label}
+            {b.id === 'toko' && shop.kind === 'pinjaman' ? 'Usaha' : b.label}
           </button>
         ))}
       </div>
