@@ -2,13 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Camera, Check, Copy, IdCard, KeyRound, Loader2, Plus, Power, Trash2, UserRound, Wand2 } from 'lucide-react';
-import { teamService, type KasOption, type TeamList, type TeamMember, STAFF_USERNAME_RE, normStaffUsername } from '@/lib/services/staffService';
+import {
+  teamService,
+  type KasOption,
+  type TeamList,
+  type TeamMember,
+  STAFF_USERNAME_RE,
+  normStaffUsername,
+} from '@/lib/services/staffService';
 import { fotoKeBase64 } from '@/lib/fotoKecil';
 import { KartuView } from '@/components/usahaku/AnggotaView';
 import { accountService } from '@/lib/services/accountService';
 import { isCreditAccountType } from '@/lib/creditCard';
 import type { Shop } from '@/lib/services/shopService';
 import { cn } from '@/lib/utils';
+import { TIER_LABEL, TIER_LIMITS, tierOfUser } from '@/lib/paket';
 import { fieldCls, labelCls } from './UsahaView';
 
 // Akun tim hanya membuka usaha terpilih; uang masuk ke kas usaha yang ditentukan pemilik (per toko), tanpa akses
@@ -21,7 +29,19 @@ const JABATAN: [string, string][] = [
 const jabatanLabel = (r: string) => JABATAN.find(([k]) => k === r)?.[1] ?? 'Kasir';
 
 /** Pilihan kas usaha per toko yang dipilih. Toko tanpa buku usaha → pakai rekening pribadi (di bawahnya). */
-function KasPicker({ shops, shopIds, options, value, onChange }: { shops: Shop[]; shopIds: string[]; options: KasOption[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+function KasPicker({
+  shops,
+  shopIds,
+  options,
+  value,
+  onChange,
+}: {
+  shops: Shop[];
+  shopIds: string[];
+  options: KasOption[];
+  value: Record<string, string>;
+  onChange: (v: Record<string, string>) => void;
+}) {
   const withKas = shopIds.filter((sid) => options.some((o) => o.shop_id === sid));
   if (!withKas.length) return null;
   return (
@@ -31,8 +51,18 @@ function KasPicker({ shops, shopIds, options, value, onChange }: { shops: Shop[]
         const opts = options.filter((o) => o.shop_id === sid);
         return (
           <label key={sid} className="flex items-center gap-2">
-            <span className="w-28 shrink-0 truncate fs-12 font-semibold text-slate-600 dark:text-slate-300">{shops.find((s) => s.id === sid)?.name}</span>
-            <select value={opts.some((o) => o.id === value[sid]) ? value[sid] : (opts.find((o) => o.is_default) ?? opts[0])?.id ?? ''} onChange={(e) => onChange({ ...value, [sid]: e.target.value })} className={cn(fieldCls, 'py-2 fs-13')}>
+            <span className="w-28 shrink-0 truncate fs-12 font-semibold text-slate-600 dark:text-slate-300">
+              {shops.find((s) => s.id === sid)?.name}
+            </span>
+            <select
+              value={
+                opts.some((o) => o.id === value[sid])
+                  ? value[sid]
+                  : ((opts.find((o) => o.is_default) ?? opts[0])?.id ?? '')
+              }
+              onChange={(e) => onChange({ ...value, [sid]: e.target.value })}
+              className={cn(fieldCls, 'py-2 fs-13')}
+            >
               {opts.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -56,14 +86,23 @@ const kasFor = (shopIds: string[], options: KasOption[], v: Record<string, strin
   }
   return out;
 };
-const perluRekening = (shopIds: string[], options: KasOption[], extras: boolean) => !extras || shopIds.some((sid) => !options.some((o) => o.shop_id === sid));
+const perluRekening = (shopIds: string[], options: KasOption[], extras: boolean) =>
+  !extras || shopIds.some((sid) => !options.some((o) => o.shop_id === sid));
 function JabatanPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div>
       <span className={labelCls}>Jabatan</span>
       <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
         {JABATAN.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => onChange(k)} className={cn('rounded-xl py-2 fs-13 font-bold', value === k ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-500')}>
+          <button
+            key={k}
+            type="button"
+            onClick={() => onChange(k)}
+            className={cn(
+              'rounded-xl py-2 fs-13 font-bold',
+              value === k ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-500',
+            )}
+          >
             {l}
           </button>
         ))}
@@ -158,8 +197,8 @@ export function TeamManager({ shops, onToast }: { shops: Shop[]; onToast: (m: st
       <p className="rounded-2xl bg-slate-50 px-3.5 py-3 fs-12 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
         Anggota tim login di <b>{loginUrl.replace(/^https?:\/\//, '')}</b> (atau halaman login biasa) dengan username &
         sandi dari kamu. Kasir membuka kasir toko; Petugas mengurus anggota & angsuran usaha pinjaman; Penagih hanya
-        melihat tagihan hari ini — <b>tanpa saldo, rekening, atau keuangan lainmu</b>. Uang yang mereka catat masuk ke kas usaha yang kamu
-        tentukan dan tercatat &ldquo;oleh &lt;nama&gt;&rdquo;.
+        melihat tagihan hari ini — <b>tanpa saldo, rekening, atau keuangan lainmu</b>. Uang yang mereka catat masuk ke
+        kas usaha yang kamu tentukan dan tercatat &ldquo;oleh &lt;nama&gt;&rdquo;.
       </p>
       {error && (
         <p role="alert" className="fs-12 font-semibold text-rose-600">
@@ -176,7 +215,11 @@ export function TeamManager({ shops, onToast }: { shops: Shop[]; onToast: (m: st
             <div className="flex items-center gap-3">
               {m.has_photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- foto staf privat lewat endpoint berlogin
-                <img src={teamService.photoUrl(m)} alt={`Foto ${m.name}`} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                <img
+                  src={teamService.photoUrl(m)}
+                  alt={`Foto ${m.name}`}
+                  className="h-10 w-10 shrink-0 rounded-full object-cover"
+                />
               ) : (
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-500/15">
                   <UserRound size={18} />
@@ -257,8 +300,10 @@ export function TeamManager({ shops, onToast }: { shops: Shop[]; onToast: (m: st
       )}
       {full && (
         <p className="text-center fs-11 text-slate-400">
-          Batas paket {data.plan === 'PRO' ? 'PRO' : 'FREE'}: {data.limit} akun tim.
-          {data.plan !== 'PRO' ? ' PRO bisa sampai 5.' : ''}
+          Batas paket {TIER_LABEL[tierOfUser(data)]}: {data.limit} akun tim.
+          {data.limit < TIER_LIMITS.MAX.staff
+            ? ` Paket di atasnya bisa sampai ${data.limit < TIER_LIMITS.PRO.staff ? TIER_LIMITS.PRO.staff : TIER_LIMITS.MAX.staff}.`
+            : ''}
         </p>
       )}
     </div>
@@ -538,7 +583,12 @@ function MemberEdit({
             </span>
           )}
           <span className="flex flex-1 flex-wrap gap-2">
-            <label className={cn(btn, 'cursor-pointer bg-white px-3 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700')}>
+            <label
+              className={cn(
+                btn,
+                'cursor-pointer bg-white px-3 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700',
+              )}
+            >
               <Camera size={13} /> {m.has_photo ? 'Ganti foto' : 'Tambah foto'}
               <input
                 type="file"
@@ -557,7 +607,11 @@ function MemberEdit({
                 }}
               />
             </label>
-            <button type="button" onClick={() => setKartu((v) => !v)} className={cn(btn, 'bg-slate-900 px-3 text-white dark:bg-white dark:text-slate-900')}>
+            <button
+              type="button"
+              onClick={() => setKartu((v) => !v)}
+              className={cn(btn, 'bg-slate-900 px-3 text-white dark:bg-white dark:text-slate-900')}
+            >
               <IdCard size={13} /> {kartu ? 'Tutup kartu' : 'Kartu staf'}
             </button>
           </span>
@@ -572,7 +626,13 @@ function MemberEdit({
             nomor: m.staff_no ?? '—',
             baris: [
               ['Jabatan', jabatanLabel(m.role)],
-              ['Usaha', m.shop_ids.map((sid) => shops.find((s) => s.id === sid)?.name).filter(Boolean).join(', ') || '—'],
+              [
+                'Usaha',
+                m.shop_ids
+                  .map((sid) => shops.find((s) => s.id === sid)?.name)
+                  .filter(Boolean)
+                  .join(', ') || '—',
+              ],
             ],
             fotoUrl: m.has_photo ? teamService.photoUrl(m) : null,
           }}
@@ -605,7 +665,12 @@ function MemberEdit({
         disabled={busy || !shopIds.length}
         onClick={() =>
           run(
-            () => teamService.update(m.id, { shopIds, ...(butuhRekening && accountId ? { accountId } : {}), ...(extras ? { role, kas: kasFor(shopIds, kasOptions, kas) } : {}) }),
+            () =>
+              teamService.update(m.id, {
+                shopIds,
+                ...(butuhRekening && accountId ? { accountId } : {}),
+                ...(extras ? { role, kas: kasFor(shopIds, kasOptions, kas) } : {}),
+              }),
             role !== m.role ? `Akses disimpan. ${m.name} perlu masuk ulang (jabatan berubah).` : 'Akses tim disimpan.',
           )
         }

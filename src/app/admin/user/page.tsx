@@ -5,6 +5,7 @@ import { Search, Clock, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { TIER_LABEL, tierOfUser, type Tier } from '@/lib/paket';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 type AppSettings = {
@@ -17,11 +18,14 @@ type AdminUserRow = {
   email: string;
   role?: 'admin' | 'user';
   plan?: 'FREE' | 'PRO';
+  paket?: string | null;
   status?: 'AKTIF' | 'NONAKTIF' | 'GUEST' | 'PENDING';
   expired_at?: string | null;
   photo_url?: string | null;
   has_2fa?: number;
 };
+
+const rowTier = (r: AdminUserRow) => tierOfUser({ plan: r.plan, paket: r.paket, expiredAt: r.expired_at });
 
 export default function AdminUserPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
@@ -66,7 +70,50 @@ export default function AdminUserPage() {
     }
   };
 
-  const handleExtendPro = async (userId: string, currentEmail: string, currentExpiredAt?: string) => {
+  const handleChangeTier = async (row: AdminUserRow, tier: Tier) => {
+    const from = rowTier(row);
+    if (tier === from) return;
+    const now = new Date();
+    const active = row.expired_at && new Date(row.expired_at) > now;
+    const next = new Date(now);
+    next.setMonth(next.getMonth() + 1);
+    const expiredAt = active ? row.expired_at! : next.toISOString();
+    if (
+      !confirm(
+        `Ubah ${row.email} dari ${TIER_LABEL[from]} ke ${TIER_LABEL[tier]}? ${active ? 'Tanggal habisnya tetap.' : 'Aktif 1 bulan mulai hari ini.'}`,
+      )
+    )
+      return;
+    try {
+      await cloudflareApi(`/api/admin/users/${row.id}`, {
+        method: 'PATCH',
+        json: { tier, status: 'AKTIF', expiredAt },
+      });
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === row.id
+            ? {
+                ...item,
+                plan: tier === 'PRO' || tier === 'MAX' ? 'PRO' : 'FREE',
+                paket: tier,
+                status: 'AKTIF',
+                expired_at: expiredAt,
+              }
+            : item,
+        ),
+      );
+    } catch {
+      alert('Gagal mengubah paket.');
+    }
+  };
+
+  // Perpanjang 1 bulan di paket yang sedang dipakai; yang belum langganan jadi PRO (seperti dulu).
+  const handleExtendPro = async (row: AdminUserRow) => {
+    const userId = row.id;
+    const currentExpiredAt = row.expired_at ?? undefined;
+    const active = rowTier(row);
+    const tier: Tier = active === 'FREE' ? 'PRO' : active;
+    const plan = tier === 'BASIC' ? 'FREE' : 'PRO';
     try {
       const now = new Date();
       // Jika sudah ada expiredAt dan belum basi, hitung dari tanggal tersebut. Jika tidak, dari hari ini.
@@ -78,14 +125,16 @@ export default function AdminUserPage() {
       await cloudflareApi(`/api/admin/users/${userId}`, {
         method: 'PATCH',
         json: {
-          plan: 'PRO',
+          tier,
           status: 'AKTIF',
           expiredAt: nextMonth.toISOString(),
         },
       });
       setUsers((current) =>
         current.map((item) =>
-          item.id === userId ? { ...item, plan: 'PRO', status: 'AKTIF', expired_at: nextMonth.toISOString() } : item,
+          item.id === userId
+            ? { ...item, plan, paket: tier, status: 'AKTIF', expired_at: nextMonth.toISOString() }
+            : item,
         ),
       );
       alert('Paket berhasil diperpanjang (akumulatif).');
@@ -115,7 +164,9 @@ export default function AdminUserPage() {
       });
       setUsers((current) =>
         current.map((item) =>
-          item.id === row.id ? { ...item, plan: 'FREE', status: 'AKTIF', expired_at: activeExpiredAt } : item,
+          item.id === row.id
+            ? { ...item, plan: 'FREE', paket: 'FREE', status: 'AKTIF', expired_at: activeExpiredAt }
+            : item,
         ),
       );
       alert('Status diatur ke FREE');
@@ -233,7 +284,20 @@ export default function AdminUserPage() {
                       </div>
                     </td>
                     <td className="py-4 px-3 fs-13 font-medium text-slate-500">{row.email}</td>
-                    <td className="py-4 px-3 fs-12 font-bold text-slate-500">{row.plan || 'FREE'}</td>
+                    <td className="py-4 px-3">
+                      <select
+                        value={rowTier(row)}
+                        onChange={(e) => handleChangeTier(row, e.target.value as Tier)}
+                        aria-label={`Paket ${row.email}`}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 fs-12 font-bold text-slate-700"
+                      >
+                        {(['FREE', 'BASIC', 'PRO', 'MAX'] as const).map((t) => (
+                          <option key={t} value={t}>
+                            {TIER_LABEL[t]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
                     <td className="py-4 px-3">
                       <span
                         className={cn(
@@ -261,7 +325,7 @@ export default function AdminUserPage() {
                     <td className="py-4 px-3">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleExtendPro(row.id, row.email, row.expired_at ?? undefined)}
+                          onClick={() => handleExtendPro(row)}
                           className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg fs-11 font-black text-slate-900 hover:border-indigo-600 hover:text-indigo-600 transition-all"
                         >
                           +1 Bulan

@@ -27,6 +27,7 @@ import {
   type SharedWalletSummary,
 } from '@/lib/services/sharedWalletService';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
+import { TIER_LABEL, tierOfUser } from '@/lib/paket';
 
 const ROLE_LABEL: Record<SharedWalletRole, string> = { owner: 'Pemilik', editor: 'Editor', viewer: 'Pengamat' };
 const ROLE_TONE: Record<SharedWalletRole, string> = {
@@ -253,8 +254,8 @@ function CreateWallet({ limits, onCreated }: { limits: SharedWalletLimits | null
       <p className="text-sm font-bold text-slate-900 dark:text-white">Buat dompet bersama</p>
       {limits && (
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          Paket {limits.plan}: {limits.ownedActive}/{limits.wallets} dompet aktif, maks {limits.members} anggota per
-          dompet.
+          Paket {TIER_LABEL[tierOfUser(limits)]}: {limits.ownedActive}/{limits.wallets} dompet aktif, maks{' '}
+          {limits.members} anggota per dompet.
         </p>
       )}
       <div className="mt-3 flex gap-2">
@@ -272,7 +273,7 @@ function CreateWallet({ limits, onCreated }: { limits: SharedWalletLimits | null
       </div>
       {full && (
         <p className="mt-2 text-xs text-amber-600">
-          Batas dompet untuk paketmu sudah tercapai. Arsipkan dompet lama atau upgrade ke PRO.
+          Batas dompet untuk paketmu sudah tercapai. Arsipkan dompet lama atau naik paket.
         </p>
       )}
       {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}

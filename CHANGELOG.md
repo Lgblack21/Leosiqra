@@ -194,6 +194,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.18.2 | 22 Des 2026 | Link unduh APK di Pengaturan, termasuk di tablet |
 | 4.19.0 | 22 Des 2026 | Usahaku lebih enak dipakai |
 | 4.20.0 | 22 Des 2026 | Tutup kasir, retur, arus kas, dan biaya rutin |
+| 4.21.0 | 22 Des 2026 | Paket Basic, PRO, dan MAX dengan bonus LSQ |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -207,6 +208,16 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.21.0 — 2026-12-22 — Paket Basic, PRO, dan MAX dengan bonus LSQ
+
+- **Tiga paket langganan: Basic, PRO, dan MAX.** Bedanya ada di jatah AI per hari, jumlah dompet bersama, dan akun tim Usahaku. Semua paket tetap bisa mencatat, bikin budget, dan lihat laporan.
+- **Bonus Leosiqra Coin tiap langganan.** Setiap pembayaran paket yang disetujui dapat LSQ sebesar 10% dari harganya.
+- **Pilihan 3 bulan, 6 bulan, dan 1 tahun** dengan potongan harga.
+- **Pindah paket tidak menghanguskan sisa masa aktif.** Nilainya dihitung ke paket yang baru, dan perkiraannya tampil sebelum kamu bayar.
+- **Tukar LSQ jadi paket mana saja**, dengan harga yang sama seperti bayar 1 bulan. Penukaran tidak dapat bonus.
+- Halaman paket sekarang ada di aplikasi HP, jadi tidak lagi pindah ke tampilan web.
+- Pelanggan PRO yang masih aktif tetap PRO sampai masa aktifnya habis.
 
 ## 4.20.0 — 2026-12-22 — Tutup kasir, retur, arus kas, dan biaya rutin
 

@@ -28,10 +28,10 @@ type Slide = {
 const SLIDES: Record<Slide['key'], Slide> = {
   pro: {
     key: 'pro',
-    title: 'Upgrade ke PRO',
-    text: 'Chat AI sampai 50× sehari, dompet bersama sampai 5, dan jatah fitur lain lebih besar.',
-    cta: 'Lihat PRO',
-    href: '/app/koin',
+    title: 'Paket Basic, PRO, MAX',
+    text: 'Jatah AI lebih besar, dan tiap langganan dapat bonus Leosiqra Coin.',
+    cta: 'Lihat paket',
+    href: '/app/paket',
     bg: 'from-[#7c2d12] via-[#c2410c] to-[#f59e0b]',
     art: (
       <span className="relative flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/15 ring-1 ring-white/30">
@@ -43,7 +43,7 @@ const SLIDES: Record<Slide['key'], Slide> = {
   koin: {
     key: 'koin',
     title: 'Leosiqra Coin',
-    text: 'Top up LSQ, lalu tukar jadi PRO kapan saja. 1 LSQ = Rp1.',
+    text: 'Top up LSQ, lalu tukar jadi paket langganan kapan saja. 1 LSQ = Rp1.',
     cta: 'Top up LSQ',
     href: '/app/koin',
     bg: 'from-[#020617] via-[#1e1b4b] to-[#6d28d9]',

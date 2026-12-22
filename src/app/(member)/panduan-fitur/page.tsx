@@ -171,7 +171,7 @@ const sections: GuideSection[] = [
       },
       {
         name: 'Hubungi Kami',
-        desc: 'Ajukan upgrade ke paket PRO, lihat instruksi pembayaran (transfer bank/QRIS), dan konfirmasi pembayaran yang sudah dilakukan.',
+        desc: 'Pilih paket Basic, PRO, atau MAX, lihat instruksi pembayaran (transfer bank/QRIS), dan konfirmasi pembayaran yang sudah dilakukan.',
       },
     ],
   },

@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PAID_TIERS, TIER_LABEL, tierOfUser, type PaidTier, type Tier } from '@/lib/paket';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStatCard } from '@/components/admin/AdminStatCard';
@@ -39,13 +40,16 @@ type Summary = {
   pendingTopups: { count: number; amount: number };
   rules: Record<string, number>;
   packages: { id: string; name: string; price: number; coins: number }[];
-  aiLimits: Record<string, { FREE: number; PRO: number }>;
+  aiLimits: Record<string, Partial<Record<Tier, number>>>;
+  tierPrices?: Record<PaidTier, number | null>;
+  subBonusPct?: number;
 };
 type CoinUser = {
   id: string;
   name: string | null;
   email: string;
   plan: string | null;
+  paket?: string | null;
   expired_at: string | null;
   balance: number;
   last_at: string | null;
@@ -81,6 +85,7 @@ const KIND: Record<string, { label: string; group: Group }> = {
   ref_active: { label: 'Referral aktif', group: 'hadiah' },
   ref_active_referee: { label: 'Bonus diundang', group: 'hadiah' },
   ref_pro: { label: 'Referral PRO', group: 'hadiah' },
+  sub_bonus: { label: 'Bonus langganan', group: 'hadiah' },
   streak: { label: 'Streak', group: 'hadiah' },
   story_ai_refund: { label: 'Refund ilustrasi AI', group: 'pakai' },
   redeem_pro: { label: 'Tukar PRO', group: 'pakai' },
@@ -123,8 +128,8 @@ const when = (iso: string) =>
   }).format(new Date(iso));
 const monthName = (key: string) =>
   new Date(`${key}-01T00:00:00Z`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const isPro = (u: Pick<CoinUser, 'plan' | 'expired_at'>) =>
-  u.plan === 'PRO' && (!u.expired_at || u.expired_at > new Date().toISOString());
+const userTier = (u: Pick<CoinUser, 'plan' | 'paket' | 'expired_at'>) =>
+  tierOfUser({ plan: u.plan, paket: u.paket, expiredAt: u.expired_at });
 const uuid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -450,9 +455,9 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-bold text-slate-900">
                     {u.name || '—'}
-                    {isPro(u) && (
+                    {userTier(u) !== 'FREE' && (
                       <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 fs-9 font-black text-indigo-600">
-                        PRO
+                        {TIER_LABEL[userTier(u)]}
                       </span>
                     )}
                   </p>
@@ -643,6 +648,7 @@ function LedgerTab() {
 }
 
 // ── Aturan ──────────────────────────────────────────────────────────────────
+const TIERS: Tier[] = ['FREE', 'BASIC', 'PRO', 'MAX'];
 function RulesTab({ s }: { s: Summary }) {
   const r = s.rules;
   const rows: { label: string; value: string; note?: string }[] = [
@@ -653,9 +659,18 @@ function RulesTab({ s }: { s: Summary }) {
       note: `Teman ≥ ${r.activeMinTx} transaksi di ≥ ${r.activeMinDays} hari, dalam ${r.refWindowDays} hari · maks ${r.refActiveMonthlyCap}/bulan`,
     },
     { label: 'Referral aktif (yang diundang)', value: `${num(r.refActiveReferee)} LSQ` },
-    { label: 'Referral jadi PRO', value: `${num(r.refPro)} LSQ` },
+    { label: 'Referral jadi pelanggan', value: `${num(r.refPro)} LSQ` },
     { label: 'Streak', value: `${num(r.streak)} LSQ` },
-    { label: 'Tukar PRO', value: `${num(r.proMonthCost)} LSQ / bulan` },
+    ...PAID_TIERS.filter((t) => s.tierPrices?.[t]).map((t) => ({
+      label: `Tukar paket ${TIER_LABEL[t]}`,
+      value: `${num(s.tierPrices?.[t] ?? 0)} LSQ / bulan`,
+      note: 'Ikut harga 1 bulan di Pengaturan › Daftar paket',
+    })),
+    {
+      label: 'Bonus langganan',
+      value: `${s.subBonusPct ?? 0}% dari harga`,
+      note: 'Tiap pembayaran langganan yang disetujui. Tukar LSQ tidak dapat bonus.',
+    },
     {
       label: 'Ilustrasi AI Cerita',
       value: `${num(r.storyAiPrice)} LSQ`,
@@ -699,16 +714,22 @@ function RulesTab({ s }: { s: Summary }) {
         <Card>
           <p className="text-sm font-black text-slate-900">Kuota AI harian</p>
           <div className="mt-3 overflow-hidden rounded-xl border border-slate-100">
-            <div className="grid grid-cols-3 bg-slate-50 px-3 py-2 fs-11 font-black uppercase tracking-widest text-slate-400">
+            <div className="grid grid-cols-[1.6fr_repeat(4,1fr)] bg-slate-50 px-3 py-2 fs-11 font-black uppercase tracking-widest text-slate-400">
               <span>Fitur</span>
-              <span className="text-right">FREE</span>
-              <span className="text-right">PRO</span>
+              {TIERS.map((t) => (
+                <span key={t} className="text-right normal-case tracking-normal">
+                  {TIER_LABEL[t]}
+                </span>
+              ))}
             </div>
             {Object.entries(s.aiLimits).map(([k, v]) => (
-              <div key={k} className="grid grid-cols-3 border-t border-slate-100 px-3 py-2 text-sm">
+              <div key={k} className="grid grid-cols-[1.6fr_repeat(4,1fr)] border-t border-slate-100 px-3 py-2 text-sm">
                 <span className="text-slate-600">{AI_LABEL[k] ?? k}</span>
-                <span className="text-right font-bold">{v.FREE}</span>
-                <span className="text-right font-bold text-indigo-600">{v.PRO}</span>
+                {TIERS.map((t) => (
+                  <span key={t} className="text-right font-bold">
+                    {v[t] ?? '–'}
+                  </span>
+                ))}
               </div>
             ))}
           </div>

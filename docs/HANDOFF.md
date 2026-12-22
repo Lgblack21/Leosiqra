@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.18.1 + app 1.0.3; Worker posting ulang IG/FB sejak #290)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.21.0, bareng 4.19.0–4.20.0; app tetap 1.0.3)
 
 ## Siapa sedang kerja
 
@@ -18,18 +18,26 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.20.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), Worker BERUBAH, SQL 0053 (hanya untuk biaya rutin), native tidak berubah: tutup kasir, retur, arus kas, biaya rutin.**
+- **2026-12-22 — 4.21.0 (web) DI-DEPLOY 22 Des setelah "gas", satu deploy untuk 4.19.0–4.21.0 (pastikan di run Deploy main terakhir), tanpa SQL, native tidak berubah: paket Basic / PRO / MAX + bonus LSQ.**
+  Kolom `users.plan` ber-CHECK FREE/PRO → paket disimpan di `metadata_json $.paket`: BASIC = plan FREE + BASIC, MAX = plan PRO + MAX
+  (`tierOf`/`userTier`/`limitTier` di Worker; `src/lib/paket.ts` di klien, batasnya harus sama di dua tempat). Harga di admin ›
+  Pengaturan › Member (`proPackages[].tier`; entri tanpa tier = PRO). Bonus `SUB_BONUS_PCT` 10% (ledger `sub_bonus`, sekali per tiket),
+  hanya bayar uang. Tukar LSQ = harga 1 bulan paketnya. Pindah paket: sisa hari dikonversi menurut harga (`applyTierStmt`).
+  **Setelah deploy: admin harus tekan "Isi daftar paket" lalu Simpan**; sebelum itu yang dijual tetap PRO harga lama.
+  Tampilan bayar = `components/paket/PembayaranView` (/contact dan /app/paket). Diskon 3/6/12 bulan 5/10/20% masih usulan.
+  Teruji di wrangler dev lokal (25 cek endpoint) & Playwright (mock). BELUM dicek di D1 produksi & HP asli.
+- **2026-12-22 — 4.20.0 (web) DI-DEPLOY 22 Des setelah "gas", satu deploy untuk 4.19.0–4.21.0 (pastikan di run Deploy main terakhir), Worker BERUBAH, SQL 0053 (hanya untuk biaya rutin), native tidak berubah: tutup kasir, retur, arus kas, biaya rutin.**
   Satu PR dengan 4.19.0 (PR #50). `shop_entries` dapat jenis baru `tutup_kas` (net = selisih) dan `retur` (amount = omzet batal, net = uang keluar).
   Route `/api/member/shops/:id/(tutup|retur|arus|rutin)` + `/api/staff/shops/:id/tutup`, semuanya 404 untuk usaha `pinjaman`.
   Cron harian 10:00 WIB `processShopRecurring`, kunci `exp:rutin:<id>:<tanggal>` mencegah tercatat dua kali. Migrasi boleh sebelum/sesudah deploy.
   Tutup kasir PERTAMA harus oleh pemilik. Omzet di Pajak Center (`/omzet`) SENGAJA belum dikurangi retur (aturan pajaknya belum dicek).
   Teruji di Worker + D1 lokal (uang, klik ganda, saldo basi, hapus/balik) dan Playwright. BELUM dicek: D1 asli, data asli, HP asli.
-- **2026-12-22 — 4.19.0 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, Worker & native tidak berubah: tampilan Usahaku.**
+- **2026-12-22 — 4.19.0 (web) DI-DEPLOY 22 Des setelah "gas", satu deploy untuk 4.19.0–4.21.0 (pastikan di run Deploy main terakhir), tanpa SQL, Worker & native tidak berubah: tampilan Usahaku.**
   Branch claude/project-thread-ysuop0. `RingkasanGrafik.tsx` (omzet, laba, terlaris dari `/report` + `summarize`, sama dengan Laporan),
   menu bawah <1024px, Pengaturan 4 tab (`ShopDetail bagian`), katalog ≤40 produk langsung tampil.
   **ATURAN BOS: usaha pinjaman (kind `pinjaman`) JANGAN diubah** tampilan/cara kerja/datanya → semua perubahan kerangka dicabang `loanShop`.
   Dibandingkan piksel dengan main (28 layar pinjaman, data tiruan): sama, kecuali beda anti-alias di 1 layar. BELUM dicek: data asli, HP asli.
-- **2026-12-22 — 4.18.2 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
+- **2026-12-22 — 4.18.2 (web) LIVE (deploy main #292), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
   `ApkUpdateCard` dulu hanya di menu Pengaturan sempit, tidak ada di menu kiri layar ≥1024px (tablet mendatar). Sekarang di
   keduanya + /app/profile (di atas), dan hilang kalau versi terpasang sudah terbaru. `apkUpdate.ts`: cache 6 jam diabaikan
   (cek lagi tiap 5 menit) kalau lebih lama dari NATIVE_VERSION; API GitHub gagal → pakai NATIVE_VERSION.

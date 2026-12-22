@@ -20,6 +20,10 @@ export interface ProPackage {
   durationMonths: number;
   price: number;
   isPopular?: boolean;
+  // Kosong = PRO (entri sebelum ada tiga paket).
+  tier?: 'BASIC' | 'PRO' | 'MAX';
+  // LSQ yang ikut masuk saat langganan disetujui — dihitung server, hanya untuk ditampilkan.
+  bonus?: number;
 }
 
 export interface AppSettings {
