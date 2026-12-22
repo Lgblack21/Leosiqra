@@ -212,7 +212,7 @@ export default function AppBudgetPage() {
           <ChevronLeft size={18} />
         </button>
         <span className="text-sm font-black text-slate-900 dark:text-white capitalize">
-          {startDay === 1 ? monthLabel(cursor.y, cursor.m) : formatBudgetPeriod(period)}
+          {startDay === 1 ? monthLabel(cursor.y, cursor.m) : formatBudgetPeriod(period, tgl)}
         </span>
         <button
           type="button"

@@ -359,10 +359,10 @@ export function KategoriListView({
   onOpen: (name: string) => void;
   onAdd: (kind: Kind) => void;
 }) {
-  const { tr, kat } = useTeks();
+  const { tr, kat, tgl } = useTeks();
   const { day: startDay } = useBudgetStartDay();
   const periodText =
-    startDay === 1 ? tr('bulan ini') : tr('periode {x}', { x: formatBudgetPeriod(currentBudgetPeriod(startDay)) });
+    startDay === 1 ? tr('bulan ini') : tr('periode {x}', { x: formatBudgetPeriod(currentBudgetPeriod(startDay), tgl) });
   useCategoryStyles();
   const [tab, setTab] = useState<Kind>('pengeluaran');
   const list = rows.filter((r) => r.kind === tab);
@@ -516,7 +516,7 @@ export function KategoriListView({
           ? tr('Anggaran bulanan dihitung per bulan kalender (tanggal 1 sampai akhir bulan).')
           : tr('Anggaran bulanan dihitung mulai tanggal {a} tiap bulan (periode sekarang {b}).', {
               a: startDay,
-              b: formatBudgetPeriod(currentBudgetPeriod(startDay)),
+              b: formatBudgetPeriod(currentBudgetPeriod(startDay), tgl),
             })}
       </p>
       {isOut && (

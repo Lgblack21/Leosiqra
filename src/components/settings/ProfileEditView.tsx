@@ -16,6 +16,7 @@ import {
   DEFAULT_AVATAR,
   type AvatarConfig,
 } from '@/components/profile/LeoAvatar';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Ubah profil (panel Pengaturan): avatar singa Leo yang bisa didandani,
 // atau foto sendiri; plus nama & username. Satu-satunya tempat mengubah
@@ -35,6 +36,7 @@ export function ProfileEditView({
   initialAvatar: AvatarConfig | null;
   onSaved: () => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const { toast } = useFeedback();
   const [cfg, setCfg] = useState<AvatarConfig>(
     initialAvatar ?? (initialPhoto ? { ...DEFAULT_AVATAR, mode: 'photo' } : DEFAULT_AVATAR),
@@ -75,7 +77,7 @@ export function ProfileEditView({
   const pickPhoto = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Pilih file gambar (JPG/PNG).');
+      toast.error(tr('Pilih file gambar (JPG/PNG).'));
       return;
     }
     setUploading(true);
@@ -85,7 +87,7 @@ export function ProfileEditView({
       setCfg((c) => ({ ...c, mode: 'photo' }));
     } catch (e) {
       console.error(e);
-      toast.error(e instanceof Error && e.message ? e.message : 'Gagal mengunggah foto.');
+      toast.error(e instanceof Error && e.message ? e.message : tr('Gagal mengunggah foto.'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -95,15 +97,15 @@ export function ProfileEditView({
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error('Nama tidak boleh kosong.');
+      toast.error(tr('Nama tidak boleh kosong.'));
       return;
     }
     if (!usernameValid) {
-      setUsernameError('Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.');
+      setUsernameError(tr('Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.'));
       return;
     }
     if (cfg.mode === 'photo' && !photo) {
-      toast.error('Unggah foto dulu, atau pilih avatar Leo.');
+      toast.error(tr('Unggah foto dulu, atau pilih avatar Leo.'));
       return;
     }
     setSaving(true);
@@ -116,14 +118,14 @@ export function ProfileEditView({
         await cloudflareApi('/api/member/profile', { method: 'PATCH', json: profilePatch });
       await cloudflareApi('/api/member/preferences', { method: 'PUT', json: { avatar: cfg } });
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
-      toast.success('Profil disimpan.');
+      toast.success(tr('Profil disimpan.'));
       onSaved();
     } catch (e) {
       console.error(e);
       const msg = e instanceof Error ? e.message : '';
       // Server membalas pesan jelas untuk username dipakai/tidak valid.
       if (/username/i.test(msg)) setUsernameError(msg);
-      else toast.error('Gagal menyimpan profil. Coba lagi.');
+      else toast.error(tr('Gagal menyimpan profil. Coba lagi.'));
     } finally {
       setSaving(false);
     }
@@ -143,7 +145,7 @@ export function ProfileEditView({
               leo ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
             )}
           >
-            Avatar Leo
+            {tr('Avatar Leo')}
           </button>
           <button
             type="button"
@@ -153,7 +155,7 @@ export function ProfileEditView({
               !leo ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
             )}
           >
-            Foto sendiri
+            {tr('Foto sendiri')}
           </button>
         </div>
         <input
@@ -168,13 +170,13 @@ export function ProfileEditView({
       {leo ? (
         <>
           <section>
-            <p className="px-1 pb-2.5 fs-15 text-slate-500">Bulu</p>
+            <p className="px-1 pb-2.5 fs-15 text-slate-500">{tr('Bulu')}</p>
             <div className="flex flex-wrap gap-3">
               {Object.entries(AVATAR_FURS).map(([key, f]) => (
                 <button
                   key={key}
                   type="button"
-                  aria-label={`Bulu ${f.label}`}
+                  aria-label={tr('Bulu {a}', { a: trBebas(f.label).toLowerCase() })}
                   onClick={() => setCfg((c) => ({ ...c, fur: key }))}
                   className={cn(
                     'h-12 w-12 rounded-full ring-1 ring-slate-200 ring-offset-2',
@@ -186,7 +188,7 @@ export function ProfileEditView({
             </div>
           </section>
           <section>
-            <p className="px-1 pb-2.5 fs-15 text-slate-500">Aksesori</p>
+            <p className="px-1 pb-2.5 fs-15 text-slate-500">{tr('Aksesori')}</p>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {AVATAR_ACCS.map((a) => (
                 <button
@@ -201,19 +203,19 @@ export function ProfileEditView({
                   )}
                 >
                   <LeoAvatarSvg config={{ ...cfg, acc: a.key }} className="h-14 w-14" />
-                  {a.label}
+                  {trBebas(a.label)}
                 </button>
               ))}
             </div>
           </section>
           <section>
-            <p className="px-1 pb-2.5 fs-15 text-slate-500">Latar</p>
+            <p className="px-1 pb-2.5 fs-15 text-slate-500">{tr('Latar')}</p>
             <div className="flex flex-wrap gap-3">
               {Object.entries(AVATAR_BGS).map(([key, color]) => (
                 <button
                   key={key}
                   type="button"
-                  aria-label={`Latar ${key}`}
+                  aria-label={tr('Latar {a}', { a: trBebas(key) })}
                   onClick={() => setCfg((c) => ({ ...c, bg: key }))}
                   className={cn(
                     'h-12 w-12 rounded-full ring-1 ring-slate-200 ring-offset-2',
@@ -229,14 +231,14 @@ export function ProfileEditView({
         <section className="flex items-center gap-4 rounded-[22px] bg-slate-50 p-4">
           <span className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
             {photo ? (
-              <Image src={photo} alt="Foto profil" fill unoptimized className="object-cover" />
+              <Image src={photo} alt={tr('Foto profil')} fill unoptimized className="object-cover" />
             ) : (
               <Camera size={22} className="text-slate-400" />
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="fs-15 font-medium text-slate-900">{photo ? 'Foto profilmu' : 'Belum ada foto'}</p>
-            <p className="fs-13 text-slate-500">JPG/PNG, otomatis dikecilkan.</p>
+            <p className="fs-15 font-medium text-slate-900">{photo ? tr('Foto profilmu') : tr('Belum ada foto')}</p>
+            <p className="fs-13 text-slate-500">{tr('JPG/PNG, otomatis dikecilkan.')}</p>
           </div>
           <button
             type="button"
@@ -245,24 +247,24 @@ export function ProfileEditView({
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-60"
           >
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}{' '}
-            {photo ? 'Ganti' : 'Unggah'}
+            {photo ? tr('Ganti') : tr('Unggah')}
           </button>
         </section>
       )}
 
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
         <label className="block">
-          <span className="px-1 fs-14 text-slate-500">Nama</span>
+          <span className="px-1 fs-14 text-slate-500">{tr('Nama')}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={60}
-            placeholder="Nama kamu"
+            placeholder={tr('Nama kamu')}
             className="mt-1.5 w-full rounded-2xl bg-white px-4 py-3 fs-16 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400"
           />
         </label>
         <label className="block">
-          <span className="px-1 fs-14 text-slate-500">Username</span>
+          <span className="px-1 fs-14 text-slate-500">{tr('Username')}</span>
           <span
             className={cn(
               'mt-1.5 flex items-center gap-2 rounded-2xl bg-white px-4 ring-1 focus-within:ring-2',
@@ -279,7 +281,7 @@ export function ProfileEditView({
                 setUsernameError('');
               }}
               maxLength={20}
-              placeholder="Pilih username"
+              placeholder={tr('Pilih username')}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -294,8 +296,8 @@ export function ProfileEditView({
           >
             {usernameError ||
               (!usernameValid
-                ? '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.'
-                : 'Bisa dipakai untuk masuk selain email.')}
+                ? tr('3–20 karakter: huruf kecil, angka, titik, atau garis bawah.')
+                : tr('Bisa dipakai untuk masuk selain email.'))}
           </span>
         </label>
       </div>
@@ -307,7 +309,7 @@ export function ProfileEditView({
           disabled={!dirty || saving || uploading}
           className="w-full rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white disabled:bg-slate-100 disabled:text-slate-400"
         >
-          {saving ? 'Menyimpan…' : 'Simpan'}
+          {saving ? tr('Menyimpan…') : tr('Simpan')}
         </button>
       </div>
     </div>

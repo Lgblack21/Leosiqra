@@ -5,6 +5,7 @@ import { Camera, Mic, Bell, Image as ImageIcon, Loader2, Check, ShieldCheck, Loc
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isPushSupported } from '@/lib/pushNotifications';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Status izin browser untuk perangkat ini (Permissions API). Mengizinkan
 // kamera/mikrofon memicu dialog browser; notifikasi diarahkan ke Notifikasi
@@ -26,7 +27,7 @@ const queryPerm = async (name: 'camera' | 'microphone' | 'notifications'): Promi
   }
 };
 
-const STATE_LABEL: Record<PermState, { text: string; cls: string }> = {
+const STATE_LABEL: Record<PermState, { text: Teks; cls: string }> = {
   granted: { text: 'Diizinkan', cls: 'bg-emerald-50 text-emerald-700' },
   denied: { text: 'Diblokir', cls: 'bg-rose-50 text-rose-700' },
   prompt: { text: 'Belum diminta', cls: 'bg-slate-100 text-slate-600' },
@@ -34,6 +35,7 @@ const STATE_LABEL: Record<PermState, { text: string; cls: string }> = {
 };
 
 export function PermissionsView({ openNotifications }: { openNotifications: () => void }) {
+  const { tr } = useTeks();
   const [states, setStates] = useState<Record<'camera' | 'microphone' | 'notifications', PermState> | null>(null);
   const [busy, setBusy] = useState('');
 
@@ -62,23 +64,29 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
     }
   };
 
-  const rows = [
+  const rows: {
+    key: 'camera' | 'microphone' | 'notifications';
+    icon: React.ElementType;
+    title: Teks;
+    desc: Teks;
+    onAsk: () => void;
+  }[] = [
     {
-      key: 'camera' as const,
+      key: 'camera',
       icon: Camera,
       title: 'Kamera',
       desc: 'Foto struk & scan untuk dibaca AI.',
       onAsk: () => void ask('camera'),
     },
     {
-      key: 'microphone' as const,
+      key: 'microphone',
       icon: Mic,
       title: 'Mikrofon',
       desc: 'Mencatat transaksi dengan suara.',
       onAsk: () => void ask('microphone'),
     },
     {
-      key: 'notifications' as const,
+      key: 'notifications',
       icon: Bell,
       title: 'Notifikasi',
       desc: 'Pengingat, ringkasan & wawasan.',
@@ -89,7 +97,7 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
   return (
     <div className="space-y-4">
       <p className="px-1 fs-14 text-slate-500">
-        Izin di perangkat & browser ini. Leosiqra hanya meminta saat fiturnya kamu pakai.
+        {tr('Izin di perangkat & browser ini. Leosiqra hanya meminta saat fiturnya kamu pakai.')}
       </p>
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-[22px] bg-white ring-1 ring-slate-200">
         {rows.map((r) => {
@@ -100,8 +108,8 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
                 <r.icon size={18} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block fs-15 font-semibold text-slate-900">{r.title}</span>
-                <span className="block fs-12 text-slate-500">{r.desc}</span>
+                <span className="block fs-15 font-semibold text-slate-900">{tr(r.title)}</span>
+                <span className="block fs-12 text-slate-500">{tr(r.desc)}</span>
               </span>
               {!st ? (
                 <Loader2 size={16} className="animate-spin text-slate-400" />
@@ -112,11 +120,11 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
                   disabled={busy === r.key}
                   className="rounded-full bg-slate-900 px-3.5 py-1.5 fs-12 font-semibold text-white disabled:opacity-50"
                 >
-                  {busy === r.key ? 'Menunggu…' : 'Izinkan'}
+                  {busy === r.key ? tr('Menunggu…') : tr('Izinkan')}
                 </button>
               ) : (
                 <span className={cn('rounded-full px-2.5 py-1 fs-12 font-semibold', STATE_LABEL[st].cls)}>
-                  {STATE_LABEL[st].text}
+                  {tr(STATE_LABEL[st].text)}
                 </span>
               )}
             </li>
@@ -127,17 +135,19 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
             <ImageIcon size={18} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block fs-15 font-semibold text-slate-900">Foto & file</span>
+            <span className="block fs-15 font-semibold text-slate-900">{tr('Foto & file')}</span>
             <span className="block fs-12 text-slate-500">
-              Tidak perlu izin — kamu sendiri yang memilih file saat impor atau melampirkan struk.
+              {tr('Tidak perlu izin — kamu sendiri yang memilih file saat impor atau melampirkan struk.')}
             </span>
           </span>
         </li>
       </ul>
       {states && Object.values(states).includes('denied') && (
         <p className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 fs-13 leading-snug text-amber-900">
-          <Lock size={15} className="mt-0.5 shrink-0" /> Izin yang diblokir hanya bisa dibuka dari browser: ketuk ikon
-          gembok di samping alamat situs → Izin situs. Di aplikasi HP: Pengaturan HP → Aplikasi → Leosiqra → Izin.
+          <Lock size={15} className="mt-0.5 shrink-0" />{' '}
+          {tr(
+            'Izin yang diblokir hanya bisa dibuka dari browser: ketuk ikon gembok di samping alamat situs → Izin situs. Di aplikasi HP: Pengaturan HP → Aplikasi → Leosiqra → Izin.',
+          )}
         </p>
       )}
     </div>
@@ -147,7 +157,7 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
 // $.prefs.aiMemory — dibaca Tanya Leo di setiap obrolan (lihat aiMemoryBlock
 // di Worker). Maks 600 karakter per kolom.
 type Memory = { style: string; learned: string; about: string };
-const FIELDS: { key: keyof Memory; label: string; hint: string }[] = [
+const FIELDS: { key: keyof Memory; label: Teks; hint: Teks }[] = [
   { key: 'style', label: 'Gaya jawaban', hint: 'mis. Jawab singkat pakai poin, panggil aku Bos' },
   {
     key: 'learned',
@@ -159,6 +169,7 @@ const FIELDS: { key: keyof Memory; label: string; hint: string }[] = [
 const MAX = 600;
 
 export function AssistantMemoryView() {
+  const { tr } = useTeks();
   const [memory, setMemory] = useState<Memory | null>(null);
   const [saved, setSaved] = useState<Memory | null>(null);
   const [saving, setSaving] = useState(false);
@@ -175,8 +186,8 @@ export function AssistantMemoryView() {
         setMemory(m);
         setSaved(m);
       })
-      .catch(() => setMsg({ ok: false, text: 'Gagal memuat ingatan asisten.' }));
-  }, []);
+      .catch(() => setMsg({ ok: false, text: tr('Gagal memuat ingatan asisten.') }));
+  }, [tr]);
 
   const dirty = !!memory && !!saved && FIELDS.some((f) => memory[f.key] !== saved[f.key]);
   const save = async () => {
@@ -190,24 +201,26 @@ export function AssistantMemoryView() {
       });
       setMemory(r.item.aiMemory);
       setSaved(r.item.aiMemory);
-      setMsg({ ok: true, text: 'Tersimpan — dipakai mulai pesan berikutnya.' });
+      setMsg({ ok: true, text: tr('Tersimpan — dipakai mulai pesan berikutnya.') });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Gagal menyimpan.' });
+      setMsg({ ok: false, text: e instanceof Error ? e.message : tr('Gagal menyimpan.') });
     } finally {
       setSaving(false);
     }
   };
 
-  if (!memory) return <p className="py-6 text-center fs-14 text-slate-400">{msg?.text ?? 'Memuat…'}</p>;
+  if (!memory) return <p className="py-6 text-center fs-14 text-slate-400">{msg?.text ?? tr('Memuat…')}</p>;
   return (
     <div className="space-y-4">
       <p className="px-1 fs-14 leading-snug text-slate-500">
-        Catatan yang dibaca <b>Tanya Leo</b> di setiap obrolan, supaya kamu tidak perlu mengulang. Kosongkan kapan saja.
+        {tr(
+          'Catatan yang dibaca Tanya Leo di setiap obrolan, supaya kamu tidak perlu mengulang. Kosongkan kapan saja.',
+        )}
       </p>
       {FIELDS.map((f) => (
         <label key={f.key} className="block">
           <span className="flex items-center justify-between px-1 fs-13 font-semibold text-slate-600">
-            {f.label}
+            {tr(f.label)}
             <span
               className={cn(
                 'fs-11 font-normal tabular-nums',
@@ -221,7 +234,7 @@ export function AssistantMemoryView() {
             value={memory[f.key]}
             onChange={(e) => setMemory({ ...memory, [f.key]: e.target.value.slice(0, MAX) })}
             rows={3}
-            placeholder={f.hint}
+            placeholder={tr(f.hint)}
             className="mt-1 w-full resize-none rounded-2xl bg-slate-50 p-3 fs-14 text-slate-800 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-300"
           />
         </label>
@@ -235,11 +248,13 @@ export function AssistantMemoryView() {
         disabled={!dirty || saving}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-15 font-bold text-white disabled:opacity-40"
       >
-        {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Simpan
+        {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {tr('Simpan')}
       </button>
       <p className="flex items-start gap-2 px-1 fs-12 leading-relaxed text-slate-500">
-        <ShieldCheck size={14} className="mt-0.5 shrink-0 text-emerald-600" /> Hanya dikirim ke AI saat kamu bertanya di
-        Tanya Leo, bersama data keuanganmu seperti biasa. Jangan tulis kata sandi, PIN, atau nomor kartu.
+        <ShieldCheck size={14} className="mt-0.5 shrink-0 text-emerald-600" />{' '}
+        {tr(
+          'Hanya dikirim ke AI saat kamu bertanya di Tanya Leo, bersama data keuanganmu seperti biasa. Jangan tulis kata sandi, PIN, atau nomor kartu.',
+        )}
       </p>
     </div>
   );
