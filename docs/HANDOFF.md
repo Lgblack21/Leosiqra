@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.18.1 + app 1.0.3; Worker posting ulang IG/FB sejak #290)
+Terakhir diperbarui: 2026-12-22 (deploy terakhir: web 4.18.2 (#292), app 1.0.3; Worker posting ulang IG/FB sejak #290)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-22 — 4.18.2 (web) SIAP, BELUM di-deploy (tunggu "gas"), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
+- **2026-12-22 — 4.18.2 (web) LIVE (deploy main #292, PR #49), tanpa SQL, native tidak berubah: link unduh APK di Pengaturan.**
   `ApkUpdateCard` dulu hanya di menu Pengaturan sempit, tidak ada di menu kiri layar ≥1024px (tablet mendatar). Sekarang di
   keduanya + /app/profile (di atas), dan hilang kalau versi terpasang sudah terbaru. `apkUpdate.ts`: cache 6 jam diabaikan
   (cek lagi tiap 5 menit) kalau lebih lama dari NATIVE_VERSION; API GitHub gagal → pakai NATIVE_VERSION.
