@@ -213,6 +213,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.34.0 | 23 Des 2026 | Investasi, Kekayaan, Tabungan, dan Hutang & Piutang dalam 3 bahasa |
 | 4.35.0 | 23 Des 2026 | Pengaturan dan Impor dalam 3 bahasa |
 | 4.36.0 | 23 Des 2026 | AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa |
+| 4.36.1 | 23 Des 2026 | Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -226,6 +227,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.36.1 — 2026-12-23 — Akun lebih aman: verifikasi 2 langkah, status akun, dan pembayaran
+
+- **Verifikasi 2 langkah lebih aman.** Baru aktif setelah kode dari aplikasi authenticator benar, dan kamu mendapat 8 kode pemulihan untuk jaga-jaga kalau HP hilang. Yang sudah memakainya tidak perlu memasang ulang.
+- **Akun yang masuk dengan Google** sekarang bisa mematikan verifikasi 2 langkah sendiri, setelah konfirmasi lewat Google dan kode.
+- **Akun yang dinonaktifkan** langsung keluar dari semua perangkat. Tautan Google Sheets dan Kalender, akses AI, serta sinkron otomatisnya ikut berhenti.
+- **Pembayaran paket** yang sudah disetujui tidak bisa terhitung dua kali.
 
 ## 4.36.0 — 2026-12-23 — AI Leo, Kotak Masuk, dan setup awal dalam 3 bahasa
 

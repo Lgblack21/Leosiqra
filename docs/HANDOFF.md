@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA), BELUM merge/deploy, menunggu persetujuan Bos.** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. Nomor versi BELUM dinaikkan (jalankan `npm run versi` sebelum minta "gas").
+- **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA), BELUM merge/deploy, menunggu persetujuan Bos.** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. Versi web 4.36.1. Jalankan SQL 0057 dulu, lalu Deploy main dengan kolom migrasi kosong.
   SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
   NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).
   R1/R2 dari pre-deploy review: feed `/api/feed/*` akun NONAKTIF ditolak sama seperti token salah & tautannya dihapus (akun yang diaktifkan lagi membuat tautan baru); lima sinkron Composio menyaring NONAKTIF dan membaca ulang status di antara panggilan keluar, ditumpangkan ke query yang sudah ada (Cloudflare paket Free: 50 query D1 per proses).
