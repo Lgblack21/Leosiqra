@@ -16,6 +16,7 @@ import {
 } from '@/components/auth/AuthLayout';
 import type { LeoMood } from '@/components/mascot/LeoMascot';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
+import { LoginLanjutan, lanjutanDari, type LoginTertunda } from '@/components/auth/LoginLanjutan';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { isNativeApp } from '@/lib/pwaInstall';
@@ -33,6 +34,8 @@ export default function LoginPage() {
   const [done, setDone] = useState(false);
   // Login Google untuk akun ber-2FA: server meminta kode Authenticator dulu.
   const [google2fa, setGoogle2fa] = useState(false);
+  // Perangkat baru: tunggu persetujuan dari HP aplikasi atau kode email.
+  const [lanjutan, setLanjutan] = useState<LoginTertunda | null>(null);
   // Sumber kunjungan (UTM/referrer) — ikut ke login Google karena akun baru bisa terdaftar dari sini.
   const [signupSource, setSignupSource] = useState<SignupSource | null>(null);
   const router = useRouter();
@@ -81,12 +84,17 @@ export default function LoginPage() {
       if (n) q.set('next', n);
       const err = params.get('error');
       if (err) q.set('error', err);
+      if (params.get('kode') === '1') q.set('kode', '1');
       window.location.replace(q.size ? `/masuk?${q}` : '/masuk');
       return;
     }
     if (params.get('google2fa') === '1') {
       setGoogle2fa(true);
       setShow2FA(true);
+      window.history.replaceState({}, '', '/auth/login');
+    }
+    if (params.get('kode') === '1') {
+      setLanjutan({ mode: 'cek' });
       window.history.replaceState({}, '', '/auth/login');
     }
     const oauthError = params.get('error');
@@ -121,6 +129,11 @@ export default function LoginPage() {
       }
       const result = await cloudflareApi<{
         needsTwoFactor?: boolean;
+        needsApproval?: boolean;
+        needsEmailCode?: boolean;
+        angka?: number;
+        target?: 'web' | 'app';
+        email?: string;
         user?: { role: 'admin' | 'user' };
       }>('/api/auth/login', {
         method: 'POST',
@@ -134,8 +147,11 @@ export default function LoginPage() {
         },
       });
 
+      const tunda = lanjutanDari(result);
       if (result.needsTwoFactor) {
         setShow2FA(true);
+      } else if (tunda) {
+        setLanjutan(tunda);
       } else {
         finish(resolveDestination(result.user?.role));
       }
@@ -149,14 +165,26 @@ export default function LoginPage() {
 
   const handleVerify2FA = async (enteredToken: string) => {
     if (google2fa) {
-      const result = await cloudflareApi<{ destination: string }>('/api/auth/google/2fa', {
-        method: 'POST',
-        json: { twoFactorToken: enteredToken, isPwa: isStandaloneDisplay() || isNativeApp() },
-      });
-      finish(result.destination);
+      const result = await cloudflareApi<{ destination: string; needsApproval?: boolean; needsEmailCode?: boolean; angka?: number; email?: string }>(
+        '/api/auth/google/2fa',
+        {
+          method: 'POST',
+          json: { twoFactorToken: enteredToken, isPwa: isStandaloneDisplay() || isNativeApp() },
+        }
+      );
+      const tunda = lanjutanDari(result);
+      if (tunda) {
+        setShow2FA(false);
+        setLanjutan(tunda);
+      } else finish(result.destination);
       return true;
     }
     const result = await cloudflareApi<{
+      needsApproval?: boolean;
+      needsEmailCode?: boolean;
+      angka?: number;
+      target?: 'web' | 'app';
+      email?: string;
       user?: { role: 'admin' | 'user' };
     }>('/api/auth/login', {
       method: 'POST',
@@ -169,7 +197,11 @@ export default function LoginPage() {
       },
     });
 
-    finish(resolveDestination(result.user?.role));
+    const tunda = lanjutanDari(result);
+    if (tunda) {
+      setShow2FA(false);
+      setLanjutan(tunda);
+    } else finish(resolveDestination(result.user?.role));
     return true;
   };
 
@@ -318,6 +350,18 @@ export default function LoginPage() {
         secret=""
         onVerify={handleVerify2FA}
       />
+
+      {lanjutan && (
+        <LoginLanjutan
+          awal={lanjutan}
+          onBatal={() => setLanjutan(null)}
+          onSelesai={(destination) => {
+            setLanjutan(null);
+            // Tujuan dari server sudah memperhitungkan admin & ?next= aplikasi; selain itu ikuti ?next= halaman ini.
+            finish(destination === '/dashboard' ? resolveDestination() : destination);
+          }}
+        />
+      )}
     </>
   );
 }

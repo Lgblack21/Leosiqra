@@ -164,7 +164,8 @@ export const kirimAntrean = (): Promise<number> =>
       } catch (e) {
         if (e instanceof GagalJaringan) break;
         const status = (e as { status?: number }).status ?? 0;
-        if (status === 401) break;
+        // Belum masuk / aplikasi masih terkunci PIN: tunggu, jangan dianggap ditolak.
+        if (status === 401 || status === 423) break;
         const nanti = status === 0 || status === 408 || status === 429 || status >= 500;
         if (item.tipe === 'hapus' && status === 404) {
           await hapusAntrean([item.id]);

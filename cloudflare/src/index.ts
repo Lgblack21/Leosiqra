@@ -94,6 +94,9 @@ export interface Env {
   // Email transaksional (reset password) lewat Resend. Tanpa RESEND_API_KEY
   // fitur Lupa Password menjawab 503 "belum aktif" alih-alih diam-diam gagal.
   RESEND_API_KEY?: string;
+  // Akun demo untuk peninjau Play Store / App Store (email dipisah koma): tidak diminta persetujuan
+  // atau kode email saat masuk dari perangkat baru, karena peninjau tidak punya HP/email akun itu.
+  AKUN_DEMO?: string;
   RESEND_FROM?: string;
 }
 
@@ -546,6 +549,7 @@ const createSession = async (
   await env.DB.prepare(sql).bind(...bindValues).run();
 
   return {
+    sessionId,
     token: await createSessionToken(env, sessionId, options.scope),
     expiresAt,
     maxAgeSeconds: ttlSeconds,
@@ -803,6 +807,663 @@ async function handleDeleteSession(request: Request, env: Env, sessionId: string
   return json({ ok: true });
 }
 
+// ── Keamanan ala aplikasi bank (migrasi 0056) ─────────────────────────────────────────────────
+// 1) Satu HP aplikasi (APK/iOS) per akun: login aplikasi dari HP lain wajib kode email, lalu HP lama
+//    keluar dan PIN/sidik jarinya terhapus. Admin bisa memberi izin sekali (30 menit) setelah verifikasi.
+// 2) Kunci aplikasi opsional (PIN 6 digit, sidik jari/Face ID) yang juga ditegakkan server:
+//    sesi aplikasi yang terkunci hanya boleh memanggil /api/member/app-lock/*.
+// Request aplikasi dikenali dari penanda user agent WebView (capacitor.config.ts → appendUserAgent).
+// Penanda bisa dipalsukan, tapi hanya merugikan pemalsunya sendiri (dia jadi terikat aturan 1 HP).
+// Sebelum migrasi 0056 diterapkan, semua ini nonaktif (tabel tidak ada → perilaku lama).
+const APP_UA_RE = /LeosiqraApp\/(android|ios)/;
+const appPlatformOf = (request: Request) => APP_UA_RE.exec(request.headers.get("user-agent") ?? "")?.[1] ?? null;
+const perangkatTableMissing = (error: unknown) =>
+  error instanceof Error && /no such table: (app_devices|login_otps|login_approvals)/.test(error.message);
+const APPROVAL_TTL_MS = 5 * 60 * 1000;
+const APPROVAL_MAX_PER_10_MIN = 3;
+const APP_UNLOCK_WINDOW_MS = 10 * 60 * 1000;
+const APP_PIN_MAX_FAILS = 5;
+const LOGIN_CODE_TTL_MS = 10 * 60 * 1000;
+const LOGIN_CODE_MAX_ATTEMPTS = 5;
+const LOGIN_CODE_RESEND_MS = 60 * 1000;
+const ADMIN_IZIN_TTL_MS = 30 * 60 * 1000;
+
+type AppDeviceRow = {
+  user_id: string;
+  device_id: string | null;
+  session_id: string | null;
+  prev_session_id: string | null;
+  platform: string | null;
+  label: string | null;
+  pin_hash: string | null;
+  pin_fails: number;
+  bio_hash: string | null;
+  unlocked_until: string | null;
+};
+
+const readAppDevice = async (env: Env, userId: string): Promise<AppDeviceRow | null | "no-table"> => {
+  try {
+    return await env.DB.prepare("SELECT * FROM app_devices WHERE user_id = ?").bind(userId).first<AppDeviceRow>();
+  } catch (error) {
+    if (perangkatTableMissing(error)) return "no-table";
+    throw error;
+  }
+};
+
+// Id perangkat dari cookie perangkat bertanda tangan (lihat deviceCookie), atau null.
+const deviceIdOf = async (env: Env, request: Request, userId: string) => {
+  const t = getCookieValue(request, deviceCookieName(env));
+  const dot = t ? t.lastIndexOf(".") : -1;
+  if (!t || dot < 1) return null;
+  const id = t.slice(0, dot);
+  return /^[0-9a-f-]{36}$/i.test(id) && constantTimeEqual(t.slice(dot + 1), await deviceSig(env, userId, id)) ? id : null;
+};
+const newDeviceCookie = async (env: Env, userId: string) => {
+  const id = generateId();
+  return {
+    id,
+    cookie: `${deviceCookieName(env)}=${id}.${await deviceSig(env, userId, id)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DEVICE_COOKIE_MAX_AGE}`,
+  };
+};
+
+const sessionIdFromCookie = (env: Env, request: Request) => getCookieValue(request, env.SESSION_COOKIE_NAME)?.split(".")[0] ?? null;
+
+// Sesi aplikasi yang masih hidup di HP terikat (bisa menyetujui login), atau null.
+const liveAppSession = async (env: Env, row: AppDeviceRow | null) => {
+  if (!row?.session_id) return null;
+  const hit = await env.DB.prepare("SELECT id FROM sessions WHERE id = ? AND user_id = ? AND expires_at > ?")
+    .bind(row.session_id, row.user_id, nowIso())
+    .first<{ id: string }>();
+  return hit ? hit.id : null;
+};
+
+// Langkah tambahan sebelum sesi dibuat (keputusan Bos, Desember 2026):
+// - Aplikasi, akun sudah terikat ke HP lain → disetujui dari HP lama (kalau masih aktif), kalau tidak kode email.
+// - Web dari perangkat yang belum dikenal → disetujui dari HP aplikasi (kalau ada), kalau tidak kode email.
+//   Akun dengan 2FA authenticator sudah punya faktor kedua, jadi tidak ditanya lagi di web.
+// - Perangkat yang sudah dikenal, Input Cepat, dan daftar akun baru: tanpa langkah tambahan.
+// Masuk lewat Google sudah membuktikan pemilik email, jadi kode email di situ dilewati (persetujuan tetap).
+// Izin admin yang masih berlaku melewati semuanya (sekali pakai).
+type LoginGate = null | { mode: "kode" } | { mode: "persetujuan"; target: "web" | "app" };
+async function loginGate(
+  env: Env,
+  request: Request,
+  userId: string,
+  opts: { hasTotp: boolean; scope: SessionScope; emailProven?: boolean }
+): Promise<LoginGate> {
+  if (opts.scope === "input") return null;
+  if (env.AKUN_DEMO) {
+    const demo = env.AKUN_DEMO.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+    const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
+    if (u && demo.includes(u.email.toLowerCase())) return null;
+  }
+  const deviceId = await deviceIdOf(env, request, userId);
+  const isApp = Boolean(appPlatformOf(request));
+  if (!isApp && (deviceId || opts.hasTotp)) return null;
+  const row = await readAppDevice(env, userId);
+  if (row === "no-table") return null;
+  let gate: LoginGate;
+  if (isApp) {
+    if (!row || row.device_id === deviceId) return null;
+    gate = (await liveAppSession(env, row)) ? { mode: "persetujuan", target: "app" } : { mode: "kode" };
+  } else {
+    gate = (await liveAppSession(env, row)) ? { mode: "persetujuan", target: "web" } : { mode: "kode" };
+    // Email belum dikonfigurasi → web tidak dikunci (jangan sampai semua orang tidak bisa masuk).
+    if (gate.mode === "kode" && !env.RESEND_API_KEY) return null;
+  }
+  if (gate.mode === "kode" && opts.emailProven) return null;
+  // Izin admin: dipakai sekali, lalu hangus.
+  const izin = await env.DB.prepare(
+    `UPDATE login_otps SET used_at = ? WHERE id = (
+       SELECT id FROM login_otps WHERE user_id = ? AND purpose = 'izin_admin' AND used_at IS NULL AND expires_at > ?
+        ORDER BY created_at DESC LIMIT 1) RETURNING id`
+  )
+    .bind(nowIso(), userId, nowIso())
+    .first<{ id: string }>()
+    .catch(() => null);
+  return izin ? null : gate;
+}
+
+// Setelah sesi aplikasi dibuat: ikat HP ini ke akun. HP lama (kalau beda) dikeluarkan dan
+// PIN/sidik jarinya dihapus. Dipanggil hanya untuk request aplikasi.
+async function bindAppDevice(env: Env, request: Request, userId: string, sessionId: string, deviceId: string | null) {
+  const platform = appPlatformOf(request);
+  if (!platform) return;
+  const row = await readAppDevice(env, userId);
+  if (row === "no-table") return;
+  const now = nowIso();
+  const label = describeUserAgent(request.headers.get("user-agent"));
+  if (!row) {
+    await env.DB.prepare(
+      `INSERT INTO app_devices (user_id, device_id, session_id, platform, label, pin_fails, created_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?) ON CONFLICT(user_id) DO NOTHING`
+    )
+      .bind(userId, deviceId, sessionId, platform, label, now, now)
+      .run();
+    return;
+  }
+  const pindah = row.device_id !== deviceId;
+  const lama = row.session_id && row.session_id !== sessionId ? row.session_id : null;
+  await env.DB.batch([
+    ...(lama ? [env.DB.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").bind(lama, userId)] : []),
+    env.DB.prepare(
+      `UPDATE app_devices SET device_id = ?, session_id = ?, prev_session_id = COALESCE(?, prev_session_id), platform = ?, label = ?,
+              pin_hash = CASE WHEN ? THEN NULL ELSE pin_hash END, bio_hash = CASE WHEN ? THEN NULL ELSE bio_hash END,
+              pin_fails = CASE WHEN ? THEN 0 ELSE pin_fails END, unlocked_until = ?, last_seen_at = ?
+        WHERE user_id = ?`
+    ).bind(deviceId, sessionId, pindah ? lama : null, platform, label, pindah ? 1 : 0, pindah ? 1 : 0, pindah ? 1 : 0,
+      new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString(), now, userId),
+  ]);
+  if (pindah && row.session_id) {
+    await sendWebPushToUser(env, userId, "Akunmu masuk di HP lain", `${label}. Bukan kamu? Segera ganti kata sandi.`, "/app/keamanan").catch(() => undefined);
+  }
+}
+
+// Dipanggil requireSession untuk sesi penuh dari aplikasi: aturan 1 HP + kunci aplikasi.
+async function appDeviceGate(env: Env, request: Request, session: { sessionId: string; user: { id: string } }): Promise<Response | null> {
+  const row = await readAppDevice(env, session.user.id);
+  if (row === "no-table") return null;
+  const deviceId = await deviceIdOf(env, request, session.user.id);
+  if (!row) {
+    // APK lama yang baru diperbarui (belum pernah terikat): HP pertama yang memakai akun jadi HP utama.
+    await bindAppDevice(env, request, session.user.id, session.sessionId, deviceId);
+    return null;
+  }
+  if (row.session_id !== session.sessionId) {
+    if (row.device_id && row.device_id === deviceId) {
+      // HP yang sama, sesi baru (masuk lagi setelah keluar).
+      await env.DB.prepare("UPDATE app_devices SET session_id = ? WHERE user_id = ?").bind(session.sessionId, session.user.id).run();
+    } else {
+      // Akun sudah terikat ke HP lain → HP ini dikeluarkan.
+      await env.DB.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").bind(session.sessionId, session.user.id).run();
+      return deviceMovedResponse(env);
+    }
+  }
+  const { pathname } = new URL(request.url);
+  if ((row.pin_hash || row.bio_hash) && !pathname.startsWith("/api/member/app-lock")) {
+    const until = row.unlocked_until ? Date.parse(row.unlocked_until) : 0;
+    if (!(until > Date.now())) return json({ error: "Aplikasi terkunci. Masukkan PIN dulu.", code: "app_locked" }, { status: 423 });
+    // Geser batas kunci (jarang ditulis: hanya kalau sisa < setengah jendela).
+    if (until - Date.now() < APP_UNLOCK_WINDOW_MS / 2) {
+      await env.DB.prepare("UPDATE app_devices SET unlocked_until = ?, last_seen_at = ? WHERE user_id = ?")
+        .bind(new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString(), nowIso(), session.user.id)
+        .run();
+    }
+  }
+  return null;
+}
+
+const deviceMovedResponse = (env: Env) =>
+  jsonWithCookies(
+    { error: "Akunmu sedang dipakai di HP lain, jadi kamu dikeluarkan dari HP ini. Masuk lagi untuk memakai akun di sini.", code: "device_moved" },
+    [clearSessionCookie(env), clearRoleCookie(env)],
+    { status: 401 }
+  );
+
+// Sesi tidak ditemukan: kalau ini sesi HP lama yang dikeluarkan karena akun pindah HP, beri pesan jelas.
+async function wasMovedSession(env: Env, request: Request) {
+  if (!appPlatformOf(request)) return false;
+  const sid = sessionIdFromCookie(env, request);
+  if (!sid || !/^[0-9a-f-]{36}$/i.test(sid)) return false;
+  const hit = await env.DB.prepare("SELECT 1 AS x FROM app_devices WHERE prev_session_id = ?").bind(sid).first().catch(() => null);
+  return Boolean(hit);
+}
+
+// ── Kode email (login dari HP/perangkat baru) ──────────────────────────────────────────────
+const LOGIN_PENDING_COOKIE = "leosiqra_kode";
+const maskEmail = (email: string) => {
+  const [nama, domain] = email.split("@");
+  if (!domain) return email;
+  return `${nama.slice(0, 2)}${"*".repeat(Math.max(2, nama.length - 3))}${nama.slice(-1)}@${domain}`;
+};
+const loginCodeHash = (env: Env, userId: string, code: string) => signSession(env, `kode:${userId}:${code}`);
+type LoginPending = { userId: string; scope: SessionScope; permanent: boolean; next: string; approvalId?: string };
+const createLoginPendingCookie = async (env: Env, data: LoginPending) => {
+  const body = [data.userId, Date.now() + LOGIN_CODE_TTL_MS, data.scope, data.permanent ? 1 : 0, encodeURIComponent(data.next), data.approvalId ?? ""].join("|");
+  const sig = await signSession(env, `kode|${body}`);
+  return `${LOGIN_PENDING_COOKIE}=${encodeURIComponent(`${body}.${sig}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${LOGIN_CODE_TTL_MS / 1000}`;
+};
+const clearLoginPendingCookie = () => `${LOGIN_PENDING_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+const readLoginPendingCookie = async (env: Env, request: Request) => {
+  const raw = getCookieValue(request, LOGIN_PENDING_COOKIE);
+  if (!raw) return null;
+  const value = decodeURIComponent(raw);
+  const dot = value.lastIndexOf(".");
+  if (dot < 0) return null;
+  const body = value.slice(0, dot);
+  if (!constantTimeEqual(value.slice(dot + 1), await signSession(env, `kode|${body}`))) return null;
+  const [userId, exp, scope, permanent, next, approvalId] = body.split("|");
+  if (!userId || !(Number(exp) > Date.now())) return null;
+  return {
+    userId,
+    scope: (scope === "input" ? "input" : "full") as SessionScope,
+    permanent: permanent === "1",
+    next: decodeURIComponent(next ?? ""),
+    approvalId: approvalId || undefined,
+  } satisfies LoginPending;
+};
+
+const sendLoginCodeEmail = async (env: Env, to: string, name: string, code: string, perangkat: string) => {
+  const safeName = escapeHtml(name || "Sobat Leosiqra");
+  const safeDevice = escapeHtml(perangkat);
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px">
+    <h1 style="margin:0 0 16px;font-size:20px">Kode masuk Leosiqra</h1>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Halo ${safeName},</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6">Ada yang mencoba masuk ke akunmu dari <b>${safeDevice}</b>. Masukkan kode ini untuk melanjutkan (berlaku ${LOGIN_CODE_TTL_MS / 60000} menit):</p>
+    <p style="margin:0 0 20px;font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p>
+    <p style="margin:0;font-size:12px;color:#64748b;line-height:1.6">Jangan berikan kode ini ke siapa pun, termasuk yang mengaku dari Leosiqra. Bukan kamu yang mencoba masuk? Abaikan email ini dan segera ganti kata sandi.</p>
+  </div></body></html>`;
+  const text = `Halo ${name || "Sobat Leosiqra"},\n\nKode masuk Leosiqra kamu: ${code}\nBerlaku ${LOGIN_CODE_TTL_MS / 60000} menit. Percobaan masuk dari: ${perangkat}.\n\nJangan berikan kode ini ke siapa pun. Bukan kamu? Abaikan email ini dan segera ganti kata sandi.`;
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>", to: [to], subject: `Kode masuk Leosiqra: ${code}`, html, text }),
+  });
+  if (!response.ok) throw new Error(`Resend ${response.status}: ${(await response.text()).slice(0, 300)}`);
+};
+
+// Buat & kirim kode baru (kode lama hangus). Mengembalikan pesan galat untuk user, atau null kalau terkirim.
+async function issueLoginCode(env: Env, request: Request, user: { id: string; email: string; name: string }) {
+  if (!env.RESEND_API_KEY) return "Pengiriman kode email belum aktif. Hubungi admin lewat WhatsApp untuk dibantu masuk.";
+  const recent = await env.DB.prepare(
+    "SELECT created_at FROM login_otps WHERE user_id = ? AND purpose = 'perangkat_baru' ORDER BY created_at DESC LIMIT 1"
+  )
+    .bind(user.id)
+    .first<{ created_at: string }>();
+  if (recent && Date.now() - Date.parse(recent.created_at) < LOGIN_CODE_RESEND_MS) return null; // kode sebelumnya masih baru
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+  const now = nowIso();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE login_otps SET used_at = ? WHERE user_id = ? AND purpose = 'perangkat_baru' AND used_at IS NULL").bind(now, user.id),
+    env.DB.prepare(
+      "INSERT INTO login_otps (id, user_id, purpose, code_hash, attempts, expires_at, created_at) VALUES (?, ?, 'perangkat_baru', ?, 0, ?, ?)"
+    ).bind(generateId(), user.id, await loginCodeHash(env, user.id, code), new Date(Date.now() + LOGIN_CODE_TTL_MS).toISOString(), now),
+  ]);
+  try {
+    await sendLoginCodeEmail(env, user.email, user.name, code, describeUserAgent(request.headers.get("user-agent")));
+  } catch (error) {
+    console.error("Gagal kirim kode masuk:", error instanceof Error ? error.message : error);
+    return "Kode belum terkirim karena gangguan email. Coba kirim ulang sebentar lagi.";
+  }
+  return null;
+}
+
+const approvalLocation = (request: Request) => {
+  const cf = (request as Request & { cf?: { city?: string; country?: string } }).cf;
+  return [cf?.city, cf?.country].filter(Boolean).join(", ") || null;
+};
+
+// Buat permintaan persetujuan untuk HP aplikasi. Null kalau sudah terlalu banyak (pakai kode email saja).
+async function createLoginApproval(env: Env, request: Request, userId: string, target: "web" | "app") {
+  const sejak = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const jumlah = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_approvals WHERE user_id = ? AND created_at > ?")
+    .bind(userId, sejak)
+    .first<{ n: number }>();
+  if ((jumlah?.n ?? 0) >= APPROVAL_MAX_PER_10_MIN) return null;
+  const acak = () => 10 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90);
+  const angka = acak();
+  const set = new Set([angka]);
+  while (set.size < 3) set.add(acak());
+  const pilihan = [...set].sort(() => (crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 1 : -1));
+  const id = generateId();
+  const now = nowIso();
+  const label = describeUserAgent(request.headers.get("user-agent"));
+  const lokasi = approvalLocation(request);
+  await env.DB.batch([
+    // Permintaan lama yang belum dijawab dibatalkan: cuma yang terbaru yang bisa disetujui.
+    env.DB.prepare("UPDATE login_approvals SET status = 'ditolak', decided_at = ? WHERE user_id = ? AND status = 'menunggu'").bind(now, userId),
+    env.DB.prepare(
+      `INSERT INTO login_approvals (id, user_id, angka, pilihan, target, label, lokasi, ip_hash, status, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'menunggu', ?, ?)`
+    ).bind(id, userId, angka, JSON.stringify(pilihan), target, label, lokasi, await sha256Hex(clientIpOf(request)),
+      new Date(Date.now() + APPROVAL_TTL_MS).toISOString(), now),
+  ]);
+  const judul = target === "app" ? "Ada yang mau memakai akunmu di HP lain" : "Ada yang mau masuk ke akunmu";
+  await sendNativePushToUser(env, userId, judul, `${label}${lokasi ? ` · ${lokasi}` : ""}. Buka Leosiqra untuk mengizinkan atau menolak.`, "/app")
+    .catch(() => undefined);
+  return { id, angka };
+}
+
+// Login butuh langkah tambahan: simpan login tertunda di cookie bertanda tangan, lalu
+// minta persetujuan dari HP aplikasi atau kirim kode email.
+async function pendingLogin(
+  env: Env,
+  request: Request,
+  user: { id: string; email: string; name: string },
+  gate: NonNullable<LoginGate>,
+  pending: Omit<LoginPending, "userId" | "approvalId">
+): Promise<{ error: string } | { cookie: string; body: Record<string, unknown> }> {
+  if (gate.mode === "persetujuan") {
+    const approval = await createLoginApproval(env, request, user.id, gate.target);
+    if (approval) {
+      return {
+        cookie: await createLoginPendingCookie(env, { userId: user.id, ...pending, approvalId: approval.id }),
+        body: { needsApproval: true, angka: approval.angka, target: gate.target, email: maskEmail(user.email), expiresInSec: APPROVAL_TTL_MS / 1000 },
+      };
+    }
+  }
+  const gagal = await issueLoginCode(env, request, user);
+  if (gagal) return { error: gagal };
+  return {
+    cookie: await createLoginPendingCookie(env, { userId: user.id, ...pending }),
+    body: { needsEmailCode: true, email: maskEmail(user.email) },
+  };
+}
+
+type PendingUser = {
+  id: string; name: string; email: string; role: "admin" | "user"; plan: "FREE" | "PRO";
+  status: AppUser["status"]; whatsapp: string | null; two_factor_secret: string | null;
+};
+const readPendingUser = (env: Env, userId: string) =>
+  env.DB.prepare("SELECT id, name, email, role, plan, status, whatsapp, two_factor_secret FROM users WHERE id = ?")
+    .bind(userId)
+    .first<PendingUser>();
+
+// Login tertunda lolos (kode benar / disetujui): buat sesi, ikat HP aplikasi, pasang cookie.
+async function finishPendingLogin(env: Env, request: Request, user: PendingUser, pending: LoginPending) {
+  const session = await createSession(
+    env,
+    request,
+    { id: user.id, email: user.email, name: user.name, role: user.role, plan: user.plan, status: user.status, whatsapp: user.whatsapp, twoFactorEnabled: Boolean(user.two_factor_secret) },
+    { permanent: pending.permanent, scope: pending.scope }
+  );
+  const known = await deviceIdOf(env, request, user.id);
+  const device = known ? null : await newDeviceCookie(env, user.id);
+  if (pending.scope === "full") await bindAppDevice(env, request, user.id, session.sessionId, known ?? device?.id ?? null);
+  await enforceSessionCap(env, user.id).catch(() => undefined);
+  const destination = user.role === "admin" ? "/admin" : isAppNext(pending.next) ? pending.next : appPlatformOf(request) ? "/app" : "/dashboard";
+  return jsonWithCookies({ ok: true, destination, user: { role: user.role } }, [
+    clearLoginPendingCookie(),
+    sessionCookie(env, session.token, session.maxAgeSeconds),
+    roleCookie(env, user.role, session.maxAgeSeconds),
+    ...(device ? [device.cookie] : []),
+  ]);
+}
+
+// GET /api/auth/persetujuan — status login tertunda (dipanggil berkala oleh halaman masuk).
+//   { mode: "persetujuan", status: "menunggu", angka } | { mode: "kode", email } | sesi jadi (ok + cookie)
+async function handleLoginApprovalStatus(request: Request, env: Env) {
+  const pending = await readLoginPendingCookie(env, request);
+  if (!pending) return json({ error: "Sesi masuk sudah kedaluwarsa. Ulangi masuk dari awal.", code: "kode_kedaluwarsa" }, { status: 401 });
+  const user = await readPendingUser(env, pending.userId);
+  if (!user) return json({ error: "Akun tidak ditemukan." }, { status: 401 });
+  if (!pending.approvalId) return json({ mode: "kode", email: maskEmail(user.email) });
+  const row = await env.DB.prepare("SELECT id, angka, status, target, expires_at FROM login_approvals WHERE id = ? AND user_id = ?")
+    .bind(pending.approvalId, user.id)
+    .first<{ id: string; angka: number; status: string; target: string; expires_at: string }>();
+  if (!row) return json({ error: "Permintaan masuk tidak ditemukan. Ulangi masuk dari awal.", code: "kode_kedaluwarsa" }, { status: 401 });
+  if (row.status === "ditolak") {
+    return jsonWithCookies({ error: "Permintaan masuk ditolak dari HP aplikasi.", code: "ditolak" }, [clearLoginPendingCookie()], { status: 403 });
+  }
+  if (row.status === "disetujui") {
+    const claimed = await env.DB.prepare("UPDATE login_approvals SET status = 'dipakai' WHERE id = ? AND status = 'disetujui' RETURNING id")
+      .bind(row.id)
+      .first<{ id: string }>();
+    if (!claimed) return json({ error: "Permintaan ini sudah dipakai. Ulangi masuk dari awal.", code: "kode_kedaluwarsa" }, { status: 401 });
+    return finishPendingLogin(env, request, user, pending);
+  }
+  if (row.status === "menunggu" && Date.parse(row.expires_at) > Date.now()) {
+    return json({ mode: "persetujuan", status: "menunggu", angka: row.angka, target: row.target, email: maskEmail(user.email) });
+  }
+  return json({ error: "Waktu persetujuan habis. Pakai kode email atau ulangi masuk.", code: "persetujuan_habis", email: maskEmail(user.email) }, { status: 410 });
+}
+
+// HP aplikasi yang terikat: daftar permintaan masuk & jawabannya.
+// GET  /api/member/persetujuan             → { items: [{ id, pilihan, target, label, lokasi, createdAt, expiresAt }] }
+// POST /api/member/persetujuan/:id         { angka, setuju }  (angka salah = ditolak)
+async function handleMemberApprovals(request: Request, env: Env, approvalId: string | null) {
+  const auth = await requireSession(env, request);
+  if (auth.error) return auth.error;
+  const userId = auth.session.user.id;
+  const row = await readAppDevice(env, userId);
+  if (row === "no-table" || !row || !appPlatformOf(request) || row.session_id !== auth.session.sessionId) {
+    return json({ error: "Persetujuan masuk hanya bisa dari HP aplikasi yang terikat ke akunmu.", code: "bukan_hp_utama" }, { status: 403 });
+  }
+  if (request.method === "GET" && !approvalId) {
+    const { results } = await env.DB.prepare(
+      `SELECT id, pilihan, target, label, lokasi, created_at, expires_at FROM login_approvals
+        WHERE user_id = ? AND status = 'menunggu' AND expires_at > ? ORDER BY created_at DESC LIMIT 3`
+    )
+      .bind(userId, nowIso())
+      .all<{ id: string; pilihan: string; target: string; label: string | null; lokasi: string | null; created_at: string; expires_at: string }>();
+    return json({
+      items: (results ?? []).map((r) => ({
+        id: r.id, pilihan: JSON.parse(r.pilihan) as number[], target: r.target, label: r.label, lokasi: r.lokasi,
+        createdAt: r.created_at, expiresAt: r.expires_at,
+      })),
+    });
+  }
+  if (request.method !== "POST" || !approvalId) return json({ error: "Method tidak didukung." }, { status: 405 });
+  const payload = await parseJson<{ angka?: number; setuju?: boolean }>(request).catch(() => ({}) as { angka?: number; setuju?: boolean });
+  const target = await env.DB.prepare("SELECT angka FROM login_approvals WHERE id = ? AND user_id = ? AND status = 'menunggu' AND expires_at > ?")
+    .bind(approvalId, userId, nowIso())
+    .first<{ angka: number }>();
+  if (!target) return json({ error: "Permintaan ini sudah tidak berlaku." , code: "habis" }, { status: 410 });
+  const cocok = payload.setuju === true && Number(payload.angka) === target.angka;
+  await env.DB.prepare("UPDATE login_approvals SET status = ?, decided_at = ? WHERE id = ? AND user_id = ? AND status = 'menunggu'")
+    .bind(cocok ? "disetujui" : "ditolak", nowIso(), approvalId, userId)
+    .run();
+  if (payload.setuju === true && !cocok) {
+    return json({ ok: false, status: "ditolak", error: "Angkanya tidak cocok, jadi permintaan ditolak. Kalau itu memang kamu, ulangi masuk dari perangkat itu." });
+  }
+  return json({ ok: true, status: cocok ? "disetujui" : "ditolak" });
+}
+
+// POST /api/auth/kode — { code } menyelesaikan login tertunda; { resend: true } kirim ulang kode.
+async function handleLoginCode(request: Request, env: Env) {
+  const pending = await readLoginPendingCookie(env, request);
+  if (!pending) return json({ error: "Sesi masuk sudah kedaluwarsa. Ulangi masuk dari awal.", code: "kode_kedaluwarsa" }, { status: 401 });
+  if (!(await checkRateLimit(env, [`kode:user:${pending.userId}`, `kode:ip:${clientIpOf(request)}`]))) {
+    return json({ error: "Terlalu banyak percobaan. Coba lagi dalam beberapa saat." }, { status: 429 });
+  }
+  const payload = await parseJson<{ code?: string; resend?: boolean }>(request).catch(() => ({}) as { code?: string; resend?: boolean });
+  const user = await readPendingUser(env, pending.userId);
+  if (!user) return json({ error: "Akun tidak ditemukan." }, { status: 401 });
+
+  if (payload.resend) {
+    const gagal = await issueLoginCode(env, request, user);
+    return gagal ? json({ error: gagal }, { status: 503 }) : json({ ok: true, email: maskEmail(user.email) });
+  }
+  const code = String(payload.code ?? "").replace(/\D/g, "");
+  if (code.length !== 6) return json({ error: "Masukkan 6 angka kode dari email." }, { status: 400 });
+
+  const row = await env.DB.prepare(
+    `SELECT id, code_hash, attempts FROM login_otps
+      WHERE user_id = ? AND purpose = 'perangkat_baru' AND used_at IS NULL AND expires_at > ?
+      ORDER BY created_at DESC LIMIT 1`
+  )
+    .bind(user.id, nowIso())
+    .first<{ id: string; code_hash: string; attempts: number }>();
+  if (!row || row.attempts >= LOGIN_CODE_MAX_ATTEMPTS) {
+    return json({ error: "Kode sudah tidak berlaku. Minta kode baru.", code: "kode_habis" }, { status: 401 });
+  }
+  if (!constantTimeEqual(row.code_hash, await loginCodeHash(env, user.id, code))) {
+    await env.DB.prepare("UPDATE login_otps SET attempts = attempts + 1 WHERE id = ?").bind(row.id).run();
+    const sisa = LOGIN_CODE_MAX_ATTEMPTS - row.attempts - 1;
+    return json({ error: sisa > 0 ? `Kode salah. Sisa ${sisa} kali coba.` : "Kode salah terlalu sering. Minta kode baru." }, { status: 401 });
+  }
+  // Sekali pakai, aman terhadap dua permintaan bersamaan.
+  const claimed = await env.DB.prepare("UPDATE login_otps SET used_at = ? WHERE id = ? AND used_at IS NULL RETURNING id")
+    .bind(nowIso(), row.id)
+    .first<{ id: string }>();
+  if (!claimed) return json({ error: "Kode sudah dipakai. Ulangi masuk dari awal." }, { status: 401 });
+  // Kode email juga membatalkan permintaan persetujuan yang masih menunggu.
+  if (pending.approvalId) {
+    await env.DB.prepare("UPDATE login_approvals SET status = 'ditolak', decided_at = ? WHERE id = ? AND status = 'menunggu'")
+      .bind(nowIso(), pending.approvalId).run().catch(() => undefined);
+  }
+  return finishPendingLogin(env, request, user, pending);
+}
+
+// ── Kunci aplikasi (PIN & sidik jari/Face ID), hanya dari aplikasi ─────────────────────────
+// GET    /api/member/app-lock            → { aktif, pin, bio, terkunci, hp }
+// POST   /api/member/app-lock/pin        { pin, currentPin? }   pasang/ganti PIN (6 angka)
+// DELETE /api/member/app-lock/pin        { pin }                matikan kunci (PIN & sidik jari)
+// POST   /api/member/app-lock/bio        { secret }             nyalakan sidik jari/Face ID (butuh PIN)
+// DELETE /api/member/app-lock/bio                               matikan sidik jari/Face ID
+// POST   /api/member/app-lock/unlock     { pin } | { secret }   buka kunci
+// POST   /api/member/app-lock/lock                              kunci sekarang (aplikasi ke latar belakang)
+// POST   /api/member/app-lock/reset      { password }           lupa PIN: buka & matikan kunci pakai kata sandi akun
+const PIN_RE = /^\d{6}$/;
+const BIO_SECRET_RE = /^[A-Za-z0-9_-]{32,128}$/;
+async function handleAppLock(request: Request, env: Env) {
+  const auth = await requireSession(env, request);
+  if (auth.error) return auth.error;
+  if (!appPlatformOf(request) || auth.session.scope === "input") {
+    return json({ error: "Kunci aplikasi hanya tersedia di aplikasi Leosiqra (Android/iPhone)." }, { status: 400 });
+  }
+  const userId = auth.session.user.id;
+  const row = await readAppDevice(env, userId);
+  if (row === "no-table") return json({ error: "Kunci aplikasi belum aktif. Coba lagi nanti." }, { status: 503 });
+  if (!row || row.session_id !== auth.session.sessionId) return deviceMovedResponse(env);
+  const { pathname } = new URL(request.url);
+  const sub = pathname.slice("/api/member/app-lock".length);
+  const method = request.method;
+  const terkunci = Boolean(row.pin_hash || row.bio_hash) && !((row.unlocked_until ? Date.parse(row.unlocked_until) : 0) > Date.now());
+  const until = () => new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString();
+  const status = (r: Pick<AppDeviceRow, "pin_hash" | "bio_hash">, kunci = false) =>
+    json({ aktif: Boolean(r.pin_hash), pin: Boolean(r.pin_hash), bio: Boolean(r.bio_hash), terkunci: kunci, hp: row.label });
+
+  if (sub === "" && method === "GET") return status(row, terkunci);
+
+  if (sub === "/lock" && method === "POST") {
+    await env.DB.prepare("UPDATE app_devices SET unlocked_until = ? WHERE user_id = ?").bind(nowIso(), userId).run();
+    return json({ ok: true });
+  }
+
+  type Body = { pin?: string; currentPin?: string; secret?: string; password?: string };
+  const body = await parseJson<Body>(request).catch(() => ({}) as Body);
+
+  if (sub === "/unlock" && method === "POST") {
+    if (!(await checkRateLimit(env, [`app-lock:${userId}`]))) {
+      return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });
+    }
+    let ok = false;
+    if (typeof body.secret === "string" && row.bio_hash) {
+      ok = BIO_SECRET_RE.test(body.secret) && constantTimeEqual(row.bio_hash, await sha256Hex(`bio:${userId}:${body.secret}`));
+    } else if (typeof body.pin === "string" && row.pin_hash) {
+      ok = PIN_RE.test(body.pin) && (await verifyPassword(env, body.pin, row.pin_hash)).ok;
+    } else {
+      return json({ error: "Kunci aplikasi tidak aktif." }, { status: 400 });
+    }
+    if (!ok) {
+      const gagal = row.pin_fails + 1;
+      if (gagal >= APP_PIN_MAX_FAILS) {
+        // Salah 5 kali: keluarkan HP ini & hapus PIN/sidik jari → wajib masuk lagi dengan sandi.
+        await env.DB.batch([
+          env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0, session_id = NULL WHERE user_id = ?").bind(userId),
+          env.DB.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").bind(auth.session.sessionId, userId),
+        ]);
+        return jsonWithCookies(
+          { error: "PIN salah 5 kali. Demi keamanan kamu dikeluarkan; masuk lagi dengan email & kata sandi.", code: "pin_blocked" },
+          [clearSessionCookie(env), clearRoleCookie(env)],
+          { status: 401 }
+        );
+      }
+      await env.DB.prepare("UPDATE app_devices SET pin_fails = ? WHERE user_id = ?").bind(gagal, userId).run();
+      return json({ error: `PIN salah. Sisa ${APP_PIN_MAX_FAILS - gagal} kali coba.`, sisa: APP_PIN_MAX_FAILS - gagal }, { status: 401 });
+    }
+    await env.DB.prepare("UPDATE app_devices SET pin_fails = 0, unlocked_until = ?, last_seen_at = ? WHERE user_id = ?").bind(until(), nowIso(), userId).run();
+    return json({ ok: true });
+  }
+
+  if (sub === "/reset" && method === "POST") {
+    if (!(await checkRateLimit(env, [`app-lock:${userId}`]))) {
+      return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });
+    }
+    const akun = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ?").bind(userId).first<{ password_hash: string }>();
+    const benar =
+      Boolean(akun) && typeof body.password === "string" && !akun!.password_hash.startsWith("oauth$") &&
+      (await verifyPassword(env, body.password, akun!.password_hash)).ok;
+    if (!benar) return json({ error: "Kata sandi salah." }, { status: 401 });
+    await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0, unlocked_until = ? WHERE user_id = ?")
+      .bind(until(), userId)
+      .run();
+    return status({ pin_hash: null, bio_hash: null });
+  }
+
+  // Mengubah pengaturan kunci hanya saat aplikasi terbuka (tidak terkunci).
+  if (terkunci) return json({ error: "Aplikasi terkunci. Masukkan PIN dulu.", code: "app_locked" }, { status: 423 });
+
+  if (sub === "/pin" && method === "POST") {
+    if (typeof body.pin !== "string" || !PIN_RE.test(body.pin)) return json({ error: "PIN harus 6 angka." }, { status: 400 });
+    if (/^(\d)\1{5}$/.test(body.pin) || "0123456789".includes(body.pin) || "9876543210".includes(body.pin)) {
+      return json({ error: "PIN terlalu mudah ditebak. Hindari angka kembar atau berurutan." }, { status: 400 });
+    }
+    if (row.pin_hash && !(typeof body.currentPin === "string" && (await verifyPassword(env, body.currentPin, row.pin_hash)).ok)) {
+      return json({ error: "PIN lama salah." }, { status: 401 });
+    }
+    await env.DB.prepare("UPDATE app_devices SET pin_hash = ?, pin_fails = 0, unlocked_until = ? WHERE user_id = ?")
+      .bind(await hashPassword(env, body.pin), until(), userId)
+      .run();
+    return status({ pin_hash: "x", bio_hash: row.bio_hash });
+  }
+  if (sub === "/pin" && method === "DELETE") {
+    if (!row.pin_hash) return status(row);
+    if (!(typeof body.pin === "string" && (await verifyPassword(env, body.pin, row.pin_hash)).ok)) {
+      return json({ error: "PIN salah." }, { status: 401 });
+    }
+    await env.DB.prepare("UPDATE app_devices SET pin_hash = NULL, bio_hash = NULL, pin_fails = 0 WHERE user_id = ?").bind(userId).run();
+    return status({ pin_hash: null, bio_hash: null });
+  }
+  if (sub === "/bio" && method === "POST") {
+    if (!row.pin_hash) return json({ error: "Pasang PIN dulu sebelum menyalakan sidik jari/Face ID." }, { status: 400 });
+    if (typeof body.secret !== "string" || !BIO_SECRET_RE.test(body.secret)) return json({ error: "Data sidik jari tidak valid." }, { status: 400 });
+    await env.DB.prepare("UPDATE app_devices SET bio_hash = ? WHERE user_id = ?").bind(await sha256Hex(`bio:${userId}:${body.secret}`), userId).run();
+    return status({ pin_hash: row.pin_hash, bio_hash: "x" });
+  }
+  if (sub === "/bio" && method === "DELETE") {
+    await env.DB.prepare("UPDATE app_devices SET bio_hash = NULL WHERE user_id = ?").bind(userId).run();
+    return status({ pin_hash: row.pin_hash, bio_hash: null });
+  }
+  return json({ error: "Not found" }, { status: 404 });
+}
+
+// ── Admin: izin masuk di HP baru tanpa kode email (member tidak bisa menerima email) ──────────
+// POST /api/admin/users/:id/izin-perangkat { cek: string[], catatan }
+// Wajib: minimal 3 pemeriksaan dicentang + catatan. Berlaku 30 menit, sekali pakai, tercatat di
+// admin_logs, dan member dikabari lewat email + push (jaga-jaga kalau yang minta bukan pemiliknya).
+const IZIN_CEK = ["wa_terdaftar", "email_terdaftar", "nama_rekening", "terakhir_mencatat", "tanggal_daftar"] as const;
+async function handleAdminIzinPerangkat(request: Request, env: Env, userId: string) {
+  const auth = await requireSession(env, request, "admin");
+  if (auth.error) return auth.error;
+  const target = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(userId).first<{ id: string; email: string; name: string }>();
+  if (!target) return json({ error: "User tidak ditemukan." }, { status: 404 });
+  const body = await parseJson<{ cek?: unknown; catatan?: unknown }>(request).catch(() => ({}) as { cek?: unknown; catatan?: unknown });
+  const cek = Array.isArray(body.cek) ? [...new Set(body.cek.filter((c): c is (typeof IZIN_CEK)[number] => (IZIN_CEK as readonly string[]).includes(String(c))))] : [];
+  const catatan = typeof body.catatan === "string" ? body.catatan.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 300) : "";
+  if (cek.length < 3) return json({ error: "Centang minimal 3 pemeriksaan identitas yang cocok." }, { status: 400 });
+  if (catatan.length < 10) return json({ error: "Tulis catatan singkat (min. 10 huruf): lewat apa member menghubungi & apa yang dicek." }, { status: 400 });
+  const now = nowIso();
+  try {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE login_otps SET used_at = ? WHERE user_id = ? AND purpose = 'izin_admin' AND used_at IS NULL").bind(now, userId),
+      env.DB.prepare(
+        "INSERT INTO login_otps (id, user_id, purpose, code_hash, attempts, expires_at, created_by, note, created_at) VALUES (?, ?, 'izin_admin', NULL, 0, ?, ?, ?, ?)"
+      ).bind(generateId(), userId, new Date(Date.now() + ADMIN_IZIN_TTL_MS).toISOString(), auth.session.user.email, `${cek.join(",")} · ${catatan}`, now),
+    ]);
+  } catch (error) {
+    if (perangkatTableMissing(error)) return json({ error: "Fitur ini menunggu pembaruan database (migrasi 0056)." }, { status: 503 });
+    throw error;
+  }
+  await insertAdminLog(env, auth.session.user.email, "IZIN_HP_BARU", target.email, `Izin masuk HP baru 30 menit. Cek: ${cek.join(", ")}. ${catatan}`, "amber").catch(() => undefined);
+  await sendWebPushToUser(env, userId, "Admin membuka izin masuk di HP baru", "Berlaku 30 menit. Bukan kamu yang minta? Balas WA admin sekarang.", "/app/keamanan").catch(() => undefined);
+  if (env.RESEND_API_KEY) {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>",
+        to: [target.email],
+        subject: "Admin Leosiqra mengizinkan akunmu masuk di HP baru",
+        text: `Halo ${target.name || "Sobat Leosiqra"},\n\nAtas permintaan yang kami terima, admin mengizinkan akunmu masuk di HP baru tanpa kode email selama 30 menit (sekali pakai).\n\nBukan kamu yang meminta? Segera hubungi admin lewat WhatsApp dan ganti kata sandi.`,
+      }),
+    }).catch(() => undefined);
+  }
+  return json({ ok: true, berlakuSampai: new Date(Date.now() + ADMIN_IZIN_TTL_MS).toISOString() });
+}
+
 // Sesi Input Cepat hanya boleh memanggil daftar ini (selain itu 403, default tolak). Cukup untuk
 // layar Input Cepat: lihat rekening + saldo & kategori, catat transaksi (termasuk antrean offline),
 // bantuan AI teks/suara, lalu tag/lokasi/batal untuk catatan yang BARU dibuat (lihat INPUT_EDIT_WINDOW_MS).
@@ -821,10 +1482,15 @@ const inputOnly = () =>
 const requireSession = async (env: Env, request: Request, requiredRole?: "admin" | "user") => {
   const session = await readSession(env, request);
   if (!session) {
+    if (await wasMovedSession(env, request)) return { error: deviceMovedResponse(env) };
     return { error: json({ error: "Unauthorized" }, { status: 401 }) };
   }
   if (requiredRole === "admin" && session.user.role !== "admin") {
     return { error: json({ error: "Forbidden" }, { status: 403 }) };
+  }
+  if (session.scope === "full" && appPlatformOf(request)) {
+    const blocked = await appDeviceGate(env, request, session);
+    if (blocked) return { error: blocked };
   }
   if (session.scope === "input") {
     const { pathname } = new URL(request.url);
@@ -2763,6 +3429,12 @@ async function handleRegister(request: Request, env: Env) {
   };
 
   const session = await createSession(env, request, user);
+  // Perangkat tempat daftar langsung dikenal (login berikutnya di sini tanpa langkah tambahan);
+  // daftar dari aplikasi langsung mengikat HP ini.
+  const regDevice = await newDeviceCookie(env, userId);
+  await bindAppDevice(env, request, userId, session.sessionId, regDevice.id).catch((error) =>
+    console.error("Gagal mengikat HP aplikasi:", error)
+  );
 
   return jsonWithCookies(
     {
@@ -2772,6 +3444,7 @@ async function handleRegister(request: Request, env: Env) {
     [
       sessionCookie(env, session.token, 60 * 60 * 24 * 30),
       roleCookie(env, user.role, 60 * 60 * 24 * 30),
+      regDevice.cookie,
     ],
     { status: 201 }
   );
@@ -3048,6 +3721,15 @@ async function handleLogin(request: Request, env: Env) {
     return json({ error: "Kode 2FA tidak valid." }, { status: 401 });
   }
 
+  const loginScope: SessionScope = payload.scope === "input" ? "input" : "full";
+  // HP/perangkat baru → kode email dulu (sesi baru dibuat setelah kode benar, lihat handleLoginCode).
+  const gate = await loginGate(env, request, user.id, { hasTotp: Boolean(user.two_factor_secret), scope: loginScope });
+  if (gate) {
+    const tunda = await pendingLogin(env, request, user, gate, { scope: loginScope, permanent: payload.isPwa === true, next: "" });
+    if ("error" in tunda) return json({ error: tunda.error }, { status: 503 });
+    return jsonWithCookies(tunda.body, [tunda.cookie], { status: 202 });
+  }
+
   const session = await createSession(
     env,
     request,
@@ -3061,7 +3743,7 @@ async function handleLogin(request: Request, env: Env) {
       whatsapp: user.whatsapp,
       twoFactorEnabled: Boolean(user.two_factor_secret),
     },
-    { permanent: payload.isPwa === true, scope: payload.scope === "input" ? "input" : "full" }
+    { permanent: payload.isPwa === true, scope: loginScope }
   );
 
   // Non-fatal: batasi jumlah sesi web bersamaan & kabari device lain kalau ada
@@ -3071,7 +3753,14 @@ async function handleLogin(request: Request, env: Env) {
   } catch (error) {
     console.error("Gagal enforce session cap:", error);
   }
-  const sameDevice = await isKnownDevice(env, request, user.id).catch(() => false);
+  const knownDeviceId = await deviceIdOf(env, request, user.id).catch(() => null);
+  const sameDevice = Boolean(knownDeviceId);
+  const freshDevice = sameDevice ? null : await newDeviceCookie(env, user.id);
+  if (loginScope === "full") {
+    await bindAppDevice(env, request, user.id, session.sessionId, knownDeviceId ?? freshDevice?.id ?? null).catch((error) =>
+      console.error("Gagal mengikat HP aplikasi:", error)
+    );
+  }
   // Perangkat yang sama (login ulang habis logout) → tanpa notifikasi.
   if (!sameDevice) try {
     const deviceLabel = describeUserAgent(request.headers.get("user-agent"));
@@ -3106,7 +3795,7 @@ async function handleLogin(request: Request, env: Env) {
     [
       sessionCookie(env, session.token, session.maxAgeSeconds),
       roleCookie(env, user.role, session.maxAgeSeconds),
-      ...(sameDevice ? [] : [await deviceCookie(env, user.id)]),
+      ...(freshDevice ? [freshDevice.cookie] : []),
     ]
   );
 }
@@ -3389,6 +4078,19 @@ async function handleGoogleCallback(request: Request, env: Env) {
     return new Response(null, { status: 302, headers });
   }
 
+  const googleScope: SessionScope = isInputNext(cookieNext) ? "input" : "full";
+  const googleGate = await loginGate(env, request, user.id, { hasTotp: false, scope: googleScope, emailProven: true });
+  if (googleGate) {
+    const kode = await pendingLogin(env, request, user, googleGate, { scope: googleScope, permanent: false, next: cookieNext ?? "" });
+    if ("error" in kode) return failRedirect(kode.error);
+    const headers = new Headers({ location: `${url.origin}${appPlatformOf(request) ? "/masuk" : "/auth/login"}?kode=1` });
+    headers.append("set-cookie", clearOauthStateCookie());
+    headers.append("set-cookie", clearOauthNextCookie());
+    headers.append("set-cookie", clearOauthSrcCookie());
+    headers.append("set-cookie", kode.cookie);
+    return new Response(null, { status: 302, headers });
+  }
+
   const session = await createSession(env, request, {
     id: user.id,
     email: user.email,
@@ -3398,7 +4100,14 @@ async function handleGoogleCallback(request: Request, env: Env) {
     status: user.status,
     whatsapp: user.whatsapp,
     twoFactorEnabled: Boolean(user.two_factor_secret),
-  }, { scope: isInputNext(cookieNext) ? "input" : "full" });
+  }, { scope: googleScope });
+  const googleDeviceId = await deviceIdOf(env, request, user.id).catch(() => null);
+  const googleFreshDevice = googleDeviceId ? null : await newDeviceCookie(env, user.id);
+  if (googleScope === "full") {
+    await bindAppDevice(env, request, user.id, session.sessionId, googleDeviceId ?? googleFreshDevice?.id ?? null).catch((error) =>
+      console.error("Gagal mengikat HP aplikasi:", error)
+    );
+  }
 
   const destination =
     user.role === "admin"
@@ -3412,6 +4121,7 @@ async function handleGoogleCallback(request: Request, env: Env) {
   headers.append("set-cookie", clearOauthSrcCookie());
   headers.append("set-cookie", sessionCookie(env, session.token, 60 * 60 * 24 * 30));
   headers.append("set-cookie", roleCookie(env, user.role, 60 * 60 * 24 * 30));
+  if (googleFreshDevice) headers.append("set-cookie", googleFreshDevice.cookie);
   return new Response(null, { status: 302, headers });
 }
 
@@ -3439,6 +4149,13 @@ async function handleGoogle2fa(request: Request, env: Env) {
   ) {
     return json({ error: "Kode 2FA tidak valid." }, { status: 401 });
   }
+  const g2faScope: SessionScope = isInputNext(pending.next) ? "input" : "full";
+  const g2faGate = await loginGate(env, request, user.id, { hasTotp: true, scope: g2faScope, emailProven: true });
+  if (g2faGate) {
+    const tunda = await pendingLogin(env, request, user, g2faGate, { scope: g2faScope, permanent: payload.isPwa === true, next: pending.next });
+    if ("error" in tunda) return json({ error: tunda.error }, { status: 503 });
+    return jsonWithCookies(tunda.body, [clearGoogle2faCookie(), tunda.cookie], { status: 202 });
+  }
   const session = await createSession(
     env,
     request,
@@ -3446,12 +4163,24 @@ async function handleGoogle2fa(request: Request, env: Env) {
       id: user.id, email: user.email, name: user.name, role: user.role, plan: user.plan,
       status: user.status, whatsapp: user.whatsapp, twoFactorEnabled: Boolean(user.two_factor_secret),
     },
-    { permanent: payload.isPwa === true, scope: isInputNext(pending.next) ? "input" : "full" }
+    { permanent: payload.isPwa === true, scope: g2faScope }
   );
+  const g2faDeviceId = await deviceIdOf(env, request, user.id).catch(() => null);
+  const g2faFreshDevice = g2faDeviceId ? null : await newDeviceCookie(env, user.id);
+  if (g2faScope === "full") {
+    await bindAppDevice(env, request, user.id, session.sessionId, g2faDeviceId ?? g2faFreshDevice?.id ?? null).catch((error) =>
+      console.error("Gagal mengikat HP aplikasi:", error)
+    );
+  }
   const destination = user.role === "admin" ? "/admin" : isAppNext(pending.next) ? pending.next : "/dashboard";
   return jsonWithCookies(
     { ok: true, destination, user: { role: user.role } },
-    [clearGoogle2faCookie(), sessionCookie(env, session.token, session.maxAgeSeconds), roleCookie(env, user.role, session.maxAgeSeconds)]
+    [
+      clearGoogle2faCookie(),
+      sessionCookie(env, session.token, session.maxAgeSeconds),
+      roleCookie(env, user.role, session.maxAgeSeconds),
+      ...(g2faFreshDevice ? [g2faFreshDevice.cookie] : []),
+    ]
   );
 }
 
@@ -9236,6 +9965,70 @@ async function deleteUserCompletely(env: Env, userId: string) {
   await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
 }
 
+// Bahan verifikasi identitas untuk admin (mis. sebelum membuka kunci HP member yang tidak bisa
+// menerima kode email): data yang bisa ditanyakan balik ke member TANPA membuka isi keuangannya.
+// Tidak pernah memuat sandi, PIN, kode OTP, saldo, atau nominal transaksi.
+async function adminVerifyData(env: Env, userId: string, email: string) {
+  const safe = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+  const [user, sessions, accounts, tx, logs] = await Promise.all([
+    safe(
+      env.DB.prepare(
+        `SELECT username, created_at, CASE WHEN password_hash LIKE 'oauth$%' THEN 'google' ELSE 'sandi' END AS login_method
+           FROM users WHERE id = ?`
+      )
+        .bind(userId)
+        .first<{ username: string | null; created_at: string | null; login_method: string }>(),
+      null
+    ),
+    safe(
+      env.DB.prepare(
+        `SELECT created_at, expires_at, last_seen_at, user_agent FROM sessions
+          WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_seen_at, created_at) DESC LIMIT 10`
+      )
+        .bind(userId, nowIso())
+        .all<{ created_at: string; expires_at: string; last_seen_at: string | null; user_agent: string | null }>()
+        .then((r) => r.results ?? []),
+      []
+    ),
+    safe(
+      env.DB.prepare("SELECT name, type FROM accounts WHERE user_id = ? ORDER BY name LIMIT 30")
+        .bind(userId)
+        .all<{ name: string; type: string | null }>()
+        .then((r) => r.results ?? []),
+      []
+    ),
+    safe(
+      env.DB.prepare("SELECT COUNT(*) AS n, MAX(created_at) AS terakhir FROM transactions WHERE user_id = ?")
+        .bind(userId)
+        .first<{ n: number; terakhir: string | null }>(),
+      null
+    ),
+    safe(
+      env.DB.prepare(
+        "SELECT admin_email, action, note, timestamp FROM admin_logs WHERE target = ? ORDER BY timestamp DESC LIMIT 20"
+      )
+        .bind(email)
+        .all<{ admin_email: string; action: string; note: string; timestamp: string }>()
+        .then((r) => r.results ?? []),
+      []
+    ),
+  ]);
+  return {
+    username: user?.username ?? null,
+    terdaftar: user?.created_at ?? null,
+    metodeMasuk: user?.login_method ?? null,
+    perangkat: sessions.map((x) => ({
+      label: describeUserAgent(x.user_agent),
+      masuk: x.created_at,
+      terakhirAktif: x.last_seen_at ?? x.created_at,
+      permanen: isPermanentSession(x.created_at, x.expires_at),
+    })),
+    rekening: accounts.map((a) => ({ name: a.name, type: a.type })),
+    transaksi: { jumlah: tx?.n ?? 0, terakhirDicatat: tx?.terakhir ?? null },
+    riwayatAdmin: logs,
+  };
+}
+
 async function handleAdminUserById(request: Request, env: Env, userId: string) {
   const authResult = await requireSession(env, request, "admin");
   if (authResult.error) {
@@ -9259,7 +10052,7 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     )
       .bind(userId)
       .first();
-    return json({ item });
+    return json({ item, verifikasi: await adminVerifyData(env, userId, target.email) });
   }
 
   if (request.method === "DELETE") {
@@ -26536,6 +27329,23 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
         return await handleLogin(request, env);
       }
 
+      if (url.pathname === "/api/auth/kode" && request.method === "POST") {
+        return await handleLoginCode(request, env);
+      }
+
+      if (url.pathname === "/api/auth/persetujuan" && request.method === "GET") {
+        return await handleLoginApprovalStatus(request, env);
+      }
+
+      if (url.pathname === "/api/member/persetujuan" || url.pathname.startsWith("/api/member/persetujuan/")) {
+        const approvalId = url.pathname.slice("/api/member/persetujuan/".length) || null;
+        return await handleMemberApprovals(request, env, approvalId);
+      }
+
+      if (url.pathname === "/api/member/app-lock" || url.pathname.startsWith("/api/member/app-lock/")) {
+        return await handleAppLock(request, env);
+      }
+
       if (url.pathname === "/api/auth/me" && request.method === "GET") {
         return await handleMe(request, env);
       }
@@ -27133,6 +27943,11 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
 
       if (url.pathname === "/api/admin/users" && request.method === "GET") {
         return await handleAdminUsers(request, env);
+      }
+
+      if (url.pathname.startsWith("/api/admin/users/") && url.pathname.endsWith("/izin-perangkat") && request.method === "POST") {
+        const userId = url.pathname.slice("/api/admin/users/".length, -"/izin-perangkat".length);
+        return await handleAdminIzinPerangkat(request, env, userId);
       }
 
       if (url.pathname.startsWith("/api/admin/users/")) {

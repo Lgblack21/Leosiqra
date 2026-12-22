@@ -31,6 +31,12 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.1.0 — 2026-12-22 — Kunci aplikasi pakai sidik jari / Face ID
+
+- Leosiqra bisa dikunci pakai PIN, sidik jari, atau Face ID (opsional, di Keamanan akun).
+- Aplikasi mengenali dirinya ke server, jadi aturan satu akun satu HP dan persetujuan masuk dari HP berlaku.
+  Perlu memasang versi ini supaya HP-mu bisa menyetujui permintaan masuk.
+
 ## 1.0.3 — 2026-12-22 — Layar pembuka Android menyatu
 
 - Begitu ikon diketuk, logo langsung tampil di tempat yang sama dengan layar pembuka berikutnya,

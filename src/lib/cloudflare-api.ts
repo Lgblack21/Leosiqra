@@ -20,6 +20,9 @@ export class GagalJaringan extends TypeError {
   }
 }
 
+/** Dipancarkan saat server menjawab 423 app_locked / 401 device_moved|pin_blocked (lihat KunciAplikasi). */
+export const KUNCI_EVENT = 'leosiqra:kunci';
+
 const defaultBaseUrl = process.env.NEXT_PUBLIC_CLOUDFLARE_API_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? '';
 
 // Pindah halaman memanggil endpoint yang sama berkali-kali (mis. /api/auth/me),
@@ -146,8 +149,12 @@ async function kirim<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...option
     if (!response.ok) {
       // 5xx tanpa JSON = gangguan sebelum sampai ke Worker, bukan jawaban aplikasi.
       if (!terbaca && response.status >= 500 && modeAplikasi()) throw new GagalJaringan();
-      const pesan = (data as { error?: string } | undefined)?.error;
-      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), { status: response.status });
+      const { error: pesan, code } = (data as { error?: string; code?: string } | undefined) ?? {};
+      // Aplikasi: dikunci server (PIN) atau akun dipakai di HP lain → layar kunci di KunciAplikasi.
+      if (typeof window !== 'undefined' && (response.status === 423 || code === 'device_moved' || code === 'pin_blocked')) {
+        window.dispatchEvent(new CustomEvent(KUNCI_EVENT, { detail: { code: code ?? 'app_locked', pesan } }));
+      }
+      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), { status: response.status, code });
     }
     // Terputus di tengah jawaban, atau halaman login Wi-Fi umum yang menyamar jadi jawaban.
     if (!terbaca) throw new GagalJaringan();
