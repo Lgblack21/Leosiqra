@@ -1,5 +1,8 @@
+'use client';
+
 import { Check, Mic } from 'lucide-react';
 import { Gelombang } from '@/components/situs/Gelombang';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const kartuKecil =
   'melayang absolute z-20 hidden items-center gap-3 rounded-2xl bg-white/95 py-2.5 pl-2.5 pr-4 shadow-[0_20px_40px_-16px_rgba(7,27,89,0.55)] ring-1 ring-white sm:flex';
@@ -8,6 +11,7 @@ const kartuKecil =
 // Tangkapan layarnya di public/images/situs, dalam beberapa ukuran (<img> biasa karena situs diekspor statis,
 // next/image tidak membuat ukuran kecil). Ukuran bingkai memakai cqw supaya proporsinya sama di semua lebar.
 export function HeroVisual() {
+  const { tr } = useTeks();
   return (
     <div className="@container relative mx-auto w-full max-w-[760px]">
       <div className="absolute inset-x-0 bottom-0 top-[9%] overflow-hidden rounded-[28px] bg-[linear-gradient(145deg,#0b3fae_0%,#0865e9_48%,#48a5ff_100%)] shadow-[0_40px_80px_-40px_rgba(8,101,233,0.7)] sm:rounded-[36px]">
@@ -27,7 +31,7 @@ export function HeroVisual() {
                   src="/images/situs/dasbor-web-1120.webp"
                   srcSet="/images/situs/dasbor-web-720.webp 720w, /images/situs/dasbor-web-1120.webp 1120w, /images/situs/dasbor-web.webp 1600w"
                   sizes="(min-width: 1280px) 525px, (min-width: 1024px) 41vw, (min-width: 800px) 610px, 76vw"
-                  alt="Dashboard Leosiqra di laptop: saldo bersih, pengeluaran, dan pemasukan bulan ini (data contoh)"
+                  alt={tr('Dashboard Leosiqra di laptop: saldo bersih, pengeluaran, dan pemasukan bulan ini (data contoh)')}
                   width={1600}
                   height={1000}
                   fetchPriority="high"
@@ -56,7 +60,7 @@ export function HeroVisual() {
                 src="/images/situs/aplikasi-hp.webp"
                 srcSet="/images/situs/aplikasi-hp-280.webp 280w, /images/situs/aplikasi-hp.webp 560w"
                 sizes="(min-width: 1280px) 140px, (min-width: 1024px) 11vw, (min-width: 800px) 160px, 20vw"
-                alt="Aplikasi Leosiqra di HP: total saldo dan menu utama (data contoh)"
+                alt={tr('Aplikasi Leosiqra di HP: total saldo dan menu utama (data contoh)')}
                 width={560}
                 height={1212}
                 decoding="async"
@@ -73,9 +77,9 @@ export function HeroVisual() {
             <Mic size={19} />
           </span>
           <span className="leading-tight">
-            <span className="block fs-14 font-bold text-brand-ink">Makan siang Rp35.000</span>
+            <span className="block fs-14 font-bold text-brand-ink">{tr('Makan siang Rp35.000')}</span>
             <span className="mt-1 flex items-center gap-1 fs-12 font-semibold text-emerald-700">
-              <Check size={13} strokeWidth={3} /> Tercatat dari suara
+              <Check size={13} strokeWidth={3} /> {tr('Tercatat dari suara')}
             </span>
           </span>
         </div>

@@ -3,12 +3,16 @@
 import Link from 'next/link';
 import { useSignedInHome } from '@/lib/useSignedInHome';
 import { Merek } from '@/components/situs/Merek';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-type Tautan = [label: string, href: string];
+type Tautan = [label: Teks, href: string];
 
-const KOLOM: { judul: string; isi: Tautan[] }[] = [
+// `beda`: kunci kamus kalau kata Indonesianya punya arti lain di layar dalam aplikasi.
+type Kolom = { judul: Teks; beda?: Teks; isi: Tautan[] };
+const KOLOM: Kolom[] = [
   {
     judul: 'Produk',
+    beda: 'Produk Leosiqra',
     isi: [
       ['Fitur', '/#fitur'],
       ['Harga', '/#harga'],
@@ -38,6 +42,7 @@ const KOLOM: { judul: string; isi: Tautan[] }[] = [
 
 // Footer semua halaman publik website.
 export const LandingFooter = () => {
+  const { b, tr } = useTeks(true);
   const homeHref = useSignedInHome();
   const akses: Tautan[] = homeHref
     ? [['Kembali ke menu utama', homeHref]]
@@ -52,12 +57,12 @@ export const LandingFooter = () => {
           <div className="col-span-2 md:col-span-1">
             <Merek putih />
             <p className="mt-4 max-w-[280px] fs-14 leading-relaxed text-white/75">
-              Aplikasi pencatat keuangan pribadi, investasi, dan usaha. Bisa dipakai di web, Android, dan iPhone.
+              {tr('Aplikasi pencatat keuangan pribadi, investasi, dan usaha. Bisa dipakai di web, Android, dan iPhone.')}
             </p>
           </div>
-          {[...KOLOM, { judul: 'Akun', isi: akses }].map((k) => (
+          {[...KOLOM, { judul: 'Akun', beda: undefined, isi: akses } satisfies Kolom].map((k) => (
             <div key={k.judul}>
-              <h2 className="fs-14 font-bold text-white">{k.judul}</h2>
+              <h2 className="fs-14 font-bold text-white">{b !== 'id' && k.beda ? tr(k.beda) : tr(k.judul)}</h2>
               <ul className="mt-3">
                 {k.isi.map(([label, href]) => (
                   <li key={href}>
@@ -65,7 +70,7 @@ export const LandingFooter = () => {
                       href={href}
                       className="inline-flex min-h-9 items-center py-1.5 fs-14 leading-snug text-white/75 transition-colors hover:text-white"
                     >
-                      {label}
+                      {b !== 'id' && label === 'Harga' ? tr('Harga paket') : tr(label)}
                     </Link>
                   </li>
                 ))}
@@ -74,7 +79,7 @@ export const LandingFooter = () => {
           ))}
         </div>
         <p className="mt-12 border-t border-white/15 pt-6 fs-13 leading-relaxed text-white/70">
-          Leosiqra adalah alat pencatatan. Bukan bank, bukan layanan pembayaran, dan bukan saran investasi.
+          {tr('Leosiqra adalah alat pencatatan. Bukan bank, bukan layanan pembayaran, dan bukan saran investasi.')}
         </p>
       </div>
     </footer>

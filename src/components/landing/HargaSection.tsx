@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import { Reveal } from '@/components/landing/Reveal';
 import { findPkg, perks } from '@/components/paket/PaketPicker';
 import { kartu, tombolBiru, tombolGaris } from '@/components/situs/gaya';
-import { useTeks } from '@/lib/bahasa/teks';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import {
   PAID_TIERS,
   STANDARD_PRICING,
@@ -22,12 +22,11 @@ import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { cn } from '@/lib/utils';
 
 const rp = (n: number) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
-const lama = (m: number) => (m === 12 ? '1 tahun' : `${m} bulan`);
 const noopSubscribe = () => () => {};
 // Daftar paket standar (lib/paket.ts), sama dengan yang diisi tombol "Isi daftar paket" di admin.
 const PAKET_STANDAR = buildStandardPackages(STANDARD_PRICING);
 
-const TAGIHAN = [
+const TAGIHAN: { judul: Teks; isi: Teks }[] = [
   {
     judul: 'Periode tagihan',
     isi: 'Bayar di muka untuk 1, 3, 6, atau 12 bulan. Tidak ada perpanjangan otomatis, jadi saldo Anda tidak terpotong diam-diam.',
@@ -44,6 +43,8 @@ const TAGIHAN = [
 
 export function HargaSection({ masuk }: { masuk: boolean }) {
   const teks = useTeks();
+  const { tr, trBebas } = teks;
+  const lama = (m: number) => (m === 12 ? tr('1 tahun') : tr('{n} bulan', { n: m }));
   // Build Play Store / App Store tidak boleh menampilkan penjualan barang digital di luar billing toko.
   const sembunyi = useSyncExternalStore(noopSubscribe, hideDigitalPurchases, () => false);
   const [paket, setPaket] = useState<ProPackage[]>(PAKET_STANDAR);
@@ -76,18 +77,19 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
       <div className="mx-auto max-w-6xl">
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.03em] text-brand-navy text-balance sm:text-5xl">
-            Coba 14 hari dulu, baru pilih paket
+            {tr('Coba 14 hari dulu, baru pilih paket')}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-            Catat transaksi, anggaran, laporan, kartu, investasi, dan pajak ada di semua paket. Bedanya di jatah AI, dompet
-            bersama, dan akun tim.
+            {tr(
+              'Catat transaksi, anggaran, laporan, kartu, investasi, dan pajak ada di semua paket. Bedanya di jatah AI, dompet bersama, dan akun tim.',
+            )}
           </p>
         </Reveal>
 
         {durasi.length > 1 && (
           <div
             role="group"
-            aria-label="Lama langganan"
+            aria-label={tr('Lama langganan')}
             className="mx-auto mt-10 grid max-w-xl auto-cols-fr grid-flow-col gap-1 rounded-xl border border-slate-200 bg-white p-1"
           >
             {durasi.map((m) => {
@@ -110,7 +112,7 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
                   {lama(m)}
                   {hemat > 0 && (
                     <span className={cn('fs-12 font-semibold', aktif ? 'text-brand-sky' : 'text-brand-blue')}>
-                      hemat {hemat}%
+                      {tr('hemat {n}%', { n: hemat })}
                     </span>
                   )}
                 </button>
@@ -131,21 +133,23 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
                 className={cn(kartu, 'flex flex-col p-7 sm:p-8', utama && 'border-brand-blue ring-1 ring-brand-blue')}
               >
                 <h3 className="fs-20 font-extrabold text-brand-navy">{TIER_LABEL[t]}</h3>
-                <p className="mt-1 fs-14 text-slate-600">{TIER_TAGLINE[t]}</p>
+                <p className="mt-1 fs-14 text-slate-600">{trBebas(TIER_TAGLINE[t])}</p>
                 {p ? (
                   <>
                     <p className="mt-6 flex items-baseline gap-1.5 text-brand-navy">
                       <span className="text-4xl font-extrabold tabular-nums tracking-[-0.03em]">
                         {rp(p.price / bulan)}
                       </span>
-                      <span className="fs-15 text-slate-600">/bulan</span>
+                      <span className="fs-15 text-slate-600">{tr('/bulan')}</span>
                     </p>
                     <p className="mt-1.5 fs-14 text-slate-600">
-                      {bulan === 1 ? 'Dibayar per bulan' : `${rp(p.price)} dibayar sekali untuk ${lama(bulan)}`}
+                      {bulan === 1
+                        ? tr('Dibayar per bulan')
+                        : tr('{a} dibayar sekali untuk {b}', { a: rp(p.price), b: lama(bulan) })}
                     </p>
                   </>
                 ) : (
-                  <p className="mt-6 fs-15 text-slate-600">Belum tersedia untuk {lama(bulan)}.</p>
+                  <p className="mt-6 fs-15 text-slate-600">{tr('Belum tersedia untuk {a}.', { a: lama(bulan) })}</p>
                 )}
                 <ul className="mt-6 flex-1 space-y-3 border-t border-slate-100 pt-6">
                   {perks(t, teks).map((x) => (
@@ -158,7 +162,7 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
                   href={masuk ? `/contact${p ? `?package=${encodeURIComponent(p.id)}` : ''}` : '/auth/register'}
                   className={cn(utama ? tombolBiru : tombolGaris, 'mt-8 w-full')}
                 >
-                  {masuk ? `Pilih ${TIER_LABEL[t]}` : `Daftar, lalu pilih ${TIER_LABEL[t]}`}
+                  {masuk ? tr('Pilih {a}', { a: TIER_LABEL[t] }) : tr('Daftar, lalu pilih {a}', { a: TIER_LABEL[t] })}
                 </Link>
               </Reveal>
             );
@@ -167,23 +171,25 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
 
         <Reveal y={18} className={cn(kartu, 'mt-5 p-7 sm:p-8')}>
           <div className="flex flex-col gap-1 border-b border-slate-100 pb-6 sm:flex-row sm:items-baseline sm:gap-4">
-            <h3 className="shrink-0 fs-18 font-extrabold text-brand-navy">Masa coba Rp0</h3>
+            <h3 className="shrink-0 fs-18 font-extrabold text-brand-navy">{tr('Masa coba Rp0')}</h3>
             <p className="fs-14 leading-relaxed text-slate-600">
-              14 hari sejak mendaftar, tanpa kartu kredit. Jatah AI per hari: chat {coba.chat}×, scan struk {coba.scan}×,
-              catat suara {coba.voice}×. Setelah itu pilih salah satu paket untuk lanjut.
+              {tr(
+                '14 hari sejak mendaftar, tanpa kartu kredit. Jatah AI per hari: chat {a}×, scan struk {b}×, catat suara {c}×. Setelah itu pilih salah satu paket untuk lanjut.',
+                { a: coba.chat, b: coba.scan, c: coba.voice },
+              )}
             </p>
           </div>
           <dl className="grid grid-cols-1 gap-6 pt-6 md:grid-cols-3 md:gap-8">
             {TAGIHAN.map((x) => (
               <div key={x.judul}>
-                <dt className="fs-15 font-bold text-brand-navy">{x.judul}</dt>
-                <dd className="mt-1.5 fs-14 leading-relaxed text-slate-600">{x.isi}</dd>
+                <dt className="fs-15 font-bold text-brand-navy">{tr(x.judul)}</dt>
+                <dd className="mt-1.5 fs-14 leading-relaxed text-slate-600">{tr(x.isi)}</dd>
               </div>
             ))}
           </dl>
         </Reveal>
         <p className="mt-5 text-center fs-13 text-slate-600">
-          Nominal yang berlaku selalu tampil di halaman Paket &amp; Top up sebelum Anda membayar.
+          {tr('Nominal yang berlaku selalu tampil di halaman Paket & Top up sebelum Anda membayar.')}
         </p>
       </div>
     </section>

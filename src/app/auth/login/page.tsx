@@ -15,8 +15,10 @@ import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { isNativeApp } from '@/lib/pwaInstall';
 import { isAppMode, loginScope, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function LoginPage() {
+  const { b, tr, trBebas } = useTeks();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -181,22 +183,22 @@ export default function LoginPage() {
   return (
     <>
       <AuthLayout
-        headline="Kelola Keuangan Lebih Mudah"
-        sub="Satu tempat untuk rekening, kartu kredit, tabungan, investasi, dan usaha Anda. Buka lagi, lanjutkan dari catatan terakhir."
-        judul="Selamat Datang Kembali"
-        deskripsi="Masuk ke akun Leosiqra Anda."
+        headline={tr('Kelola Keuangan Lebih Mudah')}
+        sub={tr('Satu tempat untuk rekening, kartu kredit, tabungan, investasi, dan usaha Anda. Buka lagi, lanjutkan dari catatan terakhir.')}
+        judul={tr('Selamat Datang Kembali')}
+        deskripsi={tr('Masuk ke akun Leosiqra Anda.')}
       >
         <motion.div animate={card}>
           {error && (
             <div className="mb-5">
-              <PesanGalat>{error}</PesanGalat>
+              <PesanGalat>{trBebas(error)}</PesanGalat>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-5">
             {/* Akun tim Usahaku masuk dengan username, jadi kolom ini bukan type="email". */}
             <KolomTeks
-              judul="Email atau username"
+              judul={tr('Email atau username')}
               icon={Mail}
               type="text"
               inputMode="email"
@@ -208,31 +210,31 @@ export default function LoginPage() {
               placeholder="nama@email.com"
             />
             <KolomSandi
-              judul="Kata sandi"
+              judul={tr('Kata sandi')}
               samping={
                 <Link href="/auth/forgot-password" className="-my-3 inline-flex min-h-11 items-center fs-14 font-bold text-brand-blue hover:underline">
-                  Lupa Sandi?
+                  {tr('Lupa Sandi?')}
                 </Link>
               }
               autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan kata sandi"
+              placeholder={tr('Masukkan kata sandi')}
             />
-            <TombolKirim sibuk={loading} selesai={done} teksSibuk="Memeriksa…" teksSelesai="Berhasil masuk">
-              Masuk
+            <TombolKirim sibuk={loading} selesai={done} teksSibuk={tr('Memeriksa…')} teksSelesai={tr('Berhasil masuk')}>
+              {b === 'id' ? 'Masuk' : tr('Masuk ke akun')}
             </TombolKirim>
           </form>
 
           <TombolGoogle href={googleHref}>
-            <GoogleIcon size={19} /> Lanjutkan dengan Google
+            <GoogleIcon size={19} /> {tr('Lanjutkan dengan Google')}
           </TombolGoogle>
 
           <p className="mt-7 text-center fs-15 text-slate-600">
-            Belum punya akun?{' '}
+            {tr('Belum punya akun?')}{' '}
             <Link href={withNext('/auth/register', next)} className="font-bold text-brand-blue hover:underline">
-              Daftar gratis
+              {tr('Daftar gratis')}
             </Link>
           </p>
         </motion.div>

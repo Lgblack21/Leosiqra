@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { AlertCircle, Check, Eye, EyeOff, Lock, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Isian & tombol bersama halaman masuk, daftar, lupa sandi, dan reset sandi (website).
 const bungkus =
@@ -11,7 +12,7 @@ const bungkus =
 const isian =
   'min-w-0 flex-1 bg-transparent py-3 fs-16 font-medium text-brand-ink outline-none placeholder:font-normal placeholder:text-slate-400';
 const ikon = 'shrink-0 text-slate-400 transition-colors group-focus-within:text-brand-blue';
-const label = 'mb-1.5 block fs-14 font-semibold text-brand-ink';
+const gayaLabel = 'mb-1.5 block fs-14 font-semibold text-brand-ink';
 
 type InputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'id'>;
 
@@ -21,11 +22,12 @@ export function KolomTeks({
   icon: Icon,
   ...props
 }: { judul: string; opsional?: boolean; icon: LucideIcon } & InputProps) {
+  const { tr } = useTeks();
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className={label}>
-        {judul} {opsional && <span className="font-normal text-slate-500">(opsional)</span>}
+      <label htmlFor={id} className={gayaLabel}>
+        {judul} {opsional && <span className="font-normal text-slate-500">({tr('opsional')})</span>}
       </label>
       <div className={bungkus}>
         <Icon size={18} className={ikon} aria-hidden />
@@ -41,12 +43,13 @@ export function KolomSandi({
   galat,
   ...props
 }: { judul: string; samping?: React.ReactNode; galat?: string } & InputProps) {
+  const { tr } = useTeks();
   const id = useId();
   const [lihat, setLihat] = useState(false);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className={label}>
+        <label htmlFor={id} className={gayaLabel}>
           {judul}
         </label>
         {samping}
@@ -68,7 +71,7 @@ export function KolomSandi({
           // Fokus tetap di kolom sandi saat tombol mata ditekan.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setLihat((v) => !v)}
-          aria-label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+          aria-label={lihat ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}
           aria-pressed={lihat}
           className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-brand-blue"
         >
@@ -86,7 +89,8 @@ export function KolomSandi({
 
 // Yang diwajibkan server hanya minimal 8 karakter; sisanya saran supaya lebih kuat.
 export function KekuatanSandi({ sandi }: { sandi: string }) {
-  const cek = [
+  const { tr, trBebas } = useTeks();
+  const cek: { label: Teks; ok: boolean }[] = [
     { label: 'Minimal 8 karakter', ok: sandi.length >= 8 },
     { label: 'Huruf besar', ok: /[A-Z]/.test(sandi) },
     { label: 'Angka', ok: /\d/.test(sandi) },
@@ -113,7 +117,7 @@ export function KekuatanSandi({ sandi }: { sandi: string }) {
         ))}
       </div>
       <p role="status" className={cn('mt-2 min-h-[18px] fs-13 font-bold', nama ? teks : 'text-slate-500')}>
-        {nama ? `Kekuatan: ${nama}` : 'Syarat dan saran kata sandi'}
+        {nama ? tr('Kekuatan: {a}', { a: trBebas(nama) }) : tr('Syarat dan saran kata sandi')}
       </p>
       <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5 fs-13">
         {cek.map((c, i) => (
@@ -122,8 +126,8 @@ export function KekuatanSandi({ sandi }: { sandi: string }) {
             className={cn('inline-flex items-center gap-1 transition-colors', c.ok ? 'text-emerald-700' : 'text-slate-500')}
           >
             <Check size={13} strokeWidth={3} className={c.ok ? '' : 'opacity-35'} aria-hidden />
-            {c.label}
-            {i === 0 ? ' (wajib)' : ''}
+            {tr(c.label)}
+            {i === 0 ? ` (${tr('wajib')})` : ''}
           </span>
         ))}
       </div>
@@ -193,11 +197,12 @@ export function TombolKirim({
 }
 
 export function TombolGoogle({ href, children }: { href: string; children: React.ReactNode }) {
+  const { tr } = useTeks();
   return (
     <>
       <div className="my-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-slate-200" />
-        <span className="fs-13 text-slate-500">atau</span>
+        <span className="fs-13 text-slate-500">{tr('atau')}</span>
         <span className="h-px flex-1 bg-slate-200" />
       </div>
       <a

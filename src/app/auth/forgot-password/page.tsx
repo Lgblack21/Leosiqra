@@ -8,17 +8,22 @@ import { KolomTeks, PesanGalat, TombolKirim } from '@/components/situs/FormAuth'
 import { tombolGaris } from '@/components/situs/gaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isAppMode } from '@/lib/authNext';
+import { useTeks } from '@/lib/bahasa/teks';
 
-const KeLogin = () => (
-  <Link
-    href="/auth/login"
-    className="mx-auto flex min-h-11 w-fit items-center gap-1.5 fs-14 font-bold text-brand-blue hover:underline"
-  >
-    <ArrowLeft size={15} /> Kembali ke halaman masuk
-  </Link>
-);
+function KeLogin() {
+  const { tr } = useTeks();
+  return (
+    <Link
+      href="/auth/login"
+      className="mx-auto flex min-h-11 w-fit items-center gap-1.5 fs-14 font-bold text-brand-blue hover:underline"
+    >
+      <ArrowLeft size={15} /> {tr('Kembali ke halaman masuk')}
+    </Link>
+  );
+}
 
 export default function ForgotPasswordPage() {
+  const { tr, trBebas } = useTeks();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -48,12 +53,12 @@ export default function ForgotPasswordPage() {
   // Kalimatnya dari server dan sama untuk email terdaftar maupun tidak.
   if (sentMessage) {
     return (
-      <AuthCard nada="terkirim" title="Periksa email Anda" subtitle={sentMessage}>
+      <AuthCard nada="terkirim" title={tr('Periksa email Anda')} subtitle={trBebas(sentMessage)}>
         <p className="rounded-xl bg-brand-soft p-4 fs-14 leading-relaxed text-slate-600">
-          Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Belum masuk? Tunggu sekitar 2 menit, lalu kirim ulang.
+          {tr('Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Belum masuk? Tunggu sekitar 2 menit, lalu kirim ulang.')}
         </p>
         <button type="button" className={`${tombolGaris} w-full`} onClick={() => setSentMessage('')}>
-          Kirim ulang
+          {tr('Kirim ulang')}
         </button>
         <KeLogin />
       </AuthCard>
@@ -62,13 +67,13 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      title="Lupa Kata Sandi?"
-      subtitle="Jangan khawatir. Masukkan email yang terhubung dengan akun Leosiqra Anda untuk menerima petunjuk pemulihan kata sandi."
+      title={tr('Lupa Kata Sandi?')}
+      subtitle={tr('Jangan khawatir. Masukkan email yang terhubung dengan akun Leosiqra Anda untuk menerima petunjuk pemulihan kata sandi.')}
     >
-      <PesanGalat>{error}</PesanGalat>
+      <PesanGalat>{trBebas(error)}</PesanGalat>
       <form onSubmit={handleSubmit} className="space-y-5">
         <KolomTeks
-          judul="Email"
+          judul={tr('Email')}
           icon={Mail}
           type="email"
           autoComplete="email"
@@ -78,12 +83,12 @@ export default function ForgotPasswordPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <TombolKirim sibuk={loading} teksSibuk="Mengirim…">
-          Kirim Link Reset
+        <TombolKirim sibuk={loading} teksSibuk={tr('Mengirim…')}>
+          {tr('Kirim Link Reset')}
         </TombolKirim>
       </form>
       <p className="text-center fs-13 leading-relaxed text-slate-500">
-        Daftar pakai Google? Anda bisa langsung masuk dengan tombol &quot;Lanjutkan dengan Google&quot;.
+        {tr('Daftar pakai Google? Anda bisa langsung masuk dengan tombol "Lanjutkan dengan Google".')}
       </p>
       <KeLogin />
     </AuthCard>

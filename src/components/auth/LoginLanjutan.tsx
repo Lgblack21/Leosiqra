@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Loader2, Mail, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { Kaya } from '@/components/situs/Kaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Langkah tambahan setelah email & sandi benar, dari perangkat yang belum dikenal:
 // - "persetujuan": tunggu disetujui di HP yang memakai aplikasi Leosiqra (angka pencocok).
@@ -38,6 +40,7 @@ export function LoginLanjutan({
   onSelesai: (destination: string) => void;
   onBatal: () => void;
 }) {
+  const { b, tr, trBebas } = useTeks(true);
   const [langkah, setLangkah] = useState<LoginTertunda>(awal);
   const [error, setError] = useState('');
   const [habis, setHabis] = useState(false);
@@ -129,13 +132,15 @@ export function LoginLanjutan({
     await pakaiKode();
   };
 
+  const sisaKode = /^Kode salah\. Sisa (\d+) kali coba\.$/.exec(error)?.[1];
+
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <div className="relative w-full max-w-sm rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl">
         <button
           type="button"
           onClick={onBatal}
-          aria-label="Batal"
+          aria-label={tr('Batal')}
           className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
         >
           <X size={18} />
@@ -144,7 +149,7 @@ export function LoginLanjutan({
         {langkah.mode === 'cek' && !error && (
           <div className="flex flex-col items-center py-8 text-slate-500">
             <Loader2 className="animate-spin" size={28} />
-            <p className="mt-3 fs-14">Memeriksa…</p>
+            <p className="mt-3 fs-14">{tr('Memeriksa…')}</p>
           </div>
         )}
 
@@ -153,18 +158,18 @@ export function LoginLanjutan({
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <Smartphone size={24} />
             </div>
-            <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Setujui dari HP-mu</h2>
+            <h2 className="mt-4 fs-18 font-extrabold text-slate-900">{tr('Setujui dari HP-mu')}</h2>
             <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">
               {langkah.target === 'app'
-                ? 'Akun ini sedang dipakai di HP lain. Buka Leosiqra di HP lama, lalu pilih angka ini. HP lama akan keluar setelah kamu izinkan.'
-                : 'Buka aplikasi Leosiqra di HP-mu, lalu pilih angka yang sama dengan yang tampil di sini.'}
+                ? tr('Akun ini sedang dipakai di HP lain. Buka Leosiqra di HP lama, lalu pilih angka ini. HP lama akan keluar setelah kamu izinkan.')
+                : tr('Buka aplikasi Leosiqra di HP-mu, lalu pilih angka yang sama dengan yang tampil di sini.')}
             </p>
-            <div className="my-6 text-center text-6xl font-black tracking-wider text-slate-900" aria-label={`Angka ${langkah.angka}`}>
+            <div className="my-6 text-center text-6xl font-black tracking-wider text-slate-900" aria-label={tr('Angka {n}', { n: langkah.angka })}>
               {langkah.angka}
             </div>
             {!error && (
               <p className="flex items-center justify-center gap-2 fs-13 text-slate-500">
-                <Loader2 size={14} className="animate-spin" /> Menunggu persetujuan…
+                <Loader2 size={14} className="animate-spin" /> {tr('Menunggu persetujuan…')}
               </p>
             )}
           </>
@@ -175,10 +180,15 @@ export function LoginLanjutan({
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <Mail size={24} />
             </div>
-            <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Masukkan kode dari email</h2>
+            <h2 className="mt-4 fs-18 font-extrabold text-slate-900">{tr('Masukkan kode dari email')}</h2>
             <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">
-              Demi keamanan, masuk dari perangkat baru perlu kode yang kami kirim ke{' '}
-              <b className="text-slate-800">{langkah.email || 'email terdaftar'}</b>. Cek juga folder Spam.
+              <Kaya
+                teks={tr(
+                  'Demi keamanan, masuk dari perangkat baru perlu kode yang kami kirim ke **{a}**. Cek juga folder Spam.',
+                )}
+                isi={{ a: langkah.email || tr('email terdaftar') }}
+                tebal="font-bold text-slate-800"
+              />
             </p>
             <input
               value={kode}
@@ -186,8 +196,8 @@ export function LoginLanjutan({
               inputMode="numeric"
               autoComplete="one-time-code"
               autoFocus
-              placeholder="6 angka"
-              aria-label="Kode dari email"
+              placeholder={tr('6 angka')}
+              aria-label={tr('Kode dari email')}
               className="mt-5 w-full rounded-2xl border border-slate-200 px-4 py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-slate-900 outline-none focus:border-indigo-400"
             />
             <button
@@ -195,7 +205,7 @@ export function LoginLanjutan({
               disabled={kode.length !== 6 || sibuk}
               className="mt-4 flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 fs-15 font-bold text-white disabled:opacity-50"
             >
-              {sibuk ? <Loader2 size={18} className="animate-spin" /> : 'Masuk'}
+              {sibuk ? <Loader2 size={18} className="animate-spin" /> : b === 'id' ? 'Masuk' : tr('Masuk ke akun')}
             </button>
             <button
               type="button"
@@ -203,14 +213,15 @@ export function LoginLanjutan({
               disabled={jeda > 0 || sibuk}
               className="mt-3 w-full py-1 fs-13 font-bold text-indigo-600 disabled:text-slate-400"
             >
-              {jeda > 0 ? `Kirim ulang kode (${jeda} dtk)` : 'Kirim ulang kode'}
+              {jeda > 0 ? tr('Kirim ulang kode ({n} dtk)', { n: jeda }) : tr('Kirim ulang kode')}
             </button>
           </form>
         )}
 
         {error && (
           <div role="alert" className="mt-4 flex items-start gap-2 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600">
-            <AlertCircle size={16} className="mt-px shrink-0" /> {error}
+            <AlertCircle size={16} className="mt-px shrink-0" />{' '}
+            {sisaKode ? tr('Kode salah. Sisa {n} kali coba.', { n: sisaKode }) : trBebas(error)}
           </div>
         )}
 
@@ -221,18 +232,18 @@ export function LoginLanjutan({
             disabled={sibuk}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 py-3 fs-14 font-bold text-slate-700 disabled:opacity-50"
           >
-            {sibuk ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />} HP tidak ada? Pakai kode email
+            {sibuk ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}{' '}
+            {tr('HP tidak ada? Pakai kode email')}
           </button>
         )}
 
         <p className="mt-4 flex items-start gap-1.5 fs-12 leading-relaxed text-slate-400">
           <ShieldCheck size={14} className="mt-px shrink-0" />
           <span>
-            Tidak bisa buka email juga?{' '}
-            <a href="/hubungi-kami" className="font-bold text-slate-500 underline">
-              Hubungi admin
-            </a>{' '}
-            untuk dibantu setelah cek identitas.
+            <Kaya
+              teks={tr('Tidak bisa buka email juga? [Hubungi admin](/hubungi-kami) untuk dibantu setelah cek identitas.')}
+              tautan="font-bold text-slate-500 underline"
+            />
           </span>
         </p>
       </div>

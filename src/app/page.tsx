@@ -27,6 +27,7 @@ import {
   Undo2,
   Users,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
@@ -43,9 +44,12 @@ import { STANDARD_PRICING, TIER_LABEL, buildStandardPackages, packageTier } from
 import { OG_GAMBAR } from '@/lib/metaSitus';
 import { useSignedInHome } from '@/lib/useSignedInHome';
 import { UnduhSection } from '@/components/install/UnduhAplikasi';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
+
+type Butir = { icon: LucideIcon; judul: Teks; isi: Teks };
 
 // Semua klaim di halaman ini mengacu ke fitur yang benar-benar ada di aplikasi.
-const KATEGORI = [
+const KATEGORI: Butir[] = [
   { icon: Wallet, judul: 'Keuangan Pribadi', isi: 'Rekening, kartu kredit, anggaran, tabungan, dan hutang.' },
   { icon: LineChart, judul: 'Investasi & Aset', isi: 'Saham, reksa dana, emas, kripto, dan deposito.' },
   { icon: Store, judul: 'Usahaku', isi: 'Kasir, stok, laba, dan akun tim untuk usaha Anda.' },
@@ -53,7 +57,7 @@ const KATEGORI = [
   { icon: Bot, judul: 'AI Leosiqra', isi: 'Tanya kondisi keuangan, scan struk, catat lewat suara.' },
 ];
 
-const FITUR = [
+const FITUR: Butir[] = [
   { icon: Wallet, judul: 'Semua rekening', isi: 'Bank, e-wallet, tunai, dan mata uang asing dalam satu saldo.' },
   { icon: CreditCard, judul: 'Kartu kredit', isi: 'Tagihan tercetak, pembayaran minimum, dan pengingat jatuh tempo.' },
   { icon: Target, judul: 'Anggaran', isi: 'Batas per kategori, dengan peringatan sebelum terlewati.' },
@@ -68,14 +72,14 @@ const FITUR = [
   { icon: Smartphone, judul: 'Android, iPhone & web', isi: 'Satu akun, data yang sama di semua perangkat.' },
 ];
 
-const CARA_CATAT = [
+const CARA_CATAT: Butir[] = [
   { icon: Sparkles, judul: 'Ketik', isi: '“25rb kopi bca kemarin” langsung dipahami.' },
   { icon: Mic, judul: 'Bicara', isi: 'Sebutkan transaksinya, AI yang menuliskan.' },
   { icon: Camera, judul: 'Foto struk', isi: 'Total, nama toko, dan kategori terbaca otomatis.' },
   { icon: Undo2, judul: 'Salah catat? Batalkan', isi: 'Saldo kembali seperti sebelum dicatat.' },
 ];
 
-const PRINSIP = [
+const PRINSIP: Butir[] = [
   {
     icon: Scale,
     judul: 'Saldo yang konsisten',
@@ -139,6 +143,7 @@ const judulBagian =
   'text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy text-balance sm:text-5xl';
 
 export default function LandingPage() {
+  const { tr } = useTeks();
   // PWA terpasang (Add to Home Screen) memakai UI mobile /app. Termasuk
   // instalasi lama yang start_url-nya masih "/" — tanpa ini mereka mendarat di
   // landing page lalu masuk ke dashboard web desktop.
@@ -185,26 +190,27 @@ export default function LandingPage() {
                 style={d(0)}
                 className="auth-enter text-[2.3rem] font-extrabold leading-[1.08] tracking-[-0.04em] text-brand-navy text-balance sm:text-6xl lg:text-[3.35rem] xl:text-6xl"
               >
-                Kelola Keuangan, Investasi, dan Usaha dalam Satu Aplikasi
+                {tr('Kelola Keuangan, Investasi, dan Usaha dalam Satu Aplikasi')}
               </h1>
               <p
                 style={d(1)}
                 className="auth-enter mx-auto mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0"
               >
-                Leosiqra membantu Anda mencatat transaksi, mengelola tabungan, hutang, investasi, usaha, hingga laporan
-                pajak dengan lebih mudah, aman, dan modern.
+                {tr(
+                  'Leosiqra membantu Anda mencatat transaksi, mengelola tabungan, hutang, investasi, usaha, hingga laporan pajak dengan lebih mudah, aman, dan modern.',
+                )}
               </p>
               <div style={d(2)} className="auth-enter mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
                 <Link href={homeHref ?? '/auth/register'} className={tombolBiru}>
-                  {homeHref ? 'Kembali ke menu utama' : 'Daftar Gratis'}
+                  {homeHref ? tr('Kembali ke menu utama') : tr('Daftar Gratis')}
                   <ArrowRight size={17} aria-hidden className="transition-transform group-hover:translate-x-1" />
                 </Link>
                 <Link href="/contoh" className={tombolGaris}>
-                  Lihat Demo
+                  {tr('Lihat Demo')}
                 </Link>
               </div>
               <p style={d(3)} className="auth-enter mt-4 fs-14 text-slate-600">
-                Gratis 14 hari, tanpa kartu kredit.
+                {tr('Gratis 14 hari, tanpa kartu kredit.')}
               </p>
             </div>
             <div style={d(2)} className="auth-enter">
@@ -213,7 +219,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section aria-label="Yang bisa dikelola di Leosiqra" className="px-5 sm:px-6">
+        <section aria-label={tr('Yang bisa dikelola di Leosiqra')} className="px-5 sm:px-6">
           <ul
             className={`${kartu} mx-auto grid max-w-7xl grid-cols-1 divide-y divide-slate-100 px-6 sm:px-8 lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:px-0`}
           >
@@ -221,8 +227,8 @@ export default function LandingPage() {
               <li key={k.judul} className="flex items-start gap-4 py-5 lg:flex-col lg:gap-3.5 lg:px-6 lg:py-7">
                 <k.icon size={26} strokeWidth={1.9} className="mt-0.5 shrink-0 text-brand-blue" aria-hidden />
                 <div>
-                  <h2 className="fs-16 font-bold text-brand-navy">{k.judul}</h2>
-                  <p className="mt-1 fs-14 leading-relaxed text-slate-600">{k.isi}</p>
+                  <h2 className="fs-16 font-bold text-brand-navy">{tr(k.judul)}</h2>
+                  <p className="mt-1 fs-14 leading-relaxed text-slate-600">{tr(k.isi)}</p>
                 </div>
               </li>
             ))}
@@ -232,9 +238,9 @@ export default function LandingPage() {
         <section id="fitur" className="scroll-mt-20 px-5 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-7xl">
             <Reveal className="max-w-2xl">
-              <h2 className={judulBagian}>Yang Anda catat, Leosiqra yang hitung</h2>
+              <h2 className={judulBagian}>{tr('Yang Anda catat, Leosiqra yang hitung')}</h2>
               <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Pakai yang Anda butuhkan dulu. Fitur lain menunggu di akun yang sama.
+                {tr('Pakai yang Anda butuhkan dulu. Fitur lain menunggu di akun yang sama.')}
               </p>
             </Reveal>
             <div className="mt-10 grid grid-cols-1 gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -247,8 +253,8 @@ export default function LandingPage() {
                       <f.icon size={20} aria-hidden />
                     </span>
                     <div className="sm:mt-5">
-                      <h3 className="fs-16 font-bold text-brand-navy">{f.judul}</h3>
-                      <p className="mt-1 fs-14 leading-relaxed text-slate-600 sm:mt-1.5">{f.isi}</p>
+                      <h3 className="fs-16 font-bold text-brand-navy">{tr(f.judul)}</h3>
+                      <p className="mt-1 fs-14 leading-relaxed text-slate-600 sm:mt-1.5">{tr(f.isi)}</p>
                     </div>
                   </article>
                 </Reveal>
@@ -260,9 +266,9 @@ export default function LandingPage() {
         <section id="input-cepat" className="scroll-mt-20 bg-brand-soft px-5 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 lg:grid-cols-2">
             <Reveal>
-              <h2 className={judulBagian}>Mencatat cukup beberapa detik</h2>
+              <h2 className={judulBagian}>{tr('Mencatat cukup beberapa detik')}</h2>
               <p className="mt-5 max-w-lg leading-relaxed text-slate-600">
-                Nominal, kategori, rekening, dan tanggal terisi sendiri. Anda tinggal memeriksa, lalu menyimpan.
+                {tr('Nominal, kategori, rekening, dan tanggal terisi sendiri. Anda tinggal memeriksa, lalu menyimpan.')}
               </p>
               <ul className="mt-9 space-y-5">
                 {CARA_CATAT.map((c) => (
@@ -271,8 +277,8 @@ export default function LandingPage() {
                       <c.icon size={19} aria-hidden />
                     </span>
                     <span>
-                      <span className="block fs-16 font-bold text-brand-navy">{c.judul}</span>
-                      <span className="block fs-15 text-slate-600">{c.isi}</span>
+                      <span className="block fs-16 font-bold text-brand-navy">{tr(c.judul)}</span>
+                      <span className="block fs-15 text-slate-600">{tr(c.isi)}</span>
                     </span>
                   </li>
                 ))}
@@ -287,10 +293,11 @@ export default function LandingPage() {
         <section id="pajak" className="scroll-mt-20 px-5 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <Reveal>
-              <h2 className={judulBagian}>Bahan SPT tahunan dari catatan Anda</h2>
+              <h2 className={judulBagian}>{tr('Bahan SPT tahunan dari catatan Anda')}</h2>
               <p className="mt-5 leading-relaxed text-slate-600">
-                Harta, penghasilan, dan estimasi PPh dirangkum dari transaksi sepanjang tahun. Pelaporan resminya tetap
-                Anda kirim sendiri lewat{' '}
+                {tr(
+                  'Harta, penghasilan, dan estimasi PPh dirangkum dari transaksi sepanjang tahun. Pelaporan resminya tetap Anda kirim sendiri lewat',
+                )}{' '}
                 <a
                   href="https://coretaxdjp.pajak.go.id/"
                   target="_blank"
@@ -304,14 +311,14 @@ export default function LandingPage() {
             </Reveal>
             <Reveal delay={0.08}>
               <ul className={`${kartu} divide-y divide-slate-100 px-6`}>
-                {[
+                {([
                   'Daftar harta dari saldo dan investasi',
                   'Estimasi PPh dengan PTKP',
                   'Ringkasan penghasilan setahun',
                   'Ekspor Excel dan PDF',
-                ].map((x) => (
+                ] satisfies Teks[]).map((x) => (
                   <li key={x} className="flex items-center gap-3.5 py-4 fs-16 font-medium">
-                    <Check size={19} className="shrink-0 text-brand-blue" aria-hidden /> {x}
+                    <Check size={19} className="shrink-0 text-brand-blue" aria-hidden /> {tr(x)}
                   </li>
                 ))}
               </ul>
@@ -324,18 +331,19 @@ export default function LandingPage() {
         <section id="tentang" className="scroll-mt-20 px-5 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-6xl">
             <Reveal className="max-w-3xl">
-              <h2 className={judulBagian}>Tentang Leosiqra</h2>
+              <h2 className={judulBagian}>{tr('Tentang Leosiqra')}</h2>
               <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Uang biasanya tersebar di beberapa rekening, dompet digital, kartu, dan investasi. Leosiqra dibuat supaya
-                semuanya terlihat di satu tempat, dalam Bahasa Indonesia, tanpa perlu menyusun spreadsheet.
+                {tr(
+                  'Uang biasanya tersebar di beberapa rekening, dompet digital, kartu, dan investasi. Leosiqra dibuat supaya semuanya terlihat di satu tempat, dalam Bahasa Indonesia, tanpa perlu menyusun spreadsheet.',
+                )}
               </p>
             </Reveal>
             <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
               {PRINSIP.map((p, i) => (
                 <Reveal key={p.judul} delay={i * 0.07} y={16} className="border-t-2 border-brand-blue pt-6">
                   <p.icon size={24} className="text-brand-blue" aria-hidden />
-                  <h3 className="mt-4 fs-18 font-bold text-brand-navy">{p.judul}</h3>
-                  <p className="mt-2 fs-15 leading-relaxed text-slate-600">{p.isi}</p>
+                  <h3 className="mt-4 fs-18 font-bold text-brand-navy">{tr(p.judul)}</h3>
+                  <p className="mt-2 fs-15 leading-relaxed text-slate-600">{tr(p.isi)}</p>
                 </Reveal>
               ))}
             </div>
@@ -346,7 +354,7 @@ export default function LandingPage() {
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full">
                   <Image
                     src={developer.photoUrl}
-                    alt={developer.name || 'Pendiri Leosiqra'}
+                    alt={developer.name || tr('Pendiri Leosiqra')}
                     fill
                     className="object-cover"
                   />
@@ -357,7 +365,7 @@ export default function LandingPage() {
                   )}
                   <p className="mt-2 fs-14 text-slate-600">
                     {developer.name && <b className="text-brand-navy">{developer.name}, </b>}
-                    pembuat Leosiqra
+                    {tr('pembuat Leosiqra')}
                   </p>
                 </div>
               </Reveal>
@@ -372,17 +380,17 @@ export default function LandingPage() {
           <Gelombang className="h-32 sm:h-40" />
           <div className="relative mx-auto max-w-2xl">
             <h2 className="text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-balance sm:text-5xl">
-              Mulai dari satu transaksi hari ini
+              {tr('Mulai dari satu transaksi hari ini')}
             </h2>
             <p className="mx-auto mt-5 max-w-lg leading-relaxed text-white/80">
-              Daftar, isi saldo awal, lalu catat pengeluaran terakhir Anda. Tidak perlu memindahkan catatan lama dulu.
+              {tr('Daftar, isi saldo awal, lalu catat pengeluaran terakhir Anda. Tidak perlu memindahkan catatan lama dulu.')}
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href={homeHref ?? '/auth/register'} className={tombolPutih}>
-                {homeHref ? 'Kembali ke menu utama' : 'Daftar Gratis'}
+                {homeHref ? tr('Kembali ke menu utama') : tr('Daftar Gratis')}
               </Link>
               <Link href="/contoh" className={tombolGarisGelap}>
-                Lihat Demo
+                {tr('Lihat Demo')}
               </Link>
             </div>
           </div>

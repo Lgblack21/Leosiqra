@@ -1,70 +1,35 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { MessageCircle, Mail, Copy, Check, ArrowRight, Plus } from 'lucide-react';
 import { Reveal } from '@/components/landing/Reveal';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
+import { Kaya } from '@/components/situs/Kaya';
 import { getPublicContact, PublicContact } from '@/lib/services/publicContactService';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-const FAQ: Array<{ q: string; a: React.ReactNode }> = [
+const FAQ: { q: Teks; a: Teks }[] = [
   {
     q: 'Saya lupa password',
-    a: (
-      <>
-        Buka halaman{' '}
-        <Link href="/auth/forgot-password" className="font-bold text-indigo-600 hover:underline">
-          Lupa password
-        </Link>{' '}
-        dan masukkan email akun Anda — link untuk membuat password baru akan dikirim. Kalau Anda mendaftar dengan
-        Google, cukup masuk lewat tombol &quot;Lanjutkan dengan Google&quot;.
-      </>
-    ),
+    a: 'Buka halaman [Lupa password](/auth/forgot-password) dan masukkan email akun Anda — link untuk membuat password baru akan dikirim. Kalau Anda mendaftar dengan Google, cukup masuk lewat tombol "Lanjutkan dengan Google".',
   },
   {
     q: 'Bagaimana cara upgrade ke Pro?',
-    a: (
-      <>
-        Masuk ke akun Anda, buka halaman <strong>Konfirmasi Pembayaran Pro</strong>, pilih paket, transfer sesuai
-        nominal, lalu unggah bukti transfernya. Pembayaran diverifikasi manual oleh tim kami, maksimal 1×24 jam.
-      </>
-    ),
+    a: 'Masuk ke akun Anda, buka halaman **Konfirmasi Pembayaran Pro**, pilih paket, transfer sesuai nominal, lalu unggah bukti transfernya. Pembayaran diverifikasi manual oleh tim kami, maksimal 1×24 jam.',
   },
   {
     q: 'Saya ganti HP dan kode Authenticator hilang',
-    a: (
-      <>
-        Hubungi kami lewat WhatsApp atau email dari alamat email akun Anda. Kami akan membantu memverifikasi kepemilikan
-        akun sebelum mengatur ulang verifikasi 2 langkah.
-      </>
-    ),
+    a: 'Hubungi kami lewat WhatsApp atau email dari alamat email akun Anda. Kami akan membantu memverifikasi kepemilikan akun sebelum mengatur ulang verifikasi 2 langkah.',
   },
   {
     q: 'Bagaimana menghapus data saya?',
-    a: (
-      <>
-        Seluruh data keuangan bisa Anda hapus sendiri lewat <strong>Pengaturan → Input Cepat &amp; reset data</strong>.
-        Akun bisa Anda hapus sendiri di <strong>Pengaturan → Privasi &amp; keamanan → Hapus akun</strong> (web) atau
-        tab <strong>Profil → Hapus akun</strong> (aplikasi) —
-        langkahnya ada di <Link href="/privacy#hapus-akun">Kebijakan Privasi</Link>. Tidak bisa masuk lagi? Hubungi kami
-        lewat kontak di atas dari alamat email akun Anda.
-      </>
-    ),
+    a: 'Seluruh data keuangan bisa Anda hapus sendiri lewat **Pengaturan → Input Cepat & reset data**. Akun bisa Anda hapus sendiri di **Pengaturan → Privasi & keamanan → Hapus akun** (web) atau tab **Profil → Hapus akun** (aplikasi) — langkahnya ada di [Kebijakan Privasi](/privacy#hapus-akun). Tidak bisa masuk lagi? Hubungi kami lewat kontak di atas dari alamat email akun Anda.',
   },
   {
     q: 'Apakah data saya aman?',
-    a: (
-      <>
-        Data Anda terikat ke akun Anda dan hanya bisa dibuka lewat sesi login Anda, dikirim lewat HTTPS, dan tidak
-        pernah kami jual. Detail lengkapnya ada di{' '}
-        <Link href="/privacy" className="font-bold text-indigo-600 hover:underline">
-          Kebijakan Privasi
-        </Link>
-        .
-      </>
-    ),
+    a: 'Data Anda terikat ke akun Anda dan hanya bisa dibuka lewat sesi login Anda, dikirim lewat HTTPS, dan tidak pernah kami jual. Detail lengkapnya ada di [Kebijakan Privasi](/privacy).',
   },
 ];
 
@@ -105,6 +70,7 @@ function FaqItem({ q, a, open, onToggle }: { q: string; a: React.ReactNode; open
 }
 
 export default function PublicHubungiKamiPage() {
+  const { tr } = useTeks();
   const [contact, setContact] = useState<PublicContact | null>(null);
   const [loading, setLoading] = useState(true);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -155,12 +121,12 @@ export default function PublicHubungiKamiPage() {
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         >
-          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Bantuan</p>
+          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{tr('Bantuan')}</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-6xl">
-            Ada yang bisa kami <span className="lp-shine italic">bantu?</span>
+            <Kaya teks={tr('Ada yang bisa kami **bantu?**')} tebal="lp-shine italic" />
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-500">
-            Pertanyaan, kendala, atau masukan soal Leosiqra — hubungi kami langsung lewat WhatsApp atau email.
+            {tr('Pertanyaan, kendala, atau masukan soal Leosiqra — hubungi kami langsung lewat WhatsApp atau email.')}
           </p>
         </motion.div>
       </div>
@@ -181,7 +147,7 @@ export default function PublicHubungiKamiPage() {
                 </span>
                 <h2 className="mt-6 font-serif text-2xl">WhatsApp</h2>
                 <p className="mt-1 flex-1 text-sm text-slate-500">
-                  {normalizedWhatsApp ? `+${normalizedWhatsApp}` : 'Belum diatur'}
+                  {normalizedWhatsApp ? `+${normalizedWhatsApp}` : tr('Belum diatur')}
                 </p>
                 {normalizedWhatsApp ? (
                   <a
@@ -190,10 +156,10 @@ export default function PublicHubungiKamiPage() {
                     rel="noopener noreferrer"
                     className="group mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition-all hover:-translate-y-0.5 hover:bg-emerald-700"
                   >
-                    Chat sekarang <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                    {tr('Chat sekarang')} <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
                   </a>
                 ) : (
-                  <p className="mt-6 text-xs text-slate-400">Nomor WhatsApp belum diatur admin.</p>
+                  <p className="mt-6 text-xs text-slate-400">{tr('Nomor WhatsApp belum diatur admin.')}</p>
                 )}
               </Reveal>
 
@@ -201,9 +167,9 @@ export default function PublicHubungiKamiPage() {
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
                   <Mail size={22} />
                 </span>
-                <h2 className="mt-6 font-serif text-2xl">Email</h2>
+                <h2 className="mt-6 font-serif text-2xl">{tr('Email')}</h2>
                 <p className="mt-1 flex-1 break-all text-sm text-slate-500">
-                  {contact?.billingEmail || 'Belum diatur'}
+                  {contact?.billingEmail || tr('Belum diatur')}
                 </p>
                 {contact?.billingEmail ? (
                   <div className="mt-6 flex items-center gap-2">
@@ -211,12 +177,12 @@ export default function PublicHubungiKamiPage() {
                       href={`mailto:${contact.billingEmail}`}
                       className="lp-btn flex-1 rounded-2xl px-6 py-3.5 text-center text-sm font-bold transition-all hover:-translate-y-0.5"
                     >
-                      Kirim email
+                      {tr('Kirim email')}
                     </a>
                     <button
                       type="button"
                       onClick={copyEmail}
-                      aria-label="Salin alamat email"
+                      aria-label={tr('Salin alamat email')}
                       className="shrink-0 rounded-2xl border border-slate-200 bg-white p-3.5 text-slate-500 transition-colors hover:text-slate-800"
                     >
                       <AnimatePresence mode="wait" initial={false}>
@@ -233,21 +199,21 @@ export default function PublicHubungiKamiPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="mt-6 text-xs text-slate-400">Email belum diatur admin.</p>
+                  <p className="mt-6 text-xs text-slate-400">{tr('Email belum diatur admin.')}</p>
                 )}
               </Reveal>
             </div>
           )}
 
           <Reveal className="mt-16">
-            <p className="text-center fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Pertanyaan umum</p>
-            <h2 className="mt-3 text-center font-serif text-3xl sm:text-4xl">Mungkin jawabannya sudah ada di sini</h2>
+            <p className="text-center fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{tr('Pertanyaan umum')}</p>
+            <h2 className="mt-3 text-center font-serif text-3xl sm:text-4xl">{tr('Mungkin jawabannya sudah ada di sini')}</h2>
             <div className="lp-card mt-10 rounded-[28px] px-6 sm:px-8">
               {FAQ.map((f, i) => (
                 <FaqItem
                   key={f.q}
-                  q={f.q}
-                  a={f.a}
+                  q={tr(f.q)}
+                  a={<Kaya teks={tr(f.a)} tautan="font-bold text-indigo-600 hover:underline" />}
                   open={openFaq === i}
                   onToggle={() => setOpenFaq(openFaq === i ? null : i)}
                 />

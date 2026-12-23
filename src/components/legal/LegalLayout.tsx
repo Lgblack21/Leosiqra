@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { CalendarDays, ChevronDown, MessageCircle } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
+import { CatatanBahasa } from '@/components/situs/BahasaSitus';
 import { Reveal } from '@/components/landing/Reveal';
 
 export interface LegalSection {
@@ -85,6 +86,7 @@ export function LegalLayout({
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         >
+          <CatatanBahasa className="mb-6 w-fit" />
           <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{eyebrow}</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-6xl">{title}</h1>
           <p className="mt-5 flex items-center gap-2 text-sm text-slate-500">
