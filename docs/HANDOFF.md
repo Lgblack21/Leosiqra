@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.47.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.48.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.48.0 (web saja), menunggu "gas": 3 bahasa tahap 4F = Stok, Laporan (layar & PDF), Tim.** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah. Excel laporan, isi kartu staf, info login tim sengaja tetap Indonesia. Halaman /tim (StaffApp) belum masuk `SUDAH`. Berikutnya 4G: layar pinjaman (teks saja).
+- **2026-12-23 — 4.49.0 (web saja), menunggu "gas": 3 bahasa tahap 4G = layar usaha pinjaman, teks saja.** Tanpa SQL, native & Worker tidak berubah; `lib/usaha/pinjaman.ts` (hitungan) dan data yang dikirim ke server tidak disentuh.
+  Kunci kelompok telat, frekuensi, nama level, dan jenis jaminan tetap Indonesia di kode, cuma tampilannya lewat `trBebas()`. Tanggal jadwal lewat `useTglJadwal()`. Isi kartu pinjaman (`KartuPinjaman.tsx`), Excel, dan pesan WA sengaja tetap Indonesia. `/tim` (StaffApp) belum.
+  Berikutnya: Olahragaku, Sehat, Ladang, Teduh, Fokus, Cerita, dan fitur tambahan lain; lalu tahap 5 (website, login, teks Worker).
+- **2026-12-23 — 4.48.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51283608788, PR 78): 3 bahasa tahap 4F = Stok, Laporan (layar & PDF), Tim.** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah. Excel laporan, isi kartu staf, info login tim sengaja tetap Indonesia. Halaman /tim (StaffApp) belum masuk `SUDAH`. Berikutnya 4G: layar pinjaman (teks saja).
 - **2026-12-23 — 4.47.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51277074679, PR 77): 3 bahasa tahap 4E = Kasir (termasuk editor tampilan & harga), Pelanggan, Invoice.** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
   Isi struk, kertas invoice (`ref={kertas}` di `Invoice.tsx`), pesan WA, dan perintah AI sengaja tetap Indonesia. Nama biaya marketplace disimpan dalam Bahasa Indonesia. Panel struk dicari lewat `aside[data-struk]`, bukan lagi `aria-label`.
   Berikutnya: 4F Stok/Laporan/Tim, 4G layar pinjaman (teks saja).

@@ -20,6 +20,7 @@ const LANGKAH = ['Data diri', 'Foto diri', 'Foto KTP', 'Setujui'] as const;
 
 /** Foto anggota (privat) atau inisial. */
 export function FotoAnggota({ shopId, b, className }: { shopId: string; b: Borrower; className?: string }) {
+  const { tr } = useTeks();
   const [gagal, setGagal] = useState(false);
   if (!b.hasPhoto || gagal)
     return (
@@ -31,7 +32,7 @@ export function FotoAnggota({ shopId, b, className }: { shopId: string; b: Borro
     // eslint-disable-next-line @next/next/no-img-element -- foto privat lewat endpoint berlogin (bukan optimizer)
     <img
       src={shopLoanService.memberFileUrl(shopId, b, 'foto')}
-      alt={`Foto ${b.name}`}
+      alt={tr('Foto {a}', { a: b.name })}
       onError={() => setGagal(true)}
       className={cn('shrink-0 rounded-full bg-slate-100 object-cover', className)}
     />
@@ -49,6 +50,7 @@ export function AnggotaWizard({
   existing?: Borrower;
   onDone: (b: { id: string; name: string; memberNo: string | null }) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
     name: existing?.name ?? '',
@@ -150,7 +152,7 @@ export function AnggotaWizard({
             <Loader2 className="animate-spin text-slate-400" />
           ) : ada ? (
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / foto privat berlogin
-            <img src={ada} alt={ktpMode ? 'Foto KTP' : 'Foto diri'} className="h-full w-full object-cover" />
+            <img src={ada} alt={ktpMode ? tr('Foto KTP') : tr('Foto diri')} className="h-full w-full object-cover" />
           ) : ktpMode ? (
             <IdCard size={44} className="text-slate-300" />
           ) : (
@@ -159,7 +161,7 @@ export function AnggotaWizard({
         </div>
         <div className="grid grid-cols-2 gap-2">
           <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 fs-13 font-bold text-white dark:bg-white dark:text-slate-900">
-            <Camera size={15} /> {ada ? 'Foto ulang' : 'Ambil foto'}
+            <Camera size={15} /> {ada ? tr('Foto ulang') : tr('Ambil foto')}
             <input
               type="file"
               accept="image/*"
@@ -172,7 +174,7 @@ export function AnggotaWizard({
             />
           </label>
           <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 fs-13 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <ImagePlus size={15} /> Dari galeri
+            <ImagePlus size={15} /> {tr('Dari galeri')}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -187,8 +189,8 @@ export function AnggotaWizard({
         <p className="flex items-start gap-1.5 fs-12 text-slate-500">
           <Lock size={13} className="mt-0.5 shrink-0" />
           {ktpMode
-            ? 'Pastikan tulisan KTP terbaca dan tidak silau. Foto KTP disimpan privat — hanya kamu yang bisa membukanya, tidak tampil di kartu.'
-            : 'Wajah terlihat jelas, tanpa kacamata hitam. Foto ini tampil di kartu anggota.'}
+            ? tr('Pastikan tulisan KTP terbaca dan tidak silau. Foto KTP disimpan privat — hanya kamu yang bisa membukanya, tidak tampil di kartu.')
+            : tr('Wajah terlihat jelas, tanpa kacamata hitam. Foto ini tampil di kartu anggota.')}
         </p>
       </div>
     );
@@ -196,12 +198,12 @@ export function AnggotaWizard({
 
   return (
     <div className="space-y-5">
-      <ol className="grid grid-cols-4 gap-1.5" aria-label="Langkah pendaftaran">
+      <ol className="grid grid-cols-4 gap-1.5" aria-label={tr('Langkah pendaftaran')}>
         {LANGKAH.map((l, i) => (
           <li key={l}>
             <span className={cn('block h-1.5 rounded-full', i <= step ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700')} />
             <span className={cn('mt-1 block truncate fs-11 font-semibold', i === step ? 'text-slate-900 dark:text-white' : 'text-slate-400')}>
-              {i + 1}. {l}
+              {i + 1}. {tr(l)}
             </span>
           </li>
         ))}
@@ -210,24 +212,24 @@ export function AnggotaWizard({
       {step === 0 && (
         <div className="space-y-3">
           <label className="block">
-            <span className={labelCls}>Nama lengkap (sesuai KTP)</span>
+            <span className={labelCls}>{tr('Nama lengkap (sesuai KTP)')}</span>
             <input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={60} className={fieldCls} autoFocus />
           </label>
           <label className="block">
-            <span className={labelCls}>Nomor WhatsApp</span>
+            <span className={labelCls}>{tr('Nomor WhatsApp')}</span>
             <input value={form.wa} onChange={(e) => set('wa', e.target.value)} inputMode="tel" placeholder="08…" className={fieldCls} />
           </label>
           <label className="block">
-            <span className={labelCls}>Alamat</span>
-            <textarea value={form.address} onChange={(e) => set('address', e.target.value)} maxLength={200} rows={2} placeholder="Jalan, RT/RW, kelurahan, patokan rumah" className={fieldCls} />
+            <span className={labelCls}>{tr('Alamat')}</span>
+            <textarea value={form.address} onChange={(e) => set('address', e.target.value)} maxLength={200} rows={2} placeholder={tr('Jalan, RT/RW, kelurahan, patokan rumah')} className={fieldCls} />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className={labelCls}>Pekerjaan / usaha (opsional)</span>
-              <input value={form.job} onChange={(e) => set('job', e.target.value)} maxLength={60} placeholder="Mis. pedagang sayur" className={fieldCls} />
+              <span className={labelCls}>{tr('Pekerjaan / usaha (opsional)')}</span>
+              <input value={form.job} onChange={(e) => set('job', e.target.value)} maxLength={60} placeholder={tr('Mis. pedagang sayur')} className={fieldCls} />
             </label>
             <label className="block">
-              <span className={labelCls}>Catatan (opsional)</span>
+              <span className={labelCls}>{tr('Catatan (opsional)')}</span>
               <input value={form.note} onChange={(e) => set('note', e.target.value)} maxLength={120} className={fieldCls} />
             </label>
           </div>
@@ -248,15 +250,15 @@ export function AnggotaWizard({
               <span className="block line-clamp-2">{form.address}</span>
               {form.job && <span className="block">{form.job}</span>}
               <span className="mt-1 flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-                <Check size={13} /> Foto KTP ada (privat)
+                <Check size={13} /> {tr('Foto KTP ada (privat)')}
               </span>
             </span>
           </div>
           <label className="flex items-start gap-2.5 rounded-2xl bg-amber-50 p-3 fs-13 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
             <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
             <span>
-              Anggota setuju data diri, foto, dan foto KTP-nya disimpan oleh <b>{shop.name}</b> untuk keperluan pinjaman, dan
-              boleh minta datanya dihapus kalau sudah tidak meminjam.
+              {tr('Anggota setuju data diri, foto, dan foto KTP-nya disimpan oleh')} <b>{shop.name}</b>{' '}
+              {tr('untuk keperluan pinjaman, dan boleh minta datanya dihapus kalau sudah tidak meminjam.')}
             </span>
           </label>
         </div>
@@ -264,7 +266,7 @@ export function AnggotaWizard({
 
       {error && (
         <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       <div className="flex gap-2">
@@ -278,12 +280,12 @@ export function AnggotaWizard({
             disabled={Boolean(busy)}
             className="flex items-center gap-1 rounded-full bg-slate-100 px-4 py-3 fs-14 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
-            <ChevronLeft size={16} /> Kembali
+            <ChevronLeft size={16} /> {tr('Kembali')}
           </button>
         )}
         {step < 3 ? (
           <button type="button" onClick={lanjut} disabled={Boolean(busy)} className="flex-1 rounded-full bg-emerald-600 py-3 fs-14 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50">
-            Lanjut
+            {tr('Lanjut')}
           </button>
         ) : (
           <button
@@ -292,7 +294,7 @@ export function AnggotaWizard({
             disabled={Boolean(busy)}
             className="flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-600 py-3 fs-14 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50"
           >
-            {busy ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />} {busy || (existing?.registered ? 'Simpan' : 'Daftarkan anggota')}
+            {busy ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />} {(busy && trBebas(busy)) || (existing?.registered ? tr('Simpan') : tr('Daftarkan anggota'))}
           </button>
         )}
       </div>
