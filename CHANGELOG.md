@@ -237,6 +237,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.61.0 | 24 Des 2026 | Website dan halaman masuk dalam 3 bahasa |
 | 4.62.0 | 24 Des 2026 | Halaman mulai dalam 3 bahasa |
 | 4.63.0 | 24 Des 2026 | Leo menjawab dalam bahasa pilihanmu |
+| 4.65.0 | 24 Des 2026 | Notifikasi dan email 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -250,6 +251,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.65.0 — 2026-12-24 — Notifikasi dan email 3 bahasa
+
+- Notifikasi di HP dan daftar notifikasi (ikon lonceng) ikut bahasa yang kamu pilih: Indonesia, English, atau Mandarin. Ini termasuk pengingat tagihan, peringatan anggaran, ringkasan harian, serta rekap mingguan dan bulanan.
+- Email kode masuk, reset kata sandi, dan laporan bulanan juga ikut bahasamu.
+- Nama rekening, kategori buatanmu, dan judul pengingat tetap seperti yang kamu tulis.
+- Pilihan bahasa sekarang ikut tersimpan di akun untuk notifikasi. Setelah ganti bahasa, buka Leosiqra sekali lagi supaya notifikasi berikutnya ikut berubah.
 
 ## 4.63.0 — 2026-12-24 — Leo menjawab dalam bahasa pilihanmu
 

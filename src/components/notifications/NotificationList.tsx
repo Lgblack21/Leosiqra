@@ -244,6 +244,7 @@ export function NotificationItems({
 function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: () => void; onRemove: () => void }) {
   const { tr } = useTeks();
   const teks = useTeks();
+  const { notif } = teks;
   const reduce = useReducedMotion();
   // Arah keluar: ikut arah geser; tombol X = ke kanan.
   const [dir, setDir] = useState(1);
@@ -303,10 +304,12 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
             <span
               className={cn('block fs-14 leading-snug text-slate-900 dark:text-slate-100', !n.read && 'font-semibold')}
             >
-              {n.title}
+              {notif(n.title)}
             </span>
             {n.body && (
-              <span className="mt-0.5 block fs-12 leading-snug text-slate-500 dark:text-slate-400">{n.body}</span>
+              <span className="mt-0.5 block fs-12 leading-snug text-slate-500 dark:text-slate-400">
+                {notif(n.body)}
+              </span>
             )}
             <span className="mt-1 block fs-11 text-slate-400 dark:text-slate-500">{timeAgo(n.createdAt, teks)}</span>
           </span>
@@ -317,7 +320,7 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
             setDir(1);
             onRemove();
           }}
-          aria-label={tr('Hapus notifikasi: {a}', { a: n.title })}
+          aria-label={tr('Hapus notifikasi: {a}', { a: notif(n.title) })}
           title={tr('Hapus')}
           className="m-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 focus-visible:opacity-100 group-hover:opacity-100 dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 [@media(hover:hover)]:opacity-0"
         >
