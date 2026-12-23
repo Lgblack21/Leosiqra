@@ -10,7 +10,7 @@ import {
   type FeedbackItem,
 } from '@/lib/services/feedbackService';
 import { cn } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 export const CATEGORIES: { id: FeedbackCategory; emoji: string; label: string; hint: string; placeholder: string }[] = [
   {
@@ -253,7 +253,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
 
               {error && (
                 <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 dark:bg-rose-500/10">
-                  {error}
+                  <TeksBebas isi={error} />
                 </p>
               )}
 

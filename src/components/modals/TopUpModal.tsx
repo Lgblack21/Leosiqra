@@ -11,7 +11,7 @@ import { updateMemberTotals } from '@/lib/services/userService';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface TopUpModalProps {
   userId: string;
@@ -203,7 +203,7 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
       <div className="space-y-5 max-h-[75vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

@@ -8,7 +8,7 @@ import { auth } from '@/lib/cf-client';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface AddWalletSheetProps {
   isOpen: boolean;
@@ -66,7 +66,7 @@ export function AddWalletSheet({ isOpen, onClose }: AddWalletSheetProps) {
       <div className="space-y-4">
         {error && (
           <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

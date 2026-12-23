@@ -23,7 +23,7 @@ import { LeoCoin } from '@/components/coin/LeoCoin';
 import { LSQ_NAME, LSQ_RULE, LSQ_SYMBOL, formatLsq } from '@/lib/lsq';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { TIER_LABEL, tierRank, type PaidTier, type Tier } from '@/lib/paket';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 const noopSubscribe = () => () => {};
 
@@ -200,7 +200,7 @@ function Unavailable({ error, onRetry }: { error: string; onRetry: () => void })
   const { tr } = useTeks();
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-5 text-center">
-      <p className="fs-14 text-slate-600">{error}</p>
+      <p className="fs-14 text-slate-600"><TeksBebas isi={error} /></p>
       <button
         type="button"
         onClick={onRetry}

@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.61.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.62.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-24 — 4.62.0 (web saja), menunggu "gas": 3 bahasa tahap 5B = `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-24 — 4.63.0 (web + Worker), menunggu "gas": 3 bahasa tahap 5C bagian 1 = jawaban AI & pesan galat server.** Tanpa SQL, native tidak berubah.
+  Bahasa dikirim ke Worker lewat cookie `leosiqra_bahasa` (ditulis `lib/bahasaDepan.ts`), dibaca `bahasaUser()`, dan ditambahkan ke ujung prompt oleh `aturanBahasaAi()`. Untuk bahasa Indonesia prompt-nya tidak berubah. Pesan galat Worker tetap Indonesia dan diterjemahkan klien saat tampil: `KAMUS`, atau `lib/bahasa/polaGalat.ts` untuk pesan yang memuat nama/angka. Pesan usaha pinjaman, admin, dan promo belum. Berikutnya: push, email, dan insight dari cron (butuh bahasa tersimpan di akun).
+- **2026-12-24 — 4.62.0 (web saja), LIVE 24 Des (PR 91, run 51404509079): 3 bahasa tahap 5B = `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
   Catatan pertama di `/mulai` mengirim bahasa ke `parseQuickText`. `/contoh` sengaja belum: halamannya sedang didesain ulang di thread lain. Kamusnya sudah ada, tinggal pasang `useTeks` dan tambah `contoh` ke `SUDAH` (`lib/bahasa/teks.ts`). Belum diterjemahkan: artikel, legal, `/panduan`, dan teks dari Worker (tahap 5C).
 - **2026-12-24 — 4.61.0 (web saja), LIVE 24 Des (PR 90, run 51397328688): 3 bahasa tahap 5A = beranda website, `/hubungi-kami`, `/install`, `/auth/*`, `/masuk/daftar`, `/masuk/lupa-sandi`, 2FA, dan langkah perangkat baru.** Tanpa SQL, native & Worker tidak berubah.
   Pilihan bahasa di `components/situs/BahasaSitus.tsx`. Kalimat bertautan ditulis `[label](/path)` di kamus dan dirender `Kaya`. HTML statis (yang dibaca Google) tetap Indonesia. Pesan galat login dari Worker diterjemahkan di klien lewat `trBebas`: kalau kalimat di Worker berubah, kuncinya di kamus ikut diubah. Berikutnya 5B: `/mulai`, `/contoh`, `/izinkan-ai`; 5C: teks Worker lain (galat, push, email) dan jawaban AI.

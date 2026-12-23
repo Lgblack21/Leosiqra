@@ -179,7 +179,7 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
           {
             role: 'leo',
             text: /batas|kuota|terlalu|gangguan|AI/i.test(raw)
-              ? raw
+              ? trBebas(raw)
               : tr('Waduh, aku lagi ada kendala. Coba kirim ulang sebentar lagi ya.'),
           },
         ]);
@@ -187,7 +187,7 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
         setThinking(false);
       }
     },
-    [thinking, topic, tr],
+    [thinking, topic, tr, trBebas],
   );
 
   const asked = new Set(msgs.filter((m) => m.role === 'user').map((m) => m.text));

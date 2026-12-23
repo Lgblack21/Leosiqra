@@ -14,7 +14,7 @@ import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { RecurringSheet } from '@/components/app/recurring/RecurringSheet';
 import { PER_MONTH } from '@/lib/recurringIntervals';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 const TYPE_STYLE: Record<string, string> = {
   Pemasukan: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
@@ -159,7 +159,7 @@ export default function AppRecurringPage() {
 
       {error && (
         <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-          {error}
+          <TeksBebas isi={error} />
         </div>
       )}
 

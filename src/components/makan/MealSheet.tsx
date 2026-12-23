@@ -20,7 +20,7 @@ import {
   type MealSlot,
 } from '@/lib/meals';
 import { cn, formatIDR } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 export type SheetState = { mode: 'new'; file?: File } | { mode: 'edit'; meal: Meal };
 
@@ -336,7 +336,7 @@ export function MealSheet({
 
           {error ? (
             <p className="rounded-2xl bg-rose-50 px-3.5 py-2.5 fs-13 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-              {error}
+              <TeksBebas isi={error} />
             </p>
           ) : null}
 

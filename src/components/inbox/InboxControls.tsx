@@ -156,7 +156,7 @@ export function InboxControls({
   if (inbox.error)
     return (
       <p className="rounded-[22px] bg-slate-50 p-4 fs-14 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-        {inbox.error}
+        {teks.trBebas(inbox.error)}
       </p>
     );
   if (!data) return <p className="py-4 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>;

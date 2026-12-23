@@ -20,7 +20,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useFeedback } from '@/components/ui/Feedback';
 import { dueFromPayload, dueLabel, type DebtDue } from '@/lib/debtDue';
 import { DueDateInput } from '@/components/debts/DueDateInput';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 const STATUS_OPTIONS = ['Belum lunas', 'Lunas', 'Semua'] as const;
 type StatusFilter = (typeof STATUS_OPTIONS)[number];
@@ -520,7 +520,7 @@ export default function HutangPanel() {
 
       {error && (
         <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm font-medium text-rose-600">
-          {error}
+          <TeksBebas isi={error} />
         </div>
       )}
 

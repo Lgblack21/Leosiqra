@@ -20,7 +20,7 @@ import { cn, formatIDR } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { AddBudgetSheet } from '@/components/app/budget/AddBudgetSheet';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 export default function AppBudgetPage() {
   const { tr, kat, tgl } = useTeks();
@@ -245,7 +245,7 @@ export default function AppBudgetPage() {
 
       {error && (
         <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-          {error}
+          <TeksBebas isi={error} />
         </div>
       )}
 

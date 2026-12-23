@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Lock, Save, Eye, EyeOff } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { TeksBebas } from '@/lib/bahasa/teks';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -87,7 +88,7 @@ export const ChangePasswordModal = ({ isOpen, onClose, hasPassword = true }: Cha
       <div className="space-y-5">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
         {success && (

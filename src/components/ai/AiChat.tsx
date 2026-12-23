@@ -179,7 +179,7 @@ export function AiChat({
         const msg = /terlalu banyak/i.test(raw)
           ? tr('Pelan-pelan dulu ya 😅 kamu kirim banyak pesan barusan. Coba lagi sebentar lagi.')
           : /batas|kuota|AI Leosiqra|gangguan/i.test(raw)
-            ? raw
+            ? trBebas(raw)
             : tr('Waduh, aku lagi ada kendala nih. Coba kirim ulang sebentar lagi ya.');
         setMessages((cur) => [...(cur ?? []), { role: 'model', text: msg, at: new Date(), fresh: true }]);
       } finally {
@@ -187,7 +187,7 @@ export function AiChat({
         loadQuota();
       }
     },
-    [thinking, loadQuota, tr],
+    [thinking, loadQuota, tr, trBebas],
   );
 
   const reset = useCallback(async () => {

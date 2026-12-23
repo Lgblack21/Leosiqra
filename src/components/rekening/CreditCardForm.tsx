@@ -14,7 +14,7 @@ import { CARD_COLOR_OPTIONS } from '@/lib/cardColors';
 import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
 import { imageFileToBase64 } from '@/lib/quick/ai';
 import { cn, formatMoney } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Form khusus kartu kredit (tambah & ubah) — menggantikan form rekening umum
 // untuk jenis "Credit Card". Pratinjau kartu ikut berubah saat diisi; "Pindai
@@ -447,7 +447,7 @@ export function CreditCardForm({
 
         {error && (
           <p className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-medium text-rose-600 ring-1 ring-rose-100">
-            {error}
+            <TeksBebas isi={error} />
           </p>
         )}
 
