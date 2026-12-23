@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — Web 4.43.0 (belum deploy, menunggu "gas"): finishing website publik (SEO, performa, aksesibilitas).** Tanpa SQL, Worker & native tidak berubah. Nomor 4.41.0 dan 4.42.0 dipakai PR 73.
+- **2026-12-23 — Web 4.43.0 (web saja), "gas" 23 Des (PR 75): finishing website publik (SEO, performa, aksesibilitas).** Tanpa SQL, Worker & native tidak berubah. Nomor 4.41.0 dan 4.42.0 dipakai PR 73.
   Metadata halaman publik lewat `metaSitus()` (`src/lib/metaSitus.ts`); daftar, lupa, reset = noindex, **login tetap diindeks** (keputusan Bos, sitelink Google). JSON-LD pindah dari layout akar ke beranda + panduan; harga di JSON-LD = `STANDARD_PRICING`.
   Kamus en/zh (`lib/bahasa/kamus.ts`) sekarang `import()` terpisah, hanya diunduh kalau bahasanya bukan Indonesia; `tulis-offline.mjs` tetap menyimpannya untuk mode offline. Jangan impor `KAMUS` sebagai nilai dari komponen (cukup `useTeks()`), nanti 155 KB ikut lagi ke semua halaman.
   Alamat tak dikenal masih menampilkan halaman kosong (404 tanpa isi): `[assets]` di wrangler.toml belum punya `not_found_handling`. Halamannya sudah ada (`app/not-found.tsx`), tapi mengaktifkannya bisa membuat navigasi `/api/auth/google` tidak sampai ke Worker (compat date ≥ 2025-04), jadi uji dulu.
