@@ -155,7 +155,7 @@ export const teksId = ALAT.id;
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
 const SUDAH =
-  /^\/($|(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku|sehat|ladang|teduh|fokus|cerita|stiker|kanvas|cek-keuangan|peta|tim|panduan-fitur|versi|bantuan|auth|masuk|hubungi-kami|install|mulai|contoh|izinkan-ai)(\/|$))/;
+  /^\/($|(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku|sehat|ladang|teduh|fokus|cerita|stiker|kanvas|cek-keuangan|peta|tim|panduan-fitur|versi|bantuan|auth|masuk|hubungi-kami|install|mulai|izinkan-ai)(\/|$))/;
 
 /** Isi di dalam provider ini selalu ikut pilihan bahasa, juga di halaman yang belum masuk SUDAH (mis. panel Pengaturan). */
 export const BahasaSelalu = createContext(false);

@@ -235,7 +235,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.58.0 | 23 Des 2026 | Kanvas dan Cek Keuangan dalam 3 bahasa |
 | 4.59.0 | 23 Des 2026 | Peta Belanja dalam 3 bahasa |
 | 4.61.0 | 24 Des 2026 | Website dan halaman masuk dalam 3 bahasa |
-| 4.62.0 | 24 Des 2026 | Mode contoh dan halaman mulai dalam 3 bahasa |
+| 4.62.0 | 24 Des 2026 | Halaman mulai dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -250,10 +250,9 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.62.0 — 2026-12-24 — Mode contoh dan halaman mulai dalam 3 bahasa
+## 4.62.0 — 2026-12-24 — Halaman mulai dalam 3 bahasa
 
-- Mode contoh sekarang bisa dicoba dalam bahasa Indonesia, Inggris, dan Mandarin, termasuk data contohnya.
-- Halaman mulai (pilih tujuan, pengingat, dan catatan pertama) juga tersedia dalam 3 bahasa. Catatan pertama paham tulisan seperti “Coffee 25k” dan “咖啡 2.5万”.
+- Halaman mulai (pilih tujuan, pengingat, dan catatan pertama) sekarang tersedia dalam bahasa Indonesia, Inggris, dan Mandarin. Catatan pertama paham tulisan seperti “Coffee 25k” dan “咖啡 2.5万”.
 - Halaman izin untuk menghubungkan aplikasi AI ikut bahasa yang kamu pilih.
 
 ## 4.61.0 — 2026-12-24 — Website dan halaman masuk dalam 3 bahasa

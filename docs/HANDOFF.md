@@ -18,8 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-24 — 4.62.0 (web saja), menunggu "gas": 3 bahasa tahap 5B = `/contoh`, `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
-  Data contoh tetap tersimpan dalam bahasa Indonesia dan hanya diterjemahkan saat tampil. Input cepat di kedua halaman mengirim bahasa ke `parseQuickText`. Belum diterjemahkan: artikel, legal, `/panduan`, dan teks dari Worker (tahap 5C).
+- **2026-12-24 — 4.62.0 (web saja), menunggu "gas": 3 bahasa tahap 5B = `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
+  Catatan pertama di `/mulai` mengirim bahasa ke `parseQuickText`. `/contoh` sengaja belum: halamannya sedang didesain ulang di thread lain. Kamusnya sudah ada, tinggal pasang `useTeks` dan tambah `contoh` ke `SUDAH` (`lib/bahasa/teks.ts`). Belum diterjemahkan: artikel, legal, `/panduan`, dan teks dari Worker (tahap 5C).
 - **2026-12-24 — 4.61.0 (web saja), LIVE 24 Des (PR 90, run 51397328688): 3 bahasa tahap 5A = beranda website, `/hubungi-kami`, `/install`, `/auth/*`, `/masuk/daftar`, `/masuk/lupa-sandi`, 2FA, dan langkah perangkat baru.** Tanpa SQL, native & Worker tidak berubah.
   Pilihan bahasa di `components/situs/BahasaSitus.tsx`. Kalimat bertautan ditulis `[label](/path)` di kamus dan dirender `Kaya`. HTML statis (yang dibaca Google) tetap Indonesia. Pesan galat login dari Worker diterjemahkan di klien lewat `trBebas`: kalau kalimat di Worker berubah, kuncinya di kamus ikut diubah. Berikutnya 5B: `/mulai`, `/contoh`, `/izinkan-ai`; 5C: teks Worker lain (galat, push, email) dan jawaban AI.
 - **2026-12-23 — 4.60.0 (web saja), LIVE 24 Des (PR 89, run 51393930233): 3 bahasa tahap 4R = aplikasi Tim (`/tim`), kartu e-money, `/panduan-fitur`, `/versi`, `/bantuan`, lembar keamanan di `KunciAplikasi`.** Tanpa SQL, native & Worker tidak berubah.
