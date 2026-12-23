@@ -236,7 +236,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.59.0 | 23 Des 2026 | Peta Belanja dalam 3 bahasa |
 | 4.61.0 | 24 Des 2026 | Website dan halaman masuk dalam 3 bahasa |
 | 4.62.0 | 24 Des 2026 | Halaman mulai dalam 3 bahasa |
-| 4.63.0 | 24 Des 2026 | Demo dengan semua fitur |
+| 4.64.0 | 24 Des 2026 | Demo dengan semua fitur |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
