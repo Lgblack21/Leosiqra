@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, BadgeCheck, Bot, Check, Eye, Loader2, PenLine, ShieldCheck, X } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
+import { Kaya } from '@/components/situs/Kaya';
 import { cn } from '@/lib/utils';
+import { useLangDokumen, useTeks } from '@/lib/bahasa/teks';
 
 // Layar persetujuan OAuth Leosiqra MCP (tahap 3, docs/rancangan/mcp.md).
 // Alur: claude.ai/ChatGPT → GET /oauth/authorize (Worker memvalidasi) → halaman
@@ -23,6 +26,8 @@ interface AuthorizeInfo {
 }
 
 export default function IzinkanAiPage() {
+  const { tr, trBebas } = useTeks();
+  useLangDokumen();
   const [query, setQuery] = useState('');
   const [info, setInfo] = useState<AuthorizeInfo | null>(null);
   const [error, setError] = useState('');
@@ -75,7 +80,8 @@ export default function IzinkanAiPage() {
   const writeAvailable = Boolean(info?.canWrite && info?.writeRequested);
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-10">
+    <main className="relative min-h-screen bg-slate-50 flex items-center justify-center px-4 py-14">
+      <PilihBahasaSitus className="absolute right-2 top-2" />
       <div className="w-full max-w-md bg-white rounded-[28px] border border-slate-100 shadow-sm p-6 md:p-8 space-y-6">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
@@ -83,7 +89,7 @@ export default function IzinkanAiPage() {
           </div>
           <div className="min-w-0">
             <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Leosiqra</p>
-            <h1 className="text-lg font-black text-slate-900 tracking-tight leading-tight">Hubungkan aplikasi AI</h1>
+            <h1 className="text-lg font-black text-slate-900 tracking-tight leading-tight">{tr('Hubungkan aplikasi AI')}</h1>
           </div>
         </div>
 
@@ -94,20 +100,24 @@ export default function IzinkanAiPage() {
         ) : !info ? (
           <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl space-y-2">
             <p className="text-sm font-black text-rose-700 flex items-center gap-2">
-              <AlertTriangle size={16} /> Permintaan tidak bisa diproses
+              <AlertTriangle size={16} /> {tr('Permintaan tidak bisa diproses')}
             </p>
             <p className="text-xs font-medium text-rose-700 leading-relaxed">
-              {error || 'Permintaan izin tidak valid.'}
+              {trBebas(error || 'Permintaan izin tidak valid.')}
             </p>
             <p className="fs-11 font-medium text-rose-600 leading-relaxed">
-              Tutup halaman ini lalu ulangi pemasangan connector dari aplikasi AI-nya.
+              {tr('Tutup halaman ini lalu ulangi pemasangan connector dari aplikasi AI-nya.')}
             </p>
           </div>
         ) : (
           <>
             <div className="space-y-3">
               <p className="text-sm font-medium text-slate-600 leading-relaxed">
-                <b className="text-slate-900">{info.clientName}</b> meminta akses ke akun Leosiqra kamu.
+                <Kaya
+                  teks={tr('**{a}** meminta akses ke akun Leosiqra kamu.')}
+                  isi={{ a: info.clientName }}
+                  tebal="font-bold text-slate-900"
+                />
               </p>
               <div
                 className={cn(
@@ -115,20 +125,20 @@ export default function IzinkanAiPage() {
                   info.verified ? 'bg-emerald-50 border-emerald-100' : 'bg-amber-50 border-amber-200',
                 )}
               >
-                <p className="fs-10 font-black uppercase tracking-widest text-slate-500">Akan kembali ke</p>
+                <p className="fs-10 font-black uppercase tracking-widest text-slate-500">{tr('Akan kembali ke')}</p>
                 <p className="text-base font-black text-slate-900 break-all">{info.redirectHost}</p>
                 {info.verified ? (
                   <p className="mt-1 fs-11 font-bold text-emerald-700 flex items-center gap-1">
-                    <BadgeCheck size={14} /> Domain aplikasi AI resmi yang dikenal Leosiqra
+                    <BadgeCheck size={14} /> {tr('Domain aplikasi AI resmi yang dikenal Leosiqra')}
                   </p>
                 ) : (
                   <p className="mt-1 fs-11 font-bold text-amber-700 leading-relaxed">
-                    Tidak terverifikasi. Lanjutkan hanya kalau kamu sendiri yang sedang memasang aplikasi di domain ini.
+                    {tr('Tidak terverifikasi. Lanjutkan hanya kalau kamu sendiri yang sedang memasang aplikasi di domain ini.')}
                   </p>
                 )}
               </div>
               <p className="fs-11 font-medium text-slate-400">
-                Masuk sebagai <span className="font-bold text-slate-600">{info.userEmail}</span>
+                {tr('Masuk sebagai')} <span className="font-bold text-slate-600">{info.userEmail}</span>
               </p>
             </div>
 
@@ -136,7 +146,7 @@ export default function IzinkanAiPage() {
               <li className="flex items-start gap-2.5 text-xs font-medium text-slate-600">
                 <Eye size={15} className="text-emerald-600 mt-0.5 shrink-0" />
                 <span>
-                  <b>Membaca</b> rekening &amp; saldo, transaksi, laporan bulanan, budget, dan kategori.
+                  <Kaya teks={tr('**Membaca** rekening & saldo, transaksi, laporan bulanan, budget, dan kategori.')} />
                 </span>
               </li>
               <li>
@@ -155,25 +165,35 @@ export default function IzinkanAiPage() {
                   />
                   <PenLine size={15} className="mt-0.5 shrink-0" />
                   <span>
-                    <b>Mengubah</b> Usahaku (usaha, katalog, tampilan kasir)
-                    {info.canWriteMoney ? ', mencatat transaksi & mengatur budget' : ' — transaksi & budget khusus PRO'}
-                    {!info.canWrite ? ' (tidak tersedia)' : !info.writeRequested ? ' (tidak diminta aplikasi ini)' : ''}
+                    <Kaya
+                      teks={
+                        info.canWriteMoney
+                          ? tr('**Mengubah** Usahaku (usaha, katalog, tampilan kasir), mencatat transaksi & mengatur budget')
+                          : tr('**Mengubah** Usahaku (usaha, katalog, tampilan kasir) — transaksi & budget khusus PRO')
+                      }
+                    />
+                    {!info.canWrite
+                      ? ` (${tr('tidak tersedia')})`
+                      : !info.writeRequested
+                        ? ` (${tr('tidak diminta aplikasi ini')})`
+                        : ''}
                     .
                   </span>
                 </label>
               </li>
               <li className="flex items-start gap-2.5 text-xs font-medium text-slate-500">
                 <ShieldCheck size={15} className="text-slate-400 mt-0.5 shrink-0" />
-                <span>AI tidak pernah bisa menghapus data, transfer, atau mengubah password.</span>
+                <span>{tr('AI tidak pernah bisa menghapus data, transfer, atau mengubah password.')}</span>
               </li>
             </ul>
 
             <p className="fs-11 font-medium text-slate-400 leading-relaxed">
-              Data yang dibaca AI dikirim ke penyedia aplikasi tersebut. Koneksi bisa diputus kapan saja di Profil →
-              Hubungkan ke AI, dan otomatis terputus saat password diganti/direset.
+              {tr(
+                'Data yang dibaca AI dikirim ke penyedia aplikasi tersebut. Koneksi bisa diputus kapan saja di Profil → Hubungkan ke AI, dan otomatis terputus saat password diganti/direset.',
+              )}
             </p>
 
-            {error && <p className="fs-11 font-bold text-rose-500">{error}</p>}
+            {error && <p className="fs-11 font-bold text-rose-500">{trBebas(error)}</p>}
 
             <div className="flex gap-2">
               <button
@@ -181,14 +201,14 @@ export default function IzinkanAiPage() {
                 disabled={submitting !== null}
                 className="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 text-xs font-black disabled:opacity-50"
               >
-                {submitting === 'deny' ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />} Tolak
+                {submitting === 'deny' ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />} {tr('Tolak')}
               </button>
               <button
                 onClick={() => decide(true)}
                 disabled={submitting !== null}
                 className="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-black hover:bg-indigo-700 disabled:opacity-50"
               >
-                {submitting === 'allow' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Izinkan
+                {submitting === 'allow' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {tr('Izinkan')}
               </button>
             </div>
           </>

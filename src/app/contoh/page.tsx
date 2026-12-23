@@ -40,14 +40,16 @@ import {
 } from '@/lib/demoData';
 import { parseQuickText } from '@/lib/quick/parse';
 import { cn, formatIDR } from '@/lib/utils';
+import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
+import { useLangDokumen, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Mode contoh: aplikasi Leosiqra dengan data rekaan (lib/demoData), tanpa akun
 // dan tanpa server. Transaksi contoh bisa ditambah/diubah/dihapus — tersimpan
 // di browser ini saja (localStorage), saldo & laporan ikut dihitung ulang.
 // Aksi yang butuh akun (tanya Leo, scan struk, suara) membuka ajakan ke /mulai.
 type Tab = 'ringkasan' | 'transaksi' | 'laporan' | 'dompet';
-const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
+const TABS: { id: Tab; label: Teks; icon: React.ElementType }[] = [
   { id: 'ringkasan', label: 'Ringkasan', icon: LayoutGrid },
   { id: 'transaksi', label: 'Transaksi', icon: List },
   { id: 'laporan', label: 'Laporan', icon: BarChart3 },
@@ -56,12 +58,17 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
 
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const short = (n: number) =>
-  n >= 1e6
+const pendek = (n: number, { b, ringkas }: AlatTeks) =>
+  b !== 'id'
+    ? ringkas(n)
+    : n >= 1e6
     ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
     : n >= 1e3
       ? `Rp${Math.round(n / 1e3)} rb`
       : formatIDR(n);
+// Isi rekaan ikut bahasa; judul yang diketik pengunjung (id "u…") tampil apa adanya.
+const judulTx = (t: DemoTx, { trBebas }: AlatTeks) => (t.id.startsWith('d') ? trBebas(t.title) : t.title);
+const namaKat = (c: string, { kat, trBebas }: AlatTeks) => (kat(c) === c ? trBebas(c) : kat(c));
 const accName = (id?: string) => DEMO_ACCOUNTS.find((a) => a.id === id)?.name ?? '';
 const greeting = (h: number) =>
   h >= 4 && h < 11
@@ -74,6 +81,8 @@ const greeting = (h: number) =>
 const card = 'rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] ring-1 ring-slate-100';
 
 export default function ContohPage() {
+  const { tr, trBebas } = useTeks();
+  useLangDokumen();
   const [now, setNow] = useState<Date | null>(null);
   const [tab, setTab] = useState<Tab>('ringkasan');
   const [cta, setCta] = useState<string | null>(null);
@@ -95,7 +104,7 @@ export default function ContohPage() {
     saveDemo(sorted, edited, new Date());
   };
   const reset = () => {
-    if (!now || !confirm('Kembalikan semua data contoh seperti semula? Perubahanmu di mode contoh akan hilang.'))
+    if (!now || !confirm(tr('Kembalikan semua data contoh seperti semula? Perubahanmu di mode contoh akan hilang.')))
       return;
     clearDemo();
     commit(buildDemoTransactions(new Date()), false);
@@ -114,15 +123,15 @@ export default function ContohPage() {
           <LogoTulisan tinggi={25} />
         </Link>
         <span className="mx-2 mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 fs-11 font-bold text-amber-700">
-          <Sparkles size={12} /> Mode contoh
+          <Sparkles size={12} /> {tr('Mode contoh')}
         </span>
-        <p className="mx-2 mt-2 fs-11 text-slate-400">Tersimpan di perangkat ini · bebas diotak-atik</p>
+        <p className="mx-2 mt-2 fs-11 text-slate-400">{tr('Tersimpan di perangkat ini · bebas diotak-atik')}</p>
         <button
           type="button"
           onClick={() => ask('Tanya Leo')}
           className="mt-5 flex items-center gap-2.5 rounded-2xl bg-slate-50 px-4 py-3 text-left fs-14 text-slate-400 ring-1 ring-slate-100 hover:bg-slate-100"
         >
-          <Sparkles size={16} className="text-indigo-500" /> Tanya Leo…
+          <Sparkles size={16} className="text-indigo-500" /> {tr('Tanya Leo…')}
         </button>
         <nav className="mt-6 space-y-1">
           {TABS.map((t) => (
@@ -136,7 +145,7 @@ export default function ContohPage() {
                 tab === t.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800',
               )}
             >
-              <t.icon size={18} /> {t.label}
+              <t.icon size={18} /> {tr(t.label)}
             </button>
           ))}
         </nav>
@@ -146,44 +155,47 @@ export default function ContohPage() {
             onClick={() => ask('Tambah transaksi')}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-15 font-bold text-white shadow-[0_14px_30px_-14px_rgba(79,70,229,0.8)]"
           >
-            <Plus size={18} /> Tambah transaksi
+            <Plus size={18} /> {tr('Tambah transaksi')}
           </button>
           <div className="rounded-2xl bg-indigo-50 p-4">
-            <p className="fs-13 font-bold text-indigo-900">Ini data rekaan</p>
+            <p className="fs-13 font-bold text-indigo-900">{tr('Ini data rekaan')}</p>
             <p className="mt-0.5 fs-12 text-indigo-700">
-              Ubah sesukamu — hanya di perangkat ini. Catat uangmu sendiri, gratis 14 hari.
+              {tr('Ubah sesukamu — hanya di perangkat ini. Catat uangmu sendiri, gratis 14 hari.')}
             </p>
             <Link
               href="/mulai"
               className="mt-2.5 inline-flex items-center gap-1 fs-13 font-bold text-indigo-700 hover:underline"
             >
-              Mulai punyamu <ArrowRight size={14} />
+              {tr('Mulai punyamu')} <ArrowRight size={14} />
             </Link>
             <button
               type="button"
               onClick={reset}
               className="mt-2 flex items-center gap-1.5 fs-12 font-semibold text-indigo-700 hover:text-indigo-700"
             >
-              <RotateCcw size={12} /> Kembalikan data contoh
+              <RotateCcw size={12} /> {tr('Kembalikan data contoh')}
             </button>
           </div>
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 pb-28 lg:pb-12">
-        <h1 className="sr-only">Contoh aplikasi Leosiqra</h1>
+        <h1 className="sr-only">{tr('Contoh aplikasi Leosiqra')}</h1>
         <div className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-slate-900 px-4 py-2.5 text-white sm:px-8">
           <p className="truncate fs-13 font-medium">
-            <span className="mr-1.5 rounded-full bg-amber-400 px-2 py-0.5 fs-11 font-bold text-slate-900">CONTOH</span>
-            <span className="hidden sm:inline">Data rekaan, bebas diubah — tersimpan di perangkat ini saja.</span>
-            <span className="sm:hidden">Data rekaan, bebas diubah</span>
+            <span className="mr-1.5 rounded-full bg-amber-400 px-2 py-0.5 fs-11 font-bold text-slate-900">{tr('CONTOH')}</span>
+            <span className="hidden sm:inline">{tr('Data rekaan, bebas diubah — tersimpan di perangkat ini saja.')}</span>
+            <span className="sm:hidden">{tr('Data rekaan, bebas diubah')}</span>
           </p>
-          <Link
-            href="/mulai"
-            className="flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-1.5 fs-13 font-bold text-slate-900 hover:bg-indigo-50"
-          >
-            Mulai punyamu <ArrowRight size={14} />
-          </Link>
+          <span className="flex shrink-0 items-center gap-1">
+            <PilihBahasaSitus putih className="-my-2" />
+            <Link
+              href="/mulai"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-1.5 fs-13 font-bold text-slate-900 hover:bg-indigo-50"
+            >
+              {tr('Mulai punyamu')} <ArrowRight size={14} />
+            </Link>
+          </span>
         </div>
 
         <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-8 sm:pt-10">
@@ -212,7 +224,7 @@ export default function ContohPage() {
           <button
             type="button"
             onClick={() => ask('Tambah transaksi')}
-            aria-label="Tambah transaksi"
+            aria-label={tr('Tambah transaksi')}
             className="mx-auto -mt-5 mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[0_12px_24px_-10px_rgba(79,70,229,0.9)]"
           >
             <Plus size={24} />
@@ -247,14 +259,14 @@ export default function ContohPage() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Mulai pakai Leosiqra"
+            aria-label={tr('Mulai pakai Leosiqra')}
             className="relative w-full max-w-sm rounded-[28px] bg-white p-6 pt-4 text-center shadow-2xl animate-in fade-in slide-in-from-bottom-4"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setCta(null)}
-              aria-label="Tutup"
+              aria-label={tr('Tutup')}
               className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500"
             >
               <X size={16} />
@@ -262,22 +274,22 @@ export default function ContohPage() {
             <div className="flex justify-center">
               <LeoMascot mood="happy" size={110} />
             </div>
-            <p className="fsh-20 font-extrabold tracking-tight">“{cta}” butuh ruangmu sendiri</p>
+            <p className="fsh-20 font-extrabold tracking-tight">{tr('“{a}” butuh ruangmu sendiri', { a: trBebas(cta) })}</p>
             <p className="mt-2 fs-14 text-slate-500">
-              Di mode contoh semuanya rekaan. Buat ruangmu — 2 menit, gratis 14 hari, tanpa kartu kredit.
+              {tr('Di mode contoh semuanya rekaan. Buat ruangmu — 2 menit, gratis 14 hari, tanpa kartu kredit.')}
             </p>
             <Link
               href="/mulai"
               className="mt-5 flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 fs-15 font-bold text-white"
             >
-              Mulai sekarang <ArrowRight size={17} />
+              {tr('Mulai sekarang')} <ArrowRight size={17} />
             </Link>
             <button
               type="button"
               onClick={() => setCta(null)}
               className="mt-2 w-full py-2.5 fs-14 font-semibold text-slate-500"
             >
-              Lanjut lihat-lihat
+              {tr('Lanjut lihat-lihat')}
             </button>
           </div>
         </div>
@@ -287,6 +299,7 @@ export default function ContohPage() {
 }
 
 function TabButton({ t, active, onClick }: { t: (typeof TABS)[number]; active: boolean; onClick: () => void }) {
+  const { tr } = useTeks();
   return (
     <button
       type="button"
@@ -297,12 +310,14 @@ function TabButton({ t, active, onClick }: { t: (typeof TABS)[number]; active: b
         active ? 'text-indigo-600' : 'text-slate-400',
       )}
     >
-      <t.icon size={20} /> {t.label}
+      <t.icon size={20} /> {tr(t.label)}
     </button>
   );
 }
 
 function TxRow({ t, open }: { t: DemoTx; open: (t: DemoTx) => void }) {
+  const alat = useTeks();
+  const { trBebas } = alat;
   const sign = t.type === 'pemasukan' ? '+' : t.type === 'pengeluaran' ? '−' : '';
   return (
     <button
@@ -319,12 +334,12 @@ function TxRow({ t, open }: { t: DemoTx; open: (t: DemoTx) => void }) {
         {t.emoji}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate fs-15 font-semibold">{t.title}</p>
+        <p className="truncate fs-15 font-semibold">{judulTx(t, alat)}</p>
         <p className="truncate fs-12 text-slate-500">
           {t.time} ·{' '}
           {t.type === 'transfer'
-            ? `${accName(t.account)} → ${accName(t.toAccount)}`
-            : `${t.category} · ${accName(t.account)}`}
+            ? `${trBebas(accName(t.account))} → ${trBebas(accName(t.toAccount))}`
+            : `${namaKat(t.category, alat)} · ${trBebas(accName(t.account))}`}
         </p>
       </div>
       <p
@@ -353,6 +368,9 @@ function Ringkasan({
   go: (t: Tab) => void;
   open: (t: DemoTx) => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas, tgl } = alat;
+  const short = (n: number) => pendek(n, alat);
   const today = ymd(now);
   const todays = txs.filter((t) => t.date === today);
   const spentToday = sumBy(todays, 'pengeluaran');
@@ -378,23 +396,23 @@ function Ringkasan({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">Ringkasan</h1>
+        <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">{tr('Ringkasan')}</h1>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => ask('Scan struk')}
-            aria-label="Struk"
+            aria-label={tr('Struk')}
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <ScanLine size={16} /> <span className="hidden sm:inline">Struk</span>
+            <ScanLine size={16} /> <span className="hidden sm:inline">{tr('Struk')}</span>
           </button>
           <button
             type="button"
             onClick={() => ask('Catat lewat suara')}
-            aria-label="Suara"
+            aria-label={tr('Suara')}
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <Mic size={16} /> <span className="hidden sm:inline">Suara</span>
+            <Mic size={16} /> <span className="hidden sm:inline">{tr('Suara')}</span>
           </button>
         </div>
       </div>
@@ -409,13 +427,13 @@ function Ringkasan({
           <LeoMascot mood="idle" size={170} />
         </div>
         <div className="relative max-w-xl">
-          <p className="fsh-28 font-extrabold tracking-tight sm:fsh-34">{greeting(hour)}.</p>
+          <p className="fsh-28 font-extrabold tracking-tight sm:fsh-34">{trBebas(greeting(hour))}.</p>
           <p className="mt-1 fs-14 text-white/80">
-            Hari ini · {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
+            {tr('Hari ini')} · {tgl(now, { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
           <p className="mt-4 fsh-44 font-extrabold leading-none tracking-tight sm:fsh-56">{formatIDR(spentToday)}</p>
           <p className="mt-2 fs-14 text-white/80">
-            keluar dari {todays.filter((t) => t.type === 'pengeluaran').length} pembayaran
+            {tr('keluar dari {n} pembayaran', { n: todays.filter((t) => t.type === 'pengeluaran').length })}
           </p>
           <button
             type="button"
@@ -423,22 +441,22 @@ function Ringkasan({
             className="mt-6 flex w-full items-center gap-3 rounded-full bg-white/95 py-2 pl-5 pr-2 text-left text-slate-400 shadow-lg"
           >
             <Sparkles size={17} className="text-indigo-500" />
-            <span className="flex-1 truncate fs-15">Tanya Leo: bulan ini boros di mana?</span>
+            <span className="flex-1 truncate fs-15">{tr('Tanya Leo: bulan ini boros di mana?')}</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white">
               <Send size={16} />
             </span>
           </button>
           {usual.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="fs-13 font-semibold text-white/85">Biasanya jam segini</span>
+              <span className="fs-13 font-semibold text-white/85">{tr('Biasanya jam segini')}</span>
               {usual.map((u) => (
                 <button
                   key={u.title}
                   type="button"
-                  onClick={() => ask(`Catat ${u.title}`)}
+                  onClick={() => ask(tr('Catat {a}', { a: trBebas(u.title) }))}
                   className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 fs-13 font-semibold backdrop-blur hover:bg-white/30"
                 >
-                  {u.emoji} {u.title} · {short(u.avg)} <Plus size={13} />
+                  {u.emoji} {trBebas(u.title)} · {short(u.avg)} <Plus size={13} />
                 </button>
               ))}
             </div>
@@ -448,19 +466,19 @@ function Ringkasan({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <button type="button" onClick={() => go('dompet')} className={cn(card, 'text-left hover:ring-indigo-200')}>
-          <p className="fs-13 font-semibold text-slate-500">Total saldo</p>
+          <p className="fs-13 font-semibold text-slate-500">{tr('Total saldo')}</p>
           <p className="mt-1 fsh-24 font-extrabold tracking-tight">{short(total)}</p>
-          <p className="mt-1 fs-12 text-slate-400">{DEMO_ACCOUNTS.length} rekening & dompet</p>
+          <p className="mt-1 fs-12 text-slate-400">{tr('{n} rekening & dompet', { n: DEMO_ACCOUNTS.length })}</p>
         </button>
         <button type="button" onClick={() => go('laporan')} className={cn(card, 'text-left hover:ring-indigo-200')}>
-          <p className="fs-13 font-semibold text-slate-500">Bulan ini</p>
+          <p className="fs-13 font-semibold text-slate-500">{tr('Bulan ini')}</p>
           <p className="mt-1 fsh-24 font-extrabold tracking-tight">{short(out)}</p>
           <p className="mt-1 fs-12 text-slate-400">
-            keluar · masuk <span className="font-bold text-emerald-600">{short(inc)}</span>
+            {tr('keluar · masuk')} <span className="font-bold text-emerald-600">{short(inc)}</span>
           </p>
         </button>
         <button type="button" onClick={() => go('laporan')} className={cn(card, 'text-left hover:ring-indigo-200')}>
-          <p className="fs-13 font-semibold text-slate-500">Budget makan</p>
+          <p className="fs-13 font-semibold text-slate-500">{tr('Budget makan')}</p>
           {(() => {
             const b = DEMO_BUDGETS[0];
             const used = monthTx
@@ -487,17 +505,17 @@ function Ringkasan({
 
       <section className={card}>
         <div className="flex items-baseline justify-between">
-          <p className="fs-12 font-bold uppercase tracking-[0.12em] text-slate-400">Hari ini</p>
+          <p className="fs-12 font-bold uppercase tracking-[0.12em] text-slate-400">{tr('Hari ini')}</p>
           <button
             type="button"
             onClick={() => go('transaksi')}
             className="fs-13 font-bold text-indigo-600 hover:underline"
           >
-            Semua transaksi
+            {tr('Semua transaksi')}
           </button>
         </div>
         {todays.length === 0 ? (
-          <p className="py-6 text-center fs-14 text-slate-500">Belum ada catatan hari ini.</p>
+          <p className="py-6 text-center fs-14 text-slate-500">{tr('Belum ada catatan hari ini.')}</p>
         ) : (
           <div className="divide-y divide-slate-100">
             {todays.map((t) => (
@@ -510,12 +528,12 @@ function Ringkasan({
   );
 }
 
-const PERIODS = [
+const PERIODS: { id: 'bulan' | '30' | '90' | 'semua'; label: Teks }[] = [
   { id: 'bulan', label: 'Bulan ini' },
   { id: '30', label: '30 hari' },
   { id: '90', label: '90 hari' },
   { id: 'semua', label: 'Semua' },
-] as const;
+];
 
 function Transaksi({
   now,
@@ -530,6 +548,8 @@ function Transaksi({
   open: (t: DemoTx) => void;
   reset: () => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas, tgl } = alat;
   const [q, setQ] = useState('');
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('bulan');
   const [type, setType] = useState<DemoType | 'semua'>('semua');
@@ -545,9 +565,9 @@ function Transaksi({
       (t) =>
         t.date >= from &&
         (type === 'semua' || t.type === type) &&
-        (!needle || `${t.title} ${t.category} ${accName(t.account)} ${t.amount}`.toLowerCase().includes(needle)),
+        (!needle || `${t.title} ${judulTx(t, alat)} ${t.category} ${namaKat(t.category, alat)} ${accName(t.account)} ${alat.trBebas(accName(t.account))} ${t.amount}`.toLowerCase().includes(needle)),
     );
-  }, [txs, now, q, period, type]);
+  }, [txs, now, q, period, type, alat]);
   const groups = useMemo(() => {
     const m = new Map<string, DemoTx[]>();
     for (const t of list) m.set(t.date, [...(m.get(t.date) ?? []), t]);
@@ -564,14 +584,14 @@ function Transaksi({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">Transaksi</h1>
+          <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">{tr('Transaksi')}</h1>
           <p className="fs-14 text-slate-500">
-            {list.length} transaksi · keluar {formatIDR(sumBy(list, 'pengeluaran'))}
+            {tr('{n} transaksi · keluar {a}', { n: list.length, a: formatIDR(sumBy(list, 'pengeluaran')) })}
           </p>
           <p className="mt-0.5 fs-12 text-slate-400">
-            Ketuk transaksi untuk mengubah atau menghapus.{' '}
+            {tr('Ketuk transaksi untuk mengubah atau menghapus.')}{' '}
             <button type="button" onClick={reset} className="font-semibold text-indigo-600 hover:underline">
-              Kembalikan data contoh
+              {tr('Kembalikan data contoh')}
             </button>
           </p>
         </div>
@@ -580,7 +600,7 @@ function Transaksi({
           onClick={() => ask('Tambah transaksi')}
           className="hidden items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 fs-14 font-bold text-white sm:flex"
         >
-          <Plus size={17} /> Tambah transaksi
+          <Plus size={17} /> {tr('Tambah transaksi')}
         </button>
       </div>
       <label className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500">
@@ -588,35 +608,35 @@ function Transaksi({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari judul, kategori, dompet, atau jumlah"
+          placeholder={tr('Cari judul, kategori, dompet, atau jumlah')}
           className="w-full bg-transparent fs-15 outline-none placeholder:text-slate-400"
         />
       </label>
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {PERIODS.map((p) => (
           <button key={p.id} type="button" onClick={() => setPeriod(p.id)} className={chip(period === p.id)}>
-            {p.label}
+            {tr(p.label)}
           </button>
         ))}
         <span className="mx-1 w-px shrink-0 bg-slate-200" />
         {(['semua', 'pengeluaran', 'pemasukan', 'transfer'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setType(t)} className={chip(type === t)}>
-            {t[0].toUpperCase() + t.slice(1)}
+            {trBebas(t[0].toUpperCase() + t.slice(1))}
           </button>
         ))}
       </div>
       {groups.length === 0 ? (
-        <p className="py-16 text-center fs-14 text-slate-500">Tidak ada transaksi yang cocok.</p>
+        <p className="py-16 text-center fs-14 text-slate-500">{tr('Tidak ada transaksi yang cocok.')}</p>
       ) : (
         groups.slice(0, 40).map(([date, rows]) => (
           <section key={date}>
             <div className="mb-1 flex items-baseline justify-between px-1">
               <p className="fs-13 font-bold text-slate-500">
                 {date === today
-                  ? 'Hari ini'
+                  ? tr('Hari ini')
                   : date === yesterday
-                    ? 'Kemarin'
-                    : new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
+                    ? tr('Kemarin')
+                    : tgl(new Date(`${date}T00:00:00`), {
                         weekday: 'long',
                         day: 'numeric',
                         month: 'short',
@@ -637,6 +657,9 @@ function Transaksi({
 }
 
 function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
+  const alat = useTeks();
+  const { b, tr, tgl } = alat;
+  const short = (n: number) => pendek(n, alat);
   const [offset, setOffset] = useState(0);
   const ref = new Date(now.getFullYear(), now.getMonth() - offset, 1);
   const key = ymd(ref).slice(0, 7);
@@ -675,11 +698,11 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">Laporan</h1>
+        <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">{tr('Laporan')}</h1>
         <div className="flex items-center gap-1 rounded-full bg-white p-1 ring-1 ring-slate-200">
           <button
             type="button"
-            aria-label="Bulan sebelumnya"
+            aria-label={tr('Bulan sebelumnya')}
             disabled={offset >= 2}
             onClick={() => setOffset((o) => o + 1)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-30"
@@ -687,11 +710,11 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
             <ChevronLeft size={18} />
           </button>
           <span className="min-w-[7.5rem] text-center fs-14 font-bold">
-            {ref.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+            {tgl(ref, { month: 'long', year: 'numeric' })}
           </span>
           <button
             type="button"
-            aria-label="Bulan berikutnya"
+            aria-label={tr('Bulan berikutnya')}
             disabled={offset === 0}
             onClick={() => setOffset((o) => o - 1)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-30"
@@ -702,23 +725,23 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
       </div>
 
       <section className={card}>
-        <p className="fs-13 font-semibold text-slate-500">Pengeluaran</p>
+        <p className="fs-13 font-semibold text-slate-500">{tr('Pengeluaran')}</p>
         <p className="mt-1 fsh-40 font-extrabold leading-none tracking-tight sm:fsh-52">{formatIDR(out)}</p>
         <p className="mt-3 fs-14 text-slate-500">
-          dari pemasukan <span className="font-bold text-emerald-600">{short(inc)}</span> ·{' '}
+          {tr('dari pemasukan')} <span className="font-bold text-emerald-600">{short(inc)}</span> ·{' '}
           {inc >= out ? (
             <>
-              sisa <span className="font-bold text-emerald-600">{short(inc - out)}</span>
+              {tr('sisa')} <span className="font-bold text-emerald-600">{short(inc - out)}</span>
             </>
           ) : (
             <>
-              lebih <span className="font-bold text-rose-600">{short(out - inc)}</span>
+              {b === 'id' ? 'lebih' : tr('lebih dari pemasukan')} <span className="font-bold text-rose-600">{short(out - inc)}</span>
             </>
           )}
         </p>
         <div className="mt-6 flex items-baseline justify-between">
-          <p className="fs-15 font-bold">Pengeluaran harian</p>
-          <p className="fs-12 text-slate-400">rata-rata {short(avg)}/hari · tanpa tagihan besar</p>
+          <p className="fs-15 font-bold">{tr('Pengeluaran harian')}</p>
+          <p className="fs-12 text-slate-400">{tr('rata-rata {a}/hari · tanpa tagihan besar', { a: short(avg) })}</p>
         </div>
         <div className="mt-3 flex h-36 items-end gap-[3px] sm:gap-1">
           {daily.map((v, i) => {
@@ -752,7 +775,7 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className={card}>
-          <p className="fs-15 font-bold">Ke mana uangnya?</p>
+          <p className="fs-15 font-bold">{tr('Ke mana uangnya?')}</p>
           <div className="mt-4 flex h-3 overflow-hidden rounded-full">
             {cats.map(([c, v], i) => (
               <span
@@ -766,7 +789,7 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
             {cats.slice(0, 6).map(([c, v], i) => (
               <li key={c} className="flex items-center gap-3 fs-14">
                 <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', COLORS[i % COLORS.length])} />
-                <span className="flex-1 truncate">{c}</span>
+                <span className="flex-1 truncate">{namaKat(c, alat)}</span>
                 <span className="text-slate-400">{Math.round((v / Math.max(1, out)) * 100)}%</span>
                 <span className="w-24 text-right font-semibold tabular-nums">{short(v)}</span>
               </li>
@@ -774,7 +797,7 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
           </ul>
         </section>
         <section className={card}>
-          <p className="fs-15 font-bold">Budget</p>
+          <p className="fs-15 font-bold">{tr('Budget')}</p>
           <ul className="mt-4 space-y-4">
             {DEMO_BUDGETS.map((b) => {
               const used = monthTx
@@ -784,7 +807,7 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
               return (
                 <li key={b.category}>
                   <div className="flex justify-between fs-14">
-                    <span className="font-semibold">{b.category}</span>
+                    <span className="font-semibold">{namaKat(b.category, alat)}</span>
                     <span className={cn('font-bold', pct > 100 ? 'text-rose-600' : 'text-slate-500')}>
                       {short(used)} / {short(b.limit)}
                     </span>
@@ -809,16 +832,17 @@ function Laporan({ now, txs }: { now: Date; txs: DemoTx[] }) {
 }
 
 function Dompet({ txs }: { txs: DemoTx[] }) {
+  const { tr, trBebas } = useTeks();
   const bal = demoBalances(txs);
   const total = [...bal.values()].reduce((s, v) => s + v, 0);
   return (
     <div className="space-y-5">
-      <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">Dompet</h1>
+      <h1 className="fsh-30 font-extrabold tracking-tight sm:fsh-38">{tr('Dompet')}</h1>
       <section className="rounded-[28px] bg-slate-900 p-6 text-white sm:p-8">
-        <p className="fs-13 font-semibold text-white/60">Total saldo</p>
+        <p className="fs-13 font-semibold text-white/60">{tr('Total saldo')}</p>
         <p className="mt-1 fsh-40 font-extrabold leading-none tracking-tight sm:fsh-52">{formatIDR(total)}</p>
         <p className="mt-3 fs-13 text-white/60">
-          Pindah uang antar rekening sendiri dicatat sebagai transfer — tidak dihitung pengeluaran.
+          {tr('Pindah uang antar rekening sendiri dicatat sebagai transfer — tidak dihitung pengeluaran.')}
         </p>
       </section>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -828,8 +852,8 @@ function Dompet({ txs }: { txs: DemoTx[] }) {
               <Wallet size={20} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate fs-15 font-bold">{a.name}</p>
-              <p className="fs-12 text-slate-500">{a.kind}</p>
+              <p className="truncate fs-15 font-bold">{trBebas(a.name)}</p>
+              <p className="fs-12 text-slate-500">{trBebas(a.kind)}</p>
             </div>
             <p className="fs-16 font-extrabold tabular-nums">{formatIDR(bal.get(a.id) ?? 0)}</p>
           </div>
@@ -854,10 +878,12 @@ function TxEditor({
   onSave: (t: DemoTx) => void;
   onDelete: (id: string) => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
   const today = ymd(now);
   const [type, setType] = useState<DemoType>(tx?.type ?? 'pengeluaran');
   const [amount, setAmount] = useState(tx ? String(tx.amount) : '');
-  const [title, setTitle] = useState(tx?.title ?? '');
+  const [title, setTitle] = useState(tx ? judulTx(tx, alat) : '');
   const [category, setCategory] = useState(tx?.category ?? 'Makan & Minum');
   const [account, setAccount] = useState(tx?.account ?? 'ewallet');
   const [toAccount, setToAccount] = useState(tx?.toAccount ?? 'tabungan');
@@ -867,12 +893,16 @@ function TxEditor({
 
   const applySmart = (text: string) => {
     setSmart(text);
-    const d = parseQuickText(text, {
-      accounts: DEMO_ACCOUNTS.map((a) => ({ id: a.id, name: a.name })),
-      categories: [],
-      history: [],
-      today,
-    });
+    const d = parseQuickText(
+      text,
+      {
+        accounts: DEMO_ACCOUNTS.map((a) => ({ id: a.id, name: trBebas(a.name) })),
+        categories: [],
+        history: [],
+        today,
+      },
+      alat.b,
+    );
     if (d.amount) setAmount(String(Math.round(d.amount)));
     if (d.type) {
       setType(d.type);
@@ -917,32 +947,32 @@ function TxEditor({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={tx ? 'Ubah transaksi contoh' : 'Tambah transaksi contoh'}
+        aria-label={tx ? tr('Ubah transaksi contoh') : tr('Tambah transaksi contoh')}
         className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6 sm:rounded-[28px] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <p className="fsh-20 font-extrabold tracking-tight">{tx ? 'Ubah transaksi' : 'Tambah transaksi'}</p>
+          <p className="fsh-20 font-extrabold tracking-tight">{tx ? tr('Ubah transaksi') : tr('Tambah transaksi')}</p>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500"
           >
             <X size={16} />
           </button>
         </div>
-        <p className="mt-1 fs-12 text-slate-400">Mode contoh — tersimpan di perangkat ini saja.</p>
+        <p className="mt-1 fs-12 text-slate-400">{tr('Mode contoh — tersimpan di perangkat ini saja.')}</p>
 
         {!tx && (
           <label className="mt-4 block rounded-2xl bg-indigo-50 p-3.5">
             <span className="flex items-center gap-1.5 fs-12 font-bold text-indigo-700">
-              <Sparkles size={13} /> Ketik pintar
+              <Sparkles size={13} /> {tr('Ketik pintar')}
             </span>
             <input
               value={smart}
               onChange={(e) => applySmart(e.target.value.slice(0, 120))}
-              placeholder="mis. bakso 25rb tunai kemarin"
+              placeholder={tr('mis. bakso 25rb tunai kemarin')}
               className="mt-1 w-full bg-transparent fs-16 font-medium outline-none placeholder:text-indigo-300"
             />
           </label>
@@ -962,14 +992,14 @@ function TxEditor({
                 type === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
               )}
             >
-              {t[0].toUpperCase() + t.slice(1)}
+              {trBebas(t[0].toUpperCase() + t.slice(1))}
             </button>
           ))}
         </div>
 
         <div className="mt-4 space-y-3.5">
           <label className={label}>
-            Nominal (Rp)
+            {alat.b === 'id' ? 'Nominal (Rp)' : tr('Jumlah (Rp)')}
             <input
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, '').slice(0, 12))}
@@ -979,21 +1009,21 @@ function TxEditor({
             />
           </label>
           <label className={label}>
-            Judul
+            {tr('Judul')}
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value.slice(0, 60))}
-              placeholder="Kopi susu"
+              placeholder={tr('Kopi susu')}
               className={field}
             />
           </label>
           {type !== 'transfer' && (
             <label className={label}>
-              Kategori
+              {tr('Kategori')}
               <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
                 {cats.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {namaKat(c, alat)}
                   </option>
                 ))}
               </select>
@@ -1001,29 +1031,29 @@ function TxEditor({
           )}
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>
-              {type === 'transfer' ? 'Dari' : 'Dompet'}
+              {type === 'transfer' ? tr('Dari') : tr('Dompet')}
               <select value={account} onChange={(e) => setAccount(e.target.value)} className={field}>
                 {DEMO_ACCOUNTS.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name}
+                    {trBebas(a.name)}
                   </option>
                 ))}
               </select>
             </label>
             {type === 'transfer' ? (
               <label className={label}>
-                Ke
+                {tr('Ke')}
                 <select value={toAccount} onChange={(e) => setToAccount(e.target.value)} className={field}>
                   {DEMO_ACCOUNTS.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name}
+                      {trBebas(a.name)}
                     </option>
                   ))}
                 </select>
               </label>
             ) : (
               <label className={label}>
-                Tanggal
+                {tr('Tanggal')}
                 <input
                   type="date"
                   value={date}
@@ -1036,20 +1066,20 @@ function TxEditor({
           </div>
           {type === 'transfer' && (
             <label className={label}>
-              Tanggal
+              {tr('Tanggal')}
               <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} className={field} />
             </label>
           )}
         </div>
 
-        {error && <p className="mt-3 fs-13 font-semibold text-rose-600">{error}</p>}
+        {error && <p className="mt-3 fs-13 font-semibold text-rose-600">{trBebas(error)}</p>}
 
         <div className="mt-5 flex items-center gap-2">
           {tx && (
             <button
               type="button"
-              onClick={() => confirm('Hapus transaksi contoh ini?') && onDelete(tx.id)}
-              aria-label="Hapus transaksi"
+              onClick={() => confirm(tr('Hapus transaksi contoh ini?')) && onDelete(tx.id)}
+              aria-label={tr('Hapus transaksi')}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100"
             >
               <Trash2 size={18} />
@@ -1060,7 +1090,7 @@ function TxEditor({
             onClick={save}
             className="h-12 flex-1 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 fs-15 font-bold text-white"
           >
-            Simpan
+            {tr('Simpan')}
           </button>
         </div>
       </div>
