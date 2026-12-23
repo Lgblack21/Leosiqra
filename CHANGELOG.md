@@ -227,6 +227,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.50.0 | 23 Des 2026 | Olahragaku dalam 3 bahasa |
 | 4.51.0 | 23 Des 2026 | Panduan Olahragaku & catatan makan dalam 3 bahasa |
 | 4.52.0 | 23 Des 2026 | Sehatku dalam 3 bahasa |
+| 4.53.0 | 23 Des 2026 | Ladangku dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -240,6 +241,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.53.0 — 2026-12-23 — Ladangku dalam 3 bahasa
+
+- **Ladangku sekarang bisa Bahasa Indonesia, English, dan 中文**, di web maupun di aplikasi HP: ringkasan cuan sampingan, jual barang, tagih teman, dan patungan.
+- Pesan WhatsApp dan iklan jualan tetap ditulis dalam Bahasa Indonesia, karena yang membaca teman dan calon pembelimu.
 
 ## 4.52.0 — 2026-12-23 — Sehatku dalam 3 bahasa
 

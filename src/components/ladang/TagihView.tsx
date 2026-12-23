@@ -14,6 +14,7 @@ import { isCreditAccountType } from '@/lib/creditCard';
 import { CATEGORY_TEMPLATE } from '@/lib/defaultCategories';
 import { dueLabel } from '@/lib/debtDue';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // "Ingatkan via WA" lewat wa.me (tanpa API berbayar); Patungan = satu tagihan → piutang per orang, atomik di server.
 
@@ -45,6 +46,8 @@ export const reminderText = (tone: Tone, name: string, amount: number, note?: st
 const waUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
 export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToast: (m: string) => void }) {
+  const teks = useTeks();
+  const { b, tr, trBebas } = teks;
   const [tx, setTx] = useState<Transaction[] | null>(null);
   const [error, setError] = useState('');
   const [tone, setTone] = useState<Tone>('sopan');
@@ -100,11 +103,18 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
       setCicil(null);
       onToast(
         r.settled
-          ? `${t.lenderName || 'Piutang'} lunas — ${formatIDR(Math.round(r.paid))} masuk ke rekening.`
-          : `Cicilan ${formatIDR(Math.round(r.paid))} dari ${t.lenderName || 'piutang'} tercatat. Sisa ${formatIDR(Math.round(r.remaining))}.`,
+          ? tr('{a} lunas — {b} masuk ke rekening.', {
+              a: t.lenderName || tr('Piutang'),
+              b: formatIDR(Math.round(r.paid)),
+            })
+          : tr('Cicilan {a} dari {b} tercatat. Sisa {c}.', {
+              a: formatIDR(Math.round(r.paid)),
+              b: t.lenderName || (b === 'id' ? 'piutang' : tr('Tanpa nama')),
+              c: formatIDR(Math.round(r.remaining)),
+            }),
       );
     } catch (e) {
-      onToast(e instanceof Error && e.message ? e.message : 'Gagal menandai lunas.');
+      onToast(trBebas(e instanceof Error && e.message ? e.message : 'Gagal menandai lunas.'));
     } finally {
       setBusyId('');
     }
@@ -132,16 +142,16 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
       <section className="web-keep relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_140%_at_100%_0%,#0e7490_0%,#164e63_35%,#0b1220_80%)] p-5 text-white md:p-6">
-        <p className="fs-13 font-semibold text-white/60">Belum kembali</p>
+        <p className="fs-13 font-semibold text-white/60">{tr('Belum kembali')}</p>
         <p className="mt-1 fsh-32 font-extrabold leading-none tracking-tight tabular-nums md:fsh-40">
           {formatIDR(Math.round(total))}
         </p>
         <p className="mt-2 fs-13 text-white/60">
-          {people ? `${people} orang berutang padamu` : 'Belum ada yang berutang padamu'}
+          {people ? tr('{n} orang berutang padamu', { n: people }) : tr('Belum ada yang berutang padamu')}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button
@@ -149,13 +159,13 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
             onClick={() => setSplit(true)}
             className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 fs-13 font-bold text-slate-900 hover:bg-white/90"
           >
-            <Users size={15} /> Patungan
+            <Users size={15} /> {tr('Patungan')}
           </button>
           <Link
             href={isApp ? '/app/debts' : '/kekayaan#hutang'}
             className="flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2.5 fs-13 font-bold text-white hover:bg-white/20"
           >
-            <Plus size={15} /> Catat piutang
+            <Plus size={15} /> {tr('Catat piutang')}
           </Link>
         </div>
       </section>
@@ -165,19 +175,21 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
             <Check size={24} />
           </span>
-          <p className="mt-3 fs-14 font-bold text-slate-900 dark:text-white">Semua piutang sudah kembali. Mantap!</p>
+          <p className="mt-3 fs-14 font-bold text-slate-900 dark:text-white">
+            {tr('Semua piutang sudah kembali. Mantap!')}
+          </p>
           <p className="mt-1 fs-12 text-slate-500 dark:text-slate-400">
-            Habis bayarin teman? Pakai Patungan biar langsung terbagi rata.
+            {tr('Habis bayarin teman? Pakai Patungan biar langsung terbagi rata.')}
           </p>
         </section>
       ) : (
         <section className={cn(card, 'p-4')}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">Ingatkan via WhatsApp</h3>
+            <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Ingatkan via WhatsApp')}</h3>
             <div
               className="flex gap-1 rounded-full bg-slate-100 p-1 dark:bg-slate-800"
               role="radiogroup"
-              aria-label="Nada pesan"
+              aria-label={tr('Nada pesan')}
             >
               {TONES.map((t) => (
                 <button
@@ -193,14 +205,14 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                       : 'text-slate-500 dark:text-slate-400',
                   )}
                 >
-                  {t.label}
+                  {tr(t.label)}
                 </button>
               ))}
             </div>
           </div>
           <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
             {open.map(({ t, left }) => {
-              const due = t.due ? dueLabel(t.due) : null;
+              const due = t.due ? dueLabel(t.due, undefined, teks) : null;
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-3 py-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-50 fs-15 font-extrabold text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
@@ -208,7 +220,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">
-                      {t.lenderName || 'Tanpa nama'}
+                      {t.lenderName || tr('Tanpa nama')}
                     </span>
                     <span
                       className={cn(
@@ -218,7 +230,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                           : 'text-slate-500 dark:text-slate-400',
                       )}
                     >
-                      {[cleanNote(t.note), due?.text].filter(Boolean).join(' · ') || 'Piutang'}
+                      {[cleanNote(t.note), due?.text].filter(Boolean).join(' · ') || tr('Piutang')}
                     </span>
                   </span>
                   <span className="shrink-0 fs-14 font-extrabold tabular-nums text-slate-900 dark:text-white">
@@ -231,7 +243,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                       rel="noopener noreferrer"
                       className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 fs-12 font-bold text-white hover:bg-emerald-700 sm:flex-none"
                     >
-                      <MessageCircle size={14} /> Ingatkan
+                      <MessageCircle size={14} /> {tr('Ingatkan')}
                     </a>
                     <button
                       type="button"
@@ -244,7 +256,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                           : 'bg-cyan-50 text-cyan-700 hover:bg-cyan-100 dark:bg-cyan-500/15 dark:text-cyan-300',
                       )}
                     >
-                      <Coins size={14} /> Nyicil
+                      <Coins size={14} /> {tr('Nyicil')}
                     </button>
                     <button
                       type="button"
@@ -253,7 +265,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                       className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 fs-12 font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50 sm:flex-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       {busyId === t.id && !cicil ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}{' '}
-                      Sudah bayar
+                      {b === 'id' ? 'Sudah bayar' : tr('Sudah dibayar penuh')}
                     </button>
                   </span>
                   {t.amount - left > 0.5 && (
@@ -265,7 +277,10 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
                         />
                       </span>
                       <span className="mt-1 block fs-11 text-slate-500 dark:text-slate-400">
-                        Sudah kembali {formatIDR(Math.round(t.amount - left))} dari {formatIDR(Math.round(t.amount))}
+                        {tr('Sudah kembali {a} dari {b}', {
+                          a: formatIDR(Math.round(t.amount - left)),
+                          b: formatIDR(Math.round(t.amount)),
+                        })}
                       </span>
                     </span>
                   )}
@@ -283,19 +298,20 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
             })}
           </ul>
           <p className="mt-2 fs-11 text-slate-400">
-            WhatsApp terbuka dengan pesan siap kirim — kamu pilih kontaknya sendiri. &ldquo;Nyicil&rdquo; = bayar
-            sebagian, &ldquo;Sudah bayar&rdquo; = lunas penuh — uang masuk ke rekening asal piutang & tercatat di
-            Kekayaan.
+            {tr(
+              'WhatsApp terbuka dengan pesan siap kirim — kamu pilih kontaknya sendiri. “Nyicil” = bayar sebagian, “Sudah bayar” = lunas penuh — uang masuk ke rekening asal piutang & tercatat di Kekayaan.',
+            )}
+            {b !== 'id' && ` ${tr('Pesannya ditulis dalam bahasa Indonesia.')}`}
           </p>
         </section>
       )}
 
       {app ? (
-        <BottomSheet isOpen={split} onClose={() => setSplit(false)} title="Patungan">
+        <BottomSheet isOpen={split} onClose={() => setSplit(false)} title={tr('Patungan')}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">{body}</div>
         </BottomSheet>
       ) : (
-        <Modal isOpen={split} onClose={() => setSplit(false)} title="Patungan" maxWidth="max-w-lg">
+        <Modal isOpen={split} onClose={() => setSplit(false)} title={tr('Patungan')} maxWidth="max-w-lg">
           {body}
         </Modal>
       )}
@@ -308,6 +324,7 @@ const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
 const EXPENSE_CATS = CATEGORY_TEMPLATE.filter((c) => c.kind === 'pengeluaran').map((c) => c.category);
 
 function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
+  const { b, tr, trBebas, kat } = useTeks();
   const [total, setTotal] = useState('');
   const [note, setNote] = useState('');
   const [namesRaw, setNamesRaw] = useState('');
@@ -401,7 +418,7 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
     return (
       <div className="space-y-4">
         <p className="fs-18 font-extrabold text-slate-900 dark:text-white">
-          ✅ Tercatat — {done.shares.length} piutang
+          {tr('✅ Tercatat — {n} piutang', { n: done.shares.length })}
         </p>
         <a
           href={waUrl(group)}
@@ -409,7 +426,7 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
           rel="noopener noreferrer"
           className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-15 font-bold text-white hover:bg-emerald-700"
         >
-          <Share2 size={17} /> Kirim rincian ke grup WA
+          <Share2 size={17} /> {tr('Kirim rincian ke grup WA')}
         </a>
         <ul className="divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-100 dark:divide-slate-800 dark:ring-slate-800">
           {done.shares.map((s) => (
@@ -422,7 +439,7 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
                 href={waUrl(reminderText('santai', s.name, s.amount, what))}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Kirim ke ${s.name}`}
+                aria-label={tr('Kirim ke {a}', { a: s.name })}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"
               >
                 <MessageCircle size={15} />
@@ -432,10 +449,12 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
         </ul>
         <button
           type="button"
-          onClick={() => onDone(`Patungan ${what} tercatat.`)}
+          onClick={() =>
+            onDone(tr('Patungan {a} tercatat.', { a: b === 'id' ? what : note.trim() }).replace('  ', ' '))
+          }
           className="w-full rounded-full bg-slate-100 py-3 fs-14 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
-          Selesai
+          {tr('Selesai')}
         </button>
       </div>
     );
@@ -448,11 +467,11 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
       <label className="block">
-        <span className={label}>Total tagihan</span>
+        <span className={label}>{b === 'id' ? 'Total tagihan' : tr('Total yang dibagi')}</span>
         <span
           className={cn(
             input,
@@ -465,24 +484,24 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
             onChange={(e) => setTotal(digits(e.target.value))}
             inputMode="numeric"
             placeholder="0"
-            aria-label="Total tagihan"
+            aria-label={b === 'id' ? 'Total tagihan' : tr('Total yang dibagi')}
             autoFocus
             className="min-w-0 flex-1 bg-transparent fs-18 font-extrabold tabular-nums outline-none"
           />
         </span>
       </label>
       <label className="block">
-        <span className={label}>Untuk apa</span>
+        <span className={label}>{tr('Untuk apa')}</span>
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={120}
-          placeholder="Makan di Bandar Djakarta"
+          placeholder={tr('Makan di Bandar Djakarta')}
           className={input}
         />
       </label>
       <label className="block">
-        <span className={label}>Siapa saja yang patungan</span>
+        <span className={label}>{tr('Siapa saja yang patungan')}</span>
         <textarea
           value={namesRaw}
           onChange={(e) => setNamesRaw(e.target.value)}
@@ -491,25 +510,25 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
           className={cn(input, 'resize-none')}
         />
         <span className="mt-1 block px-1 fs-11 text-slate-400">
-          Pisahkan dengan koma atau baris baru. Maks 20 orang.
+          {tr('Pisahkan dengan koma atau baris baru. Maks 20 orang.')}
         </span>
       </label>
       <div className="flex gap-1.5">
         <button type="button" onClick={() => setIncludeMe(true)} className={chip(includeMe)}>
-          Termasuk aku
+          {tr('Termasuk aku')}
         </button>
         <button type="button" onClick={() => setIncludeMe(false)} className={chip(!includeMe)}>
-          Tanpa aku
+          {tr('Tanpa aku')}
         </button>
       </div>
       {amount > 0 && names.length > 0 && (
         <div className="rounded-2xl bg-cyan-50 px-4 py-3 fs-13 text-cyan-900 dark:bg-cyan-500/10 dark:text-cyan-200">
-          <b className="tabular-nums">{formatIDR(per)}</b> per orang × {parts}
-          {first !== per ? ` (${names[0]} ${formatIDR(first)} — sisa pembulatan)` : ''}
+          <b className="tabular-nums">{formatIDR(per)}</b> {tr('per orang')} × {parts}
+          {first !== per ? ` (${names[0]} ${formatIDR(first)} — ${tr('sisa pembulatan')})` : ''}
         </div>
       )}
       <label className="block">
-        <span className={label}>Dibayar pakai rekening</span>
+        <span className={label}>{tr('Dibayar pakai rekening')}</span>
         <select
           value={accountId}
           onChange={(e) => setAccountId(e.target.value)}
@@ -531,25 +550,27 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
           className="mt-0.5 h-4 w-4 accent-cyan-600"
         />
         <span className="fs-13 text-slate-700 dark:text-slate-200">
-          <b>Potong saldo sekarang</b> — total {amount ? formatIDR(amount) : ''} keluar dari rekening ini
-          {includeMe ? ', bagianku dicatat sebagai pengeluaran' : ''}.
-          <span className="block fs-11 text-slate-400">Matikan kalau tagihannya sudah kamu catat sendiri.</span>
+          <b>{tr('Potong saldo sekarang')}</b> —{' '}
+          {tr('total {a} keluar dari rekening ini', { a: amount ? formatIDR(amount) : '' }).replace('  ', ' ')}
+          {includeMe ? tr(', bagianku dicatat sebagai pengeluaran') : ''}
+          {b === 'zh' ? '。' : '.'}
+          <span className="block fs-11 text-slate-400">{tr('Matikan kalau tagihannya sudah kamu catat sendiri.')}</span>
         </span>
       </label>
       {applyBalance && includeMe && (
         <label className="block">
-          <span className={label}>Kategori bagianku</span>
+          <span className={label}>{tr('Kategori bagianku')}</span>
           <select value={myCategory} onChange={(e) => setMyCategory(e.target.value)} className={input}>
             {EXPENSE_CATS.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {kat(c)}
               </option>
             ))}
           </select>
         </label>
       )}
       <label className="block">
-        <span className={label}>Tagih paling lambat (opsional)</span>
+        <span className={label}>{tr('Tagih paling lambat (opsional)')}</span>
         <input
           type="date"
           value={due}
@@ -564,9 +585,11 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
         disabled={busy || amount < 1 || !names.length || !accountId}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-cyan-600 py-3.5 fs-15 font-bold text-white hover:bg-cyan-700 disabled:opacity-40"
       >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Users size={18} />} Tagih mereka
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Users size={18} />} {tr('Tagih mereka')}
       </button>
-      {due && <p className="text-center fs-11 text-slate-400">Kamu diingatkan H-3 & H-1 sebelum tanggal itu.</p>}
+      {due && (
+        <p className="text-center fs-11 text-slate-400">{tr('Kamu diingatkan H-3 & H-1 sebelum tanggal itu.')}</p>
+      )}
     </div>
   );
 }
@@ -585,11 +608,12 @@ function CicilForm({
   onChange: (v: string) => void;
   onSave: (n: number) => void;
 }) {
+  const { tr } = useTeks();
   const n = Number(value || '0');
   return (
     <span className="block w-full rounded-2xl bg-cyan-50/70 p-3 dark:bg-cyan-500/10">
       <span className="mb-1.5 block fs-12 font-semibold text-cyan-900/70 dark:text-cyan-200/70">
-        Berapa yang dibayar sekarang?
+        {tr('Berapa yang dibayar sekarang?')}
       </span>
       <span className="flex gap-2">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-2xl bg-white px-3 py-2.5 ring-2 ring-transparent focus-within:ring-cyan-500 dark:bg-slate-900">
@@ -599,7 +623,7 @@ function CicilForm({
             onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
             inputMode="numeric"
             autoFocus
-            aria-label="Nominal cicilan"
+            aria-label={tr('Nominal cicilan')}
             placeholder="0"
             className="min-w-0 flex-1 bg-transparent fs-15 font-bold tabular-nums text-slate-900 outline-none dark:text-white"
           />
@@ -610,7 +634,7 @@ function CicilForm({
           disabled={!n || busy}
           className="flex shrink-0 items-center gap-1.5 rounded-full bg-cyan-600 px-4 fs-13 font-bold text-white hover:bg-cyan-700 disabled:opacity-40"
         >
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Catat
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {tr('Catat')}
         </button>
       </span>
       <span className="mt-2 flex flex-wrap gap-1.5">
@@ -627,7 +651,7 @@ function CicilForm({
       </span>
       {n > left && (
         <span className="mt-1.5 block fs-11 font-semibold text-amber-700 dark:text-amber-300">
-          Lebih dari sisa — yang dicatat cukup {formatIDR(Math.round(left))} (lunas).
+          {tr('Lebih dari sisa — yang dicatat cukup {a} (lunas).', { a: formatIDR(Math.round(left)) })}
         </span>
       )}
     </span>
