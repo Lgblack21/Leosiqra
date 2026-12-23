@@ -281,7 +281,7 @@ export function usePlaceDraft({
       ) : null}
       {editing ? (
         <LocationPicker
-          title="Lokasi transaksi ini"
+          title={tr('Lokasi transaksi ini')}
           defaultName={d.k === 'set' ? (d.name ?? '') : ''}
           start={d.k === 'set' ? { lat: d.lat, lng: d.lng } : null}
           onClose={() => setEditing(false)}

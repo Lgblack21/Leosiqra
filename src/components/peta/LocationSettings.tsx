@@ -14,6 +14,8 @@ import {
   type PrivateZone,
 } from '@/lib/places';
 import { cn } from '@/lib/utils';
+import { Tebal } from '@/components/peta/Tebal';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Lokasi & privasi Peta Belanja. Setelan otomatis & zona privat tersimpan HANYA di perangkat ini.
 export function LocationSettings({
@@ -25,6 +27,8 @@ export function LocationSettings({
   onClose: () => void;
   onChanged: () => Promise<void> | void;
 }) {
+  const { tr, trBebas } = useTeks();
+  const zona = (id: PrivateZone['id']) => trBebas(ZONE_META[id].label);
   const [auto, setAuto] = useState(placePrefs.auto());
   const [zones, setZones] = useState(placePrefs.zones());
   const [pickZone, setPickZone] = useState<PrivateZone['id'] | null>(null);
@@ -45,9 +49,9 @@ export function LocationSettings({
       await currentPosition();
       placePrefs.setAuto(true);
       setAuto(true);
-      setMsg({ ok: true, text: 'Lokasi otomatis aktif di perangkat ini.' });
+      setMsg({ ok: true, text: tr('Lokasi otomatis aktif di perangkat ini.') });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Izin lokasi belum diberikan.' });
+      setMsg({ ok: false, text: e instanceof Error ? trBebas(e.message) : tr('Izin lokasi belum diberikan.') });
     } finally {
       setBusy(false);
     }
@@ -59,10 +63,10 @@ export function LocationSettings({
     setBusy(true);
     try {
       for (const t of list) await placeService.remove(t.tx_id);
-      setMsg({ ok: true, text: `${list.length} lokasi di zona ${ZONE_META[z.id].label} dihapus.` });
+      setMsg({ ok: true, text: tr('{n} lokasi di zona {zona} dihapus.', { n: list.length, zona: zona(z.id) }) });
       await onChanged();
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Gagal menghapus lokasi.' });
+      setMsg({ ok: false, text: e instanceof Error ? trBebas(e.message) : tr('Gagal menghapus lokasi.') });
     } finally {
       setBusy(false);
     }
@@ -71,11 +75,11 @@ export function LocationSettings({
     setBusy(true);
     try {
       const r = await placeService.removeAll();
-      setMsg({ ok: true, text: `Semua lokasi dihapus (${r.deleted}). Transaksimu tetap utuh.` });
+      setMsg({ ok: true, text: tr('Semua lokasi dihapus ({n}). Transaksimu tetap utuh.', { n: r.deleted }) });
       setConfirmAll(false);
       await onChanged();
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Gagal menghapus lokasi.' });
+      setMsg({ ok: false, text: e instanceof Error ? trBebas(e.message) : tr('Gagal menghapus lokasi.') });
     } finally {
       setBusy(false);
     }
@@ -95,12 +99,12 @@ export function LocationSettings({
             <ShieldCheck size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="fs-17 font-black">Lokasi &amp; privasi</p>
-            <p className="fs-12 text-slate-500">Kamu yang pegang kendali lokasimu.</p>
+            <p className="fs-17 font-black">{tr('Lokasi & privasi')}</p>
+            <p className="fs-12 text-slate-500">{tr('Kamu yang pegang kendali lokasimu.')}</p>
           </div>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800"
           >
@@ -123,17 +127,20 @@ export function LocationSettings({
           <section className="rounded-[22px] bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="fs-14.5 font-black">Lokasi otomatis saat mencatat</p>
+                <p className="fs-14.5 font-black">{tr('Lokasi otomatis saat mencatat')}</p>
                 <p className="mt-0.5 fs-12.5 leading-relaxed text-slate-500">
-                  Saat mencatat pengeluaran <b>hari ini</b>, posisimu diambil sekali dan ditempel ke transaksi itu —
-                  bisa kamu hapus sebelum menyimpan. Tidak ada pelacakan di latar belakang. Berlaku di perangkat ini.
+                  <Tebal
+                    teks={tr(
+                      'Saat mencatat pengeluaran **hari ini**, posisimu diambil sekali dan ditempel ke transaksi itu — bisa kamu hapus sebelum menyimpan. Tidak ada pelacakan di latar belakang. Berlaku di perangkat ini.',
+                    )}
+                  />
                 </p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={auto}
-                aria-label="Lokasi otomatis"
+                aria-label={tr('Lokasi otomatis')}
                 disabled={busy}
                 onClick={() => void toggleAuto()}
                 className={cn(
@@ -152,10 +159,13 @@ export function LocationSettings({
           </section>
 
           <section className="rounded-[22px] bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-            <p className="fs-14.5 font-black">Zona privat</p>
+            <p className="fs-14.5 font-black">{tr('Zona privat')}</p>
             <p className="mt-0.5 fs-12.5 leading-relaxed text-slate-500">
-              Di dalam zona ini, lokasi otomatis <b>tidak menyimpan koordinat</b>. Titik &amp; radiusnya hanya ada di
-              perangkat ini — server Leosiqra tidak pernah tahu letak rumahmu.
+              <Tebal
+                teks={tr(
+                  'Di dalam zona ini, lokasi otomatis **tidak menyimpan koordinat**. Titik & radiusnya hanya ada di perangkat ini — server Leosiqra tidak pernah tahu letak rumahmu.',
+                )}
+              />
             </p>
             <div className="mt-3 space-y-2">
               {(Object.keys(ZONE_META) as PrivateZone['id'][]).map((id) => {
@@ -167,20 +177,22 @@ export function LocationSettings({
                     <div className="flex items-center gap-3">
                       <span className="fsh-22">{meta.emoji}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="fs-14 font-bold">{meta.label}</p>
-                        <p className="fs-12 text-slate-500">{z ? `Radius ${z.radius} m` : 'Belum diatur'}</p>
+                        <p className="fs-14 font-bold">{zona(id)}</p>
+                        <p className="fs-12 text-slate-500">
+                          {z ? tr('Radius {n} m', { n: z.radius }) : tr('Belum diatur')}
+                        </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setPickZone(id)}
                         className="h-8 rounded-full bg-slate-900 px-3 fs-12.5 font-bold text-white dark:bg-white dark:text-slate-900"
                       >
-                        {z ? 'Pindah titik' : 'Atur'}
+                        {z ? tr('Pindah titik') : tr('Atur')}
                       </button>
                       {z ? (
                         <button
                           type="button"
-                          aria-label={`Hapus zona ${meta.label}`}
+                          aria-label={tr('Hapus zona {zona}', { zona: zona(id) })}
                           onClick={() => {
                             placePrefs.removeZone(id);
                             refreshZones();
@@ -218,7 +230,7 @@ export function LocationSettings({
                             onClick={() => void clearInZone(z)}
                             className="h-8 rounded-full px-2 fs-12 font-bold text-rose-600 disabled:opacity-50"
                           >
-                            Hapus {stale} lokasi lama di zona ini
+                            {tr('Hapus {n} lokasi lama di zona ini', { n: stale })}
                           </button>
                         ) : null}
                       </div>
@@ -227,32 +239,37 @@ export function LocationSettings({
                 );
               })}
             </div>
-            <p className="mt-2 fs-11.5 text-slate-400">Saran: 200 m. GPS di dalam rumah bisa meleset 30–100 m.</p>
+            <p className="mt-2 fs-11.5 text-slate-400">
+              {tr('Saran: 200 m. GPS di dalam rumah bisa meleset 30–100 m.')}
+            </p>
           </section>
 
           <section className="rounded-[22px] bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-            <p className="fs-14.5 font-black">Data lokasimu</p>
+            <p className="fs-14.5 font-black">{tr('Data lokasimu')}</p>
             <p className="mt-0.5 fs-12.5 leading-relaxed text-slate-500">
-              {items.length} transaksi punya lokasi. Lokasi hanya terlihat olehmu dan ikut terhapus bersama
-              transaksinya.
+              {tr('{n} transaksi punya lokasi. Lokasi hanya terlihat olehmu dan ikut terhapus bersama transaksinya.', {
+                n: items.length,
+              })}
             </p>
             {confirmAll ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="fs-12.5 font-semibold text-rose-700">Hapus semua lokasi? Transaksinya tetap ada.</span>
+                <span className="fs-12.5 font-semibold text-rose-700">
+                  {tr('Hapus semua lokasi? Transaksinya tetap ada.')}
+                </span>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void removeAll()}
                   className="h-9 rounded-full bg-rose-600 px-4 fs-13 font-bold text-white disabled:opacity-60"
                 >
-                  {busy ? 'Menghapus…' : 'Ya, hapus'}
+                  {busy ? tr('Menghapus…') : tr('Ya, hapus')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAll(false)}
                   className="h-9 rounded-full px-3 fs-13 font-bold text-slate-500"
                 >
-                  Batal
+                  {tr('Batal')}
                 </button>
               </div>
             ) : (
@@ -262,7 +279,7 @@ export function LocationSettings({
                 onClick={() => setConfirmAll(true)}
                 className="mt-3 h-10 rounded-full px-4 fs-13 font-bold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50 disabled:opacity-40 dark:ring-rose-500/30 dark:hover:bg-rose-500/10"
               >
-                Hapus semua lokasiku
+                {tr('Hapus semua lokasiku')}
               </button>
             )}
           </section>
@@ -273,8 +290,8 @@ export function LocationSettings({
         <div onClick={(e) => e.stopPropagation()}>
           <LocationPicker
             zone
-            title={`Titik zona ${ZONE_META[pickZone].label}`}
-            defaultName={ZONE_META[pickZone].label}
+            title={tr('Titik zona {zona}', { zona: zona(pickZone) })}
+            defaultName={zona(pickZone)}
             start={zones.find((z) => z.id === pickZone) ?? null}
             onClose={() => setPickZone(null)}
             onSave={async (p) => {
@@ -282,7 +299,7 @@ export function LocationSettings({
               placePrefs.setZone({ id: pickZone, lat: p.lat, lng: p.lng, radius: prev?.radius ?? 200 });
               refreshZones();
               setPickZone(null);
-              setMsg({ ok: true, text: `Zona ${ZONE_META[pickZone].label} tersimpan di perangkat ini.` });
+              setMsg({ ok: true, text: tr('Zona {zona} tersimpan di perangkat ini.', { zona: zona(pickZone) }) });
             }}
           />
         </div>

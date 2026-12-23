@@ -150,6 +150,13 @@ export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; ln
   return 2 * R * Math.asin(Math.sqrt(x));
 };
 
+/** Nama tempat untuk ditampilkan: kalau diambil dari kategori (tanpa nama & catatan), nama kategorinya ikut bahasa. */
+export const namaTampil = (
+  label: string,
+  t: { name: string | null; note: string | null },
+  kat: (n: string) => string,
+) => (t.name || t.note ? label : kat(label));
+
 export const idrOf = (t: { amount_idr: number; amount: number }) => Number(t.amount_idr) || Number(t.amount) || 0;
 
 // Kelompokkan transaksi menjadi "tempat": nama sama dalam radius ±150 m, atau tanpa nama dalam ±40 m.

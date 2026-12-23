@@ -32,7 +32,7 @@ export function LocationPicker({
   onSave: (p: PickedPlace) => Promise<void>;
   onClose: () => void;
 }) {
-  const { tr } = useTeks();
+  const { tr, trBebas } = useTeks();
   const [name, setName] = useState(defaultName);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -166,7 +166,9 @@ export function LocationPicker({
               ))}
             </div>
           ) : null}
-          {err ? <p className="rounded-xl bg-rose-50 px-3 py-2 fs-12.5 font-semibold text-rose-700">{err}</p> : null}
+          {err ? (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 fs-12.5 font-semibold text-rose-700">{trBebas(err)}</p>
+          ) : null}
           <div className="h-60 overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800">
             <PlaceMap
               markers={[]}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Map as MlMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Peta MapLibre + gaya OpenFreeMap (gratis, data © kontributor OpenStreetMap). Pustaka dimuat
 // dinamis hanya di halaman peta. Gagal memuat gaya online → latar polos, pin tetap tampil.
@@ -50,6 +51,7 @@ export function PlaceMap({
   onMapReady?: (map: MlMap, ml: MapLib) => void;
   className?: string;
 }) {
+  const { tr } = useTeks();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const pins = useRef<Marker[]>([]);
@@ -125,7 +127,7 @@ export function PlaceMap({
       pins.current = markers.map((mk) => {
         const el = document.createElement('button');
         el.type = 'button';
-        el.setAttribute('aria-label', mk.label ? `${mk.label}` : 'Tempat');
+        el.setAttribute('aria-label', mk.label ? `${mk.label}` : tr('Tempat'));
         el.className = 'peta-pin';
         el.dataset.active = mk.active ? '1' : '0';
         el.innerHTML = `<span class="peta-pin-dot">${mk.emoji}</span>${
@@ -156,7 +158,7 @@ export function PlaceMap({
     return () => {
       alive = false;
     };
-  }, [markers, ready, onMarker, picker, fitKey]);
+  }, [markers, ready, onMarker, picker, fitKey, tr]);
 
   useEffect(() => {
     const m = map.current;
@@ -187,7 +189,7 @@ export function PlaceMap({
       </p>
       {failed ? (
         <p className="absolute bottom-2 left-2 z-10 rounded-full bg-white/90 px-2.5 py-1 fs-11 font-semibold text-slate-500 shadow">
-          Peta jalan sedang tidak bisa dimuat — pin tetap di posisinya.
+          {tr('Peta jalan sedang tidak bisa dimuat — pin tetap di posisinya.')}
         </p>
       ) : null}
       <style>{`

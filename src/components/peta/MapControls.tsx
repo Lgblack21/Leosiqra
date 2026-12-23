@@ -6,6 +6,7 @@ import { Compass, Layers, LocateFixed } from 'lucide-react';
 import type { MapLib } from '@/components/peta/PlaceMap';
 import { currentPosition, type Place } from '@/lib/places';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type MapRef = { m: MlMap; ml: MapLib } | null;
 
@@ -124,6 +125,7 @@ export function MapControls({
   /** Titik yang didekati saat 3D dinyalakan dari tampilan satu kota (supaya tiangnya terbaca). */
   focusZoomOnThreeD?: { lat: number; lng: number } | null;
 }) {
+  const { tr, trBebas } = useTeks();
   const [toast, setToast] = useState('');
   const [tilted, setTilted] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -188,9 +190,9 @@ export function MapControls({
       }
       me.current.setLngLat([p.lng, p.lat]).addTo(map.m);
       map.m.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.m.getZoom(), 15), duration: 800 });
-      say('Posisimu sekarang — hanya ditampilkan, tidak disimpan.');
+      say(tr('Posisimu sekarang — hanya ditampilkan, tidak disimpan.'));
     } catch (e) {
-      say(e instanceof Error ? e.message : 'Lokasi belum bisa didapat.');
+      say(e instanceof Error ? trBebas(e.message) : tr('Lokasi belum bisa didapat.'));
     } finally {
       setLocating(false);
     }
@@ -203,11 +205,12 @@ export function MapControls({
         <div className="overflow-hidden rounded-2xl bg-white/95 shadow-lg ring-1 ring-slate-200 backdrop-blur dark:bg-slate-900/95 dark:ring-slate-700">
           <button
             type="button"
-            aria-label="Tampilan 3D"
+            aria-label={tr('Tampilan 3D')}
             aria-pressed={threeD}
             onClick={() => {
               onThreeD(!threeD);
-              if (!threeD) say('3D: tiang makin tinggi = makin besar belanjamu di sana. Seret dua jari untuk memutar.');
+              if (!threeD)
+                say(tr('3D: tiang makin tinggi = makin besar belanjamu di sana. Seret dua jari untuk memutar.'));
             }}
             className={cn(
               btn,
@@ -222,11 +225,12 @@ export function MapControls({
           {heat !== null ? (
             <button
               type="button"
-              aria-label="Lapisan kepadatan belanja"
+              aria-label={tr('Lapisan kepadatan belanja')}
               aria-pressed={heat}
               onClick={() => {
                 onHeat(!heat);
-                if (!heat) say('Lapisan kepadatan: warna makin pekat = makin sering & besar belanjamu di area itu.');
+                if (!heat)
+                  say(tr('Lapisan kepadatan: warna makin pekat = makin sering & besar belanjamu di area itu.'));
               }}
               className={cn(
                 btn,
@@ -241,7 +245,7 @@ export function MapControls({
           ) : null}
           <button
             type="button"
-            aria-label="Lokasiku"
+            aria-label={tr('Lokasiku')}
             onClick={() => void locate()}
             disabled={locating}
             className={cn(
@@ -255,7 +259,7 @@ export function MapControls({
         {tilted ? (
           <button
             type="button"
-            aria-label="Kembalikan arah utara"
+            aria-label={tr('Kembalikan arah utara')}
             onClick={() => {
               if (threeD) onThreeD(false);
               else map?.m.easeTo({ pitch: 0, bearing: 0, duration: 600 });
