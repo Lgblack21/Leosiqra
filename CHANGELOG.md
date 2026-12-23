@@ -224,6 +224,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.47.0 | 23 Des 2026 | Kasir, Pelanggan, dan Invoice dalam 3 bahasa |
 | 4.48.0 | 23 Des 2026 | Usahaku: Stok, Laporan, dan Tim dalam 3 bahasa |
 | 4.49.0 | 23 Des 2026 | Usahaku: semua layar dalam 3 bahasa |
+| 4.50.0 | 23 Des 2026 | Olahragaku dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -237,6 +238,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.50.0 — 2026-12-23 — Olahragaku dalam 3 bahasa
+
+- **Olahragaku sekarang bisa bahasa Inggris dan Mandarin**: Program, Jadwal, Kebiasaan, Latihan, Metode, dan Progres ikut bahasa yang kamu pilih, juga di aplikasi Olahragaku yang dipasang terpisah.
+- Di aplikasi Olahragaku ada tombol **bahasa** di bagian bawah tab Program.
+- Nama gerakan, nama metode diet, contoh menu harian, dan peringatan kesehatan juga diterjemahkan. Kebiasaan yang kamu tulis sendiri tidak diubah.
+- Penjelasan panjang tiap metode, langkah tiap gerakan, dan tab Makan masih bahasa Indonesia, menyusul di versi berikutnya. Jawaban dan program buatan Leo juga masih bahasa Indonesia.
+- Perbaikan: target kebiasaan yang memakai koma (misalnya 2,5) tidak lagi berubah jadi 25 saat dibuka lalu disimpan ulang.
 
 ## 4.49.0 — 2026-12-23 — Usahaku: semua layar dalam 3 bahasa
 

@@ -82,6 +82,8 @@ const buat = (b: Bahasa) => {
     /** Nama hari, `i` 0 = Senin. */
     hari: (i: number, panjang: 'short' | 'long' = 'short') =>
       new Intl.DateTimeFormat(LOKAL[b], { weekday: panjang }).format(new Date(2024, 0, 1 + i)),
+    /** Angka biasa (bukan rupiah): "1.850,5" / "1,850.5". */
+    angka: (n: number, desimal = 0): string => n.toLocaleString(LOKAL[b], { maximumFractionDigits: desimal }),
     /** Nominal ringkas: "Rp1,07 jt" / "Rp1.07M" / "Rp107万". */
     ringkas: (n: number): string => {
       const a = Math.abs(n);
@@ -113,7 +115,7 @@ export const teksId = ALAT.id;
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
 const SUDAH =
-  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku)(\/|$)/;
+  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku)(\/|$)/;
 
 /** Isi di dalam provider ini selalu ikut pilihan bahasa, juga di halaman yang belum masuk SUDAH (mis. panel Pengaturan). */
 export const BahasaSelalu = createContext(false);

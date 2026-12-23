@@ -5,7 +5,9 @@ import { Bell, BellOff, Briefcase, Plus, Settings2, Trash2 } from 'lucide-react'
 import { SheetShell } from '@/components/sehat/AsuransiSheets';
 import { saveKerja, setShiftHari } from '@/lib/olahraga/api';
 import { jendelaHari, jendelaShiftDefault, type FitKerja, type Plan, type Shift } from '@/lib/olahraga/program';
+import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Jam kerja: normal atau shift (maks 4). Tiap hari member memilih shift → jendela makan, menu harian, dan pengingat
 // mengikuti shift itu. Default jendela buka 1 jam sebelum shift mulai (bisa diubah per shift).
@@ -23,7 +25,7 @@ const JAM30 = Array.from(
 const input =
   'h-11 w-full rounded-xl border border-slate-200 bg-white px-2 fs-14 font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
 const tutupJam = (mulai: string, makan: number) =>
-  `${String((Number(mulai.slice(0, 2)) + makan) % 24).padStart(2, '0')}.00`;
+  `${String((Number(mulai.slice(0, 2)) + makan) % 24).padStart(2, '0')}:00`;
 
 function Atur({
   kerja,
@@ -36,6 +38,8 @@ function Atur({
   onClose: () => void;
   onSaved: (k: FitKerja) => void;
 }) {
+  const { b, tr, trBebas } = useTeks();
+  const tampil = useTampilFit();
   const [mode, setMode] = useState(kerja.mode);
   const [shifts, setShifts] = useState<Shift[]>(kerja.shifts.length ? kerja.shifts : CONTOH);
   const [ingatkan, setIngatkan] = useState(kerja.ingatkan);
@@ -49,14 +53,14 @@ function Atur({
       const r = await saveKerja({ mode, shifts, hari: kerja.hari, ingatkan });
       onSaved(r.kerja);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
   };
   return (
     <SheetShell
-      title="Jam kerja"
+      title={tr('Jam kerja')}
       onClose={onClose}
       footer={
         <button
@@ -65,7 +69,7 @@ function Atur({
           disabled={busy}
           className="h-12 w-full rounded-full bg-slate-950 fs-15 font-black text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
         >
-          {busy ? 'Menyimpan…' : 'Simpan'}
+          {busy ? tr('Menyimpan…') : tr('Simpan')}
         </button>
       }
     >
@@ -85,10 +89,10 @@ function Atur({
               )}
             >
               <span className="block fs-14 font-bold text-slate-900 dark:text-white">
-                {m === 'normal' ? 'Jam kerja biasa' : 'Kerja shift'}
+                {m === 'normal' ? tr('Jam kerja biasa') : tr('Kerja shift')}
               </span>
               <span className="block fs-12 text-slate-500 dark:text-slate-400">
-                {m === 'normal' ? 'Jendela makan sama tiap hari' : 'Jendela makan ikut shift hari itu'}
+                {m === 'normal' ? tr('Jendela makan sama tiap hari') : tr('Jendela makan ikut shift hari itu')}
               </span>
             </button>
           ))}
@@ -100,14 +104,14 @@ function Atur({
                 <div className="flex items-center gap-2">
                   <input
                     className={cn(input, 'flex-1')}
-                    value={s.label}
+                    value={tampil.shift(s.label)}
                     maxLength={20}
                     onChange={(e) => ubah(i, { label: e.target.value })}
-                    aria-label="Nama shift"
+                    aria-label={tr('Nama shift')}
                   />
                   <button
                     type="button"
-                    aria-label="Hapus shift"
+                    aria-label={tr('Hapus shift')}
                     onClick={() => setShifts((l) => l.filter((_, j) => j !== i))}
                     className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 hover:text-rose-600"
                   >
@@ -116,36 +120,36 @@ function Atur({
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   <label className="fs-11 font-bold text-slate-500">
-                    Mulai kerja
+                    {tr('Mulai kerja')}
                     <select className={input} value={s.mulai} onChange={(e) => ubah(i, { mulai: e.target.value })}>
                       {(JAM30.includes(s.mulai) ? JAM30 : [s.mulai, ...JAM30]).map((j) => (
                         <option key={j} value={j}>
-                          {j.replace(':', '.')}
+                          {tampil.jam(j)}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="fs-11 font-bold text-slate-500">
-                    Selesai
+                    {b === 'id' ? tr('Selesai') : tr('Selesai kerja')}
                     <select className={input} value={s.selesai} onChange={(e) => ubah(i, { selesai: e.target.value })}>
                       {(JAM30.includes(s.selesai) ? JAM30 : [s.selesai, ...JAM30]).map((j) => (
                         <option key={j} value={j}>
-                          {j.replace(':', '.')}
+                          {tampil.jam(j)}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="fs-11 font-bold text-slate-500">
-                    Jendela buka
+                    {tr('Jendela buka')}
                     <select
                       className={input}
                       value={s.jendela ?? ''}
                       onChange={(e) => ubah(i, { jendela: e.target.value || null })}
                     >
-                      <option value="">Otomatis ({jendelaShiftDefault(s).replace(':', '.')})</option>
+                      <option value="">{tr('Otomatis ({t})', { t: tampil.jam(jendelaShiftDefault(s)) })}</option>
                       {JAM.map((j) => (
                         <option key={j} value={j}>
-                          {j.replace(':', '.')}
+                          {tampil.jam(j)}
                         </option>
                       ))}
                     </select>
@@ -153,8 +157,10 @@ function Atur({
                 </div>
                 {makan ? (
                   <p className="mt-1.5 fs-12 text-slate-500 dark:text-slate-400">
-                    Jendela makan {(s.jendela ?? jendelaShiftDefault(s)).replace(':', '.')}–
-                    {tutupJam(s.jendela ?? jendelaShiftDefault(s), makan)}
+                    {tr('Jendela makan {a}–{b}', {
+                      a: tampil.jam(s.jendela ?? jendelaShiftDefault(s)),
+                      b: tampil.jam(tutupJam(s.jendela ?? jendelaShiftDefault(s), makan)),
+                    })}
                   </p>
                 ) : null}
               </div>
@@ -176,12 +182,13 @@ function Atur({
                 }
                 className="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 fs-13 font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300"
               >
-                <Plus size={16} /> Tambah shift
+                <Plus size={16} /> {tr('Tambah shift')}
               </button>
             ) : null}
             <p className="fs-12 text-slate-500 dark:text-slate-400">
-              Otomatis = buka 1 jam sebelum shift mulai, supaya makan utama sebelum berangkat dan tidak makan berat
-              menjelang tidur.
+              {tr(
+                'Otomatis = buka 1 jam sebelum shift mulai, supaya makan utama sebelum berangkat dan tidak makan berat menjelang tidur.',
+              )}
             </p>
           </div>
         ) : null}
@@ -197,16 +204,16 @@ function Atur({
             <BellOff size={18} className="text-slate-400" />
           )}
           <span className="flex-1">
-            <span className="block fs-14 font-bold text-slate-900 dark:text-white">Ingatkan jendela makan</span>
+            <span className="block fs-14 font-bold text-slate-900 dark:text-white">{tr('Ingatkan jendela makan')}</span>
             <span className="block fs-12 text-slate-500 dark:text-slate-400">
-              Notifikasi saat jendela buka & 1 jam sebelum tutup
+              {tr('Notifikasi saat jendela buka & 1 jam sebelum tutup')}
             </span>
           </span>
           <span className={cn('fs-12 font-black', ingatkan ? 'text-emerald-600' : 'text-slate-400')}>
             {ingatkan ? 'ON' : 'OFF'}
           </span>
         </button>
-        {err ? <p className="fs-13 font-semibold text-rose-600">{err}</p> : null}
+        {err ? <p className="fs-13 font-semibold text-rose-600">{trBebas(err)}</p> : null}
       </div>
     </SheetShell>
   );
@@ -225,6 +232,8 @@ export function KerjaCard({
   onChanged: () => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { tr } = useTeks();
+  const tampil = useTampilFit();
   const [atur, setAtur] = useState(false);
   const [busy, setBusy] = useState('');
   const pilihan = kerja.hari[today] ?? null;
@@ -246,7 +255,7 @@ export function KerjaCard({
         <div className="flex items-center gap-2">
           <Briefcase size={18} className="text-slate-500" />
           <p className="fs-15 font-black text-slate-900 dark:text-white">
-            {kerja.mode === 'shift' ? 'Hari ini kamu shift apa?' : 'Jam kerja'}
+            {kerja.mode === 'shift' ? tr('Hari ini kamu shift apa?') : tr('Jam kerja')}
           </p>
         </div>
         <button
@@ -254,7 +263,7 @@ export function KerjaCard({
           onClick={() => setAtur(true)}
           className="flex h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
-          <Settings2 size={14} /> Atur
+          <Settings2 size={14} /> {tr('Atur')}
         </button>
       </div>
       {kerja.mode === 'shift' ? (
@@ -273,9 +282,9 @@ export function KerjaCard({
                   : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
               )}
             >
-              <span className="block fs-14 font-black">{s.label}</span>
+              <span className="block fs-14 font-black">{tampil.shift(s.label)}</span>
               <span className="block fs-11 opacity-75">
-                {s.mulai.replace(':', '.')}–{s.selesai.replace(':', '.')}
+                {tampil.jam(s.mulai)}–{tampil.jam(s.selesai)}
               </span>
             </button>
           ))}
@@ -291,17 +300,20 @@ export function KerjaCard({
                 : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
             )}
           >
-            Libur / biasa
+            {tr('Libur / biasa')}
           </button>
         </div>
       ) : (
         <p className="mt-1 fs-13 text-slate-500 dark:text-slate-400">
-          Kerja shift? Atur jam shift-mu supaya jendela makan, menu harian, dan pengingat ikut menyesuaikan.
+          {tr('Kerja shift? Atur jam shift-mu supaya jendela makan, menu harian, dan pengingat ikut menyesuaikan.')}
         </p>
       )}
       {j ? (
         <p className="mt-3 fs-13 font-semibold text-emerald-700 dark:text-emerald-400">
-          Jendela makan hari ini: {j.mulai.replace(':', '.')}–{tutupJam(j.mulai, j.makan)}
+          {tr('Jendela makan hari ini: {a}–{b}', {
+            a: tampil.jam(j.mulai),
+            b: tampil.jam(tutupJam(j.mulai, j.makan)),
+          })}
         </p>
       ) : null}
       {atur ? (

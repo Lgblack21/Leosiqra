@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { Clock, Drumstick, Flame } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { jendelaHari, type FitKerja, type Plan } from '@/lib/olahraga/program';
+import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Di atas tab Makan saat program aktif: status jendela makan sekarang + kalori & protein hari ini vs target.
 
@@ -25,6 +27,8 @@ export function jendelaStatus(j: NonNullable<Plan['jendela']>, now = new Date())
 }
 
 export function MakanBanner({ plan, kerja, today }: { plan: Plan; kerja: FitKerja; today: string }) {
+  const { tr, angka } = useTeks();
+  const tampil = useTampilFit();
   const [meals, setMeals] = useState<Meal[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -54,12 +58,16 @@ export function MakanBanner({ plan, kerja, today }: { plan: Plan; kerja: FitKerj
         >
           <Clock size={18} className="mt-0.5 shrink-0" />
           <div>
-            <p className="fs-14 font-black">{js.dalam ? 'Jendela makan buka' : 'Jendela makan tutup'}</p>
+            <p className="fs-14 font-black">{js.dalam ? tr('Jendela makan buka') : tr('Jendela makan tutup')}</p>
             <p className="fs-12">
-              {js.buka}–{js.tutup}
-              {js.dalam ? '' : ' · sekarang cukup air putih, teh/kopi tanpa gula'}
+              {tampil.jam(js.buka)}–{tampil.jam(js.tutup)}
+              {js.dalam ? '' : ` · ${tr('sekarang cukup air putih, teh/kopi tanpa gula')}`}
             </p>
-            {luar ? <p className="mt-1 fs-12 font-semibold">{luar} catatan makan hari ini di luar jendela.</p> : null}
+            {luar ? (
+              <p className="mt-1 fs-12 font-semibold">
+                {tr('{n} catatan makan hari ini di luar jendela.', { n: luar })}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -67,21 +75,21 @@ export function MakanBanner({ plan, kerja, today }: { plan: Plan; kerja: FitKerj
         <Flame size={18} className="mt-0.5 shrink-0 text-orange-500" />
         <div>
           <p className="fs-14 font-black text-slate-900 dark:text-white">
-            {meals === null ? '…' : kcal.toLocaleString('id-ID')} / {plan.targetKalori.toLocaleString('id-ID')} kkal
+            {meals === null ? '…' : angka(kcal)} / {tr('{n} kkal', { n: angka(plan.targetKalori) })}
           </p>
-          <p className="fs-12 text-slate-500 dark:text-slate-400">Kalori hari ini vs target programmu</p>
+          <p className="fs-12 text-slate-500 dark:text-slate-400">{tr('Kalori hari ini vs target programmu')}</p>
         </div>
       </div>
       <div className="flex items-start gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <Drumstick size={18} className="mt-0.5 shrink-0 text-rose-500" />
         <div>
           <p className="fs-14 font-black text-slate-900 dark:text-white">
-            {meals === null ? '…' : protein} / {plan.proteinG.min}–{plan.proteinG.max} g protein
+            {meals === null ? '…' : protein} / {tr('{a}–{b} g protein', { a: plan.proteinG.min, b: plan.proteinG.max })}
           </p>
           <p className="fs-12 text-slate-500 dark:text-slate-400">
             {meals !== null && protein < plan.proteinG.min
-              ? `Kurang ±${plan.proteinG.min - protein} g — tambah telur, tempe, tahu, atau ikan.`
-              : 'Protein bantu kenyang lebih lama.'}
+              ? tr('Kurang ±{n} g — tambah telur, tempe, tahu, atau ikan.', { n: plan.proteinG.min - protein })
+              : tr('Protein bantu kenyang lebih lama.')}
           </p>
         </div>
       </div>

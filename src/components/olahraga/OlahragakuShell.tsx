@@ -9,6 +9,7 @@ import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { APP_BAR } from '@/lib/themeColor';
 import { OlahragaApp } from '@/components/olahraga/OlahragaApp';
 import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Olahragaku sebagai aplikasi sendiri (/olahragaku, manifest & ikon sendiri). Akun sama dengan Leosiqra
 // (cookie sesi), tapi aplikasinya terkunci di Olahragaku: tidak ada tombol kembali ke menu Leosiqra, dan
@@ -17,6 +18,7 @@ import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 const BOLEH = /^\/(olahragaku|auth)(\/|\?|#|$)/;
 
 export function OlahragakuShell() {
+  const { tr } = useTeks();
   const [state, setState] = useState<'loading' | 'ok' | 'unauth'>('loading');
   const [blocked, setBlocked] = useState(false);
 
@@ -69,7 +71,7 @@ export function OlahragakuShell() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <span className="relative h-20 w-20 overflow-hidden rounded-[24px] shadow-xl shadow-emerald-500/20">
-          <Image src="/images/ikon/olahragaku-192.png" alt="Olahragaku" fill sizes="80px" priority />
+          <Image src="/images/ikon/olahragaku-192.png" alt={tr('Olahragaku')} fill sizes="80px" priority />
         </span>
       </div>
     );
@@ -82,16 +84,16 @@ export function OlahragakuShell() {
           <Image src="/images/ikon/olahragaku-192.png" alt="" fill sizes="64px" priority />
         </span>
         <div>
-          <h1 className="text-xl font-black text-slate-900">Masuk dulu</h1>
+          <h1 className="text-xl font-black text-slate-900">{tr('Masuk dulu')}</h1>
           <p className="mt-1 max-w-xs text-sm font-medium text-slate-500">
-            Olahragaku pakai akun Leosiqra. Login sekali, setelah itu langsung bisa dipakai dari layar utama.
+            {tr('Olahragaku pakai akun Leosiqra. Login sekali, setelah itu langsung bisa dipakai dari layar utama.')}
           </p>
         </div>
         <a
           href="/auth/login?next=/olahragaku"
           className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-8 py-3.5 text-sm font-black text-white shadow-lg hover:bg-slate-800"
         >
-          <LogIn size={16} /> Masuk dengan akun Leosiqra
+          <LogIn size={16} /> {tr('Masuk dengan akun Leosiqra')}
         </a>
         <OlahragakuInstall />
       </div>
@@ -107,7 +109,7 @@ export function OlahragakuShell() {
         {blocked ? (
           <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[95] flex justify-center px-4">
             <div className="max-w-sm rounded-2xl bg-slate-900 px-4 py-2.5 text-center fs-13 font-semibold text-white shadow-xl dark:bg-white dark:text-slate-900">
-              Halaman itu ada di aplikasi Leosiqra. Olahragaku khusus olahraga & makan.
+              {tr('Halaman itu ada di aplikasi Leosiqra. Olahragaku khusus olahraga & makan.')}
             </div>
           </div>
         ) : null}

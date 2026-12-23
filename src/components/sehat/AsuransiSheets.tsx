@@ -20,6 +20,7 @@ import {
 import { INSURERS, insurerByKey, prettyPhone, telHref, waHref, type Insurer } from '@/lib/insurers';
 import { newRequestId } from '@/lib/meals';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export const inputCls =
   'w-full rounded-xl bg-slate-100 px-3 py-2.5 fs-14 font-semibold text-slate-800 outline-none placeholder:font-medium placeholder:text-slate-400 focus:ring-2 focus:ring-teal-300 dark:bg-slate-800 dark:text-slate-100';
@@ -105,6 +106,7 @@ export function SheetShell({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const { tr } = useTeks();
   const reduce = useReducedMotion();
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -124,7 +126,7 @@ export function SheetShell({
     >
       <button
         type="button"
-        aria-label="Tutup"
+        aria-label={tr('Tutup')}
         className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
         onClick={onClose}
       />
@@ -142,7 +144,7 @@ export function SheetShell({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
             <X size={18} />

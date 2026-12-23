@@ -6,6 +6,7 @@ import { frameGerakan, gambarGerakan } from '@/lib/olahraga/gambar';
 import { VIDEO_GERAKAN } from '@/lib/olahraga/video';
 import type { Gerakan } from '@/lib/olahraga/types';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Media gerakan: video YouTube yang dikurasi per gerakan (src/lib/olahraga/video.ts, diverifikasi oEmbed).
 // Hemat kuota: yang dimuat dulu hanya thumbnail; pemutar (youtube-nocookie) baru dimuat saat diketuk.
@@ -13,10 +14,15 @@ import { cn } from '@/lib/utils';
 // Ilustrasi: gerakan yang framenya lolos cek visual diputar sebagai animasi (ANIMASI_GERAKAN); sisanya gambar posisi
 // awal (diam) karena frame lanjutannya salah peraga (mis. plank lutut tergambar plank penuh).
 
-export const youtubeUrl = (g: Pick<Gerakan, 'nama' | 'duduk'>) =>
-  `https://www.youtube.com/results?search_query=${encodeURIComponent(`${g.nama.replace(/\s*\(.*\)/, '')} ${g.duduk ? 'duduk di kursi ' : ''}cara pemula`)}`;
+const youtubeUrl = (cari: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(cari)}`;
 
 export function GerakanMedia({ g, className }: { g: Gerakan; className?: string }) {
+  const { b, tr, trBebas } = useTeks();
+  const nama = trBebas(g.nama);
+  const cari =
+    b === 'id'
+      ? `${g.nama.replace(/\s*\(.*\)/, '')} ${g.duduk ? 'duduk di kursi ' : ''}cara pemula`
+      : tr('{a} cara pemula', { a: nama });
   const v = VIDEO_GERAKAN[g.key] ?? null;
   const [main, setMain] = useState(false);
   const gambar = gambarGerakan(g.key);
@@ -39,7 +45,7 @@ export function GerakanMedia({ g, className }: { g: Gerakan; className?: string 
               <img
                 key={src}
                 src={src}
-                alt={n === 0 ? `Ilustrasi gerakan ${g.nama}` : ''}
+                alt={n === 0 ? tr('Ilustrasi gerakan {a}', { a: nama }) : ''}
                 width={240}
                 height={240}
                 className={cn(
@@ -50,7 +56,8 @@ export function GerakanMedia({ g, className }: { g: Gerakan; className?: string 
             ))}
           </div>
           <figcaption className="text-center fs-12 text-slate-500 dark:text-slate-400">
-            Ilustrasi gerakan{v ? ' · detailnya di video' : ''}
+            {tr('Ilustrasi gerakan')}
+            {v ? ` · ${tr('detailnya di video')}` : ''}
           </figcaption>
         </figure>
       ) : gambar ? (
@@ -58,13 +65,13 @@ export function GerakanMedia({ g, className }: { g: Gerakan; className?: string 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={gambar}
-            alt={`Posisi awal ${g.nama}`}
+            alt={tr('Posisi awal {a}', { a: nama })}
             width={112}
             height={112}
             className="h-28 w-28 shrink-0 rounded-2xl bg-[#f6efe2] object-cover"
           />
           <figcaption className="fs-12 text-slate-500 dark:text-slate-400">
-            Posisi awal. Lihat videonya untuk gerakan lengkap.
+            {tr('Posisi awal. Lihat videonya untuk gerakan lengkap.')}
           </figcaption>
         </figure>
       ) : null}
@@ -84,7 +91,7 @@ export function GerakanMedia({ g, className }: { g: Gerakan; className?: string 
               type="button"
               onClick={() => setMain(true)}
               className="group absolute inset-0"
-              aria-label={`Putar video ${g.nama}`}
+              aria-label={tr('Putar video {a}', { a: nama })}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -104,17 +111,21 @@ export function GerakanMedia({ g, className }: { g: Gerakan; className?: string 
       ) : null}
       {v ? (
         <p className="fs-11 text-slate-400">
-          Video: {v.kanal}
-          {v.bahasa === 'en' ? ' · bahasa Inggris (lihat gerakannya)' : ''}
+          {tr('Video: {a}', { a: v.kanal })}
+          {b !== 'en' && v.bahasa === 'en'
+            ? ` · ${tr('bahasa Inggris (lihat gerakannya)')}`
+            : b !== 'id' && v.bahasa !== 'en'
+              ? ` · ${tr('bahasa Indonesia (lihat gerakannya)')}`
+              : ''}
         </p>
       ) : (
         <a
-          href={youtubeUrl(g)}
+          href={youtubeUrl(cari)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-10 items-center gap-2 rounded-full bg-rose-50 px-4 fs-13 font-bold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
         >
-          <PlayCircle size={17} /> Cari video di YouTube
+          <PlayCircle size={17} /> {tr('Cari video di YouTube')}
         </a>
       )}
     </div>
