@@ -31,13 +31,8 @@ import {
 import { imageFileToBase64 } from '@/lib/quick/ai';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
-
-const rb = (n: number) =>
-  n >= 1e6
-    ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
-    : n >= 1e3
-      ? `Rp${Math.round(n / 1e3)} rb`
-      : `Rp${n.toLocaleString('id-ID')}`;
+import { uangRingkas } from './uangRingkas';
+import { teksId, useTeks } from '@/lib/bahasa/teks';
 
 // Satu halaman cerita untuk satu tanggal. Mood tersimpan langsung saat diketuk; tulisan
 // tersimpan dengan tombol Simpan (atau otomatis saat pindah tanggal / membuat ilustrasi).
@@ -50,6 +45,8 @@ export function TulisView({
   onDate: (d: string) => void;
   onChanged: () => void;
 }) {
+  const teks = useTeks();
+  const { b, tr, trBebas, angka } = teks;
   const reduce = useReducedMotion();
   const [day, setDay] = useState<StoryDay | null>(null);
   const [text, setText] = useState('');
@@ -187,7 +184,8 @@ export function TulisView({
   };
   const share = async () => {
     const m = moodOf(mood);
-    const body = `${longDate(date, true)}${m ? ` · ${m.emoji} ${m.label}` : ''}\n\n${text.trim() || '(belum ada tulisan)'}\n\n— Cerita Hari Ini di Leosiqra`;
+    // Teks yang dibagikan sengaja tetap Indonesia, sama seperti fitur lain.
+    const body = `${longDate(date, teksId, true)}${m ? ` · ${m.emoji} ${m.label}` : ''}\n\n${text.trim() || '(belum ada tulisan)'}\n\n— Cerita Hari Ini di Leosiqra`;
     try {
       if (navigator.share) await navigator.share({ title: 'Cerita Hari Ini', text: body });
       else {
@@ -213,8 +211,8 @@ export function TulisView({
   // AI: ada foto → foto diubah jadi ilustrasi; tanpa foto → dari tulisan (minimal 8 huruf).
   const canAi = Boolean(s?.has_photo) || text.trim().length >= 8;
   const ai = day?.ai;
-  const aiCost = !ai ? '' : ai.freeLeft > 0 ? 'gratis' : `${ai.price.toLocaleString('id-ID')} LSQ`;
-  const aiLabel = `${s?.has_photo ? 'Jadikan ilustrasi' : 'Ilustrasi AI'}${aiCost ? ` · ${aiCost}` : ''}`;
+  const aiCost = !ai ? '' : ai.freeLeft > 0 ? tr('gratis') : `${angka(ai.price)} LSQ`;
+  const aiLabel = `${s?.has_photo ? tr('Jadikan ilustrasi') : tr('Ilustrasi AI')}${aiCost ? ` · ${aiCost}` : ''}`;
 
   return (
     // HP: alur biasa (digulir di dalam area isi), tablet/desktop: dua kolom setinggi layar.
@@ -225,16 +223,16 @@ export function TulisView({
             type="button"
             onClick={() => go(shiftDate(date, -1))}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-            aria-label="Hari sebelumnya"
+            aria-label={tr('Hari sebelumnya')}
           >
             <ChevronLeft size={18} />
           </button>
           <div className="min-w-0 text-center">
             <p className="truncate fs-15 font-extrabold text-slate-900 dark:text-white">
-              {date === today ? 'Hari ini' : longDate(date)}
+              {date === today ? tr('Hari ini') : longDate(date, teks)}
             </p>
             <p className="fs-11 text-slate-400">
-              {date === today ? longDate(date, true) : new Date(`${date}T00:00:00Z`).getUTCFullYear()}
+              {date === today ? longDate(date, teks, true) : new Date(`${date}T00:00:00Z`).getUTCFullYear()}
             </p>
           </div>
           <button
@@ -242,7 +240,7 @@ export function TulisView({
             disabled={date >= today}
             onClick={() => go(shiftDate(date, 1))}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 disabled:opacity-30 dark:bg-slate-800 dark:text-slate-300"
-            aria-label="Hari berikutnya"
+            aria-label={tr('Hari berikutnya')}
           >
             <ChevronRight size={18} />
           </button>
@@ -257,7 +255,7 @@ export function TulisView({
             // eslint-disable-next-line @next/next/no-img-element -- gambar privat dari API (bukan aset statis)
             <img
               src={img}
-              alt={s?.has_ai ? 'Ilustrasi AI untuk cerita ini' : 'Foto hari ini'}
+              alt={s?.has_ai ? tr('Ilustrasi AI untuk cerita ini') : tr('Foto hari ini')}
               className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
@@ -277,21 +275,21 @@ export function TulisView({
               <Loader2 size={22} className="animate-spin" />{' '}
               {busy === 'ai'
                 ? s?.has_photo
-                  ? 'Leo sedang menggambar ulang fotomu…'
-                  : 'Leo sedang melukis ceritamu…'
-                : 'Mengunggah foto…'}
+                  ? tr('Leo sedang menggambar ulang fotomu…')
+                  : tr('Leo sedang melukis ceritamu…')
+                : tr('Mengunggah foto…')}
             </div>
           )}
           {m && (
             <span className="absolute left-3 top-3 rounded-full bg-white/85 px-3 py-1 fs-12 font-bold text-slate-700 backdrop-blur">
-              {m.emoji} {m.label}
+              {m.emoji} {trBebas(m.label)}
             </span>
           )}
           {both && (
             <span className="absolute right-3 top-3 flex rounded-full bg-black/45 p-0.5 fs-11 font-bold backdrop-blur">
               {[
-                ['Ilustrasi', false],
-                ['Asli', true],
+                [tr('Ilustrasi'), false],
+                [tr('Asli'), true],
               ].map(([lbl, orig]) => (
                 <button
                   key={String(lbl)}
@@ -312,7 +310,7 @@ export function TulisView({
           <div
             className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]"
             role="radiogroup"
-            aria-label="Gaya ilustrasi"
+            aria-label={tr('Gaya ilustrasi')}
           >
             {STYLES.map((x) => (
               <button
@@ -329,7 +327,7 @@ export function TulisView({
                 )}
               >
                 <span aria-hidden>{x.emoji}</span>
-                {x.label}
+                {trBebas(x.label)}
               </button>
             ))}
           </div>
@@ -348,13 +346,13 @@ export function TulisView({
             onClick={() => fileRef.current?.click()}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-2.5 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
           >
-            <Camera size={15} /> Foto
+            <Camera size={15} /> {b === 'id' ? 'Foto' : tr('Satu foto')}
           </button>
           <button
             type="button"
             disabled={Boolean(busy) || !day || !canAi}
             onClick={makeAi}
-            title={!canAi ? 'Tambahkan foto atau tulis ceritanya dulu' : undefined}
+            title={!canAi ? tr('Tambahkan foto atau tulis ceritanya dulu') : undefined}
             className="flex flex-[1.6] items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-2.5 fs-13 font-bold text-white shadow-md shadow-violet-600/25 disabled:opacity-50"
           >
             <Sparkles size={15} /> {aiLabel}
@@ -365,7 +363,7 @@ export function TulisView({
               disabled={Boolean(busy)}
               onClick={removeImage}
               className="flex items-center justify-center rounded-2xl bg-white px-3 text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
-              aria-label="Hapus gambar"
+              aria-label={tr('Hapus gambar')}
             >
               <Trash2 size={15} />
             </button>
@@ -375,7 +373,7 @@ export function TulisView({
 
       <section className="flex flex-col gap-3 rounded-[28px] bg-white p-3.5 md:min-h-0 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800 md:p-5">
         <div>
-          <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">Cuaca hatimu hari ini?</p>
+          <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('Cuaca hatimu hari ini?')}</p>
           <div className="mt-2 grid grid-cols-5 gap-1.5">
             {MOODS.map((x) => (
               <button
@@ -395,18 +393,18 @@ export function TulisView({
                 <span className="fsh-22 leading-none" aria-hidden>
                   {x.emoji}
                 </span>
-                {x.label}
+                {trBebas(x.label)}
               </button>
             ))}
           </div>
         </div>
         <label className="flex min-h-[90px] flex-1 flex-col">
-          <span className="sr-only">Cerita hari ini</span>
+          <span className="sr-only">{tr('Cerita hari ini')}</span>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, 500))}
             disabled={!day}
-            placeholder="Satu-dua kalimat tentang hari ini… (apa yang bikin senang, capek, atau kepikiran?)"
+            placeholder={tr('Satu-dua kalimat tentang hari ini… (apa yang bikin senang, capek, atau kepikiran?)')}
             className="h-full min-h-[90px] w-full flex-1 resize-none rounded-2xl bg-slate-50 p-3.5 fs-14 leading-relaxed text-slate-800 outline-none ring-1 ring-slate-100 placeholder:text-slate-400 focus:bg-white focus:ring-indigo-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
           />
           <span className="mt-1 self-end fs-11 tabular-nums text-slate-400">{text.length}/500</span>
@@ -414,26 +412,26 @@ export function TulisView({
         {day && (
           <div className="flex flex-wrap gap-1.5 fs-12 font-semibold">
             <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-              <Wallet size={12} /> Keluar {rb(day.summary.out)}
+              <Wallet size={12} /> {tr('Keluar {a}', { a: uangRingkas(day.summary.out, teks) })}
             </span>
             {day.summary.in > 0 && (
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                Masuk {rb(day.summary.in)}
+                {tr('Masuk {a}', { a: uangRingkas(day.summary.in, teks) })}
               </span>
             )}
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              {day.summary.count} transaksi
+              {tr('{n} transaksi', { n: day.summary.count })}
             </span>
             {day.summary.focusSec > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                <Timer size={12} /> Fokus {Math.round(day.summary.focusSec / 60)} mnt
+                <Timer size={12} /> {tr('Fokus {n} mnt', { n: Math.round(day.summary.focusSec / 60) })}
               </span>
             )}
           </div>
         )}
         {error && (
           <p role="alert" className="fs-12 font-semibold text-rose-600">
-            {error}
+            {trBebas(error)}
           </p>
         )}
         <div className="flex gap-2">
@@ -444,14 +442,14 @@ export function TulisView({
             className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 py-3 fs-15 font-bold text-white disabled:opacity-50 dark:bg-white dark:text-slate-900"
           >
             {busy === 'save' ? <Loader2 size={16} className="animate-spin" /> : saved ? <Check size={16} /> : null}{' '}
-            {saved ? 'Tersimpan' : dirty ? 'Simpan' : 'Tersimpan'}
+            {!saved && dirty ? tr('Simpan') : tr('Tersimpan')}
           </button>
           <button
             type="button"
             disabled={!day}
             onClick={share}
             className="flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 px-4 fs-13 font-bold text-slate-700 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
-            aria-label="Bagikan"
+            aria-label={tr('Bagikan')}
           >
             <Share2 size={15} />
           </button>
@@ -463,7 +461,7 @@ export function TulisView({
                   onClick={() => setAskDelete(false)}
                   className="rounded-2xl bg-slate-100 px-3 py-3 fs-12 font-bold text-slate-600 dark:bg-slate-800"
                 >
-                  Batal
+                  {tr('Batal')}
                 </button>
                 <button
                   type="button"
@@ -471,7 +469,7 @@ export function TulisView({
                   onClick={removeStory}
                   className="rounded-2xl bg-rose-600 px-3 py-3 fs-12 font-bold text-white"
                 >
-                  Hapus
+                  {tr('Hapus')}
                 </button>
               </span>
             ) : (
@@ -479,7 +477,7 @@ export function TulisView({
                 type="button"
                 onClick={() => setAskDelete(true)}
                 className="flex items-center justify-center rounded-2xl bg-slate-100 px-3 text-slate-500 dark:bg-slate-800"
-                aria-label="Hapus cerita"
+                aria-label={tr('Hapus cerita')}
               >
                 <Trash2 size={15} />
               </button>

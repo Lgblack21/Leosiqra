@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.53.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.55.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,9 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.55.0 (web saja), menunggu "gas": 3 bahasa tahap 4M = Fokus (`/fokus`, `/app/fokus`).** Tanpa SQL, native & Worker tidak berubah; sesi tersimpan & hitungan tidak berubah.
-  Nama kegiatan dan format lama fokus per bahasa: `lib/focus/teks.ts` (menggantikan `fmtMin`). Pola napas, nama musik, dan nama suasana tampil lewat `trBebas`: kalau teksnya diubah, ubah juga kuncinya di `kamus.ts`. Berikutnya: Cerita dan fitur tambahan lain.
-- **2026-12-23 — 4.54.0 (web saja), "gas" 23 Des, digabung (PR 83) dan dideploy lewat run 51333711046: 3 bahasa tahap 4L = Teduh (`/teduh`, `/app/teduh`).** Tanpa SQL, native & Worker tidak berubah; data di perangkat (agama, progres, catatan) tidak berubah.
+- **2026-12-23 — 4.56.0 (web saja), menunggu "gas": 3 bahasa tahap 4N = Cerita Hari Ini (`/cerita`, `/app/cerita`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan tidak berubah.
+  `longDate` di `lib/stories.ts` sekarang minta alat teks (`useTeks()`), dipakai juga tab Makan. Teks yang dibagikan tetap Indonesia. Berikutnya: Stiker, Kanvas, dan fitur tambahan lain.
+- **2026-12-23 — 4.55.0 (web saja), "gas" 23 Des, digabung (PR 84) dan dideploy lewat run 51334732588: 3 bahasa tahap 4M = Fokus (`/fokus`, `/app/fokus`).** Tanpa SQL, native & Worker tidak berubah; sesi tersimpan & hitungan tidak berubah.
+  Nama kegiatan dan format lama fokus per bahasa: `lib/focus/teks.ts` (menggantikan `fmtMin`). Pola napas, nama musik, dan nama suasana tampil lewat `trBebas`: kalau teksnya diubah, ubah juga kuncinya di `kamus.ts`.
+- **2026-12-23 — 4.54.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51333711046, PR 83): 3 bahasa tahap 4L = Teduh (`/teduh`, `/app/teduh`).** Tanpa SQL, native & Worker tidak berubah; data di perangkat (agama, progres, catatan) tidak berubah.
   Nama kitab Alkitab per bahasa: `lib/teduh/namaKitab.ts`. Teks ayat, terjemahan Kemenag, tafsir, TB, dan teks yang dibagikan tetap Indonesia (tanpa sumber en/zh berizin). Tema & renungan di `lib/teduh/*` tampil lewat `trBebas`: kalau teksnya diubah, ubah juga kuncinya di `kamus.ts` (tsc tidak menangkap).
 - **2026-12-23 — 4.53.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51329463095, PR 82, bareng 4.52.0): 3 bahasa tahap 4K = Ladangku (`/ladang`, `/app/ladang`: LadangView, RingkasView, SellFlow, TagihView).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
   Pesan WA (`reminderText`, rincian patungan), teks iklan, dan hasil taksiran AI sengaja tetap Indonesia. 

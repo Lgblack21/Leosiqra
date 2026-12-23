@@ -5,33 +5,14 @@ import { ChevronLeft, ChevronRight, Wallet } from 'lucide-react';
 import { LeoFace } from './LeoFace';
 import { MOODS, moodOf, storyImageUrl, wibToday, type StoryYear } from '@/lib/stories';
 import { cn } from '@/lib/utils';
+import { uangRingkas } from './uangRingkas';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kalender cerita. Bulan: tiap tanggal = kartu kecil berisi FOTO hari itu (atau ilustrasinya),
 // kalau tidak ada foto = wajah Leo sesuai mood; nomor tanggal & cuaca di pojok. Tahun: 12 bulan
 // mini berwarna mood/pengeluaran — ketuk bulan untuk membukanya.
-const MONTHS = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-const WEEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const SPEND = ['#E0E7FF', '#A5B4FC', '#6366F1', '#3730A3'];
 const pad = (n: number) => String(n).padStart(2, '0');
-const rb = (n: number) =>
-  n >= 1e6
-    ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
-    : n >= 1e3
-      ? `Rp${Math.round(n / 1e3)} rb`
-      : `Rp${n.toLocaleString('id-ID')}`;
 
 export function KalenderView({
   year,
@@ -44,6 +25,10 @@ export function KalenderView({
   onYear: (y: number) => void;
   onOpen: (date: string) => void;
 }) {
+  const teks = useTeks();
+  const { b, tr, trBebas, tgl, hari } = teks;
+  const bulan = (i: number, opsi: Intl.DateTimeFormatOptions = {}, hariKe = 1) =>
+    tgl(new Date(Date.UTC(year, i, hariKe)), { month: 'long', timeZone: 'UTC', ...opsi });
   const today = wibToday();
   const thisYear = Number(today.slice(0, 4));
   const thisMonth = Number(today.slice(5, 7)) - 1;
@@ -101,19 +86,19 @@ export function KalenderView({
           type="button"
           onClick={() => (view === 'bulan' ? goMonth(-1) : onYear(year - 1))}
           className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-          aria-label="Sebelumnya"
+          aria-label={tr('Sebelumnya')}
         >
           <ChevronLeft size={18} />
         </button>
         <span className="min-w-[120px] text-center fs-15 font-extrabold text-slate-900 dark:text-white">
-          {view === 'bulan' ? `${MONTHS[month]} ${year}` : year}
+          {view === 'bulan' ? bulan(month, { year: 'numeric' }) : year}
         </span>
         <button
           type="button"
           disabled={view === 'bulan' ? year === thisYear && month >= thisMonth : year >= thisYear}
           onClick={() => (view === 'bulan' ? goMonth(1) : onYear(year + 1))}
           className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
-          aria-label="Berikutnya"
+          aria-label={tr('Berikutnya')}
         >
           <ChevronRight size={18} />
         </button>
@@ -133,7 +118,7 @@ export function KalenderView({
                     : 'text-slate-500',
                 )}
               >
-                {k === 'mood' ? 'Mood' : 'Uang'}
+                {k === 'mood' ? tr('Mood') : tr('Uang')}
               </button>
             ))}
           </div>
@@ -151,7 +136,7 @@ export function KalenderView({
                   : 'text-white/70 dark:text-slate-500',
               )}
             >
-              {k === 'bulan' ? 'Bulan' : 'Tahun'}
+              {k === 'bulan' ? tr('Bulan') : tr('Tahun')}
             </button>
           ))}
         </div>
@@ -164,12 +149,12 @@ export function KalenderView({
       <div ref={box} className="space-y-3 pb-2">
         {header}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-          {MONTHS.map((name, mi) => {
+          {Array.from({ length: 12 }, (_, mi) => {
             const lead = (new Date(Date.UTC(year, mi, 1)).getUTCDay() + 6) % 7;
             const len = new Date(Date.UTC(year, mi + 1, 0)).getUTCDate();
             return (
               <button
-                key={name}
+                key={mi}
                 ref={year === thisYear && mi === thisMonth ? nowMonth : undefined}
                 type="button"
                 disabled={year === thisYear && mi > thisMonth}
@@ -179,7 +164,7 @@ export function KalenderView({
                 }}
                 className="rounded-[20px] bg-white p-2.5 text-left ring-1 ring-slate-100 transition-shadow hover:shadow-md disabled:opacity-60 disabled:hover:shadow-none dark:bg-slate-900 dark:ring-slate-800"
               >
-                <p className="mb-1.5 fs-12 font-bold text-slate-700 dark:text-slate-200">{name}</p>
+                <p className="mb-1.5 fs-12 font-bold text-slate-700 dark:text-slate-200">{bulan(mi)}</p>
                 <div className="grid grid-cols-7 gap-[3px]">
                   {Array.from({ length: lead }, (_, i) => (
                     <span key={`x${i}`} />
@@ -213,16 +198,16 @@ export function KalenderView({
             MOODS.map((m) => (
               <span key={m.id} className="inline-flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: m.color }} />
-                {m.emoji} {m.label}
+                {m.emoji} {trBebas(m.label)}
               </span>
             ))
           ) : (
             <>
-              Pengeluaran:
+              {tr('Pengeluaran:')}
               {SPEND.map((c, i) => (
                 <span key={c} className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
-                  {['rendah', 'sedang', 'tinggi', 'paling tinggi'][i]}
+                  {[tr('rendah'), tr('sedang'), tr('tinggi'), tr('paling tinggi')][i]}
                 </span>
               ))}
             </>
@@ -240,9 +225,9 @@ export function KalenderView({
         {header}
         <div className="rounded-[28px] bg-white p-2.5 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800 md:p-4">
           <div className="mb-1.5 grid grid-cols-7 gap-1.5 md:gap-2">
-            {WEEK.map((w, i) => (
-              <span key={w} className={cn('text-center fs-11 font-bold', i === 6 ? 'text-rose-400' : 'text-slate-400')}>
-                {w}
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i} className={cn('text-center fs-11 font-bold', i === 6 ? 'text-rose-400' : 'text-slate-400')}>
+                {hari(i)}
               </span>
             ))}
           </div>
@@ -268,7 +253,7 @@ export function KalenderView({
                   type="button"
                   disabled={future}
                   onClick={() => onOpen(d)}
-                  aria-label={`${di + 1} ${MONTHS[month]}${item ? ' · ada cerita' : ''}`}
+                  aria-label={`${bulan(month, { day: 'numeric' }, di + 1)}${item ? ` · ${tr('ada cerita')}` : ''}`}
                   className={cn(
                     'group relative aspect-square overflow-hidden rounded-xl transition-transform md:aspect-[3/2] md:rounded-2xl lg:aspect-[7/5]',
                     !future && 'hover:scale-[1.04] active:scale-95',
@@ -311,11 +296,12 @@ export function KalenderView({
 
       <aside className="space-y-3">
         <div className="rounded-[24px] bg-gradient-to-br from-amber-100 via-pink-100 to-violet-100 p-4 dark:from-amber-500/15 dark:via-pink-500/15 dark:to-violet-500/15">
-          <p className="fs-12 font-semibold text-slate-600 dark:text-slate-300">
-            {MONTHS[month]} {year}
-          </p>
+          <p className="fs-12 font-semibold text-slate-600 dark:text-slate-300">{bulan(month, { year: 'numeric' })}</p>
           <p className="fsh-26 font-black tracking-tight text-slate-900 dark:text-white">
-            {monthItems.length} <span className="fs-14 font-bold text-slate-500">hari bercerita</span>
+            {monthItems.length}{' '}
+            <span className="fs-14 font-bold text-slate-500">
+              {b === 'en' && monthItems.length === 1 ? tr('satu hari bercerita') : tr('hari bercerita')}
+            </span>
           </p>
           <div className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-white/70 dark:bg-slate-900/50">
             {moodTotal > 0 &&
@@ -331,7 +317,7 @@ export function KalenderView({
                   {x.emoji} {x.n}
                 </span>
               ))}
-            {!moodTotal && <span>Belum ada mood bulan ini.</span>}
+            {!moodTotal && <span>{tr('Belum ada mood bulan ini.')}</span>}
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-[24px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
@@ -339,9 +325,9 @@ export function KalenderView({
             <Wallet size={18} />
           </span>
           <span>
-            <span className="block fs-12 text-slate-500">Pengeluaran bulan ini</span>
+            <span className="block fs-12 text-slate-500">{tr('Pengeluaran bulan ini')}</span>
             <span className="block fs-17 font-extrabold text-slate-900 dark:text-white">
-              {rb(Math.round(monthSpend))}
+              {uangRingkas(Math.round(monthSpend), teks)}
             </span>
           </span>
         </div>

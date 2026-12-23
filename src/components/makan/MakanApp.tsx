@@ -146,7 +146,8 @@ function MealCard({ meal, index, onOpen }: { meal: Meal; index: number; onOpen: 
 }
 
 export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web' | 'app'; embedded?: boolean }) {
-  const { b, tr, trBebas, tgl, hari, angka, ringkas } = useTeks();
+  const teks = useTeks();
+  const { b, tr, trBebas, hari, angka, ringkas } = teks;
   const [date, setDate] = useState(wibToday);
   const [data, setData] = useState<MealDay | null>(null);
   const [error, setError] = useState('');
@@ -266,9 +267,7 @@ export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web
           className="rounded-full bg-white px-4 py-2 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800"
         >
           {date === today ? `${tr('Hari ini')} · ` : ''}
-          {b === 'id'
-            ? longDate(date)
-            : tgl(new Date(`${date}T00:00:00`), { weekday: 'long', day: 'numeric', month: 'long' })}
+          {longDate(date, teks)}
         </button>
         <button
           type="button"
