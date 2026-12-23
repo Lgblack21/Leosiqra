@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Animasi pembuka aplikasi Tim: logo lencana muncul membesar, kilau lewat, lalu memudar ke aplikasi.
 // Sekali per sesi (tiap kali aplikasi dibuka dari layar utama = sesi baru), tidak muncul lagi saat pindah layar.
@@ -8,6 +9,7 @@ import { useEffect, useState } from 'react';
 const KEY = 'tim-splash';
 
 export function TimSplash() {
+  const { tr } = useTeks();
   const [fase, setFase] = useState<'tampil' | 'pudar' | 'selesai'>('selesai');
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function TimSplash() {
         <span className="kilau pointer-events-none absolute inset-y-[-20%] left-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent" />
       </div>
       <p className="teks mt-6 text-[22px] font-black tracking-wide text-white">Leosiqra Tim</p>
-      <p className="teks mt-1 text-[13px] font-semibold text-[#9ad4ff]">Kerja tim, catatan rapi</p>
+      <p className="teks mt-1 text-[13px] font-semibold text-[#9ad4ff]">{tr('Kerja tim, catatan rapi')}</p>
       <div className="mt-8 flex gap-1.5">
         {[0, 1, 2].map((i) => (
           <span key={i} className="dot h-1.5 w-1.5 rounded-full bg-white/80" style={{ animationDelay: `${i * 160}ms` }} />

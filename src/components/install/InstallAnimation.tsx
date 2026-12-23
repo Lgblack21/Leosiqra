@@ -146,19 +146,19 @@ function Phone({ os, app, step }: { os: 'ios' | 'android'; app: InstallApp; step
 }
 
 function PageContent({ app }: { app: InstallApp }) {
-  const { tr } = useTeks();
+  const { b, tr, ringkas } = useTeks();
   if (app === 'tim') {
     return (
       <div className="space-y-2 px-3 pt-3">
-        <p className="fs-11 font-black text-slate-800">Halo, Rina</p>
+        <p className="fs-11 font-black text-slate-800">{tr('Halo, {a}', { a: 'Rina' })}</p>
         <div className="grid grid-cols-2 gap-1.5">
           <div className="rounded-xl bg-white p-2 ring-1 ring-slate-100">
-            <p className="fs-8 font-bold text-slate-400">Harus ditagih</p>
-            <p className="fs-10 font-black text-slate-800">Rp 240rb</p>
+            <p className="fs-8 font-bold text-slate-400">{b === 'id' ? 'Harus ditagih' : tr('Perlu ditagih')}</p>
+            <p className="fs-10 font-black text-slate-800">{b === 'id' ? 'Rp 240rb' : ringkas(240000)}</p>
           </div>
           <div className="rounded-xl bg-white p-2 ring-1 ring-slate-100">
-            <p className="fs-8 font-bold text-slate-400">Diterima</p>
-            <p className="fs-10 font-black text-emerald-600">Rp 180rb</p>
+            <p className="fs-8 font-bold text-slate-400">{tr('Diterima')}</p>
+            <p className="fs-10 font-black text-emerald-600">{b === 'id' ? 'Rp 180rb' : ringkas(180000)}</p>
           </div>
         </div>
         {[60, 45].map((w, i) => (

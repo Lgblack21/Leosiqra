@@ -15,18 +15,19 @@ import {
 } from 'lucide-react';
 import { ProductTour, TourStep } from '@/components/tour/ProductTour';
 import type { DemoKind } from '@/components/tour/FeatureDemo';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 interface GuideItem {
-  name: string;
-  desc: string;
+  name: Teks;
+  desc: Teks;
 }
 
 interface GuideSection {
   id?: string;
   icon: LucideIcon;
   color: string;
-  title: string;
-  subtitle: string;
+  title: Teks;
+  subtitle: Teks;
   items: GuideItem[];
 }
 
@@ -195,7 +196,7 @@ const extras: GuideSection[] = [
 const allSections = [...sections, ...extras];
 
 // Peraga & langkah cara pakai per grup menu sidebar (id = GuideSection.id).
-const SECTION_DEMO: Record<string, { demo: DemoKind; how: string[] }> = {
+const SECTION_DEMO: Record<string, { demo: DemoKind; how: Teks[] }> = {
   primary: {
     demo: 'dashboard',
     how: [
@@ -246,48 +247,54 @@ const SECTION_DEMO: Record<string, { demo: DemoKind; how: string[] }> = {
   },
 };
 
-const buildTourSteps = (): TourStep[] => {
+const buildTourSteps = ({ b, tr }: AlatTeks): TourStep[] => {
   const steps: TourStep[] = [
     {
-      title: 'Selamat Datang di Leosiqra 👋',
-      content:
+      title: tr('Selamat Datang di Leosiqra 👋'),
+      content: tr(
         'Ini tur singkat mengenalkan navigasi utama aplikasi. Klik "Lanjut" untuk mulai, atau "Lewati Tur" kapan saja.',
+      ),
       demo: 'menu',
       how: [
-        'Menu kiri: Keuangan (Ringkasan, Transaksi, Laporan, Rekening) & Fitur',
-        '"Fitur lainnya" membuka fitur yang belum ada di menu, Ctrl + K mencari semua fitur',
-        'Tombol "Tambah transaksi" (atau tekan N) selalu siap',
+        tr('Menu kiri: Keuangan (Ringkasan, Transaksi, Laporan, Rekening) & Fitur'),
+        tr('"Fitur lainnya" membuka fitur yang belum ada di menu, Ctrl + K mencari semua fitur'),
+        tr('Tombol "Tambah transaksi" (atau tekan N) selalu siap'),
       ],
     },
   ];
   for (const section of sections) {
     const extra = section.id ? SECTION_DEMO[section.id] : undefined;
+    const daftar = section.items.map((i) => tr(i.name)).join(b === 'zh' ? '、' : ', ');
     steps.push({
       // Menu samping kini 2 grup: Keuangan (menu utama & transaksi) dan Fitur (sisanya).
       target: `[data-tour="sidebar-group-${section.id === 'primary' || section.id === 'transaksi' ? 'keuangan' : 'fitur'}"]`,
-      title: `Menu: ${section.title}`,
-      content: `${section.subtitle}. Berisi: ${section.items.map((i) => i.name).join(', ')}.`,
-      ...extra,
+      title: tr('Menu: {a}', { a: tr(section.title) }),
+      content: tr('{a}. Berisi: {b}.', { a: tr(section.subtitle), b: daftar }),
+      demo: extra?.demo,
+      how: extra?.how.map((h) => tr(h)),
     });
   }
   steps.push({
-    title: 'Selesai! 🎉',
-    content:
+    title: tr('Selesai! 🎉'),
+    content: tr(
       'Sekarang kamu sudah kenal semua bagian utama Leosiqra. Pasang juga aplikasinya di HP supaya mencatat bisa dari mana saja.',
+    ),
     demo: 'install',
     how: [
-      'Leosiqra — aplikasi lengkap di HP',
-      'Input Cepat — khusus catat kilat dari layar utama',
-      'Ulangi tur ini kapan saja lewat tombol "Mulai Tur"',
+      tr('Leosiqra — aplikasi lengkap di HP'),
+      tr('Input Cepat — khusus catat kilat dari layar utama'),
+      tr('Ulangi tur ini kapan saja lewat tombol "Mulai Tur"'),
     ],
-    link: { href: '/install', label: '📱 Pasang di HP' },
+    link: { href: '/install', label: `📱 ${tr('Pasang di HP')}` },
   });
   return steps;
 };
 
 export default function PanduanPage() {
+  const teks = useTeks();
+  const { tr } = teks;
   const [tourActive, setTourActive] = useState(false);
-  const tourSteps = buildTourSteps();
+  const tourSteps = buildTourSteps(teks);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 max-w-[1400px] mb-12">
@@ -297,20 +304,19 @@ export default function PanduanPage() {
         <div className="absolute -right-10 -top-10 w-56 h-56 bg-white/10 rounded-full blur-3xl" />
         <div className="relative z-10 max-w-2xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 fs-10 font-black uppercase tracking-widest">
-            <Compass size={14} /> Panduan Leosiqra
+            <Compass size={14} /> {tr('Panduan Leosiqra')}
           </div>
-          <h1 className="text-2xl md:text-4xl font-black tracking-tight leading-tight">Apa itu Leosiqra?</h1>
+          <h1 className="text-2xl md:text-4xl font-black tracking-tight leading-tight">{tr('Apa itu Leosiqra?')}</h1>
           <p className="text-sm md:text-base font-medium text-indigo-100 leading-relaxed">
-            Leosiqra adalah dashboard keuangan pribadi: satu tempat untuk mencatat transaksi harian, memantau saldo
-            semua rekening (bank, e-wallet, kartu kredit) lintas mata uang, mengelola investasi & tabungan, menyiapkan
-            data pajak tahunan, dan bertanya ke asisten AI yang sudah paham kondisi keuanganmu. Halaman ini menjelaskan
-            setiap fitur secara detail — atau kalau mau langsung praktik, klik tombol tur di bawah.
+            {tr(
+              'Leosiqra adalah dashboard keuangan pribadi: satu tempat untuk mencatat transaksi harian, memantau saldo semua rekening (bank, e-wallet, kartu kredit) lintas mata uang, mengelola investasi & tabungan, menyiapkan data pajak tahunan, dan bertanya ke asisten AI yang sudah paham kondisi keuanganmu. Halaman ini menjelaskan setiap fitur secara detail — atau kalau mau langsung praktik, klik tombol tur di bawah.',
+            )}
           </p>
           <button
             onClick={() => setTourActive(true)}
             className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-emerald-700 font-black text-sm shadow-xl hover:bg-emerald-50 transition-all active:scale-95"
           >
-            <Play size={16} className="fill-indigo-700" /> Mulai Tur
+            <Play size={16} className="fill-indigo-700" /> {tr('Mulai Tur')}
           </button>
         </div>
       </div>
@@ -330,15 +336,17 @@ export default function PanduanPage() {
                   <Icon size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-slate-900 tracking-tight">{section.title}</h2>
-                  <p className="fs-11 font-bold text-slate-400 uppercase tracking-widest mt-0.5">{section.subtitle}</p>
+                  <h2 className="text-lg font-black text-slate-900 tracking-tight">{tr(section.title)}</h2>
+                  <p className="fs-11 font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                    {tr(section.subtitle)}
+                  </p>
                 </div>
               </div>
               <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {section.items.map((item) => (
                   <div key={item.name} className="bg-slate-50/60 border border-slate-100 rounded-2xl p-5">
-                    <h3 className="text-sm font-black text-slate-900 mb-1.5">{item.name}</h3>
-                    <p className="fs-12 font-medium text-slate-500 leading-relaxed">{item.desc}</p>
+                    <h3 className="text-sm font-black text-slate-900 mb-1.5">{tr(item.name)}</h3>
+                    <p className="fs-12 font-medium text-slate-500 leading-relaxed">{tr(item.desc)}</p>
                   </div>
                 ))}
               </div>

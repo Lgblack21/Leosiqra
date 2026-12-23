@@ -8,10 +8,13 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { InstallAnimation } from '@/components/install/InstallAnimation';
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isNativeApp, isStandaloneDisplay, type Platform } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
+import { Tebal } from '@/components/peta/Tebal';
 
 // Pasang aplikasi Tim (PWA /tim, manifest sendiri) di layar utama Android/iPhone. Harus dari halaman /tim:
 // dialog install browser selalu memasang aplikasi milik halaman yang sedang dibuka. Tampil sebagai notifikasi.
 function InstallBody({ platform }: { platform: Platform }) {
+  const { tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
   const [showSteps, setShowSteps] = useState(state !== 'available');
   const inApp = isInAppBrowser();
@@ -22,18 +25,19 @@ function InstallBody({ platform }: { platform: Platform }) {
           <Image src="/images/ikon/tim-192.png" alt="" fill sizes="48px" className="object-cover" />
         </span>
         <p className="fs-13 leading-snug text-slate-600">
-          Pasang <b>Tim</b> di layar utama HP supaya bisa langsung dibuka seperti aplikasi, tanpa ketik alamat lagi.
+          <Tebal teks={tr('Pasang **Tim** di layar utama HP supaya bisa langsung dibuka seperti aplikasi, tanpa ketik alamat lagi.')} />
         </p>
       </div>
       {inApp && (
         <p className="rounded-2xl bg-amber-50 p-3 fs-12 font-semibold text-amber-800">
-          Buka halaman ini di {platform === 'ios' ? 'Safari' : 'Chrome'} dulu. Browser di dalam WhatsApp atau aplikasi lain
-          gak bisa memasang aplikasi.
+          {tr('Buka halaman ini di {a} dulu. Browser di dalam WhatsApp atau aplikasi lain gak bisa memasang aplikasi.', {
+            a: platform === 'ios' ? 'Safari' : 'Chrome',
+          })}
         </p>
       )}
       {state === 'installed' ? (
         <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 p-3 fs-13 font-bold text-emerald-700">
-          <Check size={16} /> Tim terpasang. Buka dari layar utama HP.
+          <Check size={16} /> {tr('Tim terpasang. Buka dari layar utama HP.')}
         </p>
       ) : state === 'available' ? (
         <button
@@ -41,16 +45,16 @@ function InstallBody({ platform }: { platform: Platform }) {
           onClick={() => promptInstall().then((r) => r !== 'accepted' && setShowSteps(true))}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 fs-14 font-black text-white shadow-lg shadow-emerald-600/20 active:scale-[0.99]"
         >
-          <Download size={16} /> Pasang Tim
+          <Download size={16} /> {tr('Pasang Tim')}
         </button>
       ) : null}
       <button type="button" onClick={() => setShowSteps((v) => !v)} className="flex w-full items-center justify-center gap-1 fs-12 font-bold text-slate-500">
-        {showSteps ? 'Sembunyikan langkah' : 'Lihat langkah pemasangan'}
+        {showSteps ? tr('Sembunyikan langkah') : tr('Lihat langkah pemasangan')}
         <ChevronDown size={14} className={cn('transition-transform', showSteps && 'rotate-180')} />
       </button>
       {showSteps && <InstallAnimation platform={platform} app="tim" compact />}
       {platform === 'ios' && (
-        <p className="text-center fs-11 text-slate-400">Di iPhone, setelah dipasang kamu perlu masuk sekali lagi dari aplikasinya.</p>
+        <p className="text-center fs-11 text-slate-400">{tr('Di iPhone, setelah dipasang kamu perlu masuk sekali lagi dari aplikasinya.')}</p>
       )}
     </div>
   );
@@ -62,6 +66,7 @@ const SNOOZE_KEY = 'leosiqra:tim-install-snooze';
 /** Notifikasi "Pasang aplikasi Tim" yang muncul sendiri dari atas layar (bukan tombol). Tidak muncul kalau sudah
  *  dibuka sebagai aplikasi; "Nanti" = sembunyi 7 hari di perangkat ini. iPhone / tanpa dialog install → panduan. */
 export function TimInstall() {
+  const { b, tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
   const [platform, setPlatform] = useState<Platform>('android');
   const [show, setShow] = useState(false);
@@ -104,7 +109,7 @@ export function TimInstall() {
         {visible && (
           <motion.div
             role="dialog"
-            aria-label="Pasang aplikasi Tim"
+            aria-label={tr('Pasang aplikasi Tim')}
             initial={{ opacity: 0, y: -80 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -80 }}
@@ -120,27 +125,27 @@ export function TimInstall() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 fs-11 font-semibold uppercase tracking-wide text-slate-400">
-                  Leosiqra Tim <span className="normal-case tracking-normal">· sekarang</span>
+                  Leosiqra Tim <span className="normal-case tracking-normal">· {b === 'id' ? 'sekarang' : tr('baru saja')}</span>
                 </p>
-                <p className="fs-14 font-extrabold text-slate-900">Pasang aplikasi Tim di HP ini</p>
-                <p className="fs-12 leading-snug text-slate-500">Buka langsung dari layar utama, tanpa ketik alamat lagi.</p>
+                <p className="fs-14 font-extrabold text-slate-900">{tr('Pasang aplikasi Tim di HP ini')}</p>
+                <p className="fs-12 leading-snug text-slate-500">{tr('Buka langsung dari layar utama, tanpa ketik alamat lagi.')}</p>
                 <div className="mt-2.5 flex gap-2">
                   <button type="button" onClick={pasang} className="flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 fs-12 font-black text-white shadow-md shadow-emerald-600/25 active:scale-95">
-                    <Download size={13} /> Pasang
+                    <Download size={13} /> {tr('Pasang')}
                   </button>
                   <button type="button" onClick={later} className="rounded-full px-3 py-2 fs-12 font-bold text-slate-500 hover:bg-slate-100">
-                    Nanti
+                    {tr('Nanti')}
                   </button>
                 </div>
               </div>
-              <button type="button" onClick={later} aria-label="Tutup" className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100">
+              <button type="button" onClick={later} aria-label={tr('Tutup')} className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100">
                 <X size={15} />
               </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      <BottomSheet isOpen={guide} onClose={() => setGuide(false)} title="Pasang aplikasi Tim">
+      <BottomSheet isOpen={guide} onClose={() => setGuide(false)} title={tr('Pasang aplikasi Tim')}>
         <InstallBody platform={platform} />
       </BottomSheet>
     </>

@@ -11,6 +11,7 @@ import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/A
 import { appField, appInput, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { BerandaDepan } from '@/components/app/BerandaDepan';
 import { t, useBahasa } from '@/lib/bahasaDepan';
+import { useTeks } from '@/lib/bahasa/teks';
 import { IkonBio } from '@/components/app/IkonBio';
 import {
   KUNCI_SETELAH_MS,
@@ -583,23 +584,24 @@ function LayarKunci({
 }
 
 function Dikeluarkan({ pesan }: { pesan: string }) {
+  const { tr, trBebas } = useTeks(true);
   return (
     <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-slate-900/60 sm:items-center" role="alertdialog" aria-modal="true">
       <div className="w-full max-w-sm rounded-t-3xl bg-white p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] sm:rounded-3xl">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
           <AlertTriangle size={24} />
         </div>
-        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Kamu keluar dari HP ini</h2>
-        <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">{pesan}</p>
+        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">{tr('Kamu keluar dari HP ini')}</h2>
+        <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">{trBebas(pesan)}</p>
         <p className="mt-2 fs-13 leading-relaxed text-slate-500">
-          Satu akun hanya aktif di satu HP aplikasi. Kunci aplikasi dan biometrik di HP ini sudah dihapus. Kalau bukan kamu yang pindah, segera ganti kata sandi.
+          {tr('Satu akun hanya aktif di satu HP aplikasi. Kunci aplikasi dan biometrik di HP ini sudah dihapus. Kalau bukan kamu yang pindah, segera ganti kata sandi.')}
         </p>
         <button
           type="button"
           onClick={() => window.location.replace('/masuk')}
           className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 fs-15 font-bold text-white"
         >
-          Masuk lagi
+          {tr('Masuk lagi')}
         </button>
       </div>
     </div>
@@ -610,6 +612,7 @@ const jam = (iso: string) =>
   new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
 
 function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => void }) {
+  const { tr, trBebas } = useTeks(true);
   const [sibuk, setSibuk] = useState(false);
   const [hasil, setHasil] = useState<{ ok: boolean; teks: string } | null>(null);
 
@@ -622,7 +625,7 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
       });
       setHasil(
         r.status === 'disetujui'
-          ? { ok: true, teks: p.target === 'app' ? 'Diizinkan. Akunmu pindah ke HP baru, HP ini akan keluar.' : 'Diizinkan. Perangkat itu sekarang bisa masuk.' }
+          ? { ok: true, teks: p.target === 'app' ? tr('Diizinkan. Akunmu pindah ke HP baru, HP ini akan keluar.') : tr('Diizinkan. Perangkat itu sekarang bisa masuk.') }
           : { ok: false, teks: r.error ?? 'Ditolak. Perangkat itu tidak bisa masuk.' },
       );
     } catch (e) {
@@ -637,32 +640,32 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
       <div className="relative w-full max-w-sm rounded-t-3xl bg-white p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] sm:rounded-3xl" style={{ colorScheme: 'light' }}>
         {hasil ? (
           <>
-            <p className={cn('fs-16 font-bold', hasil.ok ? 'text-emerald-700' : 'text-slate-800')}>{hasil.teks}</p>
+            <p className={cn('fs-16 font-bold', hasil.ok ? 'text-emerald-700' : 'text-slate-800')}>{trBebas(hasil.teks)}</p>
             {!hasil.ok && (
-              <p className="mt-1.5 fs-13 text-slate-500">Bukan kamu yang mencoba masuk? Sebaiknya ganti kata sandi di Keamanan akun.</p>
+              <p className="mt-1.5 fs-13 text-slate-500">{tr('Bukan kamu yang mencoba masuk? Sebaiknya ganti kata sandi di Keamanan akun.')}</p>
             )}
             <button type="button" onClick={onSelesai} className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-slate-900 fs-15 font-bold text-white">
-              Tutup
+              {tr('Tutup')}
             </button>
           </>
         ) : (
           <>
-            <button type="button" onClick={onSelesai} aria-label="Nanti" className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400">
+            <button type="button" onClick={onSelesai} aria-label={tr('Nanti')} className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400">
               <X size={18} />
             </button>
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <Smartphone size={24} />
             </div>
             <h2 className="mt-4 fs-18 font-extrabold text-slate-900">
-              {p.target === 'app' ? 'Ada yang mau memakai akunmu di HP lain' : 'Ada yang mau masuk ke akunmu'}
+              {p.target === 'app' ? tr('Ada yang mau memakai akunmu di HP lain') : tr('Ada yang mau masuk ke akunmu')}
             </h2>
             <div className="mt-3 space-y-1 rounded-2xl bg-slate-50 px-4 py-3 fs-13 text-slate-600">
-              <p className="font-semibold text-slate-800">{p.label || 'Perangkat tidak dikenal'}</p>
+              <p className="font-semibold text-slate-800">{p.label || tr('Perangkat tidak dikenal')}</p>
               <p className="flex items-center gap-1.5">
-                <MapPin size={13} /> {p.lokasi || 'Lokasi tidak diketahui'} · jam {jam(p.createdAt)}
+                <MapPin size={13} /> {p.lokasi || tr('Lokasi tidak diketahui')} · {tr('jam {a}', { a: jam(p.createdAt) })}
               </p>
             </div>
-            <p className="mt-4 fs-14 font-semibold text-slate-700">Kalau itu kamu, pilih angka yang tampil di layar perangkat tersebut:</p>
+            <p className="mt-4 fs-14 font-semibold text-slate-700">{tr('Kalau itu kamu, pilih angka yang tampil di layar perangkat tersebut:')}</p>
             <div className="mt-3 grid grid-cols-3 gap-3">
               {p.pilihan.map((n) => (
                 <button
@@ -676,14 +679,14 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
                 </button>
               ))}
             </div>
-            {p.target === 'app' && <p className="mt-3 fs-12 text-amber-700">Setelah diizinkan, HP ini akan keluar dan kunci aplikasinya dihapus.</p>}
+            {p.target === 'app' && <p className="mt-3 fs-12 text-amber-700">{tr('Setelah diizinkan, HP ini akan keluar dan kunci aplikasinya dihapus.')}</p>}
             <button
               type="button"
               disabled={sibuk}
               onClick={() => jawab(false)}
               className="mt-4 flex h-12 w-full items-center justify-center rounded-2xl bg-rose-50 fs-15 font-bold text-rose-700 disabled:opacity-50"
             >
-              {sibuk ? <Loader2 size={18} className="animate-spin" /> : 'Bukan saya, tolak'}
+              {sibuk ? <Loader2 size={18} className="animate-spin" /> : tr('Bukan saya, tolak')}
             </button>
           </>
         )}
@@ -694,6 +697,7 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
 
 function TawarBio({ info, onSelesai }: { info: InfoBio; onSelesai: (nyala: boolean) => void }) {
   const b = useBahasa();
+  const { tr, trBebas } = useTeks(true);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const nama = t(b, `bio.${info.jenis}`);
@@ -718,17 +722,19 @@ function TawarBio({ info, onSelesai }: { info: InfoBio; onSelesai: (nyala: boole
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1E3A8A]">
           <IkonBio jenis={info.jenis} size={24} />
         </div>
-        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Masuk lebih cepat pakai {nama}?</h2>
+        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">{tr('Masuk lebih cepat pakai {a}?', { a: nama })}</h2>
         <p className="mt-1.5 fs-14 leading-relaxed text-slate-600">
-          Tidak perlu mengetik kata sandi tiap membuka Leosiqra. {nama[0].toUpperCase() + nama.slice(1)} juga tetap bisa dipakai saat tidak ada internet,
-          jadi kamu tetap bisa mencatat. Bisa dimatikan kapan saja di Keamanan akun.
+          {tr(
+            'Tidak perlu mengetik kata sandi tiap membuka Leosiqra. {a} juga tetap bisa dipakai saat tidak ada internet, jadi kamu tetap bisa mencatat. Bisa dimatikan kapan saja di Keamanan akun.',
+            { a: nama[0].toUpperCase() + nama.slice(1) },
+          )}
         </p>
-        {pesan && <p className="mt-2 fs-13 font-semibold text-rose-600">{pesan}</p>}
+        {pesan && <p className="mt-2 fs-13 font-semibold text-rose-600">{trBebas(pesan)}</p>}
         <button type="button" onClick={nyalakan} disabled={sibuk} className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-[#1E3A8A] fs-15 font-bold text-white disabled:opacity-50">
-          {sibuk ? <Loader2 size={18} className="animate-spin" /> : `Nyalakan ${nama}`}
+          {sibuk ? <Loader2 size={18} className="animate-spin" /> : tr('Nyalakan {a}', { a: nama })}
         </button>
         <button type="button" onClick={() => onSelesai(false)} className="mt-2 w-full py-2.5 fs-14 font-bold text-slate-500">
-          Nanti saja
+          {tr('Nanti saja')}
         </button>
       </div>
     </div>
@@ -736,26 +742,27 @@ function TawarBio({ info, onSelesai }: { info: InfoBio; onSelesai: (nyala: boole
 }
 
 function InfoSekali({ onTutup }: { onTutup: () => void }) {
+  const { tr } = useTeks(true);
   return (
     <div className="fixed inset-0 z-[9980] flex items-end justify-center bg-slate-900/50 sm:items-center" role="dialog" aria-modal="true">
       <div className="w-full max-w-sm rounded-t-3xl bg-white p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] sm:rounded-3xl" style={{ colorScheme: 'light' }}>
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
           <ShieldCheck size={24} />
         </div>
-        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">Keamanan baru di Leosiqra</h2>
+        <h2 className="mt-4 fs-18 font-extrabold text-slate-900">{tr('Keamanan baru di Leosiqra')}</h2>
         <ul className="mt-2 space-y-1.5 fs-14 leading-relaxed text-slate-600">
-          <li>• Akunmu tetap tersimpan di HP ini seperti aplikasi bank. Leosiqra terkunci saat ditutup atau lama tidak dipakai; masuk lagi cukup pakai biometrik (Face ID, wajah, sidik jari) atau kata sandi akun.</li>
-          <li>• Akunmu aktif di satu HP aplikasi saja. Masuk dari website atau HP lain perlu persetujuan dari HP ini.</li>
+          <li>• {tr('Akunmu tetap tersimpan di HP ini seperti aplikasi bank. Leosiqra terkunci saat ditutup atau lama tidak dipakai; masuk lagi cukup pakai biometrik (Face ID, wajah, sidik jari) atau kata sandi akun.')}</li>
+          <li>• {tr('Akunmu aktif di satu HP aplikasi saja. Masuk dari website atau HP lain perlu persetujuan dari HP ini.')}</li>
         </ul>
         <a
           href="/app/keamanan"
           onClick={onTutup}
           className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 fs-15 font-bold text-white"
         >
-          Atur di Keamanan akun
+          {tr('Atur di Keamanan akun')}
         </a>
         <button type="button" onClick={onTutup} className="mt-2 w-full py-2.5 fs-14 font-bold text-slate-500">
-          Nanti saja
+          {tr('Nanti saja')}
         </button>
       </div>
     </div>

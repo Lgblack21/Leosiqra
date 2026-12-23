@@ -15,7 +15,7 @@ const card = 'rounded-[26px] bg-white p-4 ring-1 ring-slate-100 md:p-5 dark:bg-s
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 10);
 const jam = (iso: string, { tgl }: AlatTeks) => tgl(new Date(iso), { hour: '2-digit', minute: '2-digit' });
 const hariWib = (iso: string) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10);
-const teksSelisih = (diff: number, { b, tr }: AlatTeks) =>
+export const teksSelisih = (diff: number, { b, tr }: AlatTeks) =>
   b === 'id'
     ? selisihId(diff)
     : diff === 0
