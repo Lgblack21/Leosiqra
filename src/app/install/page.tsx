@@ -78,7 +78,8 @@ export default function InstallPage() {
     <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
       <Navbar />
 
-      <header className="relative overflow-hidden px-5 pb-10 pt-36 sm:px-6 sm:pt-44">
+      <main className="flex-1">
+      <div className="relative overflow-hidden px-5 pb-10 pt-36 sm:px-6 sm:pt-44">
         <div aria-hidden className="hero-aurora" />
         <div aria-hidden className="dot-grid" />
         <motion.div
@@ -96,9 +97,9 @@ export default function InstallPage() {
             Ikonnya beda, jadi boleh pasang dua-duanya.
           </p>
         </motion.div>
-      </header>
+      </div>
 
-      <main className="relative flex-1 px-5 pb-24 sm:px-6">
+      <div className="relative px-5 pb-24 sm:px-6">
         <div className="mx-auto max-w-5xl space-y-6">
           {env.native && (
             <Callout tone="emerald" icon={Check}>
@@ -340,6 +341,7 @@ export default function InstallPage() {
             </p>
           </section>
         </div>
+      </div>
       </main>
 
       <LandingFooter />

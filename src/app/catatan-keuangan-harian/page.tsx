@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -19,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/catatan-keuangan-harian',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Catatan Keuangan Harian: Contoh Format & Cara Konsisten',
     description: 'Contoh format, tips konsisten, dan cara cepat mencatat pemasukan & pengeluaran harian.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -83,7 +84,7 @@ export default function CatatanKeuanganHarianPage() {
       </ul>
 
       <h2>Contoh format catatan keuangan harian</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

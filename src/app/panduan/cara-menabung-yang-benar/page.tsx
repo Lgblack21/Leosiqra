@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-menabung-yang-benar',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Menabung yang Benar: Urutan Prioritas dari Gaji',
     description:
       'Sisihkan di awal, isi dana darurat, lunasi utang berbunga tinggi, lalu tabung untuk tujuan — dengan contoh gaji 5 juta.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -102,7 +103,7 @@ export default function CaraMenabungYangBenarPage() {
         Contoh pembagian porsi 20% (Rp1.000.000) dari gaji Rp5.000.000 untuk orang yang belum punya dana darurat dan
         masih punya cicilan paylater (angka ilustrasi):
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

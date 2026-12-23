@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/catat-keuangan-usaha-kecil',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Mencatat Pemasukan & Pengeluaran Jualan (UMKM)',
     description:
       'Pisahkan uang usaha, catat modal, omzet, biaya, dan stok, lalu hitung untung bersih dengan contoh sederhana.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -101,7 +102,7 @@ export default function CatatKeuanganUsahaKecilPage() {
         Contoh satu hari penjual keripik online dengan harga jual Rp15.000 dan HPP Rp8.000 per bungkus (angka
         ilustrasi):
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -159,7 +160,7 @@ export default function CatatKeuanganUsahaKecilPage() {
         </li>
       </ol>
       <p>Contoh rekap satu bulan dari usaha yang sama, 500 bungkus terjual (angka ilustrasi):</p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

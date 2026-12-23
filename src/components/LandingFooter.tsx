@@ -63,7 +63,7 @@ export const LandingFooter = () => {
                   <li key={href}>
                     <Link
                       href={href}
-                      className="inline-flex min-h-9 items-center fs-14 text-white/75 transition-colors hover:text-white"
+                      className="inline-flex min-h-9 items-center py-1.5 fs-14 leading-snug text-white/75 transition-colors hover:text-white"
                     >
                       {label}
                     </Link>

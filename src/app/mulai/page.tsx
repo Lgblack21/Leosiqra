@@ -176,7 +176,7 @@ export default function MulaiPage() {
   const loginHref = withNext('/auth/login', next);
 
   return (
-    <div className="situs min-h-screen bg-white font-sans text-slate-900 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div role="main" className="situs min-h-screen bg-white font-sans text-slate-900 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <section className="flex min-h-[60vh] flex-col px-6 pb-10 pt-6 sm:px-12 lg:min-h-screen lg:px-16 lg:py-10 xl:px-20">
         <header className="flex h-12 items-center justify-between">
           {step === 0 ? (

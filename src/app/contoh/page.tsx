@@ -150,7 +150,7 @@ export default function ContohPage() {
           </button>
           <div className="rounded-2xl bg-indigo-50 p-4">
             <p className="fs-13 font-bold text-indigo-900">Ini data rekaan</p>
-            <p className="mt-0.5 fs-12 text-indigo-700/80">
+            <p className="mt-0.5 fs-12 text-indigo-700">
               Ubah sesukamu — hanya di perangkat ini. Catat uangmu sendiri, gratis 14 hari.
             </p>
             <Link
@@ -162,7 +162,7 @@ export default function ContohPage() {
             <button
               type="button"
               onClick={reset}
-              className="mt-2 flex items-center gap-1.5 fs-12 font-semibold text-indigo-500 hover:text-indigo-700"
+              className="mt-2 flex items-center gap-1.5 fs-12 font-semibold text-indigo-700 hover:text-indigo-700"
             >
               <RotateCcw size={12} /> Kembalikan data contoh
             </button>
@@ -171,6 +171,7 @@ export default function ContohPage() {
       </aside>
 
       <main className="min-w-0 flex-1 pb-28 lg:pb-12">
+        <h1 className="sr-only">Contoh aplikasi Leosiqra</h1>
         <div className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-slate-900 px-4 py-2.5 text-white sm:px-8">
           <p className="truncate fs-13 font-medium">
             <span className="mr-1.5 rounded-full bg-amber-400 px-2 py-0.5 fs-11 font-bold text-slate-900">CONTOH</span>
@@ -382,6 +383,7 @@ function Ringkasan({
           <button
             type="button"
             onClick={() => ask('Scan struk')}
+            aria-label="Struk"
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold ring-1 ring-slate-200 hover:bg-slate-50"
           >
             <ScanLine size={16} /> <span className="hidden sm:inline">Struk</span>
@@ -389,6 +391,7 @@ function Ringkasan({
           <button
             type="button"
             onClick={() => ask('Catat lewat suara')}
+            aria-label="Suara"
             className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 fs-14 font-semibold ring-1 ring-slate-200 hover:bg-slate-50"
           >
             <Mic size={16} /> <span className="hidden sm:inline">Suara</span>

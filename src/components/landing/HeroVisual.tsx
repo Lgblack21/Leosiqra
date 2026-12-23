@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { Check, Mic } from 'lucide-react';
 import { Gelombang } from '@/components/situs/Gelombang';
 
@@ -6,7 +5,8 @@ const kartuKecil =
   'melayang absolute z-20 hidden items-center gap-3 rounded-2xl bg-white/95 py-2.5 pl-2.5 pr-4 shadow-[0_20px_40px_-16px_rgba(7,27,89,0.55)] ring-1 ring-white sm:flex';
 
 // Tampilan asli aplikasi (tema Astronot, data contoh) di laptop dan HP, di atas panel biru.
-// Tangkapan layarnya di public/images/situs. Ukuran memakai cqw supaya proporsinya sama di semua lebar.
+// Tangkapan layarnya di public/images/situs, dalam beberapa ukuran (<img> biasa karena situs diekspor statis,
+// next/image tidak membuat ukuran kecil). Ukuran bingkai memakai cqw supaya proporsinya sama di semua lebar.
 export function HeroVisual() {
   return (
     <div className="@container relative mx-auto w-full max-w-[760px]">
@@ -22,12 +22,15 @@ export function HeroVisual() {
             <div className="relative rounded-t-[2.1cqw] bg-[#0b0d13] p-[1.3cqw] pt-[2.1cqw]">
               <span aria-hidden className="absolute left-1/2 top-[0.8cqw] h-[0.55cqw] w-[0.55cqw] -translate-x-1/2 rounded-full bg-[#2b3345]" />
               <div className="relative overflow-hidden rounded-[0.6cqw]">
-                <Image
-                  src="/images/situs/dasbor-web.webp"
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/situs/dasbor-web-1120.webp"
+                  srcSet="/images/situs/dasbor-web-720.webp 720w, /images/situs/dasbor-web-1120.webp 1120w, /images/situs/dasbor-web.webp 1600w"
+                  sizes="(min-width: 1280px) 525px, (min-width: 1024px) 41vw, (min-width: 800px) 610px, 76vw"
                   alt="Dashboard Leosiqra di laptop: saldo bersih, pengeluaran, dan pemasukan bulan ini (data contoh)"
                   width={1600}
                   height={1000}
-                  priority
+                  fetchPriority="high"
                   className="block h-auto w-full"
                 />
                 <span aria-hidden className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.16)_0%,rgba(255,255,255,0.03)_26%,transparent_26.2%)]" />
@@ -48,12 +51,15 @@ export function HeroVisual() {
           <span aria-hidden className="absolute -right-[0.35cqw] top-[24%] h-[11%] w-[0.4cqw] rounded-r-full bg-[#8794aa]" />
           <div className="rounded-[3.7cqw] bg-[#0b0d13] p-[0.75cqw]">
             <div className="relative overflow-hidden rounded-[3cqw]">
-              <Image
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src="/images/situs/aplikasi-hp.webp"
+                srcSet="/images/situs/aplikasi-hp-280.webp 280w, /images/situs/aplikasi-hp.webp 560w"
+                sizes="(min-width: 1280px) 140px, (min-width: 1024px) 11vw, (min-width: 800px) 160px, 20vw"
                 alt="Aplikasi Leosiqra di HP: total saldo dan menu utama (data contoh)"
                 width={560}
                 height={1212}
-                priority
+                decoding="async"
                 className="block h-auto w-full"
               />
               <span aria-hidden className="absolute inset-0 bg-[linear-gradient(120deg,rgba(255,255,255,0.18)_0%,transparent_30%)]" />

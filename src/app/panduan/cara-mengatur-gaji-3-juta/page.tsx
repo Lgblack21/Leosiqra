@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mengatur-gaji-3-juta',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Mengatur Gaji 3 Juta per Bulan (Contoh Rinci)',
     description: 'Contoh pembagian gaji 3 juta, jatah makan per hari, dan cara tetap menabung walau sedikit.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -77,7 +78,7 @@ export default function CaraMengaturGaji3JutaPage() {
       <p>
         Contoh <em>ilustrasi</em> untuk satu orang yang ngekos. Ganti angkanya dengan pengeluaran Anda yang sebenarnya:
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -194,7 +195,7 @@ export default function CaraMengaturGaji3JutaPage() {
         Rp300.000 per bulan terlihat kecil, tapi tetap membangun bantalan. Sebagai <em>ilustrasi</em>, dengan
         pengeluaran pokok Rp2.150.000 per bulan:
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

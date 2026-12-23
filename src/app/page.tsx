@@ -39,6 +39,8 @@ import { FaqSection } from '@/components/landing/FaqSection';
 import { QuickInputShowcase } from '@/components/landing/QuickInputShowcase';
 import { Gelombang } from '@/components/situs/Gelombang';
 import { kartu, tombolBiru, tombolGaris, tombolGarisGelap, tombolPutih } from '@/components/situs/gaya';
+import { STANDARD_PRICING, TIER_LABEL, buildStandardPackages, packageTier } from '@/lib/paket';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import { useSignedInHome } from '@/lib/useSignedInHome';
 import { UnduhSection } from '@/components/install/UnduhAplikasi';
 
@@ -91,6 +93,48 @@ const PRINSIP = [
   },
 ];
 
+// Data terstruktur beranda. Harga = daftar paket standar yang juga tampil di #harga (langganan 1 bulan).
+const URL_SITUS = 'https://www.leosiqra.com';
+const DATA_TERSTRUKTUR = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${URL_SITUS}/#organisasi`,
+      name: 'Leosiqra',
+      url: URL_SITUS,
+      logo: `${URL_SITUS}/images/ikon/leosiqra-512.png`,
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${URL_SITUS}/#situs`,
+      name: 'Leosiqra',
+      url: URL_SITUS,
+      inLanguage: 'id-ID',
+      publisher: { '@id': `${URL_SITUS}/#organisasi` },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Leosiqra',
+      url: URL_SITUS,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web, Android, iOS',
+      description: 'Aplikasi pencatat keuangan pribadi, investasi, dan usaha dengan masa coba 14 hari.',
+      image: `${URL_SITUS}${OG_GAMBAR.url}`,
+      publisher: { '@id': `${URL_SITUS}/#organisasi` },
+      offers: buildStandardPackages(STANDARD_PRICING)
+        .filter((p) => p.durationMonths === 1)
+        .map((p) => ({
+          '@type': 'Offer',
+          name: `Paket ${TIER_LABEL[packageTier(p)]}, 1 bulan`,
+          price: String(p.price),
+          priceCurrency: 'IDR',
+          url: `${URL_SITUS}/#harga`,
+        })),
+    },
+  ],
+}).replace(/</g, '\\u003c');
+
 const judulBagian =
   'text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy text-balance sm:text-5xl';
 
@@ -127,6 +171,7 @@ export default function LandingPage() {
 
   return (
     <div className="situs min-h-screen overflow-x-clip bg-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATA_TERSTRUKTUR }} />
       <Navbar />
       <main>
         <section className="relative overflow-hidden px-5 pb-16 pt-28 sm:px-6 sm:pb-20 sm:pt-36">

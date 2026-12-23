@@ -28,9 +28,9 @@ export function AuthCard({
   return (
     <div className="situs relative flex min-h-dvh flex-col items-center overflow-hidden bg-brand-soft px-4 py-8 font-sans sm:py-12">
       <Gelombang className="h-[22vh] opacity-60" />
-      <div className="relative">
+      <header className="relative">
         <Merek />
-      </div>
+      </header>
       <main className="relative my-auto w-full max-w-[460px] py-8">
         {/* key: kartu masuk lagi dengan halus tiap kali keadaannya berganti (form → terkirim, dst.). */}
         <div

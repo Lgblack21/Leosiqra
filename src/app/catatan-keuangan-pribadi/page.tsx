@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -19,13 +20,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/catatan-keuangan-pribadi',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Catatan Keuangan Pribadi: Cara Membuat & Contohnya',
     description: 'Apa saja yang dicatat, contoh format, dan cara memulai catatan keuangan pribadi yang rapi.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -109,7 +110,7 @@ export default function CatatanKeuanganPribadiPage() {
 
       <h2>Contoh format catatan keuangan pribadi</h2>
       <p>Untuk rekap bulanan, format sederhana seperti ini sudah cukup:</p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

@@ -75,7 +75,8 @@ export function LegalLayout({
     <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
       <Navbar />
 
-      <header className="relative overflow-hidden px-5 pb-14 pt-36 sm:px-6 sm:pt-44">
+      <main className="flex-1">
+      <div className="relative overflow-hidden px-5 pb-14 pt-36 sm:px-6 sm:pt-44">
         <div aria-hidden className="hero-aurora" />
         <div aria-hidden className="dot-grid" />
         <motion.div
@@ -91,9 +92,9 @@ export function LegalLayout({
           </p>
           <div className="mt-6 max-w-2xl text-base leading-relaxed text-slate-600">{intro}</div>
         </motion.div>
-      </header>
+      </div>
 
-      <main className="relative flex-1 px-5 pb-24 sm:px-6">
+      <div className="relative px-5 pb-24 sm:px-6">
         <div className="mx-auto grid grid-cols-1 max-w-5xl gap-10 lg:grid-cols-[240px_1fr]">
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <details className="lp-card rounded-2xl p-2 lg:hidden">
@@ -113,7 +114,7 @@ export function LegalLayout({
               <Reveal key={s.id} y={18} className="lp-card scroll-mt-28 rounded-[28px] p-7 sm:p-9">
                 <section id={s.id} aria-labelledby={`${s.id}-h`}>
                   <div className="flex items-baseline gap-4">
-                    <span className="font-serif text-2xl text-indigo-300">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="font-serif text-2xl text-indigo-600">{String(i + 1).padStart(2, '0')}</span>
                     <h2 id={`${s.id}-h`} className="font-serif text-2xl leading-snug text-slate-900">
                       {s.title}
                     </h2>
@@ -139,6 +140,7 @@ export function LegalLayout({
             {footnote && <p className="px-2 text-xs italic text-slate-400">{footnote}</p>}
           </div>
         </div>
+      </div>
       </main>
 
       <LandingFooter />

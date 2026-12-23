@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -22,14 +23,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mencatat-uang-kas',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Mencatat Uang Kas (Kelas, RT, Arisan, Komunitas) + Contoh Tabel',
     description:
       'Kolom buku kas yang wajib ada, contoh tabel sebulan, dan cara melapor ke anggota supaya kas tetap dipercaya.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -95,7 +96,7 @@ export default function CaraMencatatUangKasPage() {
         Contoh kas kelas dengan 25 siswa dan iuran Rp10.000 per orang per bulan, saldo awal Rp150.000 (angka ilustrasi,
         sesuaikan dengan kas Anda):
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
