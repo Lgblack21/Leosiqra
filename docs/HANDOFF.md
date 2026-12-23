@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.62.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-24 (deploy terakhir: web 4.63.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-24 — 4.63.0 (web + Worker), menunggu "gas": 3 bahasa tahap 5C bagian 1 = jawaban AI & pesan galat server.** Tanpa SQL, native tidak berubah.
+- **2026-12-24 — 4.65.0 (web + Worker), menunggu "gas": 3 bahasa tahap 5C bagian 2 = push, daftar notifikasi, email, rekap mingguan & bulanan. Ini bagian terakhir tahap 5.** Tanpa SQL migrasi, native tidak berubah. (4.64.0 dipakai PR 92, demo.)
+  Bahasa akun disimpan di `$.prefs.bahasa` (metadata_json) oleh `simpanBahasaAkun()` saat `GET /api/member/preferences`, dari cookie `leosiqra_bahasa`. Dua perangkat dengan bahasa beda: yang terakhir dibuka yang dipakai. Push dan cron membacanya lewat `sqlBahasa()` di query yang sudah ada.
+  Tabel `notifications` tetap menyimpan bahasa Indonesia; push diterjemahkan saat dikirim (`teksNotif`), daftar notifikasi saat tampil (`useTeks().notif`), dua-duanya dari `src/lib/bahasa/polaNotif.ts`. **Mengubah atau menambah kalimat push di Worker = ubah juga barisnya di file itu**, kalau tidak teksnya tampil Indonesia. Pengumuman admin tidak diterjemahkan. Belum dicek: push & email sungguhan di HP/inbox.
+- **2026-12-24 — 4.63.0 (web + Worker), LIVE 24 Des (PR 93, run 51407738134): 3 bahasa tahap 5C bagian 1 = jawaban AI & pesan galat server.** Tanpa SQL, native tidak berubah.
   Bahasa dikirim ke Worker lewat cookie `leosiqra_bahasa` (ditulis `lib/bahasaDepan.ts`), dibaca `bahasaUser()`, dan ditambahkan ke ujung prompt oleh `aturanBahasaAi()`. Untuk bahasa Indonesia prompt-nya tidak berubah. Pesan galat Worker tetap Indonesia dan diterjemahkan klien saat tampil: `KAMUS`, atau `lib/bahasa/polaGalat.ts` untuk pesan yang memuat nama/angka. Pesan usaha pinjaman, admin, dan promo belum. Berikutnya: push, email, dan insight dari cron (butuh bahasa tersimpan di akun).
 - **2026-12-24 — 4.62.0 (web saja), LIVE 24 Des (PR 91, run 51404509079): 3 bahasa tahap 5B = `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
   Catatan pertama di `/mulai` mengirim bahasa ke `parseQuickText`. `/contoh` sengaja belum: halamannya sedang didesain ulang di thread lain. Kamusnya sudah ada, tinggal pasang `useTeks` dan tambah `contoh` ke `SUDAH` (`lib/bahasa/teks.ts`). Belum diterjemahkan: artikel, legal, `/panduan`, dan teks dari Worker (tahap 5C).

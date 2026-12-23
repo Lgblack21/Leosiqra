@@ -1,7 +1,9 @@
+import { buatPencocok, type Pola } from './polaInti';
+
 // Pesan galat server yang memuat nama/angka, jadi tidak bisa dicari utuh di KAMUS. Urutan: [id, en, zh].
 // `{a}` menangkap bagian yang berubah dan disalin apa adanya. Diunduh bersama kamus (lihat teks.ts).
 // Kalimat yang lebih khusus ditaruh lebih dulu.
-const POLA: [string, string, string][] = [
+const POLA: Pola[] = [
   [
     'Batas baca AI hari ini ({a} halaman/gambar) sudah habis. Coba lagi besok, atau pakai CSV/Excel.',
     "Today's AI reading limit ({a} pages/images) is used up. Try again tomorrow, or use CSV/Excel.",
@@ -193,24 +195,5 @@ const POLA: [string, string, string][] = [
   ],
 ];
 
-const aman = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-let siap: { re: RegExp; huruf: string[]; hasil: [string, string] }[] | null = null;
-const susun = () =>
-  POLA.map(([id, en, zh]) => {
-    const huruf: string[] = [];
-    const isi = id
-      .split(/\{(\w)\}/)
-      .map((bagian, i) => (i % 2 ? (huruf.push(bagian), '(.+?)') : aman(bagian)))
-      .join('');
-    return { re: new RegExp(`^${isi}$`), huruf, hasil: [en, zh] as [string, string] };
-  });
-
 /** Terjemahan pesan yang cocok dengan salah satu pola, atau null. `i`: 0 = en, 1 = zh. */
-export const cocokkanPola = (teks: string, i: 0 | 1): string | null => {
-  siap ??= susun();
-  for (const { re, huruf, hasil } of siap) {
-    const m = re.exec(teks);
-    if (m) return hasil[i].replace(/\{(\w)\}/g, (_, h: string) => m[huruf.indexOf(h) + 1]);
-  }
-  return null;
-};
+export const cocokkanPola = buatPencocok(() => POLA);

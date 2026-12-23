@@ -10,6 +10,9 @@ import {
 } from "@block65/webcrypto-web-push";
 import { computeCardCycle, clampCycleDay, lastStatementDate, dueDateFor, daysBetween, type CardCycleSettings } from "../../src/lib/creditCycle";
 import { AKTIVITAS, KONDISI, METODE_KEYS, type FitProfile, type Gerakan, type Metode, type MetodeKey } from "../../src/lib/olahraga/types";
+import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
+import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
+import { namaKategori } from "../../src/lib/bahasa/namaBawaan";
 import { METODE_BY_KEY } from "../../src/lib/olahraga/metode";
 import { GERAKAN, GERAKAN_BY_KEY } from "../../src/lib/olahraga/gerakan";
 import { statusMetode, nilaiKuis, type JawabanSanggup } from "../../src/lib/olahraga/rules";
@@ -1061,22 +1064,42 @@ const readLoginPendingCookie = async (env: Env, request: Request) => {
   } satisfies LoginPending;
 };
 
-const sendLoginCodeEmail = async (env: Env, to: string, name: string, code: string, perangkat: string) => {
-  const safeName = escapeHtml(name || "Sobat Leosiqra");
+const sapaan = (b: BahasaUser, name: string) => name || pilihBahasa(b, "Sobat Leosiqra", "Leosiqra friend", "Leosiqra 用户");
+const sendLoginCodeEmail = async (env: Env, to: string, name: string, code: string, perangkatId: string, b: BahasaUser) => {
+  const perangkat = b === "id" ? perangkatId : teksPerangkat(perangkatId, b === "en" ? 0 : 1);
+  const menit = LOGIN_CODE_TTL_MS / 60000;
+  const nama = sapaan(b, name);
+  const safeName = escapeHtml(nama);
   const safeDevice = escapeHtml(perangkat);
+  const judul = pilihBahasa(b, "Kode masuk Leosiqra", "Your Leosiqra login code", "Leosiqra 登录验证码");
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px">
-    <h1 style="margin:0 0 16px;font-size:20px">Kode masuk Leosiqra</h1>
-    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Halo ${safeName},</p>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6">Ada yang mencoba masuk ke akunmu dari <b>${safeDevice}</b>. Masukkan kode ini untuk melanjutkan (berlaku ${LOGIN_CODE_TTL_MS / 60000} menit):</p>
+    <h1 style="margin:0 0 16px;font-size:20px">${judul}</h1>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">${pilihBahasa(b, "Halo", "Hi", "您好，")}${b === "zh" ? "" : " "}${safeName}${b === "zh" ? "：" : ","}</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6">${pilihBahasa(
+      b,
+      `Ada yang mencoba masuk ke akunmu dari <b>${safeDevice}</b>. Masukkan kode ini untuk melanjutkan (berlaku ${menit} menit):`,
+      `Someone is trying to log in to your account from <b>${safeDevice}</b>. Enter this code to continue (valid for ${menit} minutes):`,
+      `有人正在通过 <b>${safeDevice}</b> 登录您的账户。请输入此验证码继续（${menit} 分钟内有效）：`,
+    )}</p>
     <p style="margin:0 0 20px;font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p>
-    <p style="margin:0;font-size:12px;color:#64748b;line-height:1.6">Jangan berikan kode ini ke siapa pun, termasuk yang mengaku dari Leosiqra. Bukan kamu yang mencoba masuk? Abaikan email ini dan segera ganti kata sandi.</p>
+    <p style="margin:0;font-size:12px;color:#64748b;line-height:1.6">${pilihBahasa(
+      b,
+      "Jangan berikan kode ini ke siapa pun, termasuk yang mengaku dari Leosiqra. Bukan kamu yang mencoba masuk? Abaikan email ini dan segera ganti kata sandi.",
+      "Never share this code with anyone, including people claiming to be from Leosiqra. Not you? Ignore this email and change your password right away.",
+      "请勿将此验证码告诉任何人，包括自称 Leosiqra 工作人员的人。不是您本人操作？请忽略此邮件并立即更改密码。",
+    )}</p>
   </div></body></html>`;
-  const text = `Halo ${name || "Sobat Leosiqra"},\n\nKode masuk Leosiqra kamu: ${code}\nBerlaku ${LOGIN_CODE_TTL_MS / 60000} menit. Percobaan masuk dari: ${perangkat}.\n\nJangan berikan kode ini ke siapa pun. Bukan kamu? Abaikan email ini dan segera ganti kata sandi.`;
+  const text = pilihBahasa(
+    b,
+    `Halo ${nama},\n\nKode masuk Leosiqra kamu: ${code}\nBerlaku ${menit} menit. Percobaan masuk dari: ${perangkat}.\n\nJangan berikan kode ini ke siapa pun. Bukan kamu? Abaikan email ini dan segera ganti kata sandi.`,
+    `Hi ${nama},\n\nYour Leosiqra login code: ${code}\nValid for ${menit} minutes. Login attempt from: ${perangkat}.\n\nNever share this code with anyone. Not you? Ignore this email and change your password right away.`,
+    `您好，${nama}：\n\n您的 Leosiqra 登录验证码：${code}\n${menit} 分钟内有效。登录设备：${perangkat}。\n\n请勿将此验证码告诉任何人。不是您本人操作？请忽略此邮件并立即更改密码。`,
+  );
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>", to: [to], subject: `Kode masuk Leosiqra: ${code}`, html, text }),
+    body: JSON.stringify({ from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>", to: [to], subject: `${judul}: ${code}`, html, text }),
   });
   if (!response.ok) throw new Error(`Resend ${response.status}: ${(await response.text()).slice(0, 300)}`);
 };
@@ -1099,7 +1122,7 @@ async function issueLoginCode(env: Env, request: Request, user: { id: string; em
     ).bind(generateId(), user.id, await loginCodeHash(env, user.id, code), new Date(Date.now() + LOGIN_CODE_TTL_MS).toISOString(), now),
   ]);
   try {
-    await sendLoginCodeEmail(env, user.email, user.name, code, describeUserAgent(request.headers.get("user-agent")));
+    await sendLoginCodeEmail(env, user.email, user.name, code, describeUserAgent(request.headers.get("user-agent")), bahasaUser(request));
   } catch (error) {
     console.error("Gagal kirim kode masuk:", error instanceof Error ? error.message : error);
     return "Kode belum terkirim karena gangguan email. Coba kirim ulang sebentar lagi.";
@@ -1502,7 +1525,7 @@ const IZIN_CEK = ["wa_terdaftar", "email_terdaftar", "nama_rekening", "terakhir_
 async function handleAdminIzinPerangkat(request: Request, env: Env, userId: string) {
   const auth = await requireSession(env, request, "admin");
   if (auth.error) return auth.error;
-  const target = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(userId).first<{ id: string; email: string; name: string }>();
+  const target = await env.DB.prepare(`SELECT id, email, name, ${sqlBahasa("users.id")} AS bahasa FROM users WHERE id = ?`).bind(userId).first<{ id: string; email: string; name: string; bahasa: string | null }>();
   if (!target) return json({ error: "User tidak ditemukan." }, { status: 404 });
   const body = await parseJson<{ cek?: unknown; catatan?: unknown }>(request).catch(() => ({}) as { cek?: unknown; catatan?: unknown });
   const cek = Array.isArray(body.cek) ? [...new Set(body.cek.filter((c): c is (typeof IZIN_CEK)[number] => (IZIN_CEK as readonly string[]).includes(String(c))))] : [];
@@ -1524,14 +1547,26 @@ async function handleAdminIzinPerangkat(request: Request, env: Env, userId: stri
   await insertAdminLog(env, auth.session.user.email, "IZIN_HP_BARU", target.email, `Izin masuk HP baru 30 menit. Cek: ${cek.join(", ")}. ${catatan}`, "amber").catch(() => undefined);
   await sendWebPushToUser(env, userId, "Admin membuka izin masuk di HP baru", "Berlaku 30 menit. Bukan kamu yang minta? Balas WA admin sekarang.", "/app/keamanan").catch(() => undefined);
   if (env.RESEND_API_KEY) {
+    const b = keBahasa(target.bahasa);
+    const nama = sapaan(b, target.name);
     await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({
         from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>",
         to: [target.email],
-        subject: "Admin Leosiqra mengizinkan akunmu masuk di HP baru",
-        text: `Halo ${target.name || "Sobat Leosiqra"},\n\nAtas permintaan yang kami terima, admin mengizinkan akunmu masuk di HP baru tanpa kode email selama 30 menit (sekali pakai).\n\nBukan kamu yang meminta? Segera hubungi admin lewat WhatsApp dan ganti kata sandi.`,
+        subject: pilihBahasa(
+          b,
+          "Admin Leosiqra mengizinkan akunmu masuk di HP baru",
+          "A Leosiqra admin allowed your account to log in on a new phone",
+          "Leosiqra 管理员已允许您的账户在新手机上登录",
+        ),
+        text: pilihBahasa(
+          b,
+          `Halo ${nama},\n\nAtas permintaan yang kami terima, admin mengizinkan akunmu masuk di HP baru tanpa kode email selama 30 menit (sekali pakai).\n\nBukan kamu yang meminta? Segera hubungi admin lewat WhatsApp dan ganti kata sandi.`,
+          `Hi ${nama},\n\nFollowing a request we received, an admin allowed your account to log in on a new phone without an email code for 30 minutes (one use only).\n\nDidn't ask for this? Contact the admin on WhatsApp right away and change your password.`,
+          `您好，${nama}：\n\n根据我们收到的申请，管理员已允许您的账户在 30 分钟内无需邮件验证码即可在新手机上登录（仅限一次）。\n\n不是您申请的？请立即通过 WhatsApp 联系管理员并更改密码。`,
+        ),
       }),
     }).catch(() => undefined);
   }
@@ -2206,10 +2241,15 @@ const aiMemoryBlock = (memory?: AiMemory) => {
 // Bahasa tampilan yang dipilih user, dari cookie yang ditulis src/lib/bahasaDepan.ts. Bukan data
 // sensitif dan tidak dipercaya untuk apa pun selain memilih bahasa jawaban: nilai lain = Indonesia.
 type BahasaUser = "id" | "en" | "zh";
-const bahasaUser = (request: Request): BahasaUser => {
-  const v = getCookieValue(request, "leosiqra_bahasa");
-  return v === "en" || v === "zh" ? v : "id";
-};
+const keBahasa = (v: unknown): BahasaUser => (v === "en" || v === "zh" ? v : "id");
+const bahasaUser = (request: Request): BahasaUser => keBahasa(getCookieValue(request, "leosiqra_bahasa"));
+// Bahasa yang tersimpan di akun ($.prefs.bahasa), untuk push & email dari cron yang tidak punya cookie.
+// Ditulis handleUserPreferences. Dipakai sebagai kolom di query yang sudah ada, supaya tidak menambah query D1.
+const sqlBahasa = (kolomUserId: string) =>
+  `(SELECT CASE WHEN json_valid(ub.metadata_json) THEN json_extract(ub.metadata_json, '$.prefs.bahasa') END FROM users ub WHERE ub.id = ${kolomUserId})`;
+const pilihBahasa = <T,>(b: BahasaUser, id: T, en: T, zh: T): T => (b === "en" ? en : b === "zh" ? zh : id);
+// Push diterjemahkan saat dikirim. Kalimat yang tidak dikenal (mis. pengumuman admin) dikirim apa adanya.
+const teksNotif = (teks: string, b: BahasaUser) => (b === "id" ? teks : cocokkanNotif(teks, b === "en" ? 0 : 1) ?? teks);
 // Tambahan di ujung prompt AI. Untuk bahasa Indonesia kosong, jadi prompt-nya persis seperti semula.
 const aturanBahasaAi = (b: BahasaUser, khusus = "") =>
   b === "id"
@@ -3557,18 +3597,37 @@ const escapeHtml = (value: string) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
-const sendPasswordResetEmail = async (env: Env, to: string, name: string, link: string) => {
-  const safeName = escapeHtml(name || "Sobat Leosiqra");
+const sendPasswordResetEmail = async (env: Env, to: string, name: string, link: string, b: BahasaUser) => {
+  const nama = sapaan(b, name);
+  const safeName = escapeHtml(nama);
+  const menit = PASSWORD_RESET_TTL_MINUTES;
+  const judul = pilihBahasa(b, "Reset password Leosiqra", "Reset your Leosiqra password", "重置 Leosiqra 密码");
+  const abaikan = pilihBahasa(
+    b,
+    "Tidak merasa meminta reset? Abaikan email ini — password kamu tidak berubah.",
+    "Didn't ask for a reset? Ignore this email. Your password stays the same.",
+    "没有申请重置？请忽略此邮件，您的密码不会改变。",
+  );
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px">
-    <h1 style="margin:0 0 16px;font-size:20px">Reset password Leosiqra</h1>
-    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Halo ${safeName},</p>
-    <p style="margin:0 0 20px;font-size:14px;line-height:1.6">Kami menerima permintaan untuk mengatur ulang password akun Leosiqra kamu. Klik tombol di bawah untuk membuat password baru. Link ini berlaku ${PASSWORD_RESET_TTL_MINUTES} menit dan hanya bisa dipakai sekali.</p>
-    <p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">Buat password baru</a></p>
-    <p style="margin:0 0 8px;font-size:12px;color:#64748b;line-height:1.6">Kalau tombol tidak bisa diklik, salin link ini ke browser:<br><span style="word-break:break-all">${link}</span></p>
-    <p style="margin:16px 0 0;font-size:12px;color:#64748b;line-height:1.6">Tidak merasa meminta reset? Abaikan email ini — password kamu tidak berubah.</p>
+    <h1 style="margin:0 0 16px;font-size:20px">${judul}</h1>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">${pilihBahasa(b, `Halo ${safeName},`, `Hi ${safeName},`, `您好，${safeName}：`)}</p>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6">${pilihBahasa(
+      b,
+      `Kami menerima permintaan untuk mengatur ulang password akun Leosiqra kamu. Klik tombol di bawah untuk membuat password baru. Link ini berlaku ${menit} menit dan hanya bisa dipakai sekali.`,
+      `We received a request to reset the password of your Leosiqra account. Click the button below to create a new password. This link is valid for ${menit} minutes and works only once.`,
+      `我们收到了重置您 Leosiqra 账户密码的申请。请点击下方按钮设置新密码。此链接 ${menit} 分钟内有效，且只能使用一次。`,
+    )}</p>
+    <p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">${pilihBahasa(b, "Buat password baru", "Create a new password", "设置新密码")}</a></p>
+    <p style="margin:0 0 8px;font-size:12px;color:#64748b;line-height:1.6">${pilihBahasa(b, "Kalau tombol tidak bisa diklik, salin link ini ke browser:", "If the button doesn't work, copy this link into your browser:", "如果按钮无法点击，请将此链接复制到浏览器：")}<br><span style="word-break:break-all">${link}</span></p>
+    <p style="margin:16px 0 0;font-size:12px;color:#64748b;line-height:1.6">${abaikan}</p>
   </div></body></html>`;
-  const textBody = `Halo ${name || "Sobat Leosiqra"},\n\nKlik link berikut untuk membuat password baru (berlaku ${PASSWORD_RESET_TTL_MINUTES} menit, sekali pakai):\n${link}\n\nTidak merasa meminta reset? Abaikan email ini — password kamu tidak berubah.`;
+  const textBody = pilihBahasa(
+    b,
+    `Halo ${nama},\n\nKlik link berikut untuk membuat password baru (berlaku ${menit} menit, sekali pakai):\n${link}\n\n${abaikan}`,
+    `Hi ${nama},\n\nOpen this link to create a new password (valid for ${menit} minutes, one use only):\n${link}\n\n${abaikan}`,
+    `您好，${nama}：\n\n请打开以下链接设置新密码（${menit} 分钟内有效，仅限一次）：\n${link}\n\n${abaikan}`,
+  );
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -3579,7 +3638,7 @@ const sendPasswordResetEmail = async (env: Env, to: string, name: string, link: 
     body: JSON.stringify({
       from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>",
       to: [to],
-      subject: "Reset password Leosiqra",
+      subject: judul,
       html,
       text: textBody,
     }),
@@ -3661,7 +3720,7 @@ async function handleForgotPassword(request: Request, env: Env) {
   const link = `${linkOrigin}/auth/reset-password?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendPasswordResetEmail(env, user.email, user.name, link);
+    await sendPasswordResetEmail(env, user.email, user.name, link, bahasaUser(request));
   } catch (error) {
     // Tetap jawab generik: membalas error khusus di sini (padahal email tak
     // terdaftar dapat 200) membocorkan email mana yang terdaftar setiap kali
@@ -22087,15 +22146,15 @@ const isMissingNativePushTable = (error: unknown) => /no such table:\s*native_pu
 const sendNativePushToUser = async (env: Env, userId: string, title: string, body: string, url: string) => {
   const sa = readFcmServiceAccount(env);
   if (!sa) return;
-  let rows: { token: string }[] = [];
+  let rows: { token: string; bahasa: string | null }[] = [];
   try {
     const { results } = await env.DB.prepare(
-      `SELECT t.token FROM native_push_tokens t JOIN sessions s ON s.id = t.session_id
+      `SELECT t.token, ${sqlBahasa("t.user_id")} AS bahasa FROM native_push_tokens t JOIN sessions s ON s.id = t.session_id
         WHERE t.user_id = ? AND s.user_id = t.user_id AND s.expires_at > ?
         ORDER BY t.updated_at DESC LIMIT ?`
     )
       .bind(userId, nowIso(), NATIVE_PUSH_MAX_TOKENS)
-      .all<{ token: string }>();
+      .all<{ token: string; bahasa: string | null }>();
     rows = results ?? [];
   } catch (error) {
     if (!isMissingNativePushTable(error)) console.error("Gagal membaca token push native:", error);
@@ -22109,6 +22168,7 @@ const sendNativePushToUser = async (env: Env, userId: string, title: string, bod
     console.error("Push native dilewati:", error);
     return;
   }
+  const b = keBahasa(rows[0].bahasa);
   for (const { token } of rows) {
     try {
       const res = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`, {
@@ -22117,7 +22177,7 @@ const sendNativePushToUser = async (env: Env, userId: string, title: string, bod
         body: JSON.stringify({
           message: {
             token,
-            notification: { title, body },
+            notification: { title: teksNotif(title, b), body: teksNotif(body, b) },
             data: { url: url.startsWith("/") ? url : "/app/notifikasi" },
             android: { priority: "HIGH" },
           },
@@ -22184,12 +22244,13 @@ async function handleNativePushToken(request: Request, env: Env) {
 const sendWebPushToUser = async (env: Env, userId: string, title: string, body: string, url: string) => {
   await recordNotification(env, userId, title, body, url);
   const { results } = await env.DB.prepare(
-    "SELECT id, user_id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?"
+    `SELECT p.id, p.user_id, p.endpoint, p.p256dh, p.auth, ${sqlBahasa("p.user_id")} AS bahasa FROM push_subscriptions p WHERE p.user_id = ?`
   )
     .bind(userId)
-    .all<PushSubscriptionRow>();
+    .all<PushSubscriptionRow & { bahasa: string | null }>();
+  const b = keBahasa(results?.[0]?.bahasa);
   const message: PushMessage = {
-    data: { title, body, url },
+    data: { title: teksNotif(title, b), body: teksNotif(body, b), url },
     options: { urgency: "normal" },
   };
   for (const sub of results ?? []) {
@@ -22207,14 +22268,15 @@ const sendWebPushToAllUsers = async (
   url: string
 ): Promise<{ sent: number; total: number }> => {
   const { results } = await env.DB.prepare(
-    "SELECT id, user_id, endpoint, p256dh, auth FROM push_subscriptions"
-  ).all<PushSubscriptionRow>();
+    `SELECT p.id, p.user_id, p.endpoint, p.p256dh, p.auth, ${sqlBahasa("p.user_id")} AS bahasa FROM push_subscriptions p`
+  ).all<PushSubscriptionRow & { bahasa: string | null }>();
   const subs = results ?? [];
-  const message: PushMessage = { data: { title, body, url }, options: { urgency: "normal" } };
 
   let sent = 0;
   for (const sub of subs) {
     try {
+      const b = keBahasa(sub.bahasa);
+      const message: PushMessage = { data: { title: teksNotif(title, b), body: teksNotif(body, b), url }, options: { urgency: "normal" } };
       const ok = await sendWebPushToSubscription(env, sub, message);
       if (ok) sent++;
     } catch (error) {
@@ -23083,8 +23145,10 @@ const MONTHLY_REPORT_LAST_DAY = 7;
 const MONTHLY_REPORT_MAX_PER_RUN = 40;
 const MONTH_NAMES_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
-const formatYmLabel = (ym: string) => {
+const formatYmLabel = (ym: string, b: BahasaUser = "id") => {
   const [y, m] = ym.split("-").map(Number);
+  if (b === "zh") return `${y}年${m}月`;
+  if (b === "en") return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
   return `${MONTH_NAMES_ID[m - 1] ?? ym} ${y}`;
 };
 
@@ -23170,65 +23234,113 @@ const buildMonthlyReport = async (env: Env, userId: string, ym: string): Promise
 
 // Satu tips berbasis aturan dari angka bulan itu (tanpa panggilan AI: murah,
 // cepat, dan tidak mengirim data keuangan user ke pihak ketiga).
-const monthlyReportTip = (r: MonthlyReport) => {
-  const over = r.budgets.filter((b) => b.spent > b.amount).sort((a, b) => b.spent / b.amount - a.spent / a.amount)[0];
+const monthlyReportTip = (r: MonthlyReport, b: BahasaUser) => {
+  const kat = (c: string) => (b === "id" ? c : namaKategori(c, b));
+  const over = r.budgets.filter((x) => x.spent > x.amount).sort((x, y) => y.spent / y.amount - x.spent / x.amount)[0];
   const top = r.topCategories[0];
   if (r.income > 0 && r.expense > r.income) {
-    return `Pengeluaran bulan ini lebih besar ${formatRupiahForPush(r.expense - r.income)} dari pemasukan.${top ? ` Mulai dari kategori terbesar (${top.category}) — pasang budget supaya bulan depan ada rem.` : ""}`;
+    return pilihBahasa(
+      b,
+      `Pengeluaran bulan ini lebih besar ${formatRupiahForPush(r.expense - r.income)} dari pemasukan.${top ? ` Mulai dari kategori terbesar (${top.category}) — pasang budget supaya bulan depan ada rem.` : ""}`,
+      `You spent ${formatRupiahForPush(r.expense - r.income)} more than you earned this month.${top ? ` Start with the largest category (${kat(top.category)}): set a budget to slow it down next month.` : ""}`,
+      `本月支出比收入多 ${formatRupiahForPush(r.expense - r.income)}。${top ? `先从最大的类别（${kat(top.category)}）开始：设置预算，让下个月有所控制。` : ""}`,
+    );
   }
   if (over) {
-    return `Budget ${over.category} terlewati ${formatRupiahForPush(over.spent - over.amount)}. Cek transaksi kategori ini, lalu sesuaikan target atau kurangi pelan-pelan bulan depan.`;
+    return pilihBahasa(
+      b,
+      `Budget ${over.category} terlewati ${formatRupiahForPush(over.spent - over.amount)}. Cek transaksi kategori ini, lalu sesuaikan target atau kurangi pelan-pelan bulan depan.`,
+      `The ${kat(over.category)} budget went over by ${formatRupiahForPush(over.spent - over.amount)}. Check the transactions in this category, then adjust the target or cut back little by little next month.`,
+      `${kat(over.category)}预算超出 ${formatRupiahForPush(over.spent - over.amount)}。请查看该类别的交易，然后调整目标，或在下个月慢慢减少。`,
+    );
   }
   if (r.budgets.length === 0 && top) {
-    return `Belum ada budget bulanan. Coba pasang satu untuk ${top.category} (kategori terbesar kamu) — cukup satu dulu supaya gampang dipantau.`;
+    return pilihBahasa(
+      b,
+      `Belum ada budget bulanan. Coba pasang satu untuk ${top.category} (kategori terbesar kamu) — cukup satu dulu supaya gampang dipantau.`,
+      `You have no monthly budget yet. Try setting one for ${kat(top.category)} (your largest category). One is enough to start, so it stays easy to track.`,
+      `还没有月度预算。先为${kat(top.category)}（您最大的类别）设置一个吧，一个就够，方便跟踪。`,
+    );
   }
   if (r.income > 0) {
     const rate = Math.round(((r.income - r.expense) / r.income) * 100);
-    return `Kamu menyisakan ±${rate}% dari pemasukan. ${rate >= 20 ? "Mantap, pertahankan!" : "Target sehat: sisihkan minimal 20% di awal bulan, bukan dari sisa."}`;
+    return pilihBahasa(
+      b,
+      `Kamu menyisakan ±${rate}% dari pemasukan. ${rate >= 20 ? "Mantap, pertahankan!" : "Target sehat: sisihkan minimal 20% di awal bulan, bukan dari sisa."}`,
+      `You kept about ${rate}% of your income. ${rate >= 20 ? "Great, keep it up!" : "A healthy target: set aside at least 20% at the start of the month, not from what is left."}`,
+      `您留下了约 ${rate}% 的收入。${rate >= 20 ? "很棒，继续保持！" : "健康的目标：在月初就存下至少 20%，而不是等月底剩多少存多少。"}`,
+    );
   }
-  return "Catat pemasukan juga, supaya Leosiqra bisa menghitung berapa persen yang berhasil kamu sisihkan tiap bulan.";
+  return pilihBahasa(
+    b,
+    "Catat pemasukan juga, supaya Leosiqra bisa menghitung berapa persen yang berhasil kamu sisihkan tiap bulan.",
+    "Record your income too, so Leosiqra can work out what share you set aside each month.",
+    "也请记录收入，这样 Leosiqra 才能计算您每月存下了多少比例。",
+  );
 };
 
-const sendMonthlyReportEmail = async (env: Env, user: { id: string; email: string; name: string }, ym: string, r: MonthlyReport) => {
+const sendMonthlyReportEmail = async (env: Env, user: { id: string; email: string; name: string; bahasa: string | null }, ym: string, r: MonthlyReport) => {
+  const b = keBahasa(user.bahasa);
+  const t = (id: string, en: string, zh: string) => pilihBahasa(b, id, en, zh);
+  const kat = (c: string) => (b === "id" ? c : namaKategori(c, b));
+  const nama = sapaan(b, user.name);
   const origin = PASSWORD_RESET_DEFAULT_ORIGIN;
   const unsubscribeUrl = `${origin}/api/email/unsubscribe?u=${encodeURIComponent(user.id)}&s=${await monthlyReportUnsubscribeSignature(env, user.id)}`;
-  const label = formatYmLabel(ym);
+  const label = formatYmLabel(ym, b);
+  const judul = t(`Laporan Keuangan ${label}`, `Financial Report ${label}`, `${label}财务报告`);
   const rp = formatRupiahForPush;
   const net = r.income - r.expense;
-  const tip = monthlyReportTip(r);
+  const tip = monthlyReportTip(r, b);
+  const masuk = t("Pemasukan", "Income", "收入");
+  const keluar = t("Pengeluaran", "Expenses", "支出");
+  const selisih = t("Selisih", "Difference", "差额");
+  const terbesar = t("Pengeluaran terbesar", "Largest expenses", "最大支出");
+  const buka = t("Buka Leosiqra", "Open Leosiqra", "打开 Leosiqra");
+  const berhenti = t("Berhenti berlangganan", "Unsubscribe", "退订");
   const row = (k: string, v: string, color = "#0f172a") =>
     `<tr><td style="padding:6px 0;font-size:14px;color:#475569">${k}</td><td style="padding:6px 0;font-size:14px;font-weight:bold;text-align:right;color:${color}">${v}</td></tr>`;
   const topHtml = r.topCategories.length
-    ? r.topCategories.map((c, i) => row(`${i + 1}. ${escapeHtml(c.category)}`, rp(c.total))).join("")
-    : row("Belum ada pengeluaran tercatat", "-");
+    ? r.topCategories.map((c, i) => row(`${i + 1}. ${escapeHtml(kat(c.category))}`, rp(c.total))).join("")
+    : row(t("Belum ada pengeluaran tercatat", "No expenses recorded yet", "还没有支出记录"), "-");
   const budgetHtml = r.budgets.length
     ? r.budgets
         .slice(0, 5)
-        .map((b) => row(escapeHtml(b.category), `${Math.round((b.spent / b.amount) * 100)}% dari ${rp(b.amount)}`, b.spent > b.amount ? "#e11d48" : "#059669"))
+        .map((x) => {
+          const persen = Math.round((x.spent / x.amount) * 100);
+          return row(escapeHtml(kat(x.category)), t(`${persen}% dari ${rp(x.amount)}`, `${persen}% of ${rp(x.amount)}`, `${rp(x.amount)} 的 ${persen}%`), x.spent > x.amount ? "#e11d48" : "#059669");
+        })
         .join("")
     : "";
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px">
-    <h1 style="margin:0 0 4px;font-size:20px">Laporan Keuangan ${label}</h1>
-    <p style="margin:0 0 20px;font-size:14px;color:#64748b">Halo ${escapeHtml(user.name || "Sobat Leosiqra")}, ini ringkasan bulan lalu dari catatan kamu di Leosiqra.</p>
+    <h1 style="margin:0 0 4px;font-size:20px">${judul}</h1>
+    <p style="margin:0 0 20px;font-size:14px;color:#64748b">${t(
+      `Halo ${escapeHtml(nama)}, ini ringkasan bulan lalu dari catatan kamu di Leosiqra.`,
+      `Hi ${escapeHtml(nama)}, here is last month's summary from your Leosiqra records.`,
+      `您好，${escapeHtml(nama)}，这是您在 Leosiqra 上月的记录汇总。`,
+    )}</p>
     <table style="width:100%;border-collapse:collapse">
-      ${row("Pemasukan", rp(r.income), "#059669")}
-      ${row("Pengeluaran", rp(r.expense), "#e11d48")}
-      ${row("Selisih", `${net < 0 ? "-" : ""}${rp(Math.abs(net))}`, net < 0 ? "#e11d48" : "#059669")}
-      ${r.savingsNet !== 0 ? row("Tabungan (bersih)", `${r.savingsNet < 0 ? "-" : ""}${rp(Math.abs(r.savingsNet))}`) : ""}
+      ${row(masuk, rp(r.income), "#059669")}
+      ${row(keluar, rp(r.expense), "#e11d48")}
+      ${row(selisih, `${net < 0 ? "-" : ""}${rp(Math.abs(net))}`, net < 0 ? "#e11d48" : "#059669")}
+      ${r.savingsNet !== 0 ? row(t("Tabungan (bersih)", "Savings (net)", "储蓄（净额）"), `${r.savingsNet < 0 ? "-" : ""}${rp(Math.abs(r.savingsNet))}`) : ""}
     </table>
-    <h2 style="margin:24px 0 4px;font-size:15px">Pengeluaran terbesar</h2>
+    <h2 style="margin:24px 0 4px;font-size:15px">${terbesar}</h2>
     <table style="width:100%;border-collapse:collapse">${topHtml}</table>
-    ${budgetHtml ? `<h2 style="margin:24px 0 4px;font-size:15px">Status budget</h2><table style="width:100%;border-collapse:collapse">${budgetHtml}</table>` : ""}
-    <div style="margin:24px 0;padding:16px;background:#eef2ff;border-radius:12px;font-size:14px;line-height:1.6"><b>💡 Tips bulan ini</b><br>${escapeHtml(tip)}</div>
-    <p style="margin:0 0 24px"><a href="${origin}/dashboard" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">Buka Leosiqra</a></p>
-    <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6">Kamu menerima email ini karena menyalakan "Laporan bulanan via email" di Profil Leosiqra. <a href="${unsubscribeUrl}" style="color:#64748b">Berhenti berlangganan</a>.</p>
+    ${budgetHtml ? `<h2 style="margin:24px 0 4px;font-size:15px">${t("Status budget", "Budget status", "预算状态")}</h2><table style="width:100%;border-collapse:collapse">${budgetHtml}</table>` : ""}
+    <div style="margin:24px 0;padding:16px;background:#eef2ff;border-radius:12px;font-size:14px;line-height:1.6"><b>💡 ${t("Tips bulan ini", "Tip of the month", "本月小建议")}</b><br>${escapeHtml(tip)}</div>
+    <p style="margin:0 0 24px"><a href="${origin}/dashboard" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">${buka}</a></p>
+    <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6">${t(
+      'Kamu menerima email ini karena menyalakan "Laporan bulanan via email" di Profil Leosiqra.',
+      "You receive this email because the monthly email report is turned on in your Leosiqra Profile.",
+      "您收到此邮件，是因为在 Leosiqra 个人资料中开启了每月邮件报告。",
+    )} <a href="${unsubscribeUrl}" style="color:#64748b">${berhenti}</a>.</p>
   </div></body></html>`;
   const textBody =
-    `Laporan Keuangan ${label}\n\n` +
-    `Pemasukan: ${rp(r.income)}\nPengeluaran: ${rp(r.expense)}\nSelisih: ${net < 0 ? "-" : ""}${rp(Math.abs(net))}\n` +
-    (r.topCategories.length ? `\nPengeluaran terbesar:\n${r.topCategories.map((c, i) => `${i + 1}. ${c.category}: ${rp(c.total)}`).join("\n")}\n` : "") +
-    `\nTips: ${tip}\n\nBuka Leosiqra: ${origin}/dashboard\nBerhenti berlangganan: ${unsubscribeUrl}`;
+    `${judul}\n\n` +
+    `${masuk}: ${rp(r.income)}\n${keluar}: ${rp(r.expense)}\n${selisih}: ${net < 0 ? "-" : ""}${rp(Math.abs(net))}\n` +
+    (r.topCategories.length ? `\n${terbesar}:\n${r.topCategories.map((c, i) => `${i + 1}. ${kat(c.category)}: ${rp(c.total)}`).join("\n")}\n` : "") +
+    `\n${t("Tips", "Tip", "建议")}: ${tip}\n\n${buka}: ${origin}/dashboard\n${berhenti}: ${unsubscribeUrl}`;
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -23241,7 +23353,7 @@ const sendMonthlyReportEmail = async (env: Env, user: { id: string; email: strin
     body: JSON.stringify({
       from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>",
       to: [user.email],
-      subject: `Laporan Keuangan ${label} — Leosiqra`,
+      subject: b === "id" ? `${judul} — Leosiqra` : `${judul} | Leosiqra`,
       html,
       text: textBody,
       headers: {
@@ -23268,14 +23380,14 @@ const sendMonthlyReports = async (env: Env) => {
     .run();
 
   const { results } = await env.DB.prepare(
-    `SELECT u.id, u.email, u.name
+    `SELECT u.id, u.email, u.name, ${sqlBahasa("u.id")} AS bahasa
        FROM users u
       WHERE json_valid(u.metadata_json) AND json_extract(u.metadata_json, ?) = 1
         AND NOT EXISTS (SELECT 1 FROM monthly_report_log l WHERE l.user_id = u.id AND l.period = ?)
       LIMIT ?`
   )
     .bind(MONTHLY_REPORT_META_PATH, period, MONTHLY_REPORT_MAX_PER_RUN)
-    .all<{ id: string; email: string; name: string }>();
+    .all<{ id: string; email: string; name: string; bahasa: string | null }>();
 
   for (const user of results ?? []) {
     // Klaim dulu: kalau cron jalan dobel, hanya satu yang dapat baris ini.
@@ -23510,6 +23622,23 @@ const readUserPrefs = async (env: Env, userId: string): Promise<UserPrefs> => {
   };
 };
 
+// Simpan bahasa tampilan (cookie) ke akun, supaya push & email dari cron memakai bahasa yang sama.
+// Tanpa cookie = user belum pernah memilih, jadi tidak disentuh. Hanya menulis kalau berubah.
+const simpanBahasaAkun = async (env: Env, request: Request, userId: string) => {
+  if (!getCookieValue(request, "leosiqra_bahasa")) return;
+  const b = bahasaUser(request);
+  try {
+    await env.DB.prepare(
+      `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.prefs.bahasa', ?)
+        WHERE id = ? AND COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.prefs.bahasa') END, 'id') <> ?`
+    )
+      .bind(b, userId, b)
+      .run();
+  } catch (error) {
+    console.error("Gagal menyimpan bahasa akun:", error);
+  }
+};
+
 // GET  /api/member/preferences
 // PUT  /api/member/preferences  { goals?, inputMode?, reminder?: { on, time },
 //        categoryStyle?: { name, emoji, color } | { name, remove: true },
@@ -23522,7 +23651,10 @@ async function handleUserPreferences(request: Request, env: Env) {
   if (authResult.error) return authResult.error;
   const userId = authResult.session.user.id;
   const current = await readUserPrefs(env, userId);
-  if (request.method === "GET") return json({ item: current });
+  if (request.method === "GET") {
+    await simpanBahasaAkun(env, request, userId);
+    return json({ item: current });
+  }
 
   const payload = await parseJson<{ goals?: unknown; inputMode?: unknown; reminder?: unknown; categoryStyle?: unknown; avatar?: unknown; saveAttachments?: unknown; features?: unknown; categoryKind?: unknown; categoryKindsMerge?: unknown; budgetStartDay?: unknown; tags?: unknown; amountKeypad?: unknown; notify?: unknown; showMascot?: unknown; seasonal?: unknown; aiMemory?: unknown; cuanTarget?: unknown; tema?: unknown }>(request);
   const next: UserPrefs = { ...current, reminder: { ...current.reminder }, categoryStyles: { ...current.categoryStyles }, categoryKinds: { ...current.categoryKinds } };
@@ -24869,26 +25001,28 @@ const sendInsightPushes = async (env: Env) => {
 // konfirmasi (pemindai link di email tidak boleh ikut memberhentikan); POST
 // (tombol itu, atau one-click RFC 8058 dari Gmail/Yahoo) yang mematikan.
 async function handleMonthlyReportUnsubscribe(request: Request, env: Env, url: URL) {
+  const b = bahasaUser(request);
+  const t = (id: string, en: string, zh: string) => pilihBahasa(b, id, en, zh);
   const userId = url.searchParams.get("u") ?? "";
   const sig = url.searchParams.get("s") ?? "";
   const page = (title: string, body: string, status = 200) =>
     new Response(
-      `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title></head>` +
+      `<!doctype html><html lang="${b}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title></head>` +
         `<body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a"><div style="max-width:440px;margin:40px auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;text-align:center">` +
         `<h1 style="font-size:18px;margin:0 0 12px">${title}</h1>${body}</div></body></html>`,
       { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } }
     );
   const valid = userId.length > 0 && userId.length <= 64 && sig.length > 0 && constantTimeEqual(sig, await monthlyReportUnsubscribeSignature(env, userId));
-  if (!valid) return page("Link tidak valid", `<p style="font-size:14px;color:#64748b">Matikan laporan bulanan lewat menu Profil di aplikasi Leosiqra.</p>`, 400);
+  if (!valid) return page(t("Link tidak valid", "Invalid link", "链接无效"), `<p style="font-size:14px;color:#64748b">${t("Matikan laporan bulanan lewat menu Profil di aplikasi Leosiqra.", "Turn off the monthly report from the Profile menu in the Leosiqra app.", "请在 Leosiqra 应用的个人资料中关闭每月报告。")}</p>`, 400);
   if (request.method === "POST") {
     await setMonthlyReportPreference(env, userId, false);
-    return page("Berhasil berhenti", `<p style="font-size:14px;color:#64748b">Kamu tidak akan menerima laporan bulanan via email lagi. Bisa dinyalakan kembali kapan saja di Profil.</p>`);
+    return page(t("Berhasil berhenti", "Unsubscribed", "已退订"), `<p style="font-size:14px;color:#64748b">${t("Kamu tidak akan menerima laporan bulanan via email lagi. Bisa dinyalakan kembali kapan saja di Profil.", "You will no longer receive the monthly email report. You can turn it back on anytime in Profile.", "您将不再收到每月邮件报告。可随时在个人资料中重新开启。")}</p>`);
   }
   const action = `/api/email/unsubscribe?u=${encodeURIComponent(userId)}&s=${encodeURIComponent(sig)}`;
   return page(
-    "Berhenti laporan bulanan?",
-    `<p style="font-size:14px;color:#64748b;margin:0 0 20px">Kamu tidak akan menerima ringkasan keuangan bulanan via email lagi.</p>` +
-      `<form method="post" action="${escapeHtml(action)}"><button type="submit" style="background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:bold;font-size:14px;cursor:pointer">Ya, berhenti</button></form>`
+    t("Berhenti laporan bulanan?", "Stop the monthly report?", "停止每月报告？"),
+    `<p style="font-size:14px;color:#64748b;margin:0 0 20px">${t("Kamu tidak akan menerima ringkasan keuangan bulanan via email lagi.", "You will no longer receive the monthly financial summary by email.", "您将不再通过邮件收到每月财务汇总。")}</p>` +
+      `<form method="post" action="${escapeHtml(action)}"><button type="submit" style="background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:bold;font-size:14px;cursor:pointer">${t("Ya, berhenti", "Yes, stop", "是的，停止")}</button></form>`
   );
 }
 
