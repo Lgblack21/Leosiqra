@@ -19,6 +19,7 @@ import { PelajariQuran } from '@/components/teduh/PelajariQuran';
 import { NomorAyat } from '@/components/teduh/ui';
 import { audioService, loadSurah, progres, type Qari, type SurahData, type SurahMeta } from '@/lib/teduh/quran';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const SPEEDS = [0.75, 1, 1.25];
 const REPEATS = [1, 3, 5];
@@ -42,6 +43,7 @@ export function QuranReader({
   onClose: () => void;
   onOpen: (s: number, a?: number) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const [data, setData] = useState<SurahData | null>(null);
   const [err, setErr] = useState('');
   const [note, setNote] = useState<number | null>(null);
@@ -107,7 +109,7 @@ export function QuranReader({
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        say('Ayat disalin.');
+        say(tr('Ayat disalin.'));
       }
     } catch {
       /* dibatalkan */
@@ -127,7 +129,7 @@ export function QuranReader({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Kembali"
+          aria-label={tr('Kembali')}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
         >
           <ChevronLeft size={18} />
@@ -137,14 +139,16 @@ export function QuranReader({
             {meta.n}. {meta.latin}
           </p>
           <p className="fs-11.5 text-slate-500">
-            {meta.ayat} ayat · {meta.type}
+            {tr('{n} ayat', { n: meta.ayat })} · {trBebas(meta.type)}
           </p>
         </div>
         <span className={cn('w-10 text-right fs-22 leading-none', arabClass)}>{meta.ar}</span>
       </div>
 
-      {err ? <p className="mt-6 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{err}</p> : null}
-      {!data && !err ? <p className="mt-10 text-center fs-13 text-slate-400">Memuat surah…</p> : null}
+      {err ? (
+        <p className="mt-6 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{trBebas(err)}</p>
+      ) : null}
+      {!data && !err ? <p className="mt-10 text-center fs-13 text-slate-400">{tr('Memuat surah…')}</p> : null}
 
       {data ? (
         <>
@@ -184,16 +188,19 @@ export function QuranReader({
                       onClick={() => setPelajari(i + 1)}
                       className="ml-1 flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-50 to-emerald-50 px-3 fs-12.5 font-bold text-emerald-800 ring-1 ring-emerald-100 transition hover:ring-emerald-300 dark:from-amber-500/10 dark:to-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/20"
                     >
-                      <Sparkles size={14} className="text-amber-500" /> Pelajari
+                      <Sparkles size={14} className="text-amber-500" /> {tr('Pelajari')}
                     </button>
                     <span className="flex-1" />
-                    <IconBtn label={playing ? 'Jeda' : 'Putar ayat ini'} onClick={() => player.toggleFrom(i)}>
+                    <IconBtn label={playing ? tr('Jeda') : tr('Putar ayat ini')} onClick={() => player.toggleFrom(i)}>
                       {playing && player.playing ? <Pause size={16} /> : <Play size={16} />}
                     </IconBtn>
-                    <IconBtn label={marks.has(k) ? 'Hapus tanda' : 'Tandai ayat'} onClick={() => progres.toggleMark(k)}>
+                    <IconBtn
+                      label={marks.has(k) ? tr('Hapus tanda') : tr('Tandai ayat')}
+                      onClick={() => progres.toggleMark(k)}
+                    >
                       {marks.has(k) ? <BookmarkCheck size={16} className="text-amber-600" /> : <Bookmark size={16} />}
                     </IconBtn>
-                    <IconBtn label="Bagikan" onClick={() => void share(i)}>
+                    <IconBtn label={tr('Bagikan')} onClick={() => void share(i)}>
                       <Share2 size={16} />
                     </IconBtn>
                   </div>
@@ -211,7 +218,7 @@ export function QuranReader({
                       onClick={() => setNote(note === i ? null : i)}
                       className="mt-2 fs-12 font-bold text-indigo-600 dark:text-indigo-400"
                     >
-                      {note === i ? 'Tutup catatan' : 'Catatan kaki'}
+                      {note === i ? tr('Tutup catatan') : tr('Catatan kaki')}
                     </button>
                   ) : null}
                   {foot && note === i ? (
@@ -283,6 +290,7 @@ function IconBtn({ label, onClick, children }: { label: string; onClick: () => v
 
 // Murattal per ayat: daftar URL dari Worker (Quran Foundation), satu <audio> dipakai bergantian.
 function useMurattal(surah: number, count: number, onFocus: (i: number) => void) {
+  const { tr, trBebas } = useTeks();
   const audio = useRef<HTMLAudioElement | null>(null);
   const urls = useRef<string[] | null>(null);
   const loaded = useRef<{ surah: number; qari: number } | null>(null);
@@ -387,11 +395,13 @@ function useMurattal(surah: number, count: number, onFocus: (i: number) => void)
 
   const bar = (
     <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+12px)] z-30 mx-auto mt-4 w-[min(560px,100%)] rounded-[24px] bg-slate-950/95 p-3 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur">
-      {err ? <p className="mb-2 rounded-xl bg-white/10 px-3 py-1.5 fs-12 font-semibold text-amber-200">{err}</p> : null}
+      {err ? (
+        <p className="mb-2 rounded-xl bg-white/10 px-3 py-1.5 fs-12 font-semibold text-amber-200">{trBebas(err)}</p>
+      ) : null}
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label="Ayat sebelumnya"
+          aria-label={tr('Ayat sebelumnya')}
           onClick={() => index > 0 && void playAt(index - 1)}
           className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10"
         >
@@ -399,7 +409,7 @@ function useMurattal(surah: number, count: number, onFocus: (i: number) => void)
         </button>
         <button
           type="button"
-          aria-label={playing ? 'Jeda' : 'Putar'}
+          aria-label={playing ? tr('Jeda') : tr('Putar')}
           onClick={toggle}
           className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white"
         >
@@ -407,19 +417,19 @@ function useMurattal(surah: number, count: number, onFocus: (i: number) => void)
         </button>
         <button
           type="button"
-          aria-label="Ayat berikutnya"
+          aria-label={tr('Ayat berikutnya')}
           onClick={() => index + 1 < count && void playAt(index + 1)}
           className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10"
         >
           <SkipForward size={18} />
         </button>
         <div className="min-w-0 flex-1 pl-1">
-          <p className="fs-13 font-black">Ayat {index + 1}</p>
+          <p className="fs-13 font-black">{tr('Ayat {n}', { n: index + 1 })}</p>
           <p className="truncate fs-11 text-white/60">{qariList?.find((q) => q.id === qari)?.name ?? 'Murattal'}</p>
         </div>
         <button
           type="button"
-          aria-label="Ulangi ayat"
+          aria-label={tr('Ulangi ayat')}
           onClick={() => setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length])}
           className={cn(
             'flex h-9 items-center gap-1 rounded-full px-2.5 fs-12 font-black',
@@ -430,7 +440,7 @@ function useMurattal(surah: number, count: number, onFocus: (i: number) => void)
         </button>
         <button
           type="button"
-          aria-label="Kecepatan"
+          aria-label={tr('Kecepatan')}
           onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
           className="h-9 rounded-full bg-white/10 px-2.5 fs-12 font-black"
         >
@@ -447,7 +457,7 @@ function useMurattal(surah: number, count: number, onFocus: (i: number) => void)
             audio.current?.pause();
             setPlaying(false);
           }}
-          aria-label="Pilih qari"
+          aria-label={tr('Pilih qari')}
           className="mt-2 h-9 w-full rounded-xl bg-white/10 px-2 fs-12.5 text-white"
         >
           {qariList.map((q) => (

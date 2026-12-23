@@ -16,11 +16,12 @@ import {
   type Waktu,
 } from '@/lib/teduh/sholat';
 import { cn } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-const jam = (d: Date) => d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
-const sisa = (ms: number) => {
+const jam = (d: Date, { tgl }: AlatTeks) => tgl(d, { hour: '2-digit', minute: '2-digit', hour12: false });
+const sisa = (ms: number, { tr }: AlatTeks) => {
   const m = Math.max(0, Math.ceil(ms / 60_000));
-  return m >= 60 ? `${Math.floor(m / 60)} jam ${m % 60} mnt lagi` : `${m} menit lagi`;
+  return m >= 60 ? tr('{a} jam {b} mnt lagi', { a: Math.floor(m / 60), b: m % 60 }) : tr('{n} menit lagi', { n: m });
 };
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -34,6 +35,8 @@ const norm = (v: string) =>
 // - Kab/kota dari daftar API Indonesia → jadwal resmi Kemenag (disimpan per bulan di perangkat).
 // - GPS / kota bawaan → dihitung di perangkat (metode Kemenag, ±1 menit). Lokasi hanya di HP.
 export function JadwalSholat() {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const loc = useSyncExternalStore(lokasiSholat.subscribe, lokasiSholat.get, () => null);
   const [now, setNow] = useState<Date | null>(null);
   const [pilih, setPilih] = useState(false);
@@ -119,8 +122,8 @@ export function JadwalSholat() {
   if (!loc || !now)
     return (
       <section className="rounded-[24px] bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-        <p className="fs-14.5 font-black">🕌 Jadwal sholat</p>
-        <p className="fs-12.5 text-slate-500">Pilih kab/kotamu sekali untuk melihat waktu sholat hari ini.</p>
+        <p className="fs-14.5 font-black">{tr('🕌 Jadwal sholat')}</p>
+        <p className="fs-12.5 text-slate-500">{tr('Pilih kab/kotamu sekali untuk melihat waktu sholat hari ini.')}</p>
         {now ? picker : null}
       </section>
     );
@@ -129,17 +132,18 @@ export function JadwalSholat() {
     <section className="rounded-[24px] bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="fs-11.5 font-bold uppercase tracking-wider text-slate-400">Sholat berikutnya</p>
+          <p className="fs-11.5 font-bold uppercase tracking-wider text-slate-400">{tr('Sholat berikutnya')}</p>
           {next ? (
             <>
               <p className="fsh-24 font-black leading-tight">
-                {next.nama} <span className="tabular-nums text-emerald-700 dark:text-emerald-300">{jam(next.at)}</span>
+                {trBebas(next.nama)}{' '}
+                <span className="tabular-nums text-emerald-700 dark:text-emerald-300">{jam(next.at, teks)}</span>
               </p>
-              <p className="fs-12.5 text-slate-500">{sisa(next.at.getTime() - now.getTime())}</p>
+              <p className="fs-12.5 text-slate-500">{sisa(next.at.getTime() - now.getTime(), teks)}</p>
             </>
           ) : (
             <p className="mt-1 fs-13 text-slate-500">
-              {apiErr ? 'Jadwal belum bisa dimuat — coba lagi nanti atau pakai lokasimu.' : 'Memuat jadwal…'}
+              {apiErr ? tr('Jadwal belum bisa dimuat — coba lagi nanti atau pakai lokasimu.') : tr('Memuat jadwal…')}
             </p>
           )}
         </div>
@@ -148,7 +152,8 @@ export function JadwalSholat() {
           onClick={() => setPilih((v) => !v)}
           className="flex h-9 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-slate-100 px-3 fs-12 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
         >
-          <MapPin size={13} className="shrink-0" /> <span className="truncate">{loc.nama}</span>
+          <MapPin size={13} className="shrink-0" />{' '}
+          <span className="truncate">{loc.nama === 'Lokasimu' ? tr('Lokasimu') : loc.nama}</span>
         </button>
       </div>
       {pilih ? picker : null}
@@ -166,8 +171,8 @@ export function JadwalSholat() {
                   lewat && 'opacity-50',
                 )}
               >
-                <p className={cn('fs-11 font-bold', on ? 'text-white/80' : 'text-slate-500')}>{w.nama}</p>
-                <p className="fs-14 font-black tabular-nums">{jam(w.at)}</p>
+                <p className={cn('fs-11 font-bold', on ? 'text-white/80' : 'text-slate-500')}>{trBebas(w.nama)}</p>
+                <p className="fs-14 font-black tabular-nums">{jam(w.at, teks)}</p>
               </div>
             );
           })}
@@ -175,8 +180,10 @@ export function JadwalSholat() {
       ) : null}
       <p className="mt-2 fs-11 text-slate-400">
         {resmi
-          ? 'Jadwal resmi Kemenag untuk kab/kota ini (via API Indonesia).'
-          : 'Perkiraan dengan metode Kemenag (Subuh 20°, Isya 18°), dihitung di perangkatmu. Ikuti jadwal resmi masjid setempat.'}
+          ? tr('Jadwal resmi Kemenag untuk kab/kota ini (via API Indonesia).')
+          : tr(
+              'Perkiraan dengan metode Kemenag (Subuh 20°, Isya 18°), dihitung di perangkatmu. Ikuti jadwal resmi masjid setempat.',
+            )}
       </p>
     </section>
   );
@@ -193,6 +200,7 @@ function Picker({
   onGps: () => void;
   onPick: (v: LokasiSholat) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const [kota, setKota] = useState<KotaApi[] | null>(null);
   const [gagal, setGagal] = useState(false);
   const [q, setQ] = useState('');
@@ -220,7 +228,7 @@ function Picker({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari kab/kota, mis. Bogor"
+              placeholder={tr('Cari kab/kota, mis. Bogor')}
               className="h-full min-w-0 flex-1 bg-transparent fs-13 outline-none"
             />
           </label>
@@ -245,7 +253,7 @@ function Picker({
         </>
       ) : (
         <select
-          aria-label="Pilih kota"
+          aria-label={tr('Pilih kota')}
           value=""
           onChange={(e) => {
             const k = KOTA.find((x) => x.nama === e.target.value);
@@ -253,7 +261,7 @@ function Picker({
           }}
           className="h-10 w-full rounded-xl bg-white px-3 fs-13 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
         >
-          <option value="">{gagal ? 'Pilih kota…' : 'Memuat daftar kab/kota…'}</option>
+          <option value="">{gagal ? tr('Pilih kota…') : tr('Memuat daftar kab/kota…')}</option>
           {KOTA.map((k) => (
             <option key={k.nama} value={k.nama}>
               {k.nama}
@@ -267,10 +275,10 @@ function Picker({
         disabled={busy}
         className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-13 font-bold text-white disabled:opacity-60"
       >
-        <LocateFixed size={16} /> {busy ? 'Mencari lokasimu…' : 'Pakai lokasiku sekarang'}
+        <LocateFixed size={16} /> {busy ? tr('Mencari lokasimu…') : tr('Pakai lokasiku sekarang')}
       </button>
-      {err ? <p className="fs-12 font-semibold text-rose-600">{err}</p> : null}
-      <p className="fs-11.5 text-slate-400">Lokasi hanya disimpan di perangkatmu.</p>
+      {err ? <p className="fs-12 font-semibold text-rose-600">{trBebas(err)}</p> : null}
+      <p className="fs-11.5 text-slate-400">{tr('Lokasi hanya disimpan di perangkatmu.')}</p>
     </div>
   );
 }
