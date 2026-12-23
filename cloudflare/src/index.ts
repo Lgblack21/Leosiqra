@@ -831,7 +831,8 @@ async function handleDeleteSession(request: Request, env: Env, sessionId: string
 // 2) Kunci aplikasi opsional (biometrik atau kata sandi akun, tanpa PIN) yang juga ditegakkan server:
 //    sesi aplikasi yang terkunci hanya boleh memanggil /api/member/app-lock/*.
 // Request aplikasi dikenali dari penanda user agent WebView (capacitor.config.ts → appendUserAgent).
-// Penanda bisa dipalsukan, tapi hanya merugikan pemalsunya sendiri (dia jadi terikat aturan 1 HP).
+// Penanda bisa dipalsukan, jadi tidak pernah dipakai untuk MELONGGARKAN pemeriksaan: HP pertama
+// (belum ada baris app_devices) diperiksa seperti perangkat web baru (lihat loginGate).
 // Sebelum migrasi 0056 diterapkan, semua ini nonaktif (tabel tidak ada → perilaku lama).
 const APP_UA_RE = /LeosiqraApp\/(android|ios)/;
 const appPlatformOf = (request: Request) => APP_UA_RE.exec(request.headers.get("user-agent") ?? "")?.[1] ?? null;
@@ -922,8 +923,17 @@ async function loginGate(
   if (row === "no-table") return null;
   let gate: LoginGate;
   if (isApp) {
-    if (!row || row.device_id === deviceId) return null;
-    gate = (await liveAppSession(env, row)) ? { mode: "persetujuan", target: "app" } : { mode: "kode" };
+    if (!row) {
+      // Belum ada HP terikat: perlakukan seperti perangkat web baru (dikenal lewat cookie perangkat atau
+      // punya 2FA = lolos, selain itu kode email). Dulu langsung lolos — pemegang sandi cukup memalsukan
+      // user agent aplikasi untuk melewati kode email, lalu bindAppDevice menjadikannya "HP utama"
+      // yang menerima persetujuan login web berikutnya.
+      if (deviceId || opts.hasTotp || !env.RESEND_API_KEY) return null;
+      gate = { mode: "kode" };
+    } else {
+      if (row.device_id === deviceId) return null;
+      gate = (await liveAppSession(env, row)) ? { mode: "persetujuan", target: "app" } : { mode: "kode" };
+    }
   } else {
     gate = (await liveAppSession(env, row)) ? { mode: "persetujuan", target: "web" } : { mode: "kode" };
     // Email belum dikonfigurasi → web tidak dikunci (jangan sampai semua orang tidak bisa masuk).
