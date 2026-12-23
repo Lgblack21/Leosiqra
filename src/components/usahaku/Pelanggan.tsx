@@ -8,7 +8,7 @@ import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { prettyWa, type Shop } from '@/lib/services/shopService';
 import { shopSalesService, type Pelanggan as Orang, type RiwayatPelanggan } from '@/lib/services/shopSalesService';
 import { cn, formatIDR } from '@/lib/utils';
-import { fmtDay } from './BerandaUsaha';
+import { fmtDay } from '@/lib/usaha/tanggal';
 import { InvoiceSheet } from './Invoice';
 import { UsahaSheet } from './UsahaSheet';
 

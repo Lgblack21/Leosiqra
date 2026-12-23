@@ -7,7 +7,7 @@ import { prettyWa, type Shop } from '@/lib/services/shopService';
 import { shopSalesService, type Invoice, type InvoiceRingkas } from '@/lib/services/shopSalesService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
-import { fmtDay } from './BerandaUsaha';
+import { fmtDay } from '@/lib/usaha/tanggal';
 import { LogoUsaha } from './LogoUsaha';
 import { UsahaSheet } from './UsahaSheet';
 

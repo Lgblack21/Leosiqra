@@ -5,6 +5,7 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import { fetchShopReport, summarize, tglPendek, type ShopReport, type Summary } from '@/lib/shopReport';
 import type { ShopBook } from '@/lib/services/shopBookService';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Ringkasan toko memakai data & rumus yang SAMA dengan menu Laporan (summarize), supaya angka laba
 // di dua halaman itu tidak pernah beda.
@@ -29,9 +30,21 @@ export function useRingkasanToko(shopId: string, book: ShopBook) {
 }
 
 const card = 'rounded-[26px] bg-white p-4 ring-1 ring-slate-100 md:p-5 dark:bg-slate-900 dark:ring-slate-800';
-const bucketName = (b: { key: string; label: string }) => (b.key.length === 10 ? tglPendek(b.key) : b.label);
+type Ember = { key: string; label: string };
+/** Nama batang grafik: tanggal ("22 Des") atau bulan ("Des 26"); `sumbu` = teks pendek di bawah grafik. */
+function useNamaEmber() {
+  const { b, tgl } = useTeks();
+  const hari = (k: string) => (b === 'id' ? tglPendek(k) : tgl(new Date(`${k}T00:00:00`), { day: 'numeric', month: 'short' }));
+  const bulan = (x: Ember) => (b === 'id' ? x.label : tgl(new Date(`${x.key.slice(0, 7)}-01T00:00:00`), { month: 'short', year: '2-digit' }));
+  return {
+    nama: (x: Ember) => (x.key.length === 10 ? hari(x.key) : bulan(x)),
+    sumbu: (x: Ember) => (x.key.length === 10 ? x.label : bulan(x)),
+  };
+}
 
 export function GrafikOmzet({ sum, label }: { sum: Summary; label: string }) {
+  const { tr } = useTeks();
+  const { nama, sumbu } = useNamaEmber();
   const [pick, setPick] = useState<number | null>(null);
   const list = sum.buckets;
   const max = Math.max(1, ...list.map((b) => b.omzet));
@@ -42,15 +55,15 @@ export function GrafikOmzet({ sum, label }: { sum: Summary; label: string }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="fs-15 font-extrabold text-slate-900 dark:text-white">
-            Omzet {sum.monthly ? 'per bulan' : 'per hari'}
+            {tr(sum.monthly ? 'Omzet per bulan' : 'Omzet per hari')}
           </p>
           <p className="fs-12 text-slate-500 dark:text-slate-400">
-            {sum.best?.omzet ? `Paling ramai ${bucketName(sum.best)}` : `Belum ada penjualan ${label}`}
+            {sum.best?.omzet ? tr('Paling ramai {a}', { a: nama(sum.best) }) : tr('Belum ada penjualan {a}', { a: label })}
           </p>
         </div>
         <p aria-live="polite" className="text-right">
           <span className="block fs-12 text-slate-500 dark:text-slate-400">
-            {now ? bucketName(now) : 'Rata-rata per hari'}
+            {now ? nama(now) : tr('Rata-rata per hari')}
           </span>
           <span className="block fs-15 font-extrabold tabular-nums text-slate-900 dark:text-white">
             {formatIDR(now ? now.omzet : sum.perHari)}
@@ -68,7 +81,7 @@ export function GrafikOmzet({ sum, label }: { sum: Summary; label: string }) {
             onMouseEnter={() => setPick(i)}
             onFocus={() => setPick(i)}
             onClick={() => setPick(i)}
-            aria-label={`${bucketName(b)}: ${formatIDR(b.omzet)}`}
+            aria-label={`${nama(b)}: ${formatIDR(b.omzet)}`}
             className="flex h-full min-w-0 flex-1 items-end justify-center px-px outline-none"
           >
             <span
@@ -86,7 +99,7 @@ export function GrafikOmzet({ sum, label }: { sum: Summary; label: string }) {
           <span key={b.key} className="relative h-4 min-w-0 flex-1">
             {i % step === 0 && (
               <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap fs-11 tabular-nums text-slate-500 dark:text-slate-400">
-                {b.label}
+                {sumbu(b)}
               </span>
             )}
           </span>
@@ -97,12 +110,13 @@ export function GrafikOmzet({ sum, label }: { sum: Summary; label: string }) {
 }
 
 export function ProdukTerlaris({ sum, onLaporan }: { sum: Summary; onLaporan?: () => void }) {
+  const { tr } = useTeks();
   const top = sum.products.slice(0, 5);
   const max = Math.max(1, ...top.map((p) => p.omzet));
   return (
     <section className={cn(card, 'flex flex-col')}>
       <p className="flex items-center gap-1.5 fs-15 font-extrabold text-slate-900 dark:text-white">
-        <Trophy size={16} className="text-amber-500" /> Produk terlaris
+        <Trophy size={16} className="text-amber-500" /> {tr('Produk terlaris')}
       </p>
       <ul className="mt-3 flex-1 space-y-3">
         {top.map((p) => (
@@ -128,7 +142,7 @@ export function ProdukTerlaris({ sum, onLaporan }: { sum: Summary; onLaporan?: (
           onClick={onLaporan}
           className="mt-3 flex items-center gap-0.5 self-start fs-13 font-bold text-emerald-700 hover:underline dark:text-emerald-300"
         >
-          Lihat laporan lengkap <ChevronRight size={15} />
+          {tr('Lihat laporan lengkap')} <ChevronRight size={15} />
         </button>
       )}
     </section>
