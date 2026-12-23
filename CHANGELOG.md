@@ -240,7 +240,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 ## 4.49.0 — 2026-12-23 — Usahaku: semua layar dalam 3 bahasa
 
-- Layar Usahaku yang tersisa sekarang bisa dibaca dalam Bahasa Indonesia, English, dan 中文, di web maupun di aplikasi HP: tagihan, anggota, setoran tim, denda, dan laporannya.
+- Layar Usahaku yang tersisa sekarang bisa dibaca dalam Bahasa Indonesia, English, dan 中文, di web maupun di aplikasi HP: anggota, tagihan, setoran tim, dan laporannya.
 - Kartu, file Excel, dan pesan WhatsApp untuk anggotamu tetap Bahasa Indonesia. Nama dan catatan yang kamu tulis sendiri tidak diubah, dan semua hitungan tetap sama.
 - Halaman khusus akun tim dan beberapa pesan kesalahan masih Bahasa Indonesia.
 
