@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-24 — 4.62.0 (web saja), menunggu "gas": 3 bahasa tahap 5B = `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-24 — 4.64.0 (web saja; 4.63.0 = terjemahan Worker di thread lain), menunggu "gas": demo `/contoh` didesain ulang, semua fitur bisa dibuka.** Tanpa SQL, native & kode Worker tidak berubah.
+  Demo = aplikasi asli + kode Worker asli (`cloudflare/src/index.ts`) yang dirakit `scripts/buat-demo.mjs` ke `public/demo/` (otomatis di predev/prebuild) dan jalan di Web Worker browser di atas sql.js. Isi data di `src/demo/server/isi*.ts`, transaksi harian (1–2 per tanggal, tetap per tanggal) di `harian.ts`, pemisah penyimpanan & jaringan di `src/demo/pasang.ts`. Penanda demo di `sessionStorage`, jadi hanya tab itu; keluar atau buka halaman publik = data dibuang.
+  Endpoint baru otomatis ikut jalan di demo. Yang memanggil layanan luar baru perlu ditambah di `jaringan.ts`/`TIDAK_BISA` (`inti.ts`), kalau tidak jawabannya 503. Tabel baru harus ada di migrasi. Usaha pinjaman sengaja tidak diisi contoh. Uji cepat: `node scripts/buat-demo.mjs --uji <file>`.
+- **2026-12-24 — 4.62.0 (web saja), LIVE (PR 91): 3 bahasa tahap 5B = `/mulai`, `/izinkan-ai`.** Tanpa SQL, native & Worker tidak berubah.
   Catatan pertama di `/mulai` mengirim bahasa ke `parseQuickText`. `/contoh` sengaja belum: halamannya sedang didesain ulang di thread lain. Kamusnya sudah ada, tinggal pasang `useTeks` dan tambah `contoh` ke `SUDAH` (`lib/bahasa/teks.ts`). Belum diterjemahkan: artikel, legal, `/panduan`, dan teks dari Worker (tahap 5C).
 - **2026-12-24 — 4.61.0 (web saja), LIVE 24 Des (PR 90, run 51397328688): 3 bahasa tahap 5A = beranda website, `/hubungi-kami`, `/install`, `/auth/*`, `/masuk/daftar`, `/masuk/lupa-sandi`, 2FA, dan langkah perangkat baru.** Tanpa SQL, native & Worker tidak berubah.
   Pilihan bahasa di `components/situs/BahasaSitus.tsx`. Kalimat bertautan ditulis `[label](/path)` di kamus dan dirender `Kaya`. HTML statis (yang dibaca Google) tetap Indonesia. Pesan galat login dari Worker diterjemahkan di klien lewat `trBebas`: kalau kalimat di Worker berubah, kuncinya di kamus ikut diubah. Berikutnya 5B: `/mulai`, `/contoh`, `/izinkan-ai`; 5C: teks Worker lain (galat, push, email) dan jawaban AI.
