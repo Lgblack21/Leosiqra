@@ -9,21 +9,26 @@ import { SHOP_EXPENSE_KINDS, type Shop } from '@/lib/services/shopService';
 import { accountEmoji } from '@/lib/usaha/jenis';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
-import { fmtDay } from './BerandaUsaha';
+import { useFmtDay } from '@/lib/usaha/tanggal';
 import { UsahaSheet } from './UsahaSheet';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-const CONTOH: { name: string; kind: string }[] = [
+// `hari()` = nama hari sesuai bahasa, 0 = Senin.
+const CONTOH: { name: Teks; kind: string }[] = [
   { name: 'Sewa tempat', kind: 'Sewa' },
   { name: 'Gaji', kind: 'Gaji' },
   { name: 'Listrik', kind: 'Listrik & Air' },
   { name: 'Internet', kind: 'Operasional' },
 ];
-const jadwal = (r: Rutin) => (r.freq === 'mingguan' ? `tiap ${HARI[r.day - 1]}` : `tiap tanggal ${r.day}`);
+const jadwal = (r: Rutin, { tr, hari }: AlatTeks) =>
+  r.freq === 'mingguan' ? tr('tiap {a}', { a: hari(r.day - 1, 'long') }) : tr('tiap tanggal {n}', { n: r.day });
 const uang = (v: string) => Number(v.replace(/\D/g, '').slice(0, 10)) || 0;
 type Sheet = { k: 'form'; row: Rutin | null } | { k: 'catat'; row: Rutin };
 
 export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book: ShopBook; variant: 'web' | 'app'; onToast: (m: string) => void }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
+  const fmtDay = useFmtDay();
   const [data, setData] = useState<{ ready: boolean; today: string; items: Rutin[] } | null>(null);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -54,10 +59,10 @@ export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book:
       <div className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 fs-15 font-extrabold text-slate-900 dark:text-white">
-            <CalendarClock size={16} /> Biaya rutin
+            <CalendarClock size={16} /> {tr('Biaya rutin')}
           </span>
           <span className="block fs-12 text-slate-500 dark:text-slate-400">
-            {items.length ? `Sekitar ${formatIDR(Math.round(perBulan))} per bulan` : 'Sewa, gaji, listrik: diingatkan atau dicatat otomatis'}
+            {items.length ? tr('Sekitar {a} per bulan', { a: formatIDR(Math.round(perBulan)) }) : tr('Sewa, gaji, listrik: diingatkan atau dicatat otomatis')}
           </span>
         </span>
         {data?.ready && (
@@ -66,12 +71,12 @@ export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book:
             onClick={() => setSheet({ k: 'form', row: null })}
             className="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
           >
-            <Plus size={14} /> Tambah
+            <Plus size={14} /> {tr('Tambah')}
           </button>
         )}
       </div>
-      {error && <p className="mt-2 fs-12 font-semibold text-rose-600">{error}</p>}
-      {data && !data.ready && <p className="mt-2 fs-12 text-amber-700 dark:text-amber-300">Belum aktif, menunggu pembaruan database.</p>}
+      {error && <p className="mt-2 fs-12 font-semibold text-rose-600">{trBebas(error)}</p>}
+      {data && !data.ready && <p className="mt-2 fs-12 text-amber-700 dark:text-amber-300">{tr('Belum aktif, menunggu pembaruan database.')}</p>}
       {items.length > 0 && data && (
         <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
           {items.map((r) => {
@@ -81,9 +86,9 @@ export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book:
                 <button type="button" onClick={() => setSheet({ k: 'form', row: r })} className="min-w-0 flex-1 text-left">
                   <span className="block truncate fs-13 font-bold text-slate-800 dark:text-slate-100">{r.name}</span>
                   <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">
-                    <span className={cn(tiba && 'font-bold text-rose-600 dark:text-rose-300')}>{tiba ? 'Jatuh tempo' : 'Berikutnya'} {fmtDay(r.nextDate)}</span>
+                    <span className={cn(tiba && 'font-bold text-rose-600 dark:text-rose-300')}>{tr(tiba ? 'Jatuh tempo {t}' : 'Berikutnya {t}', { t: fmtDay(r.nextDate) })}</span>
                     {' · '}
-                    {r.mode === 'otomatis' ? 'otomatis' : 'diingatkan'}, {jadwal(r)}
+                    {tr(r.mode === 'otomatis' ? 'otomatis' : 'diingatkan')}, {jadwal(r, alat)}
                   </span>
                 </button>
                 <span className="shrink-0 fs-14 font-extrabold tabular-nums text-slate-900 dark:text-white">{formatIDR(r.amount)}</span>
@@ -93,7 +98,7 @@ export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book:
                     onClick={() => setSheet({ k: 'catat', row: r })}
                     className="shrink-0 rounded-full bg-slate-900 px-3 py-1.5 fs-12 font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
                   >
-                    Catat
+                    {tr('Catat')}
                   </button>
                 )}
               </li>
@@ -105,7 +110,7 @@ export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book:
         variant={variant}
         open={sheet !== null}
         onClose={() => setSheet(null)}
-        title={sheet?.k === 'catat' ? `Catat ${sheet.row.name}` : sheet?.row ? 'Ubah biaya rutin' : 'Biaya rutin baru'}
+        title={sheet?.k === 'catat' ? tr('Catat {a}', { a: sheet.row.name }) : sheet?.row ? tr('Ubah biaya rutin') : tr('Biaya rutin baru')}
       >
         {sheet?.k === 'form' && <FormRutin shop={shop} book={book} row={sheet.row} onDone={done} />}
         {sheet?.k === 'catat' && <FormCatat shop={shop} book={book} row={sheet.row} onDone={done} />}
@@ -115,16 +120,19 @@ export function BiayaRutin({ shop, book, variant, onToast }: { shop: Shop; book:
 }
 
 const tombol = 'flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-14 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50';
-const Galat = ({ text }: { text: string }) =>
-  text ? (
+const Galat = ({ text }: { text: string }) => {
+  const { trBebas } = useTeks();
+  return text ? (
     <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600 dark:bg-rose-500/10">
-      {text}
+      {trBebas(text)}
     </p>
   ) : null;
+};
 function PilihKas({ book, value, onChange }: { book: ShopBook; value: string; onChange: (v: string) => void }) {
+  const { tr } = useTeks();
   return (
     <label className="block">
-      <span className={labelCls}>Dibayar dari kas</span>
+      <span className={labelCls}>{tr('Dibayar dari kas')}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className={fieldCls}>
         {book.accounts
           .filter((a) => !a.archived)
@@ -143,6 +151,7 @@ const kasAwal = (book: ShopBook, id: string | null) => {
 };
 
 function FormRutin({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; row: Rutin | null; onDone: (m: string) => void }) {
+  const { tr, trBebas, kat, hari } = useTeks();
   const [name, setName] = useState(row?.name ?? '');
   const [kind, setKind] = useState(row?.kind ?? 'Sewa');
   const [amount, setAmount] = useState(row?.amount ?? 0);
@@ -179,35 +188,37 @@ function FormRutin({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; ro
               key={c.name}
               type="button"
               onClick={() => {
-                setName(c.name);
+                setName(tr(c.name));
                 setKind(c.kind);
               }}
               className="rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
             >
-              {c.name}
+              {tr(c.name)}
             </button>
           ))}
         </div>
       )}
       <label className="block">
-        <span className={labelCls}>Nama</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Mis. Sewa kios" className={fieldCls} />
+        <span className={labelCls}>{tr('Nama')}</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={tr('Mis. Sewa kios')} className={fieldCls} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className={labelCls}>Nominal</span>
-          <input value={amount ? amount.toLocaleString('id-ID') : ''} onChange={(e) => setAmount(uang(e.target.value))} inputMode="numeric" placeholder="Rp 0" className={cn(fieldCls, 'tabular-nums')} />
+          <span className={labelCls}>{tr('Nominal')}</span>
+          <input value={amount ? amount.toLocaleString('id-ID') : ''} onChange={(e) => setAmount(uang(e.target.value))} inputMode="numeric" placeholder={tr('Rp 0')} className={cn(fieldCls, 'tabular-nums')} />
         </label>
         <label className="block">
-          <span className={labelCls}>Jenis biaya</span>
+          <span className={labelCls}>{tr('Jenis biaya')}</span>
           <select value={kind} onChange={(e) => setKind(e.target.value)} className={fieldCls}>
             {SHOP_EXPENSE_KINDS.map((k) => (
-              <option key={k}>{k}</option>
+              <option key={k} value={k}>
+                {k === 'Lainnya' ? kat(k) : trBebas(k)}
+              </option>
             ))}
           </select>
         </label>
         <label className="block">
-          <span className={labelCls}>Seberapa sering</span>
+          <span className={labelCls}>{tr('Seberapa sering')}</span>
           <select
             value={freq}
             onChange={(e) => {
@@ -216,25 +227,25 @@ function FormRutin({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; ro
             }}
             className={fieldCls}
           >
-            <option value="bulanan">Tiap bulan</option>
-            <option value="mingguan">Tiap minggu</option>
+            <option value="bulanan">{tr('Tiap bulan')}</option>
+            <option value="mingguan">{tr('Tiap minggu')}</option>
           </select>
         </label>
         <label className="block">
-          <span className={labelCls}>{freq === 'mingguan' ? 'Hari' : 'Tanggal'}</span>
+          <span className={labelCls}>{freq === 'mingguan' ? tr('Hari') : tr('Tanggal')}</span>
           <select value={day} onChange={(e) => setDay(Number(e.target.value))} className={fieldCls}>
             {Array.from({ length: freq === 'mingguan' ? 7 : 31 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>
-                {freq === 'mingguan' ? HARI[d - 1] : d}
+                {freq === 'mingguan' ? hari(d - 1, 'long') : d}
               </option>
             ))}
           </select>
         </label>
       </div>
-      {freq === 'bulanan' && day > 28 && <p className="fs-12 text-slate-500 dark:text-slate-400">Di bulan yang lebih pendek, dipakai tanggal terakhirnya.</p>}
+      {freq === 'bulanan' && day > 28 && <p className="fs-12 text-slate-500 dark:text-slate-400">{tr('Di bulan yang lebih pendek, dipakai tanggal terakhirnya.')}</p>}
       <PilihKas book={book} value={kasId} onChange={setKasId} />
       <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className={labelCls}>Waktu jatuh tempo</legend>
+        <legend className={labelCls}>{tr('Waktu jatuh tempo')}</legend>
         {(
           [
             ['ingatkan', 'Ingatkan aku', 'Dapat notifikasi, kamu yang mencatat. Cocok kalau nominalnya berubah.'],
@@ -250,24 +261,24 @@ function FormRutin({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; ro
           >
             <input type="radio" name="mode-rutin" checked={mode === id} onChange={() => setMode(id)} className="mt-1 accent-emerald-600" />
             <span>
-              <span className="block fs-13 font-bold text-slate-800 dark:text-slate-100">{t}</span>
-              <span className="block fs-12 text-slate-500 dark:text-slate-400">{d}</span>
+              <span className="block fs-13 font-bold text-slate-800 dark:text-slate-100">{tr(t)}</span>
+              <span className="block fs-12 text-slate-500 dark:text-slate-400">{tr(d)}</span>
             </span>
           </label>
         ))}
       </fieldset>
       <Galat text={error} />
       <button type="button" onClick={save} disabled={busy} className={tombol}>
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Simpan
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {tr('Simpan')}
       </button>
       {row && (
         <button
           type="button"
           disabled={busy}
-          onClick={() => window.confirm(`Hapus jadwal ${row.name}? Biaya yang sudah tercatat tetap ada.`) && run(() => shopOpsService.hapusRutin(shop.id, row.id), 'Jadwal dihapus.')}
+          onClick={() => window.confirm(tr('Hapus jadwal {a}? Biaya yang sudah tercatat tetap ada.', { a: row.name })) && run(() => shopOpsService.hapusRutin(shop.id, row.id), 'Jadwal dihapus.')}
           className="flex w-full items-center justify-center gap-1.5 py-2 fs-13 font-bold text-rose-600"
         >
-          <Trash2 size={14} /> Hapus jadwal
+          <Trash2 size={14} /> {tr('Hapus jadwal')}
         </button>
       )}
     </div>
@@ -275,6 +286,8 @@ function FormRutin({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; ro
 }
 
 function FormCatat({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; row: Rutin; onDone: (m: string) => void }) {
+  const { tr } = useTeks();
+  const fmtDay = useFmtDay();
   const [amount, setAmount] = useState(row.amount);
   const [date, setDate] = useState(toLocalDateString());
   const [kasId, setKasId] = useState(kasAwal(book, row.accountId));
@@ -293,14 +306,14 @@ function FormCatat({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; ro
   };
   return (
     <div className="space-y-3">
-      <p className="fs-13 text-slate-600 dark:text-slate-300">Jatuh tempo {fmtDay(row.nextDate)}. Ubah nominalnya kalau tagihan bulan ini beda.</p>
+      <p className="fs-13 text-slate-600 dark:text-slate-300">{tr('Jatuh tempo {t}. Ubah nominalnya kalau tagihan bulan ini beda.', { t: fmtDay(row.nextDate) })}</p>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className={labelCls}>Nominal</span>
+          <span className={labelCls}>{tr('Nominal')}</span>
           <input value={amount ? amount.toLocaleString('id-ID') : ''} onChange={(e) => setAmount(uang(e.target.value))} inputMode="numeric" className={cn(fieldCls, 'tabular-nums')} />
         </label>
         <label className="block">
-          <span className={labelCls}>Tanggal bayar</span>
+          <span className={labelCls}>{tr('Tanggal bayar')}</span>
           <input type="date" value={date} max={toLocalDateString()} onChange={(e) => setDate(e.target.value)} className={fieldCls} />
         </label>
       </div>
@@ -309,18 +322,18 @@ function FormCatat({ shop, book, row, onDone }: { shop: Shop; book: ShopBook; ro
       <button
         type="button"
         disabled={busy || amount < 1}
-        onClick={() => run(() => shopOpsService.catatRutin(shop.id, row.id, { due: row.nextDate, amount, accountId: kasId, date }), `${row.name} ${formatIDR(amount)} dicatat.`)}
+        onClick={() => run(() => shopOpsService.catatRutin(shop.id, row.id, { due: row.nextDate, amount, accountId: kasId, date }), tr('{a} {b} dicatat.', { a: row.name, b: formatIDR(amount) }))}
         className={tombol}
       >
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Catat sebagai biaya
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {tr('Catat sebagai biaya')}
       </button>
       <button
         type="button"
         disabled={busy}
-        onClick={() => window.confirm(`Lewati ${row.name} jatuh tempo ${fmtDay(row.nextDate)}? Tidak ada biaya yang dicatat.`) && run(() => shopOpsService.lewatiRutin(shop.id, row.id, row.nextDate), 'Dilewati.')}
+        onClick={() => window.confirm(tr('Lewati {a} jatuh tempo {t}? Tidak ada biaya yang dicatat.', { a: row.name, t: fmtDay(row.nextDate) })) && run(() => shopOpsService.lewatiRutin(shop.id, row.id, row.nextDate), 'Dilewati.')}
         className="w-full py-2 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
       >
-        Lewati kali ini
+        {tr('Lewati kali ini')}
       </button>
     </div>
   );
