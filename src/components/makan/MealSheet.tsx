@@ -20,6 +20,7 @@ import {
   type MealSlot,
 } from '@/lib/meals';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type SheetState = { mode: 'new'; file?: File } | { mode: 'edit'; meal: Meal };
 
@@ -55,6 +56,7 @@ export function MealSheet({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const reduce = useReducedMotion();
   const editing = state.mode === 'edit' ? state.meal : null;
   const file = state.mode === 'new' ? state.file : undefined;
@@ -116,7 +118,7 @@ export function MealSheet({
     try {
       apply(await mealService.analyze({ text: [t, note.trim()].filter(Boolean).join(' — ') }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Leo belum bisa menghitung. Coba lagi.');
+      setError(trBebas(e instanceof Error ? e.message : 'Leo belum bisa menghitung. Coba lagi.'));
     } finally {
       setTextBusy(false);
     }
@@ -136,7 +138,10 @@ export function MealSheet({
         if (cancelled) return;
         apply(a);
       } catch (e) {
-        if (!cancelled) setError(`${e instanceof Error ? e.message : 'Analisis gagal.'} Kamu tetap bisa isi manual.`);
+        if (!cancelled)
+          setError(
+            `${trBebas(e instanceof Error ? e.message : 'Analisis gagal.')} ${tr('Kamu tetap bisa isi manual.')}`,
+          );
       } finally {
         if (!cancelled) setAnalyzing(false);
       }
@@ -172,7 +177,7 @@ export function MealSheet({
           note: note.trim() || null,
           ...(analysis ? { items, score: analysis.score, tip: analysis.tip || null, ai: true } : {}),
         });
-        onSaved('Catatan makan diperbarui.');
+        onSaved(tr('Catatan makan diperbarui.'));
       } else {
         const res = await mealService.create({
           request_id: requestId.current,
@@ -194,10 +199,14 @@ export function MealSheet({
           photoBase64: photoB64,
           ai: Boolean(analysis),
         });
-        onSaved(res.tx_id ? `Tersimpan · ${formatIDR(priceNum)} dicatat sebagai pengeluaran.` : 'Makanan tersimpan.');
+        onSaved(
+          res.tx_id
+            ? tr('Tersimpan · {a} dicatat sebagai pengeluaran.', { a: formatIDR(priceNum) })
+            : tr('Makanan tersimpan.'),
+        );
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setError(trBebas(e instanceof Error ? e.message : 'Gagal menyimpan.'));
       setSaving(false);
     }
   };
@@ -206,9 +215,9 @@ export function MealSheet({
     setSaving(true);
     try {
       const r = await mealService.remove(editing.id);
-      onSaved(r.tx_kept ? 'Dihapus. Pengeluarannya tetap ada di Transaksi.' : 'Catatan makan dihapus.');
+      onSaved(r.tx_kept ? tr('Dihapus. Pengeluarannya tetap ada di Transaksi.') : tr('Catatan makan dihapus.'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal menghapus.');
+      setError(trBebas(e instanceof Error ? e.message : 'Gagal menghapus.'));
       setSaving(false);
     }
   };
@@ -225,14 +234,14 @@ export function MealSheet({
     >
       <button
         type="button"
-        aria-label="Tutup"
+        aria-label={tr('Tutup')}
         className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label={editing ? 'Ubah catatan makan' : 'Tambah makanan'}
+        aria-label={editing ? tr('Ubah catatan makan') : tr('Tambah makanan')}
         className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:max-w-[480px] sm:rounded-[28px] dark:bg-slate-900"
         initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -240,12 +249,12 @@ export function MealSheet({
       >
         <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
           <h2 className="fs-17 font-black text-slate-900 dark:text-white">
-            {editing ? 'Ubah makanan' : 'Tambah makanan'}
+            {editing ? tr('Ubah makanan') : tr('Tambah makanan')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
             <X size={18} />
@@ -269,21 +278,26 @@ export function MealSheet({
                 {analyzing ? (
                   <div className="flex items-center gap-2 fs-14 font-bold text-orange-700 dark:text-orange-300">
                     <LeoBadge topic="makan" size={30} thinking />
-                    Leo lagi ngenalin makananmu…
+                    {tr('Leo lagi ngenalin makananmu…')}
                   </div>
                 ) : analysis ? (
                   <>
                     <div className="fs-11 font-bold uppercase tracking-widest text-orange-600/80 dark:text-orange-300/80">
-                      Kata Leo {analysis.emoji}
+                      {tr('Kata Leo')} {analysis.emoji}
                     </div>
                     <div className="fs-17 font-black leading-tight text-slate-900 dark:text-white">{analysis.name}</div>
-                    <div className="mt-1 fs-13 font-bold text-slate-600 dark:text-slate-300">±{analysis.kcal} kkal</div>
+                    <div className="mt-1 fs-13 font-bold text-slate-600 dark:text-slate-300">
+                      ±{tr('{n} kkal', { n: analysis.kcal })}
+                    </div>
                   </>
                 ) : (
-                  <div className="fs-13 font-semibold text-slate-500 dark:text-slate-400">Foto makanan</div>
+                  <div className="fs-13 font-semibold text-slate-500 dark:text-slate-400">{tr('Foto makanan')}</div>
                 )}
                 {score ? (
-                  <div className="mt-1.5 flex items-center gap-1" aria-label={`Keseimbangan gizi ${score} dari 5`}>
+                  <div
+                    className="mt-1.5 flex items-center gap-1"
+                    aria-label={tr('Keseimbangan gizi {n} dari 5', { n: score })}
+                  >
                     {[1, 2, 3, 4, 5].map((i) => (
                       <span
                         key={i}
@@ -293,7 +307,7 @@ export function MealSheet({
                         )}
                       />
                     ))}
-                    <span className="ml-1 fs-11 font-semibold text-slate-500">gizi seimbang</span>
+                    <span className="ml-1 fs-11 font-semibold text-slate-500">{tr('gizi seimbang')}</span>
                   </div>
                 ) : null}
               </div>
@@ -310,8 +324,8 @@ export function MealSheet({
               )}
             >
               {analysis.charged === 'coin'
-                ? `−${analysis.price ?? 200} LSQ dipakai untuk analisis ini`
-                : 'Pakai jatah analisis gratis hari ini'}
+                ? tr('−{n} LSQ dipakai untuk analisis ini', { n: analysis.price ?? 200 })
+                : tr('Pakai jatah analisis gratis hari ini')}
             </p>
           ) : null}
           {tip ? (
@@ -326,14 +340,14 @@ export function MealSheet({
             </p>
           ) : null}
 
-          <Field label="Makan apa?">
+          <Field label={tr('Makan apa?')}>
             <div className="flex gap-2">
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && !analysis && void analyzeText()}
                 maxLength={60}
-                placeholder="mis. Nasi goreng telur + es teh manis"
+                placeholder={tr('mis. Nasi goreng telur + es teh manis')}
                 className={inputCls}
               />
               <button
@@ -343,18 +357,20 @@ export function MealSheet({
                 className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-3 fs-13 font-bold text-white shadow-md shadow-rose-500/20 disabled:opacity-40"
               >
                 {textBusy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span className="whitespace-nowrap">{analysis ? 'Hitung ulang' : 'Hitung pakai Leo'}</span>
+                <span className="whitespace-nowrap">{analysis ? tr('Hitung ulang') : tr('Hitung pakai Leo')}</span>
               </button>
             </div>
             {!analysis && !img ? (
               <span className="mt-1 block fs-11.5 text-slate-400">
-                Ketik menunya, Leo hitung kalori, protein, karbo & lemaknya.
+                {tr('Ketik menunya, Leo hitung kalori, protein, karbo & lemaknya.')}
               </span>
             ) : null}
           </Field>
 
           <div>
-            <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">Waktu makan</span>
+            <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">
+              {tr('Waktu makan')}
+            </span>
             <div className="flex flex-wrap gap-2">
               {SLOTS.map((s) => (
                 <button
@@ -368,14 +384,14 @@ export function MealSheet({
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
                   )}
                 >
-                  {s.emoji} {s.label}
+                  {s.emoji} {trBebas(s.label)}
                 </button>
               ))}
               <input
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                aria-label="Jam makan"
+                aria-label={tr('Jam makan')}
                 className="rounded-full bg-slate-100 px-3 py-1.5 fs-13 font-bold text-slate-700 outline-none dark:bg-slate-800 dark:text-slate-200"
               />
             </div>
@@ -396,7 +412,7 @@ export function MealSheet({
                     {it.portion ? <span className="text-slate-400"> · {it.portion}</span> : null}
                   </span>
                   <span className="shrink-0 font-bold text-slate-600 dark:text-slate-300">
-                    {it.kcal != null ? `${Math.round(it.kcal)} kkal` : ''}
+                    {it.kcal != null ? tr('{n} kkal', { n: Math.round(it.kcal) }) : ''}
                   </span>
                 </div>
               ))}
@@ -404,7 +420,7 @@ export function MealSheet({
           ) : null}
 
           <div className="grid grid-cols-4 gap-2">
-            <Field label="Kkal">
+            <Field label={tr('Kkal')}>
               <input
                 inputMode="decimal"
                 value={kcal}
@@ -413,7 +429,7 @@ export function MealSheet({
                 className={inputCls}
               />
             </Field>
-            <Field label="Protein">
+            <Field label={tr('Protein')}>
               <input
                 inputMode="decimal"
                 value={protein}
@@ -422,7 +438,7 @@ export function MealSheet({
                 className={inputCls}
               />
             </Field>
-            <Field label="Karbo">
+            <Field label={tr('Karbo')}>
               <input
                 inputMode="decimal"
                 value={carbs}
@@ -431,7 +447,7 @@ export function MealSheet({
                 className={inputCls}
               />
             </Field>
-            <Field label="Lemak">
+            <Field label={tr('Lemak')}>
               <input
                 inputMode="decimal"
                 value={fat}
@@ -446,15 +462,17 @@ export function MealSheet({
             editing.price ? (
               <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-13 font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
                 <Wallet size={16} /> {formatIDR(editing.price)}
-                {editing.recorded ? ' · tercatat sebagai pengeluaran (ubah di Transaksi)' : ''}
+                {editing.recorded ? ` · ${tr('tercatat sebagai pengeluaran (ubah di Transaksi)')}` : ''}
               </p>
             ) : null
           ) : (
             <div className="space-y-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/50">
-              <Field label={analysis?.price_estimate ? 'Harga (perkiraan Leo, ubah kalau beda)' : 'Harga (opsional)'}>
+              <Field
+                label={analysis?.price_estimate ? tr('Harga (perkiraan Leo, ubah kalau beda)') : tr('Harga (opsional)')}
+              >
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 fs-14 font-bold text-slate-400">
-                    Rp
+                    {tr('Rp')}
                   </span>
                   <input
                     inputMode="numeric"
@@ -463,7 +481,7 @@ export function MealSheet({
                       setPrice(e.target.value.replace(/\D/g, '').slice(0, 10));
                       if (!e.target.value) setRecord(false);
                     }}
-                    placeholder="0 (masak sendiri)"
+                    placeholder={tr('0 (masak sendiri)')}
                     className={cn(inputCls, 'bg-white pl-10 dark:bg-slate-900')}
                   />
                 </div>
@@ -479,9 +497,9 @@ export function MealSheet({
                         className="h-5 w-5 accent-orange-500"
                       />
                       <span className="fs-13 font-bold text-slate-700 dark:text-slate-200">
-                        Catat {formatIDR(priceNum)} sebagai pengeluaran
+                        {tr('Catat {a} sebagai pengeluaran', { a: formatIDR(priceNum) })}
                         <span className="block fs-11.5 font-medium text-slate-500 dark:text-slate-400">
-                          Kategori Makanan & Minuman
+                          {tr('Kategori Makanan & Minuman')}
                         </span>
                       </span>
                     </label>
@@ -489,7 +507,7 @@ export function MealSheet({
                       <select
                         value={accountId}
                         onChange={(e) => setAccountId(e.target.value)}
-                        aria-label="Rekening"
+                        aria-label={tr('Rekening')}
                         className={cn(inputCls, 'bg-white dark:bg-slate-900')}
                       >
                         {accounts.map((a) => (
@@ -502,19 +520,19 @@ export function MealSheet({
                   </div>
                 ) : (
                   <p className="fs-12 text-slate-500 dark:text-slate-400">
-                    Tambah rekening Rupiah dulu supaya harganya bisa dicatat sebagai pengeluaran.
+                    {tr('Tambah rekening Rupiah dulu supaya harganya bisa dicatat sebagai pengeluaran.')}
                   </p>
                 )
               ) : null}
             </div>
           )}
 
-          <Field label="Catatan (opsional)">
+          <Field label={tr('Catatan (opsional)')}>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={200}
-              placeholder="mis. makan bareng tim"
+              placeholder={tr('mis. makan bareng tim')}
               className={inputCls}
             />
           </Field>
@@ -529,13 +547,13 @@ export function MealSheet({
                 onClick={() => void remove()}
                 className="flex h-12 items-center gap-1.5 rounded-2xl bg-rose-600 px-4 fs-14 font-bold text-white"
               >
-                <Trash2 size={16} /> Yakin hapus
+                <Trash2 size={16} /> {tr('Yakin hapus')}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                aria-label="Hapus"
+                aria-label={tr('Hapus')}
                 className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
               >
                 <Trash2 size={18} />
@@ -550,10 +568,10 @@ export function MealSheet({
           >
             {saving ? <Loader2 size={18} className="animate-spin" /> : null}
             {editing
-              ? 'Simpan perubahan'
+              ? tr('Simpan perubahan')
               : record && priceNum > 0
-                ? `Simpan & catat ${formatIDR(priceNum)}`
-                : 'Simpan makanan'}
+                ? tr('Simpan & catat {a}', { a: formatIDR(priceNum) })
+                : tr('Simpan makanan')}
           </button>
         </div>
       </motion.div>

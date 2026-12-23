@@ -11,7 +11,7 @@ import type { FitProfile, Kelompok, Metode, MetodeKey } from '@/lib/olahraga/typ
 import { openSettings } from '@/lib/settingsPanel';
 import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { useKamusOlahraga, useTeks } from '@/lib/bahasa/teks';
 
 // Tab Metode: 20 metode diet. Semua orang boleh membaca + menjawab pertanyaan (aturan, tanpa AI).
 // Mengikuti metode (program 4 minggu disusun AI) = PRO + koin — rilis berikutnya.
@@ -470,6 +470,7 @@ export function MetodeView({
   aktif: ProgramAktif | null;
   onStarted: (p: ProgramAktif) => void;
 }) {
+  useKamusOlahraga();
   const { b, tr, trBebas } = useTeks();
   const [filter, setFilter] = useState<Kelompok | 'semua'>('semua');
   const [open, setOpen] = useState<MetodeKey | null>(null);

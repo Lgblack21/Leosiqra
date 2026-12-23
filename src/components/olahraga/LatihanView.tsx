@@ -11,7 +11,7 @@ import { gerakanAman, hariKe, latihanHariIni, perkiraanLatihan, type LatihanItem
 import type { Gerakan, GerakanKategori } from '@/lib/olahraga/types';
 import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { useKamusOlahraga, useTeks } from '@/lib/bahasa/teks';
 
 // Tab Latihan: latihan hari ini dari program aktif, catat latihan bebas, riwayat, dan perpustakaan gerakan.
 // Perpustakaan & catat latihan boleh untuk semua akun; latihan terjadwal butuh program (PRO + koin).
@@ -105,6 +105,7 @@ export function LatihanView({
   onToast: (m: string) => void;
   onPilihMetode: () => void;
 }) {
+  useKamusOlahraga();
   const { b, tr, trBebas, tgl } = useTeks();
   const tampil = useTampilFit();
   const aman = useMemo(() => (data.profile ? gerakanAman(GERAKAN, data.profile) : GERAKAN), [data.profile]);
