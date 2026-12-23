@@ -165,9 +165,42 @@ const GUIDES = [
   },
 ];
 
+const SITUS = 'https://www.leosiqra.com';
+
+// Data terstruktur hub panduan: daftar artikel diambil dari GUIDES yang sama dengan
+// kartu di halaman, jadi tidak bisa berbeda dari yang terlihat pengunjung.
+const DATA_TERSTRUKTUR = JSON.stringify([
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Panduan Keuangan Pribadi',
+    url: `${SITUS}/panduan`,
+    inLanguage: 'id-ID',
+    isPartOf: { '@type': 'WebSite', name: 'Leosiqra', url: SITUS },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: GUIDES.map((g, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: g.title,
+        url: `${SITUS}${g.href}`,
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: SITUS },
+      { '@type': 'ListItem', position: 2, name: 'Panduan' },
+    ],
+  },
+]).replace(/</g, '\\u003c');
+
 export default function PanduanIndexPage() {
   return (
     <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATA_TERSTRUKTUR }} />
       <Navbar />
       <main className="flex-1">
       <div className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
