@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { Minus, Plus, Scan } from 'lucide-react';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type BoardNode = { id: string; x: number; y: number; width: number; content: ReactNode; draggable?: boolean };
 export type BoardEdge = { from: string; to: string; width?: number; color?: string; dashed?: boolean; label?: string };
@@ -55,6 +56,7 @@ export function Board({
   // supaya kartu tetap terbaca alih-alih mengecil memuat seluruh tinggi.
   fitWidth?: boolean;
 }) {
+  const { tr } = useTeks();
   const view = useRef<HTMLDivElement>(null);
   const [cam, setCam] = useState({ x: 40, y: 40, k: 1 });
   const camRef = useRef(cam);
@@ -375,7 +377,7 @@ export function Board({
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-white/95 p-1 shadow-lg ring-1 ring-slate-200 backdrop-blur dark:bg-slate-900/95 dark:ring-slate-700">
           <button
             type="button"
-            aria-label="Perkecil"
+            aria-label={tr('Perkecil')}
             onClick={() => zoomBy(1 / 1.25)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
           >
@@ -386,7 +388,7 @@ export function Board({
           </span>
           <button
             type="button"
-            aria-label="Perbesar"
+            aria-label={tr('Perbesar')}
             onClick={() => zoomBy(1.25)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
           >
@@ -394,7 +396,7 @@ export function Board({
           </button>
           <button
             type="button"
-            aria-label="Pas layar"
+            aria-label={tr('Pas layar')}
             onClick={fit}
             className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
           >

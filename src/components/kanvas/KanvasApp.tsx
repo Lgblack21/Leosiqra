@@ -31,10 +31,20 @@ import {
 } from '@/lib/kanvas/service';
 import { newRequestId } from '@/lib/meals';
 import { Board, type BoardEdge, type BoardHandle, type BoardNode, type Size } from '@/components/kanvas/Board';
-import { babColor, ChapterNode, COLORS, FinalNode, NoteNode, StartNode, TableNode } from '@/components/kanvas/cards';
+import {
+  babColor,
+  ChapterNode,
+  COLORS,
+  FinalNode,
+  isiPapan,
+  NoteNode,
+  StartNode,
+  TableNode,
+} from '@/components/kanvas/cards';
 import { Panel, type PanelActions } from '@/components/kanvas/Panel';
 import { FlowBoard } from '@/components/kanvas/FlowBoard';
 import { cn } from '@/lib/utils';
+import { useKamusKanvas, useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Rute halaman web → halaman app HP (Capacitor). Yang tidak ada di app tetap memakai halaman web.
 const APP_ROUTES: Record<string, string> = {
@@ -48,9 +58,20 @@ const APP_ROUTES: Record<string, string> = {
   '/ladang': '/app/ladang',
 };
 
+// Nama bawaan ("Dana Darurat", "Dana Darurat 2") ikut bahasa; nama yang diganti user tampil apa adanya.
+const judul = (c: CanvasMeta, { trBebas }: AlatTeks) => {
+  const asli = templateById(c.template).title;
+  if (c.title === asli) return trBebas(asli);
+  const no = c.title.startsWith(`${asli} `) ? c.title.slice(asli.length + 1) : '';
+  return /^\d+$/.test(no) ? `${trBebas(asli)} ${no}` : c.title;
+};
+
 const EMPTY_METRICS = computeMetrics([], null);
 
 export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
+  useKamusKanvas();
   const fin = useFinance();
   const metrics = fin?.metrics ?? EMPTY_METRICS;
   const [list, setList] = useState<CanvasMeta[] | null>(null);
@@ -116,14 +137,19 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
   const rename = async () => {
     if (!active) return;
-    const v = window.prompt('Nama kanvas', active.title)?.trim().slice(0, 80);
-    if (!v) return;
+    const lama = judul(active, teks);
+    const v = window.prompt(tr('Nama kanvas'), lama)?.trim().slice(0, 80);
+    if (!v || v === lama) return;
     setList((l) => (l ?? []).map((x) => (x.id === active.id ? { ...x, title: v } : x)));
     window.dispatchEvent(new CustomEvent('kanvas:rename', { detail: { id: active.id, title: v } }));
     setMenu(false);
   };
   const remove = async () => {
-    if (!active || !window.confirm(`Hapus kanvas "${active.title}"? Isian di dalamnya ikut terhapus.`)) return;
+    if (
+      !active ||
+      !window.confirm(tr('Hapus kanvas "{nama}"? Isian di dalamnya ikut terhapus.', { nama: judul(active, teks) }))
+    )
+      return;
     try {
       await canvasService.remove(active.id);
       setList((l) => (l ?? []).filter((x) => x.id !== active.id));
@@ -148,21 +174,23 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         {variant === 'app' ? (
           <Link
             href="/app/more"
-            aria-label="Kembali"
+            aria-label={tr('Kembali')}
             className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
           >
             <ArrowLeft size={18} />
           </Link>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h1 className="fsh-28 font-extrabold tracking-tight md:fsh-32">Kanvas</h1>
+          <h1 className="fsh-28 font-extrabold tracking-tight md:fsh-32">{tr('Kanvas')}</h1>
           <p className="line-clamp-1 fs-13 text-slate-500 dark:text-slate-400">
-            {tab === 'arus' ? 'Dari uang masuk sampai habis: ke mana uangmu mengalir' : (t?.tagline ?? subtitle)}
+            {tab === 'arus'
+              ? tr('Dari uang masuk sampai habis: ke mana uangmu mengalir')
+              : trBebas(t?.tagline ?? subtitle)}
           </p>
         </div>
         {tab !== 'arus' && active ? (
           <button type="button" onClick={() => boardApi.current?.tidy()} className={pill}>
-            <LayoutGrid size={16} /> <span className="hidden sm:inline">Rapikan</span>
+            <LayoutGrid size={16} /> <span className="hidden sm:inline">{tr('Rapikan')}</span>
           </button>
         ) : null}
       </div>
@@ -183,7 +211,7 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
               : 'text-slate-500 ring-slate-200 hover:text-slate-700 dark:ring-slate-700',
           )}
         >
-          Dari catatanmu
+          {tr('Dari catatanmu')}
         </button>
         {(list ?? []).map((c) => {
           const on = c.id === tab;
@@ -200,7 +228,7 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                 )}
               >
                 <span>{templateById(c.template).emoji}</span>
-                <span className="max-w-[11rem] truncate">{c.title}</span>
+                <span className="max-w-[11rem] truncate">{judul(c, teks)}</span>
                 {on ? <MoreHorizontal size={16} className="opacity-60" /> : null}
               </button>
             </span>
@@ -212,7 +240,7 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           onClick={() => setPicker(true)}
           className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-slate-300 px-3.5 fs-13 font-bold text-slate-600 hover:bg-white disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-900"
         >
-          <Plus size={16} /> Kanvas baru
+          <Plus size={16} /> {tr('Kanvas baru')}
         </button>
       </div>
       {menu && active ? (
@@ -222,26 +250,27 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             onClick={() => void rename()}
             className="rounded-full bg-white px-3.5 py-2 fs-12.5 font-bold ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
           >
-            Ganti nama
+            {tr('Ganti nama')}
           </button>
           <button
             type="button"
             onClick={() => void remove()}
             className="rounded-full bg-white px-3.5 py-2 fs-12.5 font-bold text-rose-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
           >
-            Hapus kanvas
+            {tr('Hapus kanvas')}
           </button>
         </div>
       ) : null}
       <p className={cn('mt-1.5 flex items-center gap-1.5 fs-12 text-slate-400', variant === 'app' && 'px-4')}>
         {canvasMode() === 'local' && list ? (
           <>
-            <CloudOff size={13} /> Kanvas sedang disiapkan di server — sementara isianmu tersimpan di perangkat ini.
+            <CloudOff size={13} />{' '}
+            {tr('Kanvas sedang disiapkan di server — sementara isianmu tersimpan di perangkat ini.')}
           </>
         ) : tab === 'arus' ? (
-          'Diagram dari catatanmu sendiri. Transfer, beli investasi & utang-piutang tidak dihitung.'
+          tr('Diagram dari catatanmu sendiri. Transfer, beli investasi & utang-piutang tidak dihitung.')
         ) : (
-          'Jawabanmu tersimpan di akun dan tidak mengubah catatan keuanganmu.'
+          tr('Jawabanmu tersimpan di akun dan tidak mengubah catatan keuanganmu.')
         )}
       </p>
       {err ? (
@@ -251,7 +280,7 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             variant === 'app' && 'mx-4',
           )}
         >
-          {err}
+          {trBebas(err)}
         </p>
       ) : null}
 
@@ -291,10 +320,10 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             className="max-h-[88dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:max-w-3xl sm:rounded-[28px] dark:bg-slate-950"
           >
             <div className="mb-3 flex items-center">
-              <h2 className="flex-1 fs-18 font-black">Kanvas baru</h2>
+              <h2 className="flex-1 fs-18 font-black">{tr('Kanvas baru')}</h2>
               <button
                 type="button"
-                aria-label="Tutup"
+                aria-label={tr('Tutup')}
                 onClick={() => setPicker(false)}
                 className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
               >
@@ -312,10 +341,12 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                 >
                   <span className={cn('absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r', COLORS[x.color].head)} />
                   <span className="fsh-24">{x.emoji}</span>
-                  <span className="mt-1 block fs-14.5 font-black">{busy === x.id ? 'Membuat…' : x.title}</span>
-                  <span className="mt-0.5 block fs-12 leading-snug text-slate-500">{x.tagline}</span>
+                  <span className="mt-1 block fs-14.5 font-black">
+                    {busy === x.id ? tr('Membuat…') : trBebas(x.title)}
+                  </span>
+                  <span className="mt-0.5 block fs-12 leading-snug text-slate-500">{trBebas(x.tagline)}</span>
                   <span className="mt-2 block fs-11 font-bold text-slate-400">
-                    {x.chapters.length > 1 ? `${x.chapters.length} bab` : 'bebas'}
+                    {x.chapters.length > 1 ? tr('{n} bab', { n: x.chapters.length }) : tr('bebas')}
                   </span>
                 </button>
               ))}
@@ -398,6 +429,8 @@ function TemplateBoard({
   onSaranHref: (h: string) => void;
   variant: 'web' | 'app';
 }) {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const [canvas, setCanvas] = useState<Canvas | null>(null);
   const [error, setError] = useState('');
   const [save, setSave] = useState<'ok' | 'dirty' | 'saving' | 'err'>('ok');
@@ -539,15 +572,16 @@ function TemplateBoard({
     };
   }, [api, update]);
 
-  if (error) return <p className="m-4 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{error}</p>;
+  if (error)
+    return <p className="m-4 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{trBebas(error)}</p>;
   if (!canvas || !t || !state || !layout)
     return (
       <div ref={wrap} className="flex h-full items-center justify-center fs-13 text-slate-400">
-        Memuat kanvas…
+        {tr('Memuat kanvas…')}
       </div>
     );
 
-  const ctx: Ctx = { m: metrics, n: state.nums, a: state.answers, done: state.done };
+  const ctx: Ctx = { m: metrics, n: state.nums, a: state.answers, done: state.done, t: teks };
   const prog = progressOf(t, state, metrics);
   const at = (nid: string): [number, number] => state.pos[nid] ?? layout.pos[nid] ?? [0, 0];
   const babDone = (cid: string) => chapterProgress(t.chapters.find((c) => c.id === cid)!, state, metrics).done;
@@ -603,7 +637,10 @@ function TemplateBoard({
       .slice(0, 2)
       .map((x) => {
         const first = x.ch.cards.find((c) => counts(c) && !isDone(cardState(c, state, metrics)));
-        return { text: `Jawab Bab ${x.i + 1}: ${x.ch.title}`, card: first?.id };
+        return {
+          text: tr('Jawab Bab {n}: {judul}', { n: x.i + 1, judul: isiPapan(x.ch.title, teks) }),
+          card: first?.id,
+        };
       }),
   ];
   const onSaran = (s: Saran) => {
@@ -721,6 +758,7 @@ function TemplateBoard({
     }));
   };
 
+  const catatan = teks.b === 'id' ? 'Catatan' : tr('Catatan tempel');
   const goTo = (nid: string) => {
     const [x, y] = at(nid);
     board.current?.focus(x - 8, y - 56, narrow ? 1 : 0.9);
@@ -752,7 +790,7 @@ function TemplateBoard({
             onClick={() => setMsg('')}
             className="absolute left-3 right-3 top-3 z-20 rounded-2xl bg-slate-900 px-4 py-2.5 text-left fs-12.5 font-semibold text-white"
           >
-            {msg} <span className="opacity-60">· tutup</span>
+            {trBebas(msg)} <span className="opacity-60">· {tr('tutup')}</span>
           </button>
         ) : null}
         <div className="absolute left-3 right-28 top-3 z-10 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
@@ -762,7 +800,7 @@ function TemplateBoard({
               <button
                 key={ch.id}
                 type="button"
-                title={`Bab ${i + 1}: ${ch.title}`}
+                title={`${tr('Bab {n}', { n: i + 1 })}: ${isiPapan(ch.title, teks)}`}
                 onClick={() => goTo(ch.id)}
                 className={cn(
                   'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 fs-12.5 font-bold shadow-sm ring-1 backdrop-blur transition',
@@ -779,7 +817,7 @@ function TemplateBoard({
                   )}
                 />
                 {i + 1}
-                <span className="hidden lg:inline">· {ch.title}</span>
+                <span className="hidden lg:inline">· {isiPapan(ch.title, teks)}</span>
                 {p.done ? (
                   <Check size={13} strokeWidth={3} />
                 ) : (
@@ -795,19 +833,19 @@ function TemplateBoard({
             onClick={() => goTo('akhir')}
             className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3 fs-12.5 font-bold text-white shadow-sm dark:bg-white dark:text-slate-900"
           >
-            🎯 {t.finalTitle}
+            🎯 {trBebas(t.finalTitle)}
           </button>
         </div>
         <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-white/90 px-2.5 py-1 fs-11 font-bold text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900/90 dark:ring-slate-700">
           {save === 'saving'
-            ? 'Menyimpan…'
+            ? tr('Menyimpan…')
             : save === 'dirty'
-              ? 'Belum tersimpan'
+              ? tr('Belum tersimpan')
               : save === 'err'
-                ? 'Gagal menyimpan'
+                ? tr('Gagal menyimpan')
                 : canvasMode() === 'local'
-                  ? 'Tersimpan di perangkat'
-                  : 'Tersimpan'}
+                  ? tr('Tersimpan di perangkat')
+                  : tr('Tersimpan')}
         </span>
         <Board
           ref={board}
@@ -826,8 +864,8 @@ function TemplateBoard({
             );
           }}
           toolbar={
-            <button type="button" aria-label="Catatan" onClick={addNote} className={pill}>
-              <StickyNote size={16} /> <span className="hidden sm:inline">Catatan</span>
+            <button type="button" aria-label={catatan} onClick={addNote} className={pill}>
+              <StickyNote size={16} /> <span className="hidden sm:inline">{catatan}</span>
             </button>
           }
         />

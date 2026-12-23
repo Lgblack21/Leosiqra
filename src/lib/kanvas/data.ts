@@ -2,6 +2,7 @@ import type { Transaction } from '@/lib/services/transactionService';
 import type { Account } from '@/lib/services/accountService';
 import type { NetWorth } from '@/lib/netWorth';
 import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
+import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Angka "Dari catatanmu" untuk Kanvas. Aturan sama dengan Ringkasan: beli investasi, transfer,
 // dan hutang/piutang bukan pemasukan/pengeluaran.
@@ -28,7 +29,7 @@ export type Metrics = {
   emergencyMonths: number | null;
   // Rata-rata per bulan, dipecah untuk tabel Arus Kas Keluarga.
   split: { kebutuhan: number; cicilan: number; investasi: number; sosial: number };
-  readyLabel: string; // "1 Desember 2026" — kapan rata-rata bulan penuh pertama tersedia
+  readyFrom: Date; // tanggal 1 bulan depan — kapan rata-rata bulan penuh pertama tersedia
   debts: { name: string; remaining: number }[];
 };
 
@@ -39,20 +40,6 @@ const monthKey = (d: Date | string) => toLocalDateString(new Date(d)).slice(0, 7
 
 export const SOSIAL_RE = /keluarga|sosial|donasi|zakat|sedekah|infak|kirim|bantuan/i;
 export const CICILAN_RE = /cicilan|angsuran|kredit|kpr|pinjaman/i;
-const MONTH_LONG = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
 
 const lastFullMonths = (now: Date, n: number) =>
   Array.from({ length: n }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() - 1 - i, 1)));
@@ -114,7 +101,7 @@ export function computeMetrics(transactions: Transaction[], nw: NetWorth | null,
       investasi: avg(invested),
       sosial: avg(sosial),
     },
-    readyLabel: `1 ${MONTH_LONG[next.getMonth()]} ${next.getFullYear()}`,
+    readyFrom: next,
     debts: [
       ...(nw?.hutang ?? []).map((h) => ({ name: h.name, remaining: h.remaining })),
       ...(nw?.cards ?? []).filter((c) => c.used > 0).map((c) => ({ name: c.account.name, remaining: c.used })),
@@ -129,12 +116,17 @@ export type FlowLink = { from: string; to: string; value: number };
 export type Flow = { nodes: FlowNode[]; links: FlowLink[]; income: number; expense: number; label: string };
 
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+/** Nama bulan pendek ("Agu"), ikut bahasa. */
+export const namaBulan = (i: number, t: AlatTeks) => (t.b === 'id' ? MONTH[i] : t.bln(i));
+const bulanTahun = (d: Date, t: AlatTeks) =>
+  t.b === 'id' ? `${MONTH[d.getMonth()]} ${d.getFullYear()}` : t.tgl(d, { month: 'short', year: 'numeric' });
 
 export function computeFlow(
   transactions: Transaction[],
   accounts: Account[],
   period: FlowPeriod,
   now = new Date(),
+  teks: AlatTeks = teksId,
 ): Flow {
   const from =
     period === 'bulan'
@@ -150,7 +142,7 @@ export function computeFlow(
     return k >= a && k <= b;
   };
   const accName = new Map(accounts.map((x) => [x.id, x.name]));
-  const accLabel = (id: string) => accName.get(id) ?? 'Rekening lain';
+  const accLabel = (id: string) => accName.get(id) ?? teks.tr('Rekening lain');
   const inc = transactions.filter((t) => isIncome(t) && inRange(t));
   const exp = transactions.filter((t) => isSpend(t) && inRange(t));
 
@@ -181,7 +173,7 @@ export function computeFlow(
     l.value += v;
     links.set(k, l);
   };
-  const accountLabel = (k: string) => (k === 'acc:lain' ? 'Rekening lain' : accLabel(k.slice(4)));
+  const accountLabel = (k: string) => (k === 'acc:lain' ? teks.tr('Rekening lain') : accLabel(k.slice(4)));
   for (const t of inc) {
     const i = incKey(t);
     const r = accKey(t);
@@ -202,14 +194,16 @@ export function computeFlow(
     const ins = [...links.values()].filter((l) => l.to === n.id).reduce((s, l) => s + l.value, 0);
     const outs = [...links.values()].filter((l) => l.from === n.id).reduce((s, l) => s + l.value, 0);
     n.value = Math.max(ins, outs);
-    n.sub = `masuk ${short(ins)} · keluar ${short(outs)}`;
+    n.sub = masukKeluar(ins, outs, teks);
   }
   const label =
     period === 'bulan'
-      ? `${MONTH[from.getMonth()]} ${from.getFullYear()} (berjalan)`
+      ? teks.tr('{bulan} (berjalan)', { bulan: bulanTahun(from, teks) })
       : period === 'bulan-lalu'
-        ? `${MONTH[from.getMonth()]} ${from.getFullYear()}`
-        : `${MONTH[from.getMonth()]}–${MONTH[now.getMonth()]} ${now.getFullYear()}`;
+        ? bulanTahun(from, teks)
+        : teks.b === 'zh'
+          ? `${bulanTahun(from, teks)}–${namaBulan(now.getMonth(), teks)}`
+          : `${namaBulan(from.getMonth(), teks)}–${bulanTahun(now, teks)}`;
   return {
     nodes: [...nodes.values()].sort((x, y) => x.col - y.col || y.value - x.value),
     links: [...links.values()],
@@ -227,4 +221,11 @@ export const short = (n: number) => {
   if (a >= 1e3) return `${sign}${Math.round(a / 1e3).toLocaleString('id-ID')} rb`;
   return `${sign}${Math.round(a)}`;
 };
+/** "masuk 12 jt · keluar 5 jt" */
+export const masukKeluar = (masuk: number, keluar: number, t: AlatTeks) => {
+  const [a, b] = [pendek(masuk, t), pendek(keluar, t)];
+  return t.b === 'id' ? `masuk ${a} · keluar ${b}` : `${t.tr('Masuk {a}', { a })} · ${t.tr('Keluar {a}', { a: b })}`;
+};
+/** Seperti short(), ikut bahasa: "1,5 jt" / "Rp1.5M" / "Rp150万". */
+export const pendek = (n: number, t: AlatTeks) => (t.b === 'id' ? short(n) : t.ringkas(Math.round(n)));
 export const rp = (n: number) => `${n < 0 ? '−' : ''}Rp${Math.round(Math.abs(n)).toLocaleString('id-ID')}`;

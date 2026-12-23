@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.56.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.57.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,9 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.57.0 (web saja), menunggu "gas": 3 bahasa tahap 4O = Stikerku (`/stiker`, `/app/stiker`).** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-23 — 4.58.0 (web saja), menunggu "gas": 3 bahasa tahap 4P = Kanvas (`/kanvas`, `/app/kanvas`) + Cek Keuangan (`/cek-keuangan`, `/app/cek-keuangan`).** Tanpa SQL, native & Worker tidak berubah.
+  Isi papan ada di `lib/bahasa/kamusKanvas.ts` (diunduh saat Kanvas dibuka). Pilihan jawaban tetap disimpan dan dibandingkan sebagai teks Indonesia (`templates.ts`), hanya tampilannya yang diterjemahkan.
+- **2026-12-23 — 4.57.0 (web saja), LIVE 23 Des (PR 86, run 51339054106): 3 bahasa tahap 4O = Stikerku (`/stiker`, `/app/stiker`).** Tanpa SQL, native & Worker tidak berubah.
   Isi stiker memakai `c.t` (alat teks) di `stickers.tsx`; label periode dari `computeStoryStats(..., teks)`. Nama stiker, grup, dan latar tampil lewat `trBebas`. Berikutnya: Kanvas, Cek Keuangan, Peta, dan fitur tambahan lain.
-- **2026-12-23 — 4.56.0 (web saja), "gas" 23 Des, digabung (PR 85) dan dideploy lewat run 51337884944: 3 bahasa tahap 4N = Cerita Hari Ini (`/cerita`, `/app/cerita`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan tidak berubah.
+- **2026-12-23 — 4.56.0 (web saja), LIVE 23 Des (PR 85, run 51337884944): 3 bahasa tahap 4N = Cerita Hari Ini (`/cerita`, `/app/cerita`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan tidak berubah.
   `longDate` di `lib/stories.ts` sekarang minta alat teks (`useTeks()`), dipakai juga tab Makan. Teks yang dibagikan tetap Indonesia.
 - **2026-12-23 — 4.55.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51334732588, PR 84): 3 bahasa tahap 4M = Fokus (`/fokus`, `/app/fokus`).** Tanpa SQL, native & Worker tidak berubah; sesi tersimpan & hitungan tidak berubah.
   Nama kegiatan dan format lama fokus per bahasa: `lib/focus/teks.ts` (menggantikan `fmtMin`). Pola napas, nama musik, dan nama suasana tampil lewat `trBebas`: kalau teksnya diubah, ubah juga kuncinya di `kamus.ts`.

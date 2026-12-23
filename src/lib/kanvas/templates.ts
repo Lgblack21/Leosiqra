@@ -1,11 +1,19 @@
-import { rp, short, type Metrics } from '@/lib/kanvas/data';
+import { pendek, rp, type Metrics } from '@/lib/kanvas/data';
+import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Template Kanvas v2: tiap papan = bab-bab berisi kartu ringkas yang dijawab lewat panel.
 // Isi bersifat panduan umum, bukan nasihat keuangan pribadi. Acuan angka ditulis sebagai pedoman
 // umum (bukan kutipan) kecuali sumbernya bisa dipastikan. Id kartu = kunci jawaban tersimpan —
-// JANGAN diganti setelah rilis.
+// JANGAN diganti setelah rilis. Pilihan jawaban juga disimpan & dibandingkan sebagai teks Indonesia:
+// terjemahkan hanya saat ditampilkan (trBebas + kamusKanvas.ts), jangan ubah nilainya.
 
-export type Ctx = { m: Metrics; n: Record<string, number>; a: Record<string, string>; done: Record<string, true> };
+export type Ctx = {
+  m: Metrics;
+  n: Record<string, number>;
+  a: Record<string, string>;
+  done: Record<string, true>;
+  t: AlatTeks;
+};
 export type Calc = { value: string; note?: string; tone?: 'good' | 'warn' | 'bad' };
 export type Status = 'aman' | 'waspada' | 'bahaya';
 export type Unit = 'rp' | 'bulan' | 'tahun' | 'persen' | 'kali';
@@ -28,7 +36,7 @@ export type Card =
       label: string;
       desc: string;
       ref: string;
-      calc: (m: Metrics) => { text: string; status: Status } | null;
+      calc: (m: Metrics, t?: AlatTeks) => { text: string; status: Status } | null;
       link?: Link;
     }
   | { kind: 'tugas'; id: string; label: string; why: string; link?: Link }
@@ -70,8 +78,8 @@ export const monthlyToReach = (target: number, months: number, returnPct: number
 };
 const num = (c: Ctx, k: string) => (Number.isFinite(c.n[k]) ? c.n[k] : 0);
 const has = (c: Ctx, ...k: string[]) => k.every((x) => Number.isFinite(c.n[x]) && c.n[x] > 0);
-const months = (x: number) =>
-  x >= 24 ? `${(x / 12).toLocaleString('id-ID', { maximumFractionDigits: 1 })} tahun` : `${Math.ceil(x)} bulan`;
+const months = (x: number, t: AlatTeks) =>
+  x >= 24 ? t.tr('{n} tahun', { n: t.angka(x / 12, 1) }) : t.tr('{n} bulan', { n: Math.ceil(x) });
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 // ── Tautan ke fitur lain ───────────────────────────────────────────────────
@@ -93,10 +101,10 @@ export const CEK = {
     label: 'Menabung rutin',
     desc: 'Pemasukan dikurangi pengeluaran (tanpa investasi), dibagi pemasukan.',
     ref: 'Pedoman umum: sisihkan minimal 10% penghasilan untuk menabung atau berinvestasi.',
-    calc: (m) =>
+    calc: (m, t = teksId) =>
       m.months && m.incomeAvg > 0
         ? {
-            text: `${pct(m.leftAvg / m.incomeAvg)} dari pemasukan · minimal 10%`,
+            text: t.tr('{p} dari pemasukan · minimal 10%', { p: pct(m.leftAvg / m.incomeAvg) }),
             status: m.leftAvg / m.incomeAvg >= 0.1 ? 'aman' : m.leftAvg >= 0 ? 'waspada' : 'bahaya',
           }
         : null,
@@ -108,10 +116,10 @@ export const CEK = {
     label: 'Dana darurat',
     desc: 'Saldo rekening, dompet & uang elektronik (tanpa kartu kredit), tabungan, dan deposito di Kekayaan, dibagi pengeluaran sebulan.',
     ref: 'Pedoman umum: minimal 3× pengeluaran bulanan; 6× atau lebih kalau sudah berkeluarga atau penghasilan tidak tetap.',
-    calc: (m) =>
+    calc: (m, t = teksId) =>
       m.months && m.expenseAvg > 0
         ? {
-            text: `${(m.liquid / m.expenseAvg).toLocaleString('id-ID', { maximumFractionDigits: 1 })}× pengeluaran · minimal 3×`,
+            text: t.tr('{n}× pengeluaran · minimal 3×', { n: t.angka(m.liquid / m.expenseAvg, 1) }),
             status: m.liquid / m.expenseAvg >= 3 ? 'aman' : m.liquid / m.expenseAvg >= 1 ? 'waspada' : 'bahaya',
           }
         : null,
@@ -123,15 +131,17 @@ export const CEK = {
     label: 'Utang dibanding aset',
     desc: 'Utang di Kekayaan ditambah tagihan kartu kredit, dibagi semua aset di Kekayaan.',
     ref: 'Pedoman umum: total utang sebaiknya tidak lebih dari 50% total aset.',
-    calc: (m) =>
+    calc: (m, t = teksId) =>
       m.ready
         ? m.assets > 0
           ? {
-              text: `${pct(m.liabilities / m.assets)} dari aset · maksimal 50%`,
+              text: t.tr('{p} dari aset · maksimal 50%', { p: pct(m.liabilities / m.assets) }),
               status: m.liabilities / m.assets <= 0.3 ? 'aman' : m.liabilities / m.assets <= 0.5 ? 'waspada' : 'bahaya',
             }
           : {
-              text: m.liabilities ? 'Ada utang, belum ada aset tercatat' : 'Belum ada aset & utang tercatat',
+              text: m.liabilities
+                ? t.tr('Ada utang, belum ada aset tercatat')
+                : t.tr('Belum ada aset & utang tercatat'),
               status: m.liabilities ? 'bahaya' : 'aman',
             }
         : null,
@@ -143,10 +153,10 @@ export const CEK = {
     label: 'Cicilan dibanding pemasukan',
     desc: 'Rata-rata bayar utang & cicilan per bulan, dibagi pemasukan per bulan.',
     ref: 'Pedoman umum: total cicilan sebaiknya tidak lebih dari 30% pemasukan.',
-    calc: (m) =>
+    calc: (m, t = teksId) =>
       m.months && m.incomeAvg > 0
         ? {
-            text: `${pct(m.split.cicilan / m.incomeAvg)} dari pemasukan · maksimal 30%`,
+            text: t.tr('{p} dari pemasukan · maksimal 30%', { p: pct(m.split.cicilan / m.incomeAvg) }),
             status:
               m.split.cicilan / m.incomeAvg <= 0.3
                 ? 'aman'
@@ -499,7 +509,7 @@ export const TEMPLATES: Template[] = [
               const target = wajib * k;
               return {
                 value: rp(target),
-                note: `${k}× pengeluaran wajib · sudah ada ${rp(c.m.liquid)}`,
+                note: c.t.tr('{n}× pengeluaran wajib · sudah ada {a}', { n: k, a: rp(c.m.liquid) }),
                 tone: c.m.liquid >= target ? 'good' : 'warn',
               };
             },
@@ -532,9 +542,13 @@ export const TEMPLATES: Template[] = [
                   ans(c, 'dd-kondisi')
                 ] ?? 6;
               const gap = Math.max(0, wajib * k - c.m.liquid);
-              if (!gap) return { value: 'Sudah tercapai 🎉', tone: 'good' };
+              if (!gap) return { value: c.t.tr('Sudah tercapai 🎉'), tone: 'good' };
               const n = gap / num(c, 'n-setor');
-              return { value: months(n), note: `kurang ${rp(gap)}`, tone: n <= 24 ? 'good' : 'warn' };
+              return {
+                value: months(n, c.t),
+                note: c.t.tr('kurang {a}', { a: rp(gap) }),
+                tone: n <= 24 ? 'good' : 'warn',
+              };
             },
           },
           {
@@ -574,8 +588,8 @@ export const TEMPLATES: Template[] = [
         { Lajang: 3, Menikah: 6, 'Menikah & punya anak': 9, 'Penghasilan tidak tetap': 12 }[ans(c, 'dd-kondisi')] ?? 6;
       const p = Math.min(100, Math.round((c.m.liquid / (wajib * k)) * 100));
       return {
-        value: `${p}% terkumpul`,
-        note: `${rp(c.m.liquid)} dari ${rp(wajib * k)}`,
+        value: c.t.tr('{n}% terkumpul', { n: p }),
+        note: c.t.tr('{a} dari {b}', { a: rp(c.m.liquid), b: rp(wajib * k) }),
         tone: p >= 100 ? 'good' : 'warn',
       };
     },
@@ -608,7 +622,7 @@ export const TEMPLATES: Template[] = [
             label: 'Cicilan aman maksimal (±30% pemasukan)',
             calc: (c) => {
               const inc = c.m.incomeAvg + num(c, 'n-partner-income');
-              return inc ? { value: rp(inc * 0.3), note: 'acuan umum bank; cicilan lain ikut dihitung' } : null;
+              return inc ? { value: rp(inc * 0.3), note: c.t.tr('acuan umum bank; cicilan lain ikut dihitung') } : null;
             },
           },
           CEK.utang,
@@ -662,7 +676,9 @@ export const TEMPLATES: Template[] = [
               return {
                 value: rp(pay),
                 note:
-                  ratio === null ? `pinjaman ${rp(loan)}` : `${pct(ratio)} dari pemasukan · pinjaman ${short(loan)}`,
+                  ratio === null
+                    ? c.t.tr('pinjaman {a}', { a: rp(loan) })
+                    : c.t.tr('{p} dari pemasukan · pinjaman {a}', { p: pct(ratio), a: pendek(loan, c.t) }),
                 tone: ratio === null ? undefined : ratio <= 0.3 ? 'good' : ratio <= 0.4 ? 'warn' : 'bad',
               };
             },
@@ -675,7 +691,7 @@ export const TEMPLATES: Template[] = [
               has(c, 'n-harga')
                 ? {
                     value: `${rp(num(c, 'n-harga') * 0.05)} – ${rp(num(c, 'n-harga') * 0.1)}`,
-                    note: 'BPHTB, notaris/PPAT, provisi, appraisal, asuransi',
+                    note: c.t.tr('BPHTB, notaris/PPAT, provisi, appraisal, asuransi'),
                   }
                 : null,
           },
@@ -727,9 +743,13 @@ export const TEMPLATES: Template[] = [
             calc: (c) => {
               if (!has(c, 'n-harga', 'n-bulan')) return null;
               const need = num(c, 'n-harga') * (num(c, 'n-dp') / 100 + 0.07) - c.m.liquid;
-              if (need <= 0) return { value: 'Dana DP sudah cukup 🎉', tone: 'good' };
+              if (need <= 0) return { value: c.t.tr('Dana DP sudah cukup 🎉'), tone: 'good' };
               const per = need / num(c, 'n-bulan');
-              return { value: rp(per), note: `kurang ${rp(need)}`, tone: per <= c.m.leftAvg ? 'good' : 'warn' };
+              return {
+                value: rp(per),
+                note: c.t.tr('kurang {a}', { a: rp(need) }),
+                tone: per <= c.m.leftAvg ? 'good' : 'warn',
+              };
             },
           },
         ],
@@ -740,8 +760,8 @@ export const TEMPLATES: Template[] = [
       if (!has(c, 'n-harga', 'n-tenor')) return null;
       const loan = num(c, 'n-harga') * (1 - num(c, 'n-dp') / 100);
       return {
-        value: `${rp(pmt(loan, num(c, 'n-bunga') || 10, num(c, 'n-tenor') * 12))}/bulan`,
-        note: `rumah ${rp(num(c, 'n-harga'))}, tenor ${num(c, 'n-tenor')} tahun`,
+        value: c.t.tr('{a}/bulan', { a: rp(pmt(loan, num(c, 'n-bunga') || 10, num(c, 'n-tenor') * 12)) }),
+        note: c.t.tr('rumah {a}, tenor {n} tahun', { a: rp(num(c, 'n-harga')), n: num(c, 'n-tenor') }),
       };
     },
   },
@@ -801,7 +821,7 @@ export const TEMPLATES: Template[] = [
               const yrs = Math.max(0, num(c, 'n-pensiun') - num(c, 'n-usia'));
               return {
                 value: rp(futureValue(num(c, 'n-biaya'), num(c, 'n-inflasi') || 4, yrs)),
-                note: `${yrs} tahun lagi, karena inflasi`,
+                note: c.t.tr('{n} tahun lagi, karena inflasi', { n: yrs }),
               };
             },
           },
@@ -814,7 +834,7 @@ export const TEMPLATES: Template[] = [
               const yrs = Math.max(0, num(c, 'n-pensiun') - num(c, 'n-usia'));
               return {
                 value: rp(futureValue(num(c, 'n-biaya'), num(c, 'n-inflasi') || 4, yrs) * 12 * 25),
-                note: 'acuan kasar; diskusikan dengan perencana keuangan',
+                note: c.t.tr('acuan kasar; diskusikan dengan perencana keuangan'),
               };
             },
           },
@@ -844,7 +864,7 @@ export const TEMPLATES: Template[] = [
               const per = monthlyToReach(Math.max(0, target - grown), yrs * 12, num(c, 'n-return') || 7);
               return {
                 value: rp(per),
-                note: `investasimu sekarang tumbuh jadi ±${short(grown)}`,
+                note: c.t.tr('investasimu sekarang tumbuh jadi ±{a}', { a: pendek(grown, c.t) }),
                 tone: per <= c.m.leftAvg ? 'good' : 'warn',
               };
             },
@@ -870,7 +890,7 @@ export const TEMPLATES: Template[] = [
       const yrs = Math.max(0, num(c, 'n-pensiun') - num(c, 'n-usia'));
       return {
         value: rp(futureValue(num(c, 'n-biaya'), num(c, 'n-inflasi') || 4, yrs) * 12 * 25),
-        note: `target di usia ${num(c, 'n-pensiun')}`,
+        note: c.t.tr('target di usia {n}', { n: num(c, 'n-pensiun') }),
       };
     },
   },
@@ -940,7 +960,11 @@ export const TEMPLATES: Template[] = [
               const target = futureValue(num(c, 'n-biaya'), num(c, 'n-inflasi') || 10, yrs);
               const grown = futureValue(num(c, 'n-siap'), num(c, 'n-return') || 6, yrs);
               const per = monthlyToReach(Math.max(0, target - grown), yrs * 12, num(c, 'n-return') || 6);
-              return { value: rp(per), tone: per <= c.m.leftAvg ? 'good' : 'warn', note: `selama ${yrs} tahun` };
+              return {
+                value: rp(per),
+                tone: per <= c.m.leftAvg ? 'good' : 'warn',
+                note: c.t.tr('selama {n} tahun', { n: yrs }),
+              };
             },
           },
         ],
@@ -970,7 +994,7 @@ export const TEMPLATES: Template[] = [
       has(c, 'n-biaya', 'n-tahun')
         ? {
             value: rp(futureValue(num(c, 'n-biaya'), num(c, 'n-inflasi') || 10, num(c, 'n-tahun'))),
-            note: `dalam ${num(c, 'n-tahun')} tahun`,
+            note: c.t.tr('dalam {n} tahun', { n: num(c, 'n-tahun') }),
           }
         : null,
   },
@@ -1024,8 +1048,8 @@ export const TEMPLATES: Template[] = [
               if (!c.m.liabilities || !has(c, 'n-bayar')) return null;
               const n = c.m.liabilities / num(c, 'n-bayar');
               return {
-                value: months(n),
-                note: 'bunga membuatnya lebih lama — bayar di atas minimum',
+                value: months(n, c.t),
+                note: c.t.tr('bunga membuatnya lebih lama — bayar di atas minimum'),
                 tone: n <= 24 ? 'good' : 'warn',
               };
             },
@@ -1069,7 +1093,7 @@ export const TEMPLATES: Template[] = [
     tables: [{ id: 't-utang', kind: 'utang', after: 'lu1' }],
     goal: (c) => ({
       value: rp(c.m.liabilities),
-      note: c.m.liabilities ? 'sisa utang tercatat' : 'Bebas utang 🎉',
+      note: c.m.liabilities ? c.t.tr('sisa utang tercatat') : c.t.tr('Bebas utang 🎉'),
       tone: c.m.liabilities ? 'warn' : 'good',
     }),
   },
@@ -1117,7 +1141,10 @@ export const TEMPLATES: Template[] = [
             label: 'Modal + cadangan 6 bulan biaya tetap',
             calc: (c) =>
               has(c, 'n-modal')
-                ? { value: rp(num(c, 'n-modal') + num(c, 'n-tetap') * 6), note: 'jangan pakai dana darurat pribadi' }
+                ? {
+                    value: rp(num(c, 'n-modal') + num(c, 'n-tetap') * 6),
+                    note: c.t.tr('jangan pakai dana darurat pribadi'),
+                  }
                 : null,
           },
         ],
@@ -1136,10 +1163,10 @@ export const TEMPLATES: Template[] = [
             calc: (c) => {
               if (!has(c, 'n-harga', 'n-hpp', 'n-tetap')) return null;
               const margin = num(c, 'n-harga') - num(c, 'n-hpp');
-              if (margin <= 0) return { value: 'Harga jual di bawah modal', tone: 'bad' };
+              if (margin <= 0) return { value: c.t.tr('Harga jual di bawah modal'), tone: 'bad' };
               return {
-                value: `${Math.ceil(num(c, 'n-tetap') / margin).toLocaleString('id-ID')} unit`,
-                note: `untung kotor ${rp(margin)} per unit`,
+                value: c.t.tr('{n} unit', { n: c.t.angka(Math.ceil(num(c, 'n-tetap') / margin)) }),
+                note: c.t.tr('untung kotor {a} per unit', { a: rp(margin) }),
               };
             },
           },
@@ -1181,7 +1208,7 @@ export const TEMPLATES: Template[] = [
     ],
     goal: (c) =>
       has(c, 'n-modal')
-        ? { value: rp(num(c, 'n-modal') + num(c, 'n-tetap') * 6), note: 'modal + cadangan 6 bulan' }
+        ? { value: rp(num(c, 'n-modal') + num(c, 'n-tetap') * 6), note: c.t.tr('modal + cadangan 6 bulan') }
         : null,
   },
   {
