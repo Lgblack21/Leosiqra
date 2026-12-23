@@ -43,6 +43,7 @@ import { PriceEditor } from './PriceEditor';
 import { ExpenseForm } from './ExpenseForm';
 import { StockView } from './StockView';
 import { isLow, stockService, type StockData } from '@/lib/services/stockService';
+import { usePendek } from '@/lib/usaha/pendek';
 import { usePlan } from '@/lib/usePlan';
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { accountService } from '@/lib/services/accountService';
@@ -56,7 +57,8 @@ import { PindaiBarcode } from '@/components/usahaku/PindaiBarcode';
 import { UsahaSheet } from '@/components/usahaku/UsahaSheet';
 import { CalendarClock, History, MoreHorizontal } from 'lucide-react';
 import { FEE_CHIPS, PAY_METHODS, accountEmoji, channelsOf } from '@/lib/usaha/jenis';
-import { ShopDetail, amt, fieldCls, initials, labelCls, monthKey, productLabel, short, toneOf } from './UsahaView';
+import { ShopDetail, amt, fieldCls, initials, labelCls, monthKey, productLabel, toneOf } from './UsahaView';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Struk → satu transaksi pemasukan atomik di server (request_id anti dobel).
 
@@ -79,6 +81,8 @@ export function KasirView({
   /** Kasir penuh di Usahaku (layar POS): hanya jualan; tombol keluar kembali ke menu toko. */
   onExit?: () => void;
 }) {
+  const { b, tr, trBebas, tgl } = useTeks();
+  const short = usePendek();
   const app = variant === 'app';
   const router = useRouter();
   const back = `${app ? '/app' : ''}/usahaku`;
@@ -235,12 +239,12 @@ export function KasirView({
   if (!shop) {
     return (
       <div className="rounded-[28px] bg-white p-8 text-center ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-        <p className="fs-15 font-bold text-slate-900 dark:text-white">{error || 'Usaha tidak ditemukan.'}</p>
+        <p className="fs-15 font-bold text-slate-900 dark:text-white">{error ? trBebas(error) : tr('Usaha tidak ditemukan.')}</p>
         <Link
           href={back}
           className="mt-3 inline-flex items-center gap-1 fs-13 font-bold text-violet-600 dark:text-violet-300"
         >
-          <ArrowLeft size={15} /> Kembali ke Usahaku
+          <ArrowLeft size={15} /> {tr('Kembali ke Usahaku')}
         </Link>
       </div>
     );
@@ -258,7 +262,7 @@ export function KasirView({
   const openStruk = () => {
     const aside =
       (onExit || !app) && window.matchMedia(onExit ? '(min-width: 768px)' : '(min-width: 1024px)').matches
-        ? document.querySelector('aside[aria-label="Struk"]')
+        ? document.querySelector('aside[data-struk]')
         : null;
     if (aside) aside.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else setSheet(true);
@@ -274,7 +278,7 @@ export function KasirView({
       id: e.id,
       type: e.type === 'jual' ? 'pemasukan' : 'pengeluaran',
       amount: e.amount,
-      note: [e.product || e.note || (e.type === 'jual' ? 'Penjualan' : 'Biaya'), e.channel, e.status === 'menunggu' ? 'belum cair' : '']
+      note: [e.product || e.note || tr(e.type === 'jual' ? 'Penjualan' : 'Biaya'), e.channel && trBebas(e.channel), e.status === 'menunggu' ? tr('belum cair') : '']
         .filter(Boolean)
         .join(' · '),
       createdAt: e.createdAt,
@@ -290,18 +294,18 @@ export function KasirView({
           setBuyMat(undefined);
           setSpending(true);
         }}
-        aria-label="Catat pengeluaran usaha"
+        aria-label={tr('Catat pengeluaran usaha')}
         className={actBtn}
       >
-        <Wallet size={15} className="shrink-0" /> <span className="truncate">Biaya</span>
+        <Wallet size={15} className="shrink-0" /> <span className="truncate">{tr('Biaya')}</span>
       </button>
       <button
         type="button"
         onClick={() => setStocking(true)}
-        aria-label={lowCount ? `Stok, ${lowCount} hampir habis` : 'Stok'}
+        aria-label={lowCount ? tr('Stok, {n} hampir habis', { n: lowCount }) : tr('Stok')}
         className={actBtn}
       >
-        <Package size={15} className="shrink-0" /> <span className="truncate">Stok</span>
+        <Package size={15} className="shrink-0" /> <span className="truncate">{tr('Stok')}</span>
         {lowCount > 0 && (
           <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 fs-10 font-extrabold text-slate-900 sm:static">
             {lowCount}
@@ -309,16 +313,16 @@ export function KasirView({
         )}
       </button>
       {shop.products.length > 0 && (
-        <button type="button" onClick={() => setPricing(true)} aria-label="Perbarui harga" className={actBtn}>
-          <BadgeDollarSign size={15} className="shrink-0" /> <span className="truncate">Harga</span>
+        <button type="button" onClick={() => setPricing(true)} aria-label={tr(b === 'id' ? 'Perbarui harga' : 'Perbarui harga produk')} className={actBtn}>
+          <BadgeDollarSign size={15} className="shrink-0" /> <span className="truncate">{tr('Harga')}</span>
         </button>
       )}
-      <button type="button" onClick={() => setStyling(true)} aria-label="Tampilan kasir" className={actBtn}>
-        <Palette size={15} className="shrink-0" /> <span className="truncate sm:hidden">Tema</span>
-        <span className="hidden truncate sm:inline">Tampilan</span>
+      <button type="button" onClick={() => setStyling(true)} aria-label={tr('Tampilan kasir')} className={actBtn}>
+        <Palette size={15} className="shrink-0" /> <span className="truncate sm:hidden">{tr('Tema')}</span>
+        <span className="hidden truncate sm:inline">{tr('Tampilan')}</span>
       </button>
-      <button type="button" onClick={() => setManage(true)} aria-label="Kelola usaha" className={actBtn}>
-        <Settings2 size={15} className="shrink-0" /> <span className="truncate">Kelola</span>
+      <button type="button" onClick={() => setManage(true)} aria-label={tr('Kelola usaha')} className={actBtn}>
+        <Settings2 size={15} className="shrink-0" /> <span className="truncate">{tr('Kelola')}</span>
       </button>
     </>
   );
@@ -364,10 +368,10 @@ export function KasirView({
     <InvoiceSheet shop={shop} entryId={invoice} variant={variant} onClose={() => setInvoice(null)} onToast={say} />
     {app ? (
       <>
-        <BottomSheet isOpen={sheet} onClose={() => setSheet(false)} title={onExit ? 'Pembayaran' : 'Struk'}>
+        <BottomSheet isOpen={sheet} onClose={() => setSheet(false)} title={onExit ? tr('Pembayaran') : tr('Struk')}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">{strukFor(true)}</div>
         </BottomSheet>
-        <BottomSheet isOpen={pricing} onClose={() => setPricing(false)} title="Perbarui harga">
+        <BottomSheet isOpen={pricing} onClose={() => setPricing(false)} title={tr(b === 'id' ? 'Perbarui harga' : 'Perbarui harga produk')}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <PriceEditor
               key={shop.updatedAt}
@@ -381,7 +385,7 @@ export function KasirView({
             />
           </div>
         </BottomSheet>
-        <BottomSheet isOpen={spending} onClose={() => setSpending(false)} title="Catat pengeluaran">
+        <BottomSheet isOpen={spending} onClose={() => setSpending(false)} title={tr('Catat pengeluaran')}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <ExpenseForm
               key={`exp-${buyMat ?? ''}-${spending}`}
@@ -400,12 +404,12 @@ export function KasirView({
             />
           </div>
         </BottomSheet>
-        <BottomSheet isOpen={stocking} onClose={() => setStocking(false)} title="Stok">
+        <BottomSheet isOpen={stocking} onClose={() => setStocking(false)} title={tr('Stok')}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <StockView shop={shop} data={stock} reload={loadStock} onToast={say} onBuy={openBuy} />
           </div>
         </BottomSheet>
-        <BottomSheet isOpen={styling} onClose={() => setStyling(false)} title="Tampilan kasir">
+        <BottomSheet isOpen={styling} onClose={() => setStyling(false)} title={tr('Tampilan kasir')}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <KasirStyleEditor
               shop={shop}
@@ -418,7 +422,7 @@ export function KasirView({
             />
           </div>
         </BottomSheet>
-        <BottomSheet isOpen={manage} onClose={() => setManage(false)} title={`Kelola ${shop.name}`}>
+        <BottomSheet isOpen={manage} onClose={() => setManage(false)} title={tr('Kelola {a}', { a: shop.name })}>
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <ShopDetail
               shop={shop}
@@ -432,10 +436,10 @@ export function KasirView({
       </>
     ) : (
       <>
-        <Modal isOpen={sheet} onClose={() => setSheet(false)} title={onExit ? 'Pembayaran' : 'Struk'} maxWidth="max-w-md">
+        <Modal isOpen={sheet} onClose={() => setSheet(false)} title={onExit ? tr('Pembayaran') : tr('Struk')} maxWidth="max-w-md">
           {strukFor(true)}
         </Modal>
-        <Modal isOpen={pricing} onClose={() => setPricing(false)} title="Perbarui harga" maxWidth="max-w-lg">
+        <Modal isOpen={pricing} onClose={() => setPricing(false)} title={tr(b === 'id' ? 'Perbarui harga' : 'Perbarui harga produk')} maxWidth="max-w-lg">
           <PriceEditor
             key={shop.updatedAt}
             shop={shop}
@@ -447,7 +451,7 @@ export function KasirView({
             onLeave={() => setPricing(false)}
           />
         </Modal>
-        <Modal isOpen={spending} onClose={() => setSpending(false)} title="Catat pengeluaran" maxWidth="max-w-md">
+        <Modal isOpen={spending} onClose={() => setSpending(false)} title={tr('Catat pengeluaran')} maxWidth="max-w-md">
           <ExpenseForm
             key={`exp-${buyMat ?? ''}-${spending}`}
             shop={shop}
@@ -464,10 +468,10 @@ export function KasirView({
             onCancel={() => setSpending(false)}
           />
         </Modal>
-        <Modal isOpen={stocking} onClose={() => setStocking(false)} title="Stok" maxWidth="max-w-xl">
+        <Modal isOpen={stocking} onClose={() => setStocking(false)} title={tr('Stok')} maxWidth="max-w-xl">
           <StockView shop={shop} data={stock} reload={loadStock} onToast={say} onBuy={openBuy} />
         </Modal>
-        <Modal isOpen={styling} onClose={() => setStyling(false)} title="Tampilan kasir" maxWidth="max-w-lg">
+        <Modal isOpen={styling} onClose={() => setStyling(false)} title={tr('Tampilan kasir')} maxWidth="max-w-lg">
           <KasirStyleEditor
             shop={shop}
             onDone={(m) => {
@@ -478,7 +482,7 @@ export function KasirView({
             onLeave={() => setStyling(false)}
           />
         </Modal>
-        <Modal isOpen={manage} onClose={() => setManage(false)} title={`Kelola ${shop.name}`} maxWidth="max-w-xl">
+        <Modal isOpen={manage} onClose={() => setManage(false)} title={tr('Kelola {a}', { a: shop.name })} maxWidth="max-w-xl">
           <ShopDetail
             shop={shop}
             sales={sales}
@@ -520,15 +524,15 @@ export function KasirView({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block fs-11 font-semibold text-white/70">
-          {count ? `${count} item di struk` : 'Struk kosong'}
+          {count ? tr('{n} item di struk', { n: count }) : tr('Struk kosong')}
         </span>
         <span className="block fs-16 font-extrabold tabular-nums">
-          {count ? formatIDR(sum) : 'Ketuk produk untuk mulai'}
+          {count ? formatIDR(sum) : tr('Ketuk produk untuk mulai')}
         </span>
       </span>
       {count > 0 && (
         <span className="shrink-0 rounded-full bg-white px-3.5 py-2 fs-13 font-extrabold text-emerald-700">
-          Bayar
+          {tr('Bayar')}
         </span>
       )}
     </button>
@@ -538,17 +542,16 @@ export function KasirView({
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
         <ShoppingBag size={26} />
       </span>
-      <p className="mt-3 fs-16 font-extrabold text-slate-900 dark:text-white">Katalog masih kosong</p>
+      <p className="mt-3 fs-16 font-extrabold text-slate-900 dark:text-white">{tr('Katalog masih kosong')}</p>
       <p className="mx-auto mt-1 max-w-sm fs-13 text-slate-500 dark:text-slate-400">
-        Tambahkan produk & harga, atau ambil otomatis dari website tokomu — kategorinya langsung jadi kategori
-        kasir.
+        {tr('Tambahkan produk & harga, atau ambil otomatis dari website tokomu — kategorinya langsung jadi kategori kasir.')}
       </p>
       <button
         type="button"
         onClick={() => setManage(true)}
         className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-5 py-2.5 fs-13 font-bold text-white hover:bg-violet-700"
       >
-        <Settings2 size={15} /> Isi katalog
+        <Settings2 size={15} /> {tr('Isi katalog')}
       </button>
     </section>
   );
@@ -567,8 +570,7 @@ export function KasirView({
         onCheckout={openStruk}
       />
       <p className="px-2 fs-11 text-slate-400">
-        Desain buatanmu (mode bebas) · data uang & pembeli tetap diisi di struk Leosiqra — jangan ketik
-        PIN/password di dalam desain.
+        {tr('Desain buatanmu (mode bebas) · data uang & pembeli tetap diisi di struk Leosiqra — jangan ketik PIN/password di dalam desain.')}
       </p>
     </div>
   );
@@ -576,7 +578,7 @@ export function KasirView({
   // ── Kasir penuh (Usahaku): layar POS — bar atas tipis, katalog, panel struk tetap di kanan (tablet/desktop) ──
   if (onExit) {
     const nota = book ? book.today.nota : todaySales.length;
-    const dateLabel = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+    const dateLabel = tgl(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
     const has = shop.products.length > 0;
     const menuBtn = (Icon: typeof Plus, label: string, onClick: () => void) => (
       <button
@@ -598,7 +600,7 @@ export function KasirView({
             role="status"
             className="fixed inset-x-4 top-4 z-[95] mx-auto max-w-sm rounded-2xl bg-slate-900 px-4 py-3 text-center fs-13 font-semibold text-white shadow-lg"
           >
-            {flash}
+            {trBebas(flash)}
           </div>
         )}
         <header
@@ -610,16 +612,16 @@ export function KasirView({
           <button
             type="button"
             onClick={onExit}
-            aria-label="Keluar dari kasir"
+            aria-label={tr('Keluar dari kasir')}
             className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 fs-13 font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
           >
-            <ArrowLeft size={16} /> <span className="hidden sm:inline">Keluar</span>
+            <ArrowLeft size={16} /> <span className="hidden sm:inline">{b === 'id' ? tr('Keluar') : tr('Keluar layar kasir')}</span>
           </button>
           <LogoUsaha src={shop.style.logoUrl} alt="" fallback={shop.emoji || '🏪'} className="h-10 w-10 rounded-xl fsh-20" />
           <div className="min-w-0 flex-1">
             <p className="truncate fs-15 font-extrabold leading-tight text-slate-900 dark:text-white">{shop.name}</p>
             <p className="truncate fs-12 text-slate-500 dark:text-slate-400">
-              <span className="font-bold text-emerald-600 dark:text-emerald-400">Kasir</span> · {dateLabel}
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">{tr('Kasir')}</span> · {dateLabel}
             </p>
           </div>
           {shop.style.showStats && (
@@ -628,7 +630,7 @@ export function KasirView({
               onClick={() => setRecentOpen(true)}
               className="hidden shrink-0 flex-col items-end rounded-xl px-3 py-1 text-right hover:bg-slate-50 md:flex dark:hover:bg-slate-800"
             >
-              <span className="fs-11 font-semibold text-slate-500 dark:text-slate-400">Hari ini · {nota} transaksi</span>
+              <span className="fs-11 font-semibold text-slate-500 dark:text-slate-400">{tr('Hari ini · {n} transaksi', { n: nota })}</span>
               <span className="fs-16 font-extrabold tabular-nums text-slate-900 dark:text-white">{formatIDR(todayTotal)}</span>
             </button>
           )}
@@ -636,7 +638,7 @@ export function KasirView({
             <button
               type="button"
               onClick={() => setMore((v) => !v)}
-              aria-label="Menu kasir"
+              aria-label={tr('Menu kasir')}
               aria-expanded={more}
               className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
             >
@@ -644,12 +646,12 @@ export function KasirView({
             </button>
             {more && (
               <>
-                <button type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMore(false)} className="fixed inset-0 z-40 cursor-default" />
+                <button type="button" aria-label={tr('Tutup menu')} tabIndex={-1} onClick={() => setMore(false)} className="fixed inset-0 z-40 cursor-default" />
                 <div role="menu" className="absolute right-0 top-12 z-50 w-60 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
-                  {menuBtn(History, `Transaksi hari ini (${nota})`, () => setRecentOpen(true))}
-                  {has && menuBtn(BadgeDollarSign, 'Perbarui harga', () => setPricing(true))}
-                  {menuBtn(Palette, 'Tampilan kasir', () => setStyling(true))}
-                  {menuBtn(Settings2, 'Katalog & produk', () => setManage(true))}
+                  {menuBtn(History, tr('Transaksi hari ini ({n})', { n: nota }), () => setRecentOpen(true))}
+                  {has && menuBtn(BadgeDollarSign, tr(b === 'id' ? 'Perbarui harga' : 'Perbarui harga produk'), () => setPricing(true))}
+                  {menuBtn(Palette, tr('Tampilan kasir'), () => setStyling(true))}
+                  {menuBtn(Settings2, tr('Katalog & produk'), () => setManage(true))}
                 </div>
               </>
             )}
@@ -663,7 +665,7 @@ export function KasirView({
           {has && (
             // Keranjang: hanya item + total. Detail bayar (cara bayar, kas, pembeli) & struk muncul setelah "Bayar".
             <aside
-              aria-label="Keranjang"
+              aria-label={tr('Keranjang')}
               className={cn(
                 'hidden w-[340px] shrink-0 flex-col border-slate-200 bg-white md:flex lg:w-[380px] dark:border-slate-800 dark:bg-slate-900',
                 strukLeft ? 'order-first border-r' : 'border-l',
@@ -671,8 +673,8 @@ export function KasirView({
             >
               <div className="flex items-center justify-between px-4 pb-2 pt-4">
                 <p className="flex items-center gap-1.5 fs-15 font-extrabold text-slate-900 dark:text-white">
-                  <ReceiptText size={17} className="text-emerald-600" /> Pesanan
-                  {count > 0 && <span className="fs-12 font-semibold text-slate-400">· {count} item</span>}
+                  <ReceiptText size={17} className="text-emerald-600" /> {b === 'id' ? tr('Pesanan') : tr('Keranjang')}
+                  {count > 0 && <span className="fs-12 font-semibold text-slate-400">· {tr('{n} item', { n: count })}</span>}
                 </p>
                 {count > 0 && (
                   <button
@@ -680,7 +682,7 @@ export function KasirView({
                     onClick={() => setLines([])}
                     className="flex items-center gap-1 fs-12 font-bold text-slate-400 hover:text-rose-500"
                   >
-                    <Trash2 size={13} /> Kosongkan
+                    <Trash2 size={13} /> {tr('Kosongkan')}
                   </button>
                 )}
               </div>
@@ -690,7 +692,7 @@ export function KasirView({
                     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
                       <ShoppingBag size={24} />
                     </span>
-                    <p className="fs-13 text-slate-400">Ketuk produk di katalog untuk mulai.</p>
+                    <p className="fs-13 text-slate-400">{tr('Ketuk produk di katalog untuk mulai.')}</p>
                   </div>
                 ) : (
                   <ul className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -706,7 +708,7 @@ export function KasirView({
                           <button
                             type="button"
                             onClick={() => setQty(l.key, l.qty - 1)}
-                            aria-label={`Kurangi ${l.name}`}
+                            aria-label={tr('Kurangi {a}', { a: l.name })}
                             className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300"
                           >
                             {l.qty === 1 ? <Trash2 size={13} /> : <Minus size={13} />}
@@ -715,7 +717,7 @@ export function KasirView({
                           <button
                             type="button"
                             onClick={() => setQty(l.key, l.qty + 1)}
-                            aria-label={`Tambah ${l.name}`}
+                            aria-label={tr('Tambah {a}', { a: l.name })}
                             className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300"
                           >
                             <Plus size={13} />
@@ -728,7 +730,7 @@ export function KasirView({
               </div>
               <div className="space-y-3 border-t border-slate-200 p-4 dark:border-slate-800">
                 <div className="flex items-baseline justify-between">
-                  <span className="fs-14 font-bold text-slate-500 dark:text-slate-400">Total</span>
+                  <span className="fs-14 font-bold text-slate-500 dark:text-slate-400">{tr('Total')}</span>
                   <span className="fsh-28 font-black tabular-nums text-slate-900 dark:text-white">{formatIDR(sum)}</span>
                 </div>
                 <button
@@ -737,7 +739,7 @@ export function KasirView({
                   disabled={!count}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 fs-16 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-40"
                 >
-                  <Check size={19} /> Bayar
+                  <Check size={19} /> {tr('Bayar')}
                 </button>
               </div>
             </aside>
@@ -749,14 +751,14 @@ export function KasirView({
         )}
         {overlays}
         {app ? (
-          <BottomSheet isOpen={recentOpen} onClose={() => setRecentOpen(false)} title="Transaksi hari ini">
+          <BottomSheet isOpen={recentOpen} onClose={() => setRecentOpen(false)} title={tr('Transaksi hari ini')}>
             <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
-              {recentRows.length ? <RecentSales sales={recentRows} /> : <p className="py-6 text-center fs-13 text-slate-400">Belum ada transaksi hari ini.</p>}
+              {recentRows.length ? <RecentSales sales={recentRows} /> : <p className="py-6 text-center fs-13 text-slate-400">{tr('Belum ada transaksi hari ini.')}</p>}
             </div>
           </BottomSheet>
         ) : (
-          <Modal isOpen={recentOpen} onClose={() => setRecentOpen(false)} title="Transaksi hari ini" maxWidth="max-w-md">
-            {recentRows.length ? <RecentSales sales={recentRows} /> : <p className="py-6 text-center fs-13 text-slate-400">Belum ada transaksi hari ini.</p>}
+          <Modal isOpen={recentOpen} onClose={() => setRecentOpen(false)} title={tr('Transaksi hari ini')} maxWidth="max-w-md">
+            {recentRows.length ? <RecentSales sales={recentRows} /> : <p className="py-6 text-center fs-13 text-slate-400">{tr('Belum ada transaksi hari ini.')}</p>}
           </Modal>
         )}
       </div>
@@ -770,7 +772,7 @@ export function KasirView({
           role="status"
           className="fixed inset-x-4 top-4 z-[95] mx-auto max-w-sm rounded-2xl bg-slate-900 px-4 py-3 text-center fs-13 font-semibold text-white shadow-lg"
         >
-          {flash}
+          {trBebas(flash)}
         </div>
       )}
 
@@ -785,19 +787,19 @@ export function KasirView({
           {!embedded && (
             <Link
               href={back}
-              aria-label="Kembali ke Usahaku"
+              aria-label={tr('Kembali ke Usahaku')}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
             >
               <ArrowLeft size={17} />
             </Link>
           )}
           {!compactHead && (
-            <LogoUsaha src={shop.style.logoUrl} alt={`Logo ${shop.name}`} fallback={shop.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-26" />
+            <LogoUsaha src={shop.style.logoUrl} alt={tr('Logo {a}', { a: shop.name })} fallback={shop.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-26" />
           )}
           <div className="min-w-0 flex-1">
             {!compactHead && (
               <p className="flex items-center gap-1.5 fs-11 font-bold uppercase tracking-wider text-white/50">
-                <Store size={12} /> Kasir
+                <Store size={12} /> {tr('Kasir')}
               </p>
             )}
             <h1 className={cn('truncate font-extrabold leading-tight', compactHead ? 'fs-16' : 'fsh-20 md:fsh-24')}>
@@ -806,8 +808,8 @@ export function KasirView({
             </h1>
             {compactHead && shop.style.showStats ? (
               <p className="truncate fs-11 text-white/70">
-                Hari ini {short(todayTotal)} · {book ? book.today.nota : todaySales.length} transaksi
-                {todayCost ? ` · biaya ${short(todayCost)}` : ''}
+                {tr('Hari ini {a} · {n} transaksi', { a: short(todayTotal), n: book ? book.today.nota : todaySales.length })}
+                {todayCost ? ` · ${tr('biaya {a}', { a: short(todayCost) })}` : ''}
               </p>
             ) : (
               shop.style.greeting && <p className="truncate fs-12 text-white/70">{shop.style.greeting}</p>
@@ -822,9 +824,9 @@ export function KasirView({
         {!compactHead && shop.style.showStats && (
           <div className="mt-4 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
             {[
-              ['Omzet hari ini', short(todayTotal)],
-              ['Biaya hari ini', short(-todayCost)],
-              ['Bersih bulan ini', short(monthNetShown)],
+              [tr('Omzet hari ini'), short(todayTotal)],
+              [tr('Biaya hari ini'), short(-todayCost)],
+              [tr('Bersih bulan ini'), short(monthNetShown)],
             ].map(([k, v]) => (
               <div
                 key={k}
@@ -853,7 +855,8 @@ export function KasirView({
           )}
           {!app && (
             <aside
-              aria-label="Struk"
+              data-struk
+              aria-label={tr('Struk')}
               className={cn('hidden lg:sticky lg:top-4 lg:block', strukLeft && 'lg:order-first')}
             >
               {strukFor(false)}
@@ -935,6 +938,8 @@ export function Catalog({
   lines: Line[];
   onAdd: (p: ShopProduct) => void;
 }) {
+  const { tr, kat } = useTeks();
+  const short = usePendek();
   const groups = useMemo(() => {
     const g = groupProducts(products);
     const rank = (name: string) => {
@@ -963,7 +968,7 @@ export function Catalog({
     const p = products.find((x) => samaKode(x, kode));
     if (p) onAdd(p);
     setPilih(null);
-    const pesan = p ? `${p.name} masuk struk` : `Kode ${kode.trim().slice(0, 48)} belum ada di produk`;
+    const pesan = p ? tr('{a} masuk struk', { a: p.name }) : tr('Kode {a} belum ada di produk', { a: kode.trim().slice(0, 48) });
     setKabar(pesan);
     return pesan;
   };
@@ -1013,7 +1018,7 @@ export function Catalog({
     if (products.some((p) => samaKode(p, query))) terimaKode(query);
     else if (hasil.length === 1) {
       onAdd(hasil[0].p);
-      setKabar(`${hasil[0].p.name} masuk struk`);
+      setKabar(tr('{a} masuk struk', { a: hasil[0].p.name }));
     } else return;
     setQuery('');
   };
@@ -1048,8 +1053,8 @@ export function Catalog({
     >
       <CatalogImage
         src={style.categoryImages[g]}
-        alt={g || 'Lainnya'}
-        fallback={<span className={text}>{initials(g || 'Lainnya')}</span>}
+        alt={g || kat('Lainnya')}
+        fallback={<span className={text}>{initials(g || kat('Lainnya'))}</span>}
         className="h-full w-full bg-white"
       />
     </span>
@@ -1076,17 +1081,17 @@ export function Catalog({
               e.preventDefault();
               enterCari();
             }}
-            placeholder={adaKode ? 'Cari nama, SKU, atau barcode…' : 'Cari produk…'}
-            aria-label="Cari produk"
+            placeholder={adaKode ? tr('Cari nama, SKU, atau barcode…') : tr('Cari produk…')}
+            aria-label={tr('Cari produk')}
             className="min-w-0 flex-1 bg-transparent fs-14 font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400 dark:text-white"
           />
           {query && (
-            <button type="button" onClick={() => setQuery('')} aria-label="Hapus pencarian" className="text-slate-400">
+            <button type="button" onClick={() => setQuery('')} aria-label={tr('Hapus pencarian')} className="text-slate-400">
               <X size={15} />
             </button>
           )}
           {adaKode && (
-            <button type="button" onClick={() => setKamera(true)} aria-label="Pindai barcode dengan kamera" title="Pindai barcode" className="-my-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200">
+            <button type="button" onClick={() => setKamera(true)} aria-label={tr('Pindai barcode dengan kamera')} title={tr('Pindai barcode')} className="-my-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200">
               <ScanBarcode size={18} />
             </button>
           )}
@@ -1094,7 +1099,7 @@ export function Catalog({
       )}
       {!style.showSearch && adaKode && (
         <button type="button" onClick={() => setKamera(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 fs-14 font-bold text-slate-700 ring-1 ring-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800">
-          <ScanBarcode size={18} /> Pindai barcode
+          <ScanBarcode size={18} /> {tr('Pindai barcode')}
         </button>
       )}
       {adaKode && kabar && (
@@ -1103,7 +1108,7 @@ export function Catalog({
         </p>
       )}
       {kamera && <PindaiBarcode beruntun onKode={terimaKode} onClose={() => setKamera(false)} />}
-      <UsahaSheet variant={variant} open={pilih !== null} onClose={() => setPilih(null)} title={pilih?.p.name ?? 'Pilih varian'}>
+      <UsahaSheet variant={variant} open={pilih !== null} onClose={() => setPilih(null)} title={pilih?.p.name ?? tr('Pilih varian')}>
         <ul className="grid grid-cols-2 gap-2">
           {pilih?.opsi?.map((o) => {
             const n = qtyOf(o);
@@ -1141,11 +1146,11 @@ export function Catalog({
               themeOf(style).chip,
             )}
           >
-            <ArrowLeft size={15} /> Kembali ke katalog
+            <ArrowLeft size={15} /> {tr('Kembali ke katalog')}
           </button>
           {avatar(active, 'h-9 w-9 rounded-xl', 'fs-12')}
           <span className="min-w-0 truncate fs-16 font-extrabold text-slate-900 dark:text-white">
-            {active || 'Lainnya'}
+            {active || kat('Lainnya')}
           </span>
         </div>
       )}
@@ -1160,7 +1165,7 @@ export function Catalog({
                 <button
                   type="button"
                   onClick={() => open(group)}
-                  aria-label={`Buka daftar harga ${group || 'Lainnya'}`}
+                  aria-label={tr('Buka daftar harga {a}', { a: group || kat('Lainnya') })}
                   className={cn(
                     'relative flex h-full w-full flex-col items-start rounded-[22px] bg-white text-left ring-1 ring-slate-100 transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] dark:bg-slate-900 dark:ring-slate-800',
                     big ? 'gap-3 p-5' : 'gap-2.5 p-4',
@@ -1179,10 +1184,10 @@ export function Catalog({
                         big ? 'fs-18' : 'fs-15',
                       )}
                     >
-                      {group || 'Lainnya'}
+                      {group || kat('Lainnya')}
                     </span>
                     <span className="mt-0.5 block fs-12 text-slate-500 dark:text-slate-400">
-                      {items.length} pilihan · mulai{' '}
+                      {tr('{n} pilihan', { n: items.length })} · {tr('mulai')}{' '}
                       <b className="whitespace-nowrap text-emerald-700 dark:text-emerald-300">{short(min)}</b>
                     </span>
                   </span>
@@ -1196,7 +1201,7 @@ export function Catalog({
           {named && !folder && (
             <div
               role="tablist"
-              aria-label="Kategori"
+              aria-label={tr('Kategori')}
               className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
             >
               {[
@@ -1204,7 +1209,7 @@ export function Catalog({
                 ...groups.map((g) => ({ group: g.group as string | null, n: g.items.length })),
               ].map(({ group, n }) => {
                 const on = active === group;
-                const label = group === null ? 'Semua' : group || 'Lainnya';
+                const label = group === null ? tr('Semua') : group || kat('Lainnya');
                 return (
                   <button
                     key={label}
@@ -1243,7 +1248,7 @@ export function Catalog({
 
           {shown.length === 0 && (
             <p className="rounded-2xl bg-white py-8 text-center fs-13 text-slate-500 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-              Tidak ada yang cocok dengan &ldquo;{query}&rdquo;.
+              {tr('Tidak ada yang cocok dengan “{a}”.', { a: query })}
             </p>
           )}
           {shown.map(({ group, items, kartu }) => (
@@ -1254,8 +1259,8 @@ export function Catalog({
               {named && !(folder && active !== null && !q) && (
                 <p className="mb-2.5 flex items-center gap-2 px-1">
                   {avatar(group, 'h-8 w-8 rounded-xl', 'fs-11')}
-                  <span className="fs-15 font-extrabold text-slate-900 dark:text-white">{group || 'Lainnya'}</span>
-                  <span className="fs-12 font-semibold text-slate-400">{items.length} pilihan</span>
+                  <span className="fs-15 font-extrabold text-slate-900 dark:text-white">{group || kat('Lainnya')}</span>
+                  <span className="fs-12 font-semibold text-slate-400">{tr('{n} pilihan', { n: items.length })}</span>
                 </p>
               )}
               {style.layout === 'list' ? (
@@ -1268,7 +1273,7 @@ export function Catalog({
                         <button
                           type="button"
                           onClick={() => ketuk(c)}
-                          aria-label={c.opsi ? `Pilih varian ${productLabel(p)}` : `Tambah ${productLabel(p)} ke struk`}
+                          aria-label={c.opsi ? tr('Pilih varian {a}', { a: productLabel(p) }) : tr('Tambah {a} ke struk', { a: productLabel(p) })}
                           className={cn(
                             'flex w-full items-center gap-3 rounded-xl px-2 text-left transition-colors',
                             style.size === 'besar' ? 'py-4 fs-16' : 'py-3',
@@ -1281,13 +1286,13 @@ export function Catalog({
                               {p.name}
                             </span>
                             {c.opsi ? (
-                              <span className="block fs-11 text-slate-500 dark:text-slate-400">{c.opsi.length} varian</span>
+                              <span className="block fs-11 text-slate-500 dark:text-slate-400">{tr('{n} varian', { n: c.opsi.length })}</span>
                             ) : style.showUnit && p.unit && (
                               <span className="block fs-11 text-slate-500 dark:text-slate-400">{p.unit}</span>
                             )}
                           </span>
                           <span className="shrink-0 fs-14 font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
-                            {bedaHarga(c) && <span className="fs-11 font-semibold">mulai </span>}
+                            {bedaHarga(c) && <span className="fs-11 font-semibold">{tr('mulai')} </span>}
                             {formatIDR(p.price)}
                           </span>
                           <span
@@ -1320,7 +1325,7 @@ export function Catalog({
                         <button
                           type="button"
                           onClick={() => ketuk(c)}
-                          aria-label={c.opsi ? `Pilih varian ${productLabel(p)}` : `Tambah ${productLabel(p)} ke struk`}
+                          aria-label={c.opsi ? tr('Pilih varian {a}', { a: productLabel(p) }) : tr('Tambah {a} ke struk', { a: productLabel(p) })}
                           className={cn(
                             'relative flex h-full w-full flex-col items-start rounded-2xl text-left transition-all active:scale-[0.97]',
                             compact ? 'p-2' : big ? 'min-h-[104px] p-4' : 'p-3',
@@ -1353,7 +1358,7 @@ export function Catalog({
                           >
                             {p.name}
                           </span>
-                          {c.opsi && <span className="mt-0.5 fs-11 text-slate-500 dark:text-slate-400">{c.opsi.length} varian</span>}
+                          {c.opsi && <span className="mt-0.5 fs-11 text-slate-500 dark:text-slate-400">{tr('{n} varian', { n: c.opsi.length })}</span>}
                           {!c.opsi && style.showUnit && p.unit && !compact && (
                             <span className="mt-0.5 fs-11 text-slate-500 dark:text-slate-400">{p.unit}</span>
                           )}
@@ -1363,7 +1368,7 @@ export function Catalog({
                               compact ? 'pt-1 fs-12' : big ? 'pt-3 fs-19' : 'pt-2 fs-15',
                             )}
                           >
-                            {bedaHarga(c) && <span className="fs-11 font-semibold">mulai </span>}
+                            {bedaHarga(c) && <span className="fs-11 font-semibold">{tr('mulai')} </span>}
                             {formatIDR(p.price)}
                           </span>
                         </button>
@@ -1430,6 +1435,7 @@ export function Struk({
   /** Sakelar harga reseller (hanya kalau ada produk berharga reseller). */
   reseller?: { on: boolean; set: (on: boolean) => void };
 }) {
+  const { tr, trBebas } = useTeks();
   const channels = channelsOf(shop);
   const [chType, setChType] = useState<'langsung' | 'marketplace'>('langsung');
   const [channel, setChannel] = useState(channels.langsung[0] ?? 'Offline');
@@ -1636,13 +1642,13 @@ export function Struk({
       onDone(
         book
           ? isOrder
-            ? `Pesanan ${order.party.trim()} ${formatIDR(total)} tersimpan · ambil ${order.pickup}${Number(order.dp || 0) ? ` · DP ${formatIDR(Number(order.dp))}` : ''}.`
+            ? `${tr('Pesanan {a} {b} tersimpan · ambil {t}', { a: order.party.trim(), b: formatIDR(total), t: order.pickup })}${Number(order.dp || 0) ? ` · ${tr('DP {a}', { a: formatIDR(Number(order.dp)) })}` : ''}.`
             : isBon
-            ? `Bon ${bon.party.trim()} ${formatIDR(total)} tercatat · belum dibayar.`
+            ? tr('Bon {a} {b} tercatat · belum dibayar.', { a: bon.party.trim(), b: formatIDR(total) })
             : chType === 'marketplace' && !settled
-            ? `Penjualan ${channel} ${formatIDR(total)} tercatat · menunggu cair.`
-            : `Penjualan ${formatIDR(total)} tercatat di kas usaha.`
-          : `Penjualan ${formatIDR(total)} tercatat & masuk rekening.`,
+            ? tr('Penjualan {a} {b} tercatat · menunggu cair.', { a: trBebas(channel), b: formatIDR(total) })
+            : tr('Penjualan {a} tercatat di kas usaha.', { a: formatIDR(total) })
+          : tr('Penjualan {a} tercatat & masuk rekening.', { a: formatIDR(total) }),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal mencatat.');
@@ -1675,7 +1681,7 @@ export function Struk({
         </span>
         <div>
           <p className="fs-13 font-semibold text-slate-500 dark:text-slate-400">
-            Tercatat{done.buyer ? ` · ${done.buyer}` : ''}
+            {tr('Tercatat')}{done.buyer ? ` · ${done.buyer}` : ''}
           </p>
           <p className="fsh-28 font-extrabold tabular-nums text-slate-900 dark:text-white">{formatIDR(done.amount)}</p>
         </div>
@@ -1689,7 +1695,7 @@ export function Struk({
               onClick={() => onInvoice(done.entryId!)}
               className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3 fs-13 font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
             >
-              <FileText size={14} /> Buat invoice
+              <FileText size={14} /> {tr('Buat invoice')}
             </button>
           )}
           <button
@@ -1702,14 +1708,14 @@ export function Struk({
             }}
             className="flex items-center justify-center gap-1.5 rounded-full bg-slate-100 py-3 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
           >
-            <Copy size={14} /> Salin struk
+            <Copy size={14} /> {tr('Salin struk')}
           </button>
           <button
             type="button"
             onClick={next}
             className="flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 py-3 fs-13 font-bold text-white hover:bg-emerald-700"
           >
-            <Plus size={14} /> Transaksi baru
+            <Plus size={14} /> {tr('Transaksi baru')}
           </button>
         </div>
       </div>
@@ -1721,7 +1727,7 @@ export function Struk({
       <div className={cn('flex items-center', inSheet ? 'justify-end' : 'justify-between')}>
         {!inSheet && (
           <p className="flex items-center gap-1.5 fs-15 font-extrabold text-slate-900 dark:text-white">
-            <ReceiptText size={17} className="text-emerald-600" /> Struk
+            <ReceiptText size={17} className="text-emerald-600" /> {tr('Struk')}
           </p>
         )}
         {allLines.length > 0 && (
@@ -1733,7 +1739,7 @@ export function Struk({
             }}
             className="flex items-center gap-1 fs-12 font-bold text-slate-400 hover:text-rose-500"
           >
-            <Trash2 size={13} /> Kosongkan
+            <Trash2 size={13} /> {tr('Kosongkan')}
           </button>
         )}
       </div>
@@ -1742,13 +1748,13 @@ export function Struk({
           role="alert"
           className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </p>
       )}
 
       {allLines.length === 0 ? (
         <p className="rounded-2xl border-2 border-dashed border-slate-200 px-4 py-6 text-center fs-13 text-slate-400 dark:border-slate-700">
-          Ketuk produk di katalog untuk memasukkan ke struk.
+          {tr('Ketuk produk di katalog untuk memasukkan ke struk.')}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1768,7 +1774,7 @@ export function Struk({
                     setQty(l.key, l.qty - 1);
                     setOverride(null);
                   }}
-                  aria-label={`Kurangi ${l.name}`}
+                  aria-label={tr('Kurangi {a}', { a: l.name })}
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300"
                 >
                   {l.qty === 1 ? <Trash2 size={13} /> : <Minus size={13} />}
@@ -1782,7 +1788,7 @@ export function Struk({
                     setQty(l.key, l.qty + 1);
                     setOverride(null);
                   }}
-                  aria-label={`Tambah ${l.name}`}
+                  aria-label={tr('Tambah {a}', { a: l.name })}
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300"
                 >
                   <Plus size={13} />
@@ -1798,16 +1804,16 @@ export function Struk({
             value={manual.name}
             onChange={(e) => setManual({ ...manual, name: e.target.value })}
             maxLength={60}
-            placeholder="Item lain"
-            aria-label="Nama item"
+            placeholder={tr('Item lain')}
+            aria-label={tr('Nama item')}
             className={cn(fieldCls, 'px-3 py-2 fs-13')}
           />
           <input
             value={manual.price ? Number(manual.price).toLocaleString('id-ID') : ''}
             onChange={(e) => setManual({ ...manual, price: e.target.value.replace(/\D/g, '').slice(0, 10) })}
             inputMode="numeric"
-            placeholder="Harga"
-            aria-label="Harga item"
+            placeholder={tr('Harga')}
+            aria-label={tr('Harga item')}
             className={cn(fieldCls, 'px-3 py-2 fs-13 tabular-nums')}
           />
           <button
@@ -1818,7 +1824,7 @@ export function Struk({
               setManual(null);
               setOverride(null);
             }}
-            aria-label="Masukkan item"
+            aria-label={tr('Masukkan item')}
             className="rounded-full bg-emerald-600 px-3 text-white disabled:opacity-40"
           >
             <Check size={15} />
@@ -1830,7 +1836,7 @@ export function Struk({
           onClick={() => setManual({ name: '', price: '' })}
           className="flex items-center gap-1 fs-12 font-bold text-violet-600 dark:text-violet-300"
         >
-          <Plus size={13} /> Item di luar katalog
+          <Plus size={13} /> {tr('Item di luar katalog')}
         </button>
       )}
 
@@ -1840,7 +1846,7 @@ export function Struk({
         ))}
       </datalist>
       <label className="block">
-        <span className={labelCls}>{needBuyer ? 'Data pembeli' : 'Pembeli (opsional)'}</span>
+        <span className={labelCls}>{needBuyer ? tr('Data pembeli') : tr('Pembeli (opsional)')}</span>
         <input
           value={buyer}
           list={saranId}
@@ -1850,15 +1856,15 @@ export function Struk({
             setError('');
           }}
           maxLength={60}
-          placeholder={needBuyer ? 'mis. nama, no. HP, atau ID pelanggan' : 'Nama / no. HP pembeli'}
+          placeholder={needBuyer ? tr('mis. nama, no. HP, atau ID pelanggan') : tr('Nama / no. HP pembeli')}
           className={fieldCls}
         />
       </label>
       {reseller && (
         <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-amber-50 px-3 py-2.5 dark:bg-amber-500/10">
           <span>
-            <span className="block fs-13 font-bold text-amber-900 dark:text-amber-200">Pembeli reseller</span>
-            <span className="block fs-11 text-amber-800/70 dark:text-amber-300/70">Harga pindah ke harga reseller</span>
+            <span className="block fs-13 font-bold text-amber-900 dark:text-amber-200">{tr('Pembeli reseller')}</span>
+            <span className="block fs-11 text-amber-800/70 dark:text-amber-300/70">{tr('Harga pindah ke harga reseller')}</span>
           </span>
           <input
             type="checkbox"
@@ -1873,32 +1879,32 @@ export function Struk({
       )}
       {staff ? (
         <p className="rounded-2xl bg-slate-50 px-3 py-2.5 fs-12 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-          Masuk ke <b>{staff.accountName ?? '— belum ditentukan pemilik'}</b> · hari ini
+          {tr('Masuk ke')} <b>{staff.accountName ?? tr('— belum ditentukan pemilik')}</b> {tr('· hari ini')}
         </p>
       ) : book && isOrder ? (
         <div className="space-y-2 rounded-2xl bg-violet-50 p-3 ring-1 ring-violet-200 dark:bg-violet-500/10 dark:ring-violet-500/30">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 fs-13 font-extrabold text-violet-900 dark:text-violet-200">
-              <CalendarClock size={15} /> Pesanan · diambil nanti
+              <CalendarClock size={15} /> {tr('Pesanan · diambil nanti')}
             </p>
             <button type="button" onClick={() => setOrder({ ...order, on: false })} className="fs-12 font-bold text-violet-700 dark:text-violet-300">
-              Jual sekarang saja
+              {tr('Jual sekarang saja')}
             </button>
           </div>
           <p className="fs-11 text-violet-900/80 dark:text-violet-200/80">
-            Belum masuk omzet sampai diambil. DP (kalau ada) langsung masuk kas.
+            {tr('Belum masuk omzet sampai diambil. DP (kalau ada) langsung masuk kas.')}
           </p>
           <label className="block">
-            <span className={labelCls}>Nama pemesan</span>
-            <input value={order.party} list={saranId} autoComplete="off" onChange={(e) => setOrder({ ...order, party: e.target.value, wa: waIkut(order, e.target.value) })} maxLength={60} placeholder="Mis. Bu Ani" className={fieldCls} />
+            <span className={labelCls}>{tr('Nama pemesan')}</span>
+            <input value={order.party} list={saranId} autoComplete="off" onChange={(e) => setOrder({ ...order, party: e.target.value, wa: waIkut(order, e.target.value) })} maxLength={60} placeholder={tr('Mis. Bu Ani')} className={fieldCls} />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className={labelCls}>Tanggal ambil</span>
+              <span className={labelCls}>{tr('Tanggal ambil')}</span>
               <input type="date" value={order.pickup} min={toLocalDateString()} onChange={(e) => setOrder({ ...order, pickup: e.target.value })} className={fieldCls} />
             </label>
             <label className="block">
-              <span className={labelCls}>WA (opsional)</span>
+              <span className={labelCls}>{tr('WA (opsional)')}</span>
               <input
                 value={order.wa}
                 onChange={(e) => setOrder({ ...order, wa: e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 20) })}
@@ -1910,18 +1916,18 @@ export function Struk({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className={labelCls}>DP (opsional)</span>
+              <span className={labelCls}>{tr('DP (opsional)')}</span>
               <input
                 value={order.dp ? Number(order.dp).toLocaleString('id-ID') : ''}
                 onChange={(e) => setOrder({ ...order, dp: e.target.value.replace(/\D/g, '').slice(0, 12) })}
                 inputMode="numeric"
-                placeholder="Rp"
+                placeholder={tr('Rp')}
                 className={cn(fieldCls, 'tabular-nums')}
               />
             </label>
             {Number(order.dp || 0) > 0 && (
               <label className="block">
-                <span className={labelCls}>DP masuk ke</span>
+                <span className={labelCls}>{tr('DP masuk ke')}</span>
                 <select value={kas} onChange={(e) => setKasId(e.target.value)} className={fieldCls}>
                   {book.accounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -1965,28 +1971,28 @@ export function Struk({
                 onClick={() => setOrder({ ...order, on: true, party: order.party || bon.party })}
                 className="flex items-center gap-1 fs-12 font-bold text-violet-600 dark:text-violet-300"
               >
-                <CalendarClock size={13} /> Jadikan pesanan (diambil nanti, bisa DP)
+                <CalendarClock size={13} /> {tr('Jadikan pesanan (diambil nanti, bisa DP)')}
               </button>
             )}
             {isPro ? (
               modalOpen ? (
                 <label className="block">
-                  <span className={labelCls}>Modal pesanan ini (harga beli ke supplier)</span>
+                  <span className={labelCls}>{tr('Modal pesanan ini (harga beli ke supplier)')}</span>
                   <input
                     value={modal ? Number(modal).toLocaleString('id-ID') : ''}
                     onChange={(e) => setModal(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     inputMode="numeric"
-                    placeholder="Rp"
+                    placeholder={tr('Rp')}
                     autoFocus
                     className={cn(fieldCls, 'tabular-nums')}
                   />
                   <span className="mt-1 block fs-11 text-slate-500 dark:text-slate-400">
-                    Dipakai untuk laba pesanan ini, menggantikan harga modal produk. Tidak dilihat akun tim.
+                    {tr('Dipakai untuk laba pesanan ini, menggantikan harga modal produk. Tidak dilihat akun tim.')}
                   </span>
                 </label>
               ) : (
                 <button type="button" onClick={() => setModalOpen(true)} className="fs-12 font-bold text-violet-600 dark:text-violet-300">
-                  + Isi modal pesanan ini (top up, dropship)
+                  {tr('+ Isi modal pesanan ini (top up, dropship)')}
                 </button>
               )
             ) : null}
@@ -1996,7 +2002,7 @@ export function Struk({
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
-            <span className={labelCls}>Masuk ke</span>
+            <span className={labelCls}>{tr('Masuk ke')}</span>
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
@@ -2011,7 +2017,7 @@ export function Struk({
             </select>
           </label>
           <label className="block">
-            <span className={labelCls}>Tanggal</span>
+            <span className={labelCls}>{tr('Tanggal')}</span>
             <input
               type="date"
               value={date}
@@ -2033,15 +2039,15 @@ export function Struk({
       <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-500/10">
         <label className="flex items-center justify-between gap-3">
           <span className="fs-13 font-bold text-emerald-900 dark:text-emerald-200">
-            {isOrder ? 'Total pesanan' : book && chType === 'marketplace' ? 'Harga jual' : isBon ? 'Total bon' : 'Total diterima'}
+            {isOrder ? tr('Total pesanan') : book && chType === 'marketplace' ? tr('Harga jual') : isBon ? tr('Total bon') : tr('Total diterima')}
           </span>
           <span className="flex min-w-0 items-center gap-1 fsh-22 font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
-            <span className="fs-14">Rp</span>
+            <span className="fs-14">{tr('Rp')}</span>
             <input
               value={total ? total.toLocaleString('id-ID') : ''}
               onChange={(e) => setOverride(e.target.value.replace(/\D/g, '').slice(0, 11))}
               inputMode="numeric"
-              aria-label="Total diterima"
+              aria-label={tr('Total diterima')}
               className="w-36 min-w-0 bg-transparent text-right outline-none"
             />
           </span>
@@ -2049,11 +2055,11 @@ export function Struk({
         {override !== null && total !== sum && (
           <p className="mt-1 flex items-center justify-between fs-11 text-emerald-800/70 dark:text-emerald-300/70">
             <span>
-              Harga katalog {formatIDR(sum)}
-              {total < sum ? ` · potongan ${formatIDR(sum - total)}` : ''}
+              {tr('Harga katalog {a}', { a: formatIDR(sum) })}
+              {total < sum ? ` · ${tr('potongan {a}', { a: formatIDR(sum - total) })}` : ''}
             </span>
             <button type="button" onClick={() => setOverride(null)} className="font-bold underline">
-              Pakai harga katalog
+              {tr('Pakai harga katalog')}
             </button>
           </p>
         )}
@@ -2064,13 +2070,13 @@ export function Struk({
         disabled={busy || !allLines.length}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-15 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-40"
       >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {isOrder ? 'Simpan pesanan' : isBon ? 'Catat bon' : 'Bayar & catat'}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {isOrder ? tr('Simpan pesanan') : isBon ? tr('Catat bon') : tr('Bayar & catat')}
       </button>
       </div>
       <p className="text-center fs-11 text-slate-400">
         {book
-          ? 'Masuk ke buku usaha — terpisah dari keuangan pribadimu.'
-          : 'Masuk sebagai pemasukan Usaha & Freelance › Penjualan.'}
+          ? tr('Masuk ke buku usaha — terpisah dari keuangan pribadimu.')
+          : tr('Masuk sebagai pemasukan Usaha & Freelance › Penjualan.')}
       </p>
     </div>
   );
@@ -2105,6 +2111,7 @@ function BookSaleFields(p: {
   /** Id datalist nama pelanggan. */
   saranId: string;
 }) {
+  const { b, tr, trBebas, kat } = useTeks();
   const list = p.chType === 'langsung' ? p.channels.langsung : p.channels.marketplace;
   const chip = (on: boolean) =>
     cn(
@@ -2115,7 +2122,7 @@ function BookSaleFields(p: {
     );
   const kasSelect = (
     <label className="block">
-      <span className={labelCls}>Masuk ke kas</span>
+      <span className={labelCls}>{tr('Masuk ke kas')}</span>
       <select value={p.kas} onChange={(e) => p.setKas(e.target.value)} className={fieldCls}>
         {p.accounts.map((a) => (
           <option key={a.id} value={a.id}>
@@ -2128,7 +2135,7 @@ function BookSaleFields(p: {
   return (
     <div className="space-y-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/50">
       <div>
-        <span className={labelCls}>Jual lewat</span>
+        <span className={labelCls}>{tr('Jual lewat')}</span>
         <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
           {(['langsung', 'marketplace'] as const).map((t) => (
             <button
@@ -2145,14 +2152,14 @@ function BookSaleFields(p: {
                   : 'text-slate-500 dark:text-slate-400',
               )}
             >
-              {t === 'langsung' ? 'Langsung' : 'Marketplace'}
+              {t === 'langsung' ? tr('Langsung') : tr('Marketplace')}
             </button>
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {(list.length ? list : [p.chType === 'langsung' ? 'Offline' : 'Shopee']).map((c) => (
             <button key={c} type="button" onClick={() => p.setChannel(c)} className={chip(p.channel === c)}>
-              {c}
+              {trBebas(c)}
             </button>
           ))}
         </div>
@@ -2160,16 +2167,16 @@ function BookSaleFields(p: {
       {p.chType === 'langsung' ? (
         <>
           <div>
-            <span className={labelCls}>Cara bayar</span>
+            <span className={labelCls}>{tr(b === 'id' ? 'Cara bayar' : 'Metode pembayaran')}</span>
             <div className="flex flex-wrap gap-1.5">
               {PAY_METHODS.map((m) => (
                 <button key={m.id} type="button" onClick={() => p.setPayMethod(m.id)} className={chip(p.payMethod === m.id)}>
-                  {m.label}
+                  {m.id === 'lainnya' ? kat(m.label) : tr(m.label)}
                 </button>
               ))}
               {p.bonReady && (
                 <button type="button" onClick={() => p.setPayMethod('bon')} className={chip(p.payMethod === 'bon')}>
-                  Bon · bayar nanti
+                  {tr('Bon · bayar nanti')}
                 </button>
               )}
             </div>
@@ -2177,23 +2184,23 @@ function BookSaleFields(p: {
           {p.payMethod === 'bon' ? (
             <div className="space-y-2 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-500/30">
               <p className="fs-12 text-amber-900 dark:text-amber-200">
-                Barang keluar sekarang, uangnya nanti. Masuk omzet hari ini, kas bertambah saat pelanggan bayar (bisa dicicil).
+                {tr('Barang keluar sekarang, uangnya nanti. Masuk omzet hari ini, kas bertambah saat pelanggan bayar (bisa dicicil).')}
               </p>
               <label className="block">
-                <span className={labelCls}>Nama pelanggan</span>
+                <span className={labelCls}>{tr('Nama pelanggan')}</span>
                 <input
                   value={p.bon.party}
                   list={p.saranId}
                   autoComplete="off"
                   onChange={(e) => p.setBon({ ...p.bon, party: e.target.value })}
                   maxLength={60}
-                  placeholder="Mis. Bu Rina warung sebelah"
+                  placeholder={tr('Mis. Bu Rina warung sebelah')}
                   className={fieldCls}
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">
-                  <span className={labelCls}>WA (opsional)</span>
+                  <span className={labelCls}>{tr('WA (opsional)')}</span>
                   <input
                     value={p.bon.wa}
                     onChange={(e) => p.setBon({ ...p.bon, wa: e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 20) })}
@@ -2203,12 +2210,12 @@ function BookSaleFields(p: {
                   />
                 </label>
                 <label className="block">
-                  <span className={labelCls}>Jatuh tempo (opsional)</span>
+                  <span className={labelCls}>{tr('Jatuh tempo (opsional)')}</span>
                   <input type="date" value={p.bon.due} min={toLocalDateString()} onChange={(e) => p.setBon({ ...p.bon, due: e.target.value })} className={fieldCls} />
                 </label>
               </div>
               <label className="block">
-                <span className={labelCls}>Tanggal</span>
+                <span className={labelCls}>{tr('Tanggal')}</span>
                 <input type="date" value={p.date} max={toLocalDateString()} onChange={(e) => p.setDate(e.target.value)} className={fieldCls} />
               </label>
             </div>
@@ -2216,7 +2223,7 @@ function BookSaleFields(p: {
             <div className="grid grid-cols-2 gap-2">
               {kasSelect}
               <label className="block">
-                <span className={labelCls}>Tanggal</span>
+                <span className={labelCls}>{tr('Tanggal')}</span>
                 <input type="date" value={p.date} max={toLocalDateString()} onChange={(e) => p.setDate(e.target.value)} className={fieldCls} />
               </label>
             </div>
@@ -2225,7 +2232,7 @@ function BookSaleFields(p: {
       ) : (
         <>
           <div>
-            <span className={labelCls}>Biaya {p.channel} (isi sendiri)</span>
+            <span className={labelCls}>{tr('Biaya {a} (isi sendiri)', { a: trBebas(p.channel) })}</span>
             <ul className="space-y-1.5">
               {p.fees.map((f, i) => (
                 <li key={i} className="grid grid-cols-[1fr_110px_auto] gap-1.5">
@@ -2233,7 +2240,7 @@ function BookSaleFields(p: {
                     value={f.label}
                     onChange={(e) => p.setFees(p.fees.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
                     maxLength={60}
-                    aria-label="Nama biaya"
+                    aria-label={tr('Nama biaya')}
                     className={cn(fieldCls, 'px-3 py-2 fs-13')}
                   />
                   <input
@@ -2242,14 +2249,14 @@ function BookSaleFields(p: {
                       p.setFees(p.fees.map((x, j) => (j === i ? { ...x, amount: e.target.value.replace(/\D/g, '').slice(0, 10) } : x)))
                     }
                     inputMode="numeric"
-                    placeholder="Rp"
-                    aria-label={`Nominal ${f.label || 'biaya'}`}
+                    placeholder={tr('Rp')}
+                    aria-label={tr('Nominal {a}', { a: f.label || tr('biaya') })}
                     className={cn(fieldCls, 'px-3 py-2 fs-13 tabular-nums')}
                   />
                   <button
                     type="button"
                     onClick={() => p.setFees(p.fees.filter((_, j) => j !== i))}
-                    aria-label={`Hapus ${f.label || 'biaya'}`}
+                    aria-label={tr('Hapus {a}', { a: f.label || tr('biaya') })}
                     className="flex w-9 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                   >
                     <X size={15} />
@@ -2267,18 +2274,18 @@ function BookSaleFields(p: {
                   }
                   className="flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 fs-11 font-bold text-orange-700 hover:bg-orange-100 dark:bg-orange-500/10 dark:text-orange-300"
                 >
-                  <Plus size={11} /> {c}
+                  <Plus size={11} /> {trBebas(c)}
                 </button>
               ))}
             </div>
           </div>
           <dl className="space-y-1 rounded-xl bg-white p-2.5 fs-13 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
-              <dt>Total potongan</dt>
+              <dt>{tr('Total potongan')}</dt>
               <dd className="font-bold tabular-nums text-rose-600 dark:text-rose-400">−{formatIDR(p.feeTotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="font-bold text-slate-700 dark:text-slate-200">Uang diterima</dt>
+              <dt className="font-bold text-slate-700 dark:text-slate-200">{tr('Uang diterima')}</dt>
               <dd className="font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
                 {formatIDR(Math.max(0, p.total - p.feeTotal))}
               </dd>
@@ -2286,9 +2293,9 @@ function BookSaleFields(p: {
           </dl>
           <label className="flex cursor-pointer items-center justify-between gap-3">
             <span>
-              <span className="block fs-13 font-bold text-slate-800 dark:text-slate-100">Uang sudah cair</span>
+              <span className="block fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('Uang sudah cair')}</span>
               <span className="block fs-11 text-slate-500 dark:text-slate-400">
-                Belum? Biarkan mati — tandai cair nanti di Beranda.
+                {tr('Belum? Biarkan mati — tandai cair nanti di Beranda.')}
               </span>
             </span>
             <input type="checkbox" checked={p.settled} onChange={(e) => p.setSettled(e.target.checked)} className="h-5 w-5 accent-emerald-600" />
@@ -2296,7 +2303,7 @@ function BookSaleFields(p: {
           <div className={cn('grid gap-2', p.settled ? 'grid-cols-2' : 'grid-cols-1')}>
             {p.settled && kasSelect}
             <label className="block">
-              <span className={labelCls}>Tanggal</span>
+              <span className={labelCls}>{tr('Tanggal')}</span>
               <input type="date" value={p.date} max={toLocalDateString()} onChange={(e) => p.setDate(e.target.value)} className={fieldCls} />
             </label>
           </div>
@@ -2309,13 +2316,14 @@ function BookSaleFields(p: {
 
 type RecentRow = { id: string; type: string; amount: number; note?: string | null; createdAt: string };
 function RecentSales({ sales }: { sales: RecentRow[] }) {
+  const { tr } = useTeks();
   if (!sales.length) return null;
   // createdAt: ISO (buku usaha) atau epoch ms dalam string (transaksi lama).
   const ms = (v: string) => (/^\d+$/.test(v) ? Number(v) : new Date(v).getTime() || 0);
   const list = [...sales].sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 10);
   return (
     <section className="rounded-[26px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-      <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Hari ini</p>
+      <p className="fs-14 font-extrabold text-slate-900 dark:text-white">{tr('Hari ini')}</p>
       <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
         {list.map((t) => {
           const out = t.type === 'pengeluaran';
@@ -2324,16 +2332,16 @@ function RecentSales({ sales }: { sales: RecentRow[] }) {
               <span className="flex min-w-0 items-center gap-1.5 fs-13 text-slate-700 dark:text-slate-200">
                 {out && (
                   <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 fs-10 font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
-                    Biaya
+                    {tr('Biaya')}
                   </span>
                 )}
                 {(t.note ?? '').endsWith(' · via website') && (
                   <span className="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 fs-10 font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-                    🌐 Website
+                    {tr('🌐 Website')}
                   </span>
                 )}
                 <span className="truncate">
-                  {(t.note ?? '').replace(/^\[[^\]]*\]\s*/, '').replace(/ · via website$/, '') || 'Penjualan'}
+                  {(t.note ?? '').replace(/^\[[^\]]*\]\s*/, '').replace(/ · via website$/, '') || tr('Penjualan')}
                 </span>
               </span>
               <span
