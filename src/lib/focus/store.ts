@@ -283,7 +283,6 @@ export const summarize = (list: FocusSession[]) => {
     const key = wibDate(ms);
     return {
       date: key,
-      label: new Date(ms + 7 * 3600_000).toLocaleDateString('id-ID', { weekday: 'short', timeZone: 'UTC' }),
       sec: byDate.get(key) ?? 0,
     };
   });
@@ -300,12 +299,6 @@ export const summarize = (list: FocusSession[]) => {
   };
 };
 
-export const fmtMin = (sec: number) => {
-  const m = Math.round(sec / 60);
-  if (m < 60) return `${m} mnt`;
-  const h = Math.floor(m / 60);
-  return `${h} j${m % 60 ? ` ${m % 60} mnt` : ''}`;
-};
 export const fmtClock = (ms: number) => {
   const total = Math.ceil(ms / 1000);
   const h = Math.floor(total / 3600);
