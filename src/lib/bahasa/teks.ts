@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { bacaBahasa, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
 import { formatIDR, formatShortIDR } from '@/lib/utils';
 import type { KAMUS, Teks } from './kamus';
+import type { KAMUS_OLAHRAGA } from './kamusOlahraga';
 import { namaKategori, namaLibur } from './namaBawaan';
 
 // Terjemahan isi aplikasi (id/en/zh). Pilihan bahasanya satu, dipakai bersama layar depan
@@ -40,14 +41,34 @@ const pantauKamus = (cb: () => void) => {
 };
 const kamusSiap = () => kamus !== null;
 
+// Isi panjang Olahragaku (metode diet & langkah gerakan) punya kamus sendiri, diunduh saat tabnya dibuka.
+let kamusOlahraga: typeof KAMUS_OLAHRAGA | null = null;
+let unduhanOlahraga: Promise<void> | null = null;
+const muatKamusOlahraga = () => {
+  unduhanOlahraga ??= import('./kamusOlahraga').then(
+    (m) => {
+      kamusOlahraga = m.KAMUS_OLAHRAGA;
+      pendengar.forEach((cb) => cb());
+    },
+    () => {
+      unduhanOlahraga = null;
+      window.addEventListener('online', muatKamusOlahraga, { once: true });
+    },
+  );
+};
+const kamusOlahragaSiap = () => kamusOlahraga !== null;
+
 const LOKAL: Record<Bahasa, string> = { id: 'id-ID', en: 'en-GB', zh: 'zh-CN' };
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
 
 const buat = (b: Bahasa) => {
   const cari = (teks: string) => {
-    if (b === 'id' || !kamus || !Object.hasOwn(kamus, teks)) return teks;
-    return kamus[teks as Teks][b === 'en' ? 0 : 1];
+    if (b === 'id') return teks;
+    const i = b === 'en' ? 0 : 1;
+    if (kamus && Object.hasOwn(kamus, teks)) return kamus[teks as Teks][i];
+    if (kamusOlahraga && Object.hasOwn(kamusOlahraga, teks)) return kamusOlahraga[teks][i];
+    return teks;
   };
   return {
     b,
@@ -131,6 +152,15 @@ export function useTeks(selalu = false): AlatTeks {
     if (pakai) muatKamus();
   }, [pakai]);
   return pakai && siap ? ALAT[b] : ALAT.id;
+}
+
+/** Pasang di layar yang menampilkan isi metode/gerakan Olahragaku: memuat kamusnya lalu merender ulang saat siap. */
+export function useKamusOlahraga() {
+  const { b } = useTeks();
+  useSyncExternalStore(pantauKamus, kamusOlahragaSiap, () => false);
+  useEffect(() => {
+    if (b !== 'id') muatKamusOlahraga();
+  }, [b]);
 }
 
 /** Samakan <html lang> dengan bahasa aktif (pelafalan pembaca layar & bentuk huruf Mandarin). */

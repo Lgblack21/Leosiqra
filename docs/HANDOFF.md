@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.49.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.50.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,9 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.50.0 (web saja), menunggu "gas": 3 bahasa tahap 4H = layar Olahragaku (`/olahraga`, `/app/olahraga`, `/olahragaku`).** Tanpa SQL, native & Worker tidak berubah; rumus dan data tersimpan tidak berubah.
+- **2026-12-23 — 4.51.0 (web saja), menunggu "gas": 3 bahasa tahap 4I = isi panjang Olahragaku (`metode.ts`, `gerakan.ts`) dan tab Makan (`components/makan/*`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
+  Isi panjang ada di kamus terpisah `lib/bahasa/kamusOlahraga.ts` (832 teks), dimuat saat tab Metode/Latihan dibuka lewat `useKamusOlahraga()`. Kamus ini sengaja tidak ikut paket offline (`tulis-offline.mjs`). Kalau teks di `metode.ts`/`gerakan.ts` diubah, ubah juga kuncinya di sana: tsc tidak menangkapnya.
+  Belum: jawaban AI, Mandarin belum dibaca penutur asli. Berikutnya: Sehat, Ladang, Teduh, Fokus, Cerita, dan fitur tambahan lain.
+- **2026-12-23 — 4.50.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51301750879, PR 80): 3 bahasa tahap 4H = layar Olahragaku (`/olahraga`, `/app/olahraga`, `/olahragaku`).** Tanpa SQL, native & Worker tidak berubah; rumus dan data tersimpan tidak berubah.
   Bentuk tampilan per bahasa ada di `lib/olahraga/tampil.ts` (`useTampilFit()`): jadwal, dosis, jam, nama kebiasaan & shift bawaan. Isi `lib/olahraga/*` dan yang disimpan tetap Indonesia. `useTeks()` punya `angka()` baru.
-  Belum: isi panjang `metode.ts` & `gerakan.ts` (tahap 4I), tab Makan (`MakanApp`), jawaban AI. Sekalian: angka desimal di target kebiasaan (2,5) tidak lagi terbaca 25.
+  Sekalian: angka desimal di target kebiasaan (2,5) tidak lagi terbaca 25.
 - **2026-12-23 — 4.49.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51286704340, PR 79): 3 bahasa tahap 4G = layar usaha pinjaman, teks saja.** Tanpa SQL, native & Worker tidak berubah; `lib/usaha/pinjaman.ts` (hitungan) dan data yang dikirim ke server tidak disentuh.
   Kunci kelompok telat, frekuensi, nama level, dan jenis jaminan tetap Indonesia di kode, cuma tampilannya lewat `trBebas()`. Tanggal jadwal lewat `useTglJadwal()`. Isi kartu pinjaman (`KartuPinjaman.tsx`), Excel, dan pesan WA sengaja tetap Indonesia. `/tim` (StaffApp) belum.
   Berikutnya: Olahragaku, Sehat, Ladang, Teduh, Fokus, Cerita, dan fitur tambahan lain; lalu tahap 5 (website, login, teks Worker).

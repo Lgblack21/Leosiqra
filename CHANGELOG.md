@@ -225,6 +225,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.48.0 | 23 Des 2026 | Usahaku: Stok, Laporan, dan Tim dalam 3 bahasa |
 | 4.49.0 | 23 Des 2026 | Usahaku: semua layar dalam 3 bahasa |
 | 4.50.0 | 23 Des 2026 | Olahragaku dalam 3 bahasa |
+| 4.51.0 | 23 Des 2026 | Panduan Olahragaku & catatan makan dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -238,6 +239,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.51.0 — 2026-12-23 — Panduan Olahragaku & catatan makan dalam 3 bahasa
+
+- **Isi Olahragaku lengkap dalam Bahasa Indonesia, English, dan 中文**: penjelasan 20 metode diet, contoh menu harian, soal cek kecocokan, serta langkah dan tips 40 gerakan.
+- **Tab Makan** juga ikut bahasa yang kamu pilih: ringkasan kalori, catat makanan, dan panduan singkat dari Leo.
+- Nama makanan dan catatan yang kamu tulis sendiri tidak diubah. Saran dan program buatan Leo masih Bahasa Indonesia.
 
 ## 4.50.0 — 2026-12-23 — Olahragaku dalam 3 bahasa
 
