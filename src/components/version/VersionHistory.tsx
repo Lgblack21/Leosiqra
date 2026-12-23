@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { APP_BUILD, APP_VERSION, NATIVE_VERSION } from '@/lib/version';
 import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import type { ChangelogEntry } from '@/lib/changelog';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 const ERA: Record<number, { name: string; desc: string; dot: string; chip: string }> = {
   3: {
@@ -28,18 +29,25 @@ const ERA: Record<number, { name: string; desc: string; dot: string; chip: strin
     chip: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   },
 };
-const eraOf = (major: number, jalur: Jalur = 'web') =>
+const eraOf = (major: number, jalur: Jalur, { tr }: AlatTeks) =>
   (jalur === 'web' ? ERA[major] : undefined) ?? {
-    name: jalur === 'app' ? `Aplikasi ${major}` : `Leosiqra ${major}`,
+    name: jalur === 'app' ? `${tr('Aplikasi')} ${major}` : `Leosiqra ${major}`,
     desc: '',
     dot: 'bg-violet-500',
     chip: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
   };
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const tgl = (iso: string) => {
+const tgl = (iso: string, t: AlatTeks) => {
   const [y, m, d] = iso.split('-').map(Number);
+  if (t.b !== 'id') return t.tgl(new Date(y, m - 1, d), { day: 'numeric', month: 'short', year: 'numeric' });
   return `${d} ${BULAN[m - 1] ?? ''} ${y}`;
+};
+const bulanTahun = (iso: string, t: AlatTeks) => {
+  const [y, m] = iso.split('-').map(Number);
+  return t.b === 'id'
+    ? `${BULAN[m - 1] ?? ''} ${y}`
+    : t.tgl(new Date(y, m - 1, 1), { month: 'short', year: 'numeric' });
 };
 
 // Markdown kecil dari CHANGELOG: **tebal** dan `kode` saja.
@@ -81,6 +89,8 @@ export function VersionHistory({
   appEntries: ChangelogEntry[];
   variant: 'web' | 'app';
 }) {
+  const teks = useTeks();
+  const { b, tr, trBebas } = teks;
   const versi = useVersiPlatform();
   const native = versi.platform === 'android' || versi.platform === 'ios';
   // Belum memilih tab → di aplikasi Android/iOS langsung riwayat versi Aplikasi, selain itu Web.
@@ -105,7 +115,7 @@ export function VersionHistory({
   const versiKamu = jalur === 'web' ? (native ? '' : APP_VERSION) : native && !versi.lama ? versi.versi : '';
   const current = entries.find((e) => e.version === versiKamu);
   const heroVersi = jalur === 'web' ? APP_VERSION : versiKamu || NATIVE_VERSION;
-  const heroNama = jalur === 'web' ? (native ? 'Web' : versi.nama) : native ? versi.nama : 'Aplikasi';
+  const heroNama = jalur === 'web' ? (native ? 'Web' : versi.nama) : native ? versi.nama : tr('Aplikasi');
   const first = entries[entries.length - 1];
   const shown = era === 'all' ? entries : entries.filter((e) => e.major === era);
   const toggle = (v: string) =>
@@ -125,7 +135,7 @@ export function VersionHistory({
           href="/app/profile"
           className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 dark:text-slate-400"
         >
-          <ArrowLeft size={16} /> Profil
+          <ArrowLeft size={16} /> {tr('Profil')}
         </Link>
       ) : null}
 
@@ -139,7 +149,7 @@ export function VersionHistory({
         <div className="absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-white/10" aria-hidden />
         <div className="relative">
           <div className="flex items-center gap-2 fs-13 font-semibold text-indigo-100">
-            <History size={16} /> Riwayat versi
+            <History size={16} /> {tr('Riwayat versi')}
           </div>
           <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1">
             <h1 className={cn('font-black tracking-tight', app ? 'text-4xl' : 'text-4xl md:text-5xl')}>
@@ -152,25 +162,30 @@ export function VersionHistory({
           </div>
           {current ? (
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-indigo-100">
-              Versi kamu sekarang · {current.title} · {tgl(current.date)}
+              {tr('Versi kamu sekarang')} · {current.title} · {tgl(current.date, teks)}
             </p>
           ) : jalur === 'app' ? (
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-indigo-100">
               {versi.lama
-                ? `Yang terpasang masih versi lama (${versi.versi}) · update ke Android ${NATIVE_VERSION} dari Pengaturan.`
-                : 'Versi terbaru aplikasi Android & iOS. Isi tampilannya ikut versi web, jadi fitur baru tetap datang tanpa pasang ulang.'}
+                ? tr('Yang terpasang masih versi lama ({a}) · update ke Android {b} dari Pengaturan.', {
+                    a: versi.versi,
+                    b: NATIVE_VERSION,
+                  })
+                : tr(
+                    'Versi terbaru aplikasi Android & iOS. Isi tampilannya ikut versi web, jadi fitur baru tetap datang tanpa pasang ulang.',
+                  )}
             </p>
           ) : native ? (
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-indigo-100">
-              Isi tampilan aplikasimu sekarang · versi web {versi.isi}
+              {tr('Isi tampilan aplikasimu sekarang · versi web {a}', { a: versi.isi ?? '' })}
             </p>
           ) : null}
           {first ? (
             <div className="mt-5 grid grid-cols-3 gap-2 text-center">
               {[
-                { n: entries.length, l: 'versi' },
-                { n: majors.length, l: 'generasi' },
-                { n: tgl(first.date).replace(/^\d+ /, ''), l: 'versi pertama' },
+                { n: entries.length, l: tr('versi') },
+                { n: majors.length, l: b === 'en' && majors.length === 1 ? 'generation' : tr('generasi') },
+                { n: bulanTahun(first.date, teks), l: tr('versi pertama') },
               ].map((s) => (
                 <div key={s.l} className="rounded-2xl bg-white/12 px-2 py-2.5 backdrop-blur">
                   <div className="fs-15 font-black leading-tight">{s.n}</div>
@@ -185,7 +200,7 @@ export function VersionHistory({
       <div
         className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900"
         role="tablist"
-        aria-label="Pilih jenis versi"
+        aria-label={tr('Pilih jenis versi')}
       >
         {(
           [
@@ -212,7 +227,7 @@ export function VersionHistory({
         ))}
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Pilih generasi">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label={tr('Pilih generasi')}>
         {(['all', ...majors] as const).map((m) => (
           <button
             key={m}
@@ -227,20 +242,26 @@ export function VersionHistory({
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800',
             )}
           >
-            {m === 'all' ? 'Semua' : eraOf(m, jalur).name}
+            {m === 'all' ? tr('Semua') : eraOf(m, jalur, teks).name}
           </button>
         ))}
       </div>
 
       {entries.length === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800">
-          Riwayat versi belum tersedia.
+          {tr('Riwayat versi belum tersedia.')}
+        </p>
+      ) : null}
+
+      {b !== 'id' && entries.length > 0 ? (
+        <p className="fs-12 text-slate-500 dark:text-slate-400">
+          {tr('Isi catatan tiap versi ditulis dalam bahasa Indonesia.')}
         </p>
       ) : null}
 
       <ol className="relative">
         {shown.map((e, i) => {
-          const meta = eraOf(e.major, jalur);
+          const meta = eraOf(e.major, jalur, teks);
           const eraStart = i === 0 || shown[i - 1].major !== e.major;
           const expanded = open.has(`${jalur}:${e.version}`);
           const isCurrent = e.version === current?.version;
@@ -257,7 +278,7 @@ export function VersionHistory({
                       {meta.name}
                     </span>
                     {meta.desc ? (
-                      <span className="truncate fs-12 text-slate-500 dark:text-slate-400">{meta.desc}</span>
+                      <span className="truncate fs-12 text-slate-500 dark:text-slate-400">{trBebas(meta.desc)}</span>
                     ) : null}
                   </div>
                 </li>
@@ -312,10 +333,10 @@ export function VersionHistory({
                         </span>
                         {isCurrent ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 fs-11 font-bold text-white">
-                            <Sparkles size={11} /> Versi kamu
+                            <Sparkles size={11} /> {tr('Versi kamu')}
                           </span>
                         ) : null}
-                        <span className="fs-12 text-slate-400 dark:text-slate-500">{tgl(e.date)}</span>
+                        <span className="fs-12 text-slate-400 dark:text-slate-500">{tgl(e.date, teks)}</span>
                       </div>
                       <div className="mt-0.5 fs-14 font-semibold leading-snug text-slate-700 dark:text-slate-200">
                         {e.title}

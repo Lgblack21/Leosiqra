@@ -4,6 +4,7 @@ import { LogoUsaha } from '@/components/usahaku/LogoUsaha';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Globe,
   ArrowDownLeft,
   ArrowUpRight,
   Calculator,
@@ -22,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
-import { teksSelisih } from '@/lib/services/shopOpsService';
+import { teksSelisih } from '@/components/usahaku/TutupKasir';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { staffService, staffStockService, type StaffMe, type StaffSale, type StaffTagihan, type TagihanLoan } from '@/lib/services/staffService';
 import { kindOf } from '@/lib/usaha/jenis';
@@ -42,8 +43,13 @@ import type { Shop, ShopProduct } from '@/lib/services/shopService';
 import { Catalog, Struk, lineKey, type Line } from '@/components/ladang/KasirView';
 import { CustomKasirFrame } from '@/components/ladang/CustomKasirFrame';
 import { KASIR_THEME } from '@/components/ladang/kasirTheme';
-import { fieldCls, labelCls, short } from '@/components/ladang/UsahaView';
+import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
+import { DAFTAR_BAHASA } from '@/lib/bahasaDepan';
+import { usePendek } from '@/lib/usaha/pendek';
+import { PilihBahasa } from '@/components/settings/PilihBahasa';
+import { Tebal } from '@/components/peta/Tebal';
 
 // Halaman akun TIM — /tim. Terpisah dari akun pemilik: login username "toko-nama",
 // lalu hanya: Ringkas (penjualan & biaya hari ini), Kasir (usaha yang diberikan:
@@ -70,7 +76,7 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || '?';
 const card = 'rounded-[26px] bg-white ring-1 ring-slate-100';
-const JABATAN: Record<string, string> = { kasir: 'Kasir', petugas: 'Petugas', penagih: 'Penagih' };
+const JABATAN: Record<string, Teks> = { kasir: 'Kasir', petugas: 'Petugas', penagih: 'Penagih' };
 const MENU_PETUGAS = [
   ['p-tagihan', 'Tagihan', ReceiptText],
   ['p-pinjaman', 'Pinjaman', NotebookPen],
@@ -82,11 +88,17 @@ const MENU_KASIR = [
   ['stok', 'Stok', Package],
 ] as const;
 
+/** Nama menu di bahasa lain: beberapa kata pendeknya sudah berarti lain di kamus. */
+const NAMA_LAIN: Partial<Record<Tab, Teks>> = { ringkas: 'Ringkasan', 'p-tagihan': 'Perlu ditagih' };
+const namaMenu = (id: Tab, label: Teks, { b, tr }: AlatTeks) => (b === 'id' ? label : tr(NAMA_LAIN[id] ?? label));
+
 /** Menu aplikasi Tim: bilah bawah di HP/tablet, tab di kepala halaman pada layar lebar. */
 function Menu({ items, tab, go, low, bawah }: { items: typeof MENU_PETUGAS | typeof MENU_KASIR; tab: Tab; go: (t: Tab) => void; low: number; bawah?: boolean }) {
+  const teks = useTeks();
+  const { tr } = teks;
   return (
     <nav
-      aria-label="Menu tim"
+      aria-label={tr('Menu tim')}
       className={
         bawah
           ? 'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden'
@@ -94,7 +106,8 @@ function Menu({ items, tab, go, low, bawah }: { items: typeof MENU_PETUGAS | typ
       }
     >
       <ul className={bawah ? 'mx-auto flex max-w-lg px-2 py-1.5' : 'flex gap-1'}>
-        {items.map(([id, label, Icon]) => {
+        {items.map(([id, nama, Icon]) => {
+          const label = namaMenu(id, nama, teks);
           const on = tab === id;
           const n = id === 'stok' ? low : 0;
           return (
@@ -102,7 +115,7 @@ function Menu({ items, tab, go, low, bawah }: { items: typeof MENU_PETUGAS | typ
               <button
                 type="button"
                 onClick={() => go(id)}
-                aria-label={n > 0 ? `${label}, ${n} hampir habis` : label}
+                aria-label={n > 0 ? tr('{a}, {n} hampir habis', { a: label, n }) : label}
                 aria-current={on ? 'page' : undefined}
                 className={cn(
                   bawah ? 'flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 fs-11 font-bold' : 'flex h-10 items-center gap-2 rounded-xl px-4 fs-13 font-bold',
@@ -126,6 +139,7 @@ function Menu({ items, tab, go, low, bawah }: { items: typeof MENU_PETUGAS | typ
 }
 
 function TodayList({ list, title, empty }: { list: StaffSale[]; title: string; empty?: string }) {
+  const { tr, trBebas } = useTeks();
   if (!list.length) return empty ? <p className={cn(card, 'p-5 text-center fs-13 text-slate-400')}>{empty}</p> : null;
   return (
     <section className={cn(card, 'px-4 pb-2 pt-4 md:px-5')}>
@@ -140,8 +154,8 @@ function TodayList({ list, title, empty }: { list: StaffSale[]; title: string; e
                 {cost ? <ArrowUpRight size={17} /> : <ArrowDownLeft size={17} />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate fs-14 font-semibold text-slate-800">{teks}</span>
-                <span className="block truncate fs-12 text-slate-500">{[cost ? 'Biaya' : 'Penjualan', oleh ? `oleh ${oleh}` : ''].filter(Boolean).join(' · ')}</span>
+                <span className="block truncate fs-14 font-semibold text-slate-800">{trBebas(teks)}</span>
+                <span className="block truncate fs-12 text-slate-500">{[cost ? tr('Biaya') : tr('Penjualan'), oleh ? tr('oleh {a}', { a: oleh }) : ''].filter(Boolean).join(' · ')}</span>
               </span>
               <span className={cn('shrink-0 fs-14 font-extrabold tabular-nums', cost ? 'text-rose-600' : 'text-emerald-700')}>
                 {cost ? '−' : '+'}
@@ -196,7 +210,29 @@ function ShopChips({
   );
 }
 
+/** Akun tim tidak punya halaman Pengaturan, jadi pilihan bahasanya ada di layar masuk dan di bawah tiap halaman. */
+function TombolBahasa({ className }: { className?: string }) {
+  const { b, tr } = useTeks();
+  const [buka, setBuka] = useState(false);
+  return (
+    <div className={cn('flex justify-center', className)}>
+      <button
+        type="button"
+        onClick={() => setBuka(true)}
+        aria-label={tr('Bahasa')}
+        className="flex h-10 items-center gap-2 rounded-xl px-4 fs-13 font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+      >
+        <Globe size={16} /> {DAFTAR_BAHASA.find((x) => x.kode === b)?.nama}
+      </button>
+      <BottomSheet isOpen={buka} onClose={() => setBuka(false)} title={tr('Bahasa')}>
+        <PilihBahasa onPilih={() => setBuka(false)} />
+      </BottomSheet>
+    </div>
+  );
+}
+
 export function StaffApp() {
+  const { b, tr, trBebas, tgl } = useTeks();
   const [me, setMe] = useState<(StaffMe & { hiddenLoanShops?: boolean }) | null>(null);
   const [state, setState] = useState<'loading' | 'login' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
@@ -242,7 +278,7 @@ export function StaffApp() {
     );
   if (state === 'login') return <StaffLogin onDone={load} />;
   if (state === 'error' || !me)
-    return <div className="mx-auto max-w-sm p-8 text-center fs-14 text-rose-600">{error}</div>;
+    return <div className="mx-auto max-w-sm p-8 text-center fs-14 text-rose-600">{trBebas(error)}</div>;
 
   const shop = me.shops.find((s) => s.id === shopId) ?? null;
   const logout = async () => {
@@ -254,7 +290,8 @@ export function StaffApp() {
   const lowBy: Record<string, number> = {};
   for (const m of me.materials ?? []) if (isLow(m)) lowBy[m.shop_id] = (lowBy[m.shop_id] ?? 0) + 1;
   const lowAll = Object.values(lowBy).reduce((a, b) => a + b, 0);
-  const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = tgl(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const keluar = b === 'id' ? 'Keluar' : tr('Keluar dari akun');
   const go = (t: Tab, id?: string) => {
     if (id) setShopId(id);
     setTab(t);
@@ -270,7 +307,7 @@ export function StaffApp() {
           role="status"
           className="fixed inset-x-4 top-4 z-[95] mx-auto max-w-sm rounded-2xl bg-slate-900 px-4 py-3 text-center fs-13 font-semibold text-white shadow-lg"
         >
-          {flash}
+          {trBebas(flash)}
         </div>
       )}
 
@@ -280,17 +317,17 @@ export function StaffApp() {
             {initials(me.staff.name)}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-16 font-extrabold text-slate-900">Halo, {me.staff.name}</h1>
+            <h1 className="truncate fs-16 font-extrabold text-slate-900">{tr('Halo, {a}', { a: me.staff.name })}</h1>
             <p className="truncate fs-12 text-slate-500">
-              <b className="font-bold text-slate-700">{JABATAN[me.staff.role] ?? 'Kasir'}</b> · {today}
-              {me.owner ? ` · tim ${me.owner}` : ''}
+              <b className="font-bold text-slate-700">{tr(JABATAN[me.staff.role] ?? 'Kasir')}</b> · {today}
+              {me.owner ? ` · ${tr('tim {a}', { a: me.owner })}` : ''}
             </p>
           </div>
           {menu && <Menu items={menu} tab={tab} go={go} low={lowAll} />}
           <button
             type="button"
             onClick={() => setPw(true)}
-            aria-label="Ganti sandi"
+            aria-label={tr('Ganti sandi')}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
           >
             <KeyRound size={17} />
@@ -298,10 +335,10 @@ export function StaffApp() {
           <button
             type="button"
             onClick={logout}
-            aria-label="Keluar"
+            aria-label={keluar}
             className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl fs-13 font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 sm:px-3"
           >
-            <LogOut size={17} /> <span className="hidden sm:inline">Keluar</span>
+            <LogOut size={17} /> <span className="hidden sm:inline">{keluar}</span>
           </button>
         </div>
       </header>
@@ -310,13 +347,13 @@ export function StaffApp() {
       {me.shops.length === 0 ? (
         <div className={cn(card, 'p-8 text-center')}>
           <Store size={28} className="mx-auto text-slate-300" />
-          <p className="mt-2 fs-15 font-bold text-slate-900">Belum ada usaha untukmu</p>
+          <p className="mt-2 fs-15 font-bold text-slate-900">{tr('Belum ada usaha untukmu')}</p>
           <p className="mt-1 fs-13 text-slate-500">
             {me.hiddenLoanShops
-              ? 'Usaha pinjaman tidak punya kasir atau stok. Minta pemilik mengubah jabatanmu jadi Petugas atau Penagih di Usahaku › Tim.'
+              ? tr('Usaha pinjaman tidak punya kasir atau stok. Minta pemilik mengubah jabatanmu jadi Petugas atau Penagih di Usahaku › Tim.')
               : me.staff.role === 'kasir'
-                ? 'Minta pemilik usaha memberi akses di Usahaku › Tim.'
-                : 'Jabatanmu khusus usaha pinjaman. Minta pemilik mencentang usaha pinjamannya di Usahaku › Tim.'}
+                ? tr('Minta pemilik usaha memberi akses di Usahaku › Tim.')
+                : tr('Jabatanmu khusus usaha pinjaman. Minta pemilik mencentang usaha pinjamannya di Usahaku › Tim.')}
           </p>
         </div>
       ) : me.staff.role === 'petugas' ? (
@@ -363,10 +400,11 @@ export function StaffApp() {
         </div>
       )}
 
+      <TombolBahasa className="mt-8" />
       </main>
       {menu && <Menu items={menu} tab={tab} go={go} low={lowAll} bawah />}
 
-      <Modal isOpen={pw} onClose={() => setPw(false)} title="Ganti sandi" maxWidth="max-w-sm">
+      <Modal isOpen={pw} onClose={() => setPw(false)} title={tr('Ganti sandi')} maxWidth="max-w-sm">
         <ChangePassword
           onDone={(m) => {
             setPw(false);
@@ -379,6 +417,8 @@ export function StaffApp() {
 }
 
 function StaffLogin({ onDone }: { onDone: () => void }) {
+  const { b, tr, trBebas } = useTeks();
+  const masuk = b === 'id' ? 'Masuk' : tr('Masuk ke akun');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -404,33 +444,33 @@ function StaffLogin({ onDone }: { onDone: () => void }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- ikon statis kecil */}
           <img src="/images/ikon/tim-192.png" alt="" width={64} height={64} className="h-16 w-16 rounded-[18px] ring-1 ring-white/20 lg:h-20 lg:w-20" />
           <h1 className="mt-5 fsh-28 font-extrabold leading-tight tracking-tight lg:fsh-38">Leosiqra Tim</h1>
-          <p className="mt-1 max-w-sm fs-14 text-white/80 lg:fs-16">Tempat kasir, petugas, dan penagih mencatat kerjaan hari ini.</p>
+          <p className="mt-1 max-w-sm fs-14 text-white/80 lg:fs-16">{tr('Tempat kasir, petugas, dan penagih mencatat kerjaan hari ini.')}</p>
         </div>
       </div>
       <div className="relative -mt-7 flex flex-1 justify-center rounded-t-[28px] bg-white px-6 pb-10 pt-8 lg:mt-0 lg:items-center lg:rounded-none lg:p-16">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
           <div>
-            <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">Masuk</h2>
-            <p className="fs-13 text-slate-500">Pakai username dan sandi dari pemilik usaha.</p>
+            <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">{masuk}</h2>
+            <p className="fs-13 text-slate-500">{tr('Pakai username dan sandi dari pemilik usaha.')}</p>
           </div>
           {error && (
             <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600">
-              {error}
+              {trBebas(error)}
             </p>
           )}
           <label className="block">
-            <span className={labelCls}>Username</span>
+            <span className={labelCls}>{tr('Username')}</span>
             <input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               autoCapitalize="none"
-              placeholder="mis. cxa-rina"
+              placeholder={tr('mis. cxa-rina')}
               className={fieldCls}
             />
           </label>
           <label className="block">
-            <span className={labelCls}>Sandi</span>
+            <span className={labelCls}>{tr('Sandi')}</span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className={fieldCls} />
           </label>
           <button
@@ -438,15 +478,16 @@ function StaffLogin({ onDone }: { onDone: () => void }) {
             disabled={busy || !username.trim() || !password}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-15 font-bold text-white hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
           >
-            {busy && <Loader2 size={16} className="animate-spin" />} Masuk
+            {busy && <Loader2 size={16} className="animate-spin" />} {masuk}
           </button>
           <p className="fs-13 text-slate-500">
-            Pemilik usaha? Masuk di{' '}
+            {tr('Pemilik usaha? Masuk di')}{' '}
             <a href="/auth/login" className="font-bold text-emerald-700">
-              halaman login biasa
+              {tr('halaman login biasa')}
             </a>
-            .
+            {b === 'zh' ? '。' : '.'}
           </p>
+          <TombolBahasa className="pt-2" />
         </form>
       </div>
     </div>
@@ -454,6 +495,7 @@ function StaffLogin({ onDone }: { onDone: () => void }) {
 }
 
 function ChangePassword({ onDone }: { onDone: (m: string) => void }) {
+  const { tr, trBebas } = useTeks();
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
   const [busy, setBusy] = useState(false);
@@ -473,15 +515,15 @@ function ChangePassword({ onDone }: { onDone: (m: string) => void }) {
     <div className="space-y-3">
       {error && (
         <p role="alert" className="fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       <label className="block">
-        <span className={labelCls}>Sandi lama</span>
+        <span className={labelCls}>{tr('Sandi lama')}</span>
         <input type="password" value={cur} onChange={(e) => setCur(e.target.value)} className={fieldCls} />
       </label>
       <label className="block">
-        <span className={labelCls}>Sandi baru (min 8)</span>
+        <span className={labelCls}>{tr('Sandi baru (min 8)')}</span>
         <input type="password" value={next} onChange={(e) => setNext(e.target.value)} className={fieldCls} />
       </label>
       <button
@@ -490,7 +532,7 @@ function ChangePassword({ onDone }: { onDone: (m: string) => void }) {
         disabled={busy || !cur || next.length < 8}
         className="h-12 w-full rounded-xl bg-emerald-600 fs-14 font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
       >
-        Simpan
+        {tr('Simpan')}
       </button>
     </div>
   );
@@ -505,6 +547,8 @@ function StaffRingkas({
   lowBy: Record<string, number>;
   go: (t: Tab, id?: string) => void;
 }) {
+  const { tr } = useTeks();
+  const short = usePendek();
   const sales = me.today.filter((t) => !isCost(t));
   const costs = me.today.filter(isCost);
   const mine = sales.filter((t) => (t.note ?? '').endsWith(` · oleh ${me.staff.name}`));
@@ -512,13 +556,13 @@ function StaffRingkas({
   return (
     <section className="space-y-4">
       <PanelUtama className="p-5 pb-6 md:p-6 md:pb-7">
-        <p className="fs-13 font-semibold text-white/75">Penjualan hari ini, semua kasir</p>
+        <p className="fs-13 font-semibold text-white/75">{tr('Penjualan hari ini, semua kasir')}</p>
         <p className="mt-1 fsh-32 font-extrabold leading-none tracking-tight tabular-nums md:fsh-38">{formatIDR(sumOf(sales))}</p>
         <dl className="mt-5 grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-3">
           {[
-            ['Transaksi', String(sales.length)],
-            ['Oleh kamu', short(sumOf(mine))],
-            ['Biaya', short(-sumOf(costs))],
+            [tr('Transaksi'), String(sales.length)],
+            [tr('Oleh kamu'), short(sumOf(mine))],
+            [tr('Biaya'), short(-sumOf(costs))],
           ].map(([k, v]) => (
             <div key={k} className="min-w-0 px-3 first:pl-0">
               <dt className="fs-12 text-white/75">{k}</dt>
@@ -538,7 +582,7 @@ function StaffRingkas({
             <AlertTriangle size={18} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block fs-14 font-extrabold text-amber-900">{low.length} stok hampir habis</span>
+            <span className="block fs-14 font-extrabold text-amber-900">{tr('{n} stok hampir habis', { n: low.length })}</span>
             <span className="block truncate fs-12 text-amber-800">
               {low.map((m) => `${m.name} (${fmtQty(m.stock)} ${m.unit})`).join(', ')}
             </span>
@@ -554,24 +598,24 @@ function StaffRingkas({
           return (
             <li key={s.id} className={cn(card, 'overflow-hidden')}>
               <div className="flex items-center gap-3 px-4 pb-1 pt-4">
-                <LogoUsaha src={s.style.logoUrl} alt={`Logo ${s.name}`} fallback={s.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-22" />
+                <LogoUsaha src={s.style.logoUrl} alt={tr('Logo {a}', { a: s.name })} fallback={s.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-22" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate fs-16 font-extrabold text-slate-900">{s.name}</span>
-                  <span className="block fs-12 text-slate-500">{s.products.length} produk</span>
+                  <span className="block fs-12 text-slate-500">{tr('{n} produk', { n: s.products.length })}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => go('kasir', s.id)}
                   className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 fs-13 font-bold text-white hover:bg-emerald-700"
                 >
-                  <Store size={15} /> Buka kasir
+                  <Store size={15} /> {tr('Buka kasir')}
                 </button>
               </div>
               <div className="grid grid-cols-3 divide-x divide-slate-100 py-3">
                 {[
-                  ['Hari ini', short(sumOf(list)), ''],
-                  ['Transaksi', String(list.length), ''],
-                  ['Biaya', short(-c), c ? 'text-rose-600' : ''],
+                  [tr('Hari ini'), short(sumOf(list)), ''],
+                  [tr('Transaksi'), String(list.length), ''],
+                  [tr('Biaya'), short(-c), c ? 'text-rose-600' : ''],
                 ].map(([k, v, cls]) => (
                   <span key={k} className="min-w-0 px-2 text-center">
                     <span className="block truncate fs-12 text-slate-500">{k}</span>
@@ -588,7 +632,7 @@ function StaffRingkas({
                   className="flex w-full items-center justify-between border-t border-slate-100 px-4 py-2.5 fs-12 font-bold text-amber-700 hover:bg-amber-50/60"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Package size={14} /> {lowBy[s.id]} stok hampir habis
+                    <Package size={14} /> {tr('{n} stok hampir habis', { n: lowBy[s.id] })}
                   </span>
                   <ChevronRight size={14} />
                 </button>
@@ -597,7 +641,7 @@ function StaffRingkas({
           );
         })}
       </ul>
-      <TodayList list={me.today} title="Transaksi hari ini" empty="Belum ada transaksi hari ini." />
+      <TodayList list={me.today} title={tr('Transaksi hari ini')} empty={tr('Belum ada transaksi hari ini.')} />
     </section>
   );
 }
@@ -617,6 +661,8 @@ function StaffKasir({
   onSold: (m: string) => void;
   say: (m: string) => void;
 }) {
+  const { b, tr } = useTeks();
+  const short = usePendek();
   const [lines, setLines] = useState<Line[]>([]);
   const [sheet, setSheet] = useState(false);
   const [spending, setSpending] = useState(false);
@@ -659,7 +705,8 @@ function StaffKasir({
       onAdd={add}
       setQty={setQty}
       clear={() => setLines([])}
-      onDone={(m) => (/tercatat/.test(m) ? onSold(m) : say(m))}
+      // Selain dua pesan salin struk, semuanya berarti penjualan baru tercatat (teksnya ikut bahasa, jadi tidak dicek dari katanya).
+      onDone={(m) => (/^(Struk tersalin|Tidak bisa menyalin)/.test(m) ? say(m) : onSold(m))}
       inSheet={inSheet}
       onNew={() => setSheet(false)}
       staff={staffProps}
@@ -672,25 +719,25 @@ function StaffKasir({
     <div className="space-y-4">
       <section className={cn('web-keep rounded-[28px] p-4 text-white md:p-5', themeHeader(shop))}>
         <div className="flex items-center gap-3">
-          <LogoUsaha src={shop.style.logoUrl} alt={`Logo ${shop.name}`} fallback={shop.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-26" />
+          <LogoUsaha src={shop.style.logoUrl} alt={tr('Logo {a}', { a: shop.name })} fallback={shop.emoji || '🏪'} className="h-12 w-12 rounded-2xl fsh-26" />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 fs-11 font-bold uppercase tracking-wider text-white/50">
-              <Store size={12} /> Kasir
+              <Store size={12} /> {tr('Kasir')}
             </p>
             <h1 className="truncate fsh-20 font-extrabold leading-tight md:fsh-24">{shop.name}</h1>
             {shop.style.greeting && <p className="truncate fs-12 text-white/70">{shop.style.greeting}</p>}
           </div>
           <div className="hidden shrink-0 gap-1.5 sm:flex">
             <button type="button" onClick={() => setSpending(true)} className={actBtn}>
-              <Wallet size={15} /> Biaya
+              <Wallet size={15} /> {tr('Biaya')}
             </button>
             {bisaTutup && (
               <button type="button" onClick={() => setClosing(true)} className={actBtn}>
-                <Calculator size={15} /> Tutup kasir
+                <Calculator size={15} /> {tr('Tutup kasir')}
               </button>
             )}
             <button type="button" onClick={onStock} className={actBtn}>
-              <Package size={15} /> Stok
+              <Package size={15} /> {tr('Stok')}
               {low > 0 && (
                 <span className="rounded-full bg-amber-400 px-1.5 fs-10 font-extrabold text-slate-900">{low}</span>
               )}
@@ -699,31 +746,31 @@ function StaffKasir({
         </div>
         <div className="mt-3 grid grid-cols-2 gap-1.5 sm:hidden">
           <button type="button" onClick={() => setSpending(true)} className={cn(actBtn, 'rounded-2xl py-2.5')}>
-            <Wallet size={15} /> Catat biaya
+            <Wallet size={15} /> {tr('Catat biaya')}
           </button>
           <button type="button" onClick={onStock} className={cn(actBtn, 'rounded-2xl py-2.5')}>
-            <Package size={15} /> Stok
+            <Package size={15} /> {tr('Stok')}
             {low > 0 && (
               <span className="rounded-full bg-amber-400 px-1.5 fs-10 font-extrabold text-slate-900">{low}</span>
             )}
           </button>
           {bisaTutup && (
             <button type="button" onClick={() => setClosing(true)} className={cn(actBtn, 'col-span-2 rounded-2xl py-2.5')}>
-              <Calculator size={15} /> Tutup kasir
+              <Calculator size={15} /> {tr('Tutup kasir')}
             </button>
           )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
           {[
-            ['Omzet hari ini', short(sumOf(todaySales))],
-            ['Oleh kamu', short(sumOf(mine))],
-            ['Biaya hari ini', short(-todayCost)],
+            [tr('Omzet hari ini'), short(sumOf(todaySales))],
+            [tr('Oleh kamu'), short(sumOf(mine))],
+            [tr('Biaya hari ini'), short(-todayCost)],
           ].map(([k, v]) => (
             <div
               key={k}
               className="min-w-0 rounded-2xl last:col-span-2 min-[380px]:last:col-span-1 bg-white/[0.07] px-2.5 py-2.5 ring-1 ring-white/10 min-[380px]:px-3"
             >
-              <p className="truncate fs-10 text-white/55 min-[380px]:fs-11">{k}</p>
+              <p className={cn('fs-10 text-white/55 min-[380px]:fs-11', b === 'id' ? 'truncate' : 'leading-tight')}>{k}</p>
               <p className="truncate fs-14 font-extrabold tabular-nums tracking-tight min-[380px]:fs-16">{v}</p>
             </div>
           ))}
@@ -746,7 +793,7 @@ function StaffKasir({
         ) : (
           <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} />
         )}
-        <aside aria-label="Struk" className="hidden lg:sticky lg:top-24 lg:block">
+        <aside aria-label={tr('Struk')} className="hidden lg:sticky lg:top-24 lg:block">
           {struk(false)}
         </aside>
       </div>
@@ -768,22 +815,22 @@ function StaffKasir({
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block fs-11 text-white/70">{count ? `${count} item di struk` : 'Struk kosong'}</span>
+            <span className="block fs-11 text-white/70">{count ? tr('{n} item di struk', { n: count }) : tr('Struk kosong')}</span>
             <span className="block fs-16 font-extrabold tabular-nums">
-              {count ? formatIDR(sum) : 'Ketuk produk untuk mulai'}
+              {count ? formatIDR(sum) : tr('Ketuk produk untuk mulai')}
             </span>
           </span>
           {count > 0 && (
             <span className="shrink-0 rounded-full bg-white px-3.5 py-2 fs-13 font-extrabold text-emerald-700">
-              Bayar
+              {tr('Bayar')}
             </span>
           )}
         </button>
       </div>
-      <BottomSheet isOpen={sheet} onClose={() => setSheet(false)} title="Struk">
+      <BottomSheet isOpen={sheet} onClose={() => setSheet(false)} title={tr('Struk')}>
         <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">{struk(true)}</div>
       </BottomSheet>
-      <BottomSheet isOpen={spending} onClose={() => setSpending(false)} title="Catat pengeluaran">
+      <BottomSheet isOpen={spending} onClose={() => setSpending(false)} title={tr('Catat pengeluaran')}>
         <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
           <ExpenseForm
             key={String(spending)}
@@ -800,18 +847,20 @@ function StaffKasir({
           />
         </div>
       </BottomSheet>
-      <BottomSheet isOpen={closing} onClose={() => setClosing(false)} title="Tutup kasir">
+      <BottomSheet isOpen={closing} onClose={() => setClosing(false)} title={tr('Tutup kasir')}>
         <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
           {closing && <TutupTim shopId={shop.id} onClose={() => setClosing(false)} />}
         </div>
       </BottomSheet>
-      <TodayList list={todayShop} title="Hari ini" />
+      <TodayList list={todayShop} title={tr('Hari ini')} />
     </div>
   );
 }
 
 // Kasir menghitung laci tanpa melihat saldo yang seharusnya; hasilnya (pas/kurang/lebih) baru muncul setelah disimpan.
 function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) {
+  const teks = useTeks();
+  const { tr, trBebas } = teks;
   const [info, setInfo] = useState<{ kas_name: string | null; alasan: string | null } | null>(null);
   const [counted, setCounted] = useState('');
   const [diff, setDiff] = useState<number | null>(null);
@@ -838,10 +887,10 @@ function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) 
   if (diff !== null)
     return (
       <div className="space-y-4 text-center">
-        <p className={cn('fsh-26 font-black tabular-nums', diff === 0 ? 'text-emerald-700' : diff < 0 ? 'text-rose-600' : 'text-amber-600')}>{teksSelisih(diff)}</p>
-        <p className="fs-13 text-slate-500">Hitunganmu tersimpan dan bisa dilihat pemilik usaha.</p>
+        <p className={cn('fsh-26 font-black tabular-nums', diff === 0 ? 'text-emerald-700' : diff < 0 ? 'text-rose-600' : 'text-amber-600')}>{teksSelisih(diff, teks)}</p>
+        <p className="fs-13 text-slate-500">{tr('Hitunganmu tersimpan dan bisa dilihat pemilik usaha.')}</p>
         <button type="button" onClick={onClose} className={btn}>
-          Selesai
+          {tr('Selesai')}
         </button>
       </div>
     );
@@ -849,17 +898,17 @@ function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) 
     <div className="space-y-3">
       {error && (
         <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       {!info ? (
         !error && <div className="h-32 animate-pulse rounded-2xl bg-slate-100" />
       ) : info.alasan ? (
-        <p className="fs-14 leading-relaxed text-slate-600">{info.alasan}</p>
+        <p className="fs-14 leading-relaxed text-slate-600">{trBebas(info.alasan)}</p>
       ) : (
         <>
           <label className="block">
-            <span className="mb-1 block fs-13 font-bold text-slate-700">Uang tunai di {info.kas_name} sekarang</span>
+            <span className="mb-1 block fs-13 font-bold text-slate-700">{tr('Uang tunai di {a} sekarang', { a: info.kas_name ?? '' })}</span>
             <input
               value={counted === '' ? '' : Number(counted).toLocaleString('id-ID')}
               onChange={(e) => setCounted(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -868,9 +917,9 @@ function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) 
               className="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 fsh-22 font-extrabold tabular-nums text-slate-900 outline-none focus:border-emerald-500"
             />
           </label>
-          <p className="fs-12 text-slate-500">Hitung uang tunai saja. QRIS dan transfer tidak ikut.</p>
+          <p className="fs-12 text-slate-500">{tr('Hitung uang tunai saja. QRIS dan transfer tidak ikut.')}</p>
           <button type="button" onClick={save} disabled={busy || counted === ''} className={btn}>
-            {busy ? 'Menyimpan…' : 'Simpan hitungan'}
+            {busy ? tr('Menyimpan…') : tr('Simpan hitungan')}
           </button>
         </>
       )}
@@ -891,6 +940,7 @@ function StaffStock({
   say: (m: string) => void;
   onChanged: () => Promise<void>;
 }) {
+  const { tr, trBebas } = useTeks();
   const [data, setData] = useState<StockData | null>(null);
   const [buy, setBuy] = useState<StockMaterial | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -919,22 +969,25 @@ function StaffStock({
           <Package size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="fs-11 font-bold uppercase tracking-wider text-white/55">Stok</p>
+          <p className="fs-11 font-bold uppercase tracking-wider text-white/55">{tr('Stok')}</p>
           <p className="truncate fs-18 font-extrabold">{shop.name}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="fs-11 text-white/55">Bahan / barang</p>
+          <p className="fs-11 text-white/55">{tr('Bahan / barang')}</p>
           <p className="fs-18 font-extrabold tabular-nums">{mats.length}</p>
         </div>
       </div>
       {loadError && (
         <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600">
-          {loadError}
+          {trBebas(loadError)}
         </p>
       )}
       <p className="px-1 fs-12 text-slate-500">
-        Catat bahan yang <b>dipakai</b>, <b>masuk</b>, atau <b>hitung fisik</b>. Beli pakai uang toko → tombol{' '}
-        <b>Beli</b> di tiap bahan (pengeluaran & stok tercatat sekaligus). Semua tercatat atas namamu.
+        <Tebal
+          teks={tr(
+            'Catat bahan yang **dipakai**, **masuk**, atau **hitung fisik**. Beli pakai uang toko → tombol **Beli** di tiap bahan (pengeluaran & stok tercatat sekaligus). Semua tercatat atas namamu.',
+          )}
+        />
       </p>
       <div className={cn(card, 'p-3 md:p-4')}>
         <StockView
@@ -948,7 +1001,7 @@ function StaffStock({
           onBuy={(m) => setBuy(m)}
         />
       </div>
-      <BottomSheet isOpen={Boolean(buy)} onClose={() => setBuy(null)} title="Catat pengeluaran">
+      <BottomSheet isOpen={Boolean(buy)} onClose={() => setBuy(null)} title={tr('Catat pengeluaran')}>
         <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
           {buy && (
             <ExpenseForm
@@ -1023,6 +1076,7 @@ const asBorrower = (l: TagihanLoan): Borrower => ({
 
 /** Penagih: siapa yang perlu ditagih hari ini + terima angsuran (masuk ke kas usaha yang ditentukan pemilik). */
 function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
+  const { tr, trBebas } = useTeks();
   const [data, setData] = useState<StaffTagihan | null>(null);
   const [error, setError] = useState('');
   const [pay, setPay] = useState<TagihanLoan | null>(null);
@@ -1045,7 +1099,7 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
   if (error && !data)
     return (
       <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600">
-        {error}
+        {trBebas(error)}
       </p>
     );
   if (!data) return <div className="h-40 animate-pulse rounded-[22px] bg-slate-100" />;
@@ -1064,32 +1118,33 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
     <button
       type="button"
       onClick={() => setKartu(l)}
-      aria-label={`Kartu pinjaman ${l.name}`}
+      aria-label={tr('Kartu pinjaman {a}', { a: l.name })}
       className="flex h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
     >
       <IdCard size={17} />
     </button>
   );
   const kelompok = [
-    { judul: 'Telat, dahulukan', list: perlu.filter((r) => r.st.telat > 0) },
-    { judul: 'Jadwal hari ini', list: perlu.filter((r) => r.st.telat === 0) },
+    { judul: tr('Telat, dahulukan'), list: perlu.filter((r) => r.st.telat > 0) },
+    { judul: tr('Jadwal hari ini'), list: perlu.filter((r) => r.st.telat === 0) },
   ].filter((g) => g.list.length > 0);
 
   return (
     <div className="space-y-4">
       <KepalaTagihan
-        kiri={{ label: 'Perlu ditagih', nilai: formatIDR(target), ket: `${perlu.length} orang` }}
-        kanan={{ label: 'Kamu terima hari ini', nilai: formatIDR(masuk), ket: data.kasName ? `masuk ke ${data.kasName}` : 'kas usaha belum disiapkan' }}
+        kiri={{ label: tr('Perlu ditagih'), nilai: formatIDR(target), ket: tr('{n} orang', { n: perlu.length }) }}
+        kanan={{ label: tr('Kamu terima hari ini'), nilai: formatIDR(masuk), ket: data.kasName ? tr('masuk ke {a}', { a: data.kasName }) : tr('kas usaha belum disiapkan') }}
       />
       {!data.kasName && (
         <p className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 fs-13 font-semibold text-amber-800">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" /> Pemilik usaha belum menyiapkan kas usaha. Angsuran belum bisa dicatat.
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />{' '}
+          {tr('Pemilik usaha belum menyiapkan kas usaha. Angsuran belum bisa dicatat.')}
         </p>
       )}
       {data.pegang && <KartuPegang p={data.pegang} />}
       {telat.length > 1 && !q.trim() && (
         <button type="button" onClick={() => setIngat(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white fs-13 font-bold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 md:w-auto md:px-4">
-          <MessageCircle size={16} /> Ingatkan semua yang telat ({telat.length})
+          <MessageCircle size={16} /> {tr('Ingatkan semua yang telat ({n})', { n: telat.length })}
         </button>
       )}
       {data.loans.length > 6 && (
@@ -1097,16 +1152,16 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          aria-label="Cari nama atau nomor anggota"
-          placeholder="Cari nama atau nomor anggota"
+          aria-label={tr('Cari nama atau nomor anggota')}
+          placeholder={tr('Cari nama atau nomor anggota')}
           className={cn(fieldCls, 'bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-600')}
         />
       )}
-      {kelompok.length === 0 && <Kosong>{q.trim() ? 'Tidak ada tagihan dengan nama itu.' : 'Semua sudah beres untuk hari ini.'}</Kosong>}
+      {kelompok.length === 0 && <Kosong>{q.trim() ? tr('Tidak ada tagihan dengan nama itu.') : tr('Semua sudah beres untuk hari ini.')}</Kosong>}
       {kelompok.map((g) => (
         <section key={g.judul} className={cn(card, 'overflow-hidden')}>
           <h2 className="flex items-baseline justify-between gap-3 px-4 pt-4 fs-15 font-extrabold text-slate-900 md:px-5">
-            {g.judul} <span className="fs-12 font-semibold text-slate-500">{g.list.length} orang</span>
+            {g.judul} <span className="fs-12 font-semibold text-slate-500">{tr('{n} orang', { n: g.list.length })}</span>
           </h2>
           <ul className="divide-y divide-slate-100">
             {g.list.map(({ l, st }) => (
@@ -1114,7 +1169,7 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
                 key={l.id}
                 avatar={<Inisial nama={l.name} className="h-11 w-11" />}
                 nama={l.name}
-                ket={`${l.memberNo ? `${l.memberNo} · ` : ''}ke-${st.ke} dari ${l.count} · ${l.frequency}`}
+                ket={`${l.memberNo ? `${l.memberNo} · ` : ''}${tr('ke-{n} dari {m}', { n: st.ke, m: l.count })} · ${trBebas(l.frequency)}`}
                 st={st}
                 hariIni={0}
                 wa={l.wa ? waLink(l.wa, pesan(l.name, st.tagihan)) : null}
@@ -1128,22 +1183,22 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
       ))}
       {aman.length > 0 && (
         <section className={cn(card, 'px-4 pb-1 pt-4 md:px-5')}>
-          <h2 className="fs-15 font-extrabold text-slate-900">Peminjam lain</h2>
+          <h2 className="fs-15 font-extrabold text-slate-900">{tr('Peminjam lain')}</h2>
           <ul className="mt-1 divide-y divide-slate-100">
             {aman.map(({ l, st }) => (
               <li key={l.id} className="flex items-center gap-2 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate fs-14 font-bold text-slate-900">{l.name}</p>
                   <p className="fs-12 leading-snug text-slate-500">
-                    {l.memberNo ? `${l.memberNo} · ` : ''}ke-{st.ke} dari {l.count} · sisa {formatIDR(st.sisa)}
+                    {l.memberNo ? `${l.memberNo} · ` : ''}{tr('ke-{n} dari {m}', { n: st.ke, m: l.count })} · {tr('sisa {a}', { a: formatIDR(st.sisa) })}
                   </p>
                   <p className="fs-12 font-semibold text-emerald-700">
-                    {l.paidByMeToday > 0 ? `Sudah bayar ${formatIDR(l.paidByMeToday)} hari ini` : st.diMuka > 0 ? `Lebih bayar ${formatIDR(st.diMuka)}` : 'Tidak ada tagihan hari ini'}
+                    {l.paidByMeToday > 0 ? tr('Sudah bayar {a} hari ini', { a: formatIDR(l.paidByMeToday) }) : st.diMuka > 0 ? tr('Lebih bayar {a}', { a: formatIDR(st.diMuka) }) : tr('Tidak ada tagihan hari ini')}
                   </p>
                 </div>
                 {kartuBtn(l)}
                 <button type="button" onClick={() => setPay(l)} className="h-10 shrink-0 rounded-xl bg-slate-100 px-3.5 fs-13 font-bold text-slate-700 hover:bg-slate-200">
-                  Terima
+                  {tr('Terima')}
                 </button>
               </li>
             ))}
@@ -1151,25 +1206,25 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
         </section>
       )}
 
-      <BottomSheet isOpen={ingat} onClose={() => setIngat(false)} title="Ingatkan yang telat">
+      <BottomSheet isOpen={ingat} onClose={() => setIngat(false)} title={tr('Ingatkan yang telat')}>
         {ingat && (
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <IngatkanUrut
               kunci={`${shop.id}:${data.today}`}
-              list={telat.map(({ l, st }) => ({ id: l.id, nama: l.name, wa: l.wa, ket: `telat ${st.telat} hari`, tagihan: st.tagihan, pesan: pesan(l.name, st.tagihan) }))}
+              list={telat.map(({ l, st }) => ({ id: l.id, nama: l.name, wa: l.wa, ket: tr('telat {n} hari', { n: st.telat }), tagihan: st.tagihan, pesan: pesan(l.name, st.tagihan) }))}
               onDone={() => setIngat(false)}
             />
           </div>
         )}
       </BottomSheet>
-      <BottomSheet isOpen={!!kartu} onClose={() => setKartu(null)} title={kartu ? `Kartu pinjaman · ${kartu.name}` : 'Kartu pinjaman'}>
+      <BottomSheet isOpen={!!kartu} onClose={() => setKartu(null)} title={kartu ? `${tr('Kartu pinjaman')} · ${kartu.name}` : tr('Kartu pinjaman')}>
         {kartu && (
           <div className="pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <KartuPinjaman shop={shop} loan={asLoan(kartu)} borrower={asBorrower(kartu)} payments={data.payments} today={data.today} />
           </div>
         )}
       </BottomSheet>
-      <BottomSheet isOpen={!!pay} onClose={() => setPay(null)} title={pay ? `Terima angsuran · ${pay.name}` : 'Terima angsuran'}>
+      <BottomSheet isOpen={!!pay} onClose={() => setPay(null)} title={pay ? `${tr('Terima angsuran')} · ${pay.name}` : tr('Terima angsuran')}>
         {pay && (
           <TerimaForm
             key={pay.id}
@@ -1180,7 +1235,13 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
             onSave={async (amount, requestId, denda) => {
               const r = await staffService.terima(shop.id, pay.id, { requestId, amount, denda });
               setPay(null);
-              say(r.lunas ? `${pay.name} lunas. 🎉` : `Angsuran ${formatIDR(amount)}${denda ? ` + denda ${formatIDR(denda)}` : ''} dari ${pay.name} tercatat.`);
+              say(
+                r.lunas
+                  ? tr('{a} lunas. 🎉', { a: pay.name })
+                  : denda
+                    ? tr('Angsuran {a} + denda {b} dari {c} tercatat.', { a: formatIDR(amount), b: formatIDR(denda), c: pay.name })
+                    : tr('Angsuran {a} dari {c} tercatat.', { a: formatIDR(amount), c: pay.name }),
+              );
               await load();
             }}
           />
@@ -1203,6 +1264,7 @@ function TerimaForm({
   kasName: string | null;
   onSave: (amount: number, requestId: string, denda: number) => Promise<void>;
 }) {
+  const { tr, trBebas } = useTeks();
   const [denda, setDenda] = useState(saranDenda.nominal);
   const [amount, setAmount] = useState(String(Math.min(st.sisa, st.tagihan > 0 ? st.tagihan : loan.installment)));
   const [requestId] = useState(() => crypto.randomUUID());
@@ -1212,7 +1274,7 @@ function TerimaForm({
   const pilihan = Array.from(new Set([st.tagihan, loan.installment].filter((v) => v > 0 && v <= st.sisa)));
   const submit = async () => {
     if (n < 1) return setError('Isi nominal yang diterima.');
-    if (n > st.sisa) return setError(`Melebihi sisa pinjaman (${formatIDR(st.sisa)}).`);
+    if (n > st.sisa) return setError(tr('Melebihi sisa pinjaman ({a}).', { a: formatIDR(st.sisa) }));
     setBusy(true);
     setError('');
     try {
@@ -1225,10 +1287,10 @@ function TerimaForm({
   return (
     <div className="space-y-3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
       <p className="fs-12 text-slate-500">
-        Tagihan hari ini {formatIDR(st.tagihan)} · sisa pinjaman {formatIDR(st.sisa)}
+        {tr('Tagihan hari ini {a} · sisa pinjaman {b}', { a: formatIDR(st.tagihan), b: formatIDR(st.sisa) })}
       </p>
       <label className="block">
-        <span className={labelCls}>Uang yang diterima</span>
+        <span className={labelCls}>{tr('Uang yang diterima')}</span>
         <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} className={fieldCls} />
       </label>
       {pilihan.length > 0 && (
@@ -1241,10 +1303,10 @@ function TerimaForm({
         </div>
       )}
       {saranDenda.nominal > 0 && <DendaIsian saran={saranDenda} nilai={denda} onUbah={setDenda} />}
-      <p className="fs-11 text-slate-500">Masuk ke {kasName ?? 'kas usaha'} · dicatat atas namamu, tanggal hari ini.</p>
+      <p className="fs-11 text-slate-500">{tr('Masuk ke {a} · dicatat atas namamu, tanggal hari ini.', { a: kasName ?? tr('kas usaha') })}</p>
       {error && (
         <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       <button
@@ -1253,7 +1315,7 @@ function TerimaForm({
         onClick={submit}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-15 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
       >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />} Terima {n > 0 ? formatIDR(n + denda) : ''}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />} {tr('Terima')} {n > 0 ? formatIDR(n + denda) : ''}
       </button>
     </div>
   );

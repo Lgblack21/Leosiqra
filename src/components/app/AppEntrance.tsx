@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { readResolvedTheme } from '@/context/ThemeContext';
 import { useTema } from '@/lib/tema';
 import { applyBarColor } from '@/lib/themeColor';
+import { t, useBahasa } from '@/lib/bahasaDepan';
 import { cn } from '@/lib/utils';
 
 // Bahan bersama layar pembuka & masuk/daftar khusus aplikasi (PWA + APK):
@@ -114,6 +115,7 @@ export function SplashDiam({ bawah }: { bawah?: ReactNode }) {
 
 /** Lambang L + logo tulisan Leosiqra (biru tua, untuk latar terang). `size` = tinggi lambang dalam px. */
 export function Wordmark({ size = 76, tagline = true, putih = false }: { size?: number; tagline?: boolean; putih?: boolean }) {
+  const b = useBahasa();
   return (
     <div className="flex flex-col items-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil di HTML statis sebelum JS jalan */}
@@ -135,18 +137,19 @@ export function Wordmark({ size = 76, tagline = true, putih = false }: { size?: 
         style={{ width: Math.round(size * 1.9), height: 'auto' }}
       />
       {tagline && (
-        <p className={`mt-2 fs-11 font-bold uppercase tracking-[0.34em] ${putih ? 'text-white/70' : 'text-[#1E3A8A]/70'}`}>Catatan Keuangan</p>
+        <p className={`mt-2 fs-11 font-bold uppercase tracking-[0.34em] ${putih ? 'text-white/70' : 'text-[#1E3A8A]/70'}`}>{t(b, 'tagline')}</p>
       )}
     </div>
   );
 }
 
 export function EntranceFooter({ className }: { className?: string }) {
+  const b = useBahasa();
   return (
     <p className={cn('text-center fs-12 font-medium leading-relaxed text-slate-500', className)}>
-      Leosiqra adalah aplikasi pencatat keuangan pribadi,
+      {t(b, 'bukanBank1')}
       <br />
-      bukan bank dan bukan layanan pembayaran.
+      {t(b, 'bukanBank2')}
     </p>
   );
 }

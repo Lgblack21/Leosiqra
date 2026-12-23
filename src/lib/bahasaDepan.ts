@@ -122,6 +122,9 @@ const KAMUS = {
     zh: 'Leosiqra 是个人记账应用，不是银行，也不是支付服务。',
   },
   // Nama biometrik
+  tagline: { id: 'Catatan Keuangan', en: 'Personal Finance', zh: '个人记账' },
+  bukanBank1: { id: 'Leosiqra adalah aplikasi pencatat keuangan pribadi,', en: 'Leosiqra is a personal finance tracker,', zh: 'Leosiqra 是一款个人记账应用，' },
+  bukanBank2: { id: 'bukan bank dan bukan layanan pembayaran.', en: 'not a bank or a payment service.', zh: '不是银行，也不是支付服务。' },
   'bio.faceid': { id: 'Face ID', en: 'Face ID', zh: '面容 ID' },
   'bio.touchid': { id: 'Touch ID', en: 'Touch ID', zh: '触控 ID' },
   'bio.wajah': { id: 'wajah', en: 'face unlock', zh: '人脸识别' },

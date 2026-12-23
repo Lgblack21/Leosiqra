@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { FeatureDemo, HowTo, type DemoKind } from '@/components/tour/FeatureDemo';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export interface TourStep {
   // CSS selector kalau step ini menyorot elemen nyata (mis. grup menu sidebar).
@@ -34,6 +35,7 @@ interface ProductTourProps {
 // tersembunyi di layar mobile), otomatis jatuh ke kartu di tengah layar saja
 // tanpa sorotan — tetap informatif, cuma tidak menyorot apa pun.
 export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => {
+  const { tr } = useTeks();
   const [stepIndex, setStepIndex] = useState(0);
   const [measured, setMeasured] = useState<DOMRect | null>(null);
 
@@ -152,7 +154,7 @@ export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => 
       >
         <div className="flex items-start justify-between gap-3 mb-2">
           <p className="fs-10 font-black text-indigo-500 uppercase tracking-widest">
-            Langkah {stepIndex + 1} / {steps.length}
+            {tr('Langkah {a} / {b}', { a: stepIndex + 1, b: steps.length })}
           </p>
           <button onClick={onFinish} className="text-slate-300 hover:text-slate-500 transition-colors shrink-0">
             <X size={16} />
@@ -163,7 +165,7 @@ export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => 
         {step.demo && <FeatureDemo kind={step.demo} />}
         {step.how && (
           <>
-            <p className="mt-3 mb-1.5 fs-10 font-black uppercase tracking-widest text-slate-400">Cara pakai</p>
+            <p className="mt-3 mb-1.5 fs-10 font-black uppercase tracking-widest text-slate-400">{tr('Cara pakai')}</p>
             <HowTo steps={step.how} />
           </>
         )}
@@ -179,7 +181,7 @@ export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => 
         <div className="mb-5" />
         <div className="flex items-center justify-between gap-2">
           <button onClick={onFinish} className="fs-11 font-bold text-slate-400 hover:text-slate-600 transition-colors">
-            Lewati Tur
+            {tr('Lewati Tur')}
           </button>
           <div className="flex items-center gap-2">
             {!isFirst && (
@@ -197,7 +199,7 @@ export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => 
                 'bg-indigo-600 hover:bg-indigo-700',
               )}
             >
-              {isLast ? 'Selesai' : 'Lanjut'}
+              {isLast ? tr('Selesai') : tr('Lanjut')}
               {!isLast && <ChevronRight size={13} />}
             </button>
           </div>

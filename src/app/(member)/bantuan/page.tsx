@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MessageCircle, Mail, Headphones, Copy, Check, ArrowRight } from 'lucide-react';
 import { getPublicContact, PublicContact } from '@/lib/services/publicContactService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function HubungiKamiPage() {
+  const { tr } = useTeks();
   // getPublicContact (bukan subscribeAppSettings) — /api/admin/settings
   // butuh role admin, jadi member biasa (non-admin) sebelumnya selalu gagal
   // fetch dan lihat "Belum diatur" walau WA/email sudah diisi admin.
@@ -48,17 +50,18 @@ export default function HubungiKamiPage() {
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 mb-5">
           <Headphones size={24} />
         </div>
-        <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">Hubungi Kami</h1>
+        <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">{tr('Hubungi Kami')}</h1>
         <p className="text-sm font-medium text-slate-500 mt-2 leading-relaxed">
-          Ada pertanyaan, kendala, atau masukan soal Leosiqra? Langsung hubungi kami lewat WhatsApp atau email di bawah
-          ini.
+          {tr(
+            'Ada pertanyaan, kendala, atau masukan soal Leosiqra? Langsung hubungi kami lewat WhatsApp atau email di bawah ini.',
+          )}
         </p>
       </div>
 
       {loading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-4">
           <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">Memuat kontak...</p>
+          <p className="fs-10 font-black text-slate-400 uppercase tracking-widest">{tr('Memuat kontak...')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -69,7 +72,7 @@ export default function HubungiKamiPage() {
             <div className="flex-1">
               <h2 className="text-lg font-black text-slate-900 tracking-tight">WhatsApp</h2>
               <p className="fs-13 font-bold text-slate-400 mt-1">
-                {normalizedWhatsApp ? `+${normalizedWhatsApp}` : 'Belum diatur'}
+                {normalizedWhatsApp ? `+${normalizedWhatsApp}` : tr('Belum diatur')}
               </p>
             </div>
             {normalizedWhatsApp ? (
@@ -79,11 +82,11 @@ export default function HubungiKamiPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-emerald-600 text-white rounded-xl text-sm font-black hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100 group"
               >
-                Chat Sekarang
+                {tr('Chat Sekarang')}
                 <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
               </a>
             ) : (
-              <p className="fs-11 font-bold text-slate-300">Nomor WhatsApp belum diatur admin.</p>
+              <p className="fs-11 font-bold text-slate-300">{tr('Nomor WhatsApp belum diatur admin.')}</p>
             )}
           </div>
 
@@ -92,9 +95,9 @@ export default function HubungiKamiPage() {
               <Mail size={22} />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">Email</h2>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">{tr('Email')}</h2>
               <p className="fs-13 font-bold text-slate-400 mt-1 break-all">
-                {settings?.billingEmail || 'Belum diatur'}
+                {settings?.billingEmail || tr('Belum diatur')}
               </p>
             </div>
             {settings?.billingEmail ? (
@@ -103,18 +106,18 @@ export default function HubungiKamiPage() {
                   href={`mailto:${settings.billingEmail}`}
                   className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-indigo-600 text-white rounded-xl text-sm font-black hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
                 >
-                  Kirim Email
+                  {tr('Kirim Email')}
                 </a>
                 <button
                   onClick={copyEmail}
-                  title="Salin alamat email"
+                  title={tr('Salin alamat email')}
                   className="p-3.5 rounded-xl bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all shrink-0"
                 >
                   {copiedEmail ? <Check size={18} className="text-emerald-500" /> : <Copy size={18} />}
                 </button>
               </div>
             ) : (
-              <p className="fs-11 font-bold text-slate-300">Email belum diatur admin.</p>
+              <p className="fs-11 font-bold text-slate-300">{tr('Email belum diatur admin.')}</p>
             )}
           </div>
         </div>

@@ -248,6 +248,12 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
+## 4.60.0 — 2026-12-23 — Aplikasi Tim dan halaman bantuan dalam 3 bahasa
+
+- **Aplikasi Tim** (kasir dan staf lain) sekarang bisa dipakai dalam Indonesia, English, atau 中文. Bahasanya dipilih di layar masuk atau lewat tombol di bawah halaman.
+- **Kartu e-money**, **Panduan**, **Riwayat versi**, dan **Hubungi Kami** juga ikut bahasa yang kamu pilih. Isi catatan tiap versi tetap dalam bahasa Indonesia.
+- Di aplikasi HP, permintaan izin masuk dari perangkat lain dan tawaran masuk pakai sidik jari atau wajah ikut diterjemahkan, begitu juga layar pembukanya.
+
 ## 4.59.0 — 2026-12-23 — Peta Belanja dalam 3 bahasa
 
 - **Peta Belanja** sekarang tampil dalam Indonesia, English, atau 中文, sesuai bahasa yang kamu pilih: tab Peta, Jejak, dan Rekap, termasuk putar ulang perjalanan.
