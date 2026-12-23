@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { TIER_LABEL, packageTier, tierOfUser } from '@/lib/paket';
 import { PaketPicker, PindahPaketNote } from './PaketPicker';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Pembayaran: langganan (Basic/PRO/MAX) & top up LSQ, dipakai /contact (web) dan /app/paket (HP). Paket & harga dari server
 // (/api/member/payment-info: paket langganan pengaturan admin + paket koin "koin-N").
@@ -617,7 +617,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
 
               {error && (
                 <p role="alert" className="fs-13 font-semibold text-rose-600">
-                  {error}
+                  <TeksBebas isi={error} />
                 </p>
               )}
               <button

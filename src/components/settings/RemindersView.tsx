@@ -10,7 +10,7 @@ import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
 import { Capacitor } from '@capacitor/core';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { useFeedback } from '@/components/ui/Feedback';
-import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Pengaturan → Pengingat. Dikirim sebagai notifikasi push oleh cron Worker
 // (±10 menit dari waktunya). Kalau ada nominal, mengetuk notifikasi membuka
@@ -167,7 +167,7 @@ function ReminderForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
       <p className="px-1 fs-12 leading-snug text-slate-500 dark:text-slate-400">
         {tr('Kalau diisi, notifikasinya langsung membuka Input Cepat dengan nominal ini — tinggal cek lalu simpan.')}
       </p>
-      {error && <p className="px-1 fs-13 font-semibold text-rose-600">{error}</p>}
+      {error && <p className="px-1 fs-13 font-semibold text-rose-600"><TeksBebas isi={error} /></p>}
       <button
         type="button"
         onClick={() => void save()}
@@ -338,7 +338,7 @@ export function RemindersView() {
 
       {error && (
         <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-14 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
+          <TeksBebas isi={error} />
         </p>
       )}
 

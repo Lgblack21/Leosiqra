@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { categoryService } from '@/lib/services/categoryService';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface LedgerModalProps {
   isOpen: boolean;
@@ -77,7 +77,7 @@ export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerM
       <div className="space-y-6">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

@@ -9,7 +9,7 @@ import { accountService, Account } from '@/lib/services/accountService';
 import { CategorySelect } from '@/components/CategorySelect';
 import { getCurrencySymbol, toLocalDateString } from '@/lib/utils';
 import { SAVING_GOALS } from '@/lib/savingsGoals';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface RecurringModalProps {
   userId: string;
@@ -153,7 +153,7 @@ export const RecurringModal = ({
       <div className="space-y-5 px-1">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

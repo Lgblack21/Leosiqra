@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { bacaBahasa, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
 import { formatIDR, formatShortIDR } from '@/lib/utils';
 import type { KAMUS, Teks } from './kamus';
+import type { cocokkanPola as CocokkanPola } from './polaGalat';
 import type { KAMUS_KANVAS } from './kamusKanvas';
 import type { KAMUS_OLAHRAGA } from './kamusOlahraga';
 import { namaKategori, namaLibur } from './namaBawaan';
@@ -21,12 +22,14 @@ export type Isi = Record<string, string | number>;
 // Kamusnya besar (±155 KB terkompresi), jadi diunduh terpisah dan hanya kalau bahasanya bukan Indonesia.
 // Sampai selesai diunduh, layar tampil dalam bahasa Indonesia. Unduhan gagal dicoba lagi saat online.
 let kamus: typeof KAMUS | null = null;
+let cocokkanPola: typeof CocokkanPola | null = null;
 let unduhan: Promise<void> | null = null;
 const pendengar = new Set<() => void>();
 const muatKamus = () => {
-  unduhan ??= import('./kamus').then(
-    (m) => {
+  unduhan ??= Promise.all([import('./kamus'), import('./polaGalat')]).then(
+    ([m, pola]) => {
       kamus = m.KAMUS;
+      cocokkanPola = pola.cocokkanPola;
       pendengar.forEach((cb) => cb());
     },
     () => {
@@ -107,7 +110,11 @@ const buat = (b: Bahasa) => {
         : hasil;
     },
     /** Teks yang baru diketahui saat jalan (pesan galat, jawaban server): diterjemahkan kalau dikenal, kalau tidak apa adanya. */
-    trBebas: cari,
+    trBebas: (teks: string): string => {
+      const hasil = cari(teks);
+      // Pesan server yang memuat nama/angka ("Maksimal 20 barang.") dicocokkan lewat pola.
+      return b === 'id' || hasil !== teks ? hasil : (cocokkanPola?.(teks, b === 'en' ? 0 : 1) ?? teks);
+    },
     /** Nama kategori/subkategori BAWAAN untuk ditampilkan. Nama buatan user tidak berubah, dan yang disimpan tetap nama aslinya. */
     kat: (nama: string) => namaKategori(nama, b),
     libur: (nama: string) => namaLibur(nama, b),
@@ -200,4 +207,9 @@ export function useLangDokumen() {
       document.documentElement.lang = 'id';
     };
   }, [b]);
+}
+
+/** Pesan galat/toast yang baru diketahui saat jalan, diterjemahkan saat tampil. Dipakai sebagai `<TeksBebas isi={error} />`. */
+export function TeksBebas({ isi }: { isi: string }) {
+  return useTeks().trBebas(isi);
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isNativeApp } from '@/lib/pwaInstall';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 import { Modal } from '@/components/ui/Modal';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
@@ -147,7 +147,7 @@ export function DuaLangkahPengaturan({
                     ? tr('Menonaktifkan 2FA mengurangi keamanan akun. Masukkan kata sandi saat ini untuk melanjutkan.')
                     : tr('Masukkan kata sandi saat ini untuk memasang verifikasi 2 langkah.')}
           </p>
-          {galat && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{galat}</p>}
+          {galat && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600"><TeksBebas isi={galat} /></p>}
           {!hasPassword && googleOk && aksi === 'mulai' ? null : butuhGoogle ? (
             !isNativeApp() && (
               <a

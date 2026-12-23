@@ -169,7 +169,7 @@ const FIELDS: { key: keyof Memory; label: Teks; hint: Teks }[] = [
 const MAX = 600;
 
 export function AssistantMemoryView() {
-  const { tr } = useTeks();
+  const { tr, trBebas } = useTeks();
   const [memory, setMemory] = useState<Memory | null>(null);
   const [saved, setSaved] = useState<Memory | null>(null);
   const [saving, setSaving] = useState(false);
@@ -203,7 +203,7 @@ export function AssistantMemoryView() {
       setSaved(r.item.aiMemory);
       setMsg({ ok: true, text: tr('Tersimpan — dipakai mulai pesan berikutnya.') });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : tr('Gagal menyimpan.') });
+      setMsg({ ok: false, text: e instanceof Error ? trBebas(e.message) : tr('Gagal menyimpan.') });
     } finally {
       setSaving(false);
     }

@@ -14,7 +14,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
 import { DueDateInput } from '@/components/debts/DueDateInput';
 import type { DebtDue } from '@/lib/debtDue';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface DebtModalProps {
   userId: string;
@@ -209,7 +209,7 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
       <div className="space-y-4 max-h-[75vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

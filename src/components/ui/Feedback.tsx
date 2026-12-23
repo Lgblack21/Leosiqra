@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Pengganti alert()/confirm() bawaan browser: toast di pojok (gak ngeblok
 // UI) dan dialog konfirmasi yang bisa di-await:
@@ -114,7 +114,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               className="pointer-events-auto animate-in flex items-start gap-3 bg-white border border-slate-100 shadow-xl rounded-card px-4 py-3"
             >
               <Icon size={18} className={cn('shrink-0 mt-0.5', className)} />
-              <p className="flex-1 text-sm font-medium text-slate-700">{t.message}</p>
+              <p className="flex-1 text-sm font-medium text-slate-700"><TeksBebas isi={t.message} /></p>
               <button
                 onClick={() => dismiss(t.id)}
                 aria-label={tr('Tutup notifikasi')}

@@ -12,7 +12,7 @@ import { cn, formatMoney } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { dueLabel, type DebtDue } from '@/lib/debtDue';
 import { DueDateField } from '@/components/app/debts/DueDateField';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   debt: Transaction | null;
@@ -214,7 +214,7 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
         )}
         {error && (
           <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

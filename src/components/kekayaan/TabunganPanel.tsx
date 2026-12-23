@@ -18,7 +18,7 @@ import { targetColor, targetIcon, monthsUntil, neededPerMonth } from '@/lib/targ
 import { useFeedback } from '@/components/ui/Feedback';
 import { INTERVAL_LABEL } from '@/lib/recurringIntervals';
 import { cn, formatIDR } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Setor/tarik lewat SavingsModal (saldo rekening diubah atomik di server), target lewat TargetFormModal.
 
@@ -563,7 +563,7 @@ export default function TabunganPanel() {
         </section>
       )}
 
-      {error && <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 fs-14 text-rose-700">{error}</div>}
+      {error && <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 fs-14 text-rose-700"><TeksBebas isi={error} /></div>}
 
       <section className="overflow-hidden rounded-[28px] bg-white ring-1 ring-slate-200/70">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between md:px-6">

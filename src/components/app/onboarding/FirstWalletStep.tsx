@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { accountService } from '@/lib/services/accountService';
 import { auth } from '@/lib/cf-client';
 import { NumberInput } from '@/components/ui/NumberInput';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface FirstWalletStepProps {
   onDone: () => void;
@@ -121,7 +121,7 @@ export function FirstWalletStep({ onDone }: FirstWalletStepProps) {
 
         {error && (
           <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

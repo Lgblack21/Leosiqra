@@ -11,7 +11,7 @@ import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/A
 import { appField, appInput, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { BerandaDepan } from '@/components/app/BerandaDepan';
 import { t, useBahasa } from '@/lib/bahasaDepan';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 import { IkonBio } from '@/components/app/IkonBio';
 import {
   KUNCI_SETELAH_MS,
@@ -495,7 +495,7 @@ function LayarKunci({
               </button>
               {pesan && (
                 <p role="alert" className="mt-2 max-w-sm fs-13 font-semibold text-rose-600">
-                  {pesan}
+                  <TeksBebas isi={pesan} />
                 </p>
               )}
             </>
@@ -556,7 +556,7 @@ function LayarKunci({
             </button>
             {pesan && (
               <p role="alert" className="mt-2 text-center fs-13 font-semibold text-rose-600">
-                {pesan}
+                <TeksBebas isi={pesan} />
               </p>
             )}
 

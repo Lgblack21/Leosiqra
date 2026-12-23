@@ -6,7 +6,7 @@ import { investmentService, type PriceRefresh } from '@/lib/services/investmentS
 import { notifyCollectionChanged } from '@/lib/cf-firestore';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { cn, formatIDR } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Nilai emas, saham, kripto (3.42) + reksa dana & obligasi (3.47) ikut harga pasar. Dipanggil saat halaman investasi dibuka — server sendiri
 // yang membatasi (paling sering tiap 3 jam; tombol perbarui tiap 10 menit). Emas: harga dunia per gram (perkiraan)
@@ -145,7 +145,7 @@ export function NilaiOtomatis({ tone = 'light', className }: { tone?: 'light' | 
                   {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {tr('Simpan')}
                 </button>
               </div>
-              {error && <p className="font-semibold text-rose-600">{error}</p>}
+              {error && <p className="font-semibold text-rose-600"><TeksBebas isi={error} /></p>}
               <div className="flex gap-3">
                 <button type="button" onClick={() => setEdit(false)} className="font-semibold opacity-70">
                   {tr('Batal')}

@@ -16,7 +16,7 @@ import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
 import { isCreditAccountType, computeCreditUsage, creditBalanceFromUsed } from '@/lib/creditCard';
 import { CardCycleFields, emptyCardCycleForm, cardCycleFromForm, cardCycleToForm } from './CardCycleFields';
 import { useRef } from 'react';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -300,7 +300,7 @@ export const AccountModal = ({
       <div className="space-y-5">
         {error && (
           <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

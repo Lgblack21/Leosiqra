@@ -236,6 +236,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.59.0 | 23 Des 2026 | Peta Belanja dalam 3 bahasa |
 | 4.61.0 | 24 Des 2026 | Website dan halaman masuk dalam 3 bahasa |
 | 4.62.0 | 24 Des 2026 | Halaman mulai dalam 3 bahasa |
+| 4.63.0 | 24 Des 2026 | Leo menjawab dalam bahasa pilihanmu |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -249,6 +250,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.63.0 — 2026-12-24 — Leo menjawab dalam bahasa pilihanmu
+
+- Leo AI menjawab dalam bahasa yang kamu pilih: Indonesia, Inggris, atau Mandarin. Kalau kamu menulis dalam bahasa lain, Leo ikut bahasa pesanmu.
+- Olahragaku, Makanku, dan taksir harga Ladangku juga memakai bahasa pilihanmu untuk hasil AI yang baru. Teks iklannya tetap bahasa Indonesia.
+- Pesan galat seperti “Nominal tidak valid” sekarang ikut bahasa pilihan, di web dan di HP.
 
 ## 4.62.0 — 2026-12-24 — Halaman mulai dalam 3 bahasa
 

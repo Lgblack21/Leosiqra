@@ -20,7 +20,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { cn, formatCurrency, toLocalDateString } from '@/lib/utils';
 import { useTags } from '@/lib/useTags';
 import { TagPicker } from '@/components/tags/TagPicker';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface AddTransactionModalProps {
   userId: string;
@@ -321,7 +321,7 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
           <div className="custom-scrollbar min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 pb-4 pt-3.5">
             {error && (
               <div className="rounded-xl border border-rose-100 bg-rose-50 p-3 fs-12.5 font-semibold text-rose-600">
-                {error}
+                <TeksBebas isi={error} />
               </div>
             )}
 

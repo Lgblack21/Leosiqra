@@ -55,7 +55,7 @@ import {
 } from '@/lib/pushNotifications';
 import { isNativeApp } from '@/lib/pwaInstall';
 import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Bagian akun di panel Pengaturan: Kontak, Keamanan (password, 2FA, perangkat),
 // Notifikasi, Aplikasi terhubung (MCP), dan Input Cepat & reset data.
@@ -872,7 +872,7 @@ function LainnyaView() {
                 {tr('. Akun login tetap ada.')}
               </p>
             </div>
-            {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{error}</p>}
+            {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600"><TeksBebas isi={error} /></p>}
             {user?.hasPassword === false ? (
               <p className="rounded-xl bg-slate-50 p-4 fs-12 leading-relaxed text-slate-500">
                 {tr(
