@@ -178,6 +178,10 @@ $F -i out/leosiqra-promo.mp4 -af ebur128=framelog=quiet -f null - 2>&1 | grep " 
    berawalan `draft`/`tower`/`catatan`/`notes` — jadi log render simpan sebagai
    `out/render.log` (`… make.mjs --no-send > out/render.log 2>&1`), draft mentah sebagai
    `out/draft-raw.json`, file Tower sebagai `out/tower-*.json`. Nama lain di `out/` ikut terhapus.
+   Satu render per waktu: `make.mjs` memegang kunci `state/render.lock`. Kalau render lain (atau
+   ffmpeg/tts yatim dari render yang dimatikan) masih jalan, ia keluar **kode 3** tanpa menyentuh
+   `out/` dan tanpa Telegram "gagal" — tunggu yang lama selesai/`kill <PID>` yang disebut di log,
+   lalu jalankan ulang. Jangan hapus `state/render.lock` manual (kunci basi diambil alih otomatis).
 3. QA — **tiga lapis, semua wajib lulus**:
    - **Otomatis (gerbang keras)**: `make.mjs` sendiri menjalankan `qa.mjs`. Sebelum render ia mengecek
      teks keluar bingkai / saling tumpuk / gambar rusak di 3 titik tiap scene; sesudah render ia

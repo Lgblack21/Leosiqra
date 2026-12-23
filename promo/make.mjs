@@ -39,6 +39,89 @@ const LEAD = 0.25; // voice mulai sedikit setelah scene masuk
 
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 
+// Satu render per waktu (kesalahan/render-proses-ganda, 2026-11-22 & 12-22): routine pernah
+// menjalankan make.mjs kedua saat yang pertama (atau ffmpeg/tts yatimnya) masih hidup — cleanOut()
+// render baru menghapus out/audio.wav milik render lama, keduanya menulis out/. Kunci di state/
+// (tidak ikut dibersihkan cleanOut) berisi PID pemilik; dicek SEBELUM out/ disentuh.
+const LOCK = join(STATE, "render.lock");
+const LOCK_WAIT_MS = Number(process.env.PROMO_LOCK_WAIT_MS ?? 30000);
+class RenderLocked extends Error {}
+const pidAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+};
+// ffmpeg/python (tts) yang masih menulis ke out/ padahal make.mjs pemiliknya sudah mati (pkill hanya
+// mengenai node; anak spawnSync tetap jalan). Hanya Linux (/proc); di tempat lain dilewati.
+const writersInOut = () => {
+  if (!existsSync("/proc")) return [];
+  const found = [];
+  for (const name of readdirSync("/proc")) {
+    if (!/^\d+$/.test(name) || Number(name) === process.pid) continue;
+    let argv;
+    try {
+      argv = readFileSync(`/proc/${name}/cmdline`, "utf8").split("\0").filter(Boolean);
+    } catch {
+      continue;
+    }
+    const exe = (argv[0] || "").split("/").pop();
+    if (!/ffmpeg|ffprobe|python/i.test(exe)) continue;
+    if (argv.some((a) => a.startsWith(OUT))) found.push(Number(name));
+  }
+  return found;
+};
+const acquireLock = async () => {
+  mkdirSync(STATE, { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      writeFileSync(LOCK, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { flag: "wx" });
+      break;
+    } catch (e) {
+      if (e.code !== "EEXIST" || attempt > 0) throw e;
+      let old = null;
+      try {
+        old = JSON.parse(readFileSync(LOCK, "utf8"));
+      } catch {
+        /* kunci rusak/kosong = basi */
+      }
+      if (old?.pid && pidAlive(old.pid)) {
+        throw new RenderLocked(`render lain masih jalan (PID ${old.pid}, mulai ${old.startedAt}) — tunggu selesai atau matikan PID itu dulu; out/ tidak disentuh.`);
+      }
+      log(`kunci render basi (PID ${old?.pid ?? "?"} sudah mati) — diambil alih`);
+      rmSync(LOCK, { force: true });
+    }
+  }
+  const until = Date.now() + LOCK_WAIT_MS;
+  let left = writersInOut();
+  if (left.length) log(`menunggu ${left.length} proses render lama (PID ${left.join(", ")}) selesai menulis out/…`);
+  while (left.length && Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 1000));
+    left = writersInOut();
+  }
+  if (left.length) {
+    releaseLock();
+    throw new RenderLocked(`proses render lama masih menulis out/ (PID ${left.join(", ")}) — matikan dulu (kill <PID>), lalu jalankan ulang.`);
+  }
+};
+const releaseLock = () => {
+  try {
+    if (JSON.parse(readFileSync(LOCK, "utf8")).pid === process.pid) rmSync(LOCK, { force: true });
+  } catch {
+    /* tidak ada kunci / bukan milik kita */
+  }
+};
+let activeChild = null; // ffmpeg async (encode akhir) — ikut dimatikan saat make.mjs dihentikan
+process.on("exit", releaseLock);
+for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) {
+  process.on(sig, () => {
+    activeChild?.kill("SIGKILL");
+    process.exit(128 + ({ SIGHUP: 1, SIGINT: 2, SIGTERM: 15 }[sig] || 0));
+  });
+}
+
 const run = (cmd, args, opts = {}) => {
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...opts });
   if (r.status !== 0) throw new Error(`${cmd} ${args.slice(0, 3).join(" ")}… gagal:\n${(r.stderr || "").slice(-1500)}`);
@@ -227,6 +310,7 @@ const cleanOut = () => {
 };
 
 const main = async () => {
+  await acquireLock();
   // Naskah dari routine biasanya ada di out/script.json — amankan dulu ke
   // state/ sebelum out/ dibersihkan.
   if (process.env.PROMO_SCRIPT_FILE) {
@@ -354,6 +438,7 @@ const main = async () => {
     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", String(FPS),
     "-c:a", "aac", "-b:a", "192k", "-t", plan.total.toFixed(3), "-movflags", "+faststart", videoPath,
   ], { stdio: ["pipe", "inherit", "inherit"] });
+  activeChild = ff;
   let ffExited = false;
   const ffDone = new Promise((res, rej) =>
     ff.on("close", (code) => {
@@ -418,6 +503,11 @@ const main = async () => {
 };
 
 main().catch(async (error) => {
+  if (error instanceof RenderLocked) {
+    // Bukan kegagalan video hari ini (render yang lain masih jalan) — jangan kirim "gagal" ke Telegram.
+    console.error(`[make] ${error.message}`);
+    process.exit(3);
+  }
   console.error(error);
   // Kabari kalau gagal, supaya tidak diam-diam tidak ada video.
   if (SEND) {
