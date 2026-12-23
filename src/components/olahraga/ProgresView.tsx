@@ -4,16 +4,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Lock, Trash2 } from 'lucide-react';
 import type { Timbangan } from '@/lib/olahraga/api';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tab Progres: catat timbangan + grafik berat vs target. FREE: riwayat 7 hari terakhir (server membatasi).
 
-const fmt = (n: number, d = 1) => n.toLocaleString('id-ID', { maximumFractionDigits: d });
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const input =
   'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
-
-const tglPendek = (d: string) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 
 // Lebar SVG = lebar kartu sebenarnya (bukan viewBox tetap) supaya teks & titik tetap terbaca di HP maupun web.
 function useWidth() {
@@ -29,12 +26,15 @@ function useWidth() {
 }
 
 function Grafik({ data, goal }: { data: Timbangan[]; goal: number | null }) {
+  const { tr, tgl, angka } = useTeks();
+  const fmt = (n: number) => angka(n, 1);
+  const tglPendek = (d: string) => tgl(new Date(`${d}T00:00:00`), { day: 'numeric', month: 'short' });
   const [ref, W] = useWidth();
   const pts = [...data].sort((a, b) => (a.date < b.date ? -1 : 1));
   if (pts.length < 2) {
     return (
       <p className="py-10 text-center fs-13 text-slate-500 dark:text-slate-400">
-        Grafik muncul setelah ada 2 catatan timbangan.
+        {tr('Grafik muncul setelah ada 2 catatan timbangan.')}
       </p>
     );
   }
@@ -58,7 +58,7 @@ function Grafik({ data, goal }: { data: Timbangan[]; goal: number | null }) {
   return (
     <div ref={ref} className="mt-3 w-full">
       {W ? (
-        <svg width={W} height={H} className="block" role="img" aria-label="Grafik berat badan">
+        <svg width={W} height={H} className="block" role="img" aria-label={tr('Grafik berat badan')}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="stroke-slate-100 dark:stroke-slate-800" />
@@ -85,7 +85,7 @@ function Grafik({ data, goal }: { data: Timbangan[]; goal: number | null }) {
                 fontSize={11}
                 fontWeight={700}
               >
-                target {fmt(goal)} kg
+                {tr('target {a}', { a: `${fmt(goal)} kg` })}
               </text>
             </g>
           ) : null}
@@ -151,6 +151,8 @@ export function ProgresView({
   onSave: (w: Timbangan) => Promise<void>;
   onDelete: (date: string) => Promise<void>;
 }) {
+  const { tr, trBebas, tgl, angka } = useTeks();
+  const fmt = (n: number) => angka(n, 1);
   const [date, setDate] = useState(today);
   const [kg, setKg] = useState('');
   const [waist, setWaist] = useState('');
@@ -163,8 +165,8 @@ export function ProgresView({
   const save = async () => {
     const k = Number(kg.replace(',', '.'));
     const w = waist.trim() ? Number(waist.replace(',', '.')) : null;
-    if (!Number.isFinite(k) || k < 25 || k > 400) return setErr('Berat 25–400 kg.');
-    if (w !== null && (!Number.isFinite(w) || w < 40 || w > 250)) return setErr('Lingkar perut 40–250 cm.');
+    if (!Number.isFinite(k) || k < 25 || k > 400) return setErr(tr('Berat 25–400 kg.'));
+    if (w !== null && (!Number.isFinite(w) || w < 40 || w > 250)) return setErr(tr('Lingkar perut 40–250 cm.'));
     setErr('');
     setBusy(true);
     try {
@@ -172,7 +174,7 @@ export function ProgresView({
       setKg('');
       setWaist('');
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
@@ -181,9 +183,9 @@ export function ProgresView({
   return (
     <div className="space-y-4">
       <div className={card}>
-        <p className="fs-15 font-black text-slate-900 dark:text-white">Catat timbangan</p>
+        <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Catat timbangan')}</p>
         <p className="fs-12 text-slate-500 dark:text-slate-400">
-          Timbang di jam yang sama (pagi, setelah ke toilet) 1–2× seminggu. Naik-turun harian itu normal.
+          {tr('Timbang di jam yang sama (pagi, setelah ke toilet) 1–2× seminggu. Naik-turun harian itu normal.')}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <input
@@ -192,19 +194,19 @@ export function ProgresView({
             value={date}
             max={today}
             onChange={(e) => setDate(e.target.value)}
-            aria-label="Tanggal"
+            aria-label={tr('Tanggal')}
           />
           <input
             className={input}
             inputMode="decimal"
-            placeholder="Berat (kg)"
+            placeholder={tr('Berat (kg)')}
             value={kg}
             onChange={(e) => setKg(e.target.value)}
           />
           <input
             className={input}
             inputMode="decimal"
-            placeholder="Perut (cm)"
+            placeholder={tr('Perut (cm)')}
             value={waist}
             onChange={(e) => setWaist(e.target.value)}
           />
@@ -214,15 +216,15 @@ export function ProgresView({
             disabled={busy || !kg}
             className="h-12 rounded-full bg-slate-950 fs-14 font-black text-white disabled:opacity-50 dark:bg-white dark:text-slate-900"
           >
-            {busy ? 'Menyimpan…' : 'Simpan'}
+            {busy ? tr('Menyimpan…') : tr('Simpan')}
           </button>
         </div>
-        {err ? <p className="mt-2 fs-13 font-semibold text-rose-600">{err}</p> : null}
+        {err ? <p className="mt-2 fs-13 font-semibold text-rose-600">{trBebas(err)}</p> : null}
       </div>
 
       <div className={card}>
         <div className="flex items-baseline justify-between gap-2">
-          <p className="fs-15 font-black text-slate-900 dark:text-white">Perjalanan beratmu</p>
+          <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Perjalanan beratmu')}</p>
           {first && last && first.date !== last.date ? (
             <p
               className={cn(
@@ -238,8 +240,10 @@ export function ProgresView({
         <Grafik data={weights} goal={goal} />
         {historyDays ? (
           <p className="mt-2 flex items-center gap-1.5 fs-12 text-slate-500 dark:text-slate-400">
-            <Lock size={13} /> Akun Gratis melihat {historyDays} hari terakhir. Semua riwayat tetap tersimpan — buka
-            dengan PRO.
+            <Lock size={13} />{' '}
+            {tr('Akun Gratis melihat {n} hari terakhir. Semua riwayat tetap tersimpan — buka dengan PRO.', {
+              n: historyDays,
+            })}
           </p>
         ) : null}
       </div>
@@ -251,18 +255,18 @@ export function ProgresView({
               <div>
                 <p className="fs-14 font-bold text-slate-900 dark:text-white">{fmt(w.kg)} kg</p>
                 <p className="fs-12 text-slate-500 dark:text-slate-400">
-                  {new Date(`${w.date}T00:00:00`).toLocaleDateString('id-ID', {
+                  {tgl(new Date(`${w.date}T00:00:00`), {
                     weekday: 'short',
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })}
-                  {w.waist_cm ? ` · perut ${fmt(w.waist_cm)} cm` : ''}
+                  {w.waist_cm ? ` · ${tr('perut {n} cm', { n: fmt(w.waist_cm) })}` : ''}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label={`Hapus catatan ${w.date}`}
+                aria-label={tr('Hapus catatan {t}', { t: w.date })}
                 onClick={() => onDelete(w.date)}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
               >
@@ -277,7 +281,7 @@ export function ProgresView({
                 onClick={() => setSemua((v) => !v)}
                 className="w-full px-5 py-3 text-center fs-13 font-bold text-emerald-700 dark:text-emerald-400"
               >
-                {semua ? 'Tampilkan lebih sedikit' : `Lihat semua (${weights.length})`}
+                {semua ? tr('Tampilkan lebih sedikit') : tr('Lihat semua ({n})', { n: weights.length })}
               </button>
             </li>
           ) : null}

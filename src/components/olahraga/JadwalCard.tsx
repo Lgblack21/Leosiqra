@@ -21,7 +21,9 @@ import { shiftDay } from '@/lib/olahraga/kebiasaan';
 import type { FitKerja } from '@/lib/olahraga/program';
 import { statusMetode } from '@/lib/olahraga/rules';
 import type { FitProfile, MetodeKey } from '@/lib/olahraga/types';
+import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tab Jadwal (tanpa AI): kapan bangun, makan apa (yang gampang dicari), kapan olahraga, sesuai shift kerja hari
 // itu + pola makan. Dibuat ringkas: satu baris per jadwal, ketuk untuk detail. Pola diambil dari program aktif;
@@ -85,6 +87,8 @@ export function JadwalCard({
   onToast: (m: string) => void;
   onLatihan: () => void;
 }) {
+  const { b, tr, trBebas } = useTeks();
+  const tampil = useTampilFit();
   const [hari, setHari] = useState<0 | 1>(0);
   const [geser, setGeser] = useState(0);
   const [buka, setBuka] = useState<number | null>(null);
@@ -149,7 +153,9 @@ export function JadwalCard({
     <div className="space-y-3">
       <section className="space-y-3 rounded-[24px] bg-white p-4 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
         <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 truncate fs-13 font-bold text-slate-500 dark:text-slate-400">{j.shiftLabel}</p>
+          <p className="min-w-0 truncate fs-13 font-bold text-slate-500 dark:text-slate-400">
+            {tampil.shiftHari(j.shiftLabel)}
+          </p>
           <div className="flex shrink-0 rounded-full bg-slate-100 p-1 dark:bg-slate-800">
             {(['Hari ini', 'Besok'] as const).map((l, i) => (
               <button
@@ -166,14 +172,14 @@ export function JadwalCard({
                     : 'text-slate-500 dark:text-slate-400',
                 )}
               >
-                {l}
+                {trBebas(l)}
               </button>
             ))}
           </div>
         </div>
 
         {kerja.mode === 'shift' ? (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Shift">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Shift')}>
             {kerja.shifts.map((s) => (
               <button
                 key={s.id}
@@ -183,7 +189,7 @@ export function JadwalCard({
                 aria-pressed={shiftDipilih === s.id}
                 className={chip(shiftDipilih === s.id)}
               >
-                {busy === s.id ? '…' : s.label}
+                {busy === s.id ? '…' : tampil.shift(s.label)}
               </button>
             ))}
             <button
@@ -193,19 +199,20 @@ export function JadwalCard({
               aria-pressed={!shiftDipilih}
               className={chip(!shiftDipilih)}
             >
-              {busy === 'libur' ? '…' : 'Libur'}
+              {busy === 'libur' ? '…' : b === 'id' ? tr('Libur') : tr('Libur kerja')}
             </button>
           </div>
         ) : (
           <p className="fs-12 text-slate-500 dark:text-slate-400">
-            Kerja shift? Atur di kartu <b>Jam kerja</b> (tab Program), jadwal ini ikut menyesuaikan.
+            {tr('Kerja shift? Atur di kartu')} <b>{tr('Jam kerja')}</b>{' '}
+            {tr('(tab Program), jadwal ini ikut menyesuaikan.')}
           </p>
         )}
 
         <div className="flex items-center gap-2">
           {program ? (
             <span className="min-w-0 flex-1 truncate rounded-full bg-teal-50 px-3 py-1.5 fs-12 font-bold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
-              {METODE_BY_KEY[pola]?.emoji} {METODE_BY_KEY[pola]?.nama}
+              {METODE_BY_KEY[pola]?.emoji} {trBebas(METODE_BY_KEY[pola]?.nama ?? '')}
             </span>
           ) : (
             <select
@@ -220,11 +227,11 @@ export function JadwalCard({
                 }
               }}
               className="h-8 min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-3 fs-12 font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:[color-scheme:dark]"
-              aria-label="Pola makan"
+              aria-label={tr('Pola makan')}
             >
               {bolehPola.map((m) => (
                 <option key={m.key} value={m.key}>
-                  {m.emoji} {m.nama}
+                  {m.emoji} {trBebas(m.nama)}
                 </option>
               ))}
             </select>
@@ -235,16 +242,17 @@ export function JadwalCard({
               setGeser((g) => g + 1);
               onToast('Menu diganti.');
             }}
-            aria-label="Ganti menu"
+            aria-label={tr('Ganti menu')}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 fs-12 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
-            <RefreshCw size={13} /> Menu
+            <RefreshCw size={13} /> {tr('Menu')}
           </button>
         </div>
       </section>
 
       <ol className="overflow-hidden rounded-[24px] bg-white shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
-        {j.items.map((it, i) => {
+        {j.items.map((asli, i) => {
+          const it = tampil.jadwal(asli);
           const Icon = IKON[it.jenis];
           const open = buka === i;
           const lewat = next !== -1 && i < next;
@@ -288,7 +296,8 @@ export function JadwalCard({
                     <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">
                       {sekarang ? (
                         <b className="font-black text-teal-700 dark:text-teal-300">
-                          Berikutnya{it.isi && !open ? ' · ' : ''}
+                          {tr('Berikutnya')}
+                          {it.isi && !open ? ' · ' : ''}
                         </b>
                       ) : null}
                       {open ? '' : it.isi}
@@ -323,7 +332,7 @@ export function JadwalCard({
                       onClick={onLatihan}
                       className="mt-1 rounded-full bg-slate-950 px-3 py-1.5 fs-12 font-bold text-white dark:bg-white dark:text-slate-900"
                     >
-                      Catat di Latihan
+                      {tr('Catat di Latihan')}
                     </button>
                   ) : null}
                 </div>
@@ -337,12 +346,14 @@ export function JadwalCard({
         <div className="space-y-1 rounded-[20px] bg-amber-50 px-4 py-3 fs-12 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
           {j.catatan.map((c) => (
             <p key={c} className="flex gap-2">
-              <Lightbulb size={14} className="mt-px shrink-0" /> {c}
+              <Lightbulb size={14} className="mt-px shrink-0" /> {tampil.kalimat(c)}
             </p>
           ))}
         </div>
       ) : null}
-      <p className="px-1 fs-11 text-slate-400">Perkiraan umum, bukan saran medis. Geser jamnya sesuai kebutuhanmu.</p>
+      <p className="px-1 fs-11 text-slate-400">
+        {tr('Perkiraan umum, bukan saran medis. Geser jamnya sesuai kebutuhanmu.')}
+      </p>
     </div>
   );
 }

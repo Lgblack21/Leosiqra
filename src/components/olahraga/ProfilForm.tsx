@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AKTIVITAS, KONDISI, type Alat, type FitProfile, type KondisiKey, type Pengalaman } from '@/lib/olahraga/types';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Profil tubuh Olahragaku. Diisi sekali (bisa diubah); isian awal dari Sehatku › Cek kalau ada.
 
@@ -19,6 +20,7 @@ function Pilih<T extends string>({
   onChange: (v: T) => void;
   options: { key: T; label: string; sub?: string }[];
 }) {
+  const { trBebas } = useTeks();
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {options.map((o) => (
@@ -34,8 +36,8 @@ function Pilih<T extends string>({
               : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800',
           )}
         >
-          <span className="block fs-14 font-bold text-slate-900 dark:text-white">{o.label}</span>
-          {o.sub ? <span className="block fs-12 text-slate-500 dark:text-slate-400">{o.sub}</span> : null}
+          <span className="block fs-14 font-bold text-slate-900 dark:text-white">{trBebas(o.label)}</span>
+          {o.sub ? <span className="block fs-12 text-slate-500 dark:text-slate-400">{trBebas(o.sub)}</span> : null}
         </button>
       ))}
     </div>
@@ -58,6 +60,7 @@ export function ProfilForm({
   onSave: (p: FitProfile) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const { b, tr, trBebas } = useTeks();
   const year = new Date().getFullYear();
   const [sex, setSex] = useState<'l' | 'p'>(initial.sex ?? 'l');
   const [birth, setBirth] = useState(initial.birthYear ? String(initial.birthYear) : '');
@@ -79,11 +82,11 @@ export function ProfilForm({
     const wa = num(waist);
     const g = num(goal);
     if (!b || !Number.isInteger(b) || b < year - 100 || b > year - 10)
-      return setErr('Tahun lahir belum benar (umur 10–100 tahun).');
-    if (!h || h < 100 || h > 250) return setErr('Tinggi badan 100–250 cm.');
-    if (!w || w < 25 || w > 400) return setErr('Berat badan 25–400 kg.');
-    if (waist.trim() && (!wa || wa < 40 || wa > 250)) return setErr('Lingkar perut 40–250 cm (atau kosongkan).');
-    if (goal.trim() && (!g || g < 25 || g > 400)) return setErr('Berat target 25–400 kg (atau kosongkan).');
+      return setErr(tr('Tahun lahir belum benar (umur 10–100 tahun).'));
+    if (!h || h < 100 || h > 250) return setErr(tr('Tinggi badan 100–250 cm.'));
+    if (!w || w < 25 || w > 400) return setErr(tr('Berat badan 25–400 kg.'));
+    if (waist.trim() && (!wa || wa < 40 || wa > 250)) return setErr(tr('Lingkar perut 40–250 cm (atau kosongkan).'));
+    if (goal.trim() && (!g || g < 25 || g > 400)) return setErr(tr('Berat target 25–400 kg (atau kosongkan).'));
     setErr('');
     setBusy(true);
     try {
@@ -100,7 +103,7 @@ export function ProfilForm({
         experience,
       });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan. Coba lagi.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan. Coba lagi.'));
     } finally {
       setBusy(false);
     }
@@ -112,13 +115,14 @@ export function ProfilForm({
     <div className="space-y-6">
       {fromCheck ? (
         <p className="rounded-2xl bg-emerald-50 px-4 py-3 fs-13 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
-          Sebagian sudah diisi dari cek status gizi di Sehatku ({fromCheck.split('-').reverse().join('/')}). Periksa
-          lagi ya, terutama berat badan.
+          {tr('Sebagian sudah diisi dari cek status gizi di Sehatku ({t}). Periksa lagi ya, terutama berat badan.', {
+            t: fromCheck.split('-').reverse().join('/'),
+          })}
         </p>
       ) : null}
 
       <section>
-        <span className={label}>Jenis kelamin</span>
+        <span className={label}>{tr('Jenis kelamin')}</span>
         <Pilih
           value={sex}
           onChange={setSex}
@@ -131,7 +135,7 @@ export function ProfilForm({
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <label>
-          <span className={label}>Tahun lahir</span>
+          <span className={label}>{tr('Tahun lahir')}</span>
           <input
             className={field}
             inputMode="numeric"
@@ -141,7 +145,7 @@ export function ProfilForm({
           />
         </label>
         <label>
-          <span className={label}>Tinggi (cm)</span>
+          <span className={label}>{tr('Tinggi (cm)')}</span>
           <input
             className={field}
             inputMode="decimal"
@@ -151,7 +155,7 @@ export function ProfilForm({
           />
         </label>
         <label>
-          <span className={label}>Berat sekarang (kg)</span>
+          <span className={label}>{tr('Berat sekarang (kg)')}</span>
           <input
             className={field}
             inputMode="decimal"
@@ -161,21 +165,21 @@ export function ProfilForm({
           />
         </label>
         <label>
-          <span className={label}>Berat target (kg)</span>
+          <span className={label}>{tr('Berat target (kg)')}</span>
           <input
             className={field}
             inputMode="decimal"
-            placeholder="Opsional"
+            placeholder={tr('Opsional')}
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
           />
         </label>
         <label>
-          <span className={label}>Lingkar perut (cm)</span>
+          <span className={label}>{tr('Lingkar perut (cm)')}</span>
           <input
             className={field}
             inputMode="decimal"
-            placeholder="Opsional"
+            placeholder={tr('Opsional')}
             value={waist}
             onChange={(e) => setWaist(e.target.value)}
           />
@@ -183,18 +187,22 @@ export function ProfilForm({
       </section>
 
       <section>
-        <span className={label}>Seberapa aktif kamu sehari-hari?</span>
+        <span className={label}>{tr('Seberapa aktif kamu sehari-hari?')}</span>
         <Pilih
           value={activity}
           onChange={setActivity}
-          options={AKTIVITAS.map((a) => ({ key: a.key, label: a.label, sub: a.sub }))}
+          options={AKTIVITAS.map((a) => ({
+            key: a.key,
+            label: b !== 'id' && a.key === 'aktif' ? tr('Cukup aktif') : a.label,
+            sub: a.sub,
+          }))}
         />
       </section>
 
       <section>
-        <span className={label}>Kondisi kesehatan (centang yang sesuai)</span>
+        <span className={label}>{tr('Kondisi kesehatan (centang yang sesuai)')}</span>
         <p className="-mt-1 mb-2 fs-12 text-slate-500 dark:text-slate-400">
-          Dipakai untuk menyaring metode yang tidak aman untukmu. Tidak dibagikan ke siapa pun.
+          {tr('Dipakai untuk menyaring metode yang tidak aman untukmu. Tidak dibagikan ke siapa pun.')}
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {KONDISI.map((k) => {
@@ -221,7 +229,7 @@ export function ProfilForm({
                 >
                   {on ? '✓' : ''}
                 </span>
-                {k.label}
+                {trBebas(k.label)}
               </button>
             );
           })}
@@ -229,7 +237,7 @@ export function ProfilForm({
       </section>
 
       <section>
-        <span className={label}>Pengalaman diet / olahraga</span>
+        <span className={label}>{tr('Pengalaman diet / olahraga')}</span>
         <Pilih
           value={experience}
           onChange={setExperience}
@@ -242,7 +250,7 @@ export function ProfilForm({
       </section>
 
       <section>
-        <span className={label}>Alat olahraga yang ada</span>
+        <span className={label}>{tr('Alat olahraga yang ada')}</span>
         <Pilih
           value={equipment}
           onChange={setEquipment}
@@ -256,7 +264,7 @@ export function ProfilForm({
 
       {err ? (
         <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {err}
+          {trBebas(err)}
         </p>
       ) : null}
 
@@ -267,7 +275,7 @@ export function ProfilForm({
             onClick={onCancel}
             className="h-12 flex-1 rounded-full bg-slate-100 fs-15 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
-            Batal
+            {tr('Batal')}
           </button>
         ) : null}
         <button
@@ -276,7 +284,7 @@ export function ProfilForm({
           disabled={busy}
           className="h-12 flex-[2] rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 fs-15 font-black text-slate-950 shadow-sm disabled:opacity-60"
         >
-          {busy ? 'Menyimpan…' : 'Simpan & hitung'}
+          {busy ? tr('Menyimpan…') : tr('Simpan & hitung')}
         </button>
       </div>
     </div>

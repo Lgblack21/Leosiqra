@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.48.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.49.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.49.0 (web saja), menunggu "gas": 3 bahasa tahap 4G = layar usaha pinjaman, teks saja.** Tanpa SQL, native & Worker tidak berubah; `lib/usaha/pinjaman.ts` (hitungan) dan data yang dikirim ke server tidak disentuh.
+- **2026-12-23 — 4.50.0 (web saja), menunggu "gas": 3 bahasa tahap 4H = layar Olahragaku (`/olahraga`, `/app/olahraga`, `/olahragaku`).** Tanpa SQL, native & Worker tidak berubah; rumus dan data tersimpan tidak berubah.
+  Bentuk tampilan per bahasa ada di `lib/olahraga/tampil.ts` (`useTampilFit()`): jadwal, dosis, jam, nama kebiasaan & shift bawaan. Isi `lib/olahraga/*` dan yang disimpan tetap Indonesia. `useTeks()` punya `angka()` baru.
+  Belum: isi panjang `metode.ts` & `gerakan.ts` (tahap 4I), tab Makan (`MakanApp`), jawaban AI. Sekalian: angka desimal di target kebiasaan (2,5) tidak lagi terbaca 25.
+- **2026-12-23 — 4.49.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51286704340, PR 79): 3 bahasa tahap 4G = layar usaha pinjaman, teks saja.** Tanpa SQL, native & Worker tidak berubah; `lib/usaha/pinjaman.ts` (hitungan) dan data yang dikirim ke server tidak disentuh.
   Kunci kelompok telat, frekuensi, nama level, dan jenis jaminan tetap Indonesia di kode, cuma tampilannya lewat `trBebas()`. Tanggal jadwal lewat `useTglJadwal()`. Isi kartu pinjaman (`KartuPinjaman.tsx`), Excel, dan pesan WA sengaja tetap Indonesia. `/tim` (StaffApp) belum.
   Berikutnya: Olahragaku, Sehat, Ladang, Teduh, Fokus, Cerita, dan fitur tambahan lain; lalu tahap 5 (website, login, teks Worker).
 - **2026-12-23 — 4.48.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51283608788, PR 78): 3 bahasa tahap 4F = Stok, Laporan (layar & PDF), Tim.** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah. Excel laporan, isi kartu staf, info login tim sengaja tetap Indonesia. Halaman /tim (StaffApp) belum masuk `SUDAH`. Berikutnya 4G: layar pinjaman (teks saja).

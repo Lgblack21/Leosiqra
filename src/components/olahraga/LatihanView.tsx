@@ -9,15 +9,14 @@ import { gambarGerakan } from '@/lib/olahraga/gambar';
 import { GERAKAN, GERAKAN_BY_KEY } from '@/lib/olahraga/gerakan';
 import { gerakanAman, hariKe, latihanHariIni, perkiraanLatihan, type LatihanItem } from '@/lib/olahraga/program';
 import type { Gerakan, GerakanKategori } from '@/lib/olahraga/types';
+import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tab Latihan: latihan hari ini dari program aktif, catat latihan bebas, riwayat, dan perpustakaan gerakan.
 // Perpustakaan & catat latihan boleh untuk semua akun; latihan terjadwal butuh program (PRO + koin).
 
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
-const SATUAN = { ulang: '×', detik: ' detik', menit: ' menit' } as const;
-const dosis = (g: Gerakan, it: { set: number; jumlah: number }) =>
-  g.satuan === 'menit' && it.set === 1 ? `${it.jumlah} menit` : `${it.set} set × ${it.jumlah}${SATUAN[g.satuan]}`;
 const KATEGORI: { key: GerakanKategori | 'semua'; label: string }[] = [
   { key: 'semua', label: 'Semua' },
   { key: 'kardio', label: 'Kardio' },
@@ -26,6 +25,8 @@ const KATEGORI: { key: GerakanKategori | 'semua'; label: string }[] = [
 ];
 
 function GerakanBaris({ it }: { it: LatihanItem }) {
+  const { trBebas } = useTeks();
+  const tampil = useTampilFit();
   const g = GERAKAN_BY_KEY[it.key];
   const [open, setOpen] = useState(false);
   if (!g) return null;
@@ -38,8 +39,8 @@ function GerakanBaris({ it }: { it: LatihanItem }) {
       >
         <span className="text-[24px] leading-none">{g.emoji}</span>
         <span className="min-w-0 flex-1">
-          <span className="block fs-14 font-bold text-slate-900 dark:text-white">{g.nama}</span>
-          <span className="block fs-12 text-slate-500 dark:text-slate-400">{dosis(g, it)}</span>
+          <span className="block fs-14 font-bold text-slate-900 dark:text-white">{trBebas(g.nama)}</span>
+          <span className="block fs-12 text-slate-500 dark:text-slate-400">{tampil.dosis(g, it)}</span>
         </span>
         <ChevronDown size={18} className={cn('shrink-0 text-slate-400 transition-transform', open && 'rotate-180')} />
       </button>
@@ -48,10 +49,10 @@ function GerakanBaris({ it }: { it: LatihanItem }) {
           <GerakanMedia g={g} className="mb-3" />
           <ol className="list-decimal space-y-1 pl-5 fs-13 leading-relaxed text-slate-700 dark:text-slate-300">
             {g.cara.map((c) => (
-              <li key={c}>{c}</li>
+              <li key={c}>{trBebas(c)}</li>
             ))}
           </ol>
-          <p className="mt-2 fs-12 italic text-slate-500 dark:text-slate-400">{g.tips}</p>
+          <p className="mt-2 fs-12 italic text-slate-500 dark:text-slate-400">{trBebas(g.tips)}</p>
         </div>
       ) : null}
     </li>
@@ -59,29 +60,35 @@ function GerakanBaris({ it }: { it: LatihanItem }) {
 }
 
 function DetailGerakan({ g, aman, onClose }: { g: Gerakan; aman: boolean; onClose: () => void }) {
+  const { tr, trBebas } = useTeks();
+  const tampil = useTampilFit();
   return (
-    <SheetShell title={`${g.emoji} ${g.nama}`} onClose={onClose}>
+    <SheetShell title={`${g.emoji} ${trBebas(g.nama)}`} onClose={onClose}>
       <div className="space-y-4 px-5 pb-6">
         <p className="fs-13 text-slate-500 dark:text-slate-400">
-          {g.otot} · {g.lowImpact ? 'tanpa lompatan' : 'ada benturan'}
-          {g.duduk ? ' · bisa sambil duduk' : ''} · dosis pemula {dosis(g, g.bawaan)}
+          {trBebas(g.otot)} · {g.lowImpact ? tr('tanpa lompatan') : tr('ada benturan')}
+          {g.duduk ? ` · ${tr('bisa sambil duduk')}` : ''} · {tr('dosis pemula {a}', { a: tampil.dosis(g, g.bawaan) })}
         </p>
         {!aman ? (
           <p className="flex gap-2 rounded-2xl bg-amber-50 p-3 fs-13 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            Gerakan ini belum disarankan untuk profilmu (alat, kondisi, atau tingkat). Pilih yang bertanda aman dulu.
+            {tr(
+              'Gerakan ini belum disarankan untuk profilmu (alat, kondisi, atau tingkat). Pilih yang bertanda aman dulu.',
+            )}
           </p>
         ) : null}
         <GerakanMedia g={g} />
         <ol className="list-decimal space-y-1.5 pl-5 fs-15 leading-relaxed text-slate-700 dark:text-slate-300">
           {g.cara.map((c) => (
-            <li key={c}>{c}</li>
+            <li key={c}>{trBebas(c)}</li>
           ))}
         </ol>
         <p className="rounded-2xl bg-emerald-50 p-3 fs-13 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
-          {g.tips}
+          {trBebas(g.tips)}
         </p>
-        <p className="fs-12 text-slate-400">Berhenti kalau nyeri dada, pusing berat, atau sesak yang tidak biasa.</p>
+        <p className="fs-12 text-slate-400">
+          {tr('Berhenti kalau nyeri dada, pusing berat, atau sesak yang tidak biasa.')}
+        </p>
       </div>
     </SheetShell>
   );
@@ -98,6 +105,8 @@ export function LatihanView({
   onToast: (m: string) => void;
   onPilihMetode: () => void;
 }) {
+  const { b, tr, trBebas, tgl } = useTeks();
+  const tampil = useTampilFit();
   const aman = useMemo(() => (data.profile ? gerakanAman(GERAKAN, data.profile) : GERAKAN), [data.profile]);
   const amanSet = useMemo(() => new Set(aman.map((g) => g.key)), [aman]);
   const kg = data.profile?.weightKg ?? 70;
@@ -116,7 +125,7 @@ export function LatihanView({
     setBusy(true);
     try {
       const r = await saveWorkout({ id: crypto.randomUUID(), date: data.today, items, programId });
-      onToast(`Latihan tercatat: ±${r.minutes} menit, ±${r.kcal} kkal.`);
+      onToast(tr('Latihan tercatat: ±{a} menit, ±{b} kkal.', { a: r.minutes, b: r.kcal }));
       await onChanged();
     } catch (e) {
       onToast(e instanceof Error ? e.message : 'Gagal mencatat latihan.');
@@ -131,17 +140,18 @@ export function LatihanView({
       {prog && hariIni ? (
         <div className={card}>
           <p className="fs-12 font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            Hari {hari} dari 28 · Minggu {hariIni.minggu.ke}
+            {tr('Hari {a} dari {b}', { a: hari, b: 28 })} · {tr('Minggu {n}', { n: hariIni.minggu.ke })}
           </p>
           <p className="mt-1 fsh-22 font-black tracking-tight text-slate-900 dark:text-white">
-            {hariIni.latihan.judul}
+            {trBebas(hariIni.latihan.judul)}
           </p>
           {hariIni.latihan.gerakan.length ? (
             <>
               <p className="fs-13 text-slate-500 dark:text-slate-400">
-                ±{perkiraanLatihan(hariIni.latihan.gerakan, GERAKAN_BY_KEY, kg).menit} menit · ±
-                {perkiraanLatihan(hariIni.latihan.gerakan, GERAKAN_BY_KEY, kg).kkal} kkal. Ketuk gerakan untuk lihat
-                caranya.
+                {tr('±{a} menit · ±{b} kkal. Ketuk gerakan untuk lihat caranya.', {
+                  a: perkiraanLatihan(hariIni.latihan.gerakan, GERAKAN_BY_KEY, kg).menit,
+                  b: perkiraanLatihan(hariIni.latihan.gerakan, GERAKAN_BY_KEY, kg).kkal,
+                })}
               </p>
               <ul className="mt-3 space-y-2">
                 {hariIni.latihan.gerakan.map((it) => (
@@ -155,22 +165,27 @@ export function LatihanView({
                 className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 fs-15 font-black text-slate-950 disabled:opacity-60"
               >
                 <Check size={18} />{' '}
-                {sudah ? 'Latihan hari ini sudah tercatat' : busy ? 'Menyimpan…' : 'Selesai — catat latihan'}
+                {sudah
+                  ? tr('Latihan hari ini sudah tercatat')
+                  : busy
+                    ? tr('Menyimpan…')
+                    : tr('Selesai — catat latihan')}
               </button>
             </>
           ) : (
             <p className="mt-1 fs-14 leading-relaxed text-slate-600 dark:text-slate-300">
-              Hari ini istirahat. Tetap bergerak ringan — jalan santai 10–20 menit sudah bagus. Catat di bawah kalau
-              kamu melakukannya.
+              {tr(
+                'Hari ini istirahat. Tetap bergerak ringan — jalan santai 10–20 menit sudah bagus. Catat di bawah kalau kamu melakukannya.',
+              )}
             </p>
           )}
         </div>
       ) : (
         <div className={cn(card, 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between')}>
           <div>
-            <p className="fs-15 font-black text-slate-900 dark:text-white">Belum ada program latihan</p>
+            <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Belum ada program latihan')}</p>
             <p className="fs-13 text-slate-500 dark:text-slate-400">
-              Pilih metode diet, lalu Leo menyusun latihan harian 4 minggu sesuai tubuh & alatmu.
+              {tr('Pilih metode diet, lalu Leo menyusun latihan harian 4 minggu sesuai tubuh & alatmu.')}
             </p>
           </div>
           <button
@@ -178,13 +193,13 @@ export function LatihanView({
             onClick={onPilihMetode}
             className="h-11 shrink-0 rounded-full bg-slate-950 px-5 fs-14 font-black text-white dark:bg-white dark:text-slate-900"
           >
-            Pilih metode
+            {tr('Pilih metode')}
           </button>
         </div>
       )}
 
       <div className={card}>
-        <p className="fs-15 font-black text-slate-900 dark:text-white">Catat latihan lain</p>
+        <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Catat latihan lain')}</p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
           <select
             value={pilih}
@@ -197,11 +212,11 @@ export function LatihanView({
               }
             }}
             className="col-span-2 h-12 rounded-2xl border border-slate-200 bg-white px-3 fs-14 font-semibold text-slate-900 sm:col-span-1 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            aria-label="Gerakan"
+            aria-label={tr('Gerakan')}
           >
             {aman.map((x) => (
               <option key={x.key} value={x.key}>
-                {x.emoji} {x.nama}
+                {x.emoji} {trBebas(x.nama)}
               </option>
             ))}
           </select>
@@ -210,8 +225,8 @@ export function LatihanView({
             inputMode="numeric"
             value={set}
             onChange={(e) => setSet(e.target.value)}
-            aria-label="Set"
-            placeholder="Set"
+            aria-label={tr('Set')}
+            placeholder={tr('Set')}
           />
           <input
             className="h-12 rounded-2xl border border-slate-200 bg-white px-3 fs-14 font-semibold dark:border-slate-700 dark:bg-slate-900 dark:text-white"
@@ -221,13 +236,13 @@ export function LatihanView({
             aria-label={
               g
                 ? g.satuan === 'ulang'
-                  ? 'Ulangan per set'
+                  ? tr('Ulangan per set')
                   : g.satuan === 'detik'
-                    ? 'Detik per set'
-                    : 'Menit'
-                : 'Jumlah'
+                    ? tr('Detik per set')
+                    : tr('Menit')
+                : tr('Jumlah')
             }
-            placeholder={g?.satuan === 'ulang' ? 'Ulangan' : g?.satuan === 'detik' ? 'Detik' : 'Menit'}
+            placeholder={g?.satuan === 'ulang' ? tr('Ulangan') : g?.satuan === 'detik' ? tr('Detik') : tr('Menit')}
           />
           <button
             type="button"
@@ -235,41 +250,48 @@ export function LatihanView({
             onClick={() => catat([{ key: pilih, set: Number(set) || 1, jumlah: Number(jumlah) || 1 }])}
             className="col-span-2 flex h-12 items-center justify-center gap-1.5 rounded-full bg-slate-950 px-5 fs-14 font-black text-white disabled:opacity-50 sm:col-span-1 dark:bg-white dark:text-slate-900"
           >
-            <Plus size={16} /> Catat
+            <Plus size={16} /> {b === 'id' ? tr('Catat') : tr('Tambah')}
           </button>
         </div>
         {g ? (
           <p className="mt-2 fs-12 text-slate-500 dark:text-slate-400">
-            Satuan: {g.satuan === 'ulang' ? 'set × ulangan' : g.satuan === 'detik' ? 'set × detik' : 'set × menit'}.
-            Dosis pemula {dosis(g, g.bawaan)}.
+            {tr('Satuan: {a}.', {
+              a:
+                g.satuan === 'ulang'
+                  ? tr('set × ulangan')
+                  : g.satuan === 'detik'
+                    ? tr('set × detik')
+                    : tr('set × menit'),
+            })}{' '}
+            {tr('Dosis pemula {a}.', { a: tampil.dosis(g, g.bawaan) })}
           </p>
         ) : null}
       </div>
 
       {data.workouts.length ? (
         <div className={card}>
-          <p className="fs-15 font-black text-slate-900 dark:text-white">Riwayat latihan</p>
+          <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Riwayat latihan')}</p>
           <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
             {data.workouts.map((w) => (
               <li key={w.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="truncate fs-14 font-bold text-slate-900 dark:text-white">
-                    {w.items.map((it) => GERAKAN_BY_KEY[it.key]?.nama ?? it.key).join(', ')}
+                    {w.items.map((it) => trBebas(GERAKAN_BY_KEY[it.key]?.nama ?? it.key)).join(', ')}
                   </p>
                   <p className="fs-12 text-slate-500 dark:text-slate-400">
-                    {new Date(`${w.date}T00:00:00`).toLocaleDateString('id-ID', {
+                    {tgl(new Date(`${w.date}T00:00:00`), {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
                     })}
-                    {w.minutes ? ` · ±${w.minutes} menit` : ''}
-                    {w.kcal ? ` · ±${w.kcal} kkal` : ''}
-                    {w.kind === 'program' ? ' · program' : ''}
+                    {w.minutes ? ` · ±${tr('{n} menit', { n: w.minutes })}` : ''}
+                    {w.kcal ? ` · ±${tr('{n} kkal', { n: w.kcal })}` : ''}
+                    {w.kind === 'program' ? ` · ${b === 'id' ? 'program' : tr('Program')}` : ''}
                   </p>
                 </div>
                 <button
                   type="button"
-                  aria-label="Hapus catatan latihan"
+                  aria-label={tr('Hapus catatan latihan')}
                   onClick={async () => {
                     await deleteWorkout(w.id).catch(() => undefined);
                     await onChanged();
@@ -283,7 +305,7 @@ export function LatihanView({
           </ul>
           {data.historyDays ? (
             <p className="mt-2 fs-12 text-slate-500 dark:text-slate-400">
-              Akun Gratis melihat {data.historyDays} hari terakhir.
+              {tr('Akun Gratis melihat {n} hari terakhir.', { n: data.historyDays })}
             </p>
           ) : null}
         </div>
@@ -291,8 +313,8 @@ export function LatihanView({
 
       <div>
         <div className="mb-3 flex items-baseline justify-between gap-2">
-          <p className="fs-16 font-black text-slate-900 dark:text-white">Perpustakaan gerakan</p>
-          <p className="fs-12 text-slate-500 dark:text-slate-400">{aman.length} aman untukmu</p>
+          <p className="fs-16 font-black text-slate-900 dark:text-white">{tr('Perpustakaan gerakan')}</p>
+          <p className="fs-12 text-slate-500 dark:text-slate-400">{tr('{n} aman untukmu', { n: aman.length })}</p>
         </div>
         <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
           {KATEGORI.map((k) => (
@@ -308,7 +330,7 @@ export function LatihanView({
                   : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800',
               )}
             >
-              {k.label}
+              {trBebas(k.label)}
             </button>
           ))}
         </div>
@@ -338,17 +360,19 @@ export function LatihanView({
                 ) : (
                   <span className="text-[30px] leading-none">{x.emoji}</span>
                 )}
-                <span className="mt-2 fs-14 font-black leading-tight text-slate-900 dark:text-white">{x.nama}</span>
-                <span className="mt-1 fs-12 text-slate-500 dark:text-slate-400">{x.otot}</span>
+                <span className="mt-2 fs-14 font-black leading-tight text-slate-900 dark:text-white">
+                  {trBebas(x.nama)}
+                </span>
+                <span className="mt-1 fs-12 text-slate-500 dark:text-slate-400">{trBebas(x.otot)}</span>
                 <span className="mt-2 flex flex-wrap gap-1">
                   {x.duduk ? (
                     <span className="rounded-full bg-sky-100 px-2 py-0.5 fs-11 font-bold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
-                      Duduk
+                      {tr('Duduk')}
                     </span>
                   ) : null}
                   {ok ? (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 fs-11 font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                      Aman untukmu
+                      {tr('Aman untukmu')}
                     </span>
                   ) : null}
                 </span>
@@ -357,8 +381,9 @@ export function LatihanView({
           })}
         </div>
         <p className="mt-3 fs-12 text-slate-400 dark:text-slate-500">
-          Ketuk gerakan untuk lihat video & caranya. Mulai pelan, berhenti kalau nyeri dada, pusing berat, atau sesak
-          tidak biasa.
+          {tr(
+            'Ketuk gerakan untuk lihat video & caranya. Mulai pelan, berhenti kalau nyeri dada, pusing berat, atau sesak tidak biasa.',
+          )}
         </p>
       </div>
 

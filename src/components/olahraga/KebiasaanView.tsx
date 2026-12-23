@@ -18,7 +18,9 @@ import {
   type Habit,
   type HabitKind,
 } from '@/lib/olahraga/kebiasaan';
+import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Tab Kebiasaan: habit tracker bulanan (ala lembar Habit Tracker) — centang harian, target harian berangka
 // (mis. jalan 3.000 langkah), target hari per bulan, tabel bulan, grafik harian, progres mingguan, Top 10.
@@ -26,7 +28,6 @@ import { cn } from '@/lib/utils';
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const input =
   'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-teal-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
-const fmt = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const BULAN = [
   'Januari',
   'Februari',
@@ -43,15 +44,35 @@ const BULAN = [
 ];
 const HARI1 = ['M', 'S', 'S', 'R', 'K', 'J', 'S']; // Minggu..Sabtu
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-const namaBulan = (m: string) => `${BULAN[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
-const tgl = (d: string) =>
+const bulanId = (m: string) => `${BULAN[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const tglId = (d: string) =>
   `${HARI[weekdayOf(d)]}, ${Number(d.slice(8))} ${BULAN[Number(d.slice(5, 7)) - 1].slice(0, 3)}`;
+
+// Bentuk tanggal & angka sesuai bahasa.
+function useFormat() {
+  const { b, tgl, hari, angka } = useTeks();
+  return useMemo(() => {
+    const id = b === 'id';
+    const d = (s: string) => new Date(`${s}T00:00:00`);
+    const h3 = (i: number) => (id ? HARI[i] : hari((i + 6) % 7));
+    return {
+      fmt: (n: number) => angka(n, 2),
+      namaBulan: (m: string) => (id ? bulanId(m) : tgl(d(`${m}-01`), { month: 'long', year: 'numeric' })),
+      tglPendek: (s: string) => (id ? tglId(s) : tgl(d(s), { weekday: 'short', day: 'numeric', month: 'short' })),
+      hari3: h3,
+      hari1: (i: number) => (id ? HARI1[i] : b === 'zh' ? h3(i).slice(-1) : h3(i).slice(0, 1)),
+    };
+  }, [b, tgl, hari, angka]);
+}
 
 type View = 'hari' | 'bulan' | 'ringkasan';
 type Draft = { name: string; emoji: string; kind: HabitKind; target: string; unit: string; goalDays: string };
 const emptyDraft: Draft = { name: '', emoji: '✅', kind: 'cek', target: '', unit: '', goalDays: '30' };
 
 export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
+  const { b, tr, trBebas } = useTeks();
+  const { fmt, namaBulan, tglPendek, hari3 } = useFormat();
+  const tampil = useTampilFit();
   const [data, setData] = useState<HabitData | null>(null);
   const [failed, setFailed] = useState(false);
   const [month, setMonth] = useState<string | null>(null);
@@ -119,13 +140,15 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
   if (failed && !data) {
     return (
       <div className={cn(card, 'text-center')}>
-        <p className="fs-14 text-slate-500 dark:text-slate-400">Kebiasaan gagal dimuat. Cek koneksi lalu coba lagi.</p>
+        <p className="fs-14 text-slate-500 dark:text-slate-400">
+          {tr('Kebiasaan gagal dimuat. Cek koneksi lalu coba lagi.')}
+        </p>
         <button
           type="button"
           onClick={() => load(month ?? undefined)}
           className="mt-3 rounded-full bg-slate-950 px-5 py-2.5 fs-13 font-bold text-white dark:bg-white dark:text-slate-900"
         >
-          Coba lagi
+          {tr('Coba lagi')}
         </button>
       </div>
     );
@@ -135,7 +158,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
       <div className="flex justify-center py-20">
         <span
           className="h-8 w-8 animate-spin rounded-full border-4 border-teal-200 border-t-teal-500"
-          aria-label="Memuat"
+          aria-label={tr('Memuat')}
         />
       </div>
     );
@@ -143,9 +166,9 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
   if (!data.ready) {
     return (
       <div className={cn(card, 'text-center')}>
-        <p className="fsh-18 font-extrabold text-slate-900 dark:text-white">Kebiasaan sedang disiapkan</p>
+        <p className="fsh-18 font-extrabold text-slate-900 dark:text-white">{tr('Kebiasaan sedang disiapkan')}</p>
         <p className="mt-1 fs-13 text-slate-500 dark:text-slate-400">
-          Fitur ini menunggu pembaruan database. Bagian Olahragaku lain tetap bisa dipakai seperti biasa.
+          {tr('Fitur ini menunggu pembaruan database. Bagian Olahragaku lain tetap bisa dipakai seperti biasa.')}
         </p>
       </div>
     );
@@ -163,7 +186,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
           <button
             type="button"
             onClick={() => gantiBulan(-1)}
-            aria-label="Bulan sebelumnya"
+            aria-label={tr('Bulan sebelumnya')}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
           >
             <ChevronLeft size={18} />
@@ -173,7 +196,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
             type="button"
             onClick={() => gantiBulan(1)}
             disabled={shown >= today.slice(0, 7)}
-            aria-label="Bulan berikutnya"
+            aria-label={tr('Bulan berikutnya')}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-30"
           >
             <ChevronRight size={18} />
@@ -183,9 +206,9 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
           <Donut pct={stats.pct} />
           <div className="grid flex-1 grid-cols-3 gap-2 text-center">
             {[
-              ['Selesai', stats.done],
-              ['Tersisa', stats.left],
-              ['Target', stats.target],
+              [tr('Selesai'), stats.done],
+              [tr('Tersisa'), stats.left],
+              [b === 'id' ? 'Target' : tr('Sasaran'), stats.target],
             ].map(([l, v]) => (
               <div key={l} className="rounded-2xl bg-white/12 px-2 py-2.5 ring-1 ring-white/10">
                 <p className="fsh-20 font-black leading-none">{fmt(v as number)}</p>
@@ -217,23 +240,27 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                 : 'text-slate-500 dark:text-slate-400',
             )}
           >
-            {l}
+            {trBebas(l)}
           </button>
         ))}
       </div>
 
       {habits.length === 0 ? (
         <div className={cn(card, 'text-center')}>
-          <p className="fsh-18 font-extrabold text-slate-900 dark:text-white">Mulai dari satu kebiasaan kecil</p>
+          <p className="fsh-18 font-extrabold text-slate-900 dark:text-white">
+            {tr('Mulai dari satu kebiasaan kecil')}
+          </p>
           <p className="mx-auto mt-1 max-w-md fs-13 text-slate-500 dark:text-slate-400">
-            Misalnya jalan 3.000 langkah sehari atau minum 8 gelas air. Centang tiap hari, lalu lihat progresmu sebulan.
+            {tr(
+              'Misalnya jalan 3.000 langkah sehari atau minum 8 gelas air. Centang tiap hari, lalu lihat progresmu sebulan.',
+            )}
           </p>
           <button
             type="button"
             onClick={() => setEdit({ habit: null })}
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-3 fs-13 font-bold text-white dark:bg-white dark:text-slate-900"
           >
-            <Plus size={16} /> Tambah kebiasaan
+            <Plus size={16} /> {tr('Tambah kebiasaan')}
           </button>
         </div>
       ) : view === 'hari' ? (
@@ -254,9 +281,9 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                         ? 'bg-white text-teal-700 ring-teal-400 dark:bg-slate-900 dark:text-teal-400'
                         : 'bg-white text-slate-600 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800',
                   )}
-                  aria-label={d === today ? 'Hari ini' : tgl(d)}
+                  aria-label={d === today ? tr('Hari ini') : tglPendek(d)}
                 >
-                  <span className="fs-10 font-bold uppercase opacity-70">{HARI[weekdayOf(d)]}</span>
+                  <span className="fs-10 font-bold uppercase opacity-70">{hari3(weekdayOf(d))}</span>
                   <span className="fsh-18 font-black">{Number(d.slice(8))}</span>
                   <span className="fs-10 font-bold opacity-70">
                     {n}/{habits.length}
@@ -278,11 +305,13 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate fs-15 font-bold text-slate-900 dark:text-white">{h.name}</p>
+                      <p className="truncate fs-15 font-bold text-slate-900 dark:text-white">
+                        {tampil.kebiasaan(h.name)}
+                      </p>
                       <button
                         type="button"
                         onClick={() => setEdit({ habit: h })}
-                        aria-label={`Ubah ${h.name}`}
+                        aria-label={tr('Ubah {a}', { a: tampil.kebiasaan(h.name) })}
                         className="shrink-0 rounded-full p-1 text-slate-300 hover:text-slate-600 dark:text-slate-600"
                       >
                         <Pencil size={13} />
@@ -291,17 +320,13 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                     <p className="flex flex-wrap items-center gap-x-2 fs-12 text-slate-500 dark:text-slate-400">
                       {h.kind === 'angka' ? (
                         <span>
-                          {fmt(v ?? 0)} / {fmt(h.target ?? 0)} {h.unit}
+                          {fmt(v ?? 0)} / {fmt(h.target ?? 0)} {tampil.satuan(h.unit)}
                         </span>
                       ) : null}
-                      {s ? (
-                        <span>
-                          {s.done}/{s.goal} hari
-                        </span>
-                      ) : null}
+                      {s ? <span>{tr('{a}/{b} hari', { a: s.done, b: s.goal })}</span> : null}
                       {s && s.streak > 1 ? (
                         <span className="inline-flex items-center gap-0.5 font-bold text-orange-500">
-                          <Flame size={12} /> {s.streak} hari
+                          <Flame size={12} /> {tr('{n} hari', { n: s.streak })}
                         </span>
                       ) : null}
                     </p>
@@ -315,7 +340,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                     <button
                       type="button"
                       onClick={() => tap(h, selDay)}
-                      aria-label={`Isi ${h.name}`}
+                      aria-label={tr('Isi {a}', { a: tampil.kebiasaan(h.name) })}
                       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-900"
                     >
                       <Plus size={20} />
@@ -324,7 +349,11 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
                     <button
                       type="button"
                       onClick={() => tap(h, selDay)}
-                      aria-label={done ? `Batalkan ${h.name}` : `Centang ${h.name}`}
+                      aria-label={
+                        done
+                          ? tr('Batalkan {a}', { a: tampil.kebiasaan(h.name) })
+                          : tr('Centang {a}', { a: tampil.kebiasaan(h.name) })
+                      }
                       aria-pressed={done}
                       className={cn(
                         'flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-2 transition active:scale-95',
@@ -346,7 +375,7 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
               onClick={() => setEdit({ habit: null })}
               className="flex w-full items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-slate-200 py-4 fs-13 font-bold text-slate-500 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:text-slate-400"
             >
-              <Plus size={16} /> Tambah kebiasaan
+              <Plus size={16} /> {tr('Tambah kebiasaan')}
             </button>
           ) : null}
         </>
@@ -366,8 +395,10 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
       )}
 
       <p className="text-center fs-11 text-slate-400">
-        Langkah kaki diisi manual (salin dari Google Fit, Samsung Health, atau jam pintarmu). Tanggal yang sudah lewat
-        masih bisa diubah sampai {HABIT_LOG_BACK_DAYS} hari ke belakang.
+        {tr(
+          'Langkah kaki diisi manual (salin dari Google Fit, Samsung Health, atau jam pintarmu). Tanggal yang sudah lewat masih bisa diubah sampai {n} hari ke belakang.',
+          { n: HABIT_LOG_BACK_DAYS },
+        )}
       </p>
 
       <AngkaSheet
@@ -438,6 +469,9 @@ function Tabel({
   editable: (d: string) => boolean;
   onTap: (h: Habit, d: string) => void;
 }) {
+  const { tr } = useTeks();
+  const { hari1 } = useFormat();
+  const tampil = useTampilFit();
   return (
     <div className={cn(card, 'p-0')}>
       <div className="overflow-x-auto">
@@ -445,7 +479,7 @@ function Tabel({
           <thead>
             <tr>
               <th className="sticky left-0 z-10 bg-white px-3 py-2 text-left font-bold text-slate-500 dark:bg-slate-900">
-                Kebiasaan
+                {tr('Kebiasaan')}
               </th>
               {dates.map((d) => (
                 <th
@@ -455,11 +489,11 @@ function Tabel({
                     d === today ? 'text-teal-600' : 'text-slate-400',
                   )}
                 >
-                  <span className="block">{HARI1[weekdayOf(d)]}</span>
+                  <span className="block">{hari1(weekdayOf(d))}</span>
                   <span className="block text-slate-700 dark:text-slate-200">{Number(d.slice(8))}</span>
                 </th>
               ))}
-              <th className="px-3 py-2 text-right font-bold text-slate-500">Hasil</th>
+              <th className="px-3 py-2 text-right font-bold text-slate-500">{tr('Hasil')}</th>
             </tr>
           </thead>
           <tbody>
@@ -469,9 +503,9 @@ function Tabel({
                 <tr key={h.id}>
                   <td className="sticky left-0 z-10 max-w-[140px] border-t border-slate-100 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
                     <p className="truncate fs-12 font-bold text-slate-800 dark:text-slate-100">
-                      {h.emoji} {h.name}
+                      {h.emoji} {tampil.kebiasaan(h.name)}
                     </p>
-                    <p className="text-slate-400">target {s?.goal ?? h.goalDays} hari</p>
+                    <p className="text-slate-400">{tr('target {n} hari', { n: s?.goal ?? h.goalDays })}</p>
                   </td>
                   {dates.map((d) => {
                     const v = map.get(`${h.id}|${d}`);
@@ -484,7 +518,7 @@ function Tabel({
                           type="button"
                           disabled={!ok}
                           onClick={() => onTap(h, d)}
-                          aria-label={`${h.name} ${d}${done ? ' selesai' : ''}`}
+                          aria-label={`${tampil.kebiasaan(h.name)} ${d}${done ? ` ${tr('selesai')}` : ''}`}
                           className={cn(
                             'flex h-6 w-6 items-center justify-center rounded-md ring-1 transition',
                             done
@@ -511,7 +545,7 @@ function Tabel({
             })}
             <tr>
               <td className="sticky left-0 z-10 border-t border-slate-200 bg-white px-3 py-2 font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-                Progres harian
+                {tr('Progres harian')}
               </td>
               {daily.map((x) => (
                 <td
@@ -531,6 +565,8 @@ function Tabel({
 }
 
 function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; today: string }) {
+  const { tr } = useTeks();
+  const tampil = useTampilFit();
   const pts = stats.daily.filter((d) => d.date <= today);
   const W = 600;
   const H = 180;
@@ -543,9 +579,14 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
   return (
     <div className="space-y-4">
       <section className={card}>
-        <p className="fs-12 font-bold uppercase tracking-wide text-slate-500">Progres harian</p>
+        <p className="fs-12 font-bold uppercase tracking-wide text-slate-500">{tr('Progres harian')}</p>
         {pts.length ? (
-          <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full" role="img" aria-label="Grafik progres harian">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="mt-2 h-auto w-full"
+            role="img"
+            aria-label={tr('Grafik progres harian')}
+          >
             {[0, 50, 100].map((g) => (
               <g key={g}>
                 <line x1={pad} x2={W - pad} y1={y(g)} y2={y(g)} className="stroke-slate-100 dark:stroke-slate-800" />
@@ -564,17 +605,19 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
             </text>
           </svg>
         ) : (
-          <p className="py-8 text-center fs-13 text-slate-500">Bulan ini belum dimulai.</p>
+          <p className="py-8 text-center fs-13 text-slate-500">{tr('Bulan ini belum dimulai.')}</p>
         )}
       </section>
 
       <section className={card}>
-        <p className="fs-12 font-bold uppercase tracking-wide text-slate-500">Progres mingguan</p>
+        <p className="fs-12 font-bold uppercase tracking-wide text-slate-500">{tr('Progres mingguan')}</p>
         <div className="mt-3 space-y-2.5">
           {stats.weeks.map((w) => (
             <div key={w.label}>
               <div className="flex justify-between fs-12">
-                <span className="font-bold text-slate-700 dark:text-slate-200">{w.label}</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">
+                  {tr('Minggu ke-{n}', { n: w.label.replace(/\D/g, '') })}
+                </span>
                 <span className="text-slate-500">
                   {w.done}/{w.target} · {w.pct}%
                 </span>
@@ -590,7 +633,7 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
       <div className="grid gap-4 md:grid-cols-2">
         <section className={card}>
           <p className="flex items-center gap-1.5 fs-12 font-bold uppercase tracking-wide text-slate-500">
-            <Trophy size={14} /> Top 10 kebiasaan
+            <Trophy size={14} /> {tr('Top 10 kebiasaan')}
           </p>
           {stats.top.length ? (
             <ol className="mt-3 space-y-1.5">
@@ -605,29 +648,29 @@ function Ringkasan({ stats, today }: { stats: ReturnType<typeof monthStats>; tod
                     {i + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-slate-100">
-                    {s.habit.emoji} {s.habit.name}
+                    {s.habit.emoji} {tampil.kebiasaan(s.habit.name)}
                   </span>
-                  <span className="font-bold text-slate-500">{s.done} hari</span>
+                  <span className="font-bold text-slate-500">{tr('{n} hari', { n: s.done })}</span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="mt-3 fs-13 text-slate-500">Belum ada yang dicentang bulan ini.</p>
+            <p className="mt-3 fs-13 text-slate-500">{tr('Belum ada yang dicentang bulan ini.')}</p>
           )}
         </section>
 
         <section className={card}>
-          <p className="fs-12 font-bold uppercase tracking-wide text-slate-500">Progres tiap kebiasaan</p>
+          <p className="fs-12 font-bold uppercase tracking-wide text-slate-500">{tr('Progres tiap kebiasaan')}</p>
           <div className="mt-3 space-y-2.5">
             {stats.perHabit.map((s) => (
               <div key={s.habit.id}>
                 <div className="flex items-center justify-between gap-2 fs-12">
                   <span className="truncate font-bold text-slate-700 dark:text-slate-200">
-                    {s.habit.emoji} {s.habit.name}
+                    {s.habit.emoji} {tampil.kebiasaan(s.habit.name)}
                   </span>
                   <span className="shrink-0 text-slate-500">
                     {s.done}/{s.goal}
-                    {s.best > 1 ? ` · terbaik ${s.best} hari beruntun` : ''}
+                    {s.best > 1 ? ` · ${tr('terbaik {n} hari beruntun', { n: s.best })}` : ''}
                   </span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -656,23 +699,26 @@ function AngkaSheet({
   onClose: () => void;
   onSave: (v: number) => Promise<void>;
 }) {
+  const { tr } = useTeks();
+  const { fmt, tglPendek } = useFormat();
+  const tampil = useTampilFit();
   const [text, setText] = useState('');
   const key = state ? `${state.habit.id}|${state.date}` : '';
   const [seenKey, setSeenKey] = useState('');
   if (key !== seenKey) {
     setSeenKey(key);
-    setText(value ? String(value) : '');
+    setText(value ? tampil.tulis(value) : '');
   }
   const h = state?.habit;
   const t = h?.target ?? 0;
   const quick = t >= 1000 ? [500, 1000, 2000] : t >= 20 ? [5, 10, 15] : [1, 2];
-  const num = Number(text.replace(/\./g, '').replace(',', '.')) || 0;
+  const num = tampil.baca(text);
   return (
-    <BottomSheet isOpen={Boolean(state)} onClose={onClose} title={h ? `${h.emoji} ${h.name}` : ''}>
+    <BottomSheet isOpen={Boolean(state)} onClose={onClose} title={h ? `${h.emoji} ${tampil.kebiasaan(h.name)}` : ''}>
       {state && h ? (
         <div className="space-y-4">
           <p className="fs-13 text-slate-500">
-            {tgl(state.date)} · target {fmt(t)} {h.unit}
+            {tglPendek(state.date)} · {tr('target {a}', { a: `${fmt(t)} ${tampil.satuan(h.unit)}` })}
           </p>
           <input
             className={input}
@@ -680,15 +726,15 @@ function AngkaSheet({
             autoFocus
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={`Jumlah ${h.unit ?? ''}`}
-            aria-label={`Jumlah ${h.unit ?? ''}`}
+            placeholder={tr('Jumlah {a}', { a: tampil.satuan(h.unit) })}
+            aria-label={tr('Jumlah {a}', { a: tampil.satuan(h.unit) })}
           />
           <div className="flex flex-wrap gap-2">
             {quick.map((q) => (
               <button
                 key={q}
                 type="button"
-                onClick={() => setText(String(num + q))}
+                onClick={() => setText(tampil.tulis(num + q))}
                 className="rounded-full bg-slate-100 px-4 py-2 fs-13 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 +{fmt(q)}
@@ -696,10 +742,10 @@ function AngkaSheet({
             ))}
             <button
               type="button"
-              onClick={() => setText(String(t))}
+              onClick={() => setText(tampil.tulis(t))}
               className="rounded-full bg-teal-100 px-4 py-2 fs-13 font-bold text-teal-800 dark:bg-teal-500/20 dark:text-teal-300"
             >
-              Pas target
+              {tr('Pas target')}
             </button>
           </div>
           <div className="flex gap-2">
@@ -709,7 +755,7 @@ function AngkaSheet({
                 onClick={() => onSave(0)}
                 className="h-12 rounded-2xl px-4 fs-14 font-bold text-rose-600"
               >
-                Hapus
+                {tr('Hapus')}
               </button>
             ) : null}
             <button
@@ -717,7 +763,7 @@ function AngkaSheet({
               onClick={() => onSave(num)}
               className="h-12 flex-1 rounded-2xl bg-slate-950 fs-14 font-bold text-white dark:bg-white dark:text-slate-900"
             >
-              Simpan
+              {tr('Simpan')}
             </button>
           </div>
         </div>
@@ -739,6 +785,9 @@ function HabitSheet({
   onSaved: (msg: string) => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { tr, trBebas } = useTeks();
+  const { fmt } = useFormat();
+  const tampil = useTampilFit();
   const [d, setD] = useState<Draft>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [requestId, setRequestId] = useState('');
@@ -753,7 +802,7 @@ function HabitSheet({
             name: h.name,
             emoji: h.emoji,
             kind: h.kind,
-            target: h.target ? String(h.target) : '',
+            target: h.target ? tampil.tulis(h.target) : '',
             unit: h.unit ?? '',
             goalDays: String(h.goalDays),
           }
@@ -768,7 +817,7 @@ function HabitSheet({
   const save = async () => {
     const h = sanitizeHabit({
       ...d,
-      target: Number(d.target.replace(/\./g, '').replace(',', '.')),
+      target: tampil.baca(d.target),
       goalDays: Number(d.goalDays),
     });
     if (!h) {
@@ -787,7 +836,12 @@ function HabitSheet({
     }
   };
   const arsip = async () => {
-    if (!editing || !window.confirm(`Hapus "${editing.name}" dari daftar? Catatan lamanya tidak ikut tampil lagi.`))
+    if (
+      !editing ||
+      !window.confirm(
+        tr('Hapus "{a}" dari daftar? Catatan lamanya tidak ikut tampil lagi.', { a: tampil.kebiasaan(editing.name) }),
+      )
+    )
       return;
     setBusy(true);
     try {
@@ -801,11 +855,15 @@ function HabitSheet({
   };
 
   return (
-    <BottomSheet isOpen={Boolean(state)} onClose={onClose} title={editing ? 'Ubah kebiasaan' : 'Tambah kebiasaan'}>
+    <BottomSheet
+      isOpen={Boolean(state)}
+      onClose={onClose}
+      title={editing ? tr('Ubah kebiasaan') : tr('Tambah kebiasaan')}
+    >
       <div className="space-y-4">
         {!editing && templates.length ? (
           <div>
-            <p className="mb-2 fs-12 font-bold uppercase tracking-wide text-slate-500">Pilih contoh</p>
+            <p className="mb-2 fs-12 font-bold uppercase tracking-wide text-slate-500">{tr('Pilih contoh')}</p>
             <div className="flex flex-wrap gap-2">
               {templates.map((t) => (
                 <button
@@ -816,7 +874,7 @@ function HabitSheet({
                       name: t.name,
                       emoji: t.emoji,
                       kind: t.kind,
-                      target: t.target ? String(t.target) : '',
+                      target: t.target ? tampil.tulis(t.target) : '',
                       unit: t.unit ?? '',
                       goalDays: String(t.goalDays),
                     })
@@ -828,8 +886,8 @@ function HabitSheet({
                       : 'bg-white text-slate-700 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700',
                   )}
                 >
-                  {t.emoji} {t.name}
-                  {t.kind === 'angka' ? ` ${fmt(t.target ?? 0)} ${t.unit}` : ''}
+                  {t.emoji} {tampil.kebiasaan(t.name)}
+                  {t.kind === 'angka' ? ` ${fmt(t.target ?? 0)} ${tampil.satuan(t.unit)}` : ''}
                 </button>
               ))}
             </div>
@@ -845,10 +903,10 @@ function HabitSheet({
           />
           <input
             className={input}
-            value={d.name}
+            value={tampil.kebiasaan(d.name)}
             onChange={(e) => setD({ ...d, name: e.target.value })}
-            placeholder="Nama kebiasaan"
-            aria-label="Nama kebiasaan"
+            placeholder={tr('Nama kebiasaan')}
+            aria-label={tr('Nama kebiasaan')}
             maxLength={40}
           />
         </div>
@@ -868,14 +926,14 @@ function HabitSheet({
                 d.kind === k ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500',
               )}
             >
-              {l}
+              {trBebas(l)}
             </button>
           ))}
         </div>
         {d.kind === 'angka' ? (
           <div className="grid grid-cols-2 gap-2">
             <label className="fs-12 font-bold text-slate-500">
-              Target harian
+              {tr('Target harian')}
               <input
                 className={cn(input, 'mt-1')}
                 inputMode="decimal"
@@ -885,19 +943,19 @@ function HabitSheet({
               />
             </label>
             <label className="fs-12 font-bold text-slate-500">
-              Satuan
+              {tr('Satuan')}
               <input
                 className={cn(input, 'mt-1')}
-                value={d.unit}
+                value={tampil.satuan(d.unit)}
                 onChange={(e) => setD({ ...d, unit: e.target.value })}
-                placeholder="langkah"
+                placeholder={tr('langkah')}
                 maxLength={16}
               />
             </label>
           </div>
         ) : null}
         <label className="block fs-12 font-bold text-slate-500">
-          Target hari per bulan (1–31)
+          {tr('Target hari per bulan (1–31)')}
           <input
             className={cn(input, 'mt-1')}
             inputMode="numeric"
@@ -913,7 +971,7 @@ function HabitSheet({
               onClick={arsip}
               className="h-12 rounded-2xl px-4 fs-14 font-bold text-rose-600"
             >
-              Hapus
+              {tr('Hapus')}
             </button>
           ) : null}
           <button
@@ -922,7 +980,7 @@ function HabitSheet({
             onClick={save}
             className="h-12 flex-1 rounded-2xl bg-slate-950 fs-14 font-bold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
           >
-            {busy ? 'Menyimpan…' : 'Simpan'}
+            {busy ? tr('Menyimpan…') : tr('Simpan')}
           </button>
         </div>
       </div>

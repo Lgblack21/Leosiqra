@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   BookOpen,
   Dumbbell,
+  Globe,
   LineChart,
   ListChecks,
   Moon,
@@ -29,6 +30,8 @@ import { MakanBanner } from '@/components/olahraga/MakanBanner';
 import { MetodeView } from '@/components/olahraga/MetodeView';
 import { ProfilForm } from '@/components/olahraga/ProfilForm';
 import { ProgramView } from '@/components/olahraga/ProgramView';
+import { PilihBahasa } from '@/components/settings/PilihBahasa';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ProgresView } from '@/components/olahraga/ProgresView';
 import {
   deleteAllFit,
@@ -39,8 +42,10 @@ import {
   saveWeight,
   type FitData,
 } from '@/lib/olahraga/api';
+import { DAFTAR_BAHASA } from '@/lib/bahasaDepan';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/context/ThemeContext';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Olahragaku — layar penuh (pola Sehatku): Program · Makan · Metode · Progres. Tab di hash.
 // Rancangan: docs/rancangan/olahragaku.md. Rilis 1 tanpa AI baru; Makan = Makanku (pindahan dari Sehatku).
@@ -93,6 +98,8 @@ type TabId = (typeof TABS)[number]['id'];
 
 // variant 'mandiri' = aplikasi Olahragaku terpisah (/olahragaku): tampilan HP, tanpa jalan ke menu Leosiqra.
 export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' }) {
+  const { b, tr, trBebas } = useTeks();
+  const [pilihBahasa, setPilihBahasa] = useState(false);
   const mandiri = variant === 'mandiri';
   const app = variant !== 'web';
   const [tab, setTab] = useState<TabId>('program');
@@ -132,6 +139,8 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
       /* abaikan */
     }
   };
+  const label = (t: (typeof TABS)[number]) =>
+    b !== 'id' && t.id === 'jadwal' ? tr('Jadwal harian') : trBebas(t.label);
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
 
   const onSaveProfile = async (p: Parameters<typeof saveProfile>[0]) => {
@@ -143,7 +152,9 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
   const hapusSemua = async () => {
     if (
       !window.confirm(
-        'Hapus semua data Olahragaku (profil tubuh, timbangan, latihan, kebiasaan)? Catatan makan tidak ikut terhapus.',
+        tr(
+          'Hapus semua data Olahragaku (profil tubuh, timbangan, latihan, kebiasaan)? Catatan makan tidak ikut terhapus.',
+        ),
       )
     )
       return;
@@ -155,10 +166,12 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
   const profileForm = data ? (
     <div className="mx-auto max-w-2xl rounded-[28px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 md:p-7 dark:bg-slate-900 dark:ring-slate-800">
       <p className="fsh-22 font-black tracking-tight text-slate-900 dark:text-white">
-        {data.profile ? 'Ubah profil tubuh' : 'Kenalan dulu dengan tubuhmu'}
+        {data.profile ? tr('Ubah profil tubuh') : tr('Kenalan dulu dengan tubuhmu')}
       </p>
       <p className="mb-5 mt-1 fs-14 leading-relaxed text-slate-500 dark:text-slate-400">
-        Leo menghitung IMT, kebutuhan kalori, dan menyaring metode diet yang aman untukmu. Data ini hanya untukmu.
+        {tr(
+          'Leo menghitung IMT, kebutuhan kalori, dan menyaring metode diet yang aman untukmu. Data ini hanya untukmu.',
+        )}
       </p>
       <ProfilForm
         initial={data.profile ?? data.prefill}
@@ -189,20 +202,20 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
         ) : (
           <Link
             href={app ? '/app/more' : '/dashboard'}
-            aria-label={app ? 'Kembali' : 'Kembali ke Ringkasan'}
+            aria-label={app ? tr('Kembali') : tr('Kembali ke Ringkasan')}
             className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
               <ArrowLeft size={16} />
             </span>
-            <span className="hidden sm:inline">{app ? 'Kembali' : 'Ringkasan'}</span>
+            <span className="hidden sm:inline">{app ? tr('Kembali') : tr('Ringkasan')}</span>
           </Link>
         )}
         <div className="min-w-0 text-center">
           <h1 className="truncate fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-24 dark:text-white">
-            {current.title}
+            {trBebas(current.title)}
           </h1>
-          <p className="truncate fs-12 text-slate-500 dark:text-slate-400">{current.sub}</p>
+          <p className="truncate fs-12 text-slate-500 dark:text-slate-400">{trBebas(current.sub)}</p>
         </div>
         <LeoGuide key={tab} topic={tab === 'makan' ? 'makan' : 'kesehatan'} />
       </header>
@@ -219,7 +232,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
           <div className="flex justify-center py-20">
             <span
               className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-500"
-              aria-label="Memuat"
+              aria-label={tr('Memuat')}
             />
           </div>
         ) : tab === 'program' ? (
@@ -282,16 +295,16 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
             />
           ) : (
             <div className="rounded-[24px] bg-white p-6 text-center shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
-              <p className="fs-14 font-bold text-slate-900 dark:text-white">Isi profil dulu, ya</p>
+              <p className="fs-14 font-bold text-slate-900 dark:text-white">{tr('Isi profil dulu, ya')}</p>
               <p className="mt-1 fs-12 text-slate-500 dark:text-slate-400">
-                Jadwal olahraga & makan dihitung dari berat, tinggi, dan jam kerjamu.
+                {tr('Jadwal olahraga & makan dihitung dari berat, tinggi, dan jam kerjamu.')}
               </p>
               <button
                 type="button"
                 onClick={() => go('program')}
                 className="mt-4 rounded-full bg-slate-950 px-4 py-2 fs-13 font-bold text-white dark:bg-white dark:text-slate-900"
               >
-                Isi profil
+                {tr('Isi profil')}
               </button>
             </div>
           )
@@ -321,7 +334,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
           <div className="mt-8 flex flex-col items-center gap-2 text-center">
             {!data.ready ? (
               <p className="fs-12 text-amber-600 dark:text-amber-400">
-                Olahragaku sedang disiapkan di server — datamu disimpan di perangkat ini dulu.
+                {tr('Olahragaku sedang disiapkan di server — datamu disimpan di perangkat ini dulu.')}
               </p>
             ) : null}
             {data.profile && tab === 'program' && !editing ? (
@@ -330,20 +343,28 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                 onClick={hapusSemua}
                 className="fs-12 font-semibold text-slate-400 underline hover:text-rose-600"
               >
-                Hapus semua data Olahragaku
+                {tr('Hapus semua data Olahragaku')}
               </button>
             ) : null}
             {tab === 'program' && !editing ? (
               mandiri ? (
-                <div className="mt-2">
+                <div className="mt-2 flex flex-col items-center gap-3">
                   <OlahragakuInstall />
+                  <button
+                    type="button"
+                    onClick={() => setPilihBahasa(true)}
+                    aria-label={tr('Bahasa')}
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 fs-12 font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800"
+                  >
+                    <Globe size={15} /> {DAFTAR_BAHASA.find((x) => x.kode === b)?.nama}
+                  </button>
                 </div>
               ) : (
                 <a
                   href="/olahragaku?install=1"
                   className="mt-2 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-12 font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800"
                 >
-                  <Smartphone size={15} /> Jadikan aplikasi sendiri di layar utama
+                  <Smartphone size={15} /> {tr('Jadikan aplikasi sendiri di layar utama')}
                 </a>
               )
             ) : null}
@@ -354,12 +375,17 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
       {toast ? (
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[90] flex justify-center px-4">
           <div className="rounded-full bg-slate-900 px-4 py-2.5 fs-13 font-semibold text-white shadow-xl dark:bg-white dark:text-slate-900">
-            {toast}
+            {trBebas(toast)}
           </div>
         </div>
       ) : null}
+      {mandiri ? (
+        <BottomSheet isOpen={pilihBahasa} onClose={() => setPilihBahasa(false)} title={tr('Bahasa')}>
+          <PilihBahasa onPilih={() => setPilihBahasa(false)} />
+        </BottomSheet>
+      ) : null}
       <nav
-        aria-label="Menu Olahragaku"
+        aria-label={tr('Menu Olahragaku')}
         className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+16px)] z-40 flex justify-center px-4 print:hidden"
       >
         <div className="web-keep flex items-center gap-0.5 rounded-full bg-slate-950/85 p-1.5 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
@@ -371,7 +397,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                 type="button"
                 onClick={() => go(t.id)}
                 aria-current={active ? 'page' : undefined}
-                aria-label={t.label}
+                aria-label={label(t)}
                 className={cn(
                   'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-all',
                   active
@@ -380,7 +406,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                 )}
               >
                 <t.icon size={20} className="shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                {active && <span className="whitespace-nowrap max-[429px]:sr-only">{t.label}</span>}
+                {active && <span className="whitespace-nowrap max-[429px]:sr-only">{label(t)}</span>}
               </button>
             );
           })}
@@ -392,13 +418,14 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
 
 // Tombol tema untuk aplikasi Olahragaku (hanya di varian mandiri, di dalam ThemeProvider milik OlahragakuShell).
 function TemaToggle() {
+  const { tr } = useTeks();
   const { resolvedTheme, setTheme } = useTheme();
   const gelap = resolvedTheme === 'dark';
   return (
     <button
       type="button"
       onClick={() => setTheme(gelap ? 'light' : 'dark')}
-      aria-label={gelap ? 'Pakai tema terang' : 'Pakai tema gelap'}
+      aria-label={gelap ? tr('Pakai tema terang') : tr('Pakai tema gelap')}
       className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-slate-800"
     >
       {gelap ? <Sun size={16} /> : <Moon size={16} />}

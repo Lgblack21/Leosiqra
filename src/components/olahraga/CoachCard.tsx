@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { MessageCircle, RefreshCw, Send, Sparkles, Star, UtensilsCrossed } from 'lucide-react';
 import { mintaEvaluasi, mintaMenu, tanyaCoach, type CoachItem, type FitData } from '@/lib/olahraga/api';
 import { senin } from '@/lib/olahraga/program';
+import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Coach Leo (PRO, program aktif): menu harian (gratis 1×/hari selama program), evaluasi mingguan (koin),
 // tanya coach (jatah gratis per hari, lalu koin). Semua dipotong & dikembalikan di Worker.
@@ -33,6 +35,8 @@ export function CoachCard({
     .filter((c): c is Extract<CoachItem, { kind: 'ask' }> => c.kind === 'ask' && c.date === data.today)
     .reverse();
   const sisaGratis = Math.max(0, data.prices.ask_free - asks.length);
+  const { b, tr, angka } = useTeks();
+  const tampil = useTampilFit();
   const [busy, setBusy] = useState<'menu' | 'ulang' | 'eval' | 'ask' | ''>('');
   const [q, setQ] = useState('');
   const [evalId] = useState(() => crypto.randomUUID());
@@ -58,7 +62,7 @@ export function CoachCard({
       <div className={card}>
         <div className="flex items-center gap-2">
           <UtensilsCrossed size={18} className="text-emerald-600" />
-          <p className="fs-15 font-black text-slate-900 dark:text-white">Arahan makan hari ini</p>
+          <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Arahan makan hari ini')}</p>
         </div>
         {menu ? (
           <div className="mt-3 space-y-3">
@@ -68,12 +72,14 @@ export function CoachCard({
             <ul className="space-y-2">
               {menu.result.makan.map((m) => (
                 <li key={m.jam + m.isi} className="flex gap-3 rounded-2xl bg-slate-50 px-4 py-2.5 dark:bg-slate-800/60">
-                  <span className="w-12 shrink-0 fs-13 font-black text-emerald-700 dark:text-emerald-400">{m.jam}</span>
+                  <span className="w-12 shrink-0 fs-13 font-black text-emerald-700 dark:text-emerald-400">
+                    {tampil.jam(m.jam)}
+                  </span>
                   <span className="flex-1 fs-14 text-slate-700 dark:text-slate-300">{m.isi}</span>
                   <span className="shrink-0 text-right fs-12 text-slate-500 dark:text-slate-400">
-                    ±{m.kkal} kkal
+                    ±{tr('{n} kkal', { n: angka(m.kkal) })}
                     <br />
-                    {m.protein} g prot
+                    {tr('{n} g prot', { n: m.protein })}
                   </span>
                 </li>
               ))}
@@ -92,14 +98,15 @@ export function CoachCard({
               className={cn(btn, 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200')}
             >
               <RefreshCw size={15} />{' '}
-              {busy === 'ulang' ? 'Menyusun…' : `Susun ulang (${rp(data.prices.menu_ulang)} LSQ)`}
+              {busy === 'ulang' ? tr('Menyusun…') : tr('Susun ulang ({n} LSQ)', { n: rp(data.prices.menu_ulang) })}
             </button>
           </div>
         ) : (
           <div className="mt-2">
             <p className="fs-13 text-slate-500 dark:text-slate-400">
-              Leo menyusun menu sisa hari ini sesuai shift, jendela makan, target, dan yang sudah kamu catat. Gratis 1×
-              sehari selama program.
+              {tr(
+                'Leo menyusun menu sisa hari ini sesuai shift, jendela makan, target, dan yang sudah kamu catat. Gratis 1× sehari selama program.',
+              )}
             </p>
             <button
               type="button"
@@ -107,7 +114,7 @@ export function CoachCard({
               onClick={() => run('menu', () => mintaMenu(false), 'Arahan makan hari ini siap.')}
               className={cn(btn, 'mt-3 bg-gradient-to-r from-emerald-400 to-lime-300 text-slate-950')}
             >
-              <Sparkles size={15} /> {busy === 'menu' ? 'Leo menyusun…' : 'Susun menu hari ini'}
+              <Sparkles size={15} /> {busy === 'menu' ? tr('Leo menyusun…') : tr('Susun menu hari ini')}
             </button>
           </div>
         )}
@@ -116,7 +123,7 @@ export function CoachCard({
       <div className={card}>
         <div className="flex items-center gap-2">
           <Star size={18} className="text-amber-500" />
-          <p className="fs-15 font-black text-slate-900 dark:text-white">Evaluasi mingguan</p>
+          <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Evaluasi mingguan')}</p>
         </div>
         {evalMinggu || evalLalu ? (
           <div className="mt-3 space-y-3">
@@ -125,12 +132,16 @@ export function CoachCard({
               return (
                 <>
                   <p className="fs-13 text-slate-500 dark:text-slate-400">
-                    {evalMinggu ? 'Minggu ini' : `Minggu ${e.date.split('-').reverse().slice(0, 2).join('/')}`} · skor{' '}
-                    <b className="fs-16 text-slate-900 dark:text-white">{e.result.skor}/10</b>
+                    {evalMinggu
+                      ? tr('Minggu ini')
+                      : b === 'id'
+                        ? `Minggu ${e.date.split('-').reverse().slice(0, 2).join('/')}`
+                        : tr('Pekan {t}', { t: e.date.split('-').reverse().slice(0, 2).join('/') })}{' '}
+                    · {tr('skor')} <b className="fs-16 text-slate-900 dark:text-white">{e.result.skor}/10</b>
                   </p>
                   <div className="grid gap-3 md:grid-cols-2">
                     <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-500/10">
-                      <p className="fs-12 font-black text-emerald-800 dark:text-emerald-300">Sudah bagus</p>
+                      <p className="fs-12 font-black text-emerald-800 dark:text-emerald-300">{tr('Sudah bagus')}</p>
                       <ul className="mt-1 space-y-1 fs-13 text-emerald-900 dark:text-emerald-200">
                         {e.result.bagus.map((t) => (
                           <li key={t}>✓ {t}</li>
@@ -138,7 +149,7 @@ export function CoachCard({
                       </ul>
                     </div>
                     <div className="rounded-2xl bg-amber-50 p-3 dark:bg-amber-500/10">
-                      <p className="fs-12 font-black text-amber-800 dark:text-amber-300">Perbaiki</p>
+                      <p className="fs-12 font-black text-amber-800 dark:text-amber-300">{tr('Perbaiki')}</p>
                       <ul className="mt-1 space-y-1 fs-13 text-amber-900 dark:text-amber-200">
                         {e.result.perbaiki.map((t) => (
                           <li key={t}>→ {t}</li>
@@ -155,7 +166,9 @@ export function CoachCard({
           </div>
         ) : (
           <p className="mt-2 fs-13 text-slate-500 dark:text-slate-400">
-            Leo membaca catatan makan, latihan, dan timbanganmu 7 hari terakhir, lalu memberi skor & saran konkret.
+            {tr(
+              'Leo membaca catatan makan, latihan, dan timbanganmu 7 hari terakhir, lalu memberi skor & saran konkret.',
+            )}
           </p>
         )}
         {!evalMinggu ? (
@@ -165,7 +178,7 @@ export function CoachCard({
             onClick={() => run('eval', () => mintaEvaluasi(evalId), 'Evaluasi minggu ini siap.')}
             className={cn(btn, 'mt-3 bg-slate-950 text-white dark:bg-white dark:text-slate-900')}
           >
-            {busy === 'eval' ? 'Leo menilai…' : `Evaluasi minggu ini (${rp(data.prices.eval)} LSQ)`}
+            {busy === 'eval' ? tr('Leo menilai…') : tr('Evaluasi minggu ini ({n} LSQ)', { n: rp(data.prices.eval) })}
           </button>
         ) : null}
       </div>
@@ -173,9 +186,11 @@ export function CoachCard({
       <div className={card}>
         <div className="flex items-center gap-2">
           <MessageCircle size={18} className="text-sky-600" />
-          <p className="fs-15 font-black text-slate-900 dark:text-white">Tanya coach</p>
+          <p className="fs-15 font-black text-slate-900 dark:text-white">{tr('Tanya coach')}</p>
           <span className="ml-auto fs-12 text-slate-500 dark:text-slate-400">
-            {sisaGratis ? `${sisaGratis} gratis lagi hari ini` : `${rp(data.prices.ask)} LSQ / pertanyaan`}
+            {sisaGratis
+              ? tr('{n} gratis lagi hari ini', { n: sisaGratis })
+              : tr('{n} LSQ / pertanyaan', { n: rp(data.prices.ask) })}
           </span>
         </div>
         {asks.length ? (
@@ -201,12 +216,12 @@ export function CoachCard({
               setAskId(crypto.randomUUID());
             }}
             maxLength={300}
-            placeholder="Mis. boleh minum kopi saat puasa?"
+            placeholder={tr('Mis. boleh minum kopi saat puasa?')}
             className="h-11 min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-4 fs-14 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
           <button
             type="button"
-            aria-label="Kirim pertanyaan"
+            aria-label={tr('Kirim pertanyaan')}
             disabled={!!busy || q.trim().length < 3}
             onClick={async () => {
               const ok = await run('ask', () => tanyaCoach(askId, q.trim()), 'Leo sudah menjawab.');
@@ -221,7 +236,7 @@ export function CoachCard({
           </button>
         </div>
         <p className="mt-2 fs-11 text-slate-400">
-          Saran umum, bukan diagnosis. Untuk gejala atau obat, tanyakan dokter.
+          {tr('Saran umum, bukan diagnosis. Untuk gejala atau obat, tanyakan dokter.')}
         </p>
       </div>
     </div>

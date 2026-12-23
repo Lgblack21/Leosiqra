@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Share, MoreVertical, PlusSquare, Download, Lock, RotateCw, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Platform } from '@/lib/pwaInstall';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 export type InstallApp = 'leosiqra' | 'input-cepat' | 'tim' | 'olahragaku';
 
@@ -16,24 +17,22 @@ export const APP_INFO: Record<InstallApp, { name: string; path: string; icon: st
   olahragaku: { name: 'Olahragaku', path: '/olahragaku', icon: '/images/ikon/olahragaku-192.png' },
 };
 
-const STEPS: Record<'ios' | 'android', (app: InstallApp) => string[]> = {
-  ios: (app) => [
-    `Buka leosiqra.com${APP_INFO[app].path} di Safari`,
-    'Ketuk tombol Bagikan (kotak dengan panah ke atas)',
-    'Pilih “Tambahkan ke Layar Utama”',
-    'Ketuk “Tambah” di pojok kanan atas',
-    `Selesai — buka ${APP_INFO[app].name} dari layar utama`,
+const STEPS: Record<'ios' | 'android', (app: InstallApp, tr: AlatTeks['tr']) => string[]> = {
+  ios: (app, tr) => [
+    tr('Buka {a} di {b}', { a: `leosiqra.com${APP_INFO[app].path}`, b: 'Safari' }),
+    tr('Ketuk tombol Bagikan (kotak dengan panah ke atas)'),
+    tr('Pilih “Tambahkan ke Layar Utama”'),
+    tr('Ketuk “Tambah” di pojok kanan atas'),
+    tr('Selesai — buka {a} dari layar utama', { a: APP_INFO[app].name }),
   ],
-  android: (app) => [
-    `Buka leosiqra.com${APP_INFO[app].path} di Chrome`,
-    'Ketuk menu ⋮ di pojok kanan atas',
-    'Pilih “Instal aplikasi” (atau “Tambahkan ke layar utama”)',
-    'Ketuk “Instal” untuk konfirmasi',
-    `Selesai — buka ${APP_INFO[app].name} dari layar utama`,
+  android: (app, tr) => [
+    tr('Buka {a} di {b}', { a: `leosiqra.com${APP_INFO[app].path}`, b: 'Chrome' }),
+    tr('Ketuk menu ⋮ di pojok kanan atas'),
+    tr('Pilih “Instal aplikasi” (atau “Tambahkan ke layar utama”)'),
+    tr('Ketuk “Instal” untuk konfirmasi'),
+    tr('Selesai — buka {a} dari layar utama', { a: APP_INFO[app].name }),
   ],
 };
-
-export const installSteps = (platform: Platform, app: InstallApp) => STEPS[platform === 'ios' ? 'ios' : 'android'](app);
 
 const STEP_MS = 2400;
 
@@ -46,9 +45,10 @@ export function InstallAnimation({
   app: InstallApp;
   compact?: boolean;
 }) {
+  const { tr } = useTeks();
   const reduce = useReducedMotion();
   const os: 'ios' | 'android' = platform === 'ios' ? 'ios' : 'android';
-  const steps = STEPS[os](app);
+  const steps = STEPS[os](app, tr);
   const [step, setStep] = useState(0);
   const [pausedUntil, setPausedUntil] = useState(0);
 
@@ -146,6 +146,7 @@ function Phone({ os, app, step }: { os: 'ios' | 'android'; app: InstallApp; step
 }
 
 function PageContent({ app }: { app: InstallApp }) {
+  const { tr } = useTeks();
   if (app === 'tim') {
     return (
       <div className="space-y-2 px-3 pt-3">
@@ -163,7 +164,9 @@ function PageContent({ app }: { app: InstallApp }) {
         {[60, 45].map((w, i) => (
           <div key={i} className="flex items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-slate-100">
             <span className="h-2 rounded-full bg-slate-200" style={{ width: `${w}%` }} />
-            <span className="ml-auto rounded-full bg-emerald-500 px-2 py-0.5 fs-8 font-bold text-white">Terima</span>
+            <span className="ml-auto rounded-full bg-emerald-500 px-2 py-0.5 fs-8 font-bold text-white">
+              {tr('Terima')}
+            </span>
           </div>
         ))}
       </div>
@@ -172,7 +175,7 @@ function PageContent({ app }: { app: InstallApp }) {
   if (app === 'olahragaku') {
     return (
       <div className="space-y-2 px-3 pt-3">
-        <p className="fs-11 font-black text-slate-800">Olahragaku</p>
+        <p className="fs-11 font-black text-slate-800">{tr('Olahragaku')}</p>
         <div className="rounded-2xl bg-gradient-to-br from-emerald-400 to-lime-300 p-3 text-slate-900">
           <p className="fs-8 font-bold uppercase tracking-widest opacity-70">Kalori hari ini</p>
           <p className="text-sm font-black">1.240 / 1.800 kkal</p>
@@ -189,9 +192,9 @@ function PageContent({ app }: { app: InstallApp }) {
   if (app === 'input-cepat') {
     return (
       <div className="space-y-2 px-3 pt-3">
-        <p className="fs-11 font-black text-slate-800">Input Cepat</p>
+        <p className="fs-11 font-black text-slate-800">{tr('Input Cepat')}</p>
         <div className="rounded-xl border-2 border-indigo-200 px-2.5 py-2 fs-10 font-bold text-slate-400">
-          25rb kopi gopay
+          {tr('25rb kopi gopay')}
         </div>
         <div className="grid grid-cols-3 gap-1">
           {['1', '2', '3', '4', '5', '6'].map((k) => (
@@ -200,7 +203,7 @@ function PageContent({ app }: { app: InstallApp }) {
             </div>
           ))}
         </div>
-        <div className="rounded-xl bg-indigo-600 py-2 text-center fs-10 font-black text-white">Simpan</div>
+        <div className="rounded-xl bg-indigo-600 py-2 text-center fs-10 font-black text-white">{tr('Simpan')}</div>
       </div>
     );
   }
@@ -208,7 +211,7 @@ function PageContent({ app }: { app: InstallApp }) {
     <div className="space-y-2 px-3 pt-3">
       <p className="fs-11 font-black text-slate-800">Hai, Rina</p>
       <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-500 p-3 text-white">
-        <p className="fs-8 font-bold uppercase tracking-widest opacity-80">Total saldo</p>
+        <p className="fs-8 font-bold uppercase tracking-widest opacity-80">{tr('Total saldo')}</p>
         <p className="text-sm font-black">Rp 12.475.000</p>
       </div>
       {[70, 45, 60].map((w, i) => (
@@ -222,6 +225,7 @@ function PageContent({ app }: { app: InstallApp }) {
 }
 
 function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallApp; step: number }) {
+  const { tr } = useTeks();
   const info = APP_INFO[app];
   const url = (
     <div className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 fs-9 font-semibold text-slate-600">
@@ -259,10 +263,10 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
                 </p>
               ))}
               <p className="relative flex items-center gap-2 bg-indigo-50 px-3 py-1.5 fs-10 font-bold text-indigo-700">
-                <Download size={11} /> Instal aplikasi
+                <Download size={11} /> {tr('Instal aplikasi')}
                 <Tap className="left-1/2 top-1/2" />
               </p>
-              <p className="px-3 py-1.5 fs-10 text-slate-600">Setelan</p>
+              <p className="px-3 py-1.5 fs-10 text-slate-600">{tr('Setelan')}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -279,7 +283,7 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
                 animate={{ scale: 1 }}
                 className="w-full rounded-2xl bg-white p-4 shadow-xl"
               >
-                <p className="fs-11 font-black text-slate-800">Instal aplikasi?</p>
+                <p className="fs-11 font-black text-slate-800">{tr('Instal aplikasi?')}</p>
                 <div className="mt-3 flex items-center gap-2">
                   <Image src={info.icon} alt="" width={30} height={30} className="rounded-lg" />
                   <div>
@@ -288,9 +292,9 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
                   </div>
                 </div>
                 <div className="mt-4 flex justify-end gap-3 fs-10 font-bold">
-                  <span className="text-slate-400">Batal</span>
+                  <span className="text-slate-400">{tr('Batal')}</span>
                   <span className="relative text-indigo-600">
-                    Instal
+                    {tr('Instal')}
                     <Tap className="left-1/2 top-1/2" />
                   </span>
                 </div>
@@ -341,10 +345,10 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
                 </p>
               ))}
               <p className="relative flex items-center justify-between bg-indigo-50 px-3 py-1.5 fs-10 font-bold text-indigo-700">
-                Tambahkan ke Layar Utama <PlusSquare size={11} />
+                {tr('Tambahkan ke Layar Utama')} <PlusSquare size={11} />
                 <Tap className="left-1/2 top-1/2" />
               </p>
-              <p className="px-3 py-1.5 fs-10 text-slate-600">Cetak</p>
+              <p className="px-3 py-1.5 fs-10 text-slate-600">{tr('Cetak')}</p>
             </div>
           </motion.div>
         )}
@@ -359,10 +363,10 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
             className="absolute inset-0 z-20 bg-slate-100 pt-8"
           >
             <div className="flex items-center justify-between px-3 fs-10 font-bold">
-              <span className="text-indigo-500">Batal</span>
-              <span className="text-slate-700">Tambah ke Layar Utama</span>
+              <span className="text-indigo-500">{tr('Batal')}</span>
+              <span className="text-slate-700">{tr('Tambah ke Layar Utama')}</span>
               <span className="relative text-indigo-600">
-                Tambah
+                {tr('Tambah')}
                 <Tap className="left-1/2 top-1/2" />
               </span>
             </div>

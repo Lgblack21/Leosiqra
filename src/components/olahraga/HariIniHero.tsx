@@ -5,6 +5,7 @@ import { Activity, Flame, ListChecks, Lock, Scale, UtensilsCrossed } from 'lucid
 import { loadHabits, type HabitData, type Latihan, type Timbangan } from '@/lib/olahraga/api';
 import { habitDone, logMap, shiftDay, streakOf } from '@/lib/olahraga/kebiasaan';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kartu pembuka tab Program: sapaan, tiga cincin hari ini (kebiasaan, latihan minggu ini, hari beruntun),
 // tombol cepat ke tab lain, dan lencana yang terbuka dari data sendiri. Semua dihitung di klien, tanpa AI.
@@ -53,6 +54,7 @@ export function HariIniHero({
   workouts: Latihan[];
   onGo: (t: Tab) => void;
 }) {
+  const { tr, trBebas, tgl } = useTeks();
   const [hab, setHab] = useState<HabitData | null>(null);
   useEffect(() => {
     let alive = true;
@@ -79,12 +81,12 @@ export function HariIniHero({
     { emoji: '🔥', nama: '3 hari beruntun', dapat: bestStreak >= 3 },
     { emoji: '⚡', nama: '7 hari beruntun', dapat: bestStreak >= 7 },
     { emoji: '🏆', nama: '30 hari beruntun', dapat: bestStreak >= 30 },
-    { emoji: '💪', nama: `${LATIHAN_TARGET}× latihan seminggu`, dapat: sesi >= LATIHAN_TARGET },
+    { emoji: '💪', nama: tr('{n}× latihan seminggu', { n: LATIHAN_TARGET }), dapat: sesi >= LATIHAN_TARGET },
     { emoji: '⚖️', nama: 'Timbang rutin', dapat: timbang30 >= 4 },
     { emoji: '✨', nama: 'Semua kebiasaan hari ini', dapat: habits.length > 0 && doneToday === habits.length },
   ];
   const dapat = lencana.filter((l) => l.dapat).length;
-  const tanggal = new Date(`${today}T00:00:00`).toLocaleDateString('id-ID', {
+  const tanggal = tgl(new Date(`${today}T00:00:00`), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -96,7 +98,7 @@ export function HariIniHero({
       <div className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-blue-400/20 blur-3xl" />
       <div className="relative">
         <p className="fs-12 font-bold uppercase tracking-[0.16em] text-teal-200/90">{tanggal}</p>
-        <p className="mt-1 fsh-24 font-black tracking-tight">{sapaan()}! Yuk, gerak 💪</p>
+        <p className="mt-1 fsh-24 font-black tracking-tight">{tr('{a}! Yuk, gerak 💪', { a: trBebas(sapaan()) })}</p>
 
         <div className="md:mt-5 md:grid md:grid-cols-2 md:items-center md:gap-6">
           <div className="mt-5 grid grid-cols-3 gap-2 md:mt-0">
@@ -104,13 +106,13 @@ export function HariIniHero({
               <Ring pct={habits.length ? (doneToday / habits.length) * 100 : 0} color="#5eead4">
                 {habits.length ? `${doneToday}/${habits.length}` : '–'}
               </Ring>
-              <span className="fs-11 font-bold text-white/75">Kebiasaan</span>
+              <span className="fs-11 font-bold text-white/75">{tr('Kebiasaan')}</span>
             </button>
             <button type="button" onClick={() => onGo('latihan')} className="flex flex-col items-center gap-2">
               <Ring pct={(sesi / LATIHAN_TARGET) * 100} color="#93c5fd">
                 {sesi}/{LATIHAN_TARGET}
               </Ring>
-              <span className="fs-11 font-bold text-white/75">Latihan 7 hari</span>
+              <span className="fs-11 font-bold text-white/75">{tr('Latihan 7 hari')}</span>
             </button>
             <button type="button" onClick={() => onGo('kebiasaan')} className="flex flex-col items-center gap-2">
               <Ring pct={Math.min(100, (bestStreak / 7) * 100)} color="#fdba74">
@@ -119,7 +121,7 @@ export function HariIniHero({
                   {bestStreak}
                 </span>
               </Ring>
-              <span className="fs-11 font-bold text-white/75">Hari beruntun</span>
+              <span className="fs-11 font-bold text-white/75">{tr('Hari beruntun')}</span>
             </button>
           </div>
 
@@ -139,7 +141,7 @@ export function HariIniHero({
                 className="flex flex-col items-center gap-1 rounded-2xl bg-white/10 py-2.5 fs-11 font-bold text-white ring-1 ring-white/10 backdrop-blur transition hover:bg-white/20 active:scale-95"
               >
                 <Icon size={18} />
-                {l}
+                {trBebas(l)}
               </button>
             ))}
           </div>
@@ -147,7 +149,7 @@ export function HariIniHero({
 
         <div className="mt-5">
           <p className="mb-2 flex items-center justify-between fs-11 font-bold uppercase tracking-[0.14em] text-white/60">
-            <span>Lencana</span>
+            <span>{tr('Lencana')}</span>
             <span>
               {dapat}/{lencana.length}
             </span>
@@ -156,7 +158,7 @@ export function HariIniHero({
             {lencana.map((l) => (
               <div
                 key={l.nama}
-                title={l.nama}
+                title={trBebas(l.nama)}
                 className={cn(
                   'flex w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1.5 py-2.5 text-center ring-1',
                   l.dapat ? 'bg-white/15 ring-white/25' : 'bg-black/15 ring-white/5',
@@ -169,7 +171,7 @@ export function HariIniHero({
                   ) : null}
                 </span>
                 <span className={cn('fs-10 font-bold leading-tight', l.dapat ? 'text-white' : 'text-white/45')}>
-                  {l.nama}
+                  {trBebas(l.nama)}
                 </span>
               </div>
             ))}
