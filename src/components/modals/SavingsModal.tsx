@@ -11,7 +11,7 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { formatCurrency, getCurrencySymbol, toLocalDateString } from '@/lib/utils';
 import { SAVING_GOALS } from '@/lib/savingsGoals';
 import { savingsGoalService, type SavingsGoal } from '@/lib/services/savingsGoalService';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface SavingsModalProps {
   userId: string;
@@ -147,7 +147,7 @@ export const SavingsModal = ({
       <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1 custom-scrollbar">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

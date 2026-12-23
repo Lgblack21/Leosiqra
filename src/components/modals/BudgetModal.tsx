@@ -7,7 +7,7 @@ import { NumberInput } from '@/components/ui/NumberInput';
 import { budgetService, Budget } from '@/lib/services/budgetService';
 import { collection, query, where, onSnapshot } from '@/lib/cf-firestore';
 import { db } from '@/lib/cf-client';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface BudgetModalProps {
   userId: string;
@@ -66,7 +66,7 @@ export const BudgetModal = ({ userId, isOpen, onClose }: BudgetModalProps) => {
       <div className="space-y-5">
         {error && (
           <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

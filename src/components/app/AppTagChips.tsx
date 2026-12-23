@@ -5,7 +5,7 @@ import { Hash, Plus, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { useTags, tagStyle, TAG_COLOR_KEYS, TAG_MAX_PER_TX } from '@/lib/useTags';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Chip tag untuk aplikasi HP: pilih (maks TAG_MAX_PER_TX) + buat tag baru di
 // tempat (masuk daftar tag akun lewat prefs, sama dengan TagPicker web). Tag
@@ -135,7 +135,7 @@ export function AppTagChips({
           </button>
         )}
       </div>
-      {error && <p className="px-1 fs-11 font-bold text-rose-500">{error}</p>}
+      {error && <p className="px-1 fs-11 font-bold text-rose-500"><TeksBebas isi={error} /></p>}
     </div>
   );
 }

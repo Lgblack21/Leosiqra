@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { AlertCircle, Check, Eye, EyeOff, Lock, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Isian & tombol bersama halaman masuk, daftar, lupa sandi, dan reset sandi (website).
 const bungkus =
@@ -80,7 +80,7 @@ export function KolomSandi({
       </div>
       {galat && (
         <p id={`${id}-galat`} className="mt-1.5 fs-13 font-medium text-rose-600">
-          {galat}
+          <TeksBebas isi={galat} />
         </p>
       )}
     </div>

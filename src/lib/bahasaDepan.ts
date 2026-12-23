@@ -23,12 +23,25 @@ export const bacaBahasa = (): Bahasa => {
     return 'id';
   }
 };
+// Salinan di cookie supaya server (same-origin) tahu bahasa jawaban AI. Sumbernya tetap localStorage.
+const tulisCookie = (b: Bahasa) => {
+  try {
+    const aman = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${KEY}=${b}; Path=/; Max-Age=31536000; SameSite=Lax${aman}`;
+  } catch {
+    // cookie diblokir: jawaban AI memakai bahasa Indonesia
+  }
+};
+// Sekali saat dibuka: pilihan yang dibuat sebelum cookie ini ada ikut tersalin, dan masa berlakunya diperpanjang.
+if (typeof window !== 'undefined' && bacaBahasa() !== 'id') tulisCookie(bacaBahasa());
+
 export function setBahasa(b: Bahasa) {
   try {
     localStorage.setItem(KEY, b);
   } catch {
     // penyimpanan penuh/diblokir: tetap ganti untuk sesi ini
   }
+  tulisCookie(b);
   window.dispatchEvent(new Event(EVENT));
 }
 const langganan = (cb: () => void) => {

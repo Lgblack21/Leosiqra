@@ -13,7 +13,7 @@ import { isCreditAccountType } from '@/lib/creditCard';
 import { loadPopularCoins, searchCoins } from '@/lib/coingecko';
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { BI_RATE, kuponBerlaku, sbnBerjalan, type SeriSbn } from '@/lib/sbnRitel';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Simpan TETAP lewat investmentService.entry: satu batch atomik di server yang memotong saldo rekening
 // sumber & mencatat transaksi tertaut. Worker belum mengonversi mata uang posisi ↔ rekening, jadi
@@ -398,7 +398,7 @@ export function AddInvestmentModal({
       <div className="space-y-5">
         {error && (
           <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-sm font-medium text-rose-600">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

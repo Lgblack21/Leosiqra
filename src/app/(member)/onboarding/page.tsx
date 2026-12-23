@@ -32,7 +32,7 @@ import { GuestCarryOver } from '@/components/onboarding/GuestCarryOver';
 import { PasangSetelahDaftar } from '@/components/install/UnduhAplikasi';
 import { isAppMode } from '@/lib/authNext';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 interface CurrencyOption {
   code: string;
@@ -584,7 +584,7 @@ export default function OnboardingPage() {
 
             {error && (
               <div className="mt-6 py-3 px-4 rounded-2xl bg-rose-50 text-rose-600 fs-13 font-semibold text-center">
-                {error}
+                <TeksBebas isi={error} />
               </div>
             )}
           </div>

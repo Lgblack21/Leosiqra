@@ -40,7 +40,7 @@ export function AccountDetail({
   onEdit: (a: Account) => void;
   onDelete: (a: Account) => void;
 }) {
-  const { b, tr, kat, tgl } = useTeks();
+  const { b, tr, trBebas, kat, tgl } = useTeks();
   const fmtDate = (ymd: string) => {
     const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);
     return tgl(new Date(y, m - 1, d), { day: 'numeric', month: 'long' });
@@ -229,7 +229,7 @@ export function AccountDetail({
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 fs-14 text-slate-900 outline-none focus:border-slate-400"
                     />
                   </label>
-                  {adj.error && <p className="fs-12 font-semibold text-rose-600">{adj.error}</p>}
+                  {adj.error && <p className="fs-12 font-semibold text-rose-600">{trBebas(adj.error)}</p>}
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setAdj(null)} className="flex-1 rounded-full bg-slate-100 py-2.5 fs-13 font-bold text-slate-600">
                       {tr('Batal')}

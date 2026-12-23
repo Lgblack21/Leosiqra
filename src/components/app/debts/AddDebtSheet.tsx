@@ -10,7 +10,7 @@ import { cn, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import type { DebtDue } from '@/lib/debtDue';
 import { DueDateField } from '@/components/app/debts/DueDateField';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface Props {
   isOpen: boolean;
@@ -103,7 +103,7 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
       <div className="space-y-4">
         {error && (
           <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

@@ -20,7 +20,7 @@ import {
 } from '@/lib/targets';
 import { useFeedback } from '@/components/ui/Feedback';
 import { RECURRING_INTERVALS, INTERVAL_LABEL } from '@/lib/recurringIntervals';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Form Tambah/Ubah target. Beda dari Transaksi Rutin: target berdiri sendiri
 // (nama, nominal, tanggal, ikon & warna); setoran otomatis dan dana awal
@@ -508,7 +508,7 @@ function TargetForm({ onClose, goal, preset, onSaved }: Props) {
             </section>
           )}
 
-          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-14 text-rose-700">{error}</p>}
+          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-14 text-rose-700"><TeksBebas isi={error} /></p>}
         </div>
 
         <div className="border-t border-slate-200/70 bg-white px-5 py-4">

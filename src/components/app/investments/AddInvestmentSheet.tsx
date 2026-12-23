@@ -9,7 +9,7 @@ import { investmentService, InvestmentPositionInput } from '@/lib/services/inves
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { Chips, Field, NumberField, inputClass } from './fields';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 type Kind = 'Saham' | 'Deposito' | 'Lainnya';
 type Maturity = 'cairkan' | 'aro_bunga' | 'aro_full';
@@ -229,7 +229,7 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
       <div className="space-y-4">
         {error && (
           <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-            {error}
+            <TeksBebas isi={error} />
           </div>
         )}
 

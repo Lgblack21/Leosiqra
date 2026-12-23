@@ -8,7 +8,7 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { TransactionReviewForm, ParsedTransactionSuggestion } from '@/components/app/assistant/TransactionReviewForm';
 import { lightTap } from '@/lib/haptics';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 type ScanState = 'idle' | 'captured' | 'processing' | 'ready' | 'error';
 
@@ -154,7 +154,7 @@ export default function AssistantScanPage() {
         {state === 'error' && (
           <div className="space-y-4">
             <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-              {errorMsg}
+              <TeksBebas isi={errorMsg} />
             </div>
             <button
               type="button"

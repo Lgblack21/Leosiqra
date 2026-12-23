@@ -7,7 +7,7 @@ import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, type User as AuthUser } from '@/lib/cf-auth';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { Modal } from '@/components/ui/Modal';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Hapus akun sendiri (POST /api/member/account/delete). Wajib ada di dalam
 // aplikasi untuk Google Play & App Store. Dipasang di Pengaturan web (Lainnya →
@@ -97,7 +97,7 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
                 <strong>{tr('permanen')}</strong> {tr('dan tidak bisa dikembalikan. Saldo LSQ yang tersisa hangus.')}
               </p>
             </div>
-            {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{error}</p>}
+            {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600"><TeksBebas isi={error} /></p>}
             {needsPassword ? (
               <div className="relative">
                 <input

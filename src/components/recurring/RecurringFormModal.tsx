@@ -18,7 +18,7 @@ import {
   type RecurringInterval,
 } from '@/lib/recurringIntervals';
 import { useFeedback } from '@/components/ui/Feedback';
-import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Form Transaksi rutin (Pemasukan/Pengeluaran) — dicatat otomatis oleh cron
 // Worker tiap jatuh tempo, saldo rekening ikut berubah. Tabungan otomatis
@@ -405,7 +405,7 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
             />
           </label>
 
-          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-14 text-rose-700">{error}</p>}
+          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-14 text-rose-700"><TeksBebas isi={error} /></p>}
         </div>
 
         <div className="border-t border-slate-100 px-5 py-4">

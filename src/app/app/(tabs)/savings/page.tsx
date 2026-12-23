@@ -16,7 +16,7 @@ import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { SavingsSheet, SavingsMode } from '@/components/app/savings/SavingsSheet';
 import { targetIcon, targetColor, monthsUntil, neededPerMonth } from '@/lib/targets';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Saldo tabungan = akumulasi semua setoran − penarikan (amountIDR), sama
 // dengan halaman web Tabungan & kartu Tabungan di Dashboard.
@@ -390,7 +390,7 @@ export default function AppSavingsPage() {
             </div>
             {error && (
               <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-400">
-                {error}
+                <TeksBebas isi={error} />
               </div>
             )}
             <button

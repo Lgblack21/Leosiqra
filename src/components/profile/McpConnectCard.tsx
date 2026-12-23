@@ -6,7 +6,7 @@ import { BookOpen, Bot, Check, Copy, KeyRound, Loader2, Plus, Trash2 } from 'luc
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { refreshMcpStatus } from '@/lib/mcpStatus';
 import { cn } from '@/lib/utils';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Hubungkan akun ke AI agent — Leosiqra MCP (docs/rancangan/mcp.md): token
 // manual untuk Claude Code & klien MCP lain (tahap 1+2), dan koneksi login
@@ -197,7 +197,7 @@ export function McpConnectCard() {
         <BookOpen size={13} /> {tr('Panduan langkah demi langkah')}
       </Link>
 
-      {error && <p className="fs-11 font-bold text-rose-500">{error}</p>}
+      {error && <p className="fs-11 font-bold text-rose-500"><TeksBebas isi={error} /></p>}
 
       {showForm && (
         <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl space-y-3">

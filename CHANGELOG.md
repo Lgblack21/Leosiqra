@@ -236,7 +236,9 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.59.0 | 23 Des 2026 | Peta Belanja dalam 3 bahasa |
 | 4.61.0 | 24 Des 2026 | Website dan halaman masuk dalam 3 bahasa |
 | 4.62.0 | 24 Des 2026 | Halaman mulai dalam 3 bahasa |
-| 4.64.0 | 24 Des 2026 | Demo dengan semua fitur |
+| 4.63.0 | 24 Des 2026 | Leo menjawab dalam bahasa pilihanmu |
+| 4.65.0 | 24 Des 2026 | Notifikasi dan email 3 bahasa |
+| 4.66.0 | 24 Des 2026 | Demo dengan semua fitur |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -251,12 +253,25 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.64.0 — 2026-12-24 — Demo dengan semua fitur
+## 4.66.0 — 2026-12-24 — Demo dengan semua fitur
 
 - **Halaman demo (`/contoh`) dibuat ulang.** Semua fitur sekarang bisa dicoba tanpa daftar, versi web maupun versi HP: transaksi, laporan, anggaran, investasi, tabungan, hutang, usaha, olahraga, cerita, sampai pajak.
 - Isinya sudah lengkap dengan data tokoh rekaan bernama Dimas, sekitar enam bulan catatan. Setiap hari bertambah satu atau dua transaksi baru dengan sendirinya.
 - Semua boleh ditambah, diubah, atau dihapus. Begitu kamu keluar dari demo, perubahannya terhapus dan akun aslimu tidak tersentuh.
 - Demo tersedia dalam Indonesia, English, dan 中文. Jawaban AI, harga saham, dan berita di dalamnya hanya contoh.
+
+## 4.65.0 — 2026-12-24 — Notifikasi dan email 3 bahasa
+
+- Notifikasi di HP dan daftar notifikasi (ikon lonceng) ikut bahasa yang kamu pilih: Indonesia, English, atau Mandarin. Ini termasuk pengingat tagihan, peringatan anggaran, ringkasan harian, serta rekap mingguan dan bulanan.
+- Email kode masuk, reset kata sandi, dan laporan bulanan juga ikut bahasamu.
+- Nama rekening, kategori buatanmu, dan judul pengingat tetap seperti yang kamu tulis.
+- Pilihan bahasa sekarang ikut tersimpan di akun untuk notifikasi. Setelah ganti bahasa, buka Leosiqra sekali lagi supaya notifikasi berikutnya ikut berubah.
+
+## 4.63.0 — 2026-12-24 — Leo menjawab dalam bahasa pilihanmu
+
+- Leo AI menjawab dalam bahasa yang kamu pilih: Indonesia, Inggris, atau Mandarin. Kalau kamu menulis dalam bahasa lain, Leo ikut bahasa pesanmu.
+- Olahragaku, Makanku, dan taksir harga Ladangku juga memakai bahasa pilihanmu untuk hasil AI yang baru. Teks iklannya tetap bahasa Indonesia.
+- Pesan galat seperti “Nominal tidak valid” sekarang ikut bahasa pilihan, di web dan di HP.
 
 ## 4.62.0 — 2026-12-24 — Halaman mulai dalam 3 bahasa
 

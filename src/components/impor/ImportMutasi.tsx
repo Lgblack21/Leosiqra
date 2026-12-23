@@ -44,7 +44,7 @@ import { TxTypeToggle } from '@/components/app/TxTypeToggle';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { CategorySelect } from '@/components/CategorySelect';
 import { useFeedback } from '@/components/ui/Feedback';
-import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Impor = riwayat: saldo rekening tidak berubah. Semua baris ditinjau dulu; hanya yang dicentang tersimpan.
 
@@ -719,7 +719,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
 
         {error && (
           <p className="flex items-start gap-2 rounded-2xl bg-rose-50 px-4 py-3 fs-14 text-rose-700">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" /> <TeksBebas isi={error} />
           </p>
         )}
 

@@ -15,7 +15,7 @@ import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
-import { useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 const GROUPS = [
   { key: 'Cash', label: 'Cash' },
@@ -174,7 +174,7 @@ export default function WalletPage() {
         {notice && (
           <div className="fixed inset-x-5 bottom-[calc(env(safe-area-inset-bottom)+7.5rem)] z-40 mx-auto max-w-md flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-lg">
             <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
-            <span>{notice}</span>
+            <span><TeksBebas isi={notice} /></span>
           </div>
         )}
       </AppSheet>

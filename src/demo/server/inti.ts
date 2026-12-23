@@ -3,14 +3,14 @@ import './jaringan';
 import initSqlJs, { type Database, type SqlJsStatic, type SqlValue } from 'sql.js';
 import worker from 'demo:worker';
 import { buatR2, type BerkasDemo } from './berkas';
-import { L, setelBahasa, type Bahasa } from './bahasa';
+import { L, bahasaDemo, setelBahasa, type Bahasa } from './bahasa';
 import { buatD1 } from './d1';
 import { isiAwal, lengkapiHarian } from './isi';
 import { setelJam } from './jam';
 
 // Server demo: kode Worker asli + SQLite di memori. Tidak ada data yang keluar dari browser pengunjung.
 export type Simpanan = { db: Uint8Array; berkas: Array<[string, BerkasDemo]> };
-export type Panggilan = { method: string; url: string; tipe?: string | null; body?: ArrayBuffer | string | null };
+export type Panggilan = { method: string; url: string; tipe?: string | null; body?: ArrayBuffer | string | null; bahasa?: Bahasa };
 export type Alat = {
   kirim: <T = Record<string, unknown>>(method: string, path: string, isi?: unknown) => Promise<T>;
   sql: (perintah: string, nilai?: SqlValue[]) => void;
@@ -81,7 +81,9 @@ export async function tangani(p: Panggilan): Promise<Response> {
   if (PERLU_SERVER.test(url.pathname)) {
     return Response.json({ error: L('Alkitab dan suara murattal hanya ada di akun asli.', 'The Bible text and Quran audio are only in a real account.', '圣经文本和诵读音频仅在真实账户中提供。'), code: 'unconfigured' }, { status: 503 });
   }
-  const headers = new Headers({ cookie, origin: ASAL, 'user-agent': 'Leosiqra Demo' });
+  if (p.bahasa) setelBahasa(p.bahasa);
+  // Bahasa dikirim lewat cookie, sama seperti di server asli (lib/bahasaDepan.ts).
+  const headers = new Headers({ cookie: `${cookie}; leosiqra_bahasa=${bahasaDemo()}`, origin: ASAL, 'user-agent': 'Leosiqra Demo' });
   if (p.tipe) headers.set('content-type', p.tipe);
   const req = new Request(target, { method: p.method, body: p.method === 'GET' || p.method === 'HEAD' ? undefined : (p.body ?? undefined) });
   // Browser melarang header cookie/origin diisi lewat konstruktor, jadi dipasang belakangan.

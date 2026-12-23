@@ -55,7 +55,9 @@ class PenyimpananDemo {
     this.tulis();
   }
 }
-const bahasa = (['en', 'zh'].find((b) => b === lokalAsli.getItem('leosiqra_bahasa')) ?? 'id') as Bahasa;
+const bacaBahasa = (dari: Pick<Storage, 'getItem'> = window.localStorage) =>
+  (['en', 'zh'].find((b) => b === dari.getItem('leosiqra_bahasa')) ?? 'id') as Bahasa;
+const bahasa = bacaBahasa(lokalAsli);
 const awalLokal: Record<string, string> = {
   leosiqra_bahasa: bahasa,
   leosiqra_onboarding_tour: 'done',
@@ -66,6 +68,10 @@ const awalLokal: Record<string, string> = {
 };
 Object.defineProperty(window, 'localStorage', { configurable: true, value: new PenyimpananDemo(KUNCI_LOKAL, awalLokal) });
 Object.defineProperty(window, 'sessionStorage', { configurable: true, value: new PenyimpananDemo(KUNCI_SESI, { 'leosiqra:install-ad-shown': '1' }) });
+
+// Cookie dipakai bersama akun asli (mis. pilihan bahasa), jadi demo hanya boleh membaca.
+const cookieAsli = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
+Object.defineProperty(document, 'cookie', { configurable: true, get: () => cookieAsli?.get?.call(document) ?? '', set: () => undefined });
 
 // Antrean offline & sinyal antartab milik akun asli tidak boleh tercampur.
 const KanalAsli = window.BroadcastChannel;
@@ -127,7 +133,7 @@ type Hasil = Extract<Balasan, { body: ArrayBuffer }>;
 // Gambar peraga gerakan memang publik dan tidak terkait akun.
 const milikDemo = (url: URL) => url.origin === location.origin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/fit/gerakan/');
 const ambil = (url: URL, method = 'GET', tipe: string | null = null, body: ArrayBuffer | null = null) =>
-  minta<Hasil>({ jenis: 'panggil', isi: { method, url: url.pathname + url.search, tipe, body } }, body ? [body] : []);
+  minta<Hasil>({ jenis: 'panggil', isi: { method, url: url.pathname + url.search, tipe, body, bahasa: bacaBahasa() } }, body ? [body] : []);
 
 window.fetch = async (masuk: RequestInfo | URL, opsi?: RequestInit) => {
   const url = new URL(masuk instanceof Request ? masuk.url : String(masuk), location.href);
