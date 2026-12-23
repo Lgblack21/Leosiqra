@@ -231,6 +231,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.54.0 | 23 Des 2026 | Teduh dalam 3 bahasa |
 | 4.55.0 | 23 Des 2026 | Fokus dalam 3 bahasa |
 | 4.56.0 | 23 Des 2026 | Cerita dalam 3 bahasa |
+| 4.57.0 | 23 Des 2026 | Stikerku dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -244,6 +245,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.57.0 — 2026-12-23 — Stikerku dalam 3 bahasa
+
+- Stikerku sekarang tampil dalam Indonesia, Inggris, atau Mandarin, mengikuti bahasa yang kamu pilih. Tulisan di 28 stikernya ikut berganti, jadi gambar yang kamu bagikan memakai bahasa yang sama.
+- Catatan transaksi yang kamu tulis sendiri tetap apa adanya.
 
 ## 4.56.0 — 2026-12-23 — Cerita dalam 3 bahasa
 
