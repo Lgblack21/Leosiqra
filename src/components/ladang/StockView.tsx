@@ -32,6 +32,7 @@ import {
 import { cn, formatIDR } from '@/lib/utils';
 import { fieldCls, labelCls } from './UsahaView';
 import { lineKey } from './KasirView';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pembelian dicatat lewat "Biaya" supaya uang & stok sejalan; resep produk mengurangi stok otomatis saat terjual di kasir.
 
@@ -102,6 +103,7 @@ function StockTabs({
   reload: () => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { tr } = useTeks();
   const [tab, setTab] = useState<'bahan' | 'resep' | 'riwayat'>('bahan');
   if (!data)
     return (
@@ -115,14 +117,14 @@ function StockTabs({
     <div className="space-y-3">
       <div className="flex gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
         <button type="button" onClick={() => setTab('bahan')} className={tabCls(tab === 'bahan')}>
-          <Package size={14} /> Daftar
+          <Package size={14} /> {tr('Daftar')}
           {low.length > 0 && <span className="rounded-full bg-rose-500 px-1.5 fs-10 text-white">{low.length}</span>}
         </button>
         <button type="button" onClick={() => setTab('resep')} className={tabCls(tab === 'resep')}>
-          <FlaskConical size={14} /> Per produk
+          <FlaskConical size={14} /> {tr('Per produk')}
         </button>
         <button type="button" onClick={() => setTab('riwayat')} className={tabCls(tab === 'riwayat')}>
-          <History size={14} /> Riwayat
+          <History size={14} /> {tr('Riwayat')}
         </button>
       </div>
       {tab === 'bahan' && <MaterialsTab shop={shop} data={data} reload={reload} onToast={onToast} />}
@@ -144,6 +146,7 @@ function MaterialsTab({
   reload: () => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { b, tr } = useTeks();
   const { api, staff } = useStock();
   const [adding, setAdding] = useState(data.materials.length === 0);
   const [open, setOpen] = useState<string | null>(null);
@@ -157,14 +160,14 @@ function MaterialsTab({
         <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 fs-12 font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
           <AlertTriangle size={15} className="shrink-0" />{' '}
           <span>
-            {active.filter(isLow).length} stok hampir habis —{' '}
+            {tr('{n} stok hampir habis —', { n: active.filter(isLow).length })}{' '}
             {staff ? (
               <>
-                kabari pemilik, atau catat pembelian lewat <b>Catat pengeluaran</b>.
+                {tr('kabari pemilik, atau catat pembelian lewat')} <b>{tr('Catat pengeluaran')}</b>.
               </>
             ) : (
               <>
-                catat pembelian lewat tombol <b>Biaya</b> supaya uang & stok sejalan.
+                {tr('catat pembelian lewat tombol')} <b>{tr('Biaya')}</b> {tr('supaya uang & stok sejalan.')}
               </>
             )}
           </span>
@@ -197,7 +200,7 @@ function MaterialsTab({
           onClick={() => setAdding(true)}
           className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-200 py-3 fs-13 font-bold text-slate-500 hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:text-slate-400"
         >
-          <Plus size={15} /> Tambah bahan / barang
+          <Plus size={15} /> {tr('Tambah bahan / barang')}
         </button>
       )}
       {!staff && archived.length > 0 && (
@@ -207,7 +210,7 @@ function MaterialsTab({
             onClick={() => setShowArchived((v) => !v)}
             className="fs-12 font-bold text-slate-400 hover:text-slate-600"
           >
-            {showArchived ? 'Sembunyikan' : 'Lihat'} arsip ({archived.length})
+            {showArchived ? tr('Sembunyikan arsip ({n})', { n: archived.length }) : tr('Lihat arsip ({n})', { n: archived.length })}
           </button>
           {showArchived && (
             <ul className="mt-2 space-y-1.5">
@@ -225,14 +228,14 @@ function MaterialsTab({
                       try {
                         await (api.updateMaterial ?? ownerOnly)(shop.id, m.id, { archived: false });
                         await reload();
-                        onToast(`${m.name} aktif lagi.`);
+                        onToast(tr('{a} aktif lagi.', { a: m.name }));
                       } catch (e) {
                         onToast(e instanceof Error ? e.message : 'Gagal.');
                       }
                     }}
                     className="flex shrink-0 items-center gap-1 fs-12 font-bold text-violet-600"
                   >
-                    <ArchiveRestore size={13} /> Aktifkan
+                    <ArchiveRestore size={13} /> {b === 'id' ? tr('Aktifkan') : tr('Aktifkan akun')}
                   </button>
                 </li>
               ))}
@@ -277,6 +280,7 @@ function MaterialCard({
   reload: () => Promise<void>;
   onToast: (msg: string) => void;
 }) {
+  const { b, tr } = useTeks();
   const { staff, onBuy } = useStock();
   const [mode, setMode] = useState<'masuk' | 'pakai' | 'opname' | 'edit'>('pakai');
   const low = isLow(m);
@@ -309,7 +313,7 @@ function MaterialCard({
             <StockBar m={m} />
           </span>
           <span className="mt-1 flex justify-between gap-2 fs-11 text-slate-400">
-            <span>{m.min_stock != null ? `Minimum ${fmtQty(m.min_stock)} ${m.unit}` : 'Tanpa batas minimum'}</span>
+            <span>{m.min_stock != null ? tr('Minimum {a} {b}', { a: fmtQty(m.min_stock), b: m.unit }) : tr('Tanpa batas minimum')}</span>
             {m.avg_cost != null && (
               <span className="tabular-nums">
                 ≈ {formatIDR(m.avg_cost)}/{m.unit}
@@ -327,7 +331,7 @@ function MaterialCard({
               onClick={() => onBuy(m)}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-50 py-2.5 fs-12 font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300"
             >
-              <Wallet size={14} /> Beli {m.name} — catat pengeluaran & stok masuk
+              <Wallet size={14} /> {tr('Beli {a} — catat pengeluaran & stok masuk', { a: m.name })}
             </button>
           )}
           <div className={cn('grid gap-1.5', staff ? 'grid-cols-3' : 'grid-cols-4')}>
@@ -353,7 +357,7 @@ function MaterialCard({
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
                   )}
                 >
-                  <Icon size={15} /> {label}
+                  <Icon size={15} /> {label === 'Masuk' && b !== 'id' ? tr('Stok masuk') : tr(label)}
                 </button>
               ))}
           </div>
@@ -397,6 +401,7 @@ function MoveForm({
   kind: 'masuk' | 'pakai' | 'opname';
   onDone: (msg: string) => Promise<void>;
 }) {
+  const { b, tr, trBebas } = useTeks();
   const { api, staff } = useStock();
   const [qty, setQty] = useState('');
   const [note, setNote] = useState('');
@@ -406,13 +411,13 @@ function MoveForm({
   const n = parseQty(qty);
   const hint =
     kind === 'opname'
-      ? 'Isi jumlah hasil hitung fisik — stok diganti ke angka ini, selisihnya tercatat.'
+      ? tr('Isi jumlah hasil hitung fisik — stok diganti ke angka ini, selisihnya tercatat.')
       : kind === 'masuk'
-        ? `Stok masuk tanpa uang keluar (mis. sisa, retur, hadiah). Beli pakai uang → catat lewat ${staff ? 'Catat pengeluaran' : 'Biaya'}.`
-        : 'Bahan terpakai di luar penjualan (uji coba, rusak, tumpah, sampel).';
+        ? tr('Stok masuk tanpa uang keluar (mis. sisa, retur, hadiah). Beli pakai uang → catat lewat {a}.', { a: staff ? tr('Catat pengeluaran') : tr('Biaya') })
+        : tr('Bahan terpakai di luar penjualan (uji coba, rusak, tumpah, sampel).');
   const save = async () => {
     if (!Number.isFinite(n) || n < 0 || (kind !== 'opname' && n === 0)) {
-      setError('Isi jumlahnya.');
+      setError(trBebas('Isi jumlahnya.'));
       return;
     }
     setBusy(true);
@@ -424,7 +429,7 @@ function MoveForm({
       setNote('');
       await onDone(
         kind === 'opname'
-          ? `Stok ${m.name} disetel ke ${fmtQty(n)} ${m.unit} (selisih ${n - m.stock >= 0 ? '+' : '−'}${fmtQty(Math.abs(n - m.stock))}).`
+          ? tr('Stok {a} disetel ke {b} (selisih {c}).', { a: m.name, b: `${fmtQty(n)} ${m.unit}`, c: `${n - m.stock >= 0 ? '+' : '−'}${fmtQty(Math.abs(n - m.stock))}` })
           : `${m.name} ${kind === 'masuk' ? '+' : '−'}${fmtQty(n)} ${m.unit}.`,
       );
     } catch (e) {
@@ -437,7 +442,7 @@ function MoveForm({
       <p className="fs-11 text-slate-500 dark:text-slate-400">{hint}</p>
       {error && (
         <p role="alert" className="fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       <div className="flex gap-2">
@@ -446,8 +451,8 @@ function MoveForm({
             value={qty}
             onChange={(e) => setQty(e.target.value.replace(/[^\d.,]/g, '').slice(0, 14))}
             inputMode="decimal"
-            placeholder={kind === 'opname' ? `Hasil hitung (sekarang ${fmtQty(m.stock)})` : 'Jumlah'}
-            aria-label="Jumlah"
+            placeholder={kind === 'opname' ? tr('Hasil hitung (sekarang {a})', { a: fmtQty(m.stock) }) : b === 'id' ? tr('Jumlah') : tr('Banyaknya')}
+            aria-label={b === 'id' ? tr('Jumlah') : tr('Banyaknya')}
             className={cn(qtyCls, 'pr-14')}
           />
           <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 fs-12 font-bold text-slate-400">
@@ -460,7 +465,7 @@ function MoveForm({
           disabled={busy || !qty}
           className="flex shrink-0 items-center gap-1.5 rounded-2xl bg-violet-600 px-4 fs-13 font-bold text-white disabled:opacity-40"
         >
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Simpan
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {tr('Simpan')}
         </button>
       </div>
       {kind !== 'opname' && (
@@ -468,13 +473,13 @@ function MoveForm({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={80}
-          placeholder="Catatan (opsional)"
+          placeholder={tr('Catatan (opsional)')}
           className={cn(fieldCls, 'py-2.5 fs-13')}
         />
       )}
       {kind === 'opname' && Number.isFinite(n) && qty && (
         <p className="fs-12 font-semibold text-slate-600 dark:text-slate-300">
-          Selisih:{' '}
+          {tr('Selisih:')}{' '}
           <span className={n - m.stock < 0 ? 'text-rose-600' : 'text-emerald-600'}>
             {n - m.stock >= 0 ? '+' : '−'}
             {fmtQty(Math.abs(n - m.stock))} {m.unit}
@@ -485,7 +490,23 @@ function MoveForm({
   );
 }
 
+/** Satuan disimpan apa adanya; di pemilih, artinya ikut ditulis untuk bahasa lain. */
+const ARTI_SATUAN: Record<string, { en: string; zh: string }> = {
+  pcs: { en: 'pcs', zh: '件' },
+  gram: { en: 'gram', zh: '克' },
+  kg: { en: 'kg', zh: '公斤' },
+  ml: { en: 'ml', zh: '毫升' },
+  liter: { en: 'liter', zh: '升' },
+  porsi: { en: 'serving', zh: '份' },
+  pak: { en: 'pack', zh: '包' },
+  lusin: { en: 'dozen', zh: '打' },
+  lembar: { en: 'sheet', zh: '张' },
+  meter: { en: 'meter', zh: '米' },
+  pasang: { en: 'pair', zh: '双' },
+};
+
 function UnitPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { b, tr } = useTeks();
   const custom = !(STOCK_UNITS as readonly string[]).includes(value);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -503,13 +524,14 @@ function UnitPicker({ value, onChange }: { value: string; onChange: (v: string) 
           )}
         >
           {u}
+          {b !== 'id' && ARTI_SATUAN[u] && ARTI_SATUAN[u][b] !== u && ` · ${ARTI_SATUAN[u][b]}`}
         </button>
       ))}
       <input
         value={custom ? value : ''}
         onChange={(e) => onChange(e.target.value.replace(/\s+/g, ' ').slice(0, 12))}
-        placeholder="lainnya…"
-        aria-label="Satuan lain"
+        placeholder={tr('lainnya…')}
+        aria-label={tr('Satuan lain')}
         className={cn(
           'w-24 rounded-full px-3 py-1.5 fs-12 font-bold outline-none ring-2',
           custom && value
@@ -530,6 +552,7 @@ function AddMaterial({
   onDone: (msg: string) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const { api } = useStock();
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('pcs');
@@ -552,7 +575,7 @@ function AddMaterial({
     setError('');
     try {
       await api.addMaterial(shop.id, { name: name.trim(), unit, stock: s, min: mn });
-      await onDone(`${name.trim()} ditambahkan.`);
+      await onDone(tr('{a} ditambahkan.', { a: name.trim() }));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal.');
       setBusy(false);
@@ -560,32 +583,32 @@ function AddMaterial({
   };
   return (
     <div className="space-y-3 rounded-2xl bg-violet-50/60 p-3.5 ring-1 ring-violet-100 dark:bg-violet-500/5 dark:ring-violet-500/20">
-      <p className="fs-13 font-extrabold text-slate-900 dark:text-white">Bahan / barang baru</p>
+      <p className="fs-13 font-extrabold text-slate-900 dark:text-white">{tr('Bahan / barang baru')}</p>
       <p className="-mt-2 fs-11 text-slate-500 dark:text-slate-400">
-        Bahan baku yang diolah (tepung, kopi, kain) atau barang yang dijual apa adanya (mi instan, kaos).
+        {tr('Bahan baku yang diolah (tepung, kopi, kain) atau barang yang dijual apa adanya (mi instan, kaos).')}
       </p>
       {error && (
         <p role="alert" className="fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       <label className="block">
-        <span className={labelCls}>Nama</span>
+        <span className={labelCls}>{tr('Nama')}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
-          placeholder="mis. Tepung terigu, Kopi bubuk, Kaos hitam L, Kemasan"
+          placeholder={tr('mis. Tepung terigu, Kopi bubuk, Kaos hitam L, Kemasan')}
           className={fieldCls}
         />
       </label>
       <div>
-        <span className={labelCls}>Satuan</span>
+        <span className={labelCls}>{tr('Satuan')}</span>
         <UnitPicker value={unit} onChange={setUnit} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className={labelCls}>Stok sekarang</span>
+          <span className={labelCls}>{tr('Stok sekarang')}</span>
           <input
             value={stock}
             onChange={(e) => setStock(e.target.value.replace(/[^\d.,]/g, ''))}
@@ -595,12 +618,12 @@ function AddMaterial({
           />
         </label>
         <label className="block">
-          <span className={labelCls}>Ingatkan di bawah</span>
+          <span className={labelCls}>{tr('Ingatkan di bawah')}</span>
           <input
             value={min}
             onChange={(e) => setMin(e.target.value.replace(/[^\d.,]/g, ''))}
             inputMode="decimal"
-            placeholder="opsional"
+            placeholder={tr('opsional')}
             className={qtyCls}
           />
         </label>
@@ -612,7 +635,7 @@ function AddMaterial({
             onClick={onCancel}
             className="rounded-full bg-white px-5 py-2.5 fs-13 font-bold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
           >
-            Batal
+            {tr('Batal')}
           </button>
         )}
         <button
@@ -621,7 +644,7 @@ function AddMaterial({
           disabled={busy}
           className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-violet-600 py-2.5 fs-13 font-bold text-white disabled:opacity-50"
         >
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />} Tambah
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />} {tr('Tambah')}
         </button>
       </div>
     </div>
@@ -629,6 +652,7 @@ function AddMaterial({
 }
 
 function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDone: (msg: string) => Promise<void> }) {
+  const { tr, trBebas } = useTeks();
   const { api } = useStock();
   const [name, setName] = useState(m.name);
   const [unit, setUnit] = useState(m.unit);
@@ -666,8 +690,8 @@ function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDon
         await api.move(shop.id, { requestId, materialId: m.id, kind: 'opname', qty: st, note: 'Diubah manual' });
       await onDone(
         stockChanged
-          ? `Stok ${name.trim()} jadi ${fmtQty(st)} ${unit} (selisih ${st - m.stock >= 0 ? '+' : '−'}${fmtQty(Math.abs(st - m.stock))}).`
-          : 'Bahan disimpan.',
+          ? tr('Stok {a} jadi {b} (selisih {c}).', { a: name.trim(), b: `${fmtQty(st)} ${unit}`, c: `${st - m.stock >= 0 ? '+' : '−'}${fmtQty(Math.abs(st - m.stock))}` })
+          : tr('Bahan disimpan.'),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal.');
@@ -678,32 +702,32 @@ function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDon
     <div className="space-y-2.5">
       {error && (
         <p role="alert" className="fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       <label className="block">
-        <span className={labelCls}>Nama</span>
+        <span className={labelCls}>{tr('Nama')}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
-          aria-label="Nama bahan"
+          aria-label={tr('Nama bahan')}
           className={fieldCls}
         />
       </label>
       <div>
-        <span className={labelCls}>Satuan</span>
+        <span className={labelCls}>{tr('Satuan')}</span>
         <UnitPicker value={unit} onChange={setUnit} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className={labelCls}>Stok sekarang</span>
+          <span className={labelCls}>{tr('Stok sekarang')}</span>
           <span className="relative block">
             <input
               value={stock}
               onChange={(e) => setStock(e.target.value.replace(/[^\d.,]/g, '').slice(0, 14))}
               inputMode="decimal"
-              aria-label="Stok sekarang"
+              aria-label={tr('Stok sekarang')}
               className={cn(qtyCls, 'pr-12', stockChanged && 'ring-amber-400')}
             />
             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 fs-12 font-bold text-slate-400">
@@ -712,35 +736,35 @@ function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDon
           </span>
         </label>
         <label className="block">
-          <span className={labelCls}>Ingatkan di bawah</span>
+          <span className={labelCls}>{tr('Ingatkan di bawah')}</span>
           <input
             value={min}
             onChange={(e) => setMin(e.target.value.replace(/[^\d.,]/g, ''))}
             inputMode="decimal"
-            placeholder="tanpa batas"
-            aria-label="Batas minimum"
+            placeholder={tr('tanpa batas')}
+            aria-label={tr('Batas minimum')}
             className={qtyCls}
           />
         </label>
       </div>
       {stockChanged && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 fs-12 font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          Stok {fmtQty(m.stock)} → {fmtQty(st)} {unit} (selisih{' '}
+          {tr('Stok')} {fmtQty(m.stock)} → {fmtQty(st)} {unit} ({tr('selisih')}{' '}
           <span className={st - m.stock < 0 ? 'text-rose-600' : 'text-emerald-700'}>
             {st - m.stock >= 0 ? '+' : '−'}
             {fmtQty(Math.abs(st - m.stock))}
           </span>
-          ). Tercatat di Riwayat sebagai &ldquo;Diubah manual&rdquo;.
+          ). {tr('Tercatat di Riwayat sebagai “Diubah manual”.')}
         </p>
       )}
       <div className="flex gap-2">
         <button
           type="button"
           disabled={busy}
-          onClick={() => run({ archived: true }, `${m.name} diarsipkan (riwayat tetap ada).`)}
+          onClick={() => run({ archived: true }, tr('{a} diarsipkan (riwayat tetap ada).', { a: m.name }))}
           className="flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2.5 fs-12 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
         >
-          <Archive size={14} /> Arsipkan
+          <Archive size={14} /> {tr('Arsipkan')}
         </button>
         <button
           type="button"
@@ -754,7 +778,7 @@ function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDon
           onClick={save}
           className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-violet-600 py-2.5 fs-13 font-bold text-white disabled:opacity-40"
         >
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Simpan
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {tr('Simpan')}
         </button>
       </div>
     </div>
@@ -773,6 +797,7 @@ function RecipesTab({
   reload: () => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { tr } = useTeks();
   const { staff } = useStock();
   const [edit, setEdit] = useState<string | null>(null);
   const active = data.materials.filter((m) => !m.archived_at);
@@ -782,14 +807,14 @@ function RecipesTab({
   if (!shop.products.length)
     return (
       <p className="rounded-2xl bg-slate-50 p-5 text-center fs-13 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-        Isi katalog produk dulu, lalu atur bahan per produk di sini.
+        {tr('Isi katalog produk dulu, lalu atur bahan per produk di sini.')}
       </p>
     );
   if (!active.length)
     return (
       <div className="space-y-3">
         <p className="rounded-2xl bg-slate-50 p-5 text-center fs-13 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-          Tambahkan bahan atau barang dulu di tab <b>Daftar</b> — atau pakai tombol di bawah untuk toko barang jadi.
+          {tr('Tambahkan bahan atau barang dulu di tab')} <b>{tr('Daftar')}</b> {tr('— atau pakai tombol di bawah untuk toko barang jadi.')}
         </p>
         {!staff && <OneToOne shop={shop} data={data} reload={reload} onToast={onToast} />}
       </div>
@@ -797,13 +822,11 @@ function RecipesTab({
   return (
     <div className="space-y-3">
       <p className="fs-12 text-slate-500 dark:text-slate-400">
-        Isi apa yang terpakai untuk <b>1 produk</b> — mis. 1 Nasi goreng = 200 gram beras + 1 telur, atau 1 Kaos L = 1
-        pcs Kaos L. Setiap terjual di kasir (kamu atau tim), stoknya berkurang otomatis; modal & untung per produk
-        dihitung dari harga beli rata-rata.
+        {tr('Isi apa yang terpakai untuk')} <b>{tr('1 produk')}</b> {tr('— mis. 1 Nasi goreng = 200 gram beras + 1 telur, atau 1 Kaos L = 1 pcs Kaos L. Setiap terjual di kasir (kamu atau tim), stoknya berkurang otomatis; modal & untung per produk dihitung dari harga beli rata-rata.')}
       </p>
       {staff ? (
         <p className="rounded-xl bg-slate-50 px-3 py-2 fs-11 font-semibold text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-          Diatur oleh pemilik usaha — kamu bisa melihat saja.
+          {tr('Diatur oleh pemilik usaha — kamu bisa melihat saja.')}
         </p>
       ) : (
         <OneToOne shop={shop} data={data} reload={reload} onToast={onToast} />
@@ -843,12 +866,12 @@ function RecipesTab({
                           .map((i) => `${byId.get(i.m)?.name ?? '?'} ${fmtQty(i.q)}${byId.get(i.m)?.unit ?? ''}`)
                           .join(' · ')
                       ) : (
-                        <span className="text-amber-600">Belum diatur — stok tidak berkurang saat terjual</span>
+                        <span className="text-amber-600">{tr('Belum diatur — stok tidak berkurang saat terjual')}</span>
                       )}
                     </span>
                     {items.length > 0 && cost != null && (
                       <span className="mt-0.5 block fs-11 font-semibold text-slate-400">
-                        Modal ≈ {formatIDR(Math.round(cost))} · untung ≈{' '}
+                        {tr('Modal ≈ {a} · untung ≈', { a: formatIDR(Math.round(cost)) })}{' '}
                         <span className={p.price - cost >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
                           {formatIDR(Math.round(p.price - cost))}
                         </span>
@@ -896,6 +919,7 @@ function OneToOne({
   reload: () => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const { api } = useStock();
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -920,9 +944,9 @@ function OneToOne({
         await (api.setRecipe ?? ownerOnly)(shop.id, lineKey(p), [{ materialId: id, qty: 1 }]);
         done += 1;
       }
-      onToast(`${done} produk jadi barang stok. Isi jumlahnya lewat Daftar › Hitung.`);
+      onToast(tr('{n} produk jadi barang stok. Isi jumlahnya lewat Daftar › Hitung.', { n: done }));
     } catch (e) {
-      onToast(e instanceof Error && e.message ? `${done} selesai, lalu gagal: ${e.message}` : 'Gagal.');
+      onToast(e instanceof Error && e.message ? tr('{n} selesai, lalu gagal: {a}', { n: done, a: trBebas(e.message) }) : 'Gagal.');
     }
     await reload();
     setBusy(false);
@@ -930,11 +954,12 @@ function OneToOne({
   };
   return (
     <div className="rounded-2xl bg-sky-50 p-3.5 ring-1 ring-sky-100 dark:bg-sky-500/10 dark:ring-sky-500/20">
-      <p className="fs-13 font-extrabold text-slate-900 dark:text-white">Jual barang jadi?</p>
+      <p className="fs-13 font-extrabold text-slate-900 dark:text-white">{tr('Jual barang jadi?')}</p>
       <p className="mt-0.5 fs-12 text-slate-600 dark:text-slate-300">
-        Untuk toko kelontong, baju, aksesoris, dll: tiap produk dijadikan 1 barang stok (1 terjual = stok −1).{' '}
-        {todo.length} produk belum punya aturan stok
-        {todo.length > room ? ` — maksimal ${Math.max(0, room)} sekaligus` : ''}.
+        {tr('Untuk toko kelontong, baju, aksesoris, dll: tiap produk dijadikan 1 barang stok (1 terjual = stok −1).')}{' '}
+        {todo.length > room
+          ? tr('{n} produk belum punya aturan stok — maksimal {a} sekaligus.', { n: todo.length, a: Math.max(0, room) })
+          : tr('{n} produk belum punya aturan stok.', { n: todo.length })}
       </p>
       {ask ? (
         <div className="mt-2.5 flex gap-2">
@@ -944,7 +969,7 @@ function OneToOne({
             disabled={busy}
             className="rounded-full bg-white px-4 py-2 fs-12 font-bold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
           >
-            Batal
+            {tr('Batal')}
           </button>
           <button
             type="button"
@@ -952,8 +977,8 @@ function OneToOne({
             disabled={busy || room <= 0}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-sky-600 py-2 fs-12 font-bold text-white disabled:opacity-50"
           >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Ya, buat{' '}
-            {Math.min(todo.length, Math.max(0, room))} barang stok
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}{' '}
+            {tr('Ya, buat {n} barang stok', { n: Math.min(todo.length, Math.max(0, room)) })}
           </button>
         </div>
       ) : (
@@ -962,7 +987,7 @@ function OneToOne({
           onClick={() => setAsk(true)}
           className="mt-2.5 rounded-full bg-sky-600 px-4 py-2 fs-12 font-bold text-white"
         >
-          Jadikan stok 1:1
+          {tr('Jadikan stok 1:1')}
         </button>
       )}
     </div>
@@ -982,6 +1007,7 @@ function RecipeEditor({
   materials: StockMaterial[];
   onDone: (msg: string) => Promise<void>;
 }) {
+  const { tr, trBebas } = useTeks();
   const { api } = useStock();
   const [rows, setRows] = useState<{ m: string; q: string }[]>(() =>
     initial.length
@@ -1006,7 +1032,7 @@ function RecipeEditor({
     try {
       await (api.setRecipe ?? ownerOnly)(shop.id, productKey, items);
       await onDone(
-        clear || !items.length ? 'Aturan stok dihapus.' : 'Tersimpan — stok berkurang otomatis saat terjual.',
+        clear || !items.length ? tr('Aturan stok dihapus.') : tr('Tersimpan — stok berkurang otomatis saat terjual.'),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal.');
@@ -1017,7 +1043,7 @@ function RecipeEditor({
     <div className="space-y-2 border-t border-slate-100 px-3.5 pb-3.5 pt-3 dark:border-slate-800">
       {error && (
         <p role="alert" className="fs-12 font-semibold text-rose-600">
-          {error}
+          {trBebas(error)}
         </p>
       )}
       {rows.map((r, i) => (
@@ -1025,7 +1051,7 @@ function RecipeEditor({
           <select
             value={r.m}
             onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, m: e.target.value } : x)))}
-            aria-label="Bahan"
+            aria-label={tr('Bahan')}
             className={cn(fieldCls, 'min-w-0 flex-1 py-2.5 fs-13')}
           >
             {materials.map((m) => (
@@ -1041,7 +1067,7 @@ function RecipeEditor({
                 setRows(rows.map((x, k) => (k === i ? { ...x, q: e.target.value.replace(/[^\d.,]/g, '') } : x)))
               }
               inputMode="decimal"
-              aria-label="Jumlah per produk"
+              aria-label={tr('Jumlah per produk')}
               className={cn(qtyCls, 'py-2.5 pr-9 fs-13')}
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 fs-11 font-bold text-slate-400">
@@ -1051,7 +1077,7 @@ function RecipeEditor({
           <button
             type="button"
             onClick={() => setRows(rows.filter((_, k) => k !== i))}
-            aria-label="Hapus bahan"
+            aria-label={tr('Hapus bahan')}
             className="shrink-0 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
           >
             <X size={15} />
@@ -1069,7 +1095,7 @@ function RecipeEditor({
           }
           className="flex items-center gap-1 fs-12 font-bold text-violet-600 dark:text-violet-300"
         >
-          <Plus size={14} /> Bahan lain
+          <Plus size={14} /> {tr('Bahan lain')}
         </button>
       )}
       <div className="flex gap-2 pt-1">
@@ -1080,7 +1106,7 @@ function RecipeEditor({
             onClick={() => save(true)}
             className="flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2.5 fs-12 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
-            <Trash2 size={14} /> Hapus
+            <Trash2 size={14} /> {tr('Hapus')}
           </button>
         )}
         <button
@@ -1089,7 +1115,7 @@ function RecipeEditor({
           onClick={() => save()}
           className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-violet-600 py-2.5 fs-13 font-bold text-white disabled:opacity-50"
         >
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Simpan
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {tr('Simpan')}
         </button>
       </div>
     </div>
@@ -1097,6 +1123,8 @@ function RecipeEditor({
 }
 
 // ── Riwayat ───────────────────────────────────────────────────────────────────
+/** Catatan yang ditulis aplikasi sendiri; catatan ketikan pengguna tidak diterjemahkan. */
+const CATATAN_OTOMATIS = new Set(['Diubah manual', 'Retur penjualan']);
 const MANUAL_KINDS = new Set(['awal', 'masuk', 'pakai', 'opname']);
 function HistoryTab({
   shop,
@@ -1109,6 +1137,7 @@ function HistoryTab({
   reload: () => Promise<void>;
   onToast: (m: string) => void;
 }) {
+  const { b, tr, trBebas, tgl } = useTeks();
   const { api, staff, actor } = useStock();
   const byId = new Map(data.materials.map((m) => [m.id, m]));
   const [filter, setFilter] = useState('');
@@ -1138,7 +1167,7 @@ function HistoryTab({
       await api.revert(shop.id, x.id);
       await reload();
       onToast(
-        `Dibatalkan — stok ${byId.get(x.material_id)?.name ?? ''} kembali ${x.qty < 0 ? '+' : '−'}${fmtQty(Math.abs(x.qty))}.`,
+        tr('Dibatalkan — stok {a} kembali {b}.', { a: byId.get(x.material_id)?.name ?? '', b: `${x.qty < 0 ? '+' : '−'}${fmtQty(Math.abs(x.qty))}` }),
       );
     } catch (e) {
       onToast(e instanceof Error && e.message ? e.message : 'Gagal membatalkan.');
@@ -1150,7 +1179,7 @@ function HistoryTab({
   if (!data.moves.length)
     return (
       <p className="rounded-2xl bg-slate-50 p-5 text-center fs-13 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-        Belum ada riwayat stok.
+        {tr('Belum ada riwayat stok.')}
       </p>
     );
   return (
@@ -1158,10 +1187,10 @@ function HistoryTab({
       <select
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        aria-label="Saring bahan"
+        aria-label={tr('Saring bahan')}
         className={cn(fieldCls, 'py-2.5 fs-13')}
       >
-        <option value="">Semua bahan</option>
+        <option value="">{tr('Semua bahan')}</option>
         {data.materials.map((m) => (
           <option key={m.id} value={m.id}>
             {m.name}
@@ -1179,14 +1208,16 @@ function HistoryTab({
             >
               <span className="min-w-0">
                 <span className="block truncate fs-13 font-semibold text-slate-800 dark:text-slate-100">
-                  {m?.name ?? 'Bahan'} · <span className="text-slate-500">{MOVE_LABEL[x.kind] ?? x.kind}</span>
+                  {m?.name ?? tr('Bahan')} · <span className="text-slate-500">{b !== 'id' && x.kind === 'masuk' ? tr('Stok masuk') : b !== 'id' && x.kind === 'beli' ? tr('Stok dibeli') : trBebas(MOVE_LABEL[x.kind] ?? x.kind)}</span>
                 </span>
                 <span className="block truncate fs-11 text-slate-400">
-                  {new Date(x.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
-                  {x.by_name ? ` · oleh ${x.by_name}` : ''}
-                  {x.note ? ` · ${x.note}` : ''}
+                  {b === 'id'
+                    ? new Date(x.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+                    : tgl(new Date(x.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
+                  {x.by_name ? ` · ${tr('oleh {a}', { a: x.by_name })}` : ''}
+                  {x.note ? ` · ${CATATAN_OTOMATIS.has(x.note) ? trBebas(x.note) : x.note}` : ''}
                   {x.cost ? ` · ${formatIDR(x.cost)}` : ''}
-                  {x.reverted_at ? ' · dibatalkan' : ''}
+                  {x.reverted_at ? ` · ${tr('dibatalkan')}` : ''}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
@@ -1208,7 +1239,7 @@ function HistoryTab({
                         onClick={() => setAsk(null)}
                         className="rounded-full bg-slate-100 px-2.5 py-1 fs-11 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                       >
-                        Tidak
+                        {tr('Tidak')}
                       </button>
                       <button
                         type="button"
@@ -1216,7 +1247,7 @@ function HistoryTab({
                         onClick={() => undo(x)}
                         className="flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 fs-11 font-bold text-white"
                       >
-                        {busy && <Loader2 size={11} className="animate-spin" />} Ya, batalkan
+                        {busy && <Loader2 size={11} className="animate-spin" />} {tr('Ya, batalkan')}
                       </button>
                     </span>
                   ) : (
@@ -1225,7 +1256,7 @@ function HistoryTab({
                       onClick={() => setAsk(x.id)}
                       className="fs-11 font-bold text-slate-400 hover:text-rose-600"
                     >
-                      Batalkan
+                      {tr('Batalkan')}
                     </button>
                   ))}
               </span>

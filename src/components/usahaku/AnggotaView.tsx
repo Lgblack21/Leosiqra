@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { KASIR_THEME } from '@/components/ladang/kasirTheme';
 import { bacaTepi } from './LogoUsaha';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Anggota usaha Pinjaman: daftar 4 langkah (data diri → foto diri → foto KTP → setujui) lalu kartu anggota.
 // Foto diri & KTP disimpan PRIVAT (R2, endpoint berlogin) — bukan Cloudinary publik. Rancangan:
@@ -565,6 +566,7 @@ export function KartuView({
   pesanWa: string;
   catatan: string;
 }) {
+  const { tr, trBebas } = useTeks();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
   const blobRef = useRef<Blob | null>(null);
@@ -623,20 +625,20 @@ export function KartuView({
     <div className="space-y-3">
       <div className="mx-auto aspect-[1012/638] w-full max-w-md overflow-hidden rounded-[18px] bg-slate-100 shadow-lg dark:bg-slate-800">
         {/* eslint-disable-next-line @next/next/no-img-element -- gambar kartu buatan perangkat (blob) */}
-        {url ? <img src={url} alt={`Kartu ${data.nama}`} className="h-full w-full" /> : <div className="flex h-full items-center justify-center">{error ? <p className="px-4 text-center fs-13 text-rose-600">{error}</p> : <Loader2 className="animate-spin text-slate-400" />}</div>}
+        {url ? <img src={url} alt={tr('Kartu {a}', { a: data.nama })} className="h-full w-full" /> : <div className="flex h-full items-center justify-center">{error ? <p className="px-4 text-center fs-13 text-rose-600">{trBebas(error)}</p> : <Loader2 className="animate-spin text-slate-400" />}</div>}
       </div>
       <div className="grid grid-cols-3 gap-2">
         <button type="button" onClick={unduh} disabled={!url} className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 fs-13 font-bold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">
-          <Download size={15} /> Unduh
+          <Download size={15} /> {tr('Unduh')}
         </button>
         <button type="button" onClick={kirim} disabled={!url} className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 fs-13 font-bold text-white disabled:opacity-40">
-          <Share2 size={15} /> Kirim WA
+          <Share2 size={15} /> {tr('Kirim WA')}
         </button>
         <button type="button" onClick={cetak} disabled={!url} className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 fs-13 font-bold text-slate-700 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200">
-          <Printer size={15} /> Cetak
+          <Printer size={15} /> {tr('Cetak')}
         </button>
       </div>
-      <p className="text-center fs-11 text-slate-400">{catatan}</p>
+      <p className="text-center fs-11 text-slate-400">{trBebas(catatan)}</p>
     </div>
   );
 }

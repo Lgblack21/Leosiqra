@@ -222,6 +222,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.45.0 | 23 Des 2026 | Usahaku dalam 3 bahasa, bagian pertama |
 | 4.46.0 | 23 Des 2026 | Isi Usahaku dalam 3 bahasa |
 | 4.47.0 | 23 Des 2026 | Kasir, Pelanggan, dan Invoice dalam 3 bahasa |
+| 4.48.0 | 23 Des 2026 | Usahaku: Stok, Laporan, dan Tim dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -235,6 +236,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.48.0 — 2026-12-23 — Usahaku: Stok, Laporan, dan Tim dalam 3 bahasa
+
+- **Stok, Laporan, dan Tim** di Usahaku sekarang bisa dibaca dalam Bahasa Indonesia, English, dan 中文, di web maupun di aplikasi HP: daftar dan riwayat stok, bahan per produk, laporan usaha beserta PDF-nya, serta akun dan kartu staf.
+- File Excel laporan, isi kartu staf, dan info login yang kamu salin untuk timmu tetap Bahasa Indonesia. Nama bahan, satuan, produk, dan catatan yang kamu tulis sendiri tidak diubah.
 
 ## 4.47.0 — 2026-12-23 — Kasir, Pelanggan, dan Invoice dalam 3 bahasa
 
