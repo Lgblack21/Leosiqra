@@ -20,24 +20,12 @@ import {
   type HealthSummary,
   type Policy,
 } from '@/lib/health';
+import { useTampilSehat } from '@/lib/sehatTampil';
 import { INSURERS, insurerByKey, prettyPhone, telHref, type Insurer } from '@/lib/insurers';
 import { wibToday } from '@/lib/stories';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const num = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
-const short = (n: number) =>
-  n >= 1_000_000_000
-    ? `Rp${(n / 1e9).toFixed(1).replace('.', ',')} M`
-    : n >= 1_000_000
-      ? `Rp${(n / 1e6).toFixed(1).replace('.', ',')} jt`
-      : n >= 1000
-        ? `Rp${num(n / 1000)} rb`
-        : `Rp${num(n)}`;
-const dmy = (d: string) => {
-  const [y, m, dd] = d.split('-').map(Number);
-  return `${dd} ${BULAN[m - 1]} ${y}`;
-};
 const mask = (no: string | null) => (no ? `•••• ${no.replace(/\s/g, '').slice(-4)}` : '•••• ••••');
 
 type Sheet =
@@ -47,9 +35,15 @@ type Sheet =
   | { t: 'claim'; claim?: Claim | null }
   | { t: 'insurer'; insurer: Insurer };
 
-const dueText = (due: string, today: string) => {
+const dueText = (due: string, today: string, tr: AlatTeks['tr']) => {
   const d = daysUntil(due, today);
-  return d < 0 ? `Lewat ${-d} hari` : d === 0 ? 'Hari ini' : d === 1 ? 'Besok' : `${d} hari lagi`;
+  return d < 0
+    ? tr('Lewat {n} hari', { n: -d })
+    : d === 0
+      ? tr('Hari ini')
+      : d === 1
+        ? tr('Besok')
+        : tr('{n} hari lagi', { n: d });
 };
 
 function SectionHead({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
@@ -80,6 +74,8 @@ function PolicyCard({
   onPay: () => void;
   onInfo: (i: Insurer) => void;
 }) {
+  const { tr } = useTeks();
+  const { singkat, nama } = useTampilSehat();
   const ins = insurerByKey(p.insurer_key);
   const phone = p.call_center || ins?.phone;
   const soon = p.next_due ? daysUntil(p.next_due, today) <= 3 : false;
@@ -100,22 +96,22 @@ function PolicyCard({
           <span className="flex items-start justify-between gap-2">
             <InsurerTile insurer={ins} name={p.insurer_name} size={40} />
             <span className="rounded-full bg-white/20 px-2.5 py-0.5 fs-11 font-bold backdrop-blur">
-              {POLICY_KINDS.find((k) => k.id === p.kind)?.label}
+              {nama(POLICY_KINDS.find((k) => k.id === p.kind)?.label ?? '')}
             </span>
           </span>
           <span className="mt-auto block">
             <span className="block truncate fs-16 font-black leading-tight">{p.insurer_name}</span>
-            <span className="block truncate fs-12 text-white/80">{p.product ?? 'Polis'}</span>
+            <span className="block truncate fs-12 text-white/80">{p.product ?? tr('Polis')}</span>
             <span className="mt-1.5 block font-mono fs-13 tracking-[0.18em] text-white/90">{mask(p.policy_no)}</span>
           </span>
           <span className="mt-2 flex items-end justify-between gap-2">
             <span>
-              <span className="block fs-10 font-semibold uppercase tracking-widest text-white/70">Premi</span>
+              <span className="block fs-10 font-semibold uppercase tracking-widest text-white/70">{tr('Premi')}</span>
               <span className="block fs-15 font-black">
-                {p.premium ? short(p.premium) : '–'}
+                {p.premium ? singkat(p.premium) : '–'}
                 <span className="fs-11 font-semibold text-white/75">
                   {' '}
-                  {PERIODS.find((x) => x.id === p.period)?.label.toLowerCase()}
+                  {nama(PERIODS.find((x) => x.id === p.period)?.label ?? '').toLowerCase()}
                 </span>
               </span>
             </span>
@@ -126,7 +122,7 @@ function PolicyCard({
                   soon ? 'bg-white text-rose-600' : 'bg-white/20 text-white backdrop-blur',
                 )}
               >
-                <CalendarClock size={11} /> {dueText(p.next_due, today)}
+                <CalendarClock size={11} /> {dueText(p.next_due, today, tr)}
               </span>
             ) : null}
           </span>
@@ -139,13 +135,13 @@ function PolicyCard({
             onClick={onPay}
             className="flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-50 px-2 fs-13 font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
           >
-            <Wallet size={15} /> Bayar premi
+            <Wallet size={15} /> {tr('Bayar premi')}
           </button>
         ) : null}
         {phone ? (
           <a
             href={telHref(phone)}
-            aria-label={`Telepon ${prettyPhone(phone)}`}
+            aria-label={tr('Telepon {a}', { a: prettyPhone(phone) })}
             className="flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 fs-13 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <Phone size={14} className="shrink-0" /> <span className="truncate">{prettyPhone(phone)}</span>
@@ -157,7 +153,7 @@ function PolicyCard({
             onClick={() => onInfo(ins)}
             className="flex h-10 items-center justify-center rounded-xl bg-slate-100 px-3 fs-13 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
-            Info
+            {tr('Info')}
           </button>
         ) : null}
       </div>
@@ -166,6 +162,8 @@ function PolicyCard({
 }
 
 export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
+  const { b, tr, trBebas } = useTeks();
+  const { singkat, dmy, bulan, nama } = useTampilSehat();
   const [data, setData] = useState<HealthSummary | null>(null);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -210,12 +208,12 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
     <div className="space-y-7">
       {notReady ? (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 fs-13 font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          Polisku & klaim sedang disiapkan di server — biaya kesehatan & daftar asuransi sudah bisa dipakai.
+          {tr('Polisku & klaim sedang disiapkan di server — biaya kesehatan & daftar asuransi sudah bisa dipakai.')}
         </p>
       ) : null}
       {error ? (
         <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
+          {trBebas(error)}
         </p>
       ) : null}
 
@@ -225,7 +223,7 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
           <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" aria-hidden />
           <div className="relative">
             <div className="fs-13 font-semibold text-white/85">
-              Biaya kesehatanmu di {data?.year ?? today.slice(0, 4)}
+              {tr('Biaya kesehatanmu di {a}', { a: data?.year ?? today.slice(0, 4) })}
             </div>
             <div className="mt-1 fsh-32 font-black leading-tight tracking-tight">{formatIDR(costs?.total ?? 0)}</div>
             <div className="mt-4 flex h-20 items-end gap-1.5">
@@ -233,12 +231,12 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
                 <div key={i} className="flex h-full flex-1 flex-col items-center gap-1">
                   <div className="flex w-full flex-1 items-end">
                     <span
-                      title={`${BULAN[i]}: ${formatIDR(v)}`}
+                      title={`${bulan(i)}: ${formatIDR(v)}`}
                       className={cn('w-full rounded-md', i === thisMonth ? 'bg-white' : 'bg-white/35')}
                       style={{ height: `${v ? Math.max(8, (v / maxMonth) * 100) : 4}%` }}
                     />
                   </div>
-                  <span className="fs-9.5 font-semibold text-white/75">{BULAN[i][0]}</span>
+                  <span className="fs-9.5 font-semibold text-white/75">{b === 'zh' ? i + 1 : bulan(i)[0]}</span>
                 </div>
               ))}
             </div>
@@ -246,13 +244,13 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {costs.bySub.slice(0, 6).map((s) => (
                   <span key={s.sub} className="rounded-full bg-white/18 px-2.5 py-1 fs-12 font-bold backdrop-blur">
-                    {s.sub} {short(s.total)}
+                    {nama(s.sub)} {singkat(s.total)}
                   </span>
                 ))}
               </div>
             ) : (
               <p className="mt-3 fs-13 text-white/85">
-                Diambil dari transaksi kategori Kesehatan: obat, dokter, RS, lab, dan premi.
+                {tr('Diambil dari transaksi kategori Kesehatan: obat, dokter, RS, lab, dan premi.')}
               </p>
             )}
             <button
@@ -260,7 +258,7 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
               onClick={() => setSheet({ t: 'cost' })}
               className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white fs-14 font-bold text-emerald-700 shadow-lg"
             >
-              <Plus size={17} /> Catat biaya kesehatan
+              <Plus size={17} /> {tr('Catat biaya kesehatan')}
             </button>
           </div>
         </section>
@@ -268,20 +266,24 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
         <section className="grid grid-cols-2 gap-3 md:grid-cols-1">
           {[
             {
-              label: 'Premi setahun',
-              value: policies.length ? short(yearlyPremium) : '–',
-              sub: `${policies.length} polis`,
-            },
-            { label: 'Total perlindungan', value: coverage ? short(coverage) : '–', sub: 'uang pertanggungan' },
-            {
-              label: 'Klaim belum cair',
-              value: pendingClaims.length ? short(pendingMoney) : 'Rp0',
-              sub: `${pendingClaims.length} klaim berjalan`,
+              label: tr('Premi setahun'),
+              value: policies.length ? singkat(yearlyPremium) : '–',
+              sub: tr('{n} polis', { n: policies.length }),
             },
             {
-              label: 'Premi berikutnya',
-              value: nextDue?.next_due ? dueText(nextDue.next_due, today) : '–',
-              sub: nextDue ? nextDue.insurer_name : 'belum ada jadwal',
+              label: tr('Total perlindungan'),
+              value: coverage ? singkat(coverage) : '–',
+              sub: tr('uang pertanggungan'),
+            },
+            {
+              label: tr('Klaim belum cair'),
+              value: pendingClaims.length ? singkat(pendingMoney) : 'Rp0',
+              sub: tr('{n} klaim berjalan', { n: pendingClaims.length }),
+            },
+            {
+              label: tr('Premi berikutnya'),
+              value: nextDue?.next_due ? dueText(nextDue.next_due, today, tr) : '–',
+              sub: nextDue ? nextDue.insurer_name : tr('belum ada jadwal'),
             },
           ].map((s) => (
             <div
@@ -299,11 +301,11 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
       {/* Polisku: kartu asuransi yang bisa digeser */}
       <section>
         <SectionHead
-          title="Polisku"
-          sub="Leo ingatkan H-3 & H-1 sebelum premi jatuh tempo"
+          title={tr('Polisku')}
+          sub={tr('Leo ingatkan H-3 & H-1 sebelum premi jatuh tempo')}
           action={
             <button type="button" disabled={notReady} onClick={() => setSheet({ t: 'policy' })} className={addBtn}>
-              <Plus size={14} /> Tambah polis
+              <Plus size={14} /> {tr('Tambah polis')}
             </button>
           }
         />
@@ -327,10 +329,10 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
             >
               <ShieldCheck size={30} className="text-teal-500" />
               <span className="mt-2 fs-15 font-bold text-slate-700 dark:text-slate-200">
-                {policies.length ? 'Tambah polis lain' : 'Simpan polis pertamamu'}
+                {policies.length ? tr('Tambah polis lain') : tr('Simpan polis pertamamu')}
               </span>
               <span className="mt-1 max-w-[220px] fs-12.5 text-slate-500 dark:text-slate-400">
-                BPJS, swasta, atau dari kantor
+                {tr('BPJS, swasta, atau dari kantor')}
               </span>
             </button>
           </div>
@@ -342,22 +344,22 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
       {/* Klaim */}
       <section>
         <SectionHead
-          title="Klaim"
+          title={tr('Klaim')}
           sub={
             pendingClaims.length
-              ? `${pendingClaims.length} berjalan · ${short(pendingMoney)} belum cair`
-              : 'Lacak reimburse sampai uangnya masuk'
+              ? tr('{a} berjalan · {b} belum cair', { a: pendingClaims.length, b: singkat(pendingMoney) })
+              : tr('Lacak reimburse sampai uangnya masuk')
           }
           action={
             <button type="button" disabled={notReady} onClick={() => setSheet({ t: 'claim' })} className={addBtn}>
-              <Plus size={14} /> Catat klaim
+              <Plus size={14} /> {tr('Catat klaim')}
             </button>
           }
         />
         {claims.length === 0 ? (
           <p className="rounded-[22px] bg-slate-50 px-4 py-5 text-center fs-13 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
             <FileCheck2 size={22} className="mx-auto mb-1.5 text-slate-400" />
-            Ajukan reimburse? Catat di sini — saat cair, uangnya langsung tercatat sebagai pemasukan.
+            {tr('Ajukan reimburse? Catat di sini — saat cair, uangnya langsung tercatat sebagai pemasukan.')}
           </p>
         ) : (
           <div className="grid gap-2 md:grid-cols-2">
@@ -374,21 +376,21 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
                     <div className="min-w-0">
                       <div className="truncate fs-14 font-bold text-slate-900 dark:text-white">{c.title}</div>
                       <div className="fs-12 text-slate-500 dark:text-slate-400">
-                        {c.insurer_name ?? 'Tanpa polis'} · {dmy(c.submitted_at)}
+                        {c.insurer_name ?? tr('Tanpa polis')} · {dmy(c.submitted_at)}
                       </div>
                       {c.status === 'diajukan' && -daysUntil(c.submitted_at, today) >= 14 && (
                         <div className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 fs-11 font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                          Belum ada kabar {-daysUntil(c.submitted_at, today)} hari · hubungi asuransi
+                          {tr('Belum ada kabar {n} hari · hubungi asuransi', { n: -daysUntil(c.submitted_at, today) })}
                         </div>
                       )}
                     </div>
                     <div className="shrink-0 text-right fs-14 font-black text-slate-900 dark:text-white">
-                      {short(c.approved_amount ?? c.amount)}
+                      {singkat(c.approved_amount ?? c.amount)}
                     </div>
                   </div>
                   {c.status === 'ditolak' ? (
                     <span className="mt-2 inline-block rounded-full bg-rose-50 px-2.5 py-0.5 fs-11.5 font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
-                      Ditolak
+                      {tr('Ditolak')}
                     </span>
                   ) : (
                     <div className="mt-3 flex items-center gap-1.5">
@@ -406,7 +408,7 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
                               i <= step ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400',
                             )}
                           >
-                            {s.label}
+                            {trBebas(s.label)}
                             {s.id === 'cair' && c.recorded ? ' ✓' : ''}
                           </span>
                         </div>
@@ -422,13 +424,16 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
 
       {/* Daftar asuransi: grid logo */}
       <section>
-        <SectionHead title="Kenali asuransinya" sub="Kontak & tautan resmi, dibaca dari situs tiap perusahaan" />
+        <SectionHead
+          title={tr('Kenali asuransinya')}
+          sub={tr('Kontak & tautan resmi, dibaca dari situs tiap perusahaan')}
+        />
         <div className="relative mb-3">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari asuransi"
+            placeholder={tr('Cari asuransi')}
             className="w-full rounded-2xl bg-white py-2.5 pl-9 pr-3 fs-14 text-slate-800 outline-none ring-1 ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-teal-300 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-800"
           />
         </div>
@@ -445,14 +450,15 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
                 {i.name}
               </span>
               <span className="mt-1 fs-11.5 font-semibold text-teal-700 dark:text-teal-300">
-                {i.phone ? prettyPhone(i.phone) : 'Lihat situs resmi'}
+                {i.phone ? prettyPhone(i.phone) : tr('Lihat situs resmi')}
               </span>
             </button>
           ))}
         </div>
         <p className="mt-3 px-1 text-center fs-11 text-slate-400">
-          Logo milik masing-masing perusahaan, dipakai hanya untuk menandai nama perusahaannya. Leosiqra tidak
-          berafiliasi dan tidak merekomendasikan produk tertentu.
+          {tr(
+            'Logo milik masing-masing perusahaan, dipakai hanya untuk menandai nama perusahaannya. Leosiqra tidak berafiliasi dan tidak merekomendasikan produk tertentu.',
+          )}
         </p>
       </section>
 
@@ -486,7 +492,9 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
           insurer={sheet.insurer}
           onClose={() => setSheet(null)}
           onMine={() =>
-            notReady ? onToast('Polisku sedang disiapkan di server.') : setSheet({ t: 'policy', preset: sheet.insurer })
+            notReady
+              ? onToast(tr('Polisku sedang disiapkan di server.'))
+              : setSheet({ t: 'policy', preset: sheet.insurer })
           }
         />
       ) : null}

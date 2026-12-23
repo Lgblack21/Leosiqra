@@ -226,6 +226,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.49.0 | 23 Des 2026 | Usahaku: semua layar dalam 3 bahasa |
 | 4.50.0 | 23 Des 2026 | Olahragaku dalam 3 bahasa |
 | 4.51.0 | 23 Des 2026 | Panduan Olahragaku & catatan makan dalam 3 bahasa |
+| 4.52.0 | 23 Des 2026 | Sehatku dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -239,6 +240,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.52.0 — 2026-12-23 — Sehatku dalam 3 bahasa
+
+- **Sehatku sekarang bisa Bahasa Indonesia, English, dan 中文**, di web maupun di aplikasi HP: biaya kesehatan, polis dan klaim asuransi, cek rutin, kartu vaksin, dan panduan Leo.
+- Nama polis, klaim, dan catatan yang kamu tulis sendiri tidak diubah. Jawaban Leo masih Bahasa Indonesia.
+- Perbaikan: di HP dengan mode gelap, judul halaman Sehatku sekarang terbaca. Sebelumnya tulisannya putih di atas latar terang.
 
 ## 4.51.0 — 2026-12-23 — Panduan Olahragaku & catatan makan dalam 3 bahasa
 
