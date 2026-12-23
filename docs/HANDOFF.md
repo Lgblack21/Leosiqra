@@ -18,6 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-23 — routine Dev & IT, branch `claude/friendly-galileo-bhiojv` (belum di main, butuh "gas"):** (1) `abbf3dd` 🟠 `loginGate`: HP aplikasi pertama (belum ada `app_devices`) tidak lagi lolos tanpa kode email hanya karena UA `LeosiqraApp/*` (bisa dipalsukan). Worker saja, tanpa SQL; efek: login pertama di APK dari HP tanpa cookie perangkat & tanpa 2FA minta kode email. Diuji wrangler dev lokal. (2) `3c7975d` promo `make.mjs` kunci satu render (`state/render.lock`, exit 3). Dua commit bisa di-cherry-pick terpisah.
 - **2026-12-23 — 4.46.0 (web saja), menunggu "gas": 3 bahasa tahap 4D = isi Usahaku (Ringkasan, Pesanan & Bon, Biaya, Kas, Arus kas, Tutup kasir, retur, foto nota, biaya rutin).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah (layar Kas usaha pinjaman ikut diterjemahkan, teks saja).
   `fmtDay` pindah ke `lib/usaha/tanggal.ts` (Indonesia) + `useFmtDay()`; `usePeriodLabel()` di `BerandaUsaha.tsx`. Kategori `Lainnya` tampil lewat `kat()`. Pesan WA ke pelanggan tetap Indonesia.
   Berikutnya: 4E Kasir/Pelanggan/Invoice, 4F Stok/Laporan/Tim, 4G layar pinjaman (teks saja).
