@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { bacaBahasa, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
 import { formatIDR, formatShortIDR } from '@/lib/utils';
 import type { KAMUS, Teks } from './kamus';
+import type { KAMUS_KANVAS } from './kamusKanvas';
 import type { KAMUS_OLAHRAGA } from './kamusOlahraga';
 import { namaKategori, namaLibur } from './namaBawaan';
 
@@ -58,6 +59,23 @@ const muatKamusOlahraga = () => {
 };
 const kamusOlahragaSiap = () => kamusOlahraga !== null;
 
+// Sama untuk isi papan Kanvas (pertanyaan, tugas, penjelasan).
+let kamusKanvas: typeof KAMUS_KANVAS | null = null;
+let unduhanKanvas: Promise<void> | null = null;
+const muatKamusKanvas = () => {
+  unduhanKanvas ??= import('./kamusKanvas').then(
+    (m) => {
+      kamusKanvas = m.KAMUS_KANVAS;
+      pendengar.forEach((cb) => cb());
+    },
+    () => {
+      unduhanKanvas = null;
+      window.addEventListener('online', muatKamusKanvas, { once: true });
+    },
+  );
+};
+const kamusKanvasSiap = () => kamusKanvas !== null;
+
 const LOKAL: Record<Bahasa, string> = { id: 'id-ID', en: 'en-GB', zh: 'zh-CN' };
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -68,6 +86,7 @@ const buat = (b: Bahasa) => {
     const i = b === 'en' ? 0 : 1;
     if (kamus && Object.hasOwn(kamus, teks)) return kamus[teks as Teks][i];
     if (kamusOlahraga && Object.hasOwn(kamusOlahraga, teks)) return kamusOlahraga[teks][i];
+    if (kamusKanvas && Object.hasOwn(kamusKanvas, teks)) return kamusKanvas[teks][i];
     return teks;
   };
   return {
@@ -136,7 +155,7 @@ export const teksId = ALAT.id;
 // Halaman yang sudah diterjemahkan. Komponen bersama (mis. pemilih kategori) juga dipakai web,
 // yang belum diterjemahkan: di sana tetap bahasa Indonesia supaya satu halaman tidak campur.
 const SUDAH =
-  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku|sehat|ladang|teduh|fokus|cerita|stiker)(\/|$)/;
+  /^\/(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku|sehat|ladang|teduh|fokus|cerita|stiker|kanvas|cek-keuangan)(\/|$)/;
 
 /** Isi di dalam provider ini selalu ikut pilihan bahasa, juga di halaman yang belum masuk SUDAH (mis. panel Pengaturan). */
 export const BahasaSelalu = createContext(false);
@@ -160,6 +179,15 @@ export function useKamusOlahraga() {
   useSyncExternalStore(pantauKamus, kamusOlahragaSiap, () => false);
   useEffect(() => {
     if (b !== 'id') muatKamusOlahraga();
+  }, [b]);
+}
+
+/** Pasang di Kanvas: memuat terjemahan isi papannya lalu merender ulang saat siap. */
+export function useKamusKanvas() {
+  const { b } = useTeks();
+  useSyncExternalStore(pantauKamus, kamusKanvasSiap, () => false);
+  useEffect(() => {
+    if (b !== 'id') muatKamusKanvas();
   }, [b]);
 }
 

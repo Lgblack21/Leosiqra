@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, FlaskConical, Info } from 'lucide-react';
 import { LeoBadge } from '@/components/ai/LeoGuide';
 import { useFinance } from '@/components/kanvas/useFinance';
-import { rp, short } from '@/lib/kanvas/data';
-import { computeRapor, gradeOf, simulate, WEIGHTS, type Indicator, type Rapor } from '@/lib/rapor';
+import { pendek, rp } from '@/lib/kanvas/data';
+import { computeRapor, gradeOf, labelNilai, simulate, WEIGHTS, type Indicator, type Rapor } from '@/lib/rapor';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Rapor Keuangan: nilai 0–100 + huruf, tujuh indikator yang bisa dibuka, tren 6 bulan,
 // simulasi "bagaimana kalau", dan rencana perbaikan berurutan. Semua dari catatan user sendiri.
@@ -89,18 +90,19 @@ function Bar({ score }: { score: number | null }) {
 }
 
 function Trend({ r }: { r: Rapor }) {
+  const { tr } = useTeks();
   const rows = r.months;
   const max = Math.max(1, ...rows.map((x) => Math.max(x.income, x.expense)));
   return (
     <div className="rounded-[24px] bg-white p-5 ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
       <div className="flex items-baseline justify-between">
-        <h2 className="fs-16 font-black">Masuk vs keluar, 6 bulan</h2>
+        <h2 className="fs-16 font-black">{tr('Masuk vs keluar, 6 bulan')}</h2>
         <span className="flex gap-3 fs-11.5 font-semibold text-slate-500">
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Masuk
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> {tr('Masuk')}
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-rose-400" /> Keluar
+            <span className="h-2 w-2 rounded-full bg-rose-400" /> {tr('Keluar')}
           </span>
         </span>
       </div>
@@ -111,24 +113,25 @@ function Trend({ r }: { r: Rapor }) {
               <div
                 className="w-1/2 max-w-[18px] rounded-t-md bg-emerald-500"
                 style={{ height: `${(x.income / max) * 100}%` }}
-                title={`Masuk ${rp(x.income)}`}
+                title={tr('Masuk {a}', { a: rp(x.income) })}
               />
               <div
                 className="w-1/2 max-w-[18px] rounded-t-md bg-rose-400"
                 style={{ height: `${(x.expense / max) * 100}%` }}
-                title={`Keluar ${rp(x.expense)}`}
+                title={tr('Keluar {a}', { a: rp(x.expense) })}
               />
             </div>
             <span className="fs-11 font-semibold text-slate-400">{x.label}</span>
           </div>
         ))}
       </div>
-      <p className="mt-2 fs-11.5 text-slate-400">* bulan berjalan</p>
+      <p className="mt-2 fs-11.5 text-slate-400">* {tr('bulan berjalan')}</p>
     </div>
   );
 }
 
 function IndicatorCard({ ind, href }: { ind: Indicator; href: (h: string) => string }) {
+  const { tr } = useTeks();
   const [open, setOpen] = useState(false);
   const tone = scoreTone(ind.score);
   const hist = ind.history?.filter((v): v is number => v !== null) ?? [];
@@ -162,11 +165,11 @@ function IndicatorCard({ ind, href }: { ind: Indicator; href: (h: string) => str
             {ind.detail}
           </p>
           <p className="text-slate-600 dark:text-slate-300">
-            <b>Kenapa penting:</b> {ind.why}
+            <b>{tr('Kenapa penting:')}</b> {ind.why}
           </p>
           {ind.score !== null && ind.score < 70 ? (
             <p className="text-slate-600 dark:text-slate-300">
-              <b>Cara memperbaiki:</b> {ind.fix}
+              <b>{tr('Cara memperbaiki:')}</b> {ind.fix}
             </p>
           ) : null}
           {hist.length >= 2 ? (
@@ -178,7 +181,7 @@ function IndicatorCard({ ind, href }: { ind: Indicator; href: (h: string) => str
                   style={{ height: `${Math.max(4, v * 0.32)}px`, background: GRADE_CLS[gradeOf(v).tone].stroke }}
                 />
               ))}
-              <span className="ml-2 fs-11.5 text-slate-400">nilai per bulan</span>
+              <span className="ml-2 fs-11.5 text-slate-400">{tr('nilai per bulan')}</span>
             </div>
           ) : null}
           <Link
@@ -194,6 +197,8 @@ function IndicatorCard({ ind, href }: { ind: Indicator; href: (h: string) => str
 }
 
 function Simulator({ r, m }: { r: Rapor; m: Parameters<typeof simulate>[1] }) {
+  const teks = useTeks();
+  const { tr } = teks;
   const [cut, setCut] = useState(10);
   const [extra, setExtra] = useState(0);
   const res = simulate(r, m, cut / 100, extra);
@@ -202,14 +207,14 @@ function Simulator({ r, m }: { r: Rapor; m: Parameters<typeof simulate>[1] }) {
   return (
     <div className="rounded-[24px] bg-white p-5 ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
       <h2 className="flex items-center gap-2 fs-16 font-black">
-        <FlaskConical size={18} className="text-violet-500" /> Bagaimana kalau…
+        <FlaskConical size={18} className="text-violet-500" /> {tr('Bagaimana kalau…')}
       </h2>
-      <p className="fs-12.5 text-slate-500">Geser untuk melihat efeknya ke nilai rapormu.</p>
+      <p className="fs-12.5 text-slate-500">{tr('Geser untuk melihat efeknya ke nilai rapormu.')}</p>
       <label className="mt-4 block">
         <span className="flex justify-between fs-13 font-bold">
-          Pangkas pengeluaran{' '}
+          {tr('Pangkas pengeluaran')}{' '}
           <span className="text-violet-600 dark:text-violet-400">
-            {cut}% · hemat {short((r.expense * cut) / 100)}/bln
+            {cut}% · {tr('hemat {a}/bln', { a: pendek((r.expense * cut) / 100, teks) })}
           </span>
         </span>
         <input
@@ -223,7 +228,8 @@ function Simulator({ r, m }: { r: Rapor; m: Parameters<typeof simulate>[1] }) {
       </label>
       <label className="mt-3 block">
         <span className="flex justify-between fs-13 font-bold">
-          Tambahan pemasukan <span className="text-violet-600 dark:text-violet-400">{rp(extra)}/bln</span>
+          {tr('Tambahan pemasukan')}{' '}
+          <span className="text-violet-600 dark:text-violet-400">{tr('{a}/bln', { a: rp(extra) })}</span>
         </span>
         <input
           type="range"
@@ -237,7 +243,7 @@ function Simulator({ r, m }: { r: Rapor; m: Parameters<typeof simulate>[1] }) {
       </label>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">Nilai</p>
+          <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">{tr('Nilai')}</p>
           <p className="fsh-22 font-black tabular-nums">
             {res.score ?? '–'}
             {diff ? (
@@ -248,17 +254,19 @@ function Simulator({ r, m }: { r: Rapor; m: Parameters<typeof simulate>[1] }) {
           </p>
         </div>
         <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">Sisa/bulan</p>
-          <p className={cn('fs-16 font-black tabular-nums', res.left < 0 && 'text-rose-600')}>{short(res.left)}</p>
+          <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">{tr('Sisa/bulan')}</p>
+          <p className={cn('fs-16 font-black tabular-nums', res.left < 0 && 'text-rose-600')}>
+            {pendek(res.left, teks)}
+          </p>
         </div>
         <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">Dana darurat 3×</p>
+          <p className="fs-11 font-bold uppercase tracking-wider text-slate-400">{tr('Dana darurat 3×')}</p>
           <p className="fs-16 font-black">
             {res.monthsToBuffer === null
-              ? 'tidak tercapai'
+              ? tr('tidak tercapai')
               : res.monthsToBuffer === 0
-                ? 'sudah ✓'
-                : `${res.monthsToBuffer} bln`}
+                ? tr('sudah ✓')
+                : tr('{n} bln', { n: res.monthsToBuffer })}
           </p>
         </div>
       </div>
@@ -267,25 +275,30 @@ function Simulator({ r, m }: { r: Rapor; m: Parameters<typeof simulate>[1] }) {
 }
 
 export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const teks = useTeks();
+  const { b, tr } = teks;
   const fin = useFinance();
   const href = (h: string) => (variant === 'app' ? (APP[h.split('?')[0]] ?? h) : h);
-  const r = useMemo(() => (fin ? computeRapor(fin.tx, fin.metrics) : null), [fin]);
+  const r = useMemo(() => (fin ? computeRapor(fin.tx, fin.metrics, new Date(), teks) : null), [fin, teks]);
   const m = fin?.metrics;
   const plan = r
     ? [...r.indicators]
         .filter((i) => i.score !== null && i.score < 70)
-        .sort((a, b) => (100 - b.score!) * WEIGHTS[b.id] - (100 - a.score!) * WEIGHTS[a.id])
+        .sort((x, y) => (100 - y.score!) * WEIGHTS[y.id] - (100 - x.score!) * WEIGHTS[x.id])
         .slice(0, 3)
     : [];
   const tone = r?.grade ? GRADE_CLS[r.grade.tone] : null;
   const delta = r && r.score !== null && r.prevScore !== null ? r.score - r.prevScore : null;
   const leo = !r
-    ? 'Sebentar, Leo sedang membaca catatanmu…'
+    ? tr('Sebentar, Leo sedang membaca catatanmu…')
     : r.score === null
-      ? 'Catat pemasukan dan pengeluaranmu dulu — rapornya langsung terisi, tidak perlu menunggu sebulan.'
+      ? tr('Catat pemasukan dan pengeluaranmu dulu — rapornya langsung terisi, tidak perlu menunggu sebulan.')
       : plan[0]
-        ? `Paling berdampak sekarang: ${plan[0].label.toLowerCase()}. ${plan[0].fix}`
-        : 'Semua indikator utama sudah sehat. Pertahankan, lalu naikkan porsi investasimu pelan-pelan.';
+        ? tr('Paling berdampak sekarang: {indikator}. {saran}', {
+            indikator: b === 'zh' ? plan[0].label : plan[0].label.toLowerCase(),
+            saran: plan[0].fix,
+          })
+        : tr('Semua indikator utama sudah sehat. Pertahankan, lalu naikkan porsi investasimu pelan-pelan.');
 
   return (
     <div
@@ -300,16 +313,16 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
           {variant === 'app' ? (
             <Link
               href="/app/more"
-              aria-label="Kembali"
+              aria-label={tr('Kembali')}
               className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
             >
               <ArrowLeft size={18} />
             </Link>
           ) : null}
           <div className="flex-1">
-            <h1 className="fsh-26 font-black tracking-tight md:fsh-34">Rapor Keuangan</h1>
+            <h1 className="fsh-26 font-black tracking-tight md:fsh-34">{tr('Rapor Keuangan')}</h1>
             <p className="fs-13.5 text-slate-500 dark:text-slate-400">
-              Nilai kesehatan keuanganmu dari catatan & Kekayaan sendiri — diperbarui setiap kali dibuka.
+              {tr('Nilai kesehatan keuanganmu dari catatan & Kekayaan sendiri — diperbarui setiap kali dibuka.')}
             </p>
           </div>
         </div>
@@ -322,7 +335,9 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
                 <span className="fsh-52 font-black leading-none tabular-nums">{r?.score ?? '–'}</span>
                 {r?.grade ? <span className={cn('mb-1.5 fsh-30 font-black', tone!.text)}>{r.grade.letter}</span> : null}
               </div>
-              <p className="mt-1 fs-15 font-bold">{r?.grade?.label ?? (r ? 'Belum bisa dinilai' : 'Memuat…')}</p>
+              <p className="mt-1 fs-15 font-bold">
+                {r?.grade ? labelNilai(r.grade, teks) : r ? tr('Belum bisa dinilai') : tr('Memuat…')}
+              </p>
               <p className="mt-0.5 fs-12 text-white/50">{r?.basis}</p>
               {delta !== null && delta !== 0 ? (
                 <span
@@ -332,12 +347,12 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
                   )}
                 >
                   {delta > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-                  {delta > 0 ? `+${delta}` : delta} dari bulan lalu
+                  {tr('{n} dari bulan lalu', { n: delta > 0 ? `+${delta}` : delta })}
                 </span>
               ) : null}
               {r?.mode === 'perkiraan' ? (
                 <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 fs-12 font-bold text-amber-300">
-                  <Info size={13} /> Perkiraan — makin akurat setelah sebulan penuh
+                  <Info size={13} /> {tr('Perkiraan — makin akurat setelah sebulan penuh')}
                 </span>
               ) : null}
             </div>
@@ -348,13 +363,13 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
             {r && r.mode !== 'kosong' ? (
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 {[
-                  ['Masuk/bln', r.income, 'text-emerald-300'],
-                  ['Keluar/bln', r.expense, 'text-rose-300'],
-                  ['Cicilan/bln', r.cicilan, 'text-amber-300'],
+                  [tr('Masuk/bln'), r.income, 'text-emerald-300'],
+                  [tr('Keluar/bln'), r.expense, 'text-rose-300'],
+                  [b === 'id' ? 'Cicilan/bln' : tr('Cicilan/bln (singkat)'), r.cicilan, 'text-amber-300'],
                 ].map(([l, v, c]) => (
                   <div key={l as string} className="rounded-2xl bg-white/[.05] px-2 py-2.5 ring-1 ring-white/10">
                     <p className="fs-10.5 font-bold uppercase tracking-wider text-white/45">{l as string}</p>
-                    <p className={cn('fs-15 font-black tabular-nums', c as string)}>{short(v as number)}</p>
+                    <p className={cn('fs-15 font-black tabular-nums', c as string)}>{pendek(v as number, teks)}</p>
                   </div>
                 ))}
               </div>
@@ -390,8 +405,8 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
 
         {plan.length ? (
           <div className="rounded-[24px] bg-white p-5 ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
-            <h2 className="fs-16 font-black">Rencana perbaikan</h2>
-            <p className="fs-12.5 text-slate-500">Diurutkan dari yang paling berdampak ke nilaimu.</p>
+            <h2 className="fs-16 font-black">{tr('Rencana perbaikan')}</h2>
+            <p className="fs-12.5 text-slate-500">{tr('Diurutkan dari yang paling berdampak ke nilaimu.')}</p>
             <div className="mt-3 space-y-2">
               {plan.map((p, i) => (
                 <Link
@@ -414,7 +429,7 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
         ) : null}
 
         <div>
-          <h2 className="mb-3 fs-16 font-black">Tujuh indikator</h2>
+          <h2 className="mb-3 fs-16 font-black">{tr('Tujuh indikator')}</h2>
           <div className="grid items-start gap-3 md:grid-cols-2">
             {(r?.indicators ?? []).map((ind) => (
               <IndicatorCard key={ind.id} ind={ind} href={href} />
@@ -423,9 +438,9 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
         </div>
 
         <p className="fs-11.5 leading-relaxed text-slate-400">
-          Batas yang dipakai adalah pedoman umum perencanaan keuangan, bukan nasihat keuangan pribadi. Beli investasi,
-          transfer, dan utang-piutang tidak dihitung sebagai pemasukan/pengeluaran; bayar utang dihitung sebagai
-          cicilan.
+          {tr(
+            'Batas yang dipakai adalah pedoman umum perencanaan keuangan, bukan nasihat keuangan pribadi. Beli investasi, transfer, dan utang-piutang tidak dihitung sebagai pemasukan/pengeluaran; bayar utang dihitung sebagai cicilan.',
+          )}
         </p>
       </div>
     </div>

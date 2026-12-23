@@ -232,6 +232,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.55.0 | 23 Des 2026 | Fokus dalam 3 bahasa |
 | 4.56.0 | 23 Des 2026 | Cerita dalam 3 bahasa |
 | 4.57.0 | 23 Des 2026 | Stikerku dalam 3 bahasa |
+| 4.58.0 | 23 Des 2026 | Kanvas dan Cek Keuangan dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -245,6 +246,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.58.0 — 2026-12-23 — Kanvas dan Cek Keuangan dalam 3 bahasa
+
+- **Kanvas** sekarang tampil dalam Indonesia, English, atau 中文, sesuai bahasa yang kamu pilih: diagram arus uang, delapan jenis papan beserta pertanyaan, tugas, hitungan, dan sarannya.
+- **Cek Keuangan** (Rapor Keuangan) juga ikut: nilai, tujuh indikator, simulasi "Bagaimana kalau…", dan rencana perbaikannya.
+- Jawaban, angka, dan catatan tempelmu tidak berubah. Kanvas yang kamu beri nama sendiri tetap memakai nama itu.
 
 ## 4.57.0 — 2026-12-23 — Stikerku dalam 3 bahasa
 

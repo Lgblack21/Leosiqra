@@ -14,8 +14,19 @@ import {
   type Ctx,
   type StateLike,
 } from '@/lib/kanvas/templates';
-import { KIND_LABEL, STATUS_PILL, TONE_CLS, babColor, cardTitle, fmtNum } from '@/components/kanvas/cards';
+import {
+  KIND_LABEL,
+  STATUS_PILL,
+  TONE_CLS,
+  babColor,
+  cardTitle,
+  fmtNum,
+  isiPapan,
+  labelStatus,
+  teksSiap,
+} from '@/components/kanvas/cards';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type PanelActions = {
   answer: (id: string, v: string | null) => void;
@@ -39,21 +50,18 @@ function NumberInput({
   act: PanelActions;
   suggest: number | null;
 }) {
+  const teks = useTeks();
+  const { b, tr, trBebas } = teks;
+  // Desimal: koma di Indonesia, titik di Inggris/Mandarin. Rupiah selalu dikelompokkan dengan titik.
+  const desimal = (v: number) => (b === 'id' ? String(v).replace('.', ',') : String(v));
   const [draft, setDraft] = useState(
-    value === undefined
-      ? ''
-      : card.unit === 'rp'
-        ? Math.round(value).toLocaleString('id-ID')
-        : String(value).replace('.', ','),
+    value === undefined ? '' : card.unit === 'rp' ? Math.round(value).toLocaleString('id-ID') : desimal(value),
   );
   const commit = () => {
     const clean =
       card.unit === 'rp'
         ? draft.replace(/\D/g, '')
-        : draft
-            .replace(/\./g, '')
-            .replace(',', '.')
-            .replace(/[^\d.]/g, '');
+        : (b === 'id' ? draft.replace(/\./g, '') : draft).replace(',', '.').replace(/[^\d.]/g, '');
     const v = Number(clean);
     act.num(card.id, clean && Number.isFinite(v) ? v : null);
   };
@@ -63,7 +71,7 @@ function NumberInput({
         {card.unit === 'rp' ? <span className="fs-15 font-bold text-slate-400">Rp</span> : null}
         <input
           inputMode={card.unit === 'rp' ? 'numeric' : 'decimal'}
-          aria-label={card.label}
+          aria-label={trBebas(card.label)}
           value={draft}
           placeholder="0"
           onChange={(e) => {
@@ -79,7 +87,14 @@ function NumberInput({
         />
         {card.unit !== 'rp' ? (
           <span className="fs-15 font-bold text-slate-400">
-            {{ bulan: 'bulan', tahun: 'tahun', persen: '%', kali: '×' }[card.unit]}
+            {
+              {
+                bulan: b === 'id' ? 'bulan' : tr('satuan bulan'),
+                tahun: b === 'id' ? 'tahun' : tr('satuan tahun'),
+                persen: '%',
+                kali: '×',
+              }[card.unit]
+            }
           </span>
         ) : null}
       </div>
@@ -87,12 +102,12 @@ function NumberInput({
         <button
           type="button"
           onClick={() => {
-            setDraft(card.unit === 'rp' ? Math.round(suggest).toLocaleString('id-ID') : String(suggest));
+            setDraft(card.unit === 'rp' ? Math.round(suggest).toLocaleString('id-ID') : desimal(suggest));
             act.num(card.id, suggest);
           }}
           className="fs-13 font-bold text-indigo-600 dark:text-indigo-400"
         >
-          Pakai saran: {fmtNum(suggest, card.unit)}
+          {tr('Pakai saran: {a}', { a: fmtNum(suggest, card.unit, teks) })}
         </button>
       ) : null}
     </div>
@@ -118,6 +133,7 @@ export function Panel({
   hasNext: boolean;
   step: { i: number; n: number };
 }) {
+  const { b, tr, trBebas } = c.t;
   const st = cardState(card, s, c.m);
   const bab = chapterProgress(ch, s, c.m);
   const skipped = st === 'skipped';
@@ -135,7 +151,7 @@ export function Panel({
         }}
         className="w-full py-3 fs-15 font-bold text-slate-700 dark:text-slate-200"
       >
-        Batalkan jawabanku
+        {tr('Batalkan jawabanku')}
       </button>
     ) : card.kind !== 'info' && card.kind !== 'hitung' ? (
       <button
@@ -143,7 +159,7 @@ export function Panel({
         onClick={() => act.skip(card.id, true)}
         className="w-full py-3 fs-15 font-bold text-slate-700 dark:text-slate-200"
       >
-        Lewati dulu
+        {tr('Lewati dulu')}
       </button>
     ) : null;
 
@@ -155,12 +171,14 @@ export function Panel({
             {ch.emoji}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate fs-11 font-black uppercase tracking-[0.18em] text-white/75">Bab {index + 1}</p>
-            <p className="truncate fs-16 font-black leading-tight">{ch.title}</p>
+            <p className="truncate fs-11 font-black uppercase tracking-[0.18em] text-white/75">
+              {tr('Bab {n}', { n: index + 1 })}
+            </p>
+            <p className="truncate fs-16 font-black leading-tight">{isiPapan(ch.title, c.t)}</p>
           </div>
           <button
             type="button"
-            aria-label="Kartu sebelumnya"
+            aria-label={tr('Kartu sebelumnya')}
             onClick={act.prev}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
           >
@@ -168,7 +186,7 @@ export function Panel({
           </button>
           <button
             type="button"
-            aria-label="Kartu selanjutnya"
+            aria-label={tr('Kartu selanjutnya')}
             onClick={act.next}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
           >
@@ -176,7 +194,7 @@ export function Panel({
           </button>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             onClick={act.close}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
           >
@@ -188,7 +206,7 @@ export function Panel({
             <span key={k} className={cn('h-1.5 flex-1 rounded-full', k < step.i ? 'bg-white' : 'bg-white/25')} />
           ))}
           <span className="ml-1.5 fs-11.5 font-bold text-white/85">
-            {KIND_LABEL[card.kind]} · {step.i}/{step.n}
+            {tr(KIND_LABEL[card.kind])} · {step.i}/{step.n}
           </span>
         </div>
       </div>
@@ -198,10 +216,12 @@ export function Panel({
             <LeoBadge topic="investasi" size={44} />
             <div>
               <p className="fs-15 font-black text-slate-900 dark:text-white">
-                Bab {index + 1} selesai: {ch.title.toLowerCase()}
+                {tr('Bab {n} selesai', { n: index + 1 })}
+                {b === 'zh' ? '：' : ': '}
+                {b === 'id' ? ch.title.toLowerCase() : isiPapan(ch.title, c.t)}
               </p>
               <p className="fs-12.5 text-slate-600 dark:text-slate-300">
-                Jawabannya sudah ada di kanvas, dan tabelnya terisi dari situ.
+                {tr('Jawabannya sudah ada di kanvas, dan tabelnya terisi dari situ.')}
               </p>
             </div>
           </div>
@@ -211,46 +231,38 @@ export function Panel({
 
         {card.kind === 'data' ? (
           <>
-            <p className="fs-14 text-slate-500">{card.label}</p>
+            <p className="fs-14 text-slate-500">{trBebas(card.label)}</p>
             <p className="fsh-24 font-black tracking-tight text-slate-900 dark:text-white">
-              {skipped
-                ? 'Dilewati dulu'
-                : st === 'auto'
-                  ? rp(card.value(c.m) ?? 0)
-                  : c.m.ready
-                    ? `Siap ${c.m.readyLabel}`
-                    : 'Memuat…'}
+              {skipped ? tr('Dilewati dulu') : st === 'auto' ? rp(card.value(c.m) ?? 0) : teksSiap(c.m, c.t)}
             </p>
-            <p className="fs-14 leading-relaxed text-slate-600 dark:text-slate-300">{card.desc}</p>
+            <p className="fs-14 leading-relaxed text-slate-600 dark:text-slate-300">{trBebas(card.desc)}</p>
             {st === 'waiting' && c.m.ready ? (
               <p className="fs-13 text-slate-500">
-                Rata-rata butuh minimal satu bulan penuh catatan. Lanjutkan mencatat, angkanya terisi otomatis.
+                {tr('Rata-rata butuh minimal satu bulan penuh catatan. Lanjutkan mencatat, angkanya terisi otomatis.')}
               </p>
             ) : null}
           </>
         ) : card.kind === 'cek' ? (
           (() => {
-            const r = card.calc(c.m);
+            const r = card.calc(c.m, c.t);
             return (
               <>
-                <p className="fs-19 font-black leading-snug text-slate-900 dark:text-white">{card.label}</p>
+                <p className="fs-19 font-black leading-snug text-slate-900 dark:text-white">{trBebas(card.label)}</p>
                 {r ? (
                   <>
                     <p className="fs-15 text-slate-600 dark:text-slate-300">{r.text}</p>
                     <span
                       className={cn('inline-block rounded-full px-3 py-1 fs-12.5 font-bold', STATUS_PILL[r.status].cls)}
                     >
-                      {STATUS_PILL[r.status].label}
+                      {labelStatus(r.status, c.t)}
                     </span>
                   </>
                 ) : (
-                  <p className="fs-15 text-slate-500">
-                    {skipped ? 'Dilewati dulu' : c.m.ready ? `Siap ${c.m.readyLabel}` : 'Memuat…'}
-                  </p>
+                  <p className="fs-15 text-slate-500">{skipped ? tr('Dilewati dulu') : teksSiap(c.m, c.t)}</p>
                 )}
-                <p className="fs-14 leading-relaxed text-slate-600 dark:text-slate-300">{card.desc}</p>
+                <p className="fs-14 leading-relaxed text-slate-600 dark:text-slate-300">{trBebas(card.desc)}</p>
                 <p className="border-l-2 border-slate-200 pl-3 fs-13 leading-relaxed text-slate-500 dark:border-slate-700">
-                  {card.ref}
+                  {trBebas(card.ref)}
                 </p>
               </>
             );
@@ -260,7 +272,7 @@ export function Panel({
             const r = card.calc(c);
             return (
               <>
-                <p className="fs-18 font-black text-slate-900 dark:text-white">{card.label}</p>
+                <p className="fs-18 font-black text-slate-900 dark:text-white">{trBebas(card.label)}</p>
                 {r ? (
                   <>
                     <p
@@ -271,24 +283,26 @@ export function Panel({
                     {r.note ? <p className="fs-14 text-slate-500">{r.note}</p> : null}
                   </>
                 ) : (
-                  <p className="fs-14 text-slate-500">Isi kartu angka di bab ini, hasilnya muncul di sini.</p>
+                  <p className="fs-14 text-slate-500">{tr('Isi kartu angka di bab ini, hasilnya muncul di sini.')}</p>
                 )}
               </>
             );
           })()
         ) : card.kind === 'info' ? (
           <>
-            <p className="fs-18 font-black text-slate-900 dark:text-white">{card.label}</p>
-            <p className="fs-15 leading-relaxed text-slate-600 dark:text-slate-300">{card.text}</p>
-            {card.source ? <p className="fs-12.5 font-bold text-slate-400">Sumber: {card.source}</p> : null}
+            <p className="fs-18 font-black text-slate-900 dark:text-white">{trBebas(card.label)}</p>
+            <p className="fs-15 leading-relaxed text-slate-600 dark:text-slate-300">{trBebas(card.text)}</p>
+            {card.source ? (
+              <p className="fs-12.5 font-bold text-slate-400">{tr('Sumber: {a}', { a: card.source })}</p>
+            ) : null}
           </>
         ) : (
           <>
-            <p className="fs-19 font-black leading-snug text-slate-900 dark:text-white">{cardTitle(card)}</p>
+            <p className="fs-19 font-black leading-snug text-slate-900 dark:text-white">{trBebas(cardTitle(card))}</p>
             {card.kind === 'tanya' || card.kind === 'tugas' ? (
-              <p className="fs-14 leading-relaxed text-slate-500 dark:text-slate-400">{card.why}</p>
+              <p className="fs-14 leading-relaxed text-slate-500 dark:text-slate-400">{trBebas(card.why)}</p>
             ) : card.why ? (
-              <p className="fs-14 leading-relaxed text-slate-500 dark:text-slate-400">{card.why}</p>
+              <p className="fs-14 leading-relaxed text-slate-500 dark:text-slate-400">{trBebas(card.why)}</p>
             ) : null}
             {card.kind === 'tanya' ? (
               <div className="space-y-2">
@@ -320,7 +334,7 @@ export function Panel({
                       >
                         {on ? <span className="h-3 w-3 rounded-full bg-slate-900 dark:bg-white" /> : null}
                       </span>
-                      <span className="text-slate-800 dark:text-slate-100">{o}</span>
+                      <span className="text-slate-800 dark:text-slate-100">{isiPapan(o, c.t)}</span>
                     </button>
                   );
                 })}
@@ -343,10 +357,10 @@ export function Panel({
               >
                 {answered ? (
                   <>
-                    <Check size={18} strokeWidth={3} /> Sudah
+                    <Check size={18} strokeWidth={3} /> {tr('Sudah')}
                   </>
                 ) : (
-                  'Sudah'
+                  tr('Sudah')
                 )}
               </button>
             ) : (
@@ -366,7 +380,7 @@ export function Panel({
             href={act.href(link.href)}
             className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-3 fs-14.5 font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
-            {link.label} <ExternalLink size={15} />
+            {trBebas(link.label)} <ExternalLink size={15} />
           </Link>
         ) : null}
       </div>
@@ -378,7 +392,7 @@ export function Panel({
             onClick={act.next}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 fs-15 font-bold text-white dark:bg-white dark:text-slate-900"
           >
-            Kartu berikutnya <ArrowRight size={17} />
+            {tr('Kartu berikutnya')} <ArrowRight size={17} />
           </button>
         ) : null}
       </div>
