@@ -37,12 +37,13 @@ import {
   type RangeId,
   type ShopReport,
 } from '@/lib/shopReport';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Laporan Usahaku per toko (?id=<usaha>): ringkasan, grafik, produk terlaris, biaya, tim,
 // rincian, stok — bergaya warna & logo toko. "Unduh PDF" = dialog cetak (pilih Simpan sebagai
 // PDF); "Unduh Excel" = .xlsx (exceljs dimuat saat diklik).
 
-const RANGES: { id: Exclude<RangeId, 'bebas'>; label: string }[] = [
+const RANGES: { id: Exclude<RangeId, 'bebas'>; label: Teks }[] = [
   { id: 'bulan', label: 'Bulan ini' },
   { id: 'bulan-lalu', label: 'Bulan lalu' },
   { id: '3-bulan', label: '3 bulan' },
@@ -64,7 +65,32 @@ const jt = (n: number) =>
         ? `${Math.round(n / 1e3)} rb`
         : String(Math.round(n));
 
+/** Tanggal, periode, dan nama bawaan di laporan, mengikuti bahasa aktif. */
+function useLabelLaporan() {
+  const { b, tr, trBebas, kat, tgl } = useTeks();
+  const hari = (d: string, tahun = false) => {
+    if (b === 'id') return tahun ? tglPanjang(d) : tglPendek(d);
+    return tgl(new Date(`${d}T00:00:00`), { day: 'numeric', month: 'short', ...(tahun ? { year: 'numeric' } : {}) });
+  };
+  return {
+    hari,
+    periode: (from: string, to: string) =>
+      b === 'id' ? periodeLabel(from, to) : `${hari(from, from.slice(0, 4) !== to.slice(0, 4))} – ${hari(to, true)}`,
+    bucket: (x: { key: string; label: string }) =>
+      b === 'id' || x.key.length !== 7
+        ? x.label
+        : tgl(new Date(`${x.key}-01T00:00:00`), { month: 'short', year: '2-digit' }),
+    /** 'Pemilik' & 'Website' dari aplikasi; nama anggota tim tetap. */
+    orang: (n: string) => (n === 'Pemilik' || n === 'Website' ? tr(n) : n),
+    /** Penjualan tanpa nama produk ditulis 'Penjualan' oleh aplikasi. */
+    barang: (n: string) => (n === 'Penjualan' ? tr(n) : n),
+    jenis: (n: string) => (n === 'Lainnya' ? kat(n) : trBebas(n)),
+  };
+}
+
 export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | 'app'; embedded?: boolean }) {
+  const { b, tr, trBebas } = useTeks();
+  const { hari, periode, bucket, orang, barang, jenis } = useLabelLaporan();
   const reduce = useReducedMotion();
   const [id, setId] = useState<string | null>(null);
   const [rangeId, setRangeId] = useState<RangeId>('bulan');
@@ -173,14 +199,14 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             <Link
               href={back}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
-              aria-label="Kembali ke Usahaku"
+              aria-label={tr('Kembali ke Usahaku')}
             >
               <ArrowLeft size={18} />
             </Link>
           )}
           <div className="mr-auto min-w-0">
-            <p className="fs-11 font-bold uppercase tracking-[0.14em] text-slate-400">Laporan usaha</p>
-            <p className="truncate fs-15 font-extrabold">{data?.shop.name ?? 'Memuat…'}</p>
+            <p className="fs-11 font-bold uppercase tracking-[0.14em] text-slate-400">{tr('Laporan usaha')}</p>
+            <p className="truncate fs-15 font-extrabold">{data?.shop.name ?? tr('Memuat…')}</p>
           </div>
           <button
             type="button"
@@ -188,7 +214,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             disabled={!data}
             className="flex h-10 items-center gap-1.5 rounded-full bg-slate-900 px-4 fs-13 font-bold text-white hover:bg-slate-800 disabled:opacity-50"
           >
-            <Download size={15} /> Unduh PDF
+            <Download size={15} /> {tr('Unduh PDF')}
           </button>
           <button
             type="button"
@@ -196,7 +222,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             disabled={!data || xls === 'busy'}
             className="flex h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
-            <FileSpreadsheet size={15} /> {xls === 'busy' ? 'Menyiapkan…' : 'Unduh Excel'}
+            <FileSpreadsheet size={15} /> {xls === 'busy' ? tr('Menyiapkan…') : tr('Unduh Excel')}
           </button>
         </div>
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-1.5 px-4 pb-3 md:px-6">
@@ -211,7 +237,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               )}
               style={rangeId === r.id ? { background: c } : undefined}
             >
-              {r.label}
+              {tr(r.label)}
             </button>
           ))}
           <button
@@ -226,7 +252,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             )}
             style={rangeId === 'bebas' ? { background: c } : undefined}
           >
-            <CalendarDays size={13} /> Pilih tanggal
+            <CalendarDays size={13} /> {tr('Pilih tanggal')}
           </button>
           {rangeId === 'bebas' && (
             <span className="flex items-center gap-1.5 fs-12.5 text-slate-500">
@@ -248,13 +274,13 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               />
             </span>
           )}
-          {xls === 'err' && <span className="fs-12 font-semibold text-rose-600">Excel gagal dibuat. Coba lagi.</span>}
+          {xls === 'err' && <span className="fs-12 font-semibold text-rose-600">{tr('Excel gagal dibuat. Coba lagi.')}</span>}
         </div>
       </div>
 
       {err && (
         <div className="mx-auto mt-6 max-w-5xl px-4 md:px-6">
-          <p className="rounded-2xl bg-rose-50 p-4 fs-14 font-semibold text-rose-700">{err}</p>
+          <p className="rounded-2xl bg-rose-50 p-4 fs-14 font-semibold text-rose-700">{trBebas(err)}</p>
         </div>
       )}
       {!data && !err && (
@@ -304,10 +330,10 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                 </div>
               </div>
               <div className="text-right">
-                <p className="fs-11 font-bold uppercase tracking-[0.18em] text-white/70">Laporan usaha</p>
-                <p className="fs-16 font-extrabold">{periodeLabel(data.range.from, data.range.to)}</p>
+                <p className="fs-11 font-bold uppercase tracking-[0.18em] text-white/70">{tr('Laporan usaha')}</p>
+                <p className="fs-16 font-extrabold">{periode(data.range.from, data.range.to)}</p>
                 <p className="fs-11 text-white/60">
-                  {sum.days} hari · dibuat {tglPanjang(todayWIB())}
+                  {tr('{n} hari · dibuat {t}', { n: sum.days, t: hari(todayWIB(), true) })}
                 </p>
               </div>
             </div>
@@ -319,41 +345,41 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               {[
                 {
                   icon: TrendingUp,
-                  label: 'Omzet',
+                  label: tr('Omzet'),
                   value: formatIDR(sum.omzet),
-                  sub: sum.retur ? `sudah dikurangi retur ${formatIDR(sum.retur)}` : `${formatIDR(sum.perHari)} / hari`,
+                  sub: sum.retur ? tr('sudah dikurangi retur {a}', { a: formatIDR(sum.retur) }) : tr('{a} / hari', { a: formatIDR(sum.perHari) }),
                   hi: true,
                   d: delta(sum.omzet, prevSum?.omzet),
                 },
                 {
                   icon: Wallet,
-                  label: 'Biaya usaha',
+                  label: tr('Biaya usaha'),
                   value: formatIDR(sum.biaya),
-                  sub: `${data.expenses.length} catatan`,
+                  sub: tr('{n} catatan', { n: data.expenses.length }),
                   d: delta(sum.biaya, prevSum?.biaya, false),
                 },
                 {
                   icon: Receipt,
-                  label: 'Laba (dasar kas)',
+                  label: tr('Laba (dasar kas)'),
                   value: formatIDR(sum.laba),
-                  sub: sum.omzet ? `Margin ${Math.round(sum.margin * 100)}%` : '—',
+                  sub: sum.omzet ? tr('Margin {n}%', { n: Math.round(sum.margin * 100) }) : '—',
                   tone: sum.laba < 0 ? 'text-rose-600' : 'text-emerald-600',
                   // Laba bisa minus → persen dari nilai minus menyesatkan; bandingkan hanya kalau dua-duanya positif.
                   d: prevSum && prevSum.laba > 0 && sum.laba > 0 ? delta(sum.laba, prevSum.laba) : null,
                 },
                 {
                   icon: ShoppingBag,
-                  label: 'Transaksi',
+                  label: tr('Transaksi'),
                   value: sum.trx.toLocaleString('id-ID'),
-                  sub: `${sum.unit.toLocaleString('id-ID')} item terjual`,
+                  sub: tr('{n} item terjual', { n: sum.unit.toLocaleString('id-ID') }),
                   d: delta(sum.trx, prevSum?.trx),
                 },
-                { icon: Receipt, label: 'Rata-rata / transaksi', value: formatIDR(sum.avg), sub: 'nilai keranjang' },
+                { icon: Receipt, label: tr('Rata-rata / transaksi'), value: formatIDR(sum.avg), sub: tr('nilai keranjang') },
                 {
                   icon: CalendarDays,
-                  label: sum.monthly ? 'Bulan terlaris' : 'Hari terlaris',
-                  value: sum.best?.omzet ? (sum.monthly ? sum.best.label : tglPendek(sum.best.key)) : '—',
-                  sub: sum.best?.omzet ? formatIDR(sum.best.omzet) : 'belum ada penjualan',
+                  label: sum.monthly ? tr('Bulan terlaris') : tr('Hari terlaris'),
+                  value: sum.best?.omzet ? (sum.monthly ? bucket(sum.best) : hari(sum.best.key)) : '—',
+                  sub: sum.best?.omzet ? formatIDR(sum.best.omzet) : tr('belum ada penjualan'),
                 },
               ].map((k) => (
                 <div
@@ -370,17 +396,21 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                   <p className="fs-11.5 text-slate-400">{k.sub}</p>
                   {'d' in k && k.d && (
                     <p className={cn('mt-1 fs-11 font-bold tabular-nums', k.d.good === null ? 'text-slate-500' : k.d.good ? 'text-emerald-600' : 'text-rose-600')}>
-                      {k.d.text} <span className="font-medium text-slate-400">vs periode lalu</span>
+                      {k.d.text} <span className="font-medium text-slate-400">{tr('vs periode lalu')}</span>
                     </p>
                   )}
                 </div>
               ))}
             </motion.section>
             <p className="-mt-4 fs-11.5 leading-relaxed text-slate-400">
-              Laba di sini = omzet − biaya yang tercatat{sum.selisihKas ? ` ${sum.selisihKas < 0 ? '−' : '+'} selisih tutup kasir ${formatIDR(Math.abs(sum.selisihKas))}` : ''} (dasar kas), belum dikurangi modal barang (HPP). Pembanding:{' '}
+              {tr('Laba di sini = omzet − biaya yang tercatat')}
+              {sum.selisihKas
+                ? ` ${sum.selisihKas < 0 ? '−' : '+'} ${tr('selisih tutup kasir {a}', { a: formatIDR(Math.abs(sum.selisihKas)) })}`
+                : ''}{' '}
+              {tr('(dasar kas), belum dikurangi modal barang (HPP). Pembanding:')}{' '}
               {(() => {
                 const p = previousRange(data.range.from, data.range.to);
-                return periodeLabel(p.from, p.to);
+                return periode(p.from, p.to);
               })()}
               .
             </p>
@@ -389,8 +419,11 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <motion.section {...fade(1)} className="lap-avoid flex items-start gap-3 rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-200">
                 <Hourglass size={18} className="mt-0.5 shrink-0 text-violet-600" />
                 <p className="fs-13 leading-relaxed text-violet-900">
-                  <b>{data.orders!.count} pesanan belum diambil</b> — total {formatIDR(data.orders!.total)}, DP dipegang{' '}
-                  {formatIDR(data.orders!.dp)}. DP itu uang pemesan: sudah di kas, tapi baru jadi omzet saat pesanan diambil.
+                  <b>{tr('{n} pesanan belum diambil', { n: data.orders!.count })}</b>{' '}
+                  {tr('— total {a}, DP dipegang {b}. DP itu uang pemesan: sudah di kas, tapi baru jadi omzet saat pesanan diambil.', {
+                    a: formatIDR(data.orders!.total),
+                    b: formatIDR(data.orders!.dp),
+                  })}
                 </p>
               </motion.section>
             )}
@@ -398,8 +431,11 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <motion.section {...fade(1)} className="lap-avoid flex items-start gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-200">
                 <Hourglass size={18} className="mt-0.5 shrink-0 text-rose-600" />
                 <p className="fs-13 leading-relaxed text-rose-900">
-                  <b>{sum.utang.count} utang ke supplier belum lunas</b> — sisa {formatIDR(sum.utang.sisa)}
-                  {sum.utang.overdue ? `, ${sum.utang.overdue} lewat jatuh tempo` : ''}. Sudah dihitung sebagai biaya, uangnya belum keluar dari kas.
+                  <b>{tr('{n} utang ke supplier belum lunas', { n: sum.utang.count })}</b>{' '}
+                  {sum.utang.overdue
+                    ? tr('— sisa {a}, {n} lewat jatuh tempo.', { a: formatIDR(sum.utang.sisa), n: sum.utang.overdue })
+                    : tr('— sisa {a}.', { a: formatIDR(sum.utang.sisa) })}{' '}
+                  {tr('Sudah dihitung sebagai biaya, uangnya belum keluar dari kas.')}
                 </p>
               </motion.section>
             )}
@@ -408,11 +444,13 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                 <Hourglass size={18} className="mt-0.5 shrink-0 text-amber-600" />
                 <p className="fs-13 leading-relaxed text-amber-900">
                   <b>
-                    {sum.bon.count} bon pelanggan belum lunas
-                    {sum.bon.people > 1 ? ` (${sum.bon.people} orang)` : ''}
+                    {tr('{n} bon pelanggan belum lunas', { n: sum.bon.count })}
+                    {sum.bon.people > 1 ? ` (${tr('{n} orang', { n: sum.bon.people })})` : ''}
                   </b>{' '}
-                  — sisa {formatIDR(sum.bon.sisa)}
-                  {sum.bon.overdue ? `, ${sum.bon.overdue} lewat jatuh tempo` : ''}. Sudah ikut dihitung di omzet, uangnya belum masuk kas.
+                  {sum.bon.overdue
+                    ? tr('— sisa {a}, {n} lewat jatuh tempo.', { a: formatIDR(sum.bon.sisa), n: sum.bon.overdue })
+                    : tr('— sisa {a}.', { a: formatIDR(sum.bon.sisa) })}{' '}
+                  {tr('Sudah ikut dihitung di omzet, uangnya belum masuk kas.')}
                 </p>
               </motion.section>
             )}
@@ -423,10 +461,10 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               >
                 <Hourglass size={18} className="mt-0.5 shrink-0 text-amber-600" />
                 <p className="fs-13 leading-relaxed text-amber-900">
-                  <b>{sum.pending.count} penjualan marketplace belum cair</b> — {formatIDR(sum.pending.amount)} harga jual,
-                  perkiraan masuk {formatIDR(sum.pending.net)}
-                  {sum.pending.oldest ? `, paling lama sejak ${tglPanjang(sum.pending.oldest)}` : ''}. Sudah ikut dihitung
-                  di omzet, tapi uangnya belum ada di kas.
+                  <b>{tr('{n} penjualan marketplace belum cair', { n: sum.pending.count })}</b>{' '}
+                  {tr('— {a} harga jual, perkiraan masuk {b}', { a: formatIDR(sum.pending.amount), b: formatIDR(sum.pending.net) })}
+                  {sum.pending.oldest ? tr(', paling lama sejak {t}', { t: hari(sum.pending.oldest, true) }) : ''}
+                  {tr('. Sudah ikut dihitung di omzet, tapi uangnya belum ada di kas.')}
                 </p>
               </motion.section>
             )}
@@ -437,10 +475,9 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <motion.section {...fade(1)} className="lap-avoid flex items-start gap-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 print:hidden">
                 <Lock size={18} className="mt-0.5 shrink-0 text-slate-500" />
                 <p className="fs-13 leading-relaxed text-slate-600">
-                  <b className="text-slate-900">Laba kotor & bersih dengan modal barang (HPP)</b> dan laba per produk ada di paket PRO.
-                  Isi harga modal sekali, tiap penjualan langsung ketahuan untungnya.{' '}
+                  <b className="text-slate-900">{tr('Laba kotor & bersih dengan modal barang (HPP)')}</b> {tr('dan laba per produk ada di paket PRO. Isi harga modal sekali, tiap penjualan langsung ketahuan untungnya.')}{' '}
                   <Link href={variant === 'app' ? '/app/profile' : '/profile'} className="font-bold underline" style={{ color: c }}>
-                    Lihat paket PRO
+                    {tr('Lihat paket PRO')}
                   </Link>
                 </p>
               </motion.section>
@@ -449,9 +486,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <motion.section {...fade(1)} className="lap-avoid flex items-start gap-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 print:hidden">
                 <Scale size={18} className="mt-0.5 shrink-0" style={{ color: c }} />
                 <p className="fs-13 leading-relaxed text-slate-600">
-                  <b className="text-slate-900">Mau tahu laba sebenarnya?</b> Isi harga modal tiap produk di ⚙️ Pengaturan › Produk, atau
-                  lengkapi resep & harga beli bahan di Stok. Penjualan berikutnya otomatis tercatat modalnya, dan laba kotor, laba
-                  bersih, serta laba per produk muncul di sini.
+                  <b className="text-slate-900">{tr('Mau tahu laba sebenarnya?')}</b> {tr('Isi harga modal tiap produk di ⚙️ Pengaturan › Produk, atau lengkapi resep & harga beli bahan di Stok. Penjualan berikutnya otomatis tercatat modalnya, dan laba kotor, laba bersih, serta laba per produk muncul di sini.')}
                 </p>
               </motion.section>
             )}
@@ -459,29 +494,29 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <motion.section {...fade(1)} className="lap-avoid">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <h2 className="flex items-center gap-2 fs-16 font-extrabold">
-                    <Scale size={17} style={{ color: c }} /> Laba dengan modal barang
+                    <Scale size={17} style={{ color: c }} /> {tr('Laba dengan modal barang')}
                   </h2>
                   {sum.hppInfo.coverage < 1 && sum.omzet > 0 && (
                     <span className="rounded-full bg-amber-50 px-2.5 py-0.5 fs-11 font-bold text-amber-700 ring-1 ring-amber-200">
-                      Modal tercatat untuk {Math.floor(sum.hppInfo.coverage * 100)}% omzet
+                      {tr('Modal tercatat untuk {n}% omzet', { n: Math.floor(sum.hppInfo.coverage * 100) })}
                     </span>
                   )}
                   {sum.hppInfo.estimated && (
                     <span className="rounded-full bg-sky-50 px-2.5 py-0.5 fs-11 font-bold text-sky-700 ring-1 ring-sky-200">
-                      termasuk perkiraan
+                      {tr('termasuk perkiraan')}
                     </span>
                   )}
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <dl className="divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200/80 fs-13 tabular-nums">
                     {[
-                      { k: 'Omzet', v: sum.omzet },
-                      { k: '− Modal barang terjual (HPP)', v: -sum.hppInfo.hpp, muted: true },
-                      { k: 'Laba kotor', v: sum.hppInfo.labaKotor, bold: true, pct: sum.hppInfo.marginKotor },
-                      { k: '− Potongan marketplace', v: -sum.hppInfo.feeExp, muted: true },
-                      { k: '− Biaya operasional', v: -sum.hppInfo.operasional, muted: true },
-                      ...(sum.selisihKas ? [{ k: sum.selisihKas < 0 ? '− Uang kasir kurang' : '+ Uang kasir lebih', v: sum.selisihKas, muted: true }] : []),
-                      { k: 'Laba bersih', v: sum.hppInfo.labaBersih, bold: true, pct: sum.hppInfo.marginBersih, hi: true },
+                      { k: tr('Omzet'), v: sum.omzet },
+                      { k: tr('− Modal barang terjual (HPP)'), v: -sum.hppInfo.hpp, muted: true },
+                      { k: tr('Laba kotor'), v: sum.hppInfo.labaKotor, bold: true, pct: sum.hppInfo.marginKotor },
+                      { k: tr('− Potongan marketplace'), v: -sum.hppInfo.feeExp, muted: true },
+                      { k: tr('− Biaya operasional'), v: -sum.hppInfo.operasional, muted: true },
+                      ...(sum.selisihKas ? [{ k: sum.selisihKas < 0 ? tr('− Uang kasir kurang') : tr('+ Uang kasir lebih'), v: sum.selisihKas, muted: true }] : []),
+                      { k: tr('Laba bersih'), v: sum.hppInfo.labaBersih, bold: true, pct: sum.hppInfo.marginBersih, hi: true },
                     ].map((row) => (
                       <div
                         key={row.k}
@@ -499,30 +534,29 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                   <div className="space-y-3 fs-12.5 leading-relaxed text-slate-500">
                     {sum.hppInfo.stockBuy > 0 && (
                       <p>
-                        Belanja stok (<b>{STOCK_PURCHASE_KIND}</b>) {formatIDR(sum.hppInfo.stockBuy)} tidak dikurangkan di sini — sudah
-                        masuk lewat modal barang saat barangnya laku. Uangnya tetap tercatat keluar dari kas.
+                        {tr('Belanja stok')} (<b>{jenis(STOCK_PURCHASE_KIND)}</b>) {formatIDR(sum.hppInfo.stockBuy)}{' '}
+                        {tr('tidak dikurangkan di sini — sudah masuk lewat modal barang saat barangnya laku. Uangnya tetap tercatat keluar dari kas.')}
                       </p>
                     )}
                     {sum.hppInfo.missing.length > 0 && (
                       <div className="rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200/70">
-                        <p className="font-bold text-amber-900">Penjualan tanpa modal (labanya belum dihitung):</p>
+                        <p className="font-bold text-amber-900">{tr('Penjualan tanpa modal (labanya belum dihitung):')}</p>
                         <ul className="mt-1 space-y-0.5">
                           {sum.hppInfo.missing.slice(0, 5).map((m) => (
                             <li key={m.name} className="flex justify-between gap-2 tabular-nums">
-                              <span className="truncate">{m.name}</span>
+                              <span className="truncate">{barang(m.name)}</span>
                               <span>{formatIDR(m.omzet)}</span>
                             </li>
                           ))}
                         </ul>
-                        <p className="mt-1.5">Isi harga modalnya di ⚙️ Pengaturan › Produk — berlaku untuk penjualan berikutnya.</p>
+                        <p className="mt-1.5">{tr('Isi harga modalnya di ⚙️ Pengaturan › Produk — berlaku untuk penjualan berikutnya.')}</p>
                       </div>
                     )}
                     {sum.hppInfo.canEstimate && (sum.hppInfo.missing.length > 0 || estimate) && (
                       <label className="flex cursor-pointer items-start gap-2 print:hidden">
                         <input type="checkbox" checked={estimate} onChange={(e) => setEstimate(e.target.checked)} className="mt-0.5 h-4 w-4" style={{ accentColor: c }} />
                         <span>
-                          <b className="text-slate-700">Perkirakan modal penjualan lama</b> pakai harga modal sekarang. Hanya tampilan, data
-                          penjualan tidak diubah.
+                          <b className="text-slate-700">{tr('Perkirakan modal penjualan lama')}</b> {tr('pakai harga modal sekarang. Hanya tampilan, data penjualan tidak diubah.')}
                         </span>
                       </label>
                     )}
@@ -530,12 +564,12 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                 </div>
                 {sum.hppInfo.hasAny && (
                   <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-slate-200/80">
-                    <p className="bg-slate-50 px-3.5 py-2 fs-11.5 font-bold uppercase tracking-wide text-slate-500">Laba per produk</p>
+                    <p className="bg-slate-50 px-3.5 py-2 fs-11.5 font-bold uppercase tracking-wide text-slate-500">{tr('Laba per produk')}</p>
                     <ul className="divide-y divide-slate-100 fs-13 tabular-nums">
                       {sum.hppInfo.productProfit.slice(0, 10).map((p) => (
                         <li key={p.name} className="flex items-center justify-between gap-3 px-3.5 py-2">
                           <span className="min-w-0 truncate font-bold">
-                            {p.name} <span className="font-medium text-slate-400">· {p.qty.toLocaleString('id-ID')}×</span>
+                            {barang(p.name)} <span className="font-medium text-slate-400">· {p.qty.toLocaleString('id-ID')}×</span>
                           </span>
                           <span className="shrink-0 text-right">
                             <span className="text-slate-500">{formatIDR(p.omzet)}</span>
@@ -545,7 +579,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                                 {formatIDR(Math.abs(p.laba))}
                               </b>
                             ) : (
-                              <span className="ml-2 text-slate-400">modal belum lengkap</span>
+                              <span className="ml-2 text-slate-400">{tr('modal belum lengkap')}</span>
                             )}
                           </span>
                         </li>
@@ -559,13 +593,13 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             {/* Grafik omzet & biaya */}
             <motion.section {...fade(1)} className="lap-avoid">
               <div className="mb-3 flex items-end justify-between gap-2">
-                <h2 className="fs-16 font-extrabold">Omzet {sum.monthly ? 'per bulan' : 'per hari'}</h2>
+                <h2 className="fs-16 font-extrabold">{sum.monthly ? tr('Omzet per bulan') : tr('Omzet per hari')}</h2>
                 <p className="flex items-center gap-3 fs-11.5 text-slate-500">
                   <span className="flex items-center gap-1">
-                    <i className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> Omzet
+                    <i className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {tr('Omzet')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <i className="h-2.5 w-2.5 rounded-sm bg-rose-300" /> Biaya
+                    <i className="h-2.5 w-2.5 rounded-sm bg-rose-300" /> {tr('Biaya')}
                   </span>
                 </p>
               </div>
@@ -576,38 +610,39 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             {(sum.channels.length > 1 || sum.channels.some((x) => x.fee > 0 || (isPro && x.cost > 0))) && (
               <motion.section {...fade(2)} className="lap-avoid">
                 <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
-                  <Store size={17} style={{ color: c }} /> Per jalur jualan
+                  <Store size={17} style={{ color: c }} /> {tr('Per jalur jualan')}
                 </h2>
                 <ul className="divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200/80">
                   {sum.channels.map((x) => (
                     <li key={x.name} className="px-3.5 py-2.5 fs-13">
                       <div className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate font-bold">
-                          {x.name}
-                          {x.type === 'marketplace' && <span className="ml-1.5 fs-11 font-semibold text-slate-400">marketplace</span>}
+                          {trBebas(x.name)}
+                          {x.type === 'marketplace' && <span className="ml-1.5 fs-11 font-semibold text-slate-400">{tr('marketplace')}</span>}
                         </span>
                         <span className="shrink-0 tabular-nums text-slate-600">
-                          {x.trx} trx · <b className="text-slate-900">{formatIDR(x.omzet)}</b>
+                          {tr('{n} trx', { n: x.trx })} · <b className="text-slate-900">{formatIDR(x.omzet)}</b>
                         </span>
                       </div>
                       {(x.fee > 0 || (isPro && x.cost > 0)) && (
                         <p className="mt-0.5 text-right fs-12 tabular-nums text-slate-500">
                           {x.fee > 0 && (
                             <>
-                              potongan <span className="font-semibold text-rose-600">{formatIDR(x.fee)} ({Math.round((x.fee / x.omzet) * 100)}%)</span> ·
-                              diterima <b className="text-slate-900">{formatIDR(x.net)}</b>
+                              {tr('potongan')} <span className="font-semibold text-rose-600">{formatIDR(x.fee)} ({Math.round((x.fee / x.omzet) * 100)}%)</span> ·{' '}
+                              {tr('diterima')} <b className="text-slate-900">{formatIDR(x.net)}</b>
                             </>
                           )}
                           {isPro && x.cost > 0 && (
                             <>
-                              {x.fee > 0 && ' · '}modal {formatIDR(x.cost)}
+                              {x.fee > 0 && ' · '}
+                              {b === 'id' ? tr('modal {a}', { a: formatIDR(x.cost) }) : tr('modal barang {a}', { a: formatIDR(x.cost) })}
                               {x.costFull ? (
                                 <>
-                                  {' '}· laba{' '}
+                                  {' '}· {tr('laba')}{' '}
                                   <b className={x.net - x.cost < 0 ? 'text-rose-600' : 'text-emerald-600'}>{formatIDR(x.net - x.cost)}</b>
                                 </>
                               ) : (
-                                ' (sebagian)'
+                                ` (${tr('sebagian')})`
                               )}
                             </>
                           )}
@@ -623,7 +658,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               {/* Produk terlaris */}
               <motion.section {...fade(2)} className="lap-avoid">
                 <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
-                  <Package size={17} style={{ color: c }} /> Produk terlaris
+                  <Package size={17} style={{ color: c }} /> {tr('Produk terlaris')}
                 </h2>
                 {sum.products.length ? (
                   <ol className="space-y-2.5">
@@ -634,7 +669,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                           <div className="flex items-baseline justify-between gap-2 fs-13">
                             <span className="min-w-0 truncate font-bold">
                               <span className="mr-1.5 tabular-nums text-slate-400">{i + 1}.</span>
-                              {p.name}
+                              {barang(p.name)}
                             </span>
                             <span className="shrink-0 tabular-nums text-slate-600">
                               {p.qty.toLocaleString('id-ID')}× · <b className="text-slate-900">{formatIDR(p.omzet)}</b>
@@ -654,7 +689,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                     })}
                   </ol>
                 ) : (
-                  <Empty text="Belum ada penjualan di periode ini." />
+                  <Empty text={tr('Belum ada penjualan di periode ini.')} />
                 )}
               </motion.section>
 
@@ -662,13 +697,13 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                 {/* Biaya per jenis */}
                 <motion.section {...fade(3)} className="lap-avoid">
                   <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
-                    <Wallet size={17} style={{ color: c }} /> Biaya per jenis
+                    <Wallet size={17} style={{ color: c }} /> {tr('Biaya per jenis')}
                   </h2>
                   {sum.costs.length ? (
                     <ul className="space-y-2">
                       {sum.costs.map((k) => (
                         <li key={k.kind} className="flex items-center gap-3 fs-13">
-                          <span className="w-28 shrink-0 font-semibold text-slate-600">{k.kind}</span>
+                          <span className="w-28 shrink-0 font-semibold text-slate-600">{jenis(k.kind)}</span>
                           <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                             <span
                               className="block h-full rounded-full bg-rose-400"
@@ -680,22 +715,22 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                       ))}
                     </ul>
                   ) : (
-                    <Empty text="Belum ada biaya tercatat." />
+                    <Empty text={tr('Belum ada biaya tercatat.')} />
                   )}
                 </motion.section>
 
                 {/* Kasir / tim / website */}
                 <motion.section {...fade(4)} className="lap-avoid">
                   <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
-                    <Users size={17} style={{ color: c }} /> Penjualan per kasir
+                    <Users size={17} style={{ color: c }} /> {tr('Penjualan per kasir')}
                   </h2>
                   {sum.staff.length ? (
                     <ul className="divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200/80">
                       {sum.staff.map((s) => (
                         <li key={s.name} className="flex items-center justify-between gap-2 px-3.5 py-2.5 fs-13">
-                          <span className="font-bold">{s.name}</span>
+                          <span className="font-bold">{orang(s.name)}</span>
                           <span className="tabular-nums text-slate-600">
-                            {s.trx} trx · <b className="text-slate-900">{formatIDR(s.omzet)}</b>
+                            {tr('{n} trx', { n: s.trx })} · <b className="text-slate-900">{formatIDR(s.omzet)}</b>
                           </span>
                         </li>
                       ))}
@@ -709,15 +744,15 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
 
             {/* Rincian penjualan — di PDF selalu mulai di halaman baru */}
             <motion.section {...fade(5)} className="lap-break">
-              <h2 className="mb-3 fs-16 font-extrabold">Rincian penjualan</h2>
+              <h2 className="mb-3 fs-16 font-extrabold">{tr('Rincian penjualan')}</h2>
               {data.sales.length ? (
                 <div className="overflow-x-auto rounded-2xl ring-1 ring-slate-200/80">
                   <table className="w-full min-w-[640px] text-left fs-12.5">
                     <thead style={{ background: rgba(c, 0.08) }}>
                       <tr className="text-slate-600">
-                        {['Tanggal', 'Item', 'Pembeli', 'Kasir', 'Rekening', 'Nominal'].map((h) => (
+                        {(['Tanggal', 'Item', 'Pembeli', 'Kasir', 'Rekening', 'Nominal'] as const).map((h) => (
                           <th key={h} className={cn('px-3 py-2.5 font-bold', h === 'Nominal' && 'text-right')}>
-                            {h}
+                            {tr(h)}
                           </th>
                         ))}
                       </tr>
@@ -726,16 +761,16 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                       {[...data.sales].reverse().map((s) => (
                         <tr key={s.id} className="lap-avoid align-top">
                           <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-500">
-                            {tglPendek(s.date)}
+                            {hari(s.date)}
                           </td>
                           <td className="px-3 py-2">
                             {saleLines(s)
-                              .map((l) => `${l.name}${l.qty > 1 ? ` ×${l.qty}` : ''}`)
+                              .map((l) => `${barang(l.name)}${l.qty > 1 ? ` ×${l.qty}` : ''}`)
                               .join(', ')}
                           </td>
                           <td className="px-3 py-2 text-slate-600">{s.buyer || '—'}</td>
                           <td className="px-3 py-2 text-slate-600">
-                            {s.source === 'website' ? 'Website' : s.staff || 'Pemilik'}
+                            {s.source === 'website' ? tr('Website') : orang(s.staff || 'Pemilik')}
                           </td>
                           <td className="px-3 py-2 text-slate-600">{s.account || '—'}</td>
                           <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums">
@@ -747,7 +782,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                     <tfoot>
                       <tr className="font-extrabold" style={{ background: rgba(c, 0.06) }}>
                         <td className="px-3 py-2.5" colSpan={5}>
-                          Total {data.sales.length} penjualan
+                          {tr('Total {n} penjualan', { n: data.sales.length })}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
                           {formatIDR(sum.omzet)}
@@ -757,11 +792,11 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                   </table>
                 </div>
               ) : (
-                <Empty text="Belum ada penjualan di periode ini." />
+                <Empty text={tr('Belum ada penjualan di periode ini.')} />
               )}
               {data.truncated && (
                 <p className="mt-2 fs-12 font-semibold text-amber-700">
-                  Periode ini berisi lebih dari 5.000 transaksi — perkecil rentang tanggal agar lengkap.
+                  {tr('Periode ini berisi lebih dari 5.000 transaksi — perkecil rentang tanggal agar lengkap.')}
                 </p>
               )}
             </motion.section>
@@ -769,14 +804,14 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             {/* Rincian biaya */}
             {data.expenses.length > 0 && (
               <motion.section {...fade(6)}>
-                <h2 className="mb-3 fs-16 font-extrabold">Rincian biaya</h2>
+                <h2 className="mb-3 fs-16 font-extrabold">{tr('Rincian biaya')}</h2>
                 <div className="overflow-x-auto rounded-2xl ring-1 ring-slate-200/80">
                   <table className="w-full min-w-[560px] text-left fs-12.5">
                     <thead className="bg-rose-50/70">
                       <tr className="text-slate-600">
-                        {['Tanggal', 'Untuk', 'Jenis', 'Dicatat oleh', 'Nominal'].map((h) => (
+                        {(['Tanggal', 'Untuk', 'Jenis', 'Dicatat oleh', 'Nominal'] as const).map((h) => (
                           <th key={h} className={cn('px-3 py-2.5 font-bold', h === 'Nominal' && 'text-right')}>
-                            {h}
+                            {tr(h)}
                           </th>
                         ))}
                       </tr>
@@ -785,11 +820,11 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                       {[...data.expenses].reverse().map((e) => (
                         <tr key={e.id} className="lap-avoid">
                           <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-500">
-                            {tglPendek(e.date)}
+                            {hari(e.date)}
                           </td>
-                          <td className="px-3 py-2">{e.item || e.kind}</td>
-                          <td className="px-3 py-2 text-slate-600">{e.kind}</td>
-                          <td className="px-3 py-2 text-slate-600">{e.staff || 'Pemilik'}</td>
+                          <td className="px-3 py-2">{e.item || jenis(e.kind)}</td>
+                          <td className="px-3 py-2 text-slate-600">{jenis(e.kind)}</td>
+                          <td className="px-3 py-2 text-slate-600">{orang(e.staff || 'Pemilik')}</td>
                           <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums">
                             {formatIDR(e.amount)}
                           </td>
@@ -799,7 +834,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                     <tfoot>
                       <tr className="bg-rose-50/60 font-extrabold">
                         <td className="px-3 py-2.5" colSpan={4}>
-                          Total biaya
+                          {tr('Total biaya')}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
                           {formatIDR(sum.biaya)}
@@ -814,7 +849,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             {/* Stok bahan */}
             {data.materials.length > 0 && (
               <motion.section {...fade(7)} className="lap-avoid">
-                <h2 className="mb-3 fs-16 font-extrabold">Stok bahan saat ini</h2>
+                <h2 className="mb-3 fs-16 font-extrabold">{tr('Stok bahan saat ini')}</h2>
                 <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
                   {data.materials.map((m) => {
                     const low = m.stock <= 0 || (m.min_stock !== null && m.stock <= m.min_stock);
@@ -838,15 +873,15 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                 </div>
                 {sum.lowStock.length > 0 && (
                   <p className="mt-2 fs-12 font-semibold text-amber-700">
-                    {sum.lowStock.length} bahan hampir/sudah habis — waktunya belanja.
+                    {tr('{n} bahan hampir/sudah habis — waktunya belanja.', { n: sum.lowStock.length })}
                   </p>
                 )}
               </motion.section>
             )}
 
             <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 fs-11 text-slate-400">
-              <span>{data.shop.receipt_footer || 'Terima kasih sudah berjualan bersama Leosiqra.'}</span>
-              <span>Dibuat dengan Leosiqra · leosiqra.com</span>
+              <span>{data.shop.receipt_footer || tr('Terima kasih sudah berjualan bersama Leosiqra.')}</span>
+              <span>{tr('Dibuat dengan Leosiqra · leosiqra.com')}</span>
             </footer>
           </div>
         </div>
@@ -868,6 +903,8 @@ function Chart({
   color: string;
   reduce: boolean;
 }) {
+  const { b: bahasa, tr, ringkas } = useTeks();
+  const { bucket } = useLabelLaporan();
   const max = Math.max(1, ...buckets.map((b) => Math.max(b.omzet, b.biaya)));
   const step = buckets.length > 20 ? Math.ceil(buckets.length / 12) : 1;
   return (
@@ -877,7 +914,7 @@ function Chart({
           <div
             key={b.key}
             className="group relative flex h-full flex-1 flex-col justify-end"
-            title={`${b.label}: ${formatIDR(b.omzet)}`}
+            title={`${bucket(b)}: ${formatIDR(b.omzet)}`}
           >
             <div className="relative flex h-full items-end gap-[1px]">
               <motion.div
@@ -900,11 +937,11 @@ function Chart({
       <div className="mt-1.5 flex gap-[3px]">
         {buckets.map((b, i) => (
           <span key={b.key} className="flex-1 text-center fs-9.5 tabular-nums text-slate-400">
-            {i % step === 0 ? b.label : ''}
+            {i % step === 0 ? bucket(b) : ''}
           </span>
         ))}
       </div>
-      <p className="mt-2 text-right fs-11 text-slate-400">Puncak {jt(max)}</p>
+      <p className="mt-2 text-right fs-11 text-slate-400">{tr('Puncak {a}', { a: bahasa === 'id' ? jt(max) : ringkas(max) })}</p>
     </div>
   );
 }
