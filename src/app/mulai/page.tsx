@@ -41,8 +41,10 @@ import {
   type GuestOnboarding,
 } from '@/lib/guestOnboarding';
 import { cn, formatIDR } from '@/lib/utils';
+import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { UnduhRingkas } from '@/components/install/UnduhAplikasi';
+import { useLangDokumen, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Onboarding sebelum punya akun: 0 sambutan → 1 tujuan → 2 cara mencatat →
 // 3 pengingat → 4 catatan pertama → 5 selesai ("Simpan ke akun" = daftar).
@@ -68,14 +70,14 @@ const GOAL_TILE: Record<GuestGoal, string> = {
   aset: 'bg-violet-500',
 };
 
-const MODES: { id: GuestInputMode; title: string; desc: string; icon: React.ElementType }[] = [
+const MODES: { id: GuestInputMode; title: Teks; desc: Teks; icon: React.ElementType }[] = [
   { id: 'ketik', title: 'Ketik', desc: 'Seperti chat: “makan siang 30rb bca”.', icon: Keyboard },
   { id: 'suara', title: 'Ngomong', desc: '“Parkir lima ribu” — Leo yang nulis.', icon: Mic },
   { id: 'foto', title: 'Foto struk', desc: 'Item & total terbaca otomatis.', icon: Camera },
 ];
 
 const REMINDER_TIMES = ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00'];
-const EXAMPLES = ['Kopi susu 25rb', 'Parkir 5rb', 'Gajian 4,2jt'];
+const EXAMPLES: Teks[] = ['Kopi susu 25rb', 'Parkir 5rb', 'Gajian 4,2jt'];
 
 const PARSE_CTX = {
   accounts: [],
@@ -93,6 +95,8 @@ const pillGhost = cn(pill, 'bg-white text-indigo-700 ring-1 ring-indigo-100 hove
 const h2 = 'fsh-34 font-extrabold leading-[1.08] tracking-[-0.03em] text-slate-900 sm:fsh-44';
 
 export default function MulaiPage() {
+  const { b, tr, kat } = useTeks();
+  useLangDokumen();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [g, setG] = useState<GuestOnboarding>(EMPTY_GUEST);
@@ -136,8 +140,8 @@ export default function MulaiPage() {
 
   const today = useMemo(() => (now ? new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10) : ''), [now]);
   const draft = useMemo(
-    () => (text.trim() && today ? parseQuickText(text, { ...PARSE_CTX, today }) : null),
-    [text, today],
+    () => (text.trim() && today ? parseQuickText(text, { ...PARSE_CTX, today }, b) : null),
+    [text, today, b],
   );
   const draftOk = !!draft?.amount && draft.amount > 0 && draft.amount < 1e12;
   const mode = g.inputMode ?? 'ketik';
@@ -196,13 +200,18 @@ export default function MulaiPage() {
             <button
               type="button"
               onClick={() => go(step === LAST && !g.note ? 4 : step - 1)}
-              aria-label="Kembali"
+              aria-label={tr('Kembali')}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
             >
               <ChevronLeft size={20} />
             </button>
           )}
-          {step > 0 && step < LAST && <span className="fs-13 font-bold text-indigo-600">Langkah {step} dari 4</span>}
+          <span className="flex items-center gap-2">
+            {step > 0 && step < LAST && (
+              <span className="fs-13 font-bold text-indigo-600">{tr('Langkah {a} dari {b}', { a: step, b: 4 })}</span>
+            )}
+            <PilihBahasaSitus />
+          </span>
         </header>
         {step > 0 && step < LAST && (
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-indigo-50">
@@ -220,56 +229,56 @@ export default function MulaiPage() {
           {step === 0 && (
             <>
               <span className="inline-flex w-fit items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 fs-12 font-bold text-indigo-700">
-                <Sparkles size={14} /> Catatan keuangan pribadi, dibantu Leo
+                <Sparkles size={14} /> {tr('Catatan keuangan pribadi, dibantu Leo')}
               </span>
               <h1 className="mt-5 fsh-44 font-extrabold leading-[1.02] tracking-[-0.035em] sm:fsh-58 xl:fsh-64">
-                Catat 5 detik.
+                {tr('Catat 5 detik.')}
                 <br />
                 <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent">
-                  Paham sebulan.
+                  {tr('Paham sebulan.')}
                 </span>
               </h1>
               <p className="mt-5 max-w-md fs-17 leading-relaxed text-slate-500 sm:fs-19">
-                Ketik, ngomong, atau foto struk. Leo yang merapikan jadi saldo, budget, dan laporan — tanpa spreadsheet.
+                {tr('Ketik, ngomong, atau foto struk. Leo yang merapikan jadi saldo, budget, dan laporan — tanpa spreadsheet.')}
               </p>
               {resumable && (
                 <div className="mt-8 max-w-md rounded-3xl bg-indigo-50/70 p-5 ring-1 ring-indigo-100">
-                  <p className="fs-15 font-bold text-slate-900">Pilihanmu sebelumnya masih tersimpan</p>
+                  <p className="fs-15 font-bold text-slate-900">{tr('Pilihanmu sebelumnya masih tersimpan')}</p>
                   <p className="mt-1 fs-14 text-slate-500">
                     {[
-                      g.goals.length ? `${g.goals.length} tujuan dipilih` : null,
-                      g.note ? `catatan pertama ${formatIDR(g.note.amount)}` : null,
+                      g.goals.length ? tr('{n} tujuan dipilih', { n: g.goals.length }) : null,
+                      g.note ? tr('catatan pertama {a}', { a: formatIDR(g.note.amount) }) : null,
                     ]
                       .filter(Boolean)
-                      .join(' · ') || 'Pilihan awalmu sudah diisi'}
-                    . Lanjut buat akun, atau ulangi dari awal.
+                      .join(' · ') || tr('Pilihan awalmu sudah diisi')}
+                    {tr('. Lanjut buat akun, atau ulangi dari awal.')}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-4">
                     <button type="button" onClick={() => go(LAST)} className={pillMain}>
-                      Lanjutkan daftar <ArrowRight size={18} />
+                      {tr('Lanjutkan daftar')} <ArrowRight size={18} />
                     </button>
                     <button
                       type="button"
                       onClick={restart}
                       className="fs-14 font-semibold text-slate-500 hover:text-slate-800"
                     >
-                      Mulai dari awal
+                      {tr('Mulai dari awal')}
                     </button>
                   </div>
                 </div>
               )}
               <div className={cn('mt-9 flex flex-wrap gap-3', resumable && 'hidden')}>
                 <button type="button" onClick={() => go(1)} className={cn(pillMain, 'min-w-[12rem]')}>
-                  Mulai sekarang <ArrowRight size={18} />
+                  {tr('Mulai sekarang')} <ArrowRight size={18} />
                 </button>
                 <Link href="/contoh" className={pillGhost}>
-                  Lihat contoh
+                  {tr('Lihat contoh')}
                 </Link>
               </div>
               <p className="mt-5 fs-14 text-slate-500">
-                Sudah punya akun?{' '}
+                {tr('Sudah punya akun?')}{' '}
                 <Link href={loginHref} className="font-bold text-indigo-600 hover:underline">
-                  Masuk
+                  {b === 'id' ? 'Masuk' : tr('Masuk ke akun')}
                 </Link>
               </p>
               <UnduhRingkas className="mt-6" />
@@ -278,8 +287,8 @@ export default function MulaiPage() {
 
           {step === 1 && (
             <>
-              <h2 className={h2}>Apa yang paling bikin pusing soal uang?</h2>
-              <p className="mt-3 fs-16 text-slate-500">Pilih sebanyak yang kamu mau — berandamu disusun dari sini.</p>
+              <h2 className={h2}>{tr('Apa yang paling bikin pusing soal uang?')}</h2>
+              <p className="mt-3 fs-16 text-slate-500">{tr('Pilih sebanyak yang kamu mau — berandamu disusun dari sini.')}</p>
               <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {GUEST_GOALS.map((goal) => {
                   const on = g.goals.includes(goal.id);
@@ -307,7 +316,7 @@ export default function MulaiPage() {
                       >
                         <Icon size={18} />
                       </span>
-                      <span className="flex-1 fs-15 font-semibold text-slate-800">{goal.label}</span>
+                      <span className="flex-1 fs-15 font-semibold text-slate-800">{tr(goal.label)}</span>
                       <span
                         className={cn(
                           'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
@@ -327,7 +336,7 @@ export default function MulaiPage() {
                   onClick={() => go(2)}
                   className={cn(pillMain, 'min-w-[12rem]')}
                 >
-                  Lanjut
+                  {tr('Lanjut')}
                 </button>
               </div>
             </>
@@ -335,8 +344,8 @@ export default function MulaiPage() {
 
           {step === 2 && (
             <>
-              <h2 className={h2}>Paling enak nyatat pakai apa?</h2>
-              <p className="mt-3 fs-16 text-slate-500">Ketiganya tetap bisa dipakai — ini cuma yang muncul duluan.</p>
+              <h2 className={h2}>{tr('Paling enak nyatat pakai apa?')}</h2>
+              <p className="mt-3 fs-16 text-slate-500">{tr('Ketiganya tetap bisa dipakai — ini cuma yang muncul duluan.')}</p>
               <div className="mt-6 grid grid-cols-3 gap-2.5">
                 {MODES.map((m) => {
                   const on = mode === m.id;
@@ -354,12 +363,12 @@ export default function MulaiPage() {
                       )}
                     >
                       <m.icon size={22} />
-                      <span className="fs-14 font-bold">{m.title}</span>
+                      <span className="fs-14 font-bold">{tr(m.title)}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-4 fs-15 text-slate-600">{MODES.find((m) => m.id === mode)!.desc}</p>
+              <p className="mt-4 fs-15 text-slate-600">{tr(MODES.find((m) => m.id === mode)!.desc)}</p>
               <div className="mt-8">
                 <button
                   type="button"
@@ -369,7 +378,7 @@ export default function MulaiPage() {
                   }}
                   className={cn(pillMain, 'min-w-[12rem]')}
                 >
-                  Pakai ini
+                  {tr('Pakai ini')}
                 </button>
               </div>
             </>
@@ -378,12 +387,12 @@ export default function MulaiPage() {
           {step === 3 && (
             <>
               <h2 className={h2}>
-                Leo ingetin
+                {tr('Leo ingetin')}
                 <br />
-                tiap malam.
+                {tr('tiap malam.')}
               </h2>
               <p className="mt-3 fs-16 text-slate-500">
-                Satu notifikasi buat menutup hari. Kalau hari itu sudah ada catatan, Leo diam.
+                {tr('Satu notifikasi buat menutup hari. Kalau hari itu sudah ada catatan, Leo diam.')}
               </p>
               <div className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
                 <div className="flex items-center gap-3">
@@ -391,14 +400,14 @@ export default function MulaiPage() {
                     <Bell size={18} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="fs-16 font-bold">Ingatkan aku</p>
-                    <p className="fs-13 text-slate-500">Bisa diubah di Profil → Notifikasi</p>
+                    <p className="fs-16 font-bold">{tr('Ingatkan aku')}</p>
+                    <p className="fs-13 text-slate-500">{tr('Bisa diubah di Profil → Notifikasi')}</p>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={g.reminder.on}
-                    aria-label="Ingatkan aku"
+                    aria-label={tr('Ingatkan aku')}
                     onClick={() => update({ reminder: { ...g.reminder, on: !g.reminder.on } })}
                     className={cn(
                       'relative h-7 w-12 shrink-0 rounded-full transition-colors',
@@ -435,7 +444,7 @@ export default function MulaiPage() {
               </div>
               <div className="mt-8 flex flex-wrap items-center gap-5">
                 <button type="button" onClick={() => go(4)} className={cn(pillMain, 'min-w-[12rem]')}>
-                  Lanjut
+                  {tr('Lanjut')}
                 </button>
                 {g.reminder.on && (
                   <button
@@ -446,7 +455,7 @@ export default function MulaiPage() {
                     }}
                     className="fs-15 font-semibold text-slate-500 hover:text-slate-800"
                   >
-                    Nggak usah
+                    {tr('Nggak usah')}
                   </button>
                 )}
               </div>
@@ -455,31 +464,31 @@ export default function MulaiPage() {
 
           {step === 4 && (
             <>
-              <h2 className={h2}>Catatan pertamamu.</h2>
+              <h2 className={h2}>{tr('Catatan pertamamu.')}</h2>
               <p className="mt-3 fs-16 text-slate-500">
-                Tadi bayar apa? Atau ada uang masuk? Tulis biasa saja, Leo yang menebak sisanya.
+                {tr('Tadi bayar apa? Atau ada uang masuk? Tulis biasa saja, Leo yang menebak sisanya.')}
               </p>
               <div className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500">
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value.slice(0, 200))}
                   rows={2}
-                  aria-label="Catatan pertama"
-                  placeholder="Kopi susu 25rb"
+                  aria-label={tr('Catatan pertama')}
+                  placeholder={tr('Kopi susu 25rb')}
                   className="w-full resize-none bg-transparent fs-18 font-medium outline-none placeholder:text-slate-300"
                 />
                 <div className="mt-1 flex items-center justify-between gap-3 fs-12">
                   {draftOk ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700">
                       <Check size={12} strokeWidth={3} />
-                      {draft!.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'} · {formatIDR(draft!.amount!)}
-                      {draft!.subCategory ? ` · ${draft!.subCategory}` : ''}
+                      {draft!.type === 'pemasukan' ? tr('Pemasukan') : tr('Pengeluaran')} · {formatIDR(draft!.amount!)}
+                      {draft!.subCategory ? ` · ${kat(draft!.subCategory)}` : ''}
                     </span>
                   ) : (
                     <span className="text-slate-400">
                       {text.trim()
-                        ? 'Sebutkan jumlahnya, mis. 25rb atau 25.000'
-                        : 'Suara & foto struk aktif setelah punya akun'}
+                        ? tr('Sebutkan jumlahnya, mis. 25rb atau 25.000')
+                        : tr('Suara & foto struk aktif setelah punya akun')}
                     </span>
                   )}
                   <span className="shrink-0 text-slate-400">{text.length}/200</span>
@@ -490,16 +499,16 @@ export default function MulaiPage() {
                   <button
                     key={ex}
                     type="button"
-                    onClick={() => setText(ex)}
+                    onClick={() => setText(tr(ex))}
                     className="rounded-full bg-indigo-50 px-4 py-2 fs-14 font-semibold text-indigo-700 hover:bg-indigo-100"
                   >
-                    {ex}
+                    {tr(ex)}
                   </button>
                 ))}
               </div>
               <div className="mt-8 flex flex-wrap items-center gap-5">
                 <button type="button" disabled={!draftOk} onClick={saveNote} className={cn(pillMain, 'min-w-[12rem]')}>
-                  Catat
+                  {tr('Catat')}
                 </button>
                 <button
                   type="button"
@@ -509,7 +518,7 @@ export default function MulaiPage() {
                   }}
                   className="fs-15 font-semibold text-slate-500 hover:text-slate-800"
                 >
-                  Lewati dulu
+                  {tr('Lewati dulu')}
                 </button>
               </div>
             </>
@@ -518,44 +527,46 @@ export default function MulaiPage() {
           {step === LAST && (
             <>
               <span className="inline-flex w-fit items-center gap-2 rounded-full bg-amber-50 px-3.5 py-1.5 fs-13 font-bold text-amber-700">
-                <Flame size={15} /> Hari ke-1 bersama Leo
+                <Flame size={15} /> {tr('Hari ke-1 bersama Leo')}
               </span>
-              <h2 className={cn(h2, 'mt-4')}>Hari pertama, beres.</h2>
+              <h2 className={cn(h2, 'mt-4')}>{tr('Hari pertama, beres.')}</h2>
               <p className="mt-3 fs-16 text-slate-500">
-                Simpan ke akun supaya {g.note ? 'catatan & pilihanmu' : 'pilihanmu'} nggak hilang. Gratis 14 hari, tanpa
-                kartu kredit.
+                {g.note
+                  ? tr('Simpan ke akun supaya catatan & pilihanmu nggak hilang. Gratis 14 hari, tanpa kartu kredit.')
+                  : tr('Simpan ke akun supaya pilihanmu nggak hilang. Gratis 14 hari, tanpa kartu kredit.')}
               </p>
               <ul className="mt-6 space-y-2.5 fs-15 text-slate-700">
                 <li className="flex items-center gap-2.5">
-                  <Check size={17} className="text-emerald-500" strokeWidth={3} /> {g.goals.length} tujuan dipilih
+                  <Check size={17} className="text-emerald-500" strokeWidth={3} />{' '}
+                  {tr('{n} tujuan dipilih', { n: g.goals.length })}
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={17} className="text-emerald-500" strokeWidth={3} /> Catat utama:{' '}
-                  {MODES.find((m) => m.id === mode)!.title.toLowerCase()}
+                  <Check size={17} className="text-emerald-500" strokeWidth={3} /> {tr('Catat utama:')}{' '}
+                  {tr(MODES.find((m) => m.id === mode)!.title).toLowerCase()}
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={17} className={g.reminder.on ? 'text-emerald-500' : 'text-slate-300'} strokeWidth={3} />
-                  {g.reminder.on ? `Pengingat jam ${g.reminder.time}` : 'Tanpa pengingat'}
+                  {g.reminder.on ? tr('Pengingat jam {a}', { a: g.reminder.time }) : tr('Tanpa pengingat')}
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={17} className={g.note ? 'text-emerald-500' : 'text-slate-300'} strokeWidth={3} />
                   {g.note
-                    ? `Catatan pertama: ${g.note.note} ${formatIDR(g.note.amount)}`
-                    : 'Belum ada catatan — nggak apa-apa'}
+                    ? tr('Catatan pertama: {a} {b}', { a: g.note.note, b: formatIDR(g.note.amount) })
+                    : tr('Belum ada catatan — nggak apa-apa')}
                 </li>
               </ul>
               <div className="mt-8">
                 <Link href={registerHref} className={cn(pillMain, 'min-w-[12rem]')}>
-                  Simpan ke akun <ArrowRight size={18} />
+                  {tr('Simpan ke akun')} <ArrowRight size={18} />
                 </Link>
                 <p className="mt-4 fs-14 text-slate-500">
-                  Sudah punya akun?{' '}
+                  {tr('Sudah punya akun?')}{' '}
                   <Link href={loginHref} className="font-bold text-indigo-600 hover:underline">
-                    Masuk
+                    {b === 'id' ? 'Masuk' : tr('Masuk ke akun')}
                   </Link>
                   <span className="mx-2 text-slate-300">·</span>
                   <button type="button" onClick={restart} className="font-semibold hover:text-slate-800">
-                    Ulangi dari awal
+                    {tr('Ulangi dari awal')}
                   </button>
                 </p>
               </div>
@@ -625,11 +636,12 @@ function AppTop({ title, sub }: { title: string; sub?: string }) {
 }
 
 function PhoneHome({ goals, now }: { goals: GuestGoal[]; now: Date | null }) {
-  const month = now ? now.toLocaleDateString('id-ID', { month: 'long' }) : '';
+  const { b, tr, tgl } = useTeks();
+  const month = now ? tgl(now, { month: 'long' }) : '';
   const widgets: Record<GuestGoal, React.ReactNode> = {
     arus_uang: (
       <>
-        <p className="fs-11 font-semibold text-slate-500">Keluar {month}</p>
+        <p className="fs-11 font-semibold text-slate-500">{b === 'id' ? `Keluar ${month}` : `${tr('Keluar')} · ${month}`}</p>
         <p className="fs-17 font-extrabold">Rp3.240.000</p>
         <div className="mt-2 flex h-10 items-end gap-1.5">
           {[40, 62, 30, 75, 52, 90, 58].map((h, i) => (
@@ -644,8 +656,8 @@ function PhoneHome({ goals, now }: { goals: GuestGoal[]; now: Date | null }) {
     ),
     budget: (
       <>
-        <p className="fs-11 font-semibold text-slate-500">Budget makan</p>
-        <p className="fs-17 font-extrabold">72% terpakai</p>
+        <p className="fs-11 font-semibold text-slate-500">{tr('Budget makan')}</p>
+        <p className="fs-17 font-extrabold">{tr('{n}% terpakai', { n: 72 })}</p>
         <div className="mt-2 h-2 rounded-full bg-amber-100">
           <div className="h-full w-[72%] rounded-full bg-amber-500" />
         </div>
@@ -653,7 +665,7 @@ function PhoneHome({ goals, now }: { goals: GuestGoal[]; now: Date | null }) {
     ),
     nabung: (
       <>
-        <p className="fs-11 font-semibold text-slate-500">Tabungan mudik</p>
+        <p className="fs-11 font-semibold text-slate-500">{tr('Tabungan mudik')}</p>
         <p className="fs-17 font-extrabold">35% · Rp3,5 jt</p>
         <div className="mt-2 h-2 rounded-full bg-pink-100">
           <div className="h-full w-[35%] rounded-full bg-pink-500" />
@@ -662,8 +674,8 @@ function PhoneHome({ goals, now }: { goals: GuestGoal[]; now: Date | null }) {
     ),
     hutang: (
       <>
-        <p className="fs-11 font-semibold text-slate-500">Cicilan motor</p>
-        <p className="fs-17 font-extrabold">Sisa 8 bulan</p>
+        <p className="fs-11 font-semibold text-slate-500">{tr('Cicilan motor')}</p>
+        <p className="fs-17 font-extrabold">{tr('Sisa {n} bulan', { n: 8 })}</p>
         <div className="mt-2 h-2 rounded-full bg-sky-100">
           <div className="h-full w-[60%] rounded-full bg-sky-500" />
         </div>
@@ -671,29 +683,29 @@ function PhoneHome({ goals, now }: { goals: GuestGoal[]; now: Date | null }) {
     ),
     pajak: (
       <>
-        <p className="fs-11 font-semibold text-slate-500">SPT Tahunan</p>
-        <p className="fs-17 font-extrabold">Ringkasan siap</p>
-        <p className="mt-1 fs-11 text-slate-500">Harta, utang & penghasilan</p>
+        <p className="fs-11 font-semibold text-slate-500">{tr('SPT Tahunan')}</p>
+        <p className="fs-17 font-extrabold">{tr('Ringkasan siap')}</p>
+        <p className="mt-1 fs-11 text-slate-500">{tr('Harta, utang & penghasilan')}</p>
       </>
     ),
     aset: (
       <>
-        <p className="fs-11 font-semibold text-slate-500">Kekayaan bersih</p>
+        <p className="fs-11 font-semibold text-slate-500">{tr('Kekayaan bersih')}</p>
         <p className="fs-17 font-extrabold">Rp48.200.000</p>
         <p className="mt-1 flex items-center gap-1 fs-11 font-bold text-emerald-600">
-          <TrendingUp size={12} /> naik bulan ini
+          <TrendingUp size={12} /> {tr('naik bulan ini')}
         </p>
       </>
     ),
   };
   return (
     <>
-      <AppTop sub="Selamat datang" title="Beranda" />
+      <AppTop sub={tr('Selamat datang')} title={tr('Beranda')} />
       <div className="space-y-2.5 px-4">
         {goals.length === 0 ? (
           <div className="mt-16 flex flex-col items-center text-center">
             <LeoMascot mood="peek" size={110} />
-            <p className="mt-2 px-6 fs-13 text-slate-500">Pilih di sebelah, berandamu terbentuk di sini.</p>
+            <p className="mt-2 px-6 fs-13 text-slate-500">{tr('Pilih di sebelah, berandamu terbentuk di sini.')}</p>
           </div>
         ) : (
           GUEST_GOALS.filter((x) => goals.includes(x.id)).map((x) => (
@@ -711,11 +723,12 @@ function PhoneHome({ goals, now }: { goals: GuestGoal[]; now: Date | null }) {
 }
 
 function PhoneInput({ mode }: { mode: GuestInputMode }) {
+  const { tr } = useTeks();
   if (mode === 'suara') {
     return (
       <div className="flex h-full flex-col items-center bg-gradient-to-b from-indigo-600 to-violet-700 px-6 pt-20 text-white">
-        <p className="fs-13 font-semibold text-white/70">Mendengarkan…</p>
-        <p className="mt-3 text-center fsh-22 font-bold leading-snug">“parkir lima ribu, kopi dua puluh lima ribu”</p>
+        <p className="fs-13 font-semibold text-white/70">{tr('Mendengarkan…')}</p>
+        <p className="mt-3 text-center fsh-22 font-bold leading-snug">{tr('“parkir lima ribu, kopi dua puluh lima ribu”')}</p>
         <div className="mt-10 flex h-16 items-center gap-1">
           {[30, 60, 45, 90, 70, 100, 55, 80, 40, 65, 35].map((h, i) => (
             <span
@@ -735,13 +748,13 @@ function PhoneInput({ mode }: { mode: GuestInputMode }) {
   if (mode === 'foto') {
     return (
       <div className="flex h-full flex-col bg-slate-900 px-6 pt-16 text-white">
-        <p className="text-center fs-13 font-semibold text-white/70">Arahkan ke struk</p>
+        <p className="text-center fs-13 font-semibold text-white/70">{tr('Arahkan ke struk')}</p>
         <div className="relative mx-auto mt-5 w-full rounded-2xl border-2 border-dashed border-white/40 p-4">
           <div className="space-y-2 rounded-lg bg-white p-4 text-slate-700">
             {[
-              ['Beras 5kg', '68.000'],
-              ['Telur 1kg', '28.500'],
-              ['Minyak 2L', '36.000'],
+              [tr('Beras 5kg'), '68.000'],
+              [tr('Telur 1kg'), '28.500'],
+              [tr('Minyak 2L'), '36.000'],
             ].map(([a, b]) => (
               <p key={a} className="flex justify-between font-mono fs-11">
                 <span>{a}</span>
@@ -756,7 +769,7 @@ function PhoneInput({ mode }: { mode: GuestInputMode }) {
           <span className="scan-line absolute inset-x-4 h-0.5 bg-indigo-400 shadow-[0_0_14px_3px_rgba(129,140,248,0.7)]" />
         </div>
         <p className="mt-5 flex items-center justify-center gap-2 fs-13 font-semibold text-indigo-200">
-          <ScanLine size={15} /> 3 item terbaca · Rp132.500
+          <ScanLine size={15} /> {tr('{n} item terbaca · {a}', { n: 3, a: 'Rp132.500' })}
         </p>
         <span className="mx-auto mt-auto mb-12 h-16 w-16 rounded-full border-4 border-white bg-white/20" />
       </div>
@@ -764,16 +777,16 @@ function PhoneInput({ mode }: { mode: GuestInputMode }) {
   }
   return (
     <>
-      <AppTop sub="Input cepat" title="Catat" />
+      <AppTop sub={tr('Input cepat')} title={tr('Catat')} />
       <div className="px-4">
         <div className="rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
           <p className="fs-15 font-medium text-slate-900">
-            makan siang 30rb bca
+            {tr('makan siang 30rb bca')}
             <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-600 align-middle" />
           </p>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {['Pengeluaran', 'Rp30.000', 'Makan', 'BCA'].map((t) => (
+          {[tr('Pengeluaran'), 'Rp30.000', tr('Makan'), 'BCA'].map((t) => (
             <span key={t} className="rounded-full bg-indigo-50 px-2.5 py-1 fs-11 font-bold text-indigo-700">
               {t}
             </span>
@@ -795,7 +808,8 @@ function PhoneInput({ mode }: { mode: GuestInputMode }) {
 }
 
 function PhoneLock({ on, time, now }: { on: boolean; time: string; now: Date | null }) {
-  const date = now ? now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const { b, tr, tgl } = useTeks();
+  const date = now ? tgl(now, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   return (
     <div className="flex h-full flex-col items-center bg-[radial-gradient(120%_70%_at_50%_0%,#4338ca,#1e1b4b_70%)] px-4 pt-16 text-white">
       <p className="fs-13 font-semibold text-white/70">{date}</p>
@@ -813,33 +827,34 @@ function PhoneLock({ on, time, now }: { on: boolean; time: string; now: Date | n
           <div className="min-w-0 flex-1">
             <p className="flex justify-between fs-11 text-white/70">
               <span>Leosiqra</span>
-              <span>sekarang</span>
+              <span>{b === 'id' ? 'sekarang' : tr('baru saja')}</span>
             </p>
-            <p className="fs-14 font-bold">Waktunya tutup hari</p>
-            <p className="fs-12 text-white/80">Semenit bareng Leo: catat yang tadi, lalu istirahat.</p>
+            <p className="fs-14 font-bold">{tr('Waktunya tutup hari')}</p>
+            <p className="fs-12 text-white/80">{tr('Semenit bareng Leo: catat yang tadi, lalu istirahat.')}</p>
           </div>
         </div>
       </div>
-      {!on && <p className="mt-4 fs-12 text-white/60">Pengingat mati</p>}
+      {!on && <p className="mt-4 fs-12 text-white/60">{tr('Pengingat mati')}</p>}
     </div>
   );
 }
 
 function PhoneHistory({ draftOk, draft }: { draftOk: boolean; draft: ReturnType<typeof parseQuickText> | null }) {
+  const { tr, kat } = useTeks();
   const income = draft?.type === 'pemasukan';
   return (
     <>
-      <AppTop sub="Hari ini" title="Transaksi" />
+      <AppTop sub={tr('Hari ini')} title={tr('Transaksi')} />
       <div className="px-4">
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
-            <p className="fs-11 font-semibold text-slate-500">Masuk</p>
+            <p className="fs-11 font-semibold text-slate-500">{tr('Masuk')}</p>
             <p className="fs-14 font-extrabold text-emerald-600">
               {draftOk && income ? formatIDR(draft!.amount!) : 'Rp0'}
             </p>
           </div>
           <div className="rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
-            <p className="fs-11 font-semibold text-slate-500">Keluar</p>
+            <p className="fs-11 font-semibold text-slate-500">{tr('Keluar')}</p>
             <p className="fs-14 font-extrabold text-slate-900">
               {draftOk && !income ? formatIDR(draft!.amount!) : 'Rp0'}
             </p>
@@ -856,9 +871,9 @@ function PhoneHistory({ draftOk, draft }: { draftOk: boolean; draft: ReturnType<
               {income ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate fs-14 font-semibold">{draft.note || 'Catatan'}</p>
+              <p className="truncate fs-14 font-semibold">{draft.note || tr('Catatan')}</p>
               <p className="fs-11 text-slate-500">
-                {draft.subCategory || draft.category || (income ? 'Pemasukan' : 'Pengeluaran')}
+                {kat(draft.subCategory || draft.category || '') || (income ? tr('Pemasukan') : tr('Pengeluaran'))}
               </p>
             </div>
             <p className={cn('fs-13 font-bold', income ? 'text-emerald-600' : 'text-slate-900')}>
@@ -869,7 +884,7 @@ function PhoneHistory({ draftOk, draft }: { draftOk: boolean; draft: ReturnType<
         ) : (
           <div className="mt-14 flex flex-col items-center text-center">
             <LeoMascot mood="watch" size={110} />
-            <p className="mt-2 fs-13 text-slate-500">Ketik di sebelah, muncul di sini.</p>
+            <p className="mt-2 fs-13 text-slate-500">{tr('Ketik di sebelah, muncul di sini.')}</p>
           </div>
         )}
       </div>
@@ -878,14 +893,18 @@ function PhoneHistory({ draftOk, draft }: { draftOk: boolean; draft: ReturnType<
 }
 
 function PhoneDayOne({ g }: { g: GuestOnboarding }) {
-  const days = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+  const { b, tr, hari } = useTeks();
+  const days =
+    b === 'id'
+      ? ['S', 'S', 'R', 'K', 'J', 'S', 'M']
+      : [0, 1, 2, 3, 4, 5, 6].map((i) => (b === 'zh' ? hari(i).slice(-1) : hari(i)[0]));
   return (
     <>
-      <AppTop sub="Leosiqra" title="Hari ke-1" />
+      <AppTop sub="Leosiqra" title={tr('Hari ke-1')} />
       <div className="space-y-3 px-4">
         <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-4 text-white">
           <p className="flex items-center gap-1.5 fs-12 font-bold text-white/80">
-            <Flame size={14} /> Rutinitas mencatat
+            <Flame size={14} /> {tr('Rutinitas mencatat')}
           </p>
           <div className="mt-3 flex justify-between">
             {days.map((d, i) => (
@@ -910,7 +929,7 @@ function PhoneDayOne({ g }: { g: GuestOnboarding }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate fs-14 font-semibold">{g.note.note}</p>
-              <p className="fs-11 text-slate-500">Catatan pertama</p>
+              <p className="fs-11 text-slate-500">{tr('Catatan pertama')}</p>
             </div>
             <p className="fs-13 font-bold">
               {g.note.type === 'pemasukan' ? '+' : '−'}
@@ -919,7 +938,7 @@ function PhoneDayOne({ g }: { g: GuestOnboarding }) {
           </div>
         ) : (
           <div className="rounded-2xl bg-white p-3.5 fs-13 text-slate-500 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
-            Catatan pertama menyusul — santai.
+            {tr('Catatan pertama menyusul — santai.')}
           </div>
         )}
         <div className="flex flex-wrap gap-1.5">
@@ -928,13 +947,13 @@ function PhoneDayOne({ g }: { g: GuestOnboarding }) {
               key={x.id}
               className="rounded-full bg-white px-2.5 py-1 fs-11 font-bold text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
             >
-              {x.label}
+              {tr(x.label)}
             </span>
           ))}
         </div>
         {g.reminder.on && (
           <p className="flex items-center gap-2 fs-12 font-semibold text-slate-500">
-            <Bell size={13} /> Leo ingetin jam {g.reminder.time}
+            <Bell size={13} /> {tr('Leo ingetin jam {a}', { a: g.reminder.time })}
           </p>
         )}
       </div>
