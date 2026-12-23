@@ -14,10 +14,12 @@ import {
   TombolGoogle,
   TombolKirim,
 } from '@/components/situs/FormAuth';
+import { Kaya } from '@/components/situs/Kaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isAppMode, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
 import { storeBuild } from '@/lib/storeBuild';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const noopSubscribe = () => () => {};
 
@@ -26,6 +28,7 @@ const noopSubscribe = () => () => {};
 // sini — bisa diaktifkan dari Profil › Keamanan setelah masuk. Server memang
 // sudah memperlakukan keduanya sebagai opsional.
 export default function RegisterPage() {
+  const { b, tr, trBebas } = useTeks();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -113,11 +116,13 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      headline="Mulai Kelola Keuangan Anda"
-      sub="Buat akun, masukkan saldo awal, lalu catat transaksi pertama. Coba gratis 14 hari, tanpa kartu kredit."
-      judul={done ? `Halo${firstName ? `, ${firstName}` : ''}!` : 'Buat Akun Baru'}
+      headline={tr('Mulai Kelola Keuangan Anda')}
+      sub={tr('Buat akun, masukkan saldo awal, lalu catat transaksi pertama. Coba gratis 14 hari, tanpa kartu kredit.')}
+      judul={done ? (firstName ? tr('Halo, {a}!', { a: firstName }) : tr('Halo!')) : tr('Buat Akun Baru')}
       deskripsi={
-        done ? 'Akun Anda siap. Kami antar ke dashboard…' : 'Isi data singkat di bawah untuk mulai memakai Leosiqra.'
+        done
+          ? tr('Akun Anda siap. Kami antar ke dashboard…')
+          : tr('Isi data singkat di bawah untuk mulai memakai Leosiqra.')
       }
     >
       <motion.div animate={card}>
@@ -132,30 +137,30 @@ export default function RegisterPage() {
             >
               <span className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
                 <Check size={38} aria-hidden />
-                <span className="sr-only">Akun berhasil dibuat</span>
+                <span className="sr-only">{tr('Akun berhasil dibuat')}</span>
               </span>
             </motion.div>
           ) : (
             <motion.div key="form" exit={reduce ? undefined : { opacity: 0, y: -8 }}>
               {error && (
                 <div className="mb-5">
-                  <PesanGalat>{error}</PesanGalat>
+                  <PesanGalat>{trBebas(error)}</PesanGalat>
                 </div>
               )}
 
               <form onSubmit={handleRegister} className="space-y-5">
                 <KolomTeks
-                  judul="Nama lengkap"
+                  judul={tr('Nama lengkap')}
                   icon={User}
                   type="text"
                   autoComplete="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Nama Anda"
+                  placeholder={tr('Nama Anda')}
                 />
                 <KolomTeks
-                  judul="Email"
+                  judul={tr('Email')}
                   icon={Mail}
                   type="email"
                   autoComplete="email"
@@ -167,7 +172,7 @@ export default function RegisterPage() {
                 />
                 <div>
                   <KolomSandi
-                    judul="Kata sandi"
+                    judul={tr('Kata sandi')}
                     autoComplete="new-password"
                     required
                     value={password}
@@ -175,23 +180,23 @@ export default function RegisterPage() {
                       setPassword(e.target.value);
                       if (error) setError('');
                     }}
-                    placeholder="Minimal 8 karakter"
+                    placeholder={tr('Minimal 8 karakter')}
                   />
                   <KekuatanSandi sandi={password} />
                 </div>
                 <KolomSandi
-                  judul="Konfirmasi kata sandi"
+                  judul={tr('Konfirmasi kata sandi')}
                   autoComplete="new-password"
                   required
                   value={konfirmasi}
                   onChange={(e) => setKonfirmasi(e.target.value)}
-                  placeholder="Ketik ulang kata sandi"
-                  galat={bedaSandi ? 'Belum sama dengan kata sandi di atas.' : undefined}
+                  placeholder={tr('Ketik ulang kata sandi')}
+                  galat={bedaSandi ? tr('Belum sama dengan kata sandi di atas.') : undefined}
                 />
 
                 {showWhatsapp ? (
                   <KolomTeks
-                    judul="Nomor WhatsApp"
+                    judul={tr('Nomor WhatsApp')}
                     opsional
                     icon={Phone}
                     type="tel"
@@ -207,7 +212,7 @@ export default function RegisterPage() {
                     onClick={() => setShowWhatsapp(true)}
                     className="flex min-h-11 items-center gap-1.5 fs-14 font-semibold text-brand-blue hover:underline"
                   >
-                    <Plus size={15} aria-hidden /> Tambah nomor WhatsApp (opsional)
+                    <Plus size={15} aria-hidden /> {tr('Tambah nomor WhatsApp (opsional)')}
                   </button>
                 )}
 
@@ -220,20 +225,15 @@ export default function RegisterPage() {
                     className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-brand-blue"
                   />
                   <span>
-                    Saya setuju dengan{' '}
-                    <Link href="/terms" target="_blank" className="font-bold text-brand-blue hover:underline">
-                      Syarat dan Ketentuan
-                    </Link>{' '}
-                    serta{' '}
-                    <Link href="/privacy" target="_blank" className="font-bold text-brand-blue hover:underline">
-                      Kebijakan Privasi
-                    </Link>
-                    .
+                    <Kaya
+                      tabBaru
+                      teks={tr('Saya setuju dengan [Syarat dan Ketentuan](/terms) serta [Kebijakan Privasi](/privacy).')}
+                    />
                   </span>
                 </label>
 
-                <TombolKirim sibuk={loading} teksSibuk="Membuat akun…">
-                  Daftar Gratis
+                <TombolKirim sibuk={loading} teksSibuk={tr('Membuat akun…')}>
+                  {tr('Daftar Gratis')}
                 </TombolKirim>
               </form>
 
@@ -243,18 +243,18 @@ export default function RegisterPage() {
               {!noGoogle && (
                 <>
                   <TombolGoogle href={googleHref}>
-                    <GoogleIcon size={19} /> Daftar dengan Google
+                    <GoogleIcon size={19} /> {tr('Daftar dengan Google')}
                   </TombolGoogle>
                   <p className="mt-3 text-center fs-13 leading-relaxed text-slate-500">
-                    Dengan mendaftar lewat Google, Anda menyetujui syarat dan kebijakan yang sama.
+                    {tr('Dengan mendaftar lewat Google, Anda menyetujui syarat dan kebijakan yang sama.')}
                   </p>
                 </>
               )}
 
               <p className="mt-7 text-center fs-15 text-slate-600">
-                Sudah punya akun?{' '}
+                {tr('Sudah punya akun?')}{' '}
                 <Link href={withNext('/auth/login', next)} className="font-bold text-brand-blue hover:underline">
-                  Masuk
+                  {b === 'id' ? 'Masuk' : tr('Masuk ke akun')}
                 </Link>
               </p>
             </motion.div>

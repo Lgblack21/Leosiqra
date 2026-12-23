@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, CalendarDays } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
+import { CatatanBahasa } from '@/components/situs/BahasaSitus';
 import { Reveal } from '@/components/landing/Reveal';
 
 export interface GuideFaq {
@@ -60,6 +61,7 @@ export function GuideLayout({
         <div aria-hidden className="hero-aurora" />
         <div aria-hidden className="dot-grid" />
         <div className="relative mx-auto max-w-3xl">
+          <CatatanBahasa className="mb-6" />
           <nav aria-label="Jejak halaman" className="mb-5 fs-14 text-slate-600">
             <Link href="/" className="inline-flex min-h-6 items-center font-semibold hover:text-brand-blue">
               Beranda

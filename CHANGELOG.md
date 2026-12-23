@@ -234,6 +234,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.57.0 | 23 Des 2026 | Stikerku dalam 3 bahasa |
 | 4.58.0 | 23 Des 2026 | Kanvas dan Cek Keuangan dalam 3 bahasa |
 | 4.59.0 | 23 Des 2026 | Peta Belanja dalam 3 bahasa |
+| 4.61.0 | 24 Des 2026 | Website dan halaman masuk dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -247,6 +248,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.61.0 — 2026-12-24 — Website dan halaman masuk dalam 3 bahasa
+
+- **Website Leosiqra** sekarang tampil dalam Indonesia, English, atau 中文: beranda, harga, pertanyaan umum, Hubungi Kami, dan cara pasang aplikasi. Pilih bahasanya lewat tombol bola dunia di atas (di HP ada di dalam menu).
+- **Halaman masuk, daftar, dan lupa kata sandi** ikut juga, di website maupun di aplikasi HP, termasuk langkah verifikasi dan pesan kesalahannya.
+- Artikel panduan, Kebijakan Privasi, dan Syarat Layanan masih dalam bahasa Indonesia, dan sekarang ada keterangannya kalau kamu memakai bahasa lain.
 
 ## 4.60.0 — 2026-12-23 — Aplikasi Tim dan halaman bantuan dalam 3 bahasa
 

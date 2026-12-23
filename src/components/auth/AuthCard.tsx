@@ -2,8 +2,10 @@
 
 import { AlertCircle, KeyRound, MailCheck, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { Gelombang } from '@/components/situs/Gelombang';
+import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
 import { Merek } from '@/components/situs/Merek';
 import { cn } from '@/lib/utils';
+import { useLangDokumen } from '@/lib/bahasa/teks';
 
 // Kerangka halaman pemulihan sandi (lupa/reset) di website: logo, satu kartu putih di tengah, gelombang di bawah.
 const NADA: Record<'sandi' | 'terkirim' | 'gagal' | 'berhasil', { icon: LucideIcon; kelas: string }> = {
@@ -24,6 +26,7 @@ export function AuthCard({
   subtitle: React.ReactNode;
   children: React.ReactNode;
 }) {
+  useLangDokumen();
   const { icon: Icon, kelas } = NADA[nada];
   return (
     <div className="situs relative flex min-h-dvh flex-col items-center overflow-hidden bg-brand-soft px-4 py-8 font-sans sm:py-12">
@@ -31,6 +34,7 @@ export function AuthCard({
       <header className="relative">
         <Merek />
       </header>
+      <PilihBahasaSitus className="absolute right-3 top-7 sm:right-6 sm:top-11" />
       <main className="relative my-auto w-full max-w-[460px] py-8">
         {/* key: kartu masuk lagi dengan halus tiap kali keadaannya berganti (form → terkirim, dst.). */}
         <div

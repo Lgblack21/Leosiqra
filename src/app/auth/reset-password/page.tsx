@@ -6,8 +6,10 @@ import { AuthCard } from '@/components/auth/AuthCard';
 import { KekuatanSandi, KolomSandi, PesanGalat, TombolKirim } from '@/components/situs/FormAuth';
 import { tombolBiru } from '@/components/situs/gaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export default function ResetPasswordPage() {
+  const { tr, trBebas } = useTeks();
   // Token dibaca dari query di client (halaman ini static export, tidak ada
   // server render yang bisa membaca searchParams), lalu dihapus dari address
   // bar supaya tidak ikut tersimpan di riwayat browser / terbagi lewat screenshot.
@@ -59,7 +61,7 @@ export default function ResetPasswordPage() {
 
   if (!ready) {
     return (
-      <AuthCard title="Buat Kata Sandi Baru" subtitle="Menyiapkan halaman…">
+      <AuthCard title={tr('Buat Kata Sandi Baru')} subtitle={tr('Menyiapkan halaman…')}>
         <div aria-hidden className="animate-pulse space-y-5 motion-reduce:animate-none">
           <div className="h-[52px] rounded-xl bg-slate-100" />
           <div className="h-[52px] rounded-xl bg-slate-100" />
@@ -73,21 +75,21 @@ export default function ResetPasswordPage() {
     return (
       <AuthCard
         nada="gagal"
-        title={ditolak ? 'Tautan sudah tidak berlaku' : 'Tautan tidak lengkap'}
+        title={ditolak ? tr('Tautan sudah tidak berlaku') : tr('Tautan tidak lengkap')}
         subtitle={
           ditolak
-            ? 'Tautan ini tidak valid, sudah dipakai, atau sudah lewat 30 menit. Kata sandi Anda belum berubah.'
-            : 'Buka tautan langsung dari email pemulihan kata sandi, atau minta tautan baru.'
+            ? tr('Tautan ini tidak valid, sudah dipakai, atau sudah lewat 30 menit. Kata sandi Anda belum berubah.')
+            : tr('Buka tautan langsung dari email pemulihan kata sandi, atau minta tautan baru.')
         }
       >
         <Link href="/auth/forgot-password" className={`${tombolBiru} w-full`}>
-          Minta tautan baru
+          {tr('Minta tautan baru')}
         </Link>
         <Link
           href="/auth/login"
           className="mx-auto flex min-h-11 w-fit items-center fs-14 font-bold text-brand-blue hover:underline"
         >
-          Kembali ke halaman masuk
+          {tr('Kembali ke halaman masuk')}
         </Link>
       </AuthCard>
     );
@@ -97,28 +99,28 @@ export default function ResetPasswordPage() {
     return (
       <AuthCard
         nada="berhasil"
-        title="Kata sandi sudah diganti"
-        subtitle="Silakan masuk dengan kata sandi baru. Demi keamanan, semua perangkat yang sebelumnya masuk sudah dikeluarkan."
+        title={tr('Kata sandi sudah diganti')}
+        subtitle={tr('Silakan masuk dengan kata sandi baru. Demi keamanan, semua perangkat yang sebelumnya masuk sudah dikeluarkan.')}
       >
         <p className="rounded-xl bg-brand-soft p-4 fs-14 leading-relaxed text-slate-600">
-          Kalau akun Anda memakai verifikasi 2 langkah, kode Authenticator tetap diminta saat masuk.
+          {tr('Kalau akun Anda memakai verifikasi 2 langkah, kode Authenticator tetap diminta saat masuk.')}
         </p>
         <Link href="/auth/login" className={`${tombolBiru} w-full`}>
-          Ke halaman masuk
+          {tr('Ke halaman masuk')}
         </Link>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title="Buat Kata Sandi Baru" subtitle="Pilih kata sandi yang belum pernah Anda pakai di tempat lain.">
-      <PesanGalat>{error}</PesanGalat>
+    <AuthCard title={tr('Buat Kata Sandi Baru')} subtitle={tr('Pilih kata sandi yang belum pernah Anda pakai di tempat lain.')}>
+      <PesanGalat>{trBebas(error)}</PesanGalat>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <KolomSandi
-            judul="Kata sandi baru"
+            judul={tr('Kata sandi baru')}
             autoComplete="new-password"
-            placeholder="Minimal 8 karakter"
+            placeholder={tr('Minimal 8 karakter')}
             required
             minLength={8}
             value={password}
@@ -127,16 +129,16 @@ export default function ResetPasswordPage() {
           <KekuatanSandi sandi={password} />
         </div>
         <KolomSandi
-          judul="Konfirmasi kata sandi baru"
+          judul={tr('Konfirmasi kata sandi baru')}
           autoComplete="new-password"
-          placeholder="Ketik ulang kata sandi"
+          placeholder={tr('Ketik ulang kata sandi')}
           required
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          galat={bedaSandi ? 'Belum sama dengan kata sandi di atas.' : undefined}
+          galat={bedaSandi ? tr('Belum sama dengan kata sandi di atas.') : undefined}
         />
-        <TombolKirim sibuk={loading} teksSibuk="Menyimpan…">
-          Simpan Kata Sandi Baru
+        <TombolKirim sibuk={loading} teksSibuk={tr('Menyimpan…')}>
+          {tr('Simpan Kata Sandi Baru')}
         </TombolKirim>
       </form>
     </AuthCard>

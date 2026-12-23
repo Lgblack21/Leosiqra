@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { Mic, Camera, Sparkles, Check } from 'lucide-react';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Contoh kalimat & hasil bacaannya — sama dengan yang dikenali "ketik pintar"
 // di aplikasi (nominal, kategori, rekening, tanggal).
@@ -35,6 +36,7 @@ const DEMOS = [
 
 // Berhenti di demo pertama kalau "kurangi gerakan".
 export function QuickInputShowcase() {
+  const { tr, trBebas } = useTeks();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '-120px' });
   const reduce = useReducedMotion();
@@ -45,19 +47,19 @@ export function QuickInputShowcase() {
   useEffect(() => {
     if (reduce) {
       const t = setTimeout(() => {
-        setTyped(DEMOS[0].text);
+        setTyped(trBebas(DEMOS[0].text));
         setFilled(true);
       });
       return () => clearTimeout(t);
     }
     if (!inView) return;
-    const d = DEMOS[demo];
+    const kalimat = trBebas(DEMOS[demo].text);
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
     const type = () => {
       i += 1;
-      setTyped(d.text.slice(0, i));
-      if (i < d.text.length) t = setTimeout(type, 55 + Math.random() * 60);
+      setTyped(kalimat.slice(0, i));
+      if (i < kalimat.length) t = setTimeout(type, 55 + Math.random() * 60);
       else
         t = setTimeout(() => {
           setFilled(true);
@@ -71,7 +73,7 @@ export function QuickInputShowcase() {
       t = setTimeout(type, 350);
     }, 150);
     return () => clearTimeout(t);
-  }, [demo, inView, reduce]);
+  }, [demo, inView, reduce, trBebas]);
 
   const d = DEMOS[demo];
   const income = d.type === 'Pemasukan';
@@ -85,8 +87,8 @@ export function QuickInputShowcase() {
       <div className="relative rounded-[46px] border border-white/10 bg-[#0d0f14] p-2.5 shadow-[0_40px_70px_-36px_rgba(7,27,89,0.6)]">
         <div className="relative overflow-hidden rounded-[38px] bg-[#f6f9fd] px-4 pb-6 pt-9 text-slate-900">
           <div aria-hidden className="absolute left-1/2 top-2.5 h-5 w-24 -translate-x-1/2 rounded-full bg-[#0d0f14]" />
-          <p className="fs-13 font-black">Input Cepat</p>
-          <p className="fs-10 font-bold text-slate-400">Halo, Leo</p>
+          <p className="fs-13 font-black">{tr('Input Cepat')}</p>
+          <p className="fs-10 font-bold text-slate-400">{tr('Halo, {a}', { a: 'Leo' })}</p>
 
           <div className="mt-4 flex items-center gap-2 rounded-2xl border border-indigo-200 bg-white px-3 py-2.5 shadow-sm">
             <Sparkles size={14} className="shrink-0 text-indigo-500" />
@@ -107,16 +109,16 @@ export function QuickInputShowcase() {
               <span
                 className={`rounded-lg py-1.5 text-center transition-colors duration-500 ${filled && !income ? 'bg-rose-600 text-white' : 'text-slate-400'}`}
               >
-                Pengeluaran
+                {tr('Pengeluaran')}
               </span>
               <span
                 className={`rounded-lg py-1.5 text-center transition-colors duration-500 ${filled && income ? 'bg-emerald-600 text-white' : 'text-slate-400'}`}
               >
-                Pemasukan
+                {tr('Pemasukan')}
               </span>
             </div>
             <div className="mt-3 text-center">
-              <p className="fs-9 font-black uppercase tracking-widest text-slate-400">Nominal</p>
+              <p className="fs-9 font-black uppercase tracking-widest text-slate-400">{tr('Nominal')}</p>
               <AnimatePresence mode="wait">
                 <motion.p
                   key={filled ? d.amount : '0'}
@@ -135,9 +137,9 @@ export function QuickInputShowcase() {
           <div className="mt-3 space-y-1.5">
             {(
               [
-                ['Rekening', d.acc],
-                ['Kategori', d.cat],
-                ['Tanggal', d.date],
+                [tr('Rekening'), d.acc],
+                [tr('Kategori'), trBebas(d.cat)],
+                [tr('Tanggal'), trBebas(d.date)],
               ] as const
             ).map(([k, v], i) => (
               <div
@@ -166,7 +168,7 @@ export function QuickInputShowcase() {
             transition={{ delay: 0.5, duration: 0.5 }}
             className={`mt-4 flex items-center justify-center gap-1.5 rounded-2xl py-3 fs-12 font-black text-white transition-colors duration-500 ${filled ? (income ? 'bg-emerald-600' : 'bg-rose-600') : 'bg-slate-300'}`}
           >
-            <Check size={14} /> Simpan {filled ? d.type : ''}
+            <Check size={14} /> {tr('Simpan')} {filled ? trBebas(d.type) : ''}
           </motion.div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react';
 import { EntranceBackdrop, EntranceFooter, Wordmark, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
 import { StatusBarShield } from '@/components/app/AppTopBand';
 import { useTema } from '@/lib/tema';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kerangka layar masuk / daftar / lupa sandi KHUSUS aplikasi (PWA + APK):
 // latar sama dengan layar pembuka, logo di atas, lalu lembar putih berisi form.
@@ -38,6 +39,7 @@ export function AppAuthLayout({
 }) {
   const router = useRouter();
   const reduce = useReducedMotion();
+  const { tr } = useTeks();
   const iosShield = useIosStandaloneShield();
 
   // Bilah status Android (APK & Chrome) ikut warna atas latar.
@@ -53,7 +55,7 @@ export function AppAuthLayout({
         <button
           type="button"
           onClick={() => (onBack ? onBack() : window.history.length > 1 ? router.back() : router.replace(backHref ?? '/masuk'))}
-          aria-label="Kembali"
+          aria-label={tr('Kembali')}
           className="absolute left-4 top-[calc(env(safe-area-inset-top)+12px)] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm ring-1 ring-white backdrop-blur active:scale-95 dark:bg-white/10 dark:text-slate-200 dark:ring-white/10"
         >
           <ChevronLeft size={22} />

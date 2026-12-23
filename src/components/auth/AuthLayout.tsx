@@ -1,13 +1,15 @@
 'use client';
 
-import { BarChart3, Mic, ShieldCheck } from 'lucide-react';
+import { BarChart3, Mic, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { Gelombang } from '@/components/situs/Gelombang';
+import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
 import { Merek } from '@/components/situs/Merek';
+import { useLangDokumen, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Kerangka halaman masuk & daftar website (aplikasi punya layar sendiri di /masuk).
 // - Laptop (≥ lg): panel navy dengan gelombang di kiri, form di kartu putih di kanan.
 // - HP/tablet: pita navy tipis berisi logo, form langsung di bawahnya.
-const KEUNGGULAN = [
+const KEUNGGULAN: { icon: LucideIcon; teks: Teks }[] = [
   { icon: Mic, teks: 'Catat lewat ketik, suara, atau foto struk' },
   { icon: BarChart3, teks: 'Saldo, anggaran, dan laporan tersusun otomatis' },
   { icon: ShieldCheck, teks: 'Verifikasi 2 langkah tersedia untuk akun Anda' },
@@ -28,6 +30,8 @@ export function AuthLayout({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const { tr } = useTeks();
+  useLangDokumen();
   // Jeda animasi masuk (CSS .auth-enter) per elemen.
   const d = (k: number) => ({ '--d': `${k * 0.07}s` }) as React.CSSProperties;
 
@@ -57,7 +61,7 @@ export function AuthLayout({
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-sky ring-1 ring-white/15">
                     <k.icon size={17} aria-hidden />
                   </span>
-                  {k.teks}
+                  {tr(k.teks)}
                 </li>
               ))}
             </ul>
@@ -71,8 +75,10 @@ export function AuthLayout({
           <div className="relative">
             <Merek putih tinggi={26} />
           </div>
+          <PilihBahasaSitus putih className="absolute right-3 top-3" />
         </div>
 
+        <PilihBahasaSitus className="absolute right-6 top-6 max-lg:hidden" />
         <div className="flex flex-1 flex-col items-center px-5 pb-10 pt-8 sm:px-8 sm:pt-12 lg:justify-center lg:py-12">
           <div className="w-full max-w-[460px]">
             <div style={d(1)} className="auth-enter lg:rounded-2xl lg:border lg:border-slate-200/80 lg:bg-white lg:p-10 lg:shadow-[0_24px_60px_-36px_rgba(7,27,89,0.35)]">

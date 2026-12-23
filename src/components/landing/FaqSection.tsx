@@ -4,27 +4,19 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { Reveal } from '@/components/landing/Reveal';
+import { Kaya } from '@/components/situs/Kaya';
 import { tombolGaris } from '@/components/situs/gaya';
 import { cn } from '@/lib/utils';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-const tautan = 'font-bold text-brand-blue hover:underline';
-
-const FAQ: { t: string; j: React.ReactNode }[] = [
+const FAQ: { t: Teks; j: Teks }[] = [
   {
     t: 'Apa itu Leosiqra?',
     j: 'Aplikasi pencatat keuangan pribadi. Anda mencatat pemasukan, pengeluaran, tabungan, hutang, kartu kredit, investasi, dan usaha di satu akun, lalu melihat ringkasannya. Leosiqra bukan bank, tidak memegang uang Anda, dan tidak memberi saran investasi.',
   },
   {
     t: 'Bagaimana cara mendaftar?',
-    j: (
-      <>
-        Buka{' '}
-        <Link href="/auth/register" className={tautan}>
-          halaman daftar
-        </Link>
-        , isi nama, email, dan kata sandi, atau pakai akun Google. Masa coba 14 hari langsung berjalan, tanpa kartu kredit.
-      </>
-    ),
+    j: 'Buka [halaman daftar](/auth/register), isi nama, email, dan kata sandi, atau pakai akun Google. Masa coba 14 hari langsung berjalan, tanpa kartu kredit.',
   },
   {
     t: 'Apa perbedaan paket Basic, PRO, dan MAX?',
@@ -32,17 +24,7 @@ const FAQ: { t: string; j: React.ReactNode }[] = [
   },
   {
     t: 'Bagaimana keamanan data saya?',
-    j: (
-      <>
-        Data dikirim lewat HTTPS dan terikat ke akun Anda. Kata sandi disimpan dalam bentuk hash, bukan teks asli, dan
-        verifikasi 2 langkah bisa Anda aktifkan. Kalau Anda memakai fitur AI, data yang diperlukan dikirim ke penyedia AI
-        untuk diproses. Rinciannya ada di{' '}
-        <Link href="/privacy" className={tautan}>
-          Kebijakan Privasi
-        </Link>
-        .
-      </>
-    ),
+    j: 'Data dikirim lewat HTTPS dan terikat ke akun Anda. Kata sandi disimpan dalam bentuk hash, bukan teks asli, dan verifikasi 2 langkah bisa Anda aktifkan. Kalau Anda memakai fitur AI, data yang diperlukan dikirim ke penyedia AI untuk diproses. Rinciannya ada di [Kebijakan Privasi](/privacy).',
   },
   {
     t: 'Bagaimana cara berlangganan?',
@@ -50,23 +32,12 @@ const FAQ: { t: string; j: React.ReactNode }[] = [
   },
   {
     t: 'Bagaimana cara menghubungi bantuan?',
-    j: (
-      <>
-        Lewat WhatsApp atau email di halaman{' '}
-        <Link href="/hubungi-kami" className={tautan}>
-          Hubungi Kami
-        </Link>
-        . Untuk lupa kata sandi, Anda bisa{' '}
-        <Link href="/auth/forgot-password" className={tautan}>
-          mengaturnya ulang sendiri
-        </Link>
-        .
-      </>
-    ),
+    j: 'Lewat WhatsApp atau email di halaman [Hubungi Kami](/hubungi-kami). Untuk lupa kata sandi, Anda bisa [mengaturnya ulang sendiri](/auth/forgot-password).',
   },
 ];
 
 export function FaqSection() {
+  const { tr } = useTeks();
   const id = useId();
   const [buka, setBuka] = useState<number | null>(0);
   return (
@@ -74,13 +45,13 @@ export function FaqSection() {
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
         <Reveal>
           <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.03em] text-brand-navy sm:text-4xl">
-            Pertanyaan yang sering muncul
+            {tr('Pertanyaan yang sering muncul')}
           </h2>
           <p className="mt-4 max-w-sm leading-relaxed text-slate-600">
-            Belum ketemu jawabannya? Tim kami membalas lewat WhatsApp dan email.
+            {tr('Belum ketemu jawabannya? Tim kami membalas lewat WhatsApp dan email.')}
           </p>
           <Link href="/hubungi-kami" className={`${tombolGaris} mt-6`}>
-            Hubungi kami
+            {tr('Hubungi kami')}
           </Link>
         </Reveal>
         <Reveal delay={0.08} className="divide-y divide-slate-200 border-y border-slate-200">
@@ -96,7 +67,7 @@ export function FaqSection() {
                     onClick={() => setBuka(aktif ? null : i)}
                     className="flex min-h-14 w-full items-center justify-between gap-4 py-4 text-left fs-16 font-bold text-brand-navy transition-colors hover:text-brand-blue"
                   >
-                    {f.t}
+                    {tr(f.t)}
                     <ChevronDown
                       size={20}
                       aria-hidden
@@ -114,7 +85,9 @@ export function FaqSection() {
                   )}
                 >
                   <div className="overflow-hidden">
-                    <p className="pb-5 pr-8 fs-15 leading-relaxed text-slate-600">{f.j}</p>
+                    <p className="pb-5 pr-8 fs-15 leading-relaxed text-slate-600">
+                      <Kaya teks={tr(f.j)} />
+                    </p>
                   </div>
                 </div>
               </div>

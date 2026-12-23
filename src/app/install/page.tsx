@@ -9,10 +9,12 @@ import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { InstallAnimation, APP_INFO, type InstallApp } from '@/components/install/InstallAnimation';
 import { LANGKAH_APK, QrPasang, TombolUnduhApk } from '@/components/install/UnduhAplikasi';
+import { Kaya } from '@/components/situs/Kaya';
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isNativeApp, type Platform } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-const APPS: Record<Exclude<InstallApp, 'tim' | 'olahragaku'>, { tagline: string; points: string[]; when: string }> = {
+const APPS: Record<Exclude<InstallApp, 'tim' | 'olahragaku'>, { tagline: Teks; points: Teks[]; when: Teks }> = {
   leosiqra: {
     tagline: 'Aplikasi lengkap',
     points: ['Saldo semua rekening & kartu', 'Tabungan, budget, investasi, hutang', 'Statistik, laporan & asisten AI'],
@@ -30,6 +32,7 @@ const APPS: Record<Exclude<InstallApp, 'tim' | 'olahragaku'>, { tagline: string;
 };
 
 export default function InstallPage() {
+  const { tr, trBebas } = useTeks();
   const reduce = useReducedMotion();
   const { state: promptState, promptInstall } = useInstallPrompt();
   const [platform, setPlatform] = useState<Platform>('android');
@@ -88,13 +91,14 @@ export default function InstallPage() {
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         >
-          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Pasang aplikasi</p>
+          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{tr('Pasang aplikasi')}</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-6xl">
-            Leosiqra di <span className="lp-shine italic">layar utama</span> HP-mu
+            <Kaya teks={tr('Leosiqra di **layar utama** HP-mu')} tebal="lp-shine italic" />
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-500">
-            Android pakai APK, iPhone untuk sementara dipasang lewat Safari. Ada juga Input Cepat buat mencatat kilat.
-            Ikonnya beda, jadi boleh pasang dua-duanya.
+            {tr(
+              'Android pakai APK, iPhone untuk sementara dipasang lewat Safari. Ada juga Input Cepat buat mencatat kilat. Ikonnya beda, jadi boleh pasang dua-duanya.',
+            )}
           </p>
         </motion.div>
       </div>
@@ -103,19 +107,24 @@ export default function InstallPage() {
         <div className="mx-auto max-w-5xl space-y-6">
           {env.native && (
             <Callout tone="emerald" icon={Check}>
-              Kamu sedang memakai aplikasi Leosiqra — tidak perlu dipasang lagi. Input Cepat tetap bisa dipasang dari
-              browser HP (Chrome/Safari).
+              {tr(
+                'Kamu sedang memakai aplikasi Leosiqra — tidak perlu dipasang lagi. Input Cepat tetap bisa dipasang dari browser HP (Chrome/Safari).',
+              )}
             </Callout>
           )}
           {env.inApp && (
             <Callout tone="amber" icon={AlertTriangle}>
-              Halaman ini terbuka di dalam aplikasi lain (mis. Instagram atau WhatsApp) yang tidak bisa memasang
-              aplikasi. Buka <b>leosiqra.com/install</b> di <b>{platform === 'ios' ? 'Safari' : 'Chrome'}</b> dulu.
+              <Kaya
+                teks={tr(
+                  'Halaman ini terbuka di dalam aplikasi lain (mis. Instagram atau WhatsApp) yang tidak bisa memasang aplikasi. Buka **leosiqra.com/install** di **{a}** dulu.',
+                  { a: platform === 'ios' ? 'Safari' : 'Chrome' },
+                )}
+              />
             </Callout>
           )}
           {env.detected === 'desktop' && (
             <Callout tone="indigo" icon={Laptop}>
-              Kamu membuka dari komputer. Arahkan kamera HP ke QR ini, atau kirim link halamannya ke HP kamu:
+              {tr('Kamu membuka dari komputer. Arahkan kamera HP ke QR ini, atau kirim link halamannya ke HP kamu:')}
               <QrPasang className="mt-3 h-36 w-36" />
               <span className="mt-3 flex flex-wrap gap-2">
                 <a
@@ -124,7 +133,7 @@ export default function InstallPage() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white"
                 >
-                  <MessageCircle size={14} /> Kirim lewat WhatsApp
+                  <MessageCircle size={14} /> {tr('Kirim lewat WhatsApp')}
                 </a>
                 <button
                   type="button"
@@ -132,14 +141,14 @@ export default function InstallPage() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
                 >
                   {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}{' '}
-                  {copied ? 'Tersalin' : 'Salin link'}
+                  {copied ? tr('Tersalin') : tr('Salin link')}
                 </button>
               </span>
             </Callout>
           )}
           {notice && (
             <Callout tone="emerald" icon={Check}>
-              {notice}
+              {trBebas(notice)}
             </Callout>
           )}
 
@@ -157,32 +166,32 @@ export default function InstallPage() {
                 >
                   <div className="flex items-center gap-4">
                     <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[18px] bg-white shadow-lg ring-1 ring-slate-100">
-                      <Image src={info.icon} alt={`Ikon ${info.name}`} fill sizes="64px" className="object-cover" />
+                      <Image src={info.icon} alt={tr('Ikon {a}', { a: info.name })} fill sizes="64px" className="object-cover" />
                     </span>
                     <div>
-                      <p className="fs-11 font-bold uppercase tracking-[0.2em] text-indigo-600">{meta.tagline}</p>
-                      <h2 className="font-serif text-3xl leading-tight">{info.name}</h2>
+                      <p className="fs-11 font-bold uppercase tracking-[0.2em] text-indigo-600">{tr(meta.tagline)}</p>
+                      <h2 className="font-serif text-3xl leading-tight">{trBebas(info.name)}</h2>
                     </div>
                   </div>
                   <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-600">
                     {meta.points.map((p) => (
                       <li key={p} className="flex items-start gap-2">
-                        <Check size={16} className="mt-0.5 shrink-0 text-emerald-500" /> {p}
+                        <Check size={16} className="mt-0.5 shrink-0 text-emerald-500" /> {tr(p)}
                       </li>
                     ))}
                   </ul>
                   <p className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500">
-                    {meta.when}
+                    {tr(meta.when)}
                   </p>
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                     {app === 'leosiqra' ? (
                       platform === 'android' && !env.native ? (
                         <TombolUnduhApk className="lp-btn flex-1 rounded-2xl px-5 py-3.5 text-sm font-bold">
-                          Unduh APK
+                          {tr('Unduh APK')}
                         </TombolUnduhApk>
                       ) : promptState === 'installed' ? (
                         <span className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-5 py-3.5 text-sm font-bold text-emerald-700">
-                          <Check size={16} /> Sudah terpasang
+                          <Check size={16} /> {tr('Sudah terpasang')}
                         </span>
                       ) : promptState === 'available' ? (
                         <button
@@ -190,14 +199,14 @@ export default function InstallPage() {
                           onClick={installLeosiqra}
                           className="lp-btn inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold"
                         >
-                          <Download size={16} /> Pasang Leosiqra
+                          <Download size={16} /> {tr('Pasang Leosiqra')}
                         </button>
                       ) : (
                         <a
                           href="/app"
                           className="lp-btn inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold"
                         >
-                          <Smartphone size={16} /> Buka Leosiqra
+                          <Smartphone size={16} /> {tr('Buka Leosiqra')}
                         </a>
                       )
                     ) : (
@@ -205,7 +214,7 @@ export default function InstallPage() {
                         href="/input-cepat?install=1"
                         className="lp-btn inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold"
                       >
-                        <Download size={16} /> Pasang Input Cepat
+                        <Download size={16} /> {tr('Pasang Input Cepat')}
                       </a>
                     )}
                     <button
@@ -213,7 +222,7 @@ export default function InstallPage() {
                       onClick={() => showTutorial(app)}
                       className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 hover:border-slate-300"
                     >
-                      Lihat caranya <ArrowRight size={15} />
+                      {tr('Lihat caranya')} <ArrowRight size={15} />
                     </button>
                   </div>
                 </motion.div>
@@ -235,7 +244,7 @@ export default function InstallPage() {
                   <span className="relative block h-14 w-14 overflow-hidden rounded-[16px] bg-white shadow-lg">
                     <Image
                       src={APP_INFO[app].icon}
-                      alt={`Ikon ${APP_INFO[app].name}`}
+                      alt={tr('Ikon {a}', { a: APP_INFO[app].name })}
                       fill
                       sizes="56px"
                       className="object-cover"
@@ -246,26 +255,27 @@ export default function InstallPage() {
               ))}
             </div>
             <div>
-              <h2 className="font-serif text-2xl">Boleh pasang dua-duanya</h2>
+              <h2 className="font-serif text-2xl">{tr('Boleh pasang dua-duanya')}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                Keduanya aplikasi terpisah dengan ikon berbeda — <b>Leosiqra</b> untuk melihat & mengatur semua
-                keuangan,
-                <b> Input Cepat</b> untuk mencatat dalam hitungan detik. Datanya sama dan selalu sinkron, jadi transaksi
-                dari Input Cepat langsung muncul di Leosiqra.
+                <Kaya
+                  teks={tr(
+                    'Keduanya aplikasi terpisah dengan ikon berbeda — **Leosiqra** untuk melihat & mengatur semua keuangan, **Input Cepat** untuk mencatat dalam hitungan detik. Datanya sama dan selalu sinkron, jadi transaksi dari Input Cepat langsung muncul di Leosiqra.',
+                  )}
+                />
               </p>
             </div>
           </div>
 
           <section id="cara-pasang" className="lp-card scroll-mt-28 rounded-[28px] p-6 sm:p-9">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="font-serif text-3xl">Cara memasang</h2>
+              <h2 className="font-serif text-3xl">{tr('Cara memasang')}</h2>
               <div className="flex flex-wrap gap-2">
                 <Segmented
                   value={tutorialApp}
                   onChange={(v) => setTutorialApp(v as InstallApp)}
                   options={[
                     ['leosiqra', 'Leosiqra'],
-                    ['input-cepat', 'Input Cepat'],
+                    ['input-cepat', tr('Input Cepat')],
                   ]}
                 />
                 <Segmented
@@ -280,19 +290,19 @@ export default function InstallPage() {
             </div>
             {tutorialApp === 'leosiqra' && platform === 'android' && !env.native && (
               <div className="mt-6 rounded-3xl bg-indigo-50/60 p-5 ring-1 ring-indigo-100 sm:p-6">
-                <h3 className="font-bold text-slate-900">Lewat APK (disarankan)</h3>
+                <h3 className="font-bold text-slate-900">{tr('Lewat APK (disarankan)')}</h3>
                 <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600">
                   {LANGKAH_APK.map((t) => (
-                    <li key={t}>{t}</li>
+                    <li key={t}>{tr(t)}</li>
                   ))}
                 </ol>
                 <p className="mt-3 text-xs leading-relaxed text-slate-500">
-                  Di APK, masuknya pakai email dan password. Kalau daftarnya pakai Google, buat password dulu di website:
-                  Pengaturan → Privasi & keamanan. HP Samsung yang menolak memasang: matikan sebentar Auto Blocker di Pengaturan →
-                  Keamanan dan privasi, lalu nyalakan lagi setelah terpasang.
+                  {tr(
+                    'Di APK, masuknya pakai email dan password. Kalau daftarnya pakai Google, buat password dulu di website: Pengaturan → Privasi & keamanan. HP Samsung yang menolak memasang: matikan sebentar Auto Blocker di Pengaturan → Keamanan dan privasi, lalu nyalakan lagi setelah terpasang.',
+                  )}
                 </p>
-                <TombolUnduhApk className="lp-btn mt-4 rounded-2xl px-5 py-3 text-sm font-bold">Unduh APK</TombolUnduhApk>
-                <p className="mt-6 text-sm font-bold text-slate-700">Tanpa APK, langsung dari Chrome:</p>
+                <TombolUnduhApk className="lp-btn mt-4 rounded-2xl px-5 py-3 text-sm font-bold">{tr('Unduh APK')}</TombolUnduhApk>
+                <p className="mt-6 text-sm font-bold text-slate-700">{tr('Tanpa APK, langsung dari Chrome:')}</p>
               </div>
             )}
             <div className="mt-8">
@@ -301,9 +311,10 @@ export default function InstallPage() {
           </section>
 
           <section className="lp-card rounded-[28px] p-6 sm:p-9">
-            <h2 className="font-serif text-3xl">Kalau ada kendala</h2>
+            <h2 className="font-serif text-3xl">{tr('Kalau ada kendala')}</h2>
             <div className="mt-5 divide-y divide-slate-100">
-              {[
+              {(
+                [
                 [
                   'Menu “Instal aplikasi” / “Tambahkan ke Layar Utama” tidak ada',
                   'Pastikan halaman dibuka di Chrome (Android) atau Safari (iPhone), bukan dari dalam Instagram, WhatsApp, atau aplikasi lain. Di iPhone, pemasangan hanya bisa lewat Safari.',
@@ -320,22 +331,23 @@ export default function InstallPage() {
                   'Apakah memakan banyak memori?',
                   'Tidak, aplikasinya ringan. Isinya diperbarui otomatis setiap kali dibuka. APK sesekali perlu diunduh ulang, dan aplikasinya akan memberi tahu.',
                 ],
-              ].map(([q, a]) => (
+              ] satisfies [Teks, Teks][]
+              ).map(([q, a]) => (
                 <details key={q} className="group py-4">
                   <summary className="cursor-pointer list-none font-semibold text-slate-900">
                     <span className="mr-2 inline-block text-indigo-500 transition-transform group-open:rotate-45">
                       +
                     </span>
-                    {q}
+                    {tr(q)}
                   </summary>
-                  <p className="mt-2 pl-5 text-sm leading-relaxed text-slate-600">{a}</p>
+                  <p className="mt-2 pl-5 text-sm leading-relaxed text-slate-600">{tr(a)}</p>
                 </details>
               ))}
             </div>
             <p className="mt-6 text-sm text-slate-500">
-              Masih bingung?{' '}
+              {tr('Masih bingung?')}{' '}
               <Link href="/hubungi-kami" className="font-bold text-indigo-600 hover:underline">
-                Hubungi kami
+                {tr('Hubungi kami')}
               </Link>
               .
             </p>

@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldCheck, X, Copy, Check, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { twoFactorService } from '@/lib/services/twoFactorService';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface TwoFactorModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface TwoFactorModalProps {
 }
 
 export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFactorModalProps) {
+  const { b, tr, trBebas } = useTeks(true);
   const [token, setToken] = useState(['', '', '', '', '', '']);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [error, setError] = useState('');
@@ -135,14 +137,14 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
 
             <div className="space-y-1">
               <h2 className="text-2xl font-serif font-black text-slate-900 tracking-tight">
-                {mode === 'setup' ? 'Setup Google 2FA' : 'Verifikasi 2FA'}
+                {mode === 'setup' ? tr('Setup Google 2FA') : tr('Verifikasi 2FA')}
               </h2>
               <p className="text-slate-400 font-medium fs-13">
                 {mode === 'setup'
-                  ? 'Scan QR lalu masukkan 6 digit kode aktif.'
+                  ? tr('Scan QR lalu masukkan 6 digit kode aktif.')
                   : pakaiPemulihan
-                    ? 'Masukkan satu kode pemulihan yang kamu simpan.'
-                    : 'Masukkan 6 digit kode dari aplikasi Authenticator Anda.'}
+                    ? tr('Masukkan satu kode pemulihan yang kamu simpan.')
+                    : tr('Masukkan 6 digit kode dari aplikasi Authenticator Anda.')}
               </p>
             </div>
 
@@ -161,11 +163,11 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
                   value={kodePemulihan}
                   onChange={(e) => setKodePemulihan(e.target.value)}
                   placeholder="XXXX-XXXX-XXXX"
-                  aria-label="Kode pemulihan"
+                  aria-label={tr('Kode pemulihan')}
                   className="w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-4 text-center font-mono text-lg font-black uppercase text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
                 <button type="submit" className="w-full rounded-2xl bg-indigo-600 py-3.5 fs-13 font-black text-white">
-                  Masuk
+                  {b === 'id' ? 'Masuk' : tr('Masuk ke akun')}
                 </button>
               </form>
             ) : (
@@ -192,7 +194,7 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
               </div>
             )}
 
-            {error && <p className="text-red-500 fs-11 font-bold uppercase tracking-wider">{error}</p>}
+            {error && <p className="text-red-500 fs-11 font-bold uppercase tracking-wider">{trBebas(error)}</p>}
             {mode === 'verify' && (
               <button
                 type="button"
@@ -202,7 +204,7 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
                 }}
                 className="fs-13 font-bold text-indigo-600 hover:underline"
               >
-                {pakaiPemulihan ? 'Pakai kode authenticator' : 'Pakai kode pemulihan'}
+                {pakaiPemulihan ? tr('Pakai kode authenticator') : tr('Pakai kode pemulihan')}
               </button>
             )}
           </div>
@@ -212,7 +214,7 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <div className="p-6 rounded-[32px] bg-indigo-50/30 border border-indigo-50/50 flex flex-col items-center space-y-6">
                   <p className="fs-10 font-black text-indigo-600 uppercase tracking-[0.2em] self-start">
-                    Barcode Authenticator
+                    {tr('Barcode Authenticator')}
                   </p>
 
                   <div className="relative w-48 h-48 bg-white p-4 rounded-3xl shadow-sm flex items-center justify-center border border-indigo-100/50">
@@ -224,14 +226,14 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
                   </div>
 
                   <p className="fs-11 font-bold text-slate-400 text-center max-w-[200px]">
-                    Scan barcode ini di Google Authenticator/Authy.
+                    {tr('Scan barcode ini di Google Authenticator/Authy.')}
                   </p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-                      Secret Manual
+                      {tr('Secret Manual')}
                     </label>
                     <div className="flex items-center gap-2 p-4 bg-slate-50 border border-slate-100 rounded-2xl group focus-within:bg-white focus-within:border-indigo-500 transition-all">
                       <span className="flex-1 fs-13 font-black text-slate-900 tracking-wider truncate">
@@ -248,7 +250,7 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
 
                   <div className="space-y-1.5">
                     <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">
-                      URI Authenticator
+                      {tr('URI Authenticator')}
                     </label>
                     <div className="flex items-center gap-2 p-4 bg-slate-50 border border-slate-100 rounded-2xl group focus-within:bg-white focus-within:border-indigo-500 transition-all">
                       <span className="flex-1 fs-13 font-black text-slate-900 tracking-wider truncate">{uri}</span>
@@ -266,19 +268,19 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
                       onClick={() => copyToClipboard(internalSecret, 'secret')}
                       className="flex items-center justify-center gap-2 py-4 rounded-2xl bg-slate-50 border border-slate-100 fs-11 font-black text-slate-900 hover:bg-white hover:border-indigo-200 transition-all"
                     >
-                      Salin Secret
+                      {tr('Salin Secret')}
                     </button>
                     <button
                       onClick={() => copyToClipboard(uri, 'uri')}
                       className="flex items-center justify-center gap-2 py-4 rounded-2xl bg-slate-50 border border-slate-100 fs-11 font-black text-slate-900 hover:bg-white hover:border-indigo-200 transition-all"
                     >
-                      Salin URI
+                      {tr('Salin URI')}
                     </button>
                     <a
                       href={uri}
                       className="flex items-center justify-center gap-2 py-4 rounded-2xl bg-indigo-600 text-white fs-11 font-black hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 text-center"
                     >
-                      Buka Authenticator
+                      {tr('Buka Authenticator')}
                     </a>
                   </div>
                 </div>
@@ -291,8 +293,8 @@ export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFa
               </div>
               <p className="fs-10 text-slate-400 font-medium leading-relaxed">
                 {mode === 'setup'
-                  ? 'Pastikan Anda telah menyimpan secret di atas secara aman sebelum melanjutkan. Kode 2FA akan dibutuhkan setiap kali Anda login.'
-                  : 'Jika Anda kehilangan akses ke aplikasi Authenticator, pakai kode pemulihan atau hubungi admin untuk melakukan reset 2FA manual.'}
+                  ? tr('Pastikan Anda telah menyimpan secret di atas secara aman sebelum melanjutkan. Kode 2FA akan dibutuhkan setiap kali Anda login.')
+                  : tr('Jika Anda kehilangan akses ke aplikasi Authenticator, pakai kode pemulihan atau hubungi admin untuk melakukan reset 2FA manual.')}
               </p>
             </div>
           </div>

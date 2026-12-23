@@ -16,6 +16,7 @@ import { loginScope, sanitizeNext, withNext } from '@/lib/authNext';
 import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { BerandaDepan } from '@/components/app/BerandaDepan';
 import { t, useBahasa } from '@/lib/bahasaDepan';
+import { useTeks } from '@/lib/bahasa/teks';
 import { cn } from '@/lib/utils';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
 import { googleAuthHref, readSignupSource } from '@/lib/signupSource';
@@ -28,6 +29,7 @@ const noSubscribe = () => () => {};
 // lagi membuka halaman login/perkenalan website. Web di browser tetap /auth/login.
 // Logika login sama persis (POST /api/auth/login, 2FA lewat TwoFactorModal).
 export default function AppLoginPage() {
+  const { trBebas } = useTeks();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -172,7 +174,7 @@ export default function AppLoginPage() {
       <form onSubmit={submit} className="space-y-3">
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600">
-            <AlertCircle size={16} className="mt-px shrink-0" /> {error}
+            <AlertCircle size={16} className="mt-px shrink-0" /> {trBebas(error)}
           </div>
         )}
         <label className={appField}>
