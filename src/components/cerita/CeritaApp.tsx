@@ -10,6 +10,7 @@ import { KumpulanView } from './KumpulanView';
 import { storyService, wibToday, type StoryYear } from '@/lib/stories';
 import { useFitHeight } from '@/lib/useFitHeight';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Cerita Hari Ini — layar penuh seperti Fokus/Ladangku: bar atas (kembali · judul · Leo AI)
 // + menu melayang (Tulis · Setahun · Kumpulan). Dipakai web (/cerita) & app (/app/cerita).
@@ -33,6 +34,10 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     () => true,
     () => false,
   );
+  const { b, tr, trBebas } = useTeks();
+  // "Tulis" di layar lain berarti mengetik manual.
+  const namaTab = (t: (typeof TABS)[number]) =>
+    b !== 'id' && t.id === 'tulis' ? tr('Menulis cerita') : trBebas(t.label);
   const [tab, setTab] = useState<Tab>('tulis');
   const [date, setDate] = useState(wibToday);
   const [year, setYear] = useState(() => Number(wibToday().slice(0, 4)));
@@ -72,26 +77,26 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       <header className="mb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:mb-4">
         <Link
           href={variant === 'app' ? '/app/more' : '/dashboard'}
-          aria-label={variant === 'app' ? 'Kembali' : 'Kembali ke Ringkasan'}
+          aria-label={variant === 'app' ? tr('Kembali') : tr('Kembali ke Ringkasan')}
           className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
             <ArrowLeft size={16} />
           </span>
-          <span className="hidden sm:inline">{variant === 'app' ? 'Kembali' : 'Ringkasan'}</span>
+          <span className="hidden sm:inline">{variant === 'app' ? tr('Kembali') : tr('Ringkasan')}</span>
         </Link>
         <div className="min-w-0 text-center">
           <h1 className="truncate fs-19 font-extrabold tracking-tight text-slate-900 dark:text-white md:fsh-24">
-            {current.title}
+            {trBebas(current.title)}
           </h1>
-          <p className="truncate fs-12 text-slate-500 dark:text-slate-400">{current.sub}</p>
+          <p className="truncate fs-12 text-slate-500 dark:text-slate-400">{trBebas(current.sub)}</p>
         </div>
         <LeoGuide topic="cerita" />
       </header>
 
       {notReady && (
         <p className="mb-3 rounded-2xl bg-amber-50 px-4 py-2.5 fs-12 font-semibold text-amber-800">
-          Cerita Hari Ini sedang disiapkan di server — sebentar lagi bisa dipakai.
+          {tr('Cerita Hari Ini sedang disiapkan di server — sebentar lagi bisa dipakai.')}
         </p>
       )}
 
@@ -118,7 +123,7 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
       <nav
         data-focus-dock
-        aria-label="Menu Cerita"
+        aria-label={tr('Menu Cerita')}
         className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+14px)] z-40 flex justify-center px-4 print:hidden"
       >
         <div className="web-keep flex items-center gap-1 rounded-full bg-slate-950/85 p-1.5 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
@@ -130,7 +135,7 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                 type="button"
                 onClick={() => switchTab(t.id)}
                 aria-current={active ? 'page' : undefined}
-                aria-label={t.label}
+                aria-label={namaTab(t)}
                 className={cn(
                   'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-all',
                   active
@@ -139,14 +144,14 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                 )}
               >
                 <t.icon size={20} className="shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                {active && <span className="whitespace-nowrap">{t.label}</span>}
+                {active && <span className="whitespace-nowrap">{namaTab(t)}</span>}
               </button>
             );
           })}
           <Link
             href={variant === 'app' ? '/app/stiker' : '/stiker'}
-            aria-label="Stikerku — bagikan angka hari ini"
-            title="Stikerku"
+            aria-label={tr('Stikerku — bagikan angka hari ini')}
+            title={tr('Stikerku')}
             className="flex h-12 w-12 items-center justify-center rounded-full text-white/70 hover:bg-white/10"
           >
             <Sticker size={20} strokeWidth={1.9} />
