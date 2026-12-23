@@ -1,4 +1,5 @@
 import type { Transaction } from '@/lib/services/transactionService';
+import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 
 export type StoryRange = 'hari' | 'minggu' | 'bulan';
@@ -76,7 +77,9 @@ export function computeStoryStats(
   range: StoryRange,
   realNow = new Date(),
   past = false,
+  teks: AlatTeks = teksId,
 ): StoryStats {
+  const { b: bahasa, tr, kat, tgl } = teks;
   const now = past && range === 'bulan' ? new Date(realNow.getFullYear(), realNow.getMonth(), 0) : realNow;
   past = past && range === 'bulan';
   const spendAll = transactions.filter(isSpend);
@@ -109,7 +112,7 @@ export function computeStoryStats(
 
   const sorted = [...spend].sort((x, y) => idr(y) - idr(x));
   const toItem = (t: Transaction) => ({
-    note: (t.note || t.subCategory || t.category || 'Belanja').slice(0, 40),
+    note: (t.note || kat(t.subCategory || t.category || 'Belanja')).slice(0, 40),
     category: t.category,
     amount: idr(t),
   });
@@ -126,7 +129,7 @@ export function computeStoryStats(
     while (start <= to) {
       const end = addDays(start, 6) > to ? to : addDays(start, 6);
       bars.push({
-        label: `M${i}`,
+        label: tr('M{n}', { n: i }),
         total: sumBetween(spendAll, start, end),
         current: todayKey >= toLocalDateString(start) && todayKey <= toLocalDateString(end),
       });
@@ -138,7 +141,7 @@ export function computeStoryStats(
     bars = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(first, i);
       return {
-        label: DAY_SHORT[d.getDay()],
+        label: bahasa === 'id' ? DAY_SHORT[d.getDay()] : tgl(d, { weekday: 'short' }),
         total: sumBetween(spendAll, d, d),
         current: toLocalDateString(d) === todayKey,
       };
@@ -170,18 +173,24 @@ export function computeStoryStats(
   const dateLong = (d: Date) => `${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}`;
   const dayName = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][now.getDay()];
   const label =
-    range === 'hari'
-      ? `${dayName}, ${dateLong(now)}`
-      : range === 'minggu'
-        ? `${from.getDate()}${from.getMonth() !== to.getMonth() ? ` ${MONTH[from.getMonth()].slice(0, 3)}` : ''}–${to.getDate()} ${MONTH[to.getMonth()].slice(0, 3)} ${to.getFullYear()}`
-        : `${MONTH[from.getMonth()]} ${from.getFullYear()}`;
+    bahasa !== 'id'
+      ? range === 'hari'
+        ? tgl(now, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
+        : range === 'minggu'
+          ? `${tgl(from, { day: 'numeric', month: 'short' })} – ${tgl(to, { day: 'numeric', month: 'short', year: 'numeric' })}`
+          : tgl(from, { month: 'long', year: 'numeric' })
+      : range === 'hari'
+        ? `${dayName}, ${dateLong(now)}`
+        : range === 'minggu'
+          ? `${from.getDate()}${from.getMonth() !== to.getMonth() ? ` ${MONTH[from.getMonth()].slice(0, 3)}` : ''}–${to.getDate()} ${MONTH[to.getMonth()].slice(0, 3)} ${to.getFullYear()}`
+          : `${MONTH[from.getMonth()]} ${from.getFullYear()}`;
   const shortLabel = past
-    ? 'bulan lalu'
+    ? tr('bulan lalu')
     : range === 'hari'
-      ? 'hari ini'
+      ? tr('hari ini')
       : range === 'minggu'
-        ? 'minggu ini'
-        : 'bulan ini';
+        ? tr('minggu ini')
+        : tr('bulan ini');
 
   return {
     range,

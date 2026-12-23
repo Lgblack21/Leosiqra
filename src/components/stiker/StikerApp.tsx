@@ -19,6 +19,7 @@ import {
 import { toBlob } from 'html-to-image';
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { computeStoryStats, type StoryRange } from '@/lib/storyStats';
+import { useTeks } from '@/lib/bahasa/teks';
 import { cn } from '@/lib/utils';
 import { STICKERS, STICKER_GROUPS, stickerById, type StickerGroup } from './stickers';
 
@@ -77,6 +78,8 @@ async function photoToDataUrl(f: File): Promise<string> {
 }
 
 export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const teks = useTeks();
+  const { b, tr, trBebas } = teks;
   const [txs, setTxs] = useState<Transaction[] | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [range, setRange] = useState<RangeId>('hari');
@@ -145,9 +148,9 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const stats = useMemo(
     () =>
       range === 'bulan-lalu'
-        ? computeStoryStats(txs ?? [], 'bulan', new Date(), true)
-        : computeStoryStats(txs ?? [], range),
-    [txs, range],
+        ? computeStoryStats(txs ?? [], 'bulan', new Date(), true, teks)
+        : computeStoryStats(txs ?? [], range, undefined, false, teks),
+    [txs, range, teks],
   );
   const W = BASE_W;
   const H = Math.round(BASE_W * SIZES[size].ratio);
@@ -259,7 +262,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       if (!blob) throw new Error('kosong');
       const file = new File([blob], fileName, { type: 'image/png' });
       if (mode === 'share' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Cerita keuanganku' }).catch((e: unknown) => {
+        await navigator.share({ files: [file], title: tr('Cerita keuanganku') }).catch((e: unknown) => {
           if (!(e instanceof DOMException && e.name === 'AbortError')) throw e;
         });
       } else {
@@ -275,6 +278,17 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     }
   };
 
+  // "Minggu" sendirian di layar lain berarti hari Minggu.
+  const namaRentang = (r: (typeof RANGES)[number]) =>
+    b === 'id'
+      ? r.label
+      : r.id === 'hari'
+        ? tr('HARI')
+        : r.id === 'minggu'
+          ? tr('MINGGU')
+          : r.id === 'bulan'
+            ? tr('BULAN')
+            : tr('Bln lalu');
   const list = STICKERS.filter((s) => group === 'Semua' || s.group === group);
   const chip = (on: boolean) =>
     cn(
@@ -304,7 +318,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
               height: H,
               transform: `scale(${k})`,
               transformOrigin: 'top left',
-              background: BACKGROUNDS.find((b) => b.id === bg)?.css,
+              background: BACKGROUNDS.find((x) => x.id === bg)?.css,
             }}
           >
             {photo && (
@@ -335,14 +349,14 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                       active && 'outline-2 outline-offset-4 outline-dashed outline-white/90',
                     )}
                   >
-                    {def.render({ s: stats, hide })}
+                    {def.render({ s: stats, hide, t: teks })}
                   </div>
                   {active && (
                     <>
                       <button
                         data-noexport
                         type="button"
-                        aria-label="Hapus stiker"
+                        aria-label={tr('Hapus stiker')}
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={() => remove(p.uid)}
                         className="absolute -left-3.5 -top-3.5 flex h-7 w-7 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg"
@@ -353,7 +367,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                       <button
                         data-noexport
                         type="button"
-                        aria-label="Putar & ubah ukuran"
+                        aria-label={tr('Putar & ubah ukuran')}
                         onPointerDown={(e) => start(e, p, 'turn')}
                         className="absolute -bottom-4 -right-4 flex h-8 w-8 touch-none items-center justify-center rounded-full bg-white text-slate-900 shadow-lg"
                         style={{ transform: `scale(${handle})` }}
@@ -373,21 +387,21 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                 onClick={() => toFront(selected.uid)}
                 className="flex h-8 items-center gap-1 rounded-full bg-black/60 px-3 fs-11.5 font-bold text-white backdrop-blur"
               >
-                <Layers size={13} /> Depan
+                <Layers size={13} /> {tr('Depan')}
               </button>
               <button
                 type="button"
                 onClick={() => update(selected.uid, { rot: 0, scale: 1 })}
                 className="h-8 rounded-full bg-black/60 px-3 fs-11.5 font-bold text-white backdrop-blur"
               >
-                Luruskan
+                {tr('Luruskan')}
               </button>
               <button
                 type="button"
                 onClick={() => remove(selected.uid)}
                 className="flex h-8 items-center gap-1 rounded-full bg-rose-500/90 px-3 fs-11.5 font-bold text-white"
               >
-                <Trash2 size={13} /> Hapus
+                <Trash2 size={13} /> {tr('Hapus')}
               </button>
             </div>
           )}
@@ -400,7 +414,13 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const settings = (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2">
-        <div className="grid flex-1 grid-cols-4 gap-1 rounded-full bg-slate-100 p-1 dark:bg-slate-800">
+        <div
+          className={cn(
+            'grid flex-1 grid-cols-4 gap-1 rounded-full bg-slate-100 p-1 dark:bg-slate-800',
+            // "Last mo." lebih lebar daripada tiga pilihan lain.
+            b === 'en' && 'grid-cols-[1fr_1fr_1fr_auto] whitespace-nowrap',
+          )}
+        >
           {RANGES.map((r) => (
             <button
               key={r.id}
@@ -408,10 +428,11 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
               onClick={() => setRange(r.id)}
               className={cn(
                 'h-8 rounded-full fs-12.5 font-bold transition',
+                b === 'en' && 'px-1.5',
                 range === r.id ? 'bg-white text-slate-950 shadow dark:bg-slate-950 dark:text-white' : 'text-slate-500',
               )}
             >
-              {r.label}
+              {namaRentang(r)}
             </button>
           ))}
         </div>
@@ -434,8 +455,8 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           type="button"
           onClick={() => setHide((h) => !h)}
           aria-pressed={hide}
-          aria-label={hide ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-          title={hide ? 'Nominal disembunyikan' : 'Sembunyikan nominal'}
+          aria-label={hide ? tr('Tampilkan nominal') : tr('Sembunyikan nominal')}
+          title={hide ? tr('Nominal disembunyikan') : tr('Sembunyikan nominal')}
           className={cn(
             'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
             hide ? 'bg-pink-500 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
@@ -448,35 +469,37 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         <button
           type="button"
           onClick={() => camIn.current?.click()}
-          aria-label="Foto dari kamera"
+          aria-label={tr('Foto dari kamera')}
           className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 fs-12.5 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
-          <Camera size={15} /> <span className="hidden sm:inline">Kamera</span>
+          <Camera size={15} /> <span className="hidden sm:inline">{tr('Kamera')}</span>
         </button>
         <button
           type="button"
           onClick={() => galIn.current?.click()}
-          aria-label="Foto dari galeri"
+          aria-label={tr('Foto dari galeri')}
           className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 fs-12.5 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
-          <ImagePlus size={15} /> <span className="hidden sm:inline">Galeri</span>
+          <ImagePlus size={15} /> <span className="hidden sm:inline">{tr('Galeri')}</span>
         </button>
         <span className="mx-0.5 h-6 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />
         <div className="flex min-w-0 gap-1.5 overflow-x-auto py-0.5">
-          {BACKGROUNDS.map((b) => (
+          {BACKGROUNDS.map((latar) => (
             <button
-              key={b.id}
+              key={latar.id}
               type="button"
-              aria-label={`Latar ${b.name}`}
+              aria-label={tr('Latar {a}', {
+                a: latar.id === 'mint' && b !== 'id' ? tr('Hijau mint') : trBebas(latar.name),
+              })}
               onClick={() => {
-                setBg(b.id);
+                setBg(latar.id);
                 setPhoto(null);
               }}
               className={cn(
                 'h-8 w-8 shrink-0 rounded-full ring-2 ring-offset-1 dark:ring-offset-slate-950',
-                bg === b.id && !photo ? 'ring-pink-400' : 'ring-transparent',
+                bg === latar.id && !photo ? 'ring-pink-400' : 'ring-transparent',
               )}
-              style={{ background: b.css }}
+              style={{ background: latar.css }}
             />
           ))}
         </div>
@@ -511,7 +534,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-2">
         {(['Semua', ...STICKER_GROUPS] as const).map((g) => (
           <button key={g} type="button" onClick={() => setGroup(g)} className={chip(group === g)}>
-            {g}
+            {trBebas(g)}
           </button>
         ))}
       </div>
@@ -542,7 +565,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                   style={{ background: 'linear-gradient(160deg,#334155,#0F172A)' }}
                 >
                   <div className="pointer-events-none shrink-0" style={{ width: s.w, transform: `scale(${t})` }}>
-                    {s.render({ s: stats, hide })}
+                    {s.render({ s: stats, hide, t: teks })}
                   </div>
                   {n > 0 && (
                     <span className="absolute right-1.5 top-1.5 rounded-full bg-pink-400 px-1.5 fs-10 font-black text-slate-950">
@@ -550,7 +573,9 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 truncate fs-10.5 font-semibold text-slate-600 dark:text-slate-300">{s.name}</div>
+                <div className="mt-0.5 truncate fs-10.5 font-semibold text-slate-600 dark:text-slate-300">
+                  {trBebas(s.name)}
+                </div>
               </button>
             );
           })}
@@ -568,7 +593,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           onClick={() => doExport('share')}
           className="flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 via-pink-300 to-violet-300 fs-14 font-black text-slate-950 shadow-lg disabled:opacity-60"
         >
-          {busy === 'share' ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />} Bagikan
+          {busy === 'share' ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />} {tr('Bagikan')}
         </button>
         <button
           type="button"
@@ -576,7 +601,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           onClick={() => doExport('save')}
           className="flex h-11 items-center justify-center gap-2 rounded-full bg-slate-950 fs-14 font-black text-white shadow-lg disabled:opacity-60 dark:bg-white dark:text-slate-950"
         >
-          {busy === 'save' ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} Simpan
+          {busy === 'save' ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} {tr('Simpan')}
         </button>
       </div>
       <p
@@ -585,10 +610,10 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           !msg && '[@media(max-height:640px)]:hidden',
         )}
       >
-        {msg ??
+        {(msg && trBebas(msg)) ??
           (loadErr
-            ? 'Data transaksi gagal dimuat — angka di stiker belum lengkap.'
-            : `${stats.label} · ${txs ? `${stats.count} pengeluaran` : 'memuat…'} · foto tidak diunggah`)}
+            ? tr('Data transaksi gagal dimuat — angka di stiker belum lengkap.')
+            : `${stats.label} · ${txs ? tr('{n} pengeluaran', { n: stats.count }) : tr('memuat…')} · ${tr('foto tidak diunggah')}`)}
       </p>
     </div>
   );
@@ -598,24 +623,24 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       <header className="grid shrink-0 grid-cols-[auto_1fr_auto] items-center gap-3 px-4 pb-2 pt-3 md:px-8 md:pt-5">
         <Link
           href={variant === 'app' ? '/app/more' : '/dashboard'}
-          aria-label={variant === 'app' ? 'Kembali' : 'Kembali ke Ringkasan'}
+          aria-label={variant === 'app' ? tr('Kembali') : tr('Kembali ke Ringkasan')}
           className="group flex h-10 items-center gap-1.5 rounded-full bg-slate-950 pl-1.5 pr-1.5 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
             <ArrowLeft size={16} />
           </span>
-          <span className="hidden sm:inline">{variant === 'app' ? 'Kembali' : 'Ringkasan'}</span>
+          <span className="hidden sm:inline">{variant === 'app' ? tr('Kembali') : tr('Ringkasan')}</span>
         </Link>
         <div className="min-w-0 text-center">
           <h1 className="truncate fs-18 font-extrabold tracking-tight text-slate-900 dark:text-white md:fsh-22">
-            Stikerku
+            {tr('Stikerku')}
           </h1>
           <p className="truncate fs-11.5 text-slate-500 [@media(max-height:640px)]:hidden dark:text-slate-400">
-            Foto + angka keuanganmu, siap dibagikan
+            {tr('Foto + angka keuanganmu, siap dibagikan')}
           </p>
         </div>
         <span className="flex h-10 items-center rounded-full bg-gradient-to-r from-amber-200 to-pink-200 px-3 fs-12 font-black text-slate-900">
-          {STICKERS.length} stiker
+          {tr('{n} stiker', { n: STICKERS.length })}
         </span>
       </header>
 
