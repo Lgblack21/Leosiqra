@@ -178,7 +178,9 @@ export function LocationSettings({
                       <span className="fsh-22">{meta.emoji}</span>
                       <div className="min-w-0 flex-1">
                         <p className="fs-14 font-bold">{zona(id)}</p>
-                        <p className="fs-12 text-slate-500">{z ? tr('Radius {n} m', { n: z.radius }) : tr('Belum diatur')}</p>
+                        <p className="fs-12 text-slate-500">
+                          {z ? tr('Radius {n} m', { n: z.radius }) : tr('Belum diatur')}
+                        </p>
                       </div>
                       <button
                         type="button"
