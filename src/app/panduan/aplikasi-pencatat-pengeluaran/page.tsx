@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -20,14 +21,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/aplikasi-pencatat-pengeluaran',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Aplikasi Pencatat Pengeluaran: 7 Hal yang Perlu Dicek',
     description:
       'Checklist memilih aplikasi pencatat pengeluaran yang benar-benar dipakai, bukan dihapus setelah seminggu.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 

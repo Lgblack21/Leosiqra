@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { IOS_STARTUP_IMAGES } from '@/lib/iosStartupImages';
 import { DM_Serif_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import { WEB_BAR, themeColorFor } from '@/lib/themeColor';
 
 const serifDisplay = DM_Serif_Display({
@@ -9,6 +10,7 @@ const serifDisplay = DM_Serif_Display({
   subsets: ['latin'],
   variable: '--font-serif-display',
   display: 'swap',
+  preload: false, // hanya dipakai beberapa judul di area member, website memakai Jakarta
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -66,15 +68,15 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: 'https://www.leosiqra.com',
     siteName: 'Leosiqra',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
     locale: 'id_ID',
     type: 'website',
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -84,21 +86,6 @@ export const viewport: Viewport = {
   // safe-area, jadi di APK (Capacitor SystemBars) dan PWA mereka harus tetap di dalam
   // bilah status & navigasi, bukan full layar. Layout yang memang menangani env(safe-area-*)
   // memasang cover sendiri: /app, /masuk, /tim, /olahragaku, /input-cepat.
-};
-
-const softwareAppJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: 'Leosiqra',
-  applicationCategory: 'FinanceApplication',
-  operatingSystem: 'Web',
-  description: SITE_DESCRIPTION,
-  url: 'https://www.leosiqra.com',
-  offers: {
-    '@type': 'Offer',
-    priceCurrency: 'IDR',
-    price: '0',
-  },
 };
 
 import MaintenanceGuard from '@/components/MaintenanceGuard';
@@ -139,10 +126,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* Ukuran teks tersimpan (Pengaturan → Tampilan) diterapkan sebelum halaman digambar. */}
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT + TEMA_BOOT + SPLASH_BOOT }} />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareAppJsonLd).replace(/</g, '\\u003c') }}
-        />
       </head>
       <body className="min-h-full flex flex-col">
         <StaleReloadGuard />

@@ -1,11 +1,13 @@
+import { metaSitus } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { LegalLayout, type LegalSection } from '@/components/legal/LegalLayout';
 
-export const metadata = {
+export const metadata = metaSitus({
   title: 'Kebijakan Privasi | Leosiqra',
   description:
     'Kebijakan privasi Leosiqra — data apa saja yang kami kumpulkan, bagaimana digunakan, dan hak Anda atas data tersebut.',
-};
+  path: '/privacy',
+});
 
 const sections: LegalSection[] = [
   {

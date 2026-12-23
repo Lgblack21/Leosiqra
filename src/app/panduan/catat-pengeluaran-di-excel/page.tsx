@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/catat-pengeluaran-di-excel',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Catat Pengeluaran di Excel vs Aplikasi: Mana yang Cocok?',
     description: 'Template Excel sederhana, rumus yang dipakai, dan tanda kapan sebaiknya pindah ke aplikasi.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -64,7 +65,7 @@ export default function CatatPengeluaranDiExcelPage() {
         Cukup satu lembar (sheet) dengan lima kolom. Setiap baris adalah satu transaksi — jangan dipisah per hari atau
         per sheet, supaya rumusnya tetap sederhana.
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -167,7 +168,7 @@ export default function CatatPengeluaranDiExcelPage() {
       </ul>
 
       <h2>Excel vs aplikasi: perbandingan singkat</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

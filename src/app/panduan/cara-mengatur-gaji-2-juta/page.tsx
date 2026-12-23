@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mengatur-gaji-2-juta',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Mengatur Gaji 2 Juta per Bulan (Contoh Rinci)',
     description: 'Dua contoh pembagian gaji 2 juta: tinggal dengan orang tua dan ngekos, plus saat ada cicilan.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -72,7 +73,7 @@ export default function CaraMengaturGaji2JutaPage() {
       </p>
 
       <h2>2. Contoh pembagian gaji 2 juta (tinggal dengan orang tua)</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -148,7 +149,7 @@ export default function CaraMengaturGaji2JutaPage() {
       </p>
 
       <h2>3. Contoh pembagian gaji 2 juta (anak kos)</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -264,7 +265,7 @@ export default function CaraMengaturGaji2JutaPage() {
         Tambahan Rp500.000 paling sering habis tanpa terasa. Tentukan tujuannya sejak awal. Sebagai <em>ilustrasi</em>{' '}
         pada contoh anak kos:
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -319,7 +320,7 @@ export default function CaraMengaturGaji2JutaPage() {
         Mulailah dengan target kecil: satu kali pengeluaran pokok sebulan. Sebagai <em>ilustrasi</em> dari kedua contoh
         di atas:
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

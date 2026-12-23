@@ -217,6 +217,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.36.2 | 23 Des 2026 | Aplikasi tidak lagi terkunci saat pindah halaman |
 | 4.37.0 | 23 Des 2026 | Pajak, Langganan & Dompet Bersama 3 bahasa |
 | 4.40.0 | 23 Des 2026 | Website, halaman masuk, dan halaman daftar tampil baru |
+| 4.43.0 | 23 Des 2026 | Website lebih cepat dan lebih mudah ditemukan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -230,6 +231,14 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.43.0 — 2026-12-23 — Website lebih cepat dan lebih mudah ditemukan
+
+- Halaman depan terbuka lebih cepat, terutama di HP: ukuran unduhannya berkurang sekitar sepertiga.
+- Tautan Leosiqra yang dibagikan di WhatsApp atau media sosial sekarang tampil dengan gambar pratinjau yang besar.
+- Tulisan abu-abu dan hijau di website lebih jelas terbaca, dan tabel panduan bisa digeser dengan papan ketik.
+- Judul dan tautan di halaman panduan sekarang memakai huruf dan warna biru yang sama dengan halaman lain.
+- Aplikasi berbahasa Indonesia mengunduh lebih sedikit data, karena kamus Inggris dan Mandarin hanya diambil saat dipakai.
 
 ## 4.40.0 — 2026-12-23 — Website, halaman masuk, dan halaman daftar tampil baru
 

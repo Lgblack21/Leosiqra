@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-mencatat-keuangan-di-hp',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Mencatat Pengeluaran dan Pemasukan di HP',
     description:
       'Tiga cara mencatat keuangan di HP, format catatan singkat, contoh sehari, dan kebiasaan agar tidak lupa.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -63,7 +64,7 @@ export default function CaraMencatatKeuanganDiHpPage() {
     >
       <h2>1. Tiga pilihan alat untuk mencatat di HP</h2>
       <p>Tidak ada alat yang paling benar. Pilih yang sesuai dengan seberapa detail laporan yang Anda butuhkan:</p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -137,7 +138,7 @@ export default function CaraMencatatKeuanganDiHpPage() {
       <p>
         Contoh <em>ilustrasi</em> catatan seorang karyawan pada hari gajian:
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

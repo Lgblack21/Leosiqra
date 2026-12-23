@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/mengatur-gaji-mingguan',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Mengatur Gaji Mingguan & Penghasilan Harian',
     description:
       'Ubah tagihan bulanan jadi jatah mingguan, manfaatkan bulan 5 minggu, dan atur penghasilan yang naik-turun — dengan contoh 500 ribu per minggu.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -97,7 +98,7 @@ export default function MengaturGajiMingguanPage() {
         Contoh pembagian untuk pekerja lajang dengan gaji Rp500.000 per minggu dan kos Rp500.000 per bulan (angka
         ilustrasi, sesuaikan dengan kondisi Anda):
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

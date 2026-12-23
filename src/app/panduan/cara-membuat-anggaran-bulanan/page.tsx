@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-membuat-anggaran-bulanan',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Membuat Anggaran Bulanan yang Benar-Benar Dipakai',
     description:
       'Mulai dari pengeluaran nyata, sisihkan tabungan di depan, beri batas tiap kategori, lalu cek lajunya di tengah bulan.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -102,7 +103,7 @@ export default function CaraMembuatAnggaranBulananPage() {
       <p>
         Contoh untuk lajang yang tinggal di kos tanpa cicilan (angka ilustrasi, sesuaikan dengan kota dan kondisi Anda):
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

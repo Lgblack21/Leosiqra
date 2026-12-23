@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -27,14 +28,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/mcp',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Hubungkan Leosiqra ke Claude & ChatGPT (MCP)',
     description:
       'Tanya keuangan dan catat transaksi langsung dari Claude atau ChatGPT, dengan izin yang bisa dicabut kapan saja.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -87,7 +88,7 @@ export default function PanduanMcpPage() {
       </p>
 
       <h2>2. Apa yang bisa dan tidak bisa dilakukan AI</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

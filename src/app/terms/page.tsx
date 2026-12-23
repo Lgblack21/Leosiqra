@@ -1,9 +1,11 @@
+import { metaSitus } from '@/lib/metaSitus';
 import { LegalLayout, type LegalSection } from '@/components/legal/LegalLayout';
 
-export const metadata = {
+export const metadata = metaSitus({
   title: 'Syarat Layanan | Leosiqra',
   description: 'Syarat dan ketentuan penggunaan Leosiqra — aplikasi pencatat keuangan pribadi.',
-};
+  path: '/terms',
+});
 
 const sections: LegalSection[] = [
   {
