@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Camera, Check, ImagePlus, Loader2, Sparkles, Sprout, Trash2, X } from 'lucide-react';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { imageFileToBase64 } from '@/lib/quick/ai';
+import { teksKategoriBarang } from '@/components/barangku/teksBarang';
 import { itemService } from '@/lib/services/itemService';
 import {
   addMonths,
@@ -17,6 +18,7 @@ import {
   type ItemStatus,
   type ItemValueMode,
 } from '@/lib/itemValue';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Form tambah/ubah barang (Barangku) — satu halaman, dipakai web (Modal) &
 // app HP (BottomSheet). Kelas dark: untuk /app; web memakai .web-dark.
@@ -24,7 +26,7 @@ import {
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
 const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
 
-const VALUE_MODES: { id: ItemValueMode; label: string; desc: string }[] = [
+const VALUE_MODES: { id: ItemValueMode; label: Teks; desc: Teks }[] = [
   { id: 'auto', label: 'Otomatis', desc: 'Turun mengikuti umur barang' },
   { id: 'tetap', label: 'Tetap', desc: 'Sama dengan harga beli' },
   { id: 'manual', label: 'Isi sendiri', desc: 'Harga pasaran menurutmu' },
@@ -50,6 +52,8 @@ export function ItemEditor({
   onDone: (msg: string) => void;
   onCancel?: () => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas } = alat;
   const pathname = usePathname() ?? '';
   const today = toLocalDateString();
   const [name, setName] = useState(item?.name ?? preset?.name ?? '');
@@ -113,38 +117,48 @@ export function ItemEditor({
       const filled: string[] = [];
       if (!name.trim() && s.name) {
         setName(s.name);
-        filled.push('nama');
+        filled.push(tr('nama'));
       }
       if (!brand.trim() && s.brand) {
         setBrand(s.brand);
-        filled.push('merek');
+        filled.push(tr('merek'));
       }
       if (!variant.trim() && s.variant) {
         setVariant(s.variant);
-        filled.push('varian');
+        filled.push(tr('varian'));
       }
       if (!userTouchedCategory.current && s.category) {
         chooseCategory(s.category, false);
-        filled.push('kategori');
+        filled.push(tr('kategori'));
       }
       if (!price && s.price) {
         setPrice(String(s.price));
-        filled.push('harga');
+        filled.push(tr('harga'));
       }
       const date = s.purchase_date ?? purchaseDate;
       if (s.purchase_date) {
         setPurchaseDate(s.purchase_date);
-        filled.push('tanggal beli');
+        filled.push(tr('tanggal beli'));
       }
       if (!warranty && s.warranty_months) {
         setWarranty(addMonths(date || today, s.warranty_months));
-        filled.push('garansi');
+        filled.push(tr('garansi'));
       }
       if (s.photo_kind === 'struk') setPhoto(null); // foto struk bukan foto barang
       setAiNote(
         filled.length === 0
-          ? 'AI tidak menemukan info baru dari foto ini.'
-          : `AI mengisi ${filled.join(', ')}${s.confidence === 'low' ? ' (kurang yakin)' : ''} — cek lagi sebelum simpan.${s.photo_kind === 'struk' ? ' Foto struk tidak dipakai sebagai foto barang.' : ''}`,
+          ? tr('AI tidak menemukan info baru dari foto ini.')
+          : [
+              tr(
+                s.confidence === 'low'
+                  ? 'AI mengisi {a} (kurang yakin) — cek lagi sebelum simpan.'
+                  : 'AI mengisi {a} — cek lagi sebelum simpan.',
+                { a: filled.join(', ') },
+              ),
+              s.photo_kind === 'struk' ? tr('Foto struk tidak dipakai sebagai foto barang.') : '',
+            ]
+              .filter(Boolean)
+              .join(' '),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'AI gagal membaca foto. Isi manual dulu ya.');
@@ -203,11 +217,15 @@ export function ItemEditor({
       else if (photoRemoved && item?.hasPhoto) await itemService.removePhoto(id);
     } catch (e) {
       setBusy(false);
-      onDone(`Barang tersimpan, tapi foto gagal diunggah${e instanceof Error && e.message ? `: ${e.message}` : '.'}`);
+      onDone(
+        e instanceof Error && e.message
+          ? tr('Barang tersimpan, tapi foto gagal diunggah: {a}', { a: trBebas(e.message) })
+          : tr('Barang tersimpan, tapi foto gagal diunggah.'),
+      );
       return;
     }
     setBusy(false);
-    onDone(item ? 'Perubahan disimpan.' : `${input.name} masuk Barangku.`);
+    onDone(item ? tr('Perubahan disimpan.') : tr('{a} masuk Barangku.', { a: input.name }));
   };
 
   const setStatus = async (status: ItemStatus) => {
@@ -217,10 +235,10 @@ export function ItemEditor({
       await itemService.update(item.id, { status });
       onDone(
         status === 'aktif'
-          ? 'Barang aktif lagi.'
+          ? tr('Barang aktif lagi.')
           : status === 'terjual'
-            ? 'Ditandai terjual — tidak dihitung di kekayaan.'
-            : 'Ditandai hilang — tidak dihitung di kekayaan.',
+            ? tr('Ditandai terjual — tidak dihitung di kekayaan.')
+            : tr('Ditandai hilang — tidak dihitung di kekayaan.'),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal mengubah status.');
@@ -238,7 +256,7 @@ export function ItemEditor({
     setBusy(true);
     try {
       await itemService.remove(item.id);
-      onDone('Barang dihapus.');
+      onDone(tr('Barang dihapus.'));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal menghapus.');
       setBusy(false);
@@ -264,7 +282,7 @@ export function ItemEditor({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
 
@@ -272,7 +290,7 @@ export function ItemEditor({
         <div className="relative h-[112px] w-[112px] shrink-0 overflow-hidden rounded-3xl bg-slate-100 dark:bg-slate-800">
           {shownPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element -- foto privat dari API (cookie), bukan aset statis
-            <img src={shownPhoto} alt={name || 'Foto barang'} className="h-full w-full object-cover" />
+            <img src={shownPhoto} alt={name || tr('Foto barang')} className="h-full w-full object-cover" />
           ) : (
             <span className={cn('flex h-full w-full items-center justify-center', CATEGORY_META[category].tone)}>
               <Icon size={38} strokeWidth={1.6} />
@@ -285,7 +303,7 @@ export function ItemEditor({
                 setPhoto(null);
                 setPhotoRemoved(true);
               }}
-              aria-label="Hapus foto"
+              aria-label={tr('Hapus foto')}
               className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white"
             >
               <X size={14} />
@@ -296,8 +314,8 @@ export function ItemEditor({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nama barang, mis. iPhone 15"
-            aria-label="Nama barang"
+            placeholder={tr('Nama barang, mis. iPhone 15')}
+            aria-label={tr('Nama barang')}
             maxLength={80}
             className={cn(input, 'fs-16 font-bold')}
             autoFocus={!item}
@@ -308,14 +326,14 @@ export function ItemEditor({
               onClick={() => camRef.current?.click()}
               className="flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 py-2.5 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
             >
-              <Camera size={15} /> Kamera
+              <Camera size={15} /> {tr('Kamera')}
             </button>
             <button
               type="button"
               onClick={() => galRef.current?.click()}
               className="flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 py-2.5 fs-12 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
             >
-              <ImagePlus size={15} /> Galeri
+              <ImagePlus size={15} /> {tr('Galeri')}
             </button>
           </div>
           <input
@@ -351,8 +369,8 @@ export function ItemEditor({
           )}
           <span className="min-w-0 flex-1">
             {scanning
-              ? 'AI sedang mengenali barang…'
-              : aiNote || 'Foto barang atau struknya bisa dibaca AI untuk mengisi form.'}
+              ? tr('AI sedang mengenali barang…')
+              : aiNote || tr('Foto barang atau struknya bisa dibaca AI untuk mengisi form.')}
           </span>
           {!scanning && photo && (
             <button
@@ -360,14 +378,14 @@ export function ItemEditor({
               onClick={() => void runScan(photo.base64)}
               className="shrink-0 rounded-full bg-violet-600 px-3 py-1.5 fs-11 font-bold text-white hover:bg-violet-700"
             >
-              {aiNote ? 'Ulangi' : 'Isi otomatis'}
+              {aiNote ? tr('Ulangi') : tr('Isi otomatis')}
             </button>
           )}
         </div>
       )}
 
       <div>
-        <span className={label}>Kategori</span>
+        <span className={label}>{tr('Kategori')}</span>
         <div className="grid grid-cols-4 gap-2">
           {ITEM_CATEGORIES.map((c) => {
             const M = CATEGORY_META[c];
@@ -394,32 +412,32 @@ export function ItemEditor({
                     on ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400',
                   )}
                 >
-                  {c}
+                  {teksKategoriBarang(c, alat)}
                 </span>
               </button>
             );
           })}
         </div>
-        <p className="mt-1.5 px-1 fs-11 text-slate-400">{CATEGORY_META[category].hint}</p>
+        <p className="mt-1.5 px-1 fs-11 text-slate-400">{tr(CATEGORY_META[category].hint)}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className={label}>Merek</span>
+          <span className={label}>{tr('Merek')}</span>
           <input
             value={brand}
             onChange={(e) => setBrand(e.target.value)}
-            placeholder="Apple, Honda…"
+            placeholder={tr('Apple, Honda…')}
             maxLength={60}
             className={input}
           />
         </label>
         <label className="block">
-          <span className={label}>Varian</span>
+          <span className={label}>{tr('Varian')}</span>
           <input
             value={variant}
             onChange={(e) => setVariant(e.target.value)}
-            placeholder="128 GB, 2024…"
+            placeholder={tr('128 GB, 2024…')}
             maxLength={60}
             className={input}
           />
@@ -428,26 +446,26 @@ export function ItemEditor({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className={label}>Harga beli</span>
+          <span className={label}>{tr('Harga beli')}</span>
           <span
             className={cn(
               input,
               'flex items-center gap-1.5 focus-within:bg-white focus-within:ring-indigo-500 dark:focus-within:bg-slate-900',
             )}
           >
-            <span className="text-slate-400">Rp</span>
+            <span className="text-slate-400">{tr('Rp')}</span>
             <input
               value={group(price)}
               onChange={(e) => setPrice(digits(e.target.value))}
               inputMode="numeric"
               placeholder="0"
-              aria-label="Harga beli"
+              aria-label={tr('Harga beli')}
               className="min-w-0 flex-1 bg-transparent tabular-nums outline-none"
             />
           </span>
         </label>
         <label className="block">
-          <span className={label}>Dibeli</span>
+          <span className={label}>{tr('Dibeli')}</span>
           <input
             type="date"
             value={purchaseDate}
@@ -459,19 +477,19 @@ export function ItemEditor({
       </div>
 
       <div>
-        <span className={label}>Garansi sampai</span>
+        <span className={label}>{tr('Garansi sampai')}</span>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setWarranty('')} className={chip(!warranty)}>
-            Tidak ada
+            {tr('Tidak ada')}
           </button>
           {[
-            [12, '1 tahun'],
-            [24, '2 tahun'],
-          ].map(([m, l]) => {
-            const v = addMonths(purchaseDate || today, m as number);
+            [12, 1],
+            [24, 2],
+          ].map(([m, y]) => {
+            const v = addMonths(purchaseDate || today, m);
             return (
-              <button key={l} type="button" onClick={() => setWarranty(v)} className={chip(warranty === v)}>
-                {l}
+              <button key={m} type="button" onClick={() => setWarranty(v)} className={chip(warranty === v)}>
+                {tr('{n} tahun', { n: y })}
               </button>
             );
           })}
@@ -479,23 +497,25 @@ export function ItemEditor({
             type="date"
             value={warranty}
             onChange={(e) => setWarranty(e.target.value)}
-            aria-label="Tanggal garansi habis"
+            aria-label={tr('Tanggal garansi habis')}
             className={cn(input, 'w-auto flex-1 py-2 fs-13')}
           />
         </div>
-        {warranty && <p className="mt-1.5 px-1 fs-11 text-slate-400">Diingatkan 30 & 7 hari sebelum garansi habis.</p>}
+        {warranty && (
+          <p className="mt-1.5 px-1 fs-11 text-slate-400">{tr('Diingatkan 30 & 7 hari sebelum garansi habis.')}</p>
+        )}
       </div>
 
       <div className="rounded-3xl bg-slate-50 p-4 dark:bg-slate-800/60">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">Nilai sekarang</span>
+          <span className="fs-12 font-semibold text-slate-500 dark:text-slate-400">{tr('Nilai sekarang')}</span>
           <span className="fsh-20 font-extrabold tabular-nums text-slate-900 dark:text-white">
             {formatIDR(estimate)}
           </span>
         </div>
         {mode === 'auto' && priceNum > 0 && (
           <p className="text-right fs-11 text-slate-400">
-            {dropPct > 0 ? `≈ turun ${dropPct}% dari harga beli` : 'Masih seharga belinya'}
+            {dropPct > 0 ? tr('≈ turun {n}% dari harga beli', { n: dropPct }) : tr('Masih seharga belinya')}
           </p>
         )}
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 dark:bg-slate-900">
@@ -515,12 +535,12 @@ export function ItemEditor({
                   : 'text-slate-500 dark:text-slate-400',
               )}
             >
-              {v.label}
+              {tr(v.label)}
             </button>
           ))}
         </div>
         <p className="mt-1.5 px-1 fs-11 text-slate-400">
-          {VALUE_MODES.find((v) => v.id === mode)?.desc}. Ikut dihitung di Kekayaan bersih.
+          {tr('{a}. Ikut dihitung di Kekayaan bersih.', { a: tr(VALUE_MODES.find((v) => v.id === mode)!.desc) })}
         </p>
         {mode === 'manual' && (
           <span
@@ -529,13 +549,13 @@ export function ItemEditor({
               'mt-2 flex items-center gap-1.5 bg-white focus-within:ring-indigo-500 dark:bg-slate-900',
             )}
           >
-            <span className="text-slate-400">Rp</span>
+            <span className="text-slate-400">{tr('Rp')}</span>
             <input
               value={group(manual)}
               onChange={(e) => setManual(digits(e.target.value))}
               inputMode="numeric"
-              placeholder="Harga kalau dijual sekarang"
-              aria-label="Nilai sekarang"
+              placeholder={tr('Harga kalau dijual sekarang')}
+              aria-label={tr('Nilai sekarang')}
               className="min-w-0 flex-1 bg-transparent tabular-nums outline-none"
             />
           </span>
@@ -543,13 +563,13 @@ export function ItemEditor({
       </div>
 
       <label className="block">
-        <span className={label}>Catatan</span>
+        <span className={label}>{tr('Catatan')}</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           maxLength={500}
-          placeholder="No. seri, toko, lokasi simpan… (opsional)"
+          placeholder={tr('No. seri, toko, lokasi simpan… (opsional)')}
           className={cn(input, 'resize-none')}
         />
       </label>
@@ -561,7 +581,7 @@ export function ItemEditor({
             onClick={onCancel}
             className="rounded-full bg-slate-100 px-5 py-3.5 fs-14 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
-            Batal
+            {tr('Batal')}
           </button>
         )}
         <button
@@ -571,7 +591,7 @@ export function ItemEditor({
           className="flex flex-1 items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 fs-15 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600"
         >
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}{' '}
-          {item ? 'Simpan perubahan' : 'Simpan barang'}
+          {item ? tr('Simpan perubahan') : tr('Simpan barang')}
         </button>
       </div>
 
@@ -584,18 +604,18 @@ export function ItemEditor({
                   href={`${pathname.startsWith('/app') ? '/app/ladang' : '/ladang'}?item=${item.id}`}
                   className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 fs-12 font-bold text-white hover:bg-emerald-700"
                 >
-                  <Sprout size={13} /> Jual di Ladangku
+                  <Sprout size={13} /> {tr('Jual di Ladangku')}
                 </Link>
                 <button type="button" onClick={() => setStatus('terjual')} disabled={busy} className={chip(false)}>
-                  Tandai terjual
+                  {tr('Tandai terjual')}
                 </button>
                 <button type="button" onClick={() => setStatus('hilang')} disabled={busy} className={chip(false)}>
-                  Tandai hilang / rusak
+                  {tr('Tandai hilang / rusak')}
                 </button>
               </>
             ) : (
               <button type="button" onClick={() => setStatus('aktif')} disabled={busy} className={chip(false)}>
-                Kembalikan ke aktif
+                {tr('Kembalikan ke aktif')}
               </button>
             )}
             <button
@@ -609,7 +629,7 @@ export function ItemEditor({
                   : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
               )}
             >
-              <Trash2 size={13} /> {confirmDelete ? 'Yakin hapus?' : 'Hapus'}
+              <Trash2 size={13} /> {confirmDelete ? tr('Yakin hapus?') : tr('Hapus')}
             </button>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { uploadToCloudinary } from '@/lib/cloudinary';
 import { shopService, type Shop } from '@/lib/services/shopService';
 import { kindOf } from '@/lib/usaha/jenis';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Logo toko (style.logoUrl, dipakai kasir, struk, laporan, daftar toko). Dua cara: unggah gambar sendiri
 // (Cloudinary, https) atau logo otomatis = SVG kecil (inisial/emoji di atas gradien), disimpan sebagai data URL
@@ -38,6 +39,7 @@ export const logoSvg = (text: string, [a, b]: [string, string], shape: 'kotak' |
 };
 
 export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) => void }) {
+  const { tr } = useTeks();
   const [busy, setBusy] = useState('');
   const [maker, setMaker] = useState(false);
   const [mode, setMode] = useState<'inisial' | 'emoji'>('inisial');
@@ -77,10 +79,10 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
     'flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold transition-colors disabled:opacity-50';
   return (
     <section className="rounded-3xl p-4 ring-1 ring-slate-100 dark:ring-slate-800">
-      <p className="fs-14 font-extrabold text-slate-900 dark:text-white">Logo toko</p>
-      <p className="mb-3 fs-12 text-slate-500 dark:text-slate-400">Tampil di daftar toko, kasir, struk, dan laporan.</p>
+      <p className="fs-14 font-extrabold text-slate-900 dark:text-white">{tr('Logo toko')}</p>
+      <p className="mb-3 fs-12 text-slate-500 dark:text-slate-400">{tr('Tampil di daftar toko, kasir, struk, dan laporan.')}</p>
       <div className="flex items-center gap-4">
-        <LogoUsaha src={logo} alt={`Logo ${shop.name}`} fallback={emoji} className="h-24 w-24 rounded-[26px] fsh-40" />
+        <LogoUsaha src={logo} alt={tr('Logo {a}', { a: shop.name })} fallback={emoji} className="h-24 w-24 rounded-[26px] fsh-40" />
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           <button
             type="button"
@@ -88,7 +90,7 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
             onClick={() => fileRef.current?.click()}
             className={cn(btn, 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900')}
           >
-            {busy === 'upload' ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />} Unggah gambar
+            {busy === 'upload' ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />} {tr('Unggah gambar')}
           </button>
           <button
             type="button"
@@ -96,17 +98,17 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
             onClick={() => setMaker((v) => !v)}
             className={cn(btn, 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300')}
           >
-            <Sparkles size={15} /> Buat logo
+            <Sparkles size={15} /> {tr('Buat logo')}
           </button>
           {logo && (
             <button
               type="button"
               disabled={busy !== ''}
               onClick={() => {
-                if (window.confirm('Hapus logo? Toko kembali memakai emoji.')) void save('', 'Logo dihapus.');
+                if (window.confirm(tr('Hapus logo? Toko kembali memakai emoji.'))) void save('', 'Logo dihapus.');
               }}
               className={cn(btn, 'px-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600')}
-              aria-label="Hapus logo"
+              aria-label={tr('Hapus logo')}
             >
               <Trash2 size={15} />
             </button>
@@ -139,7 +141,7 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
                   mode === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300',
                 )}
               >
-                {m === 'inisial' ? 'Huruf' : `Emoji ${emoji}`}
+                {m === 'inisial' ? tr('Huruf') : `Emoji ${emoji}`}
               </button>
             ))}
             <span className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
@@ -154,7 +156,7 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
                   shape === s ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300',
                 )}
               >
-                {s}
+                {tr(s)}
               </button>
             ))}
             {mode === 'inisial' && (
@@ -162,12 +164,12 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
                 value={text}
                 onChange={(e) => setText(e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 3))}
                 maxLength={3}
-                aria-label="Huruf logo"
+                aria-label={tr('Huruf logo')}
                 className="h-9 w-20 rounded-full bg-white px-3 text-center fs-13 font-extrabold tracking-wider ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
               />
             )}
           </div>
-          <p className="fs-12 text-slate-500 dark:text-slate-400">Ketuk salah satu untuk dipakai:</p>
+          <p className="fs-12 text-slate-500 dark:text-slate-400">{tr('Ketuk salah satu untuk dipakai:')}</p>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
             {options.map((src, i) => (
               <button
@@ -176,7 +178,7 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
                 disabled={busy !== ''}
                 onClick={() => save(src, 'Logo baru dipasang.')}
                 className="aspect-square overflow-hidden rounded-2xl ring-2 ring-transparent transition hover:scale-105 hover:ring-emerald-400 disabled:opacity-50"
-                aria-label={`Pakai logo warna ${i + 1}`}
+                aria-label={tr('Pakai logo warna {n}', { n: i + 1 })}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau SVG lokal */}
                 <img src={src} alt="" className="h-full w-full" />

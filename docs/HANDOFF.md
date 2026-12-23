@@ -4,13 +4,13 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.36.1; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.43.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
 | Akun | Status | Branch | Area |
 |---|---|---|---|
-| — | — | — | (akun B selesai; main = live 4.36.0) |
+| — | — | — | (akun B selesai; main = live 4.43.0) |
 
 Isi baris ini saat mulai (mis. "akun B · aktif · claude/xyz · Worker inbox"),
 kosongkan lagi saat selesai. Kalau ada akun lain tercatat aktif di area yang
@@ -18,20 +18,26 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — Web 4.43.0 (web saja), "gas" 23 Des (PR 75): finishing website publik (SEO, performa, aksesibilitas).** Tanpa SQL, Worker & native tidak berubah. Nomor 4.41.0 dan 4.42.0 dipakai PR 73.
+- **2026-12-23 — 4.45.0 (web saja), MENUNGGU "gas" (satu PR dengan 4.44.0, PR 73): 3 bahasa tahap 4C = Usahaku bagian pertama (daftar toko, buat toko, menu, Pengaturan toko).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
+  `SUDAH` ditambah `usahaku`. Teks `lib/usaha/jenis.ts` bertipe `Teks`, diterjemahkan saat tampil. Nominal ringkas: `usePendek()` di `lib/usaha/pendek.ts`. Teks katalog, brief website, contoh kode, dan perintah AI sengaja tetap Indonesia (perintah AI ditambah permintaan jawab dalam bahasa pengguna).
+  Berikutnya: 4D Beranda/Biaya/Kas/Arus kas/Tutup kasir, 4E Kasir/Pelanggan/Invoice, 4F Stok/Laporan/Tim, 4G layar pinjaman (teks saja).
+- **2026-12-23 — 4.44.0 (web saja), MENUNGGU "gas": 3 bahasa tahap 4B = Barangku + Koleksiku (tab Kekayaan di web, `/app/barangku`, `/app/koleksi`).** Tanpa SQL, native & Worker tidak berubah; rumus nilai barang/koleksi dan data tersimpan tidak berubah.
+  `lib/itemValue.ts`: `warrantyStatus` kini mengembalikan `{until, days, tone}` dan `itemAgeLabel` jadi `itemAgeMonths`; teksnya dirakit di `components/barangku/teksBarang.ts`. Kategori & kondisi disimpan tetap dalam Bahasa Indonesia.
+  Sekalian: tombol/lencana yang hilang di mode gelap dikunci warnanya lewat `style`. Berikutnya: Usahaku (dipecah beberapa rilis). Halaman publik & login: redesain sudah live di 4.40.0, terjemahannya menyusul.
+- **2026-12-23 — Web 4.43.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51208081750, PR 75): finishing website publik (SEO, performa, aksesibilitas).** Tanpa SQL, Worker & native tidak berubah. Nomor 4.41.0 dan 4.42.0 tidak pernah rilis (jadi 4.44.0 dan 4.45.0 di PR 73).
   Metadata halaman publik lewat `metaSitus()` (`src/lib/metaSitus.ts`); daftar, lupa, reset = noindex, **login tetap diindeks** (keputusan Bos, sitelink Google). JSON-LD pindah dari layout akar ke beranda + panduan; harga di JSON-LD = `STANDARD_PRICING`.
   Kamus en/zh (`lib/bahasa/kamus.ts`) sekarang `import()` terpisah, hanya diunduh kalau bahasanya bukan Indonesia; `tulis-offline.mjs` tetap menyimpannya untuk mode offline. Jangan impor `KAMUS` sebagai nilai dari komponen (cukup `useTeks()`), nanti 155 KB ikut lagi ke semua halaman.
   Alamat tak dikenal masih menampilkan halaman kosong (404 tanpa isi): `[assets]` di wrangler.toml belum punya `not_found_handling`. Halamannya sudah ada (`app/not-found.tsx`), tapi mengaktifkannya bisa membuat navigasi `/api/auth/google` tidak sampai ke Worker (compat date ≥ 2025-04), jadi uji dulu.
   `Reveal` tanpa framer-motion: HTML statis selalu terlihat, disembunyikan hanya oleh JavaScript.
-- **2026-12-23 — Web 4.40.0 (web saja), "gas" 23 Des (PR 74): desain ulang website publik + `/auth/*`.** Branch `claude/project-thread-k99li8`. Frontend saja: tanpa SQL, Worker & native tidak berubah. Nomor 4.38.0 dan 4.39.0 dipakai PR 73.
+- **2026-12-23 — Web 4.40.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51202356452, PR 74): desain ulang website publik + `/auth/*`.** Branch `claude/project-thread-k99li8`. Frontend saja: tanpa SQL, Worker & native tidak berubah. Nomor 4.38.0 dan 4.39.0 tidak pernah rilis (jadi 4.44.0 dan 4.45.0 di PR 73).
   Warna publik lewat kelas `.situs` di akar halaman (`globals.css`): memetakan indigo/violet/slate ke biru merek, jadi komponen bersama ikut biru tanpa diubah. Area member, `/app`, `/masuk` tidak memakainya. Komponen baru di `components/situs/*` dan `components/landing/{HeroVisual,HargaSection,FaqSection}`; `AppShowcase` & `CountUp` dihapus.
   Harga pengunjung = daftar standar `lib/paket.ts` (tidak ada endpoint harga publik); yang sudah login melihat paket dari admin. Kata "Koperasi" dan fitur pinjaman uang tidak dipromosikan (keputusan Bos).
   Belum: uji di HP asli, login Google sungguhan, `/terms` masih menyebut paket lama.
-- **2026-12-23 — 4.37.0 (web saja), "gas" 23 Des (PR 71): 3 bahasa tahap 4A = Pajak Center, Langgananku, Dompet Bersama (web + `/app/langganan`, `/app/dompet-bersama`).** Tanpa SQL, native & Worker tidak berubah; hitungan pajak dan data tersimpan tidak berubah.
+- **2026-12-23 — 4.37.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51195861905, PR 71): 3 bahasa tahap 4A = Pajak Center, Langgananku, Dompet Bersama (web + `/app/langganan`, `/app/dompet-bersama`).** Tanpa SQL, native & Worker tidak berubah; hitungan pajak dan data tersimpan tidak berubah.
   `SUDAH` ditambah `pajak-center|langganan|dompet-bersama`. Teks salin-ke-Coretax, ekspor Excel, dan `lib/pajak/*` sengaja tetap Indonesia; judul tenggat disusun ulang saat tampil (`judulTenggat`).
   Pesan error di state disimpan dalam Bahasa Indonesia, diterjemahkan saat tampil lewat `trBebas()`. Sekalian: perbaikan mode gelap tombol Tambah Langgananku & teks kartu ungu Dompet Bersama.
   Berikutnya: 4B Barangku + Koleksiku, lalu Usahaku.
-- **2026-12-23 — Web 4.36.2 (belum deploy, menunggu "gas"): APK terkunci saat halaman dimuat ulang.** `KunciAplikasi` menganggap setiap muat ulang penuh (pembaruan otomatis `VersionWatcher`, halaman versi web) sebagai aplikasi baru dibuka. Sekarang ada penanda `leosiqra_kunci_terbuka` di sessionStorage (uid + waktu, berlaku < 1 menit sejak halaman ditinggalkan); server tetap penentu lewat 423. Tanpa SQL, tanpa perubahan native. Belum dicoba di HP asli.
+- **2026-12-23 — Web 4.36.2 (LIVE 23 Des, run 51195091861, PR 72): APK terkunci saat halaman dimuat ulang.** `KunciAplikasi` menganggap setiap muat ulang penuh (pembaruan otomatis `VersionWatcher`, halaman versi web) sebagai aplikasi baru dibuka. Sekarang ada penanda `leosiqra_kunci_terbuka` di sessionStorage (uid + waktu, berlaku < 1 menit sejak halaman ditinggalkan); server tetap penentu lewat 423. Tanpa SQL, tanpa perubahan native. Belum dicoba di HP asli.
 - **2026-12-23 — Tahap 1 audit (S1 akun NONAKTIF, H2 pembayaran dobel, S3 2FA): LIVE sebagai web 4.36.1 (PR #69, Deploy main #308, run 51191327849).** Branch `claude/project-thread-qbqvzq`, web + Worker, native tidak berubah. SQL 0057 dijalankan Bos di D1 Console (belum dikonfirmasi). Belum dicek: login Google dan 2FA di HP asli.
   SQL `0057_kode_pemulihan_2fa.sql` (hanya menambah tabel, boleh sebelum/sesudah deploy; tanpa tabel = 2FA jalan tanpa kode pemulihan).
   NONAKTIF ditolak di `readSession`, semua jalur login, akun tim & webhook toko; ubah status lewat admin mencabut sesi + token MCP. Tiket yang pernah disetujui (`approved_at` terisi) final; pembatalan = `POST /api/admin/payments/:id/batalkan` (keadaan paket sebelum/sesudah ada di `package_json.$.aktivasi`).

@@ -8,6 +8,7 @@ import { ACCOUNT_KINDS, CHANNEL_SUGGEST, SHOP_KINDS, accountEmoji, channelsOf, k
 import { cn, formatIDR } from '@/lib/utils';
 import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { LogoToko } from './LogoToko';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const money = (v: string) => Number(v.replace(/\D/g, '').slice(0, 11) || '0');
 
@@ -42,13 +43,14 @@ const box = 'rounded-3xl p-4 ring-1 ring-slate-100 dark:ring-slate-800';
 const title = 'fs-14 font-extrabold text-slate-900 dark:text-white';
 
 function JenisToko({ shop, onToast }: { shop: Shop; onToast: (m: string) => void }) {
+  const { tr } = useTeks();
   const [busy, setBusy] = useState(false);
   const pick = async (id: string) => {
     if (id === shop.kind) return;
     setBusy(true);
     try {
       await shopService.update(shop.id, { kind: id });
-      onToast(`Jenis usaha: ${kindOf(id)?.label ?? id}.`);
+      onToast(tr('Jenis usaha: {a}.', { a: tr(kindOf(id)?.label ?? 'Usaha') }));
     } catch (e) {
       onToast(e instanceof Error ? e.message : 'Gagal menyimpan.');
     }
@@ -56,8 +58,8 @@ function JenisToko({ shop, onToast }: { shop: Shop; onToast: (m: string) => void
   };
   return (
     <section className={box}>
-      <p className={title}>Jenis usaha</p>
-      <p className="mb-2 fs-12 text-slate-500 dark:text-slate-400">Menentukan tips, jalur jualan bawaan, dan tab Stok.</p>
+      <p className={title}>{tr('Jenis usaha')}</p>
+      <p className="mb-2 fs-12 text-slate-500 dark:text-slate-400">{tr('Menentukan tips, jalur jualan bawaan, dan tab Stok.')}</p>
       <div className="flex flex-wrap gap-1.5">
         {SHOP_KINDS.map((k) => (
           <button
@@ -73,7 +75,7 @@ function JenisToko({ shop, onToast }: { shop: Shop; onToast: (m: string) => void
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
             )}
           >
-            {k.emoji} {k.label}
+            {k.emoji} {tr(k.label)}
           </button>
         ))}
       </div>
@@ -82,6 +84,7 @@ function JenisToko({ shop, onToast }: { shop: Shop; onToast: (m: string) => void
 }
 
 function JalurJualan({ shop, onToast }: { shop: Shop; onToast: (m: string) => void }) {
+  const { tr, trBebas } = useTeks();
   const [ch, setCh] = useState<ShopChannels>(() => channelsOf(shop));
   const [custom, setCustom] = useState({ langsung: '', marketplace: '' });
   const [busy, setBusy] = useState(false);
@@ -119,7 +122,7 @@ function JalurJualan({ shop, onToast }: { shop: Shop; onToast: (m: string) => vo
                   : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
               )}
             >
-              {n}
+              {CHANNEL_SUGGEST[t].includes(n) ? trBebas(n) : n}
             </button>
           ))}
         </div>
@@ -128,7 +131,7 @@ function JalurJualan({ shop, onToast }: { shop: Shop; onToast: (m: string) => vo
             value={custom[t]}
             onChange={(e) => setCustom({ ...custom, [t]: e.target.value })}
             maxLength={24}
-            placeholder="Tambah lain…"
+            placeholder={tr('Tambah lain…')}
             className={cn(fieldCls, 'px-3 py-2 fs-13')}
           />
           <button
@@ -139,7 +142,7 @@ function JalurJualan({ shop, onToast }: { shop: Shop; onToast: (m: string) => vo
               if (n && !ch[t].includes(n)) setCh((c) => ({ ...c, [t]: [...c[t], n].slice(0, 12) }));
               setCustom({ ...custom, [t]: '' });
             }}
-            aria-label="Tambah jalur"
+            aria-label={tr('Tambah jalur')}
             className="rounded-full bg-slate-900 px-3 text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"
           >
             <Plus size={15} />
@@ -150,22 +153,23 @@ function JalurJualan({ shop, onToast }: { shop: Shop; onToast: (m: string) => vo
   };
   return (
     <section className={cn(box, 'space-y-4')}>
-      <p className={title}>Jalur jualan</p>
-      {group('langsung', 'Langsung (tanpa biaya)', 'IG, WA, offline, website — uang langsung masuk kas.')}
-      {group('marketplace', 'Marketplace / e-commerce (ada biaya)', 'Biaya admin diisi sendiri tiap penjualan. Kosongkan kalau tidak jualan di marketplace.')}
+      <p className={title}>{tr('Jalur jualan')}</p>
+      {group('langsung', tr('Langsung (tanpa biaya)'), tr('IG, WA, offline, website — uang langsung masuk kas.'))}
+      {group('marketplace', tr('Marketplace / e-commerce (ada biaya)'), tr('Biaya admin diisi sendiri tiap penjualan. Kosongkan kalau tidak jualan di marketplace.'))}
       <button
         type="button"
         onClick={save}
         disabled={busy}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3 fs-14 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
       >
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Simpan jalur jualan
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {tr('Simpan jalur jualan')}
       </button>
     </section>
   );
 }
 
 function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccount[]; onToast: (m: string) => void }) {
+  const { tr } = useTeks();
   const kas = accounts.filter((a) => !a.archived);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -185,10 +189,9 @@ function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccou
   };
   return (
     <section className={box}>
-      <p className={title}>Kas usaha</p>
+      <p className={title}>{tr('Kas usaha')}</p>
       <p className="mb-2 fs-12 text-slate-500 dark:text-slate-400">
-        Kas utama ★ dipakai kasir tim & penjualan dari website. Saldo hanya berubah lewat penjualan, biaya, setor, ambil,
-        atau pindah kas.
+        {tr('Kas utama ★ dipakai kasir tim & penjualan dari website. Saldo hanya berubah lewat penjualan, biaya, setor, ambil, atau pindah kas.')}
       </p>
       <ul className="divide-y divide-slate-100 dark:divide-slate-800">
         {kas.map((a) => (
@@ -201,8 +204,8 @@ function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccou
             <button
               type="button"
               disabled={a.isDefault || busy !== ''}
-              onClick={() => run(`d${a.id}`, () => shopBookService.updateAccount(shop.id, a.id, { isDefault: true }), `${a.name} jadi kas utama.`)}
-              aria-label={a.isDefault ? 'Kas utama' : `Jadikan ${a.name} kas utama`}
+              onClick={() => run(`d${a.id}`, () => shopBookService.updateAccount(shop.id, a.id, { isDefault: true }), tr('{a} jadi kas utama.', { a: a.name }))}
+              aria-label={a.isDefault ? tr('Kas utama') : tr('Jadikan {a} kas utama', { a: a.name })}
               className={cn('rounded-full p-2', a.isDefault ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500')}
             >
               <Star size={16} fill={a.isDefault ? 'currentColor' : 'none'} />
@@ -211,22 +214,22 @@ function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccou
               type="button"
               disabled={busy !== ''}
               onClick={() => {
-                const n = window.prompt('Nama kas', a.name)?.trim();
+                const n = window.prompt(tr('Nama kas'), a.name)?.trim();
                 if (n && n !== a.name) void run(`r${a.id}`, () => shopBookService.updateAccount(shop.id, a.id, { name: n }), 'Nama kas diubah.');
               }}
               className="rounded-full px-2 py-1 fs-12 font-bold text-violet-600 hover:bg-violet-50"
             >
-              Ubah
+              {tr('Ubah')}
             </button>
             {kas.length > 1 && (
               <button
                 type="button"
                 disabled={busy !== ''}
                 onClick={() => {
-                  if (window.confirm(`Hapus kas ${a.name}? Saldo harus nol dulu.`))
+                  if (window.confirm(tr('Hapus kas {a}? Saldo harus nol dulu.', { a: a.name })))
                     void run(`x${a.id}`, () => shopBookService.removeAccount(shop.id, a.id), 'Kas dihapus.');
                 }}
-                aria-label={`Hapus ${a.name}`}
+                aria-label={tr('Hapus {a}', { a: a.name })}
                 className="rounded-full p-2 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
               >
                 <Trash2 size={15} />
@@ -238,33 +241,33 @@ function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccou
       {adding ? (
         <div className="mt-3 space-y-2 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/50">
           <div className="flex items-center justify-between">
-            <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">Kas baru</p>
-            <button type="button" onClick={() => setAdding(false)} aria-label="Tutup" className="text-slate-400">
+            <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('Kas baru')}</p>
+            <button type="button" onClick={() => setAdding(false)} aria-label={tr('Tutup')} className="text-slate-400">
               <X size={16} />
             </button>
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="block">
-              <span className={labelCls}>Nama</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="mis. BCA Usaha" className={fieldCls} />
+              <span className={labelCls}>{tr('Nama')}</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={tr('mis. BCA Usaha')} className={fieldCls} />
             </label>
             <label className="block">
-              <span className={labelCls}>Jenis</span>
+              <span className={labelCls}>{tr('Jenis')}</span>
               <select value={kind} onChange={(e) => setKind(e.target.value)} className={fieldCls}>
                 {ACCOUNT_KINDS.map((k) => (
                   <option key={k.id} value={k.id}>
-                    {k.emoji} {k.label}
+                    {k.emoji} {tr(k.label)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="block">
-              <span className={labelCls}>Saldo sekarang</span>
+              <span className={labelCls}>{tr('Saldo sekarang')}</span>
               <input
                 value={opening ? opening.toLocaleString('id-ID') : ''}
                 onChange={(e) => setOpening(money(e.target.value))}
                 inputMode="numeric"
-                placeholder="Rp 0"
+                placeholder={tr('Rp 0')}
                 className={cn(fieldCls, 'tabular-nums')}
               />
             </label>
@@ -287,7 +290,7 @@ function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccou
             }
             className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-2.5 fs-13 font-bold text-white disabled:opacity-50"
           >
-            {busy === 'add' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Tambah kas
+            {busy === 'add' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {tr('Tambah kas')}
           </button>
         </div>
       ) : (
@@ -296,7 +299,7 @@ function KasUsaha({ shop, accounts, onToast }: { shop: Shop; accounts: ShopAccou
           onClick={() => setAdding(true)}
           className="mt-2 flex items-center gap-1 fs-13 font-bold text-emerald-700 dark:text-emerald-300"
         >
-          <Plus size={14} /> Tambah kas (bank usaha, saldo marketplace, deposit supplier)
+          <Plus size={14} /> {tr('Tambah kas (bank usaha, saldo marketplace, deposit supplier)')}
         </button>
       )}
     </section>

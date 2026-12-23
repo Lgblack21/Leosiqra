@@ -218,6 +218,8 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.37.0 | 23 Des 2026 | Pajak, Langganan & Dompet Bersama 3 bahasa |
 | 4.40.0 | 23 Des 2026 | Website, halaman masuk, dan halaman daftar tampil baru |
 | 4.43.0 | 23 Des 2026 | Website lebih cepat dan lebih mudah ditemukan |
+| 4.44.0 | 23 Des 2026 | Barangku dan Koleksiku dalam 3 bahasa |
+| 4.45.0 | 23 Des 2026 | Usahaku dalam 3 bahasa, bagian pertama |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -231,6 +233,18 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.45.0 — 2026-12-23 — Usahaku dalam 3 bahasa, bagian pertama
+
+- **Usahaku**, bagian pertama, sekarang bisa dibaca dalam Bahasa Indonesia, English, dan 中文, di web maupun di aplikasi HP: daftar toko, buat toko dan cari ide usaha, menu samping dan menu bawah, serta semua Pengaturan toko (logo, jenis usaha, jalur jualan, produk, varian, kas, dan sambungan website).
+- Nama toko, produk, dan kas yang kamu tulis sendiri tidak diubah. Katalog yang disebar ke pembeli juga tetap Bahasa Indonesia.
+- Isi Kasir, Ringkasan, Biaya, Stok, Laporan, dan Tim di Usahaku masih Bahasa Indonesia, menyusul di rilis berikutnya.
+
+## 4.44.0 — 2026-12-23 — Barangku dan Koleksiku dalam 3 bahasa
+
+- **Barangku dan Koleksiku** sekarang bisa dibaca dalam Bahasa Indonesia, English, dan 中文, di web maupun di aplikasi HP: daftar, form tambah dan ubah, garansi, kartu Pokémon, sampai impor dari Steam. Nama barang, merek, dan catatan yang kamu tulis sendiri tidak diubah.
+- **Diperbaiki:** di mode gelap, tombol Tambah, lencana garansi, dan peringatan garansi hampir habis di dua halaman itu tidak terbaca.
+- Usahaku, Olahragaku, Ladangku, dan beberapa fitur lain masih Bahasa Indonesia, menyusul di tahap berikutnya. Pesan error dari server juga belum.
 
 ## 4.43.0 — 2026-12-23 — Website lebih cepat dan lebih mudah ditemukan
 
