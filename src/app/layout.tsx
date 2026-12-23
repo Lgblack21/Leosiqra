@@ -95,6 +95,7 @@ import SinkronOtomatis from '@/components/offline/SinkronOtomatis';
 import { NoZoomGuard } from '@/components/NoZoomGuard';
 import { TEXT_SIZE_BOOT } from '@/lib/textSizeBoot';
 import { TEMA_BOOT } from '@/lib/temaBoot';
+import { DEMO_BOOT } from '@/lib/demo/sesi';
 import { SPLASH_BOOT } from '@/lib/splashLanjut';
 import LogoUpdateBanner from '@/components/LogoUpdateBanner';
 import { InstallPromptCatcher } from '@/components/install/InstallPromptCatcher';
@@ -102,6 +103,7 @@ import { InstallBanner } from '@/components/install/InstallBanner';
 import { ApkUpdatePrompt } from '@/components/install/ApkUpdatePrompt';
 import { WebAnalytics } from '@/components/privacy/WebAnalytics';
 import { SignupSourceCatcher } from '@/components/SignupSourceCatcher';
+import BilahDemo from '@/components/demo/BilahDemo';
 import KunciAplikasi from '@/components/app/KunciAplikasi';
 
 export default function RootLayout({
@@ -124,6 +126,8 @@ export default function RootLayout({
             Home Screen" cuma jadi bookmark biasa (bukan app standalone),
             jadi navigator.standalone tetap false dan Web Push tidak jalan. */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        {/* Mode demo (/contoh): server & penyimpanan sementara dipasang sebelum skrip lain membaca data. */}
+        <script dangerouslySetInnerHTML={{ __html: DEMO_BOOT }} />
         {/* Ukuran teks tersimpan (Pengaturan → Tampilan) diterapkan sebelum halaman digambar. */}
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT + TEMA_BOOT + SPLASH_BOOT }} />
       </head>
@@ -139,6 +143,7 @@ export default function RootLayout({
         <InstallBanner />
         <ApkUpdatePrompt />
         <KunciAplikasi />
+        <BilahDemo />
         <WebAnalytics />
       </body>
     </html>

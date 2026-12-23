@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-24 (deploy terakhir: web 4.63.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-24 (deploy terakhir: web 4.65.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-24 — 4.65.0 (web + Worker), menunggu "gas": 3 bahasa tahap 5C bagian 2 = push, daftar notifikasi, email, rekap mingguan & bulanan. Ini bagian terakhir tahap 5.** Tanpa SQL migrasi, native tidak berubah. (4.64.0 dipakai PR 92, demo.)
+- **2026-12-24 — 4.66.0 (web saja; 4.64.0 tidak dipakai), menunggu "gas": demo `/contoh` didesain ulang, semua fitur bisa dibuka.** Tanpa SQL, native & kode Worker tidak berubah.
+  Demo = aplikasi asli + kode Worker asli (`cloudflare/src/index.ts`) yang dirakit `scripts/buat-demo.mjs` ke `public/demo/` (otomatis di predev/prebuild) dan jalan di Web Worker browser di atas sql.js. Isi data di `src/demo/server/isi*.ts`, transaksi harian (1–2 per tanggal, tetap per tanggal) di `harian.ts`, pemisah penyimpanan & jaringan di `src/demo/pasang.ts`. Penanda demo di `sessionStorage`, jadi hanya tab itu; keluar atau buka halaman publik = data dibuang.
+  Endpoint baru otomatis ikut jalan di demo. Yang memanggil layanan luar baru perlu ditambah di `jaringan.ts`/`TIDAK_BISA` (`inti.ts`), kalau tidak jawabannya 503. Tabel baru harus ada di migrasi. Usaha pinjaman sengaja tidak diisi contoh. Uji cepat: `node scripts/buat-demo.mjs --uji <file>`.
+- **2026-12-24 — 4.65.0 (web + Worker), LIVE 24 Des (PR 94, run 51426930010): 3 bahasa tahap 5C bagian 2 = push, daftar notifikasi, email, rekap mingguan & bulanan. Ini bagian terakhir tahap 5.** Tanpa SQL migrasi, native tidak berubah.
   Bahasa akun disimpan di `$.prefs.bahasa` (metadata_json) oleh `simpanBahasaAkun()` saat `GET /api/member/preferences`, dari cookie `leosiqra_bahasa`. Dua perangkat dengan bahasa beda: yang terakhir dibuka yang dipakai. Push dan cron membacanya lewat `sqlBahasa()` di query yang sudah ada.
   Tabel `notifications` tetap menyimpan bahasa Indonesia; push diterjemahkan saat dikirim (`teksNotif`), daftar notifikasi saat tampil (`useTeks().notif`), dua-duanya dari `src/lib/bahasa/polaNotif.ts`. **Mengubah atau menambah kalimat push di Worker = ubah juga barisnya di file itu**, kalau tidak teksnya tampil Indonesia. Pengumuman admin tidak diterjemahkan. Belum dicek: push & email sungguhan di HP/inbox.
 - **2026-12-24 — 4.63.0 (web + Worker), LIVE 24 Des (PR 93, run 51407738134): 3 bahasa tahap 5C bagian 1 = jawaban AI & pesan galat server.** Tanpa SQL, native tidak berubah.

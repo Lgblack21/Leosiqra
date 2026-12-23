@@ -65,3 +65,6 @@ resources/
 public/logos/
 public/maplibre-gl-worker.mjs
 scripts/hero-paint/*.png
+
+# server demo, dirakit ulang tiap build (scripts/buat-demo.mjs)
+/public/demo/

@@ -2,9 +2,9 @@ import { metaSitus } from '@/lib/metaSitus';
 
 // Mode contoh: aplikasi dengan data rekaan, tanpa akun, bukan halaman konten.
 export const metadata = metaSitus({
-  title: 'Contoh Aplikasi | Leosiqra',
+  title: 'Demo Aplikasi | Leosiqra',
   description:
-    'Coba Leosiqra dengan data contoh: ringkasan harian, transaksi, laporan bulanan, dan dompet, tanpa daftar.',
+    'Coba semua fitur Leosiqra dengan data contoh yang bisa diubah, langsung di browser dan tanpa daftar.',
   path: '/contoh',
   index: false,
 });
