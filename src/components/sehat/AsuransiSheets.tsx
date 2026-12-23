@@ -21,6 +21,7 @@ import { INSURERS, insurerByKey, prettyPhone, telHref, waHref, type Insurer } fr
 import { newRequestId } from '@/lib/meals';
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
+import { useTampilSehat } from '@/lib/sehatTampil';
 
 export const inputCls =
   'w-full rounded-xl bg-slate-100 px-3 py-2.5 fs-14 font-semibold text-slate-800 outline-none placeholder:font-medium placeholder:text-slate-400 focus:ring-2 focus:ring-teal-300 dark:bg-slate-800 dark:text-slate-100';
@@ -46,10 +47,11 @@ export function MoneyInput({
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
+  const { tr } = useTeks();
   return (
     <div className="relative">
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 fs-14 font-bold text-slate-400">
-        Rp
+        {tr('Rp')}
       </span>
       <input
         inputMode="numeric"
@@ -195,10 +197,11 @@ function AccountSelect({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const { tr } = useTeks();
   if (!accounts.length)
-    return <p className="fs-12.5 text-slate-500">Tambah rekening Rupiah dulu supaya bisa dicatat.</p>;
+    return <p className="fs-12.5 text-slate-500">{tr('Tambah rekening Rupiah dulu supaya bisa dicatat.')}</p>;
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Rekening" className={inputCls}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={tr('Rekening')} className={inputCls}>
       {accounts.map((a) => (
         <option key={a.id} value={a.id}>
           {a.name}
@@ -208,9 +211,10 @@ function AccountSelect({
   );
 }
 function Err({ msg }: { msg: string }) {
+  const { trBebas } = useTeks();
   return msg ? (
     <p className="rounded-2xl bg-rose-50 px-3.5 py-2.5 fs-13 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-      {msg}
+      {trBebas(msg)}
     </p>
   ) : null;
 }
@@ -259,14 +263,16 @@ export function CostSheet({
   const rid = useRef(newRequestId());
   const [amount, setAmount] = useState('');
   const [sub, setSub] = useState<string>('Obat');
+  const { tr } = useTeks();
+  const { nama } = useTampilSehat();
   const [note, setNote] = useState('');
   const [date, setDate] = useState(today);
   const [acc, setAcc] = useState(accounts[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const save = async () => {
-    if (!digits(amount)) return setErr('Isi nominal biayanya.');
-    if (!acc) return setErr('Pilih rekening.');
+    if (!digits(amount)) return setErr(tr('Isi nominal biayanya.'));
+    if (!acc) return setErr(tr('Pilih rekening.'));
     setBusy(true);
     setErr('');
     try {
@@ -278,49 +284,49 @@ export function CostSheet({
         account_id: acc,
         date,
       });
-      onSaved(`${formatIDR(digits(amount))} dicatat sebagai biaya kesehatan.`);
+      onSaved(tr('{a} dicatat sebagai biaya kesehatan.', { a: formatIDR(digits(amount)) }));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
       setBusy(false);
     }
   };
   return (
     <SheetShell
-      title="Catat biaya kesehatan"
+      title={tr('Catat biaya kesehatan')}
       onClose={onClose}
       footer={
         <PrimaryButton busy={busy} onClick={() => void save()}>
-          Simpan biaya
+          {tr('Simpan biaya')}
         </PrimaryButton>
       }
     >
       <Err msg={err} />
-      <Field label="Nominal">
+      <Field label={tr('Nominal')}>
         <MoneyInput value={amount} onChange={setAmount} />
       </Field>
       <div>
-        <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">Untuk</span>
-        <Chips items={COST_SUBS.map((s) => ({ id: s, label: s }))} value={sub} onChange={setSub} />
+        <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">{tr('Untuk')}</span>
+        <Chips items={COST_SUBS.map((s) => ({ id: s, label: nama(s) }))} value={sub} onChange={setSub} />
       </div>
-      <Field label="Keterangan (opsional)">
+      <Field label={tr('Keterangan (opsional)')}>
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={120}
-          placeholder="mis. Obat flu di apotek"
+          placeholder={tr('mis. Obat flu di apotek')}
           className={inputCls}
         />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Tanggal">
+        <Field label={tr('Tanggal')}>
           <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} className={inputCls} />
         </Field>
-        <Field label="Dari rekening">
+        <Field label={tr('Dari rekening')}>
           <AccountSelect accounts={accounts} value={acc} onChange={setAcc} />
         </Field>
       </div>
       <p className="fs-12 text-slate-500 dark:text-slate-400">
-        Masuk ke Transaksi sebagai pengeluaran kategori Kesehatan, dan saldo rekeningnya ikut berkurang.
+        {tr('Masuk ke Transaksi sebagai pengeluaran kategori Kesehatan, dan saldo rekeningnya ikut berkurang.')}
       </p>
     </SheetShell>
   );
@@ -334,17 +340,19 @@ function InsurerPicker({
   onPick: (i: Insurer | null, name?: string) => void;
   onClose: () => void;
 }) {
+  const { tr } = useTeks();
+  const { nama } = useTampilSehat();
   const [q, setQ] = useState('');
   const list = useMemo(() => INSURERS.filter((i) => i.name.toLowerCase().includes(q.trim().toLowerCase())), [q]);
   return (
-    <SheetShell title="Pilih asuransimu" onClose={onClose}>
+    <SheetShell title={tr('Pilih asuransimu')} onClose={onClose}>
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari asuransi"
+          placeholder={tr('Cari asuransi')}
           className={cn(inputCls, 'pl-9')}
         />
       </div>
@@ -359,7 +367,7 @@ function InsurerPicker({
             <InsurerTile insurer={i} name={i.name} size={40} />
             <span className="min-w-0">
               <span className="block truncate fs-14 font-bold text-slate-800 dark:text-slate-100">{i.name}</span>
-              <span className="block fs-12 text-slate-500">{i.tags.join(' · ')}</span>
+              <span className="block fs-12 text-slate-500">{i.tags.map(nama).join(' · ')}</span>
             </span>
           </button>
         ))}
@@ -369,7 +377,7 @@ function InsurerPicker({
             onClick={() => onPick(null, q.trim())}
             className="w-full rounded-2xl bg-slate-50 p-3 text-left fs-13 font-bold text-teal-700 dark:bg-slate-800 dark:text-teal-300"
           >
-            + Pakai “{q.trim()}”
+            {tr('+ Pakai “{a}”', { a: q.trim() })}
           </button>
         ) : null}
       </div>
@@ -391,6 +399,8 @@ export function PolicySheet({
   onClose: () => void;
   onSaved: (m: string) => void;
 }) {
+  const { b, tr } = useTeks();
+  const { nama } = useTampilSehat();
   const [insurer, setInsurer] = useState<Insurer | null>(policy ? insurerByKey(policy.insurer_key) : (preset ?? null));
   const [insurerName, setInsurerName] = useState(policy?.insurer_name ?? preset?.name ?? '');
   const [picking, setPicking] = useState(false);
@@ -411,7 +421,7 @@ export function PolicySheet({
   const [confirmDel, setConfirmDel] = useState(false);
 
   const save = async () => {
-    if (!insurerName.trim()) return setErr('Pilih asuransinya dulu.');
+    if (!insurerName.trim()) return setErr(tr('Pilih asuransinya dulu.'));
     setBusy(true);
     setErr('');
     const body: PolicyInput = {
@@ -433,9 +443,9 @@ export function PolicySheet({
     try {
       if (policy) await healthService.updatePolicy(policy.id, body);
       else await healthService.addPolicy(body);
-      onSaved(policy ? 'Polis diperbarui.' : `${insurerName.trim()} ditambahkan ke Polisku.`);
+      onSaved(policy ? tr('Polis diperbarui.') : tr('{a} ditambahkan ke Polisku.', { a: insurerName.trim() }));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
       setBusy(false);
     }
   };
@@ -444,9 +454,9 @@ export function PolicySheet({
     setBusy(true);
     try {
       await healthService.removePolicy(policy.id);
-      onSaved('Polis dihapus. Riwayat bayar premi tetap ada di Transaksi.');
+      onSaved(tr('Polis dihapus. Riwayat bayar premi tetap ada di Transaksi.'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menghapus.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menghapus.'));
       setBusy(false);
     }
   };
@@ -469,7 +479,7 @@ export function PolicySheet({
 
   return (
     <SheetShell
-      title={policy ? 'Ubah polis' : 'Tambah asuransi'}
+      title={policy ? tr('Ubah polis') : tr('Tambah asuransi')}
       onClose={onClose}
       footer={
         <>
@@ -481,12 +491,12 @@ export function PolicySheet({
                 onClick={() => void remove()}
                 className="flex h-12 items-center gap-1.5 rounded-2xl bg-rose-600 px-4 fs-14 font-bold text-white"
               >
-                <Trash2 size={16} /> Yakin hapus
+                <Trash2 size={16} /> {tr('Yakin hapus')}
               </button>
             ) : (
               <button
                 type="button"
-                aria-label="Hapus polis"
+                aria-label={tr('Hapus polis')}
                 onClick={() => setConfirmDel(true)}
                 className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
               >
@@ -495,13 +505,13 @@ export function PolicySheet({
             )
           ) : null}
           <PrimaryButton busy={busy} onClick={() => void save()}>
-            {policy ? 'Simpan perubahan' : 'Simpan polis'}
+            {policy ? tr('Simpan perubahan') : tr('Simpan polis')}
           </PrimaryButton>
         </>
       }
     >
       <Err msg={err} />
-      <Field label="Asuransi">
+      <Field label={tr('Asuransi')}>
         <button
           type="button"
           onClick={() => setPicking(true)}
@@ -509,102 +519,106 @@ export function PolicySheet({
         >
           {insurerName ? <InsurerTile insurer={insurer} name={insurerName} size={30} /> : null}
           <span className={cn('flex-1', !insurerName && 'font-medium text-slate-400')}>
-            {insurerName || 'Pilih asuransimu'}
+            {insurerName || tr('Pilih asuransimu')}
           </span>
         </button>
       </Field>
       <div>
-        <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">Jenis</span>
-        <Chips items={POLICY_KINDS} value={kind} onChange={setKind} />
+        <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">{tr('Jenis')}</span>
+        <Chips items={POLICY_KINDS.map((k) => ({ id: k.id, label: nama(k.label) }))} value={kind} onChange={setKind} />
       </div>
-      <Field label="Produk">
+      <Field label={b === 'id' ? tr('Produk') : tr('Nama produk polis')}>
         <input
           value={product}
           onChange={(e) => setProduct(e.target.value)}
           maxLength={80}
-          placeholder="Seperti tertulis di polis"
+          placeholder={tr('Seperti tertulis di polis')}
           className={inputCls}
         />
       </Field>
-      <Field label="Nomor polis atau kartu" hint="Hanya kamu yang bisa melihatnya.">
+      <Field label={tr('Nomor polis atau kartu')} hint={tr('Hanya kamu yang bisa melihatnya.')}>
         <input
           value={policyNo}
           onChange={(e) => setPolicyNo(e.target.value)}
           maxLength={60}
-          placeholder="Boleh dikosongkan"
+          placeholder={tr('Boleh dikosongkan')}
           className={inputCls}
         />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Premi">
+        <Field label={tr('Premi')}>
           <MoneyInput value={premium} onChange={setPremium} />
         </Field>
-        <Field label="Dibayar">
+        <Field label={b === 'id' ? tr('Dibayar') : tr('Periode premi')}>
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value as PolicyPeriod)}
-            aria-label="Periode premi"
+            aria-label={tr('Periode premi')}
             className={inputCls}
           >
             {PERIODS.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.label}
+                {nama(p.label)}
               </option>
             ))}
           </select>
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Jatuh tempo berikutnya">
+        <Field label={tr('Jatuh tempo berikutnya')}>
           <input type="date" value={nextDue} onChange={(e) => setNextDue(e.target.value)} className={inputCls} />
         </Field>
-        <Field label="Bayar dari">
+        <Field label={tr('Bayar dari')}>
           <AccountSelect accounts={accounts} value={acc} onChange={setAcc} />
         </Field>
       </div>
-      <Field label="Uang pertanggungan (opsional)">
-        <MoneyInput value={coverage} onChange={setCoverage} placeholder="mis. 500.000.000" />
+      <Field label={tr('Uang pertanggungan (opsional)')}>
+        <MoneyInput value={coverage} onChange={setCoverage} placeholder={tr('mis. 500.000.000')} />
       </Field>
       <details
         className="rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/50"
         open={Boolean(policy?.call_center || policy?.claim_note)}
       >
         <summary className="cursor-pointer fs-13 font-bold text-slate-700 dark:text-slate-200">
-          Catatan pribadi (agen, cara klaim, RS langganan)
+          {tr('Catatan pribadi (agen, cara klaim, RS langganan)')}
         </summary>
         <div className="mt-3 space-y-3">
           <Field
-            label="Call center / agen"
-            hint={insurer?.phone ? `Kosongkan untuk pakai nomor resmi ${prettyPhone(insurer.phone)}.` : undefined}
+            label={tr('Call center / agen')}
+            hint={
+              insurer?.phone
+                ? tr('Kosongkan untuk pakai nomor resmi {a}.', { a: prettyPhone(insurer.phone) })
+                : undefined
+            }
           >
             <input
               value={callCenter}
               onChange={(e) => setCallCenter(e.target.value)}
               maxLength={80}
-              placeholder="mis. Agen Rina 0812…"
+              placeholder={tr('mis. Agen Rina 0812…')}
               className={cn(inputCls, 'bg-white dark:bg-slate-900')}
             />
           </Field>
-          <Field label="Cara klaim versi polismu">
+          <Field label={tr('Cara klaim versi polismu')}>
             <textarea
               value={claimNote}
               onChange={(e) => setClaimNote(e.target.value)}
               maxLength={600}
               rows={3}
-              placeholder="mis. Cashless pakai kartu, reimburse maks 30 hari lewat aplikasi"
+              placeholder={tr('mis. Cashless pakai kartu, reimburse maks 30 hari lewat aplikasi')}
               className={cn(inputCls, 'bg-white dark:bg-slate-900')}
             />
           </Field>
-          <Field label="RS rekanan langganan">
+          <Field label={tr('RS rekanan langganan')}>
             <input
               value={hospitals}
               onChange={(e) => setHospitals(e.target.value)}
               maxLength={300}
-              placeholder="mis. RS Siloam Kebon Jeruk"
+              placeholder={tr('mis. RS Siloam Kebon Jeruk')}
               className={cn(inputCls, 'bg-white dark:bg-slate-900')}
             />
           </Field>
-          <Field label="Catatan lain">
+          <Field label={tr('Catatan lain')}>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -631,13 +645,15 @@ export function PaySheet({
   onSaved: (m: string) => void;
 }) {
   const rid = useRef(newRequestId());
+  const { tr } = useTeks();
+  const { garis } = useTampilSehat();
   const [amount, setAmount] = useState(policy.premium ? String(policy.premium) : '');
   const [acc, setAcc] = useState(policy.account_id ?? accounts[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const pay = async () => {
-    if (!digits(amount)) return setErr('Isi nominal preminya.');
-    if (!acc) return setErr('Pilih rekening.');
+    if (!digits(amount)) return setErr(tr('Isi nominal preminya.'));
+    if (!acc) return setErr(tr('Pilih rekening.'));
     setBusy(true);
     setErr('');
     try {
@@ -648,33 +664,38 @@ export function PaySheet({
       });
       onSaved(
         r.duplicate
-          ? 'Pembayaran ini sudah tercatat.'
-          : `Premi ${formatIDR(digits(amount))} tercatat${r.next_due ? ` · jatuh tempo berikutnya ${r.next_due.split('-').reverse().join('/')}` : ''}.`,
+          ? tr('Pembayaran ini sudah tercatat.')
+          : r.next_due
+            ? tr('Premi {a} tercatat · jatuh tempo berikutnya {b}.', {
+                a: formatIDR(digits(amount)),
+                b: garis(r.next_due),
+              })
+            : tr('Premi {a} tercatat.', { a: formatIDR(digits(amount)) }),
       );
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal mencatat.');
+      setErr(e instanceof Error ? e.message : tr('Gagal mencatat.'));
       setBusy(false);
     }
   };
   return (
     <SheetShell
-      title={`Bayar premi · ${policy.insurer_name}`}
+      title={tr('Bayar premi · {a}', { a: policy.insurer_name })}
       onClose={onClose}
       footer={
         <PrimaryButton busy={busy} onClick={() => void pay()}>
-          Catat pembayaran
+          {tr('Catat pembayaran')}
         </PrimaryButton>
       }
     >
       <Err msg={err} />
-      <Field label="Nominal premi">
+      <Field label={tr('Nominal premi')}>
         <MoneyInput value={amount} onChange={setAmount} />
       </Field>
-      <Field label="Dari rekening">
+      <Field label={tr('Dari rekening')}>
         <AccountSelect accounts={accounts} value={acc} onChange={setAcc} />
       </Field>
       <p className="fs-12 text-slate-500 dark:text-slate-400">
-        Dicatat sebagai pengeluaran Kesehatan › Asuransi, saldo berkurang, dan jatuh temponya maju satu periode.
+        {tr('Dicatat sebagai pengeluaran Kesehatan › Asuransi, saldo berkurang, dan jatuh temponya maju satu periode.')}
       </p>
     </SheetShell>
   );
@@ -696,6 +717,8 @@ export function ClaimSheet({
   onClose: () => void;
   onSaved: (m: string) => void;
 }) {
+  const { tr, trBebas } = useTeks();
+  const { garis } = useTampilSehat();
   const [title, setTitle] = useState(claim?.title ?? '');
   const [amount, setAmount] = useState(claim ? String(claim.amount) : '');
   const [policyId, setPolicyId] = useState(claim?.policy_id ?? policies[0]?.id ?? '');
@@ -714,8 +737,8 @@ export function ClaimSheet({
     setErr('');
     try {
       if (!claim) {
-        if (!title.trim()) throw new Error('Tulis untuk apa klaimnya.');
-        if (!digits(amount)) throw new Error('Isi nominal yang diklaim.');
+        if (!title.trim()) throw new Error(tr('Tulis untuk apa klaimnya.'));
+        if (!digits(amount)) throw new Error(tr('Isi nominal yang diklaim.'));
         await healthService.addClaim({
           title: title.trim(),
           amount: digits(amount),
@@ -723,7 +746,7 @@ export function ClaimSheet({
           submitted_at: date,
           note,
         });
-        onSaved('Klaim dicatat. Ubah statusnya saat ada kabar dari asuransi.');
+        onSaved(tr('Klaim dicatat. Ubah statusnya saat ada kabar dari asuransi.'));
       } else {
         const r = await healthService.updateClaim(claim.id, {
           status,
@@ -733,12 +756,12 @@ export function ClaimSheet({
         });
         onSaved(
           r.tx_id
-            ? `Klaim cair · ${formatIDR(digits(approved) || claim.amount)} masuk sebagai pemasukan.`
-            : 'Status klaim diperbarui.',
+            ? tr('Klaim cair · {a} masuk sebagai pemasukan.', { a: formatIDR(digits(approved) || claim.amount) })
+            : tr('Status klaim diperbarui.'),
         );
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
       setBusy(false);
     }
   };
@@ -747,15 +770,15 @@ export function ClaimSheet({
     setBusy(true);
     try {
       const r = await healthService.removeClaim(claim.id);
-      onSaved(r.tx_kept ? 'Klaim dihapus. Pemasukannya tetap ada di Transaksi.' : 'Klaim dihapus.');
+      onSaved(r.tx_kept ? tr('Klaim dihapus. Pemasukannya tetap ada di Transaksi.') : tr('Klaim dihapus.'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal menghapus.');
+      setErr(e instanceof Error ? e.message : tr('Gagal menghapus.'));
       setBusy(false);
     }
   };
   return (
     <SheetShell
-      title={claim ? claim.title : 'Catat klaim'}
+      title={claim ? claim.title : tr('Catat klaim')}
       onClose={onClose}
       footer={
         <>
@@ -767,12 +790,12 @@ export function ClaimSheet({
                 onClick={() => void remove()}
                 className="flex h-12 items-center gap-1.5 rounded-2xl bg-rose-600 px-4 fs-14 font-bold text-white"
               >
-                <Trash2 size={16} /> Yakin hapus
+                <Trash2 size={16} /> {tr('Yakin hapus')}
               </button>
             ) : (
               <button
                 type="button"
-                aria-label="Hapus klaim"
+                aria-label={tr('Hapus klaim')}
                 onClick={() => setConfirmDel(true)}
                 className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
               >
@@ -781,7 +804,7 @@ export function ClaimSheet({
             )
           ) : null}
           <PrimaryButton busy={busy} onClick={() => void save()}>
-            {claim ? (willRecord ? 'Simpan & catat pemasukan' : 'Simpan status') : 'Catat klaim'}
+            {claim ? (willRecord ? tr('Simpan & catat pemasukan') : tr('Simpan status')) : tr('Catat klaim')}
           </PrimaryButton>
         </>
       }
@@ -789,20 +812,20 @@ export function ClaimSheet({
       <Err msg={err} />
       {!claim ? (
         <>
-          <Field label="Untuk apa">
+          <Field label={tr('Untuk apa')}>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={80}
-              placeholder="mis. Rawat inap RS, kacamata, gigi"
+              placeholder={tr('mis. Rawat inap RS, kacamata, gigi')}
               className={inputCls}
             />
           </Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Nominal diklaim">
+            <Field label={tr('Nominal diklaim')}>
               <MoneyInput value={amount} onChange={setAmount} />
             </Field>
-            <Field label="Tanggal diajukan">
+            <Field label={tr('Tanggal diajukan')}>
               <input
                 type="date"
                 value={date}
@@ -812,14 +835,14 @@ export function ClaimSheet({
               />
             </Field>
           </div>
-          <Field label="Polis">
+          <Field label={tr('Polis')}>
             <select
               value={policyId}
               onChange={(e) => setPolicyId(e.target.value)}
-              aria-label="Polis"
+              aria-label={tr('Polis')}
               className={inputCls}
             >
-              <option value="">Tanpa polis</option>
+              <option value="">{tr('Tanpa polis')}</option>
               {policies.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.insurer_name}
@@ -832,41 +855,44 @@ export function ClaimSheet({
       ) : (
         <>
           <p className="fs-13 text-slate-500 dark:text-slate-400">
-            Diklaim {formatIDR(claim.amount)}
-            {claim.insurer_name ? ` · ${claim.insurer_name}` : ''} · diajukan{' '}
-            {claim.submitted_at.split('-').reverse().join('/')}
+            {tr('Diklaim {a}', { a: formatIDR(claim.amount) })}
+            {claim.insurer_name ? ` · ${claim.insurer_name}` : ''} ·{' '}
+            {tr('diajukan {a}', { a: garis(claim.submitted_at) })}
           </p>
           <div>
-            <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">Status</span>
+            <span className="mb-1 block fs-11 font-bold uppercase tracking-widest text-slate-400">{tr('Status')}</span>
             <Chips
-              items={[...CLAIM_STEPS, { id: 'ditolak' as ClaimStatus, label: 'Ditolak' }]}
+              items={[...CLAIM_STEPS, { id: 'ditolak' as ClaimStatus, label: 'Ditolak' }].map((s) => ({
+                ...s,
+                label: trBebas(s.label),
+              }))}
               value={status}
               onChange={setStatus}
             />
           </div>
           {status === 'disetujui' || status === 'cair' ? (
-            <Field label="Nominal disetujui" hint="Kosongkan kalau sama dengan yang diklaim.">
+            <Field label={tr('Nominal disetujui')} hint={tr('Kosongkan kalau sama dengan yang diklaim.')}>
               <MoneyInput value={approved} onChange={setApproved} placeholder={fmt(claim.amount)} />
             </Field>
           ) : null}
           {willRecord ? (
-            <Field label="Uang masuk ke rekening">
+            <Field label={tr('Uang masuk ke rekening')}>
               <AccountSelect accounts={accounts} value={acc} onChange={setAcc} />
             </Field>
           ) : null}
           {claim.recorded ? (
             <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 fs-13 font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
-              Uang klaim sudah tercatat sebagai pemasukan.
+              {tr('Uang klaim sudah tercatat sebagai pemasukan.')}
             </p>
           ) : null}
         </>
       )}
-      <Field label="Catatan (opsional)">
+      <Field label={tr('Catatan (opsional)')}>
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={300}
-          placeholder="mis. nomor klaim, dokumen yang kurang"
+          placeholder={tr('mis. nomor klaim, dokumen yang kurang')}
           className={inputCls}
         />
       </Field>
@@ -884,29 +910,31 @@ export function InsurerSheet({
   onClose: () => void;
   onMine: () => void;
 }) {
+  const { tr, trBebas } = useTeks();
+  const { garis, nama } = useTampilSehat();
   const host = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const actions = [
     insurer.phone
-      ? { icon: Phone, label: 'Telepon', sub: prettyPhone(insurer.phone), href: telHref(insurer.phone) }
+      ? { icon: Phone, label: tr('Telepon'), sub: prettyPhone(insurer.phone), href: telHref(insurer.phone) }
       : null,
     insurer.whatsapp
       ? { icon: MessageCircle, label: 'WhatsApp', sub: prettyPhone(insurer.whatsapp), href: waHref(insurer.whatsapp) }
       : null,
-    insurer.email ? { icon: Mail, label: 'Email', sub: insurer.email, href: `mailto:${insurer.email}` } : null,
-    { icon: Globe, label: 'Situs', sub: host(insurer.website), href: insurer.website },
+    insurer.email ? { icon: Mail, label: tr('Email'), sub: insurer.email, href: `mailto:${insurer.email}` } : null,
+    { icon: Globe, label: tr('Situs'), sub: host(insurer.website), href: insurer.website },
   ].filter((a): a is { icon: typeof Phone; label: string; sub: string; href: string } => a !== null);
   return (
     <SheetShell
       title={insurer.name}
       onClose={onClose}
-      footer={<PrimaryButton onClick={onMine}>+ Ini asuransiku</PrimaryButton>}
+      footer={<PrimaryButton onClick={onMine}>{tr('+ Ini asuransiku')}</PrimaryButton>}
     >
       <div className={cn('-mx-5 -mt-1 flex items-center gap-3 px-5 py-4 text-white', insurer.color)}>
         <InsurerTile insurer={insurer} name={insurer.name} size={56} />
         <div className="flex flex-wrap gap-1.5">
           {insurer.tags.map((t) => (
             <span key={t} className="rounded-full bg-white/20 px-2.5 py-0.5 fs-12 font-bold text-white backdrop-blur">
-              {t}
+              {nama(t)}
             </span>
           ))}
         </div>
@@ -928,9 +956,13 @@ export function InsurerSheet({
       </div>
       {insurer.phoneNote || insurer.hours || insurer.whatsappNote ? (
         <div className="space-y-1 fs-13 text-slate-600 dark:text-slate-300">
-          {insurer.phoneNote ? <p>📞 {insurer.phoneNote}</p> : null}
-          {insurer.hours ? <p>🕘 {insurer.hours}</p> : null}
-          {insurer.whatsappNote ? <p>💬 WhatsApp: {insurer.whatsappNote}</p> : null}
+          {insurer.phoneNote ? <p>📞 {trBebas(insurer.phoneNote)}</p> : null}
+          {insurer.hours ? <p>🕘 {trBebas(insurer.hours)}</p> : null}
+          {insurer.whatsappNote ? (
+            <p>
+              {tr('💬 WhatsApp:')} {trBebas(insurer.whatsappNote)}
+            </p>
+          ) : null}
         </div>
       ) : null}
       {insurer.claimUrl || insurer.hospitalsUrl ? (
@@ -944,7 +976,7 @@ export function InsurerSheet({
             >
               <ExternalLink size={18} className="text-teal-600" />
               <span className="flex-1 fs-14 font-bold text-slate-800 dark:text-slate-100">
-                Cara & formulir klaim (resmi)
+                {tr('Cara & formulir klaim (resmi)')}
               </span>
             </a>
           ) : null}
@@ -957,7 +989,7 @@ export function InsurerSheet({
             >
               <Building2 size={18} className="text-teal-600" />
               <span className="flex-1 fs-14 font-bold text-slate-800 dark:text-slate-100">
-                Daftar rumah sakit rekanan
+                {tr('Daftar rumah sakit rekanan')}
               </span>
             </a>
           ) : null}
@@ -965,13 +997,13 @@ export function InsurerSheet({
       ) : null}
       {insurer.facts?.length ? (
         <div>
-          <h3 className="mb-2 fs-14 font-black text-slate-900 dark:text-white">Angka yang dipublikasikan</h3>
+          <h3 className="mb-2 fs-14 font-black text-slate-900 dark:text-white">{tr('Angka yang dipublikasikan')}</h3>
           <div className="grid grid-cols-2 gap-2">
             {insurer.facts.map((f) => (
               <div key={f.label} className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                <div className="fs-11.5 text-slate-500">{f.label}</div>
-                <div className="fs-17 font-black text-slate-900 dark:text-white">{f.value}</div>
-                {f.note ? <div className="mt-0.5 fs-11 text-slate-400">{f.note}</div> : null}
+                <div className="fs-11.5 text-slate-500">{trBebas(f.label)}</div>
+                <div className="fs-17 font-black text-slate-900 dark:text-white">{trBebas(f.value)}</div>
+                {f.note ? <div className="mt-0.5 fs-11 text-slate-400">{trBebas(f.note)}</div> : null}
               </div>
             ))}
           </div>
@@ -982,17 +1014,22 @@ export function InsurerSheet({
           {insurer.notes.map((n) => (
             <li key={n} className="relative pl-4 fs-13 leading-relaxed text-slate-600 dark:text-slate-300">
               <span className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-teal-500" aria-hidden />
-              {n}
+              {trBebas(n)}
             </li>
           ))}
         </ul>
       ) : null}
       <p className="fs-11.5 leading-relaxed text-slate-400">
         {insurer.readNote
-          ? insurer.readNote
+          ? trBebas(insurer.readNote)
           : insurer.verified
-            ? `Dibaca ${insurer.readAt?.split('-').reverse().join('/')} dari ${insurer.source}. Bisa berubah sewaktu-waktu — cek situs resminya bila ragu.`
-            : 'Kontak belum kami verifikasi dari situs resminya. Lihat nomor di kartu polismu atau situs resmi, lalu simpan di catatan polismu.'}
+            ? tr('Dibaca {a} dari {b}. Bisa berubah sewaktu-waktu — cek situs resminya bila ragu.', {
+                a: insurer.readAt ? garis(insurer.readAt) : '',
+                b: insurer.source ?? '',
+              })
+            : tr(
+                'Kontak belum kami verifikasi dari situs resminya. Lihat nomor di kartu polismu atau situs resmi, lalu simpan di catatan polismu.',
+              )}
       </p>
     </SheetShell>
   );

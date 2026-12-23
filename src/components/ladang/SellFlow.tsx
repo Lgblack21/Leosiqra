@@ -23,6 +23,7 @@ import { accountService } from '@/lib/services/accountService';
 import { addTransaction } from '@/lib/services/transactionService';
 import { isCreditAccountType } from '@/lib/creditCard';
 import type { Item } from '@/lib/itemValue';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // "Sudah laku" = iklan & barang Barangku terjual + pemasukan, atomik di server.
 
@@ -31,7 +32,7 @@ const SOURCES = ['OLX', 'Tokopedia', 'Shopee', 'Facebook Marketplace', 'Carousel
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
 const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
 type PriceKey = 'quick_sale' | 'price_fair' | 'price_high';
-const PRICE_OPTS: { key: PriceKey; label: string; hint: string }[] = [
+const PRICE_OPTS: { key: PriceKey; label: Teks; hint: Teks }[] = [
   { key: 'quick_sale', label: 'Cepat laku', hint: '1–3 hari' },
   { key: 'price_fair', label: 'Wajar', hint: 'harga pasaran' },
   { key: 'price_high', label: 'Kalau sabar', hint: 'tunggu pembeli' },
@@ -56,6 +57,7 @@ export function SellFlow({
   listing?: Listing | null;
   onDone: (msg: string) => void;
 }) {
+  const { b, tr, trBebas } = useTeks();
   const saved = listing?.appraisal;
   const [step, setStep] = useState<'form' | 'search' | 'result' | 'sold'>(saved ? 'result' : 'form');
   const [name, setName] = useState(listing?.name ?? (item ? [item.brand, item.name].filter(Boolean).join(' ') : ''));
@@ -108,7 +110,7 @@ export function SellFlow({
       const full = [s.brand, s.name].filter(Boolean).join(' ');
       if (!name.trim() && full) setName(full);
       if (!variant.trim() && s.variant) setVariant(s.variant);
-      setScanNote(full ? `AI mengenali: ${full}${s.variant ? ` · ${s.variant}` : ''}` : '');
+      setScanNote(full ? tr('AI mengenali: {a}', { a: `${full}${s.variant ? ` · ${s.variant}` : ''}` }) : '');
     } catch {
       /* nama bisa diketik manual */
     } finally {
@@ -220,27 +222,27 @@ export function SellFlow({
           onClick={() => setStep('form')}
           className="flex items-center gap-1 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
         >
-          <ArrowLeft size={15} /> Ubah detail
+          <ArrowLeft size={15} /> {tr('Ubah detail')}
         </button>
         {error && (
           <div
             role="alert"
             className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
           >
-            {error}
+            {trBebas(error)}
           </div>
         )}
         {listingId && (
           <p className="flex items-center gap-1.5 rounded-2xl bg-emerald-50 px-3 py-2 fs-12 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-            <CloudCheck size={15} /> Tersimpan di &ldquo;Sedang dijual&rdquo; — perubahan harga & iklan ikut tersimpan.
+            <CloudCheck size={15} /> {tr('Tersimpan di “Sedang dijual” — perubahan harga & iklan ikut tersimpan.')}
           </p>
         )}
 
         <section className="web-keep relative overflow-hidden rounded-3xl bg-[radial-gradient(120%_140%_at_0%_0%,#065f46_0%,#0b1220_65%)] p-5 text-white">
-          <p className="fs-12 font-semibold text-white/60">Pasaran bekas {name.trim()}</p>
+          <p className="fs-12 font-semibold text-white/60">{tr('Pasaran bekas {a}', { a: name.trim() })}</p>
           <p className="mt-1 fsh-30 font-extrabold leading-none tabular-nums">{formatIDR(result.price_fair)}</p>
           <p className="mt-1 fs-12 text-white/60 tabular-nums">
-            rentang {formatIDR(result.price_low)} – {formatIDR(result.price_high)}
+            {tr('rentang {a} – {b}', { a: formatIDR(result.price_low), b: formatIDR(result.price_high) })}
           </p>
           <div className="relative mt-5 h-2 rounded-full bg-gradient-to-r from-amber-300 via-emerald-400 to-sky-400">
             {(['quick_sale', 'price_fair', 'price_high'] as PriceKey[]).map((k) => (
@@ -262,12 +264,12 @@ export function SellFlow({
             </p>
           )}
           {!result.web && (
-            <p className="mt-2 fs-11 text-amber-300">Pencarian iklan sedang mati — ini perkiraan kasar AI.</p>
+            <p className="mt-2 fs-11 text-amber-300">{tr('Pencarian iklan sedang mati — ini perkiraan kasar AI.')}</p>
           )}
         </section>
 
         <div>
-          <span className={label}>Pasang harga</span>
+          <span className={label}>{tr('Pasang harga')}</span>
           <div className="grid grid-cols-3 gap-2">
             {PRICE_OPTS.map((o) => (
               <button
@@ -281,9 +283,9 @@ export function SellFlow({
                     : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800',
                 )}
               >
-                <span className="block fs-11 font-bold opacity-80">{o.label}</span>
+                <span className="block fs-11 font-bold opacity-80">{tr(o.label)}</span>
                 <span className="block fs-13 font-extrabold tabular-nums">{formatIDR(result[o.key])}</span>
-                <span className="block fs-10 opacity-70">{o.hint}</span>
+                <span className="block fs-10 opacity-70">{tr(o.hint)}</span>
               </button>
             ))}
           </div>
@@ -291,7 +293,7 @@ export function SellFlow({
 
         {result.comparables.length > 0 && (
           <div>
-            <span className={label}>Iklan pembanding di internet</span>
+            <span className={label}>{tr('Iklan pembanding di internet')}</span>
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl ring-1 ring-slate-100 dark:divide-slate-800 dark:ring-slate-800">
               {result.comparables.map((c) => (
                 <li key={c.url}>
@@ -319,12 +321,12 @@ export function SellFlow({
         )}
 
         <div className="space-y-2">
-          <span className={label}>Iklan siap pasang</span>
+          <span className={label}>{tr('Iklan siap pasang')}</span>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={90}
-            aria-label="Judul iklan"
+            aria-label={tr('Judul iklan')}
             className={cn(input, 'font-bold')}
           />
           <textarea
@@ -332,7 +334,7 @@ export function SellFlow({
             onChange={(e) => setDesc(e.target.value)}
             rows={7}
             maxLength={1500}
-            aria-label="Deskripsi iklan"
+            aria-label={tr('Deskripsi iklan')}
             className={cn(input, 'resize-y fs-14 font-medium leading-relaxed')}
           />
           {result.tips && (
@@ -347,7 +349,7 @@ export function SellFlow({
               onClick={copy}
               className="flex items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white hover:bg-slate-800 dark:bg-emerald-600"
             >
-              {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Tersalin' : 'Salin iklan'}
+              {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? tr('Tersalin') : tr('Salin iklan')}
             </button>
             {typeof navigator !== 'undefined' && 'share' in navigator ? (
               <button
@@ -355,7 +357,7 @@ export function SellFlow({
                 onClick={share}
                 className="flex items-center justify-center gap-1.5 rounded-full bg-slate-100 py-3 fs-14 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                <Share2 size={16} /> Bagikan
+                <Share2 size={16} /> {tr('Bagikan')}
               </button>
             ) : (
               <a
@@ -364,7 +366,7 @@ export function SellFlow({
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-1.5 rounded-full bg-slate-100 py-3 fs-14 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                <ExternalLink size={16} /> Pasang di OLX
+                <ExternalLink size={16} /> {tr('Pasang di OLX')}
               </a>
             )}
           </div>
@@ -375,11 +377,11 @@ export function SellFlow({
           onClick={() => setStep('sold')}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-50 py-3.5 fs-14 font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300"
         >
-          <Wallet size={16} /> Sudah laku? Catat hasilnya
+          <Wallet size={16} /> {tr('Sudah laku? Catat hasilnya')}
         </button>
         <p className="text-center fs-11 text-slate-400">
-          Taksiran AI dari iklan publik — bukan jaminan laku.
-          {result.remaining != null ? ` Sisa taksir hari ini: ${result.remaining}×` : ''}
+          {tr('Taksiran AI dari iklan publik — bukan jaminan laku.')}
+          {result.remaining != null ? ` ${tr('Sisa taksir hari ini: {n}×', { n: result.remaining })}` : ''}
         </p>
       </div>
     );
@@ -392,14 +394,18 @@ export function SellFlow({
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
       <div className="flex items-center gap-3 rounded-3xl bg-slate-50 p-3 dark:bg-slate-800/60">
         <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-slate-300 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
           {photo || existingPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / foto privat dari API
-            <img src={photo?.preview ?? existingPhoto ?? ''} alt="Foto barang" className="h-full w-full object-cover" />
+            <img
+              src={photo?.preview ?? existingPhoto ?? ''}
+              alt={tr('Foto barang')}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <Camera size={26} />
           )}
@@ -415,7 +421,7 @@ export function SellFlow({
                 setPhoto(null);
                 setScanNote('');
               }}
-              aria-label="Hapus foto"
+              aria-label={tr('Hapus foto')}
               className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white"
             >
               <X size={12} />
@@ -424,7 +430,7 @@ export function SellFlow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block fs-13 font-bold text-slate-900 dark:text-white">
-            {scanning ? 'AI melihat fotomu…' : scanNote || 'Foto barangnya biar AI menilai kondisinya'}
+            {scanning ? tr('AI melihat fotomu…') : scanNote || tr('Foto barangnya biar AI menilai kondisinya')}
           </span>
           <span className="mt-1.5 flex gap-1.5">
             <button
@@ -432,14 +438,14 @@ export function SellFlow({
               onClick={() => camRef.current?.click()}
               className="flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 fs-12 font-bold text-white dark:bg-emerald-600"
             >
-              <Camera size={13} /> Foto
+              <Camera size={13} /> {b === 'id' ? 'Foto' : tr('Ambil foto')}
             </button>
             <button
               type="button"
               onClick={() => galRef.current?.click()}
               className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 fs-12 font-bold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
             >
-              <ImagePlus size={13} /> Galeri
+              <ImagePlus size={13} /> {tr('Galeri')}
             </button>
           </span>
         </span>
@@ -466,58 +472,58 @@ export function SellFlow({
         />
       </div>
       <label className="block">
-        <span className={label}>Nama barang</span>
+        <span className={label}>{tr('Nama barang')}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="mis. Sony A6000, iPhone 12, Vario 125"
+          placeholder={tr('mis. Sony A6000, iPhone 12, Vario 125')}
           maxLength={100}
           className={cn(input, 'font-bold')}
           autoFocus={!item}
         />
       </label>
       <label className="block">
-        <span className={label}>Varian / tipe</span>
+        <span className={label}>{tr('Varian / tipe')}</span>
         <input
           value={variant}
           onChange={(e) => setVariant(e.target.value)}
-          placeholder="Lensa kit 16-50mm, 128 GB, 2021…"
+          placeholder={tr('Lensa kit 16-50mm, 128 GB, 2021…')}
           maxLength={100}
           className={input}
         />
       </label>
       <div>
-        <span className={label}>Kondisi</span>
+        <span className={label}>{tr('Kondisi')}</span>
         <div className="flex flex-wrap gap-1.5">
           {CONDITIONS.map((c) => (
             <button key={c} type="button" onClick={() => setCondition(c)} className={chip(condition === c)}>
-              {c}
+              {tr(c)}
             </button>
           ))}
         </div>
       </div>
       <label className="block">
-        <span className={label}>Kelengkapan</span>
+        <span className={label}>{tr('Kelengkapan')}</span>
         <input
           value={completeness}
           onChange={(e) => setCompleteness(e.target.value)}
-          placeholder="Dus, charger, nota, 2 baterai…"
+          placeholder={tr('Dus, charger, nota, 2 baterai…')}
           maxLength={200}
           className={input}
         />
       </label>
       <label className="block">
-        <span className={label}>Minus (jujur bikin cepat laku)</span>
+        <span className={label}>{tr('Minus (jujur bikin cepat laku)')}</span>
         <input
           value={minus}
           onChange={(e) => setMinus(e.target.value)}
-          placeholder="Lecet tipis di layar, baterai 80%…"
+          placeholder={tr('Lecet tipis di layar, baterai 80%…')}
           maxLength={200}
           className={input}
         />
       </label>
       <label className="block">
-        <span className={label}>Kota / area COD</span>
+        <span className={label}>{tr('Kota / area COD')}</span>
         <input
           value={area}
           onChange={(e) => setArea(e.target.value)}
@@ -532,16 +538,17 @@ export function SellFlow({
         disabled={name.trim().length < 2 || scanning}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-15 font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
       >
-        <Search size={17} /> Taksir harga & tulis iklan
+        <Search size={17} /> {tr('Taksir harga & tulis iklan')}
       </button>
       <p className="text-center fs-11 text-slate-400">
-        AI mencari iklan barang yang sama di OLX, Tokopedia, Shopee, dll. Maks 5× per hari.
+        {tr('AI mencari iklan barang yang sama di OLX, Tokopedia, Shopee, dll. Maks 5× per hari.')}
       </p>
     </div>
   );
 }
 
 function Searching({ name }: { name: string }) {
+  const { tr } = useTeks();
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = window.setInterval(() => setI((n) => n + 1), 900);
@@ -556,9 +563,11 @@ function Searching({ name }: { name: string }) {
           <Search size={38} className="animate-bounce" />
         </span>
       </div>
-      <p className="mt-5 fs-16 font-extrabold text-slate-900 dark:text-white">Mencari harga {name}…</p>
+      <p className="mt-5 fs-16 font-extrabold text-slate-900 dark:text-white">
+        {tr('Mencari harga {a}…', { a: name })}
+      </p>
       <p className="mt-1 h-5 fs-13 font-semibold text-emerald-600 dark:text-emerald-400">
-        Cek iklan di {SOURCES[i % SOURCES.length]}
+        {tr('Cek iklan di {a}', { a: SOURCES[i % SOURCES.length] })}
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-1.5">
         {SOURCES.map((s, k) => (
@@ -575,7 +584,7 @@ function Searching({ name }: { name: string }) {
           </span>
         ))}
       </div>
-      <p className="mt-4 fs-11 text-slate-400">Biasanya 10–30 detik.</p>
+      <p className="mt-4 fs-11 text-slate-400">{tr('Biasanya 10–30 detik.')}</p>
     </div>
   );
 }
@@ -595,6 +604,7 @@ function SoldForm({
   onBack: () => void;
   onDone: (msg: string) => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const [price, setPrice] = useState(String(Math.round(defaultPrice)));
   const [accounts, setAccounts] = useState<{ id: string; name: string }[] | null>(null);
   const [accountId, setAccountId] = useState<string>('');
@@ -644,8 +654,8 @@ function SoldForm({
       }
       onDone(
         accountId
-          ? `Laku ${formatIDR(n)} — masuk ke rekening & tercatat sebagai pemasukan.`
-          : `Laku ${formatIDR(n)} — barang ditandai terjual.`,
+          ? tr('Laku {a} — masuk ke rekening & tercatat sebagai pemasukan.', { a: formatIDR(n) })
+          : tr('Laku {a} — barang ditandai terjual.', { a: formatIDR(n) }),
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal mencatat.');
@@ -662,19 +672,19 @@ function SoldForm({
         onClick={onBack}
         className="flex items-center gap-1 fs-13 font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400"
       >
-        <ArrowLeft size={15} /> Kembali ke iklan
+        <ArrowLeft size={15} /> {tr('Kembali ke iklan')}
       </button>
-      <p className="fs-18 font-extrabold text-slate-900 dark:text-white">🎉 {name} laku!</p>
+      <p className="fs-18 font-extrabold text-slate-900 dark:text-white">{tr('🎉 {a} laku!', { a: name })}</p>
       {error && (
         <div
           role="alert"
           className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
         >
-          {error}
+          {trBebas(error)}
         </div>
       )}
       <label className="block">
-        <span className={label}>Harga laku</span>
+        <span className={label}>{tr('Harga laku')}</span>
         <span
           className={cn(
             input,
@@ -686,13 +696,13 @@ function SoldForm({
             value={group(price)}
             onChange={(e) => setPrice(digits(e.target.value))}
             inputMode="numeric"
-            aria-label="Harga laku"
+            aria-label={tr('Harga laku')}
             className="min-w-0 flex-1 bg-transparent tabular-nums outline-none"
           />
         </span>
       </label>
       <label className="block">
-        <span className={label}>Uangnya masuk ke</span>
+        <span className={label}>{tr('Uangnya masuk ke')}</span>
         <select
           value={accountId}
           onChange={(e) => setAccountId(e.target.value)}
@@ -705,12 +715,12 @@ function SoldForm({
             </option>
           ))}
           <option value="">
-            {item || listingId ? 'Jangan catat pemasukan (cuma tandai terjual)' : 'Jangan catat pemasukan'}
+            {item || listingId ? tr('Jangan catat pemasukan (cuma tandai terjual)') : tr('Jangan catat pemasukan')}
           </option>
         </select>
       </label>
       <label className="block">
-        <span className={label}>Tanggal laku</span>
+        <span className={label}>{tr('Tanggal laku')}</span>
         <input
           type="date"
           value={date}
@@ -725,12 +735,12 @@ function SoldForm({
         disabled={busy || (!item && !listingId && !accountId)}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3.5 fs-15 font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
       >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Catat hasil jual
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {tr('Catat hasil jual')}
       </button>
       <p className="text-center fs-11 text-slate-400">
         {item
-          ? 'Barang pindah ke "terjual" di Barangku (tidak dihitung lagi di kekayaan).'
-          : 'Tercatat sebagai pemasukan kategori Pemasukan › Jual Barang.'}
+          ? tr('Barang pindah ke "terjual" di Barangku (tidak dihitung lagi di kekayaan).')
+          : tr('Tercatat sebagai pemasukan kategori Pemasukan › Jual Barang.')}
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.50.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.51.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.51.0 (web saja), menunggu "gas": 3 bahasa tahap 4I = isi panjang Olahragaku (`metode.ts`, `gerakan.ts`) dan tab Makan (`components/makan/*`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
+- **2026-12-23 — 4.53.0 (web saja), menunggu "gas" (satu PR dengan 4.52.0, PR 82): 3 bahasa tahap 4K = Ladangku (`/ladang`, `/app/ladang`: LadangView, RingkasView, SellFlow, TagihView).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
+  Pesan WA (`reminderText`, rincian patungan), teks iklan, dan hasil taksiran AI sengaja tetap Indonesia. Berikutnya: Teduh, Fokus, Cerita, dan fitur tambahan lain.
+- **2026-12-23 — 4.52.0 (web saja), menunggu "gas": 3 bahasa tahap 4J = Sehatku (`/sehat`, `/app/sehat`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
+  Tanggal, rupiah ringkas, dan nama bawaan (jenis polis, subkategori) per bahasa ada di `lib/sehatTampil.ts` (`useTampilSehat()`). Label cek/vaksin yang dikirim ke server tetap Indonesia. Sekalian: latar gelap `/app/sehat` (judul putih di latar terang).
+  Belum: jawaban AI. 
+- **2026-12-23 — 4.51.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51310466188, PR 81): 3 bahasa tahap 4I = isi panjang Olahragaku (`metode.ts`, `gerakan.ts`) dan tab Makan (`components/makan/*`).** Tanpa SQL, native & Worker tidak berubah; data tersimpan & hitungan tidak berubah.
   Isi panjang ada di kamus terpisah `lib/bahasa/kamusOlahraga.ts` (832 teks), dimuat saat tab Metode/Latihan dibuka lewat `useKamusOlahraga()`. Kamus ini sengaja tidak ikut paket offline (`tulis-offline.mjs`). Kalau teks di `metode.ts`/`gerakan.ts` diubah, ubah juga kuncinya di sana: tsc tidak menangkapnya.
   Belum: jawaban AI, Mandarin belum dibaca penutur asli. Berikutnya: Sehat, Ladang, Teduh, Fokus, Cerita, dan fitur tambahan lain.
 - **2026-12-23 — 4.50.0 (web saja), "gas" 23 Des, LIVE 23 Des (run 51301750879, PR 80): 3 bahasa tahap 4H = layar Olahragaku (`/olahraga`, `/app/olahraga`, `/olahragaku`).** Tanpa SQL, native & Worker tidak berubah; rumus dan data tersimpan tidak berubah.
