@@ -21,7 +21,7 @@ export default function ShortcutIosRedirectPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-indigo-500/10 flex flex-col">
+    <div className="situs min-h-screen bg-background text-foreground selection:bg-indigo-500/10 flex flex-col">
       <Navbar />
       <section className="flex-1 flex items-center justify-center px-6 pt-32 pb-16">
         <div className="max-w-md mx-auto text-center">

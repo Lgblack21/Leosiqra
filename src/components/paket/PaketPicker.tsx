@@ -21,7 +21,7 @@ const rp = (n: number) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
 const monthsLabel = (m: number, { tr }: AlatTeks) => (m === 12 ? tr('1 tahun') : tr('{n} bulan', { n: m }));
 
-const perks = (t: PaidTier, { tr }: AlatTeks): string[] => {
+export const perks = (t: PaidTier, { tr }: AlatTeks): string[] => {
   const l = TIER_LIMITS[t];
   const base = [
     tr('Chat Leo {a}×, scan struk {b}×, catat suara {c}× per hari', { a: l.chat, b: l.scan, c: l.voice }),
@@ -40,7 +40,7 @@ const perks = (t: PaidTier, { tr }: AlatTeks): string[] => {
 };
 
 /** Harga satu paket + durasi; kalau admin punya dua entri kembar, yang termurah menang. */
-const findPkg = (pkgs: ProPackage[], tier: PaidTier, months: number) =>
+export const findPkg = (pkgs: ProPackage[], tier: PaidTier, months: number) =>
   pkgs
     .filter((p) => packageTier(p) === tier && Number(p.durationMonths) === months)
     .sort((a, b) => a.price - b.price)[0];

@@ -3,186 +3,98 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
-  ArrowUpRight,
+  Bell,
+  Bot,
+  Camera,
+  Check,
   CreditCard,
+  Eye,
+  FileText,
+  HandCoins,
   Landmark,
   LineChart,
-  PiggyBank,
-  HandCoins,
-  Wallet,
-  Repeat,
-  Target,
-  FileText,
-  Sparkles,
   Mic,
-  Camera,
-  Undo2,
-  Globe2,
-  Bell,
-  Smartphone,
-  ShieldCheck,
+  PiggyBank,
+  Repeat,
   Scale,
-  Eye,
-  Check,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Store,
+  Target,
+  Undo2,
+  Users,
+  Wallet,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { getDeveloperInfo, PublicDeveloperInfo } from '@/lib/services/publicContactService';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { Reveal } from '@/components/landing/Reveal';
-import { AppShowcase } from '@/components/landing/AppShowcase';
+import { HeroVisual } from '@/components/landing/HeroVisual';
+import { HargaSection } from '@/components/landing/HargaSection';
+import { FaqSection } from '@/components/landing/FaqSection';
 import { QuickInputShowcase } from '@/components/landing/QuickInputShowcase';
-import { Aurora } from '@/components/auth/AuthLayout';
+import { Gelombang } from '@/components/situs/Gelombang';
+import { kartu, tombolBiru, tombolGaris, tombolGarisGelap, tombolPutih } from '@/components/situs/gaya';
 import { useSignedInHome } from '@/lib/useSignedInHome';
-import { UnduhRingkas, UnduhSection } from '@/components/install/UnduhAplikasi';
+import { UnduhSection } from '@/components/install/UnduhAplikasi';
 
 // Semua klaim di halaman ini mengacu ke fitur yang benar-benar ada di aplikasi.
-const MARQUEE = [
-  'Multi rekening & mata uang',
-  'Siklus tagihan kartu kredit',
-  'Deposito cair otomatis',
-  'Harga saham live',
-  'Emas & kripto',
-  'Hutang & piutang',
-  'Tabungan per tujuan',
-  'Transaksi rutin otomatis',
-  'Budget per kategori',
-  'Laporan tahunan',
-  'Ringkasan SPT',
-  'Asisten AI',
+const KATEGORI = [
+  { icon: Wallet, judul: 'Keuangan Pribadi', isi: 'Rekening, kartu kredit, anggaran, tabungan, dan hutang.' },
+  { icon: LineChart, judul: 'Investasi & Aset', isi: 'Saham, reksa dana, emas, kripto, dan deposito.' },
+  { icon: Store, judul: 'Usahaku', isi: 'Kasir, stok, laba, dan akun tim untuk usaha Anda.' },
+  { icon: FileText, judul: 'Pajak Center', isi: 'Estimasi PPh dan ringkasan harta untuk SPT.' },
+  { icon: Bot, judul: 'AI Leosiqra', isi: 'Tanya kondisi keuangan, scan struk, catat lewat suara.' },
 ];
 
-const FEATURES = [
-  {
-    icon: Wallet,
-    title: 'Semua rekening',
-    desc: 'Bank, e-wallet, cash, dan mata uang asing dalam satu saldo.',
-    tone: 'indigo' as Tone,
-  },
-  {
-    icon: CreditCard,
-    title: 'Kartu kredit',
-    desc: 'Tagihan tercetak, pembayaran minimum, dan pengingat jatuh tempo.',
-    tone: 'amber' as Tone,
-  },
-  {
-    icon: PiggyBank,
-    title: 'Tabungan per tujuan',
-    desc: 'Dana darurat, liburan, rumah — lengkap dengan setoran otomatis.',
-    tone: 'pink' as Tone,
-  },
-  {
-    icon: HandCoins,
-    title: 'Hutang & piutang',
-    desc: 'Catat cicilan, lihat sisa, lunasi sekali tap.',
-    tone: 'rose' as Tone,
-  },
-  {
-    icon: LineChart,
-    title: 'Saham & aset',
-    desc: 'Harga saham live, emas, kripto, dan untung-rugi yang jelas.',
-    tone: 'emerald' as Tone,
-  },
-  {
-    icon: Landmark,
-    title: 'Deposito',
-    desc: 'Bunga bersih dihitung otomatis, cair atau diperpanjang saat jatuh tempo.',
-    tone: 'sky' as Tone,
-  },
-  {
-    icon: Target,
-    title: 'Budget',
-    desc: 'Batas per kategori dengan peringatan sebelum kebablasan.',
-    tone: 'violet' as Tone,
-  },
-  {
-    icon: Repeat,
-    title: 'Transaksi rutin',
-    desc: 'Gaji, langganan, dan tagihan tercatat sendiri tiap periode.',
-    tone: 'indigo' as Tone,
-  },
-  {
-    icon: Sparkles,
-    title: 'Asisten AI',
-    desc: 'Tanya kondisi keuanganmu dalam bahasa sehari-hari.',
-    tone: 'violet' as Tone,
-  },
-  { icon: Bell, title: 'Notifikasi', desc: 'Ringkasan harian dan pengingat langsung ke HP.', tone: 'amber' as Tone },
-  {
-    icon: Smartphone,
-    title: 'Android & web',
-    desc: 'Aplikasi Android, bisa dipasang di iPhone, dan versi web lengkap.',
-    tone: 'sky' as Tone,
-  },
-  {
-    icon: FileText,
-    title: 'Laporan tahunan',
-    desc: 'Rekap setahun penuh untuk evaluasi dan perencanaan.',
-    tone: 'emerald' as Tone,
-  },
+const FITUR = [
+  { icon: Wallet, judul: 'Semua rekening', isi: 'Bank, e-wallet, tunai, dan mata uang asing dalam satu saldo.' },
+  { icon: CreditCard, judul: 'Kartu kredit', isi: 'Tagihan tercetak, pembayaran minimum, dan pengingat jatuh tempo.' },
+  { icon: Target, judul: 'Anggaran', isi: 'Batas per kategori, dengan peringatan sebelum terlewati.' },
+  { icon: PiggyBank, judul: 'Tabungan per tujuan', isi: 'Dana darurat, liburan, atau rumah, dengan setoran otomatis.' },
+  { icon: HandCoins, judul: 'Hutang & piutang', isi: 'Catat cicilan, lihat sisanya, dan tandai lunas.' },
+  { icon: Repeat, judul: 'Transaksi rutin', isi: 'Gaji, langganan, dan tagihan tercatat sendiri tiap periode.' },
+  { icon: LineChart, judul: 'Saham & aset', isi: 'Harga terbaru dan untung-rugi tiap aset yang Anda catat.' },
+  { icon: Landmark, judul: 'Deposito', isi: 'Bunga bersih dihitung otomatis, cair atau diperpanjang saat jatuh tempo.' },
+  { icon: Store, judul: 'Kasir & stok usaha', isi: 'Penjualan, biaya, stok, dan laba usaha terpisah dari uang pribadi.' },
+  { icon: Users, judul: 'Dompet bersama', isi: 'Catat pengeluaran bareng pasangan, keluarga, atau teman.' },
+  { icon: Bell, judul: 'Notifikasi', isi: 'Ringkasan harian dan pengingat tagihan langsung ke HP.' },
+  { icon: Smartphone, judul: 'Android, iPhone & web', isi: 'Satu akun, data yang sama di semua perangkat.' },
 ];
 
-const STEPS = [
-  { n: 'I', title: 'Buat akun', desc: 'Daftar dalam satu menit. Gratis 14 hari, tanpa kartu kredit.' },
-  { n: 'II', title: 'Tambahkan rekening', desc: 'Masukkan saldo awal rekening, kartu, dan aset yang Anda miliki.' },
-  { n: 'III', title: 'Catat seperlunya', desc: 'Ketik, ucapkan, atau foto struk — sisanya dirangkum otomatis.' },
+const CARA_CATAT = [
+  { icon: Sparkles, judul: 'Ketik', isi: '“25rb kopi bca kemarin” langsung dipahami.' },
+  { icon: Mic, judul: 'Bicara', isi: 'Sebutkan transaksinya, AI yang menuliskan.' },
+  { icon: Camera, judul: 'Foto struk', isi: 'Total, nama toko, dan kategori terbaca otomatis.' },
+  { icon: Undo2, judul: 'Salah catat? Batalkan', isi: 'Saldo kembali seperti sebelum dicatat.' },
 ];
 
-const PRINCIPLES = [
+const PRINSIP = [
   {
     icon: Scale,
-    title: 'Akurat sampai rupiah',
-    desc: 'Setiap transaksi dan perubahan saldo disimpan bersamaan. Tidak ada data setengah jadi, tidak ada saldo yang terpotong dua kali.',
-    tone: 'emerald' as Tone,
+    judul: 'Saldo yang konsisten',
+    isi: 'Transaksi dan perubahan saldo disimpan bersamaan, jadi tidak ada catatan yang setengah jadi.',
   },
   {
     icon: Eye,
-    title: 'Data Anda, hanya untuk Anda',
-    desc: 'Setiap data terikat ke akun Anda sendiri dan hanya bisa dibuka lewat sesi login Anda.',
-    tone: 'indigo' as Tone,
+    judul: 'Data milik Anda',
+    isi: 'Catatan terikat ke akun Anda dan hanya terbuka lewat login Anda. Kami tidak menjualnya.',
   },
   {
     icon: ShieldCheck,
-    title: 'Jujur, tanpa janji',
-    desc: 'Leosiqra membantu Anda melihat dengan jernih. Bukan saran investasi, dan bukan janji keuntungan.',
-    tone: 'amber' as Tone,
+    judul: 'Tidak menjanjikan untung',
+    isi: 'Leosiqra membantu Anda melihat angka dengan jelas. Keputusannya tetap di tangan Anda.',
   },
 ];
 
-const TONES = {
-  indigo: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
-  emerald: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
-  amber: 'bg-amber-50 text-amber-600 ring-amber-100',
-  pink: 'bg-pink-50 text-pink-600 ring-pink-100',
-  sky: 'bg-sky-50 text-sky-600 ring-sky-100',
-  violet: 'bg-violet-50 text-violet-600 ring-violet-100',
-  rose: 'bg-rose-50 text-rose-600 ring-rose-100',
-} as const;
-type Tone = keyof typeof TONES;
-function IconChip({ icon: Icon, tone, size = 'md' }: { icon: React.ElementType; tone: Tone; size?: 'md' | 'lg' }) {
-  return (
-    <span
-      className={`inline-flex items-center justify-center ring-1 ${TONES[tone]} ${size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-10 w-10 rounded-xl'}`}
-    >
-      <Icon size={size === 'lg' ? 22 : 18} />
-    </span>
-  );
-}
-
-// Fakta singkat yang bisa dibuktikan di aplikasi (bukan klaim jumlah pengguna).
-const FACTS = [
-  ['3 cara mencatat', 'ketik · suara · foto struk'],
-  ['12 fitur utama', 'dalam satu akun'],
-  ['Android · iPhone · Web', 'data selalu sinkron'],
-  ['Gratis 14 hari', 'tanpa kartu kredit'],
-];
+const judulBagian =
+  'text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-brand-navy text-balance sm:text-5xl';
 
 export default function LandingPage() {
-  const reduce = useReducedMotion();
-
   // PWA terpasang (Add to Home Screen) memakai UI mobile /app. Termasuk
   // instalasi lama yang start_url-nya masih "/" — tanpa ini mereka mendarat di
   // landing page lalu masuk ke dashboard web desktop.
@@ -211,539 +123,226 @@ export default function LandingPage() {
     }
   }, []);
 
-  const heroItem = (i: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 24 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 1, delay: 0.15 + i * 0.12, ease: [0.16, 1, 0.3, 1] as const },
-        };
+  const d = (k: number) => ({ '--d': `${k * 0.08}s` }) as React.CSSProperties;
 
   return (
-    <div id="beranda" className="min-h-screen overflow-x-clip scroll-mt-20 bg-[#f7f8fb] text-slate-900">
-      <Navbar variant="clean" />
-
-      {/* ── Hero: terang & bersih dengan cahaya pastel (senada halaman Masuk/Daftar & Mulai) ── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#eef0ff] via-white to-[#f7f8fb] px-5 pb-20 pt-32 text-slate-900 sm:px-6 sm:pb-28 sm:pt-40">
-        <Aurora />
-        <div className="relative mx-auto max-w-4xl text-center">
-          <motion.div
-            {...heroItem(0)}
-            className="relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-amber-100 px-4 py-1.5 fs-12 font-bold text-amber-800 ring-1 ring-amber-200"
-          >
-            <span aria-hidden className="auth-shine" />
-            <Sparkles size={14} className="auth-twinkle" />
-            Aplikasi catatan keuangan pribadi · Gratis 14 hari
-          </motion.div>
-          <motion.h1
-            {...heroItem(1)}
-            className="mt-7 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-7xl"
-          >
-            Semua uang Anda,
-            <br />
-            <span className="lp-ink">dalam satu layar.</span>
-          </motion.h1>
-          <motion.p
-            {...heroItem(2)}
-            className="mx-auto mt-7 max-w-2xl text-base leading-relaxed text-slate-500 sm:text-lg"
-          >
-            Catatan keuangan harian dalam hitungan detik — rekening, kartu kredit, tabungan, hutang, dan investasi
-            tercatat rapi, terhitung otomatis, lengkap dengan ringkasan SPT tahunan. Tanpa spreadsheet, tanpa pusing.
-          </motion.p>
-          <motion.div {...heroItem(3)} className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-            {homeHref ? (
-              <Link
-                href={homeHref}
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-8 py-4 text-sm font-extrabold text-slate-950 shadow-[0_16px_40px_-14px_rgba(251,191,36,0.85)] transition-all hover:-translate-y-0.5"
-              >
-                Kembali ke menu utama{' '}
-                <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/mulai"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-8 py-4 text-sm font-extrabold text-slate-950 shadow-[0_16px_40px_-14px_rgba(251,191,36,0.85)] transition-all hover:-translate-y-0.5"
-                >
-                  Mulai gratis 14 hari{' '}
-                  <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
-                </Link>
-                <Link
-                  href="/auth/login"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
-                >
-                  Masuk ke akun
-                </Link>
-              </>
-            )}
-          </motion.div>
-          <motion.div {...heroItem(4)}>
-            <UnduhRingkas className="mt-4" />
-            <p className="mt-6 text-xs text-slate-400">
-              Tanpa kartu kredit · Android, iPhone & web · Bahasa Indonesia
-            </p>
-          </motion.div>
-        </div>
-
-        <motion.div
-          className="relative mx-auto mt-16 max-w-6xl sm:mt-20"
-          initial={reduce ? false : { opacity: 0, y: 60, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 1.2, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        >
+    <div className="situs min-h-screen overflow-x-clip bg-white">
+      <Navbar />
+      <main>
+        <section className="relative overflow-hidden px-5 pb-16 pt-28 sm:px-6 sm:pb-20 sm:pt-36">
           <div
             aria-hidden
-            className="absolute -inset-x-24 -top-24 bottom-0 -z-10 bg-[radial-gradient(ellipse_at_50%_20%,rgba(251,191,36,0.22),rgba(99,102,241,0.14)_40%,transparent_70%)]"
+            className="absolute inset-0 bg-[linear-gradient(180deg,#eff4fc_0%,#ffffff_78%)]"
           />
-          {/* Tanpa efek miring 3D saat digulir: lapisan besar itu bikin jendela demo kosong/berkedip di tablet. */}
-          <AppShowcase />
-          <div className="absolute -left-14 top-[60%] hidden xl:block">
-            <div
-              className="paper-float flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-slate-900 shadow-[0_24px_48px_-20px_rgba(2,6,23,0.6)]"
-              style={{ animationDelay: '-2s' } as React.CSSProperties}
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <CreditCard size={17} />
-              </span>
-              <span className="leading-tight">
-                <span className="block fs-10 font-bold uppercase tracking-wider text-slate-400">Kartu kredit</span>
-                <span className="block text-sm font-bold text-slate-800">Jatuh tempo 3 hari lagi</span>
-              </span>
+          <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:gap-10">
+            <div className="text-center lg:text-left">
+              <h1
+                style={d(0)}
+                className="auth-enter text-[2.3rem] font-extrabold leading-[1.08] tracking-[-0.04em] text-brand-navy text-balance sm:text-6xl lg:text-[3.35rem] xl:text-6xl"
+              >
+                Kelola Keuangan, Investasi, dan Usaha dalam Satu Aplikasi
+              </h1>
+              <p
+                style={d(1)}
+                className="auth-enter mx-auto mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0"
+              >
+                Leosiqra membantu Anda mencatat transaksi, mengelola tabungan, hutang, investasi, usaha, hingga laporan
+                pajak dengan lebih mudah, aman, dan modern.
+              </p>
+              <div style={d(2)} className="auth-enter mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+                <Link href={homeHref ?? '/auth/register'} className={tombolBiru}>
+                  {homeHref ? 'Kembali ke menu utama' : 'Daftar Gratis'}
+                  <ArrowRight size={17} aria-hidden className="transition-transform group-hover:translate-x-1" />
+                </Link>
+                <Link href="/contoh" className={tombolGaris}>
+                  Lihat Demo
+                </Link>
+              </div>
+              <p style={d(3)} className="auth-enter mt-4 fs-14 text-slate-600">
+                Gratis 14 hari, tanpa kartu kredit.
+              </p>
+            </div>
+            <div style={d(2)} className="auth-enter">
+              <HeroVisual />
             </div>
           </div>
-          <div className="absolute -right-10 top-[18%] hidden xl:block">
-            <div className="paper-float flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-slate-900 shadow-[0_24px_48px_-20px_rgba(2,6,23,0.6)]">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <Check size={17} />
-              </span>
-              <span className="leading-tight">
-                <span className="block fs-10 font-bold uppercase tracking-wider text-slate-400">Dana darurat</span>
-                <span className="block text-sm font-bold text-slate-800">Setoran otomatis tercatat</span>
-              </span>
-            </div>
-          </div>
-        </motion.div>
+        </section>
 
-        <div className="relative mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-3xl bg-slate-200/80 shadow-sm ring-1 ring-slate-200/80 lg:grid-cols-4">
-          {FACTS.map(([big, small], i) => (
-            <Reveal key={big} delay={i * 0.08} y={14} className="bg-white px-5 py-6 text-center">
-              <p className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">{big}</p>
-              <p className="mt-1 text-xs text-slate-500">{small}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <div className="relative border-b border-slate-200/70 bg-white/60 py-5 [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-        <div className="marquee-x flex w-max gap-10 whitespace-nowrap">
-          {[...MARQUEE, ...MARQUEE].map((m, i) => (
-            <span key={i} className="flex items-center gap-10 text-sm font-semibold text-slate-500">
-              {m} <span className="h-1.5 w-1.5 rotate-45 bg-gradient-to-br from-amber-300 to-orange-400" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <section id="produk" className="relative scroll-mt-24 px-5 py-24 sm:px-6 sm:py-32">
-        <div className="mx-auto max-w-7xl">
-          <Reveal className="max-w-2xl">
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Produk</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">
-              Semua yang Anda miliki, dalam satu pandangan.
-            </h2>
-          </Reveal>
-
-          <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-6">
-            <Reveal className="lp-card lift group rounded-[28px] p-7 md:col-span-4">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Alokasi aset</p>
-              <h3 className="mt-2 font-serif text-2xl sm:text-3xl">Tahu persis ke mana uang Anda bekerja.</h3>
-              <div className="mt-8 space-y-4">
-                {[
-                  ['Rekening & kas', 38, '#6366f1'],
-                  ['Deposito', 34, '#8b5cf6'],
-                  ['Saham', 18, '#10b981'],
-                  ['Emas & lainnya', 10, '#f59e0b'],
-                ].map(([label, pct, color], i) => (
-                  <div key={label as string}>
-                    <div className="mb-1.5 flex justify-between text-xs">
-                      <span className="text-slate-500">{label}</span>
-                      <span className="tabular-nums">{pct}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ background: color as string }}
-                        initial={reduce ? false : { width: 0 }}
-                        whileInView={{ width: `${pct}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1.4, delay: 0.2 + i * 0.12, ease: [0.16, 1, 0.3, 1] }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.1} className="lp-card lift rounded-[28px] p-7 md:col-span-2">
-              <IconChip icon={CreditCard} tone="amber" />
-              <h3 className="mt-5 font-serif text-2xl">Kartu kredit tanpa kejutan.</h3>
-              <p className="mt-3 text-sm leading-relaxed text-slate-500">
-                Tagihan tercetak, minimum bayar, dan hitung mundur jatuh tempo.
-              </p>
-              <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                <div className="flex justify-between fs-11 text-slate-500">
-                  <span>Tagihan tercetak</span>
-                  <span className="text-amber-600">3 hari lagi</span>
-                </div>
-                <p className="mt-1 font-serif text-2xl tabular-nums">Rp 4.250.000</p>
-                <p className="mt-1 fs-11 text-slate-500">Minimum Rp 425.000</p>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.05} className="lp-card lift rounded-[28px] p-7 md:col-span-2">
-              <IconChip icon={Landmark} tone="indigo" />
-              <h3 className="mt-5 font-serif text-2xl">Deposito yang mengurus dirinya sendiri.</h3>
-              <p className="mt-3 text-sm leading-relaxed text-slate-500">
-                Bunga bersih setelah pajak dihitung otomatis. Saat jatuh tempo: cair ke rekening atau diperpanjang —
-                sesuai pilihan Anda.
-              </p>
-            </Reveal>
-
-            <Reveal delay={0.1} className="lp-card lift rounded-[28px] p-7 md:col-span-2">
-              <IconChip icon={LineChart} tone="emerald" />
-              <h3 className="mt-5 font-serif text-2xl">Investasi dengan harga live.</h3>
-              <div className="mt-6 flex items-end justify-between">
+        <section aria-label="Yang bisa dikelola di Leosiqra" className="px-5 sm:px-6">
+          <ul
+            className={`${kartu} mx-auto grid max-w-7xl grid-cols-1 divide-y divide-slate-100 px-6 sm:px-8 lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:px-0`}
+          >
+            {KATEGORI.map((k) => (
+              <li key={k.judul} className="flex items-start gap-4 py-5 lg:flex-col lg:gap-3.5 lg:px-6 lg:py-7">
+                <k.icon size={26} strokeWidth={1.9} className="mt-0.5 shrink-0 text-brand-blue" aria-hidden />
                 <div>
-                  <p className="text-xs text-slate-500">BBCA · 1.200 lembar</p>
-                  <p className="font-serif text-2xl tabular-nums">Rp 11.880.000</p>
+                  <h2 className="fs-16 font-bold text-brand-navy">{k.judul}</h2>
+                  <p className="mt-1 fs-14 leading-relaxed text-slate-600">{k.isi}</p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-600">+8,3%</span>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.15} className="lp-card lift rounded-[28px] p-7 md:col-span-2">
-              <IconChip icon={PiggyBank} tone="pink" />
-              <h3 className="mt-5 font-serif text-2xl">Tabungan per tujuan.</h3>
-              <div className="mt-6 flex items-center gap-5">
-                <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden>
-                  <circle cx="32" cy="32" r="27" fill="none" stroke="#eef0f6" strokeWidth="6" />
-                  <motion.circle
-                    cx="32"
-                    cy="32"
-                    r="27"
-                    fill="none"
-                    stroke="#4f46e5"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    initial={reduce ? false : { pathLength: 0 }}
-                    whileInView={{ pathLength: 0.72 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1] }}
-                  />
-                </svg>
-                <div>
-                  <p className="text-xs text-slate-500">Dana Darurat</p>
-                  <p className="font-serif text-xl">72% tercapai</p>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      <section id="input-cepat" className="relative scroll-mt-24 overflow-hidden px-5 py-24 sm:px-6 sm:py-32">
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent"
-        />
-        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-16 lg:grid-cols-2">
-          <Reveal>
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Input Cepat</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">
-              Catat dalam hitungan detik. Dengan cara Anda.
-            </h2>
-            <p className="mt-6 max-w-lg text-slate-500 leading-relaxed">
-              Ketik seperti menulis catatan, ucapkan, atau foto struknya. Nominal, kategori, rekening, dan tanggal
-              terisi sendiri — Anda tinggal memeriksa lalu menyimpan.
-            </p>
-            <ul className="mt-10 space-y-5">
-              {[
-                [Sparkles, 'Ketik pintar', '“25rb kopi bca kemarin” langsung dipahami.'],
-                [Mic, 'Bicara', 'Ucapkan transaksinya, AI yang menuliskan.'],
-                [Camera, 'Foto struk', 'Total, nama toko, dan kategori terbaca otomatis.'],
-                [Undo2, 'Bisa dibatalkan', 'Salah catat? Batalkan, saldo kembali persis.'],
-              ].map(([Icon, title, desc]) => {
-                const I = Icon as React.ElementType;
-                return (
-                  <li key={title as string} className="flex gap-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600">
-                      <I size={17} />
-                    </span>
-                    <span>
-                      <span className="block font-semibold">{title as string}</span>
-                      <span className="block text-sm text-slate-500">{desc as string}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </Reveal>
-          <Reveal delay={0.15}>
-            <QuickInputShowcase />
-          </Reveal>
-        </div>
-      </section>
-
-      <section
-        id="fitur"
-        className="relative scroll-mt-24 border-y border-slate-200/70 bg-white px-5 py-24 sm:px-6 sm:py-32"
-      >
-        <div className="mx-auto max-w-7xl">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Fitur</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">Lengkap, tanpa terasa rumit.</h2>
-          </Reveal>
-          <div className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-[28px] border border-slate-200/80 bg-slate-200/70 lg:grid-cols-4">
-            {FEATURES.map((f, i) => (
-              <Reveal
-                key={f.title}
-                delay={(i % 4) * 0.06}
-                y={16}
-                className="group bg-white p-5 sm:p-7 transition-colors duration-500 hover:bg-slate-50"
-              >
-                <span className="inline-block transition-transform duration-500 group-hover:-translate-y-1">
-                  <IconChip icon={f.icon} tone={f.tone} />
-                </span>
-                <h3 className="mt-4 sm:mt-5 text-sm sm:text-base font-semibold">{f.title}</h3>
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-500">{f.desc}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="pajak" className="relative scroll-mt-24 px-5 py-24 sm:px-6 sm:py-32">
-        <Reveal className="lp-card relative mx-auto grid grid-cols-1 max-w-7xl items-center gap-12 overflow-hidden rounded-[36px] p-8 sm:p-14 lg:grid-cols-2">
-          <div
-            aria-hidden
-            className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.12),transparent)]"
-          />
-          <div className="relative">
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Pajak Center</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">
-              SPT tahunan, disiapkan dari catatan Anda.
-            </h2>
-            <p className="mt-6 max-w-lg leading-relaxed text-slate-500">
-              Harta, penghasilan, dan estimasi PPh dirangkum otomatis dari transaksi sepanjang tahun — siap Anda pakai
-              saat lapor.
-            </p>
-            <p className="mt-6 max-w-lg border-l-2 border-indigo-200 pl-4 text-xs leading-relaxed text-slate-500">
-              Leosiqra menghitung &amp; menyusun ringkasan SPT. Pelaporan resmi tetap Anda kirim sendiri melalui{' '}
-              <a
-                href="https://coretaxdjp.pajak.go.id/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-indigo-600 underline-offset-4 hover:underline"
-              >
-                coretaxdjp.pajak.go.id
-              </a>
-              .
-            </p>
-          </div>
-          <ul className="relative space-y-3">
-            {[
-              'Daftar harta otomatis dari saldo & investasi',
-              'Estimasi PPh dengan PTKP',
-              'Ringkasan penghasilan setahun',
-              'Ekspor Excel & PDF',
-            ].map((item, i) => (
-              <motion.li
-                key={item}
-                initial={reduce ? false : { opacity: 0, x: 24 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.2 + i * 0.1, duration: 0.7 }}
-                className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50/70 px-5 py-4"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-                  <Check size={14} />
-                </span>
-                <span className="text-sm">{item}</span>
-              </motion.li>
+              </li>
             ))}
           </ul>
-        </Reveal>
-      </section>
-
-      <section className="relative px-5 py-24 sm:px-6 sm:py-32">
-        <div className="mx-auto max-w-7xl">
-          <Reveal className="max-w-2xl">
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Prinsip kami</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">Dibangun untuk dipercaya.</h2>
-          </Reveal>
-          <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {PRINCIPLES.map((p, i) => (
-              <Reveal key={p.title} delay={i * 0.1} className="lp-card lift rounded-[28px] p-8">
-                <IconChip icon={p.icon} tone={p.tone} size="lg" />
-                <h3 className="mt-6 font-serif text-2xl">{p.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-500">{p.desc}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="cara-kerja" className="relative scroll-mt-24 px-5 py-24 sm:px-6 sm:py-32">
-        <div className="mx-auto max-w-7xl">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Cara mulai</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">
-              Tiga langkah menuju keuangan yang tenang.
-            </h2>
-          </Reveal>
-          <div className="relative mt-16 grid grid-cols-1 gap-10 md:grid-cols-3">
-            <motion.div
-              aria-hidden
-              className="absolute left-[16%] right-[16%] top-8 hidden h-px origin-left bg-gradient-to-r from-indigo-300/0 via-indigo-300 to-indigo-300/0 md:block"
-              initial={reduce ? false : { scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
-            />
-            {STEPS.map((s, i) => (
-              <Reveal key={s.n} delay={0.2 + i * 0.15} className="relative text-center">
-                <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-indigo-200 bg-white shadow-sm font-serif text-xl text-indigo-600">
-                  {s.n}
-                </span>
-                <h3 className="mt-6 font-serif text-2xl">{s.title}</h3>
-                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-slate-500">{s.desc}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <UnduhSection />
-
-      <section id="harga" className="relative scroll-mt-24 px-5 py-24 sm:px-6 sm:py-32">
-        <div className="mx-auto max-w-5xl">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Harga</p>
-            <h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">Coba dulu. Lanjutkan kalau cocok.</h2>
-          </Reveal>
-          <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Reveal className="lp-card flex flex-col rounded-[32px] p-9">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Masa coba</p>
-              <p className="mt-4 font-serif text-5xl">Rp 0</p>
-              <p className="mt-1 text-sm text-slate-500">selama 14 hari · tanpa kartu kredit</p>
-              <ul className="mt-8 flex-1 space-y-3 text-sm">
-                {[
-                  'Semua fitur aktif',
-                  'Input Cepat: ketik, suara, foto struk',
-                  'Tabungan, hutang, investasi',
-                  'Aplikasi Android & web',
-                ].map((x) => (
-                  <li key={x} className="flex items-center gap-3">
-                    <Check size={15} className="text-indigo-600" /> {x}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/mulai"
-                className="lp-btn mt-10 block rounded-full py-4 text-center text-sm font-bold transition-all hover:-translate-y-0.5"
-              >
-                Mulai gratis
-              </Link>
-            </Reveal>
-            <Reveal
-              delay={0.1}
-              className="relative flex flex-col overflow-hidden rounded-[32px] border border-indigo-200 bg-gradient-to-b from-indigo-50 to-white p-9 shadow-[0_24px_60px_-32px_rgba(79,70,229,0.35)]"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Pro</p>
-              <p className="mt-4 font-serif text-4xl leading-tight">Semua fitur, tanpa batas waktu.</p>
-              <p className="mt-3 text-sm text-slate-500">
-                Lanjutkan setelah masa coba. Harga & cara pembayaran tersedia di dalam aplikasi.
-              </p>
-              <ul className="mt-8 flex-1 space-y-3 text-sm">
-                {[
-                  'Semua fitur tetap aktif',
-                  'Pajak Center & laporan tahunan',
-                  'Asisten AI',
-                  'Pengingat & notifikasi',
-                ].map((x) => (
-                  <li key={x} className="flex items-center gap-3">
-                    <Check size={15} className="text-indigo-600" /> {x}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/hubungi-kami"
-                className="mt-10 block rounded-full border border-indigo-200 bg-white py-4 text-center text-sm font-bold text-indigo-600 transition-colors hover:bg-indigo-50"
-              >
-                Tanya tim kami
-              </Link>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {developer?.photoUrl && (
-        <section className="px-5 pb-8 sm:px-6">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <div className="relative mx-auto h-24 w-24 overflow-hidden rounded-full ring-4 ring-white shadow-xl shadow-slate-200">
-              <Image
-                src={developer.photoUrl}
-                alt={developer.name || 'Pendiri Leosiqra'}
-                fill
-                className="object-cover"
-              />
-            </div>
-            <p className="mt-6 fs-10 font-bold uppercase tracking-[0.3em] text-indigo-600">Di balik Leosiqra</p>
-            {developer.name && <h3 className="mt-2 font-serif text-3xl">{developer.name}</h3>}
-            {developer.quote && (
-              <p className="mt-5 font-serif text-xl italic leading-relaxed text-slate-600">
-                &ldquo;{developer.quote}&rdquo;
-              </p>
-            )}
-          </Reveal>
         </section>
-      )}
 
-      <section className="relative px-5 py-20 sm:px-6 sm:py-28">
-        <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-[40px] bg-gradient-to-br from-[#eef0ff] via-white to-[#fff5e4] px-6 py-16 text-center text-slate-900 shadow-[0_40px_100px_-50px_rgba(79,70,229,0.45)] ring-1 ring-slate-200/80 sm:px-12 sm:py-24">
-          <Aurora />
-          <div className="relative">
-            <h2 className="text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-6xl">
-              Mulai hari ini.
-              <br />
-              <span className="lp-ink">Tenang seterusnya.</span>
+        <section id="fitur" className="scroll-mt-20 px-5 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-7xl">
+            <Reveal className="max-w-2xl">
+              <h2 className={judulBagian}>Yang Anda catat, Leosiqra yang hitung</h2>
+              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+                Pakai yang Anda butuhkan dulu. Fitur lain menunggu di akun yang sama.
+              </p>
+            </Reveal>
+            <div className="mt-10 grid grid-cols-1 gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+              {FITUR.map((f, i) => (
+                <Reveal key={f.judul} delay={(i % 4) * 0.05} y={16}>
+                  <article
+                    className={`${kartu} group flex h-full gap-4 p-5 transition-[transform,border-color,box-shadow] duration-300 sm:block sm:p-6 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-[0_24px_44px_-28px_rgba(8,101,233,0.45)]`}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-blue transition-colors duration-300 group-hover:bg-brand-blue group-hover:text-white">
+                      <f.icon size={20} aria-hidden />
+                    </span>
+                    <div className="sm:mt-5">
+                      <h3 className="fs-16 font-bold text-brand-navy">{f.judul}</h3>
+                      <p className="mt-1 fs-14 leading-relaxed text-slate-600 sm:mt-1.5">{f.isi}</p>
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="input-cepat" className="scroll-mt-20 bg-brand-soft px-5 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 lg:grid-cols-2">
+            <Reveal>
+              <h2 className={judulBagian}>Mencatat cukup beberapa detik</h2>
+              <p className="mt-5 max-w-lg leading-relaxed text-slate-600">
+                Nominal, kategori, rekening, dan tanggal terisi sendiri. Anda tinggal memeriksa, lalu menyimpan.
+              </p>
+              <ul className="mt-9 space-y-5">
+                {CARA_CATAT.map((c) => (
+                  <li key={c.judul} className="flex gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-blue ring-1 ring-slate-200">
+                      <c.icon size={19} aria-hidden />
+                    </span>
+                    <span>
+                      <span className="block fs-16 font-bold text-brand-navy">{c.judul}</span>
+                      <span className="block fs-15 text-slate-600">{c.isi}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <QuickInputShowcase />
+            </Reveal>
+          </div>
+        </section>
+
+        <section id="pajak" className="scroll-mt-20 px-5 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <Reveal>
+              <h2 className={judulBagian}>Bahan SPT tahunan dari catatan Anda</h2>
+              <p className="mt-5 leading-relaxed text-slate-600">
+                Harta, penghasilan, dan estimasi PPh dirangkum dari transaksi sepanjang tahun. Pelaporan resminya tetap
+                Anda kirim sendiri lewat{' '}
+                <a
+                  href="https://coretaxdjp.pajak.go.id/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-brand-blue hover:underline"
+                >
+                  coretaxdjp.pajak.go.id
+                </a>
+                .
+              </p>
+            </Reveal>
+            <Reveal delay={0.08}>
+              <ul className={`${kartu} divide-y divide-slate-100 px-6`}>
+                {[
+                  'Daftar harta dari saldo dan investasi',
+                  'Estimasi PPh dengan PTKP',
+                  'Ringkasan penghasilan setahun',
+                  'Ekspor Excel dan PDF',
+                ].map((x) => (
+                  <li key={x} className="flex items-center gap-3.5 py-4 fs-16 font-medium">
+                    <Check size={19} className="shrink-0 text-brand-blue" aria-hidden /> {x}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+        </section>
+
+        <HargaSection masuk={Boolean(homeHref)} />
+
+        <section id="tentang" className="scroll-mt-20 px-5 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-6xl">
+            <Reveal className="max-w-3xl">
+              <h2 className={judulBagian}>Tentang Leosiqra</h2>
+              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+                Uang biasanya tersebar di beberapa rekening, dompet digital, kartu, dan investasi. Leosiqra dibuat supaya
+                semuanya terlihat di satu tempat, dalam Bahasa Indonesia, tanpa perlu menyusun spreadsheet.
+              </p>
+            </Reveal>
+            <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
+              {PRINSIP.map((p, i) => (
+                <Reveal key={p.judul} delay={i * 0.07} y={16} className="border-t-2 border-brand-blue pt-6">
+                  <p.icon size={24} className="text-brand-blue" aria-hidden />
+                  <h3 className="mt-4 fs-18 font-bold text-brand-navy">{p.judul}</h3>
+                  <p className="mt-2 fs-15 leading-relaxed text-slate-600">{p.isi}</p>
+                </Reveal>
+              ))}
+            </div>
+            {developer?.photoUrl && (
+              <Reveal
+                className={`${kartu} mt-14 flex flex-col items-center gap-6 p-7 text-center sm:flex-row sm:p-9 sm:text-left`}
+              >
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full">
+                  <Image
+                    src={developer.photoUrl}
+                    alt={developer.name || 'Pendiri Leosiqra'}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+                <div>
+                  {developer.quote && (
+                    <p className="fs-18 font-medium leading-relaxed text-brand-ink">&ldquo;{developer.quote}&rdquo;</p>
+                  )}
+                  <p className="mt-2 fs-14 text-slate-600">
+                    {developer.name && <b className="text-brand-navy">{developer.name}, </b>}
+                    pembuat Leosiqra
+                  </p>
+                </div>
+              </Reveal>
+            )}
+          </div>
+        </section>
+
+        <UnduhSection />
+        <FaqSection />
+
+        <section className="relative overflow-hidden bg-brand-navy px-5 pb-36 pt-20 text-center text-white sm:px-6 sm:pb-44 sm:pt-28">
+          <Gelombang className="h-32 sm:h-40" />
+          <div className="relative mx-auto max-w-2xl">
+            <h2 className="text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-balance sm:text-5xl">
+              Mulai dari satu transaksi hari ini
             </h2>
-            <p className="mx-auto mt-6 max-w-md text-slate-500">
-              Buat akun gratis dan lihat kondisi keuangan Anda dengan jernih — dalam hitungan menit.
+            <p className="mx-auto mt-5 max-w-lg leading-relaxed text-white/80">
+              Daftar, isi saldo awal, lalu catat pengeluaran terakhir Anda. Tidak perlu memindahkan catatan lama dulu.
             </p>
-            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/mulai"
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-9 py-4 text-sm font-extrabold text-slate-950 shadow-[0_16px_40px_-14px_rgba(251,191,36,0.85)] transition-all hover:-translate-y-0.5 sm:w-auto"
-              >
-                Daftar gratis{' '}
-                <ArrowUpRight
-                  size={17}
-                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                />
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href={homeHref ?? '/auth/register'} className={tombolPutih}>
+                {homeHref ? 'Kembali ke menu utama' : 'Daftar Gratis'}
               </Link>
-              <Link
-                href="/hubungi-kami"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-9 py-4 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:w-auto"
-              >
-                <Globe2 size={16} /> Hubungi kami
+              <Link href="/contoh" className={tombolGarisGelap}>
+                Lihat Demo
               </Link>
             </div>
           </div>
-        </Reveal>
-      </section>
-
+        </section>
+      </main>
       <LandingFooter />
     </div>
   );

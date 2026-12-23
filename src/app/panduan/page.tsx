@@ -166,7 +166,7 @@ const GUIDES = [
 
 export default function PanduanIndexPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f8fb] text-slate-900">
+    <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
       <Navbar />
       <header className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
         <div aria-hidden className="hero-aurora" />

@@ -1,58 +1,52 @@
 'use client';
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { BrandBackdrop } from './FinanceChips';
-import { LeoMascot, type LeoMood } from '@/components/mascot/LeoMascot';
-import { LogoTulisan } from '@/components/brand/LogoTulisan';
+import { AlertCircle, KeyRound, MailCheck, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Gelombang } from '@/components/situs/Gelombang';
+import { Merek } from '@/components/situs/Merek';
+import { cn } from '@/lib/utils';
 
-// Kerangka halaman auth sekunder (lupa/reset password): latar gradasi indigo
-// yang sama dengan masuk/daftar, satu kartu di tengah, Leo mengintip di tepi
-// atas kartu. Tanpa kartu fitur melayang supaya fokus ke satu aksi.
+// Kerangka halaman pemulihan sandi (lupa/reset) di website: logo, satu kartu putih di tengah, gelombang di bawah.
+const NADA: Record<'sandi' | 'terkirim' | 'gagal' | 'berhasil', { icon: LucideIcon; kelas: string }> = {
+  sandi: { icon: KeyRound, kelas: 'bg-brand-soft text-brand-blue ring-indigo-100' },
+  terkirim: { icon: MailCheck, kelas: 'bg-brand-soft text-brand-blue ring-indigo-100' },
+  gagal: { icon: AlertCircle, kelas: 'bg-amber-50 text-amber-600 ring-amber-100' },
+  berhasil: { icon: ShieldCheck, kelas: 'bg-emerald-50 text-emerald-600 ring-emerald-100' },
+};
+
 export function AuthCard({
-  badge,
+  nada = 'sandi',
   title,
   subtitle,
-  mood = 'idle',
   children,
 }: {
-  badge: string;
+  nada?: keyof typeof NADA;
   title: string;
   subtitle: React.ReactNode;
-  mood?: LeoMood;
   children: React.ReactNode;
 }) {
-  const d = (k: number) => ({ '--d': `${k * 0.08}s` }) as React.CSSProperties;
-
+  const { icon: Icon, kelas } = NADA[nada];
   return (
-    <div className="relative min-h-screen overflow-hidden font-sans text-slate-900">
-      <BrandBackdrop />
-      <div className="relative flex min-h-screen flex-col items-center px-5 py-8 sm:justify-center">
-        <div style={d(0)} className="auth-enter">
-          <Link href="/" className="flex items-center gap-2.5 text-slate-900">
-            <Image src="/images/ikon/lambang.png" alt="Leosiqra" width={32} height={32} />
-            <LogoTulisan tinggi={26} />
-          </Link>
-        </div>
-        <div className="mt-6 w-full max-w-[440px]">
-          <div style={d(1)} className="auth-enter pointer-events-none relative z-20 -mb-[27px] flex justify-center">
-            <LeoMascot mood={mood} size={116} interactive />
-          </div>
-          <div
-            style={d(1)}
-            className="auth-enter relative z-10 space-y-6 rounded-[30px] border border-slate-100 bg-white p-6 pt-8 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.35)] sm:p-9 sm:pt-10"
-          >
-            <div className="space-y-2">
-              <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-600">
-                {badge}
-              </span>
-              <h1 className="fsh-26 font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
-              <p className="text-sm text-slate-500">{subtitle}</p>
-            </div>
-            {children}
-          </div>
-        </div>
+    <div className="situs relative flex min-h-dvh flex-col items-center overflow-hidden bg-brand-soft px-4 py-8 font-sans sm:py-12">
+      <Gelombang className="h-[22vh] opacity-60" />
+      <div className="relative">
+        <Merek />
       </div>
+      <main className="relative my-auto w-full max-w-[460px] py-8">
+        {/* key: kartu masuk lagi dengan halus tiap kali keadaannya berganti (form → terkirim, dst.). */}
+        <div
+          key={title}
+          className="auth-enter rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_-36px_rgba(7,27,89,0.35)] sm:p-10"
+        >
+          <div className="text-center">
+            <span className={cn('mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ring-1', kelas)}>
+              <Icon size={26} aria-hidden />
+            </span>
+            <h1 className="mt-5 fsh-28 font-extrabold leading-tight tracking-[-0.03em] text-brand-navy">{title}</h1>
+            <p className="mt-2.5 fs-15 leading-relaxed text-slate-600">{subtitle}</p>
+          </div>
+          <div className="mt-7 space-y-5">{children}</div>
+        </div>
+      </main>
     </div>
   );
 }
