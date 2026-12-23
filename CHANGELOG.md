@@ -221,6 +221,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.44.0 | 23 Des 2026 | Barangku dan Koleksiku dalam 3 bahasa |
 | 4.45.0 | 23 Des 2026 | Usahaku dalam 3 bahasa, bagian pertama |
 | 4.46.0 | 23 Des 2026 | Isi Usahaku dalam 3 bahasa |
+| 4.47.0 | 23 Des 2026 | Kasir, Pelanggan, dan Invoice dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -234,6 +235,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.47.0 — 2026-12-23 — Kasir, Pelanggan, dan Invoice dalam 3 bahasa
+
+- **Kasir, Pelanggan, dan Invoice** di Usahaku sekarang bisa dibaca dalam Bahasa Indonesia, English, dan 中文, di web maupun di aplikasi HP: katalog dan keranjang, pembayaran, bon, pesanan, jualan lewat marketplace, perbarui harga, tampilan kasir, dan kontak pelanggan.
+- Struk, kertas invoice, dan pesan WhatsApp yang diterima pelangganmu tetap Bahasa Indonesia. Nama produk, pelanggan, dan catatan yang kamu tulis sendiri tidak diubah.
+- Stok, Laporan, dan Tim masih Bahasa Indonesia, menyusul di rilis berikutnya.
 
 ## 4.46.0 — 2026-12-23 — Isi Usahaku dalam 3 bahasa
 

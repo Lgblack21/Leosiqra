@@ -7,13 +7,14 @@ import { prettyWa, type Shop } from '@/lib/services/shopService';
 import { shopSalesService, type Invoice, type InvoiceRingkas } from '@/lib/services/shopSalesService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
-import { fmtDay } from '@/lib/usaha/tanggal';
+import { useFmtDay } from '@/lib/usaha/tanggal';
 import { LogoUsaha } from './LogoUsaha';
 import { UsahaSheet } from './UsahaSheet';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 const tglPanjang = (s: string) =>
   new Date(`${s.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-const statusOf = (v: { batal: boolean; sisa: number; dibayar?: number }) =>
+const statusOf = (v: { batal: boolean; sisa: number; dibayar?: number }): Teks =>
   v.batal ? 'Batal' : v.sisa <= 0 ? 'Lunas' : v.dibayar ? 'Dibayar sebagian' : 'Belum dibayar';
 const TONE: Record<string, string> = {
   Batal: 'bg-slate-100 text-slate-600',
@@ -21,6 +22,7 @@ const TONE: Record<string, string> = {
   'Dibayar sebagian': 'bg-amber-100 text-amber-800',
   'Belum dibayar': 'bg-rose-100 text-rose-700',
 };
+// Isi kertas (dicetak/dikirim ke pelanggan) sengaja tetap Bahasa Indonesia, sama dengan teks WhatsApp-nya.
 // Kertas invoice selalu terang: warna aslinya dipasang lagi karena mode gelap web membalik skala slate dan warna pastel.
 const KERTAS = {
   backgroundColor: '#ffffff',
@@ -57,14 +59,16 @@ export function InvoiceSheet({
   onClose: () => void;
   onToast: (m: string) => void;
 }) {
+  const { b, tr } = useTeks();
   return (
-    <UsahaSheet variant={variant} open={entryId !== null} onClose={onClose} title="Invoice" wide>
+    <UsahaSheet variant={variant} open={entryId !== null} onClose={onClose} title={b === 'en' ? 'Invoice' : tr('Invoice')} wide>
       {entryId && <IsiInvoice key={entryId} shop={shop} entryId={entryId} onToast={onToast} />}
     </UsahaSheet>
   );
 }
 
 function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; onToast: (m: string) => void }) {
+  const { tr, trBebas } = useTeks();
   const [inv, setInv] = useState<Invoice | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<'' | 'buat' | 'gambar'>('');
@@ -88,7 +92,7 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
 
   const errorEl = error && (
     <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-      {error}
+      {trBebas(error)}
     </p>
   );
   if (!inv) return errorEl || <div className="h-72 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />;
@@ -102,7 +106,7 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
     try {
       const d = await shopSalesService.buatInvoice(shop.id, entryId, note.trim());
       setInv(d);
-      onToast(inv.number ? 'Catatan invoice disimpan.' : `Invoice ${d.number} dibuat.`);
+      onToast(inv.number ? 'Catatan invoice disimpan.' : tr('Invoice {a} dibuat.', { a: d.number ?? '' }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal membuat invoice.');
     }
@@ -251,12 +255,12 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
 
       {!inv.batal && (
         <label className="block">
-          <span className={labelCls}>Catatan di invoice (opsional)</span>
+          <span className={labelCls}>{tr('Catatan di invoice (opsional)')}</span>
           <span className="flex gap-2">
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="mis. Barang yang sudah dibeli bisa ditukar 3 hari" className={cn(fieldCls, 'min-w-0 flex-1')} />
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={tr('mis. Barang yang sudah dibeli bisa ditukar 3 hari')} className={cn(fieldCls, 'min-w-0 flex-1')} />
             {inv.number && note.trim() !== (inv.note ?? '') && (
               <button type="button" onClick={buat} disabled={busy !== ''} className="shrink-0 rounded-2xl bg-slate-900 px-4 fs-13 font-bold text-white disabled:opacity-50 dark:bg-white dark:text-slate-900">
-                Simpan
+                {tr('Simpan')}
               </button>
             )}
           </span>
@@ -266,21 +270,21 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
         !inv.batal && (
           <>
             <button type="button" onClick={buat} disabled={busy !== ''} className={cn(tombol, 'w-full bg-emerald-600 text-white hover:bg-emerald-700')}>
-              {busy === 'buat' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />} Buat invoice bernomor
+              {busy === 'buat' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />} {tr('Buat invoice bernomor')}
             </button>
-            <p className="text-center fs-11 text-slate-500 dark:text-slate-400">Nomornya urut per tahun dan tidak dipakai ulang.</p>
+            <p className="text-center fs-11 text-slate-500 dark:text-slate-400">{tr('Nomornya urut per tahun dan tidak dipakai ulang.')}</p>
           </>
         )
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <a href={waHref(inv.wa, teks)} target="_blank" rel="noopener noreferrer" className={cn(tombol, 'col-span-2 bg-emerald-600 text-white hover:bg-emerald-700')}>
-            <MessageCircle size={16} /> Kirim lewat WhatsApp
+            <MessageCircle size={16} /> {tr('Kirim lewat WhatsApp')}
           </a>
           <button type="button" onClick={kirimGambar} disabled={busy !== ''} className={cn(tombol, 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200')}>
-            {busy === 'gambar' ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />} Kirim gambar
+            {busy === 'gambar' ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />} {tr('Kirim gambar')}
           </button>
           <button type="button" onClick={cetak} className={cn(tombol, 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200')}>
-            <Printer size={16} /> Cetak / PDF
+            <Printer size={16} /> {tr('Cetak / PDF')}
           </button>
         </div>
       )}
@@ -290,6 +294,8 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
 
 // Semua invoice yang pernah dibuat, terbaru di atas.
 export function DaftarInvoice({ shop, variant, onToast, onKasir }: { shop: Shop; variant: 'web' | 'app'; onToast: (m: string) => void; onKasir: () => void }) {
+  const { b, tr, trBebas } = useTeks();
+  const fmtDay = useFmtDay();
   const [list, setList] = useState<InvoiceRingkas[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -315,32 +321,32 @@ export function DaftarInvoice({ shop, variant, onToast, onKasir }: { shop: Shop;
   const cari = q.trim().toLowerCase();
   const shown = (list ?? []).filter((x) => !cari || `${x.number} ${x.party ?? ''}`.toLowerCase().includes(cari));
   const belum = (list ?? []).filter((x) => !x.batal && x.sisa > 0);
-  if (error) return <p className="rounded-[26px] bg-amber-50 p-5 fs-14 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">{error}</p>;
+  if (error) return <p className="rounded-[26px] bg-amber-50 p-5 fs-14 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">{trBebas(error)}</p>;
   if (!list) return <div className="h-72 animate-pulse rounded-[28px] bg-slate-200/70 dark:bg-slate-800" />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       {!list.length ? (
         <div className="rounded-[26px] bg-white p-6 text-center ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
           <FileText size={26} className="mx-auto text-slate-400" />
-          <p className="mt-2 fs-15 font-extrabold text-slate-900 dark:text-white">Belum ada invoice</p>
+          <p className="mt-2 fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Belum ada invoice')}</p>
           <p className="mx-auto mt-1 max-w-sm fs-13 text-slate-500 dark:text-slate-400">
-            Buat dari struk setelah mencatat penjualan, atau ketuk ikon kertas di Riwayat, pesanan, dan bon.
+            {tr('Buat dari struk setelah mencatat penjualan, atau ketuk ikon kertas di Riwayat, pesanan, dan bon.')}
           </p>
           <button type="button" onClick={onKasir} className="mt-3 rounded-full bg-emerald-600 px-5 py-2.5 fs-13 font-bold text-white hover:bg-emerald-700">
-            Buka kasir
+            {tr('Buka kasir')}
           </button>
         </div>
       ) : (
         <section className="rounded-[26px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
           {belum.length > 0 && (
             <p className="mb-3 flex justify-between gap-3 fs-13 text-slate-600 dark:text-slate-300">
-              <span>{belum.length} invoice belum lunas</span>
+              <span>{tr('{n} invoice belum lunas', { n: belum.length })}</span>
               <b className="tabular-nums text-slate-900 dark:text-white">{formatIDR(belum.reduce((a, x) => a + x.sisa, 0))}</b>
             </p>
           )}
           <label className="flex items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-violet-500 dark:bg-slate-800">
             <Search size={16} className="shrink-0 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nomor atau nama" aria-label="Cari invoice" className="min-w-0 flex-1 bg-transparent fs-14 font-semibold text-slate-900 outline-none dark:text-white" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Cari nomor atau nama')} aria-label={tr('Cari invoice')} className="min-w-0 flex-1 bg-transparent fs-14 font-semibold text-slate-900 outline-none dark:text-white" />
           </label>
           <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
             {shown.map((x) => {
@@ -354,21 +360,21 @@ export function DaftarInvoice({ shop, variant, onToast, onKasir }: { shop: Shop;
                     className="flex w-full items-center gap-3 rounded-xl px-1 py-3 text-left enabled:hover:bg-slate-50 disabled:opacity-60 dark:enabled:hover:bg-slate-800/60"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{x.party || 'Pelanggan'}</span>
+                      <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{x.party || tr('Pelanggan')}</span>
                       <span className="block truncate fs-12 text-slate-500 dark:text-slate-400">
                         {x.number} · {fmtDay(toLocalDateString(new Date(x.created_at)))}
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block fs-14 font-extrabold tabular-nums text-slate-900 dark:text-white">{formatIDR(x.amount)}</span>
-                      <span className={cn('inline-block rounded-full px-2 py-0.5 fs-11 font-bold', TONE[st])}>{st}</span>
+                      <span className={cn('inline-block rounded-full px-2 py-0.5 fs-11 font-bold', TONE[st])}>{tr(b === 'id' ? st : st === 'Batal' ? 'Dibatalkan' : st === 'Lunas' ? 'Sudah lunas' : st)}</span>
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          {!shown.length && <p className="py-6 text-center fs-13 text-slate-500">Tidak ada yang cocok.</p>}
+          {!shown.length && <p className="py-6 text-center fs-13 text-slate-500">{tr('Tidak ada yang cocok.')}</p>}
         </section>
       )}
       <InvoiceSheet shop={shop} entryId={buka} variant={variant} onClose={() => setBuka(null)} onToast={onToast} />

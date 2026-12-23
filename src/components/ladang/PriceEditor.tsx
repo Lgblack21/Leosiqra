@@ -6,18 +6,19 @@ import { shopService, groupProducts, type Shop } from '@/lib/services/shopServic
 import { cn, formatIDR } from '@/lib/utils';
 import { fieldCls, labelCls } from './UsahaView';
 import { AiMcpCard } from './AiMcpCard';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Naik/turun massal X% dibulatkan ke Rp100 terdekat (opsional). Simpan sekali.
-const ago = (iso?: string) => {
+const ago = ({ tr, tgl }: AlatTeks, iso?: string) => {
   if (!iso) return '';
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1
-    ? 'baru saja'
+    ? tr('baru saja')
     : m < 60
-      ? `${m} menit lalu`
+      ? tr('{n} menit lalu', { n: m })
       : m < 1440
-        ? `${Math.round(m / 60)} jam lalu`
-        : new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        ? tr('{n} jam lalu', { n: Math.round(m / 60) })
+        : tgl(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 export function PriceEditor({
@@ -31,6 +32,8 @@ export function PriceEditor({
   onToast: (m: string) => void;
   onLeave: () => void;
 }) {
+  const alat = useTeks();
+  const { tr, trBebas, kat } = alat;
   const [prices, setPrices] = useState<number[]>(() => shop.products.map((p) => p.price));
   const [query, setQuery] = useState('');
   const [pct, setPct] = useState('5');
@@ -86,7 +89,7 @@ export function PriceEditor({
     setError('');
     try {
       await shopService.update(shop.id, { products: shop.products.map((p, i) => ({ ...p, price: prices[i] })) });
-      onDone(`${changed} harga diperbarui.`);
+      onDone(tr('{n} harga diperbarui.', { n: changed }));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan.');
       setBusy(false);
@@ -107,10 +110,10 @@ export function PriceEditor({
           aria-pressed={via === 'manual'}
           className={seg(via === 'manual')}
         >
-          Ubah manual
+          {tr('Ubah manual')}
         </button>
         <button type="button" onClick={() => setVia('ai')} aria-pressed={via === 'ai'} className={seg(via === 'ai')}>
-          Baca ulang website
+          {tr('Baca ulang website')}
         </button>
       </div>
       {via === 'ai' ? (
@@ -121,7 +124,7 @@ export function PriceEditor({
                 ['katalog', 'Cek katalog', 'Tambah produk baru, hapus yang sudah tidak ada, update harga'],
                 ['harga', 'Cek harga', 'Hanya update harga produk yang sudah ada'],
               ] as const
-            ).map(([id, t, d]) => (
+            ).map(([id, t, d]: readonly ['katalog' | 'harga', Teks, Teks]) => (
               <button
                 key={id}
                 type="button"
@@ -134,16 +137,16 @@ export function PriceEditor({
                     : 'bg-white ring-slate-100 hover:ring-slate-300 dark:bg-slate-900 dark:ring-slate-800',
                 )}
               >
-                <span className="block fs-13 font-extrabold text-slate-900 dark:text-white">{t}</span>
-                <span className="mt-0.5 block fs-11 leading-snug text-slate-500 dark:text-slate-400">{d}</span>
+                <span className="block fs-13 font-extrabold text-slate-900 dark:text-white">{tr(t)}</span>
+                <span className="mt-0.5 block fs-11 leading-snug text-slate-500 dark:text-slate-400">{tr(d)}</span>
               </button>
             ))}
           </div>
           {aiMode === 'katalog' ? (
             <AiMcpCard
               key="katalog"
-              title="Baca ulang website & samakan katalog"
-              desc="AI-mu membaca ulang seluruh website, menunjukkan produk yang akan ditambah/dihapus & harga yang berubah, lalu menyimpan setelah kamu setuju. Penjualan lama tidak terpengaruh."
+              title={tr('Baca ulang website & samakan katalog')}
+              desc={tr('AI-mu membaca ulang seluruh website, menunjukkan produk yang akan ditambah/dihapus & harga yang berubah, lalu menyimpan setelah kamu setuju. Penjualan lama tidak terpengaruh.')}
               prompt={catalogPrompt}
               onLeave={onLeave}
               onToast={onToast}
@@ -151,20 +154,19 @@ export function PriceEditor({
           ) : (
             <AiMcpCard
               key="harga"
-              title="Perbarui harga dari website"
-              desc="AI-mu membaca harga terbaru di websitemu, lalu HANYA mengubah harga produk yang sudah ada di katalog — tidak menambah produk baru."
+              title={tr('Perbarui harga dari website')}
+              desc={tr('AI-mu membaca harga terbaru di websitemu, lalu HANYA mengubah harga produk yang sudah ada di katalog — tidak menambah produk baru.')}
               prompt={aiPrompt}
               onLeave={onLeave}
               onToast={onToast}
             />
           )}
           <p className="px-1 fs-11 text-slate-500 dark:text-slate-400">
-            Mau berjalan sendiri tiap hari? Jadwalkan perintah ini di fitur tugas terjadwal aplikasi AI-mu (kalau
-            tersedia), atau pakai sambungan website otomatis di Kelola › Sambungkan website.
+            {tr('Mau berjalan sendiri tiap hari? Jadwalkan perintah ini di fitur tugas terjadwal aplikasi AI-mu (kalau tersedia), atau pakai sambungan website otomatis di Kelola › Sambungkan website.')}
           </p>
           {shop.catalogSyncedAt && (
             <p className="rounded-2xl bg-sky-50 px-3 py-2 fs-12 font-semibold text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
-              Terakhir diperbarui otomatis: {ago(shop.catalogSyncedAt)}
+              {tr('Terakhir diperbarui otomatis: {t}', { t: ago(alat, shop.catalogSyncedAt) })}
             </p>
           )}
         </>
@@ -172,7 +174,7 @@ export function PriceEditor({
         <>
           {shop.catalogSyncedAt && (
             <p className="rounded-2xl bg-sky-50 px-3 py-2 fs-12 font-semibold text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
-              🌐 Harga diperbarui otomatis dari website: {ago(shop.catalogSyncedAt)}
+              🌐 {tr('Harga diperbarui otomatis dari website: {t}', { t: ago(alat, shop.catalogSyncedAt) })}
             </p>
           )}
           {error && (
@@ -180,7 +182,7 @@ export function PriceEditor({
               role="alert"
               className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
             >
-              {error}
+              {trBebas(error)}
             </p>
           )}
           <div className="flex items-center gap-2 rounded-2xl bg-slate-100 px-3 py-2 dark:bg-slate-800">
@@ -188,15 +190,15 @@ export function PriceEditor({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari produk…"
-              aria-label="Cari produk"
+              placeholder={tr('Cari produk…')}
+              aria-label={tr('Cari produk')}
               className="min-w-0 flex-1 bg-transparent fs-13 font-semibold text-slate-900 outline-none dark:text-white"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Hapus pencarian"
+                aria-label={tr('Hapus pencarian')}
                 className="text-slate-400"
               >
                 <X size={14} />
@@ -204,14 +206,14 @@ export function PriceEditor({
             )}
           </div>
           <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-            <span className={labelCls}>Ubah massal {q ? '(hasil pencarian)' : '(semua produk)'}</span>
+            <span className={labelCls}>{tr(q ? 'Ubah massal (hasil pencarian)' : 'Ubah massal (semua produk)')}</span>
             <div className="flex items-center gap-2">
               <span className="flex w-24 items-center gap-1 rounded-xl bg-white px-2.5 py-2 dark:bg-slate-900">
                 <input
                   value={pct}
                   onChange={(e) => setPct(e.target.value.replace(/[^\d.,]/g, '').slice(0, 5))}
                   inputMode="decimal"
-                  aria-label="Persen"
+                  aria-label={tr('Persen')}
                   className="w-full min-w-0 bg-transparent fs-13 font-bold tabular-nums outline-none dark:text-white"
                 />
                 %
@@ -221,14 +223,14 @@ export function PriceEditor({
                 onClick={() => bulk(1)}
                 className="flex flex-1 items-center justify-center gap-1 rounded-full bg-rose-50 py-2 fs-12 font-bold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
               >
-                <Plus size={13} /> Naikkan
+                <Plus size={13} /> {tr('Naikkan')}
               </button>
               <button
                 type="button"
                 onClick={() => bulk(-1)}
                 className="flex flex-1 items-center justify-center gap-1 rounded-full bg-emerald-50 py-2 fs-12 font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
               >
-                <Minus size={13} /> Turunkan
+                <Minus size={13} /> {tr('Turunkan')}
               </button>
             </div>
             <label className="mt-2 flex items-center gap-2 fs-11 font-semibold text-slate-500 dark:text-slate-400">
@@ -238,7 +240,7 @@ export function PriceEditor({
                 onChange={(e) => setRound(e.target.checked)}
                 className="accent-violet-600"
               />{' '}
-              Bulatkan ke Rp100 terdekat
+              {tr('Bulatkan ke Rp100 terdekat')}
             </label>
           </div>
           <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
@@ -249,7 +251,7 @@ export function PriceEditor({
                 <div key={group || 'lain'}>
                   {(groups.length > 1 || group) && (
                     <p className="mb-1 px-1 fs-11 font-bold uppercase tracking-wide text-slate-400">
-                      {group || 'Lainnya'}
+                      {group || kat('Lainnya')}
                     </p>
                   )}
                   <ul className="space-y-1">
@@ -280,7 +282,7 @@ export function PriceEditor({
                               diff !== 0 && 'ring-amber-400',
                             )}
                           >
-                            <span className="fs-11 text-slate-400">Rp</span>
+                            <span className="fs-11 text-slate-400">{tr('Rp')}</span>
                             <input
                               value={prices[i] ? prices[i].toLocaleString('id-ID') : ''}
                               onChange={(e) => {
@@ -288,7 +290,7 @@ export function PriceEditor({
                                 setPrices((ps) => ps.map((x, j) => (j === i ? v : x)));
                               }}
                               inputMode="numeric"
-                              aria-label={`Harga ${p.name}`}
+                              aria-label={tr('Harga {a}', { a: p.name })}
                               className="w-full min-w-0 bg-transparent text-right fs-13 font-bold tabular-nums outline-none"
                             />
                           </span>
@@ -306,8 +308,7 @@ export function PriceEditor({
             disabled={busy}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-violet-600"
           >
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Simpan
-            {changed ? ` ${changed} perubahan` : ''}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {changed ? tr('Simpan {n} perubahan', { n: changed }) : tr('Simpan')}
           </button>
         </>
       )}
