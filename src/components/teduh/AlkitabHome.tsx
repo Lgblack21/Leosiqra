@@ -53,6 +53,8 @@ import {
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { rp } from '@/lib/kanvas/data';
 import { cn } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
+import { namaKitab } from '@/lib/teduh/namaKitab';
 
 type Tab = 'beranda' | 'renungan' | 'baca' | 'tema' | 'simpan';
 const TABS: DockTab<Tab>[] = [
@@ -106,6 +108,7 @@ export function AlkitabHome({
   katolik: boolean;
   kanan?: React.ReactNode;
 }) {
+  const { b: bhs, tr, trBebas } = useTeks();
   const [kitab, setKitab] = useState<Kitab[] | null>(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<Tab>('beranda');
@@ -142,11 +145,11 @@ export function AlkitabHome({
         {err ? (
           <section className="rounded-[28px] bg-gradient-to-br from-sky-50 to-indigo-100 p-6 text-indigo-900">
             <p className="fsh-34">✝️</p>
-            <h2 className="mt-1 fsh-24 font-black">Alkitab sedang disiapkan</h2>
-            <p className="mt-2 fs-14 leading-relaxed opacity-90">{err}</p>
+            <h2 className="mt-1 fsh-24 font-black">{tr('Alkitab sedang disiapkan')}</h2>
+            <p className="mt-2 fs-14 leading-relaxed opacity-90">{trBebas(err)}</p>
           </section>
         ) : null}
-        {!kitab && !err ? <p className="py-16 text-center fs-13 text-slate-400">Memuat Alkitab…</p> : null}
+        {!kitab && !err ? <p className="py-16 text-center fs-13 text-slate-400">{tr('Memuat Alkitab…')}</p> : null}
         {reader && open && kitab ? (
           <PasalReader
             key={`${open.b}-${open.c}-${open.seq}`}
@@ -163,7 +166,7 @@ export function AlkitabHome({
           <>
             {katolik && tab === 'beranda' ? (
               <p className="rounded-2xl bg-amber-50 px-4 py-3 fs-12.5 font-semibold text-amber-900 ring-1 ring-amber-100">
-                Kitab-kitab Deuterokanonika belum tersedia — saat ini memuat 66 kitab Terjemahan Baru.
+                {tr('Kitab-kitab Deuterokanonika belum tersedia — saat ini memuat 66 kitab Terjemahan Baru.')}
               </p>
             ) : null}
             {tab === 'beranda' ? (
@@ -176,7 +179,8 @@ export function AlkitabHome({
             {tab === 'tema' ? <TemaView kitab={kitab} go={go} /> : null}
             {tab === 'simpan' ? <Tersimpan kitab={kitab} marks={store?.marks ?? []} go={go} /> : null}
             <p className="pt-2 fs-11.5 leading-relaxed text-slate-400">
-              {ATRIBUSI}. Data melalui API Indonesia. {ATRIBUSI_SILANG}.
+              {ATRIBUSI}. {tr('Data melalui API Indonesia.')} {trBebas(ATRIBUSI_SILANG)}.
+              {bhs !== 'id' && ` ${tr('Teks ayat hanya tersedia dalam bahasa Indonesia.')}`}
             </p>
           </>
         ) : null}
@@ -188,8 +192,10 @@ export function AlkitabHome({
   );
 }
 
-const refLabel = (kitab: Kitab[], x: Rujukan & { sampai?: number }) =>
-  `${kitab.find((k) => k.id === x.b)?.nama ?? ''} ${x.c}:${x.v}${x.sampai ? `-${x.sampai}` : ''}`;
+const labelRujukan = (kitab: Kitab[], x: Rujukan & { sampai?: number }, b: AlatTeks['b']) => {
+  const k = kitab.find((y) => y.id === x.b);
+  return `${k ? namaKitab(k, b) : ''} ${x.c}:${x.v}${x.sampai ? `-${x.sampai}` : ''}`;
+};
 
 function AyatCard({
   r,
@@ -202,6 +208,7 @@ function AyatCard({
   label?: string;
   go: (b: number, c: number, v?: number) => void;
 }) {
+  const { b, tr } = useTeks();
   const k = kitab.find((x) => x.id === r.b);
   const p = usePasal(k, r.c);
   const teks = p?.data?.ayat.find((a) => a.n === r.v)?.teks;
@@ -214,7 +221,7 @@ function AyatCard({
       <div className="relative flex items-center justify-between gap-2">
         <span className="fs-12 font-bold text-slate-400">{label}</span>
         <span className="rounded-full bg-indigo-50 px-2.5 py-1 fs-11 font-black uppercase tracking-wider text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-          {refLabel(kitab, r)}
+          {labelRujukan(kitab, r, b)}
         </span>
       </div>
       {teks ? (
@@ -226,7 +233,7 @@ function AyatCard({
           “{teks}”
         </motion.p>
       ) : p?.gagal ? (
-        <p className="mt-4 text-center fs-13 text-slate-400">Ayat belum bisa dimuat.</p>
+        <p className="mt-4 text-center fs-13 text-slate-400">{tr('Ayat belum bisa dimuat.')}</p>
       ) : (
         <div className="mt-5 space-y-2">
           <div className="mx-auto h-4 w-4/5 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
@@ -239,7 +246,7 @@ function AyatCard({
           onClick={() => go(r.b, r.c, r.v)}
           className="h-10 rounded-full bg-slate-900 px-4 fs-13 font-bold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900"
         >
-          Baca pasalnya
+          {tr('Baca pasalnya')}
         </button>
       </div>
     </article>
@@ -259,6 +266,7 @@ function Beranda({
   nada: 'kristen' | 'katolik';
   onJeda: () => void;
 }) {
+  const { b, tr, trBebas, tgl, angka } = useTeks();
   const store = useProgres();
   const [now] = useState(() => new Date());
   const hari = ayatHariIniAlkitab(now);
@@ -296,16 +304,16 @@ function Beranda({
       <Butir>
         <LangitHero
           nada={nada}
-          sapa={greet()}
-          judul="Teduhkan hati sebentar."
-          tanggal={now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
+          sapa={trBebas(greet())}
+          judul={tr('Teduhkan hati sebentar.')}
+          tanggal={tgl(now, { weekday: 'long', day: 'numeric', month: 'long' })}
         >
           <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
             <div>
               <p className="fsh-40 font-black leading-none">
                 <AngkaNaik nilai={st} />
               </p>
-              <p className="fs-12.5 text-white/80">hari berturut-turut membaca</p>
+              <p className="fs-12.5 text-white/80">{tr('hari berturut-turut membaca')}</p>
             </div>
             <TitikMingguan days={days} todayKey={todayKey} />
           </div>
@@ -316,7 +324,8 @@ function Beranda({
               onClick={() => (last ? go(last.id, store!.last!.c) : go(43, 1))}
               className="flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 fs-12.5 font-bold text-slate-900 shadow-sm transition hover:bg-white/90"
             >
-              <BookOpen size={15} /> {last ? `Lanjut ${last.nama} ${store!.last!.c}` : 'Mulai dari Yohanes'}
+              <BookOpen size={15} />{' '}
+              {last ? tr('Lanjut {a}', { a: `${namaKitab(last, b)} ${store!.last!.c}` }) : tr('Mulai dari Yohanes')}
             </button>
           </div>
         </LangitHero>
@@ -330,15 +339,15 @@ function Beranda({
             className="group flex h-full w-full flex-col rounded-[26px] bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-5 text-left ring-1 ring-amber-100 transition hover:shadow-lg dark:from-amber-500/10 dark:via-slate-900 dark:to-indigo-500/10 dark:ring-amber-500/20"
           >
             <span className="flex items-center gap-2 fs-11.5 font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              <Sunrise size={15} /> Renungan hari ini · {hari.tema.judul}
+              <Sunrise size={15} /> {tr('Renungan hari ini')} · {trBebas(hari.tema.judul)}
             </span>
             <span className="mt-3 line-clamp-4 font-serif fs-16.5 leading-relaxed text-slate-800 dark:text-slate-100">
-              {teksHari ? `“${teksHari}”` : pHari?.gagal ? 'Ayat belum bisa dimuat.' : 'Memuat ayat…'}
+              {teksHari ? `“${teksHari}”` : pHari?.gagal ? tr('Ayat belum bisa dimuat.') : tr('Memuat ayat…')}
             </span>
             <span className="mt-auto flex items-center justify-between pt-4">
-              <span className="fs-12 font-bold text-slate-400">{refLabel(kitab, hari.a)}</span>
+              <span className="fs-12 font-bold text-slate-400">{labelRujukan(kitab, hari.a, b)}</span>
               <span className="flex items-center gap-1 rounded-full bg-slate-900 px-3.5 py-2 fs-12.5 font-bold text-white transition group-hover:gap-2 dark:bg-white dark:text-slate-900">
-                Renungkan <ChevronRight size={15} />
+                {tr('Renungkan')} <ChevronRight size={15} />
               </span>
             </span>
           </button>
@@ -348,9 +357,9 @@ function Beranda({
             <div className="flex h-full items-center gap-4 rounded-[24px] bg-white p-4 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
               <CincinProgres pct={read / TOTAL_PASAL} warna="stroke-indigo-500" />
               <span className="min-w-0 flex-1">
-                <span className="block fs-14.5 font-black">Menuju tamat Alkitab</span>
+                <span className="block fs-14.5 font-black">{tr('Menuju tamat Alkitab')}</span>
                 <span className="block fs-12 text-slate-500">
-                  <AngkaNaik nilai={read} /> dari {TOTAL_PASAL.toLocaleString('id-ID')} pasal
+                  <AngkaNaik nilai={read} /> {tr('dari {n} pasal', { n: angka(TOTAL_PASAL) })}
                 </span>
               </span>
             </div>
@@ -366,21 +375,21 @@ function Beranda({
               </motion.span>
               <div className="min-w-0 flex-1">
                 <p className="fs-14.5 font-black text-amber-900 dark:text-amber-100">
-                  {nada === 'katolik' ? 'Kolekte & persembahan' : 'Persembahan bulan ini'}
+                  {nada === 'katolik' ? tr('Kolekte & persembahan') : tr('Persembahan bulan ini')}
                 </p>
                 <p className="fs-12.5 text-amber-800/80 dark:text-amber-200/80">
                   {memberi === null
-                    ? 'Dari catatan keuanganmu (persembahan, perpuluhan, kolekte).'
+                    ? tr('Dari catatan keuanganmu (persembahan, perpuluhan, kolekte).')
                     : memberi.n
-                      ? `${rp(memberi.total)} dari ${memberi.n} catatan`
-                      : 'Belum ada yang tercatat bulan ini.'}
+                      ? tr('{a} dari {n} catatan', { a: rp(memberi.total), n: memberi.n })
+                      : tr('Belum ada yang tercatat bulan ini.')}
                 </p>
               </div>
               <Link
                 href="/input-cepat?teks=Persembahan"
                 className="h-10 shrink-0 rounded-full bg-amber-500 px-3.5 fs-12.5 font-bold leading-10 text-white transition hover:bg-amber-600"
               >
-                Catat
+                {tr('Catat')}
               </Link>
             </section>
           </Butir>
@@ -390,13 +399,13 @@ function Beranda({
       <Butir>
         <div className="rounded-[24px] bg-white p-4 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
           <div className="mb-3 flex items-center justify-between">
-            <p className="fs-14.5 font-black">Firman untuk urusan uangmu</p>
+            <p className="fs-14.5 font-black">{tr('Firman untuk urusan uangmu')}</p>
             <button
               type="button"
               onClick={() => setTab('tema')}
               className="flex items-center gap-0.5 fs-12.5 font-bold text-indigo-700"
             >
-              Semua <ChevronRight size={14} />
+              {tr('Semua')} <ChevronRight size={14} />
             </button>
           </div>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
@@ -408,8 +417,8 @@ function Beranda({
                 className="flex shrink-0 flex-col items-start gap-1 rounded-2xl bg-slate-50 px-3.5 py-3 text-left ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:ring-indigo-200 dark:bg-slate-800 dark:ring-slate-700"
               >
                 <span className="fsh-22">{t.emoji}</span>
-                <span className="fs-12.5 font-bold">{t.judul}</span>
-                <span className="fs-11 text-slate-400">{t.ayat.length} ayat</span>
+                <span className="fs-12.5 font-bold">{trBebas(t.judul)}</span>
+                <span className="fs-11 text-slate-400">{tr('{n} ayat', { n: t.ayat.length })}</span>
               </button>
             ))}
           </div>
@@ -431,6 +440,7 @@ function Renungan({
   onJeda: () => void;
   katolik: boolean;
 }) {
+  const { b, tr, trBebas, tgl: tanggal } = useTeks();
   const [now] = useState(() => new Date());
   const hari = ayatHariIniAlkitab(now);
   const k = kitab.find((x) => x.id === hari.a.b);
@@ -456,12 +466,12 @@ function Renungan({
   const jumlahCatatan = Object.keys(cat?.hari ?? {}).length;
   const share = async () => {
     if (!teks) return;
-    const text = `“${teks}”\n— ${refLabel(kitab, hari.a)} (${ATRIBUSI})\n\n${bahan.renung}`;
+    const text = `“${teks}”\n— ${labelRujukan(kitab, hari.a, 'id')} (${ATRIBUSI})\n\n${bahan.renung}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        setToast('Renungan disalin.');
+        setToast(tr('Renungan disalin.'));
         setTimeout(() => setToast(''), 2000);
       }
     } catch {
@@ -473,10 +483,10 @@ function Renungan({
       <Butir>
         <div>
           <p className="fs-12 font-bold uppercase tracking-wider text-slate-400">
-            {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            {tanggal(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
           <h2 className="fsh-26 font-black">
-            {hari.tema.emoji} {hari.tema.judul}
+            {hari.tema.emoji} {trBebas(hari.tema.judul)}
           </h2>
         </div>
       </Butir>
@@ -493,7 +503,7 @@ function Renungan({
           />
           <p className="relative text-center fs-11.5 font-black uppercase tracking-[0.2em] text-white/60">
             {perikop ? `${perikop} · ` : ''}
-            {refLabel(kitab, hari.a)}
+            {labelRujukan(kitab, hari.a, b)}
           </p>
           {teks ? (
             <motion.p
@@ -506,7 +516,7 @@ function Renungan({
             </motion.p>
           ) : (
             <p className="py-10 text-center fs-13 text-white/60">
-              {p?.gagal ? 'Ayat belum bisa dimuat.' : 'Memuat ayat…'}
+              {p?.gagal ? tr('Ayat belum bisa dimuat.') : tr('Memuat ayat…')}
             </p>
           )}
           <div className="relative mt-5 flex flex-wrap justify-center gap-2">
@@ -515,19 +525,19 @@ function Renungan({
               onClick={() => setPelajari(true)}
               className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 fs-13 font-bold text-indigo-950"
             >
-              <Sparkles size={15} className="text-amber-500" /> Pelajari
+              <Sparkles size={15} className="text-amber-500" /> {tr('Pelajari')}
             </button>
             <button
               type="button"
               onClick={() => go(hari.a.b, hari.a.c, hari.a.v)}
               className="flex h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 fs-13 font-bold ring-1 ring-white/25"
             >
-              <BookOpen size={15} /> Baca pasalnya
+              <BookOpen size={15} /> {tr('Baca pasalnya')}
             </button>
             <button
               type="button"
               onClick={() => void share()}
-              aria-label="Bagikan"
+              aria-label={tr('Bagikan')}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25"
             >
               <Share2 size={15} />
@@ -539,7 +549,7 @@ function Renungan({
         <Butir>
           <section className="h-full rounded-[26px] bg-white p-5 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
             <p className="fs-11.5 font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-              Konteks ayat
+              {tr('Konteks ayat')}
             </p>
             {konteks.length ? (
               <div className="mt-2 space-y-1.5">
@@ -559,7 +569,7 @@ function Renungan({
                 ))}
               </div>
             ) : (
-              <p className="mt-2 fs-13 text-slate-400">Memuat…</p>
+              <p className="mt-2 fs-13 text-slate-400">{tr('Memuat…')}</p>
             )}
           </section>
         </Butir>
@@ -567,25 +577,25 @@ function Renungan({
           <Butir>
             <section className="rounded-[26px] bg-gradient-to-br from-violet-50 to-sky-50 p-5 ring-1 ring-violet-100 dark:from-violet-500/10 dark:to-sky-500/10 dark:ring-violet-500/20">
               <p className="fs-11.5 font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">
-                Untuk direnungkan
+                {tr('Untuk direnungkan')}
               </p>
               <p className="mt-2 fs-15.5 font-semibold leading-relaxed text-slate-800 dark:text-slate-100">
-                {bahan.renung}
+                {trBebas(bahan.renung)}
               </p>
             </section>
           </Butir>
           <Butir>
             <section className="rounded-[26px] bg-white p-5 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
               <p className="fs-11.5 font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                Langkah kecil hari ini
+                {tr('Langkah kecil hari ini')}
               </p>
-              <p className="mt-2 fs-14.5 leading-relaxed">{bahan.langkah.teks}</p>
+              <p className="mt-2 fs-14.5 leading-relaxed">{trBebas(bahan.langkah.teks)}</p>
               {bahan.langkah.href ? (
                 <Link
                   href={appMode && bahan.langkah.app ? bahan.langkah.app : bahan.langkah.href}
                   className="mt-3 inline-flex h-9 items-center gap-1 rounded-full bg-amber-500 px-3.5 fs-12.5 font-bold text-white"
                 >
-                  Lakukan sekarang <ChevronRight size={14} />
+                  {tr('Lakukan sekarang')} <ChevronRight size={14} />
                 </Link>
               ) : null}
               {/jeda napas/i.test(bahan.langkah.teks) ? (
@@ -594,7 +604,7 @@ function Renungan({
                   onClick={onJeda}
                   className="mt-3 h-9 rounded-full bg-slate-900 px-3.5 fs-12.5 font-bold text-white"
                 >
-                  Mulai jeda sejenak
+                  {tr('Mulai jeda sejenak')}
                 </button>
               ) : null}
             </section>
@@ -604,14 +614,16 @@ function Renungan({
       <Butir>
         <section className="rounded-[26px] bg-white p-5 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="fs-14.5 font-black">Catatan renunganku</p>
-            {jumlahCatatan ? <span className="fs-12 text-slate-400">{jumlahCatatan} hari tercatat</span> : null}
+            <p className="fs-14.5 font-black">{tr('Catatan renunganku')}</p>
+            {jumlahCatatan ? (
+              <span className="fs-12 text-slate-400">{tr('{n} hari tercatat', { n: jumlahCatatan })}</span>
+            ) : null}
           </div>
           <CatatanPribadi
             key={tgl}
             nilai={cat?.hari[tgl] ?? ''}
             onSimpan={(v) => catatan.setHari(tgl, v)}
-            placeholder="Satu kalimat syukur, doa, atau niat untuk hari ini…"
+            placeholder={tr('Satu kalimat syukur, doa, atau niat untuk hari ini…')}
           />
         </section>
       </Butir>
@@ -640,27 +652,28 @@ function Renungan({
 
 // ── "Pelajari" satu ayat: ayat terkait (OpenBible), konteks perikop, catatan pribadi ──
 function RujukanItem({ r, kitab, go }: { r: Silang; kitab: Kitab[]; go: (b: number, c: number, v?: number) => void }) {
+  const { b, tr } = useTeks();
   const [buka, setBuka] = useState(false);
   const k = kitab.find((x) => x.id === r.b);
   return (
     <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-700">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setBuka((v) => !v)} className="min-w-0 flex-1 text-left fs-14 font-black">
-          {refLabel(kitab, r)}
+          {labelRujukan(kitab, r, b)}
         </button>
         <button
           type="button"
           onClick={() => setBuka((v) => !v)}
           className="h-8 rounded-full bg-white px-3 fs-12 font-bold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700"
         >
-          {buka ? 'Tutup' : 'Lihat'}
+          {buka ? tr('Tutup') : tr('Lihat')}
         </button>
         <button
           type="button"
           onClick={() => go(r.b, r.c, r.v)}
           className="h-8 rounded-full bg-slate-900 px-3 fs-12 font-bold text-white dark:bg-white dark:text-slate-900"
         >
-          Baca
+          {b === 'id' ? 'Baca' : tr('Baca kitab')}
         </button>
       </div>
       {buka && k ? <RujukanTeks k={k} r={r} /> : null}
@@ -668,12 +681,13 @@ function RujukanItem({ r, kitab, go }: { r: Silang; kitab: Kitab[]; go: (b: numb
   );
 }
 function RujukanTeks({ k, r }: { k: Kitab; r: Silang }) {
+  const { tr } = useTeks();
   const p = usePasal(k, r.c);
   const list = p?.data?.ayat.filter((a) => a.n >= r.v && a.n <= (r.sampai ?? r.v)) ?? [];
   return (
     <p className="mt-2 fs-13.5 leading-relaxed text-slate-600 dark:text-slate-300">
       {p?.gagal
-        ? 'Ayat belum bisa dimuat.'
+        ? tr('Ayat belum bisa dimuat.')
         : list.length
           ? list.map((a) => (
               <span key={a.n}>
@@ -681,7 +695,7 @@ function RujukanTeks({ k, r }: { k: Kitab; r: Silang }) {
                 {a.teks}{' '}
               </span>
             ))
-          : 'Memuat…'}
+          : tr('Memuat…')}
     </p>
   );
 }
@@ -704,6 +718,7 @@ function PelajariAlkitab({
   go: (b: number, c: number, v?: number) => void;
   onClose: () => void;
 }) {
+  const { b: bhs, tr } = useTeks();
   const [tab, setTab] = useState<'terkait' | 'konteks' | 'catatan'>('terkait');
   const [silang, setSilang] = useState<Silang[] | null>(null);
   const [gagal, setGagal] = useState(false);
@@ -741,31 +756,33 @@ function PelajariAlkitab({
   };
   return (
     <LembarTab
-      judul={`${k.nama} ${c}:${v}`}
+      judul={`${namaKitab(k, bhs)} ${c}:${v}`}
       nada={nada}
       tab={tab}
       onTab={setTab}
       onClose={onClose}
       tabs={[
-        { id: 'terkait', label: 'Ayat terkait' },
-        { id: 'konteks', label: 'Konteks' },
-        { id: 'catatan', label: 'Catatanku' },
+        { id: 'terkait', label: tr('Ayat terkait') },
+        { id: 'konteks', label: tr('Konteks') },
+        { id: 'catatan', label: tr('Catatanku') },
       ]}
     >
       {tab === 'terkait' ? (
         <div className="space-y-2">
           {silang === null ? (
             <p className="py-6 text-center fs-13 text-slate-400">
-              {gagal ? 'Ayat terkait belum bisa dimuat.' : 'Memuat…'}
+              {gagal ? tr('Ayat terkait belum bisa dimuat.') : tr('Memuat…')}
             </p>
           ) : silang.length ? (
             silang.map((r) => <RujukanItem key={`${r.b}.${r.c}.${r.v}`} r={r} kitab={kitab} go={pergi} />)
           ) : (
-            <p className="py-6 text-center fs-13 text-slate-400">Belum ada ayat terkait untuk ayat ini.</p>
+            <p className="py-6 text-center fs-13 text-slate-400">{tr('Belum ada ayat terkait untuk ayat ini.')}</p>
           )}
           <p className="pt-1 fs-11.5 leading-relaxed text-slate-400">
-            Rujukan silang dari OpenBible.info (CC BY 4.0), diurutkan dari yang paling banyak dipakai pembaca. Teks
-            ayat: {ATRIBUSI}.
+            {tr(
+              'Rujukan silang dari OpenBible.info (CC BY 4.0), diurutkan dari yang paling banyak dipakai pembaca. Teks ayat: {a}.',
+              { a: ATRIBUSI },
+            )}
           </p>
         </div>
       ) : null}
@@ -788,19 +805,19 @@ function PelajariAlkitab({
               </p>
             ))
           ) : (
-            <p className="py-6 text-center fs-13 text-slate-400">Memuat…</p>
+            <p className="py-6 text-center fs-13 text-slate-400">{tr('Memuat…')}</p>
           )}
         </div>
       ) : null}
       {tab === 'catatan' ? (
         <div className="space-y-2">
           <p className="fs-13.5 text-slate-600 dark:text-slate-300">
-            Apa yang kamu pelajari dari ayat ini? Tulis untuk dirimu sendiri.
+            {tr('Apa yang kamu pelajari dari ayat ini? Tulis untuk dirimu sendiri.')}
           </p>
           <CatatanPribadi
             nilai={cat?.ayat[key] ?? ''}
             onSimpan={(x) => catatan.setAyat(key, x)}
-            placeholder="Mis. Aku mau mulai menyisihkan persembahan di awal bulan…"
+            placeholder={tr('Mis. Aku mau mulai menyisihkan persembahan di awal bulan…')}
           />
         </div>
       ) : null}
@@ -809,6 +826,7 @@ function PelajariAlkitab({
 }
 
 function Pustaka({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number) => void }) {
+  const { b, tr } = useTeks();
   const [sel, setSel] = useState<Kitab | null>(null);
   const store = useProgres();
   const read = new Set(store?.read ?? []);
@@ -820,9 +838,9 @@ function Pustaka({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number) => 
           onClick={() => setSel(null)}
           className="flex items-center gap-1 fs-13 font-bold text-slate-500"
         >
-          <ChevronLeft size={16} /> Semua kitab
+          <ChevronLeft size={16} /> {tr('Semua kitab')}
         </button>
-        <h2 className="fsh-24 font-black">{sel.nama}</h2>
+        <h2 className="fsh-24 font-black">{namaKitab(sel, b)}</h2>
         <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10">
           {Array.from({ length: sel.pasal }, (_, i) => i + 1).map((c) => (
             <button
@@ -847,7 +865,7 @@ function Pustaka({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number) => 
       {(['PL', 'PB'] as const).map((pj) => (
         <div key={pj}>
           <p className="mb-2 fs-12 font-black uppercase tracking-wider text-slate-400">
-            {pj === 'PL' ? 'Perjanjian Lama' : 'Perjanjian Baru'}
+            {pj === 'PL' ? tr('Perjanjian Lama') : tr('Perjanjian Baru')}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {kitab
@@ -863,9 +881,10 @@ function Pustaka({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number) => 
                     onClick={() => setSel(k)}
                     className="rounded-2xl bg-white px-3.5 py-3 text-left ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300 dark:bg-slate-900 dark:ring-slate-800"
                   >
-                    <span className="block truncate fs-13.5 font-bold">{k.nama}</span>
+                    <span className="block truncate fs-13.5 font-bold">{namaKitab(k, b)}</span>
                     <span className="block fs-11.5 text-slate-500">
-                      {k.pasal} pasal{done ? ` · ${done} dibaca` : ''}
+                      {tr('{n} pasal', { n: k.pasal })}
+                      {done ? ` · ${tr('{n} dibaca', { n: done })}` : ''}
                     </span>
                     <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                       <span
@@ -884,6 +903,7 @@ function Pustaka({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number) => 
 }
 
 function TemaView({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number, v?: number) => void }) {
+  const { trBebas } = useTeks();
   const [sel, setSel] = useState(TEMA_ALKITAB[0].id);
   const t = TEMA_ALKITAB.find((x) => x.id === sel)!;
   const appMode = typeof window !== 'undefined' && window.location.pathname.startsWith('/app');
@@ -902,7 +922,7 @@ function TemaView({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number, v?
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700',
             )}
           >
-            {x.emoji} {x.judul}
+            {x.emoji} {trBebas(x.judul)}
           </button>
         ))}
       </div>
@@ -911,13 +931,13 @@ function TemaView({ kitab, go }: { kitab: Kitab[]; go: (b: number, c: number, v?
           href={appMode && t.ajak.app ? t.ajak.app : t.ajak.href}
           className="flex items-center justify-between rounded-2xl bg-indigo-50 px-4 py-3 fs-13.5 font-bold text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200"
         >
-          {t.ajak.label} <ChevronRight size={16} />
+          {trBebas(t.ajak.label)} <ChevronRight size={16} />
         </Link>
       ) : null}
       <Berurutan key={sel} className="grid gap-3 md:grid-cols-2">
         {t.ayat.map((r) => (
           <Butir key={rujukanKey(r)}>
-            <AyatCard r={r} kitab={kitab} label={t.judul} go={go} />
+            <AyatCard r={r} kitab={kitab} label={trBebas(t.judul)} go={go} />
           </Butir>
         ))}
       </Berurutan>
@@ -934,6 +954,7 @@ function Tersimpan({
   marks: { k: string; at: number }[];
   go: (b: number, c: number, v?: number) => void;
 }) {
+  const { tr } = useTeks();
   return (
     <section className="space-y-3">
       {marks.length ? (
@@ -945,7 +966,7 @@ function Tersimpan({
         </div>
       ) : (
         <p className="rounded-[22px] bg-white p-6 text-center fs-13.5 text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-          Belum ada. Ketuk ikon 🔖 di samping ayat saat membaca.
+          {tr('Belum ada. Ketuk ikon 🔖 di samping ayat saat membaca.')}
         </p>
       )}
     </section>
@@ -971,6 +992,7 @@ function PasalReader({
   onClose: () => void;
   onOpen: (b: number, c: number, v?: number) => void;
 }) {
+  const { b: bhs, tr, trBebas } = useTeks();
   const [data, setData] = useState<Pasal | null>(null);
   const [err, setErr] = useState('');
   const [toast, setToast] = useState('');
@@ -1017,7 +1039,7 @@ function PasalReader({
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        setToast('Ayat disalin.');
+        setToast(tr('Ayat disalin.'));
         setTimeout(() => setToast(''), 2000);
       }
     } catch {
@@ -1028,7 +1050,10 @@ function PasalReader({
   const prev = c > 1 ? { b: kitab.id, c: c - 1 } : idx > 0 ? { b: list[idx - 1].id, c: list[idx - 1].pasal } : null;
   const next =
     c < kitab.pasal ? { b: kitab.id, c: c + 1 } : idx < list.length - 1 ? { b: list[idx + 1].id, c: 1 } : null;
-  const nama = (b: number) => list.find((k) => k.id === b)?.nama ?? '';
+  const nama = (id: number) => {
+    const k = list.find((x) => x.id === id);
+    return k ? namaKitab(k, bhs) : '';
+  };
 
   return (
     <div className="pb-6">
@@ -1039,13 +1064,13 @@ function PasalReader({
             tts.stop();
             onClose();
           }}
-          aria-label="Kembali"
+          aria-label={tr('Kembali')}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
         >
           <ChevronLeft size={18} />
         </button>
         <p className="min-w-0 flex-1 truncate text-center fs-15 font-black">
-          {kitab.nama} {c}
+          {namaKitab(kitab, bhs)} {c}
         </p>
         {tts.bisa && data ? (
           <button
@@ -1053,14 +1078,16 @@ function PasalReader({
             onClick={() => (tts.aktif ? tts.stop() : tts.mulai(0))}
             className="flex h-10 items-center gap-1.5 rounded-full bg-indigo-600 px-3 fs-12.5 font-bold text-white"
           >
-            {tts.aktif ? <Square size={14} /> : <Play size={14} />} {tts.aktif ? 'Berhenti' : 'Dengarkan'}
+            {tts.aktif ? <Square size={14} /> : <Play size={14} />} {tts.aktif ? tr('Berhenti') : tr('Dengarkan')}
           </button>
         ) : (
           <span className="w-10" />
         )}
       </div>
-      {err ? <p className="mt-6 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{err}</p> : null}
-      {!data && !err ? <p className="mt-10 text-center fs-13 text-slate-400">Memuat pasal…</p> : null}
+      {err ? (
+        <p className="mt-6 rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{trBebas(err)}</p>
+      ) : null}
+      {!data && !err ? <p className="mt-10 text-center fs-13 text-slate-400">{tr('Memuat pasal…')}</p> : null}
       {data ? (
         <ol className="mt-4 space-y-1">
           {data.ayat.map((a, i) => {
@@ -1092,8 +1119,8 @@ function PasalReader({
                   <span className="flex shrink-0 flex-col gap-0.5">
                     <button
                       type="button"
-                      aria-label="Pelajari ayat ini"
-                      title="Pelajari"
+                      aria-label={tr('Pelajari ayat ini')}
+                      title={tr('Pelajari')}
                       onClick={() => setPelajari(a.n)}
                       className="flex h-8 w-8 items-center justify-center rounded-full text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10"
                     >
@@ -1101,7 +1128,7 @@ function PasalReader({
                     </button>
                     <button
                       type="button"
-                      aria-label={marks.has(k) ? 'Hapus tanda' : 'Tandai ayat'}
+                      aria-label={marks.has(k) ? tr('Hapus tanda') : tr('Tandai ayat')}
                       onClick={() => progresAlkitab.toggleMark(k)}
                       className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
@@ -1109,7 +1136,7 @@ function PasalReader({
                     </button>
                     <button
                       type="button"
-                      aria-label="Bagikan"
+                      aria-label={tr('Bagikan')}
                       onClick={() => void share(a.n, a.teks)}
                       className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
@@ -1149,16 +1176,16 @@ function PasalReader({
         <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+12px)] z-30 mx-auto mt-4 flex w-[min(460px,100%)] items-center gap-2 rounded-[22px] bg-slate-950/95 p-3 text-white shadow-2xl">
           <button
             type="button"
-            aria-label={tts.jeda ? 'Lanjut' : 'Jeda'}
+            aria-label={tts.jeda ? (bhs === 'id' ? 'Lanjut' : tr('Putar')) : tr('Jeda')}
             onClick={tts.toggleJeda}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-500"
           >
             {tts.jeda ? <Play size={18} /> : <Pause size={18} />}
           </button>
           <p className="min-w-0 flex-1 fs-13 font-bold">
-            Membacakan ayat {data?.ayat[tts.index]?.n}
+            {tr('Membacakan ayat {n}', { n: data?.ayat[tts.index]?.n ?? '' })}
             <span className="block fs-11 font-normal text-white/60">
-              {tts.rekaman ? 'Suara baca alami' : 'Suara bawaan perangkatmu'}
+              {tts.rekaman ? tr('Suara baca alami') : tr('Suara bawaan perangkatmu')}
             </span>
           </p>
           <button
@@ -1170,7 +1197,7 @@ function PasalReader({
           </button>
           <button
             type="button"
-            aria-label="Berhenti"
+            aria-label={tr('Berhenti')}
             onClick={tts.stop}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10"
           >

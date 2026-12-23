@@ -5,6 +5,7 @@ import { loadSurah, loadTafsir, type SurahMeta, type TafsirSurah } from '@/lib/t
 import { catatan } from '@/lib/teduh/renungan';
 import { CatatanPribadi, LembarTab } from '@/components/teduh/ui';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type Tab = 'tafsir' | 'kata' | 'catatan';
 type Kata = { ar: string; latin: string; arti: string };
@@ -59,6 +60,7 @@ export function PelajariQuran({
   arabClass: string;
   onClose: () => void;
 }) {
+  const { tr, trBebas, tgl } = useTeks();
   const [tab, setTab] = useState<Tab>('tafsir');
   const k = `${meta.n}:${a}`;
   const [ayat, setAyat] = useState<[string, string] | null>(null);
@@ -97,9 +99,9 @@ export function PelajariQuran({
       onTab={setTab}
       onClose={onClose}
       tabs={[
-        { id: 'tafsir', label: 'Tafsir' },
-        { id: 'kata', label: 'Kata per kata' },
-        { id: 'catatan', label: 'Catatanku' },
+        { id: 'tafsir', label: tr('Tafsir') },
+        { id: 'kata', label: tr('Kata per kata') },
+        { id: 'catatan', label: tr('Catatanku') },
       ]}
     >
       {tab === 'tafsir' ? (
@@ -113,23 +115,23 @@ export function PelajariQuran({
             </div>
           ) : null}
           <p className="fs-11.5 font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-            Tafsir ringkas · Al-Mukhtasar
+            {tr('Tafsir ringkas · Al-Mukhtasar')}
           </p>
           {tafsir ? (
             <>
               <p className="fs-15 leading-relaxed text-slate-800 dark:text-slate-100">{tafsir.tafsir[a - 1]}</p>
               <p className="fs-11.5 leading-relaxed text-slate-400">
-                {tafsir.sumber.nama}, dari{' '}
+                {tafsir.sumber.nama}, {tr('dari')}{' '}
                 <a href={tafsir.sumber.url} target="_blank" rel="noreferrer" className="underline">
                   QuranEnc.com
                 </a>{' '}
-                — tanpa diubah. Salinan{' '}
-                {new Date(tafsir.sumber.salinan).toLocaleDateString('id-ID', { dateStyle: 'long' })} (QuranEnc tidak
-                memberi nomor versi untuk karya ini).
+                {tr('— tanpa diubah. Salinan {t} (QuranEnc tidak memberi nomor versi untuk karya ini).', {
+                  t: tgl(new Date(tafsir.sumber.salinan), { dateStyle: 'long' }),
+                })}
               </p>
             </>
           ) : (
-            <p className="py-6 text-center fs-13 text-slate-400">{err.tafsir ?? 'Memuat tafsir…'}</p>
+            <p className="py-6 text-center fs-13 text-slate-400">{trBebas(err.tafsir ?? 'Memuat tafsir…')}</p>
           )}
         </div>
       ) : null}
@@ -155,23 +157,24 @@ export function PelajariQuran({
               ))}
             </div>
             <p className="mt-3 fs-11.5 leading-relaxed text-slate-400">
-              Arti per kata dalam bahasa Inggris (sumber: Quran.com) — terjemahan per kata berbahasa Indonesia belum
-              tersedia di sumbernya. Untuk makna utuh, ikuti terjemahan Kemenag & tafsir.
+              {tr(
+                'Arti per kata dalam bahasa Inggris (sumber: Quran.com) — terjemahan per kata berbahasa Indonesia belum tersedia di sumbernya. Untuk makna utuh, ikuti terjemahan Kemenag & tafsir.',
+              )}
             </p>
           </div>
         ) : (
-          <p className="py-8 text-center fs-13 text-slate-400">{err.kata ?? 'Memuat kata per kata…'}</p>
+          <p className="py-8 text-center fs-13 text-slate-400">{trBebas(err.kata ?? 'Memuat kata per kata…')}</p>
         )
       ) : null}
       {tab === 'catatan' ? (
         <div className="space-y-2">
           <p className="fs-13.5 text-slate-600 dark:text-slate-300">
-            Apa yang kamu pelajari dari ayat ini? Tulis untuk dirimu sendiri.
+            {tr('Apa yang kamu pelajari dari ayat ini? Tulis untuk dirimu sendiri.')}
           </p>
           <CatatanPribadi
             nilai={store?.ayat[`q:${k}`] ?? ''}
             onSimpan={(v) => catatan.setAyat(`q:${k}`, v)}
-            placeholder="Mis. Aku ingin lebih rutin bersedekah walau sedikit…"
+            placeholder={tr('Mis. Aku ingin lebih rutin bersedekah walau sedikit…')}
           />
         </div>
       ) : null}

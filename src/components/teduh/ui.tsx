@@ -16,6 +16,7 @@ import {
 } from 'framer-motion';
 import { ArrowLeft, Wind, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type Nada = 'islam' | 'kristen' | 'katolik';
 export const WARNA: Record<Nada, { pill: string; soft: string; teks: string; solid: string; ring: string }> = {
@@ -73,6 +74,18 @@ export function TeduhShell<T extends string>({
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
+  const { b, tr, trBebas } = useTeks();
+  // 'Baca', 'Tema', dan 'Simpan' punya arti lain di layar lain (hanya baca, tema warna, tombol simpan).
+  const namaTab = (t: DockTab<T>) =>
+    b === 'id'
+      ? t.label
+      : t.id === 'baca'
+        ? tr('Baca kitab')
+        : t.id === 'tema'
+          ? tr('Topik')
+          : t.id === 'simpan'
+            ? tr('Tersimpan')
+            : trBebas(t.label);
   const back = variant === 'app' ? '/app/more' : '/dashboard';
   return (
     <div className={cn(variant === 'app' && 'min-h-dvh bg-[#f6f7fb] dark:bg-slate-950')}>
@@ -87,17 +100,17 @@ export function TeduhShell<T extends string>({
           <header className="mb-5 grid grid-cols-[auto_1fr_auto] items-center gap-3">
             <Link
               href={back}
-              aria-label={variant === 'app' ? 'Kembali' : 'Kembali ke Ringkasan'}
+              aria-label={variant === 'app' ? tr('Kembali') : tr('Kembali ke Ringkasan')}
               className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
                 <ArrowLeft size={16} />
               </span>
-              <span className="hidden sm:inline">{variant === 'app' ? 'Lainnya' : 'Ringkasan'}</span>
+              <span className="hidden sm:inline">{variant === 'app' ? tr('Lainnya') : tr('Ringkasan')}</span>
             </Link>
             <div className="min-w-0 text-center">
-              <h1 className="truncate fsh-20 font-extrabold tracking-tight md:fsh-24">{judul}</h1>
-              {sub ? <p className="truncate fs-12 text-slate-500">{sub}</p> : null}
+              <h1 className="truncate fsh-20 font-extrabold tracking-tight md:fsh-24">{trBebas(judul)}</h1>
+              {sub ? <p className="truncate fs-12 text-slate-500">{trBebas(sub)}</p> : null}
             </div>
             <div className="flex justify-end">{kanan}</div>
           </header>
@@ -116,7 +129,7 @@ export function TeduhShell<T extends string>({
         </AnimatePresence>
         {!polos && tabs && tab && onTab ? (
           <nav
-            aria-label="Menu Teduh"
+            aria-label={tr('Menu Teduh')}
             className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+16px)] z-40 flex justify-center px-4 print:hidden"
           >
             <div className="web-keep flex items-center gap-1 rounded-full bg-slate-950/85 p-1.5 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
@@ -131,7 +144,7 @@ export function TeduhShell<T extends string>({
                       window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
                     }}
                     aria-current={active ? 'page' : undefined}
-                    aria-label={t.label}
+                    aria-label={namaTab(t)}
                     className={cn(
                       'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-colors',
                       active ? 'px-4 text-slate-950' : 'w-12 text-white/70 hover:bg-white/10',
@@ -145,7 +158,7 @@ export function TeduhShell<T extends string>({
                       />
                     ) : null}
                     <t.icon size={20} className="relative shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                    {active ? <span className="relative whitespace-nowrap">{t.label}</span> : null}
+                    {active ? <span className="relative whitespace-nowrap">{namaTab(t)}</span> : null}
                   </button>
                 );
               })}
@@ -182,8 +195,9 @@ export function Butir({ children, className }: { children: React.ReactNode; clas
 // ── Angka yang menghitung naik ──
 export function AngkaNaik({ nilai, className }: { nilai: number; className?: string }) {
   const reduce = useReducedMotion();
+  const { angka } = useTeks();
   const mv = useMotionValue(reduce ? nilai : 0);
-  const teks = useTransform(mv, (v) => Math.round(v).toLocaleString('id-ID'));
+  const teks = useTransform(mv, (v) => angka(Math.round(v)));
   useEffect(() => {
     if (reduce) {
       mv.set(nilai);
@@ -515,6 +529,7 @@ export function LangitHero({
 /** Deret 7 hari dengan titik yang "menyala" berurutan. */
 export function TitikMingguan({ days, todayKey }: { days: Record<string, number>; todayKey: (d: Date) => string }) {
   const reduce = useReducedMotion();
+  const { tgl } = useTeks();
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -530,13 +545,15 @@ export function TitikMingguan({ days, todayKey }: { days: Record<string, number>
             transition={{ delay: 0.25 + i * 0.06, type: 'spring', stiffness: 380, damping: 20 }}
             className={cn(
               'flex h-7 w-7 items-center justify-center rounded-full fs-10 font-black',
-              w.on ? 'bg-amber-300 text-amber-950 shadow-[0_0_14px_rgba(252,211,77,0.7)]' : 'bg-white/15 text-white/60 ring-1 ring-white/20',
+              w.on
+                ? 'bg-amber-300 text-amber-950 shadow-[0_0_14px_rgba(252,211,77,0.7)]'
+                : 'bg-white/15 text-white/60 ring-1 ring-white/20',
               w.hariIni && !w.on && 'ring-1 ring-white/50',
             )}
           >
             {w.on ? '✓' : ''}
           </motion.span>
-          <span className="fs-10 text-white/65">{w.d.toLocaleDateString('id-ID', { weekday: 'narrow' })}</span>
+          <span className="fs-10 text-white/65">{tgl(w.d, { weekday: 'narrow' })}</span>
         </span>
       ))}
     </div>
@@ -552,6 +569,7 @@ const FASE_NAPAS = [
 const PUTARAN = 5;
 export function JedaSejenak({ nada, kalimat, onClose }: { nada: Nada; kalimat: string[]; onClose: () => void }) {
   const reduce = useReducedMotion();
+  const { tr, trBebas } = useTeks();
   const [langkah, setLangkah] = useState(0); // 0..PUTARAN*3
   const selesai = langkah >= PUTARAN * FASE_NAPAS.length;
   const fase = FASE_NAPAS[langkah % FASE_NAPAS.length];
@@ -576,7 +594,7 @@ export function JedaSejenak({ nada, kalimat, onClose }: { nada: Nada; kalimat: s
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label="Jeda sejenak"
+      aria-label={tr('Jeda sejenak')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -585,7 +603,7 @@ export function JedaSejenak({ nada, kalimat, onClose }: { nada: Nada; kalimat: s
       <button
         type="button"
         onClick={onClose}
-        aria-label="Tutup"
+        aria-label={tr('Tutup')}
         className="absolute right-4 top-[max(16px,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full bg-white/10"
       >
         <X size={20} />
@@ -610,12 +628,14 @@ export function JedaSejenak({ nada, kalimat, onClose }: { nada: Nada; kalimat: s
             exit={{ opacity: 0, y: -6 }}
             className="relative px-6 text-center fsh-22 font-black text-slate-950"
           >
-            {selesai ? (nada === 'islam' ? 'Alhamdulillah, selesai' : 'Selesai') : fase.label}
+            {selesai ? (nada === 'islam' ? tr('Alhamdulillah, selesai') : tr('Selesai')) : tr(fase.label)}
           </motion.p>
         </AnimatePresence>
       </div>
       <p className="mt-8 min-h-[3em] max-w-sm text-center fs-15 leading-relaxed text-white/80">
-        {selesai ? 'Semoga hatimu lebih tenang. Lanjutkan harimu perlahan.' : kalimat[putaran % kalimat.length]}
+        {selesai
+          ? tr('Semoga hatimu lebih tenang. Lanjutkan harimu perlahan.')
+          : trBebas(kalimat[putaran % kalimat.length])}
       </p>
       <div className="mt-6 flex gap-1.5">
         {Array.from({ length: PUTARAN }, (_, i) => (
@@ -628,13 +648,14 @@ export function JedaSejenak({ nada, kalimat, onClose }: { nada: Nada; kalimat: s
           onClick={onClose}
           className="mt-8 h-12 rounded-full bg-white px-6 fs-14 font-bold text-slate-950"
         >
-          Kembali
+          {tr('Kembali')}
         </button>
       ) : null}
     </motion.div>
   );
 }
 export function TombolJeda({ onClick, className }: { onClick: () => void; className?: string }) {
+  const { tr } = useTeks();
   return (
     <button
       type="button"
@@ -644,7 +665,7 @@ export function TombolJeda({ onClick, className }: { onClick: () => void; classN
         className,
       )}
     >
-      <Wind size={15} /> Jeda sejenak
+      <Wind size={15} /> {tr('Jeda sejenak')}
     </button>
   );
 }
@@ -668,6 +689,7 @@ export function LembarTab<T extends string>({
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
+  const { tr } = useTeks();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -705,7 +727,7 @@ export function LembarTab<T extends string>({
           <p className="min-w-0 flex-1 truncate fsh-20 font-black">{judul}</p>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={tr('Tutup')}
             onClick={onClose}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800"
           >
@@ -795,6 +817,7 @@ export function CatatanPribadi({
   onSimpan: (v: string) => void;
   placeholder: string;
 }) {
+  const { tr } = useTeks();
   const [v, setV] = useState(nilai);
   const [tersimpan, setTersimpan] = useState(false);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -829,7 +852,9 @@ export function CatatanPribadi({
         className="w-full resize-none rounded-2xl bg-slate-50 p-3.5 fs-14 leading-relaxed outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-slate-400 dark:bg-slate-800 dark:ring-slate-700"
       />
       <p className="mt-1 fs-11.5 text-slate-400">
-        {tersimpan ? 'Tersimpan di perangkat ini ✓' : 'Hanya disimpan di perangkat ini — tidak dikirim ke server.'}
+        {tersimpan
+          ? tr('Tersimpan di perangkat ini ✓')
+          : tr('Hanya disimpan di perangkat ini — tidak dikirim ke server.')}
       </p>
     </div>
   );

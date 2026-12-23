@@ -46,6 +46,7 @@ import { bahanHariIni, catatan } from '@/lib/teduh/renungan';
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { rp } from '@/lib/kanvas/data';
 import { cn } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 const amiri = Amiri_Quran({ weight: '400', subsets: ['arabic'], display: 'swap' });
 
@@ -91,9 +92,10 @@ const DZIKIR = [
 ];
 
 export const greet = () => sapaWaktu();
-const tanggalHijriah = (d: Date) => {
+const KALENDER_HIJRIAH = { id: 'id-ID', en: 'en-GB', zh: 'zh-CN' } as const;
+const tanggalHijriah = (d: Date, b: AlatTeks['b']) => {
   try {
-    return new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', {
+    return new Intl.DateTimeFormat(`${KALENDER_HIJRIAH[b]}-u-ca-islamic-umalqura`, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -105,6 +107,7 @@ const tanggalHijriah = (d: Date) => {
 
 // Teduh: ruang tenang lintas agama — layar penuh (seperti Ladangku) dengan dock di bawah.
 export function TeduhApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const { trBebas } = useTeks();
   const agama = useAgama();
   const [ganti, setGanti] = useState(false);
   const pilih = AGAMA.find((a) => a.id === agama) ?? null;
@@ -114,7 +117,7 @@ export function TeduhApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       onClick={() => setGanti(true)}
       className="flex h-11 items-center gap-1.5 rounded-full bg-white px-3 fs-12.5 font-bold shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-300 dark:bg-slate-900 dark:ring-slate-700"
     >
-      <span>{pilih.emoji}</span> <span className="hidden sm:inline">{pilih.nama}</span>
+      <span>{pilih.emoji}</span> <span className="hidden sm:inline">{trBebas(pilih.nama)}</span>
     </button>
   ) : null;
 
@@ -135,7 +138,7 @@ export function TeduhApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   if (pilih.siap && (pilih.id === 'kristen' || pilih.id === 'katolik'))
     return <AlkitabHome variant={variant} katolik={pilih.id === 'katolik'} kanan={tombolAgama} />;
   return (
-    <TeduhShell variant={variant} nada="islam" judul="Teduh" sub={pilih.kitab} kanan={tombolAgama}>
+    <TeduhShell variant={variant} nada="islam" judul="Teduh" sub={trBebas(pilih.kitab)} kanan={tombolAgama}>
       <SegeraHadir agama={pilih.id} onGanti={() => setGanti(true)} />
     </TeduhShell>
   );
@@ -150,6 +153,7 @@ function AgamaPicker({
   onPick: (id: AgamaId) => void;
   onCancel?: () => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const reduce = useReducedMotion();
   return (
     <section className="space-y-4">
@@ -162,10 +166,10 @@ function AgamaPicker({
         >
           🕊️
         </motion.p>
-        <h2 className="mt-1 fsh-26 font-black">Pilih agamamu</h2>
+        <h2 className="mt-1 fsh-26 font-black">{tr('Pilih agamamu')}</h2>
         <p className="mx-auto max-w-md fs-13.5 text-slate-500">
-          Teduh menyesuaikan kitab, renungan, dan doanya. Pilihan ini <b>hanya disimpan di perangkat ini</b> — tidak
-          dikirim ke server Leosiqra.
+          {tr('Teduh menyesuaikan kitab, renungan, dan doanya. Pilihan ini')}{' '}
+          <b>{tr('hanya disimpan di perangkat ini')}</b> {tr('— tidak dikirim ke server Leosiqra.')}
         </p>
       </div>
       <Berurutan className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -184,11 +188,11 @@ function AgamaPicker({
             >
               <span className="absolute -right-3 -top-3 fsh-48 opacity-15">{a.emoji}</span>
               <span className="fsh-28">{a.emoji}</span>
-              <span className="mt-1 block fs-15 font-black">{a.nama}</span>
-              <span className="block fs-12 opacity-80">{a.kitab}</span>
+              <span className="mt-1 block fs-15 font-black">{trBebas(a.nama)}</span>
+              <span className="block fs-12 opacity-80">{trBebas(a.kitab)}</span>
               {!a.siap ? (
                 <span className="mt-1.5 inline-block rounded-full bg-white/70 px-2 py-0.5 fs-11 font-bold">
-                  Segera hadir
+                  {tr('Segera hadir')}
                 </span>
               ) : null}
             </motion.button>
@@ -197,7 +201,7 @@ function AgamaPicker({
       </Berurutan>
       {onCancel ? (
         <button type="button" onClick={onCancel} className="mx-auto block fs-13 font-bold text-slate-500">
-          Batal
+          {tr('Batal')}
         </button>
       ) : null}
     </section>
@@ -205,24 +209,27 @@ function AgamaPicker({
 }
 
 function SegeraHadir({ agama, onGanti }: { agama: AgamaId; onGanti: () => void }) {
+  const { tr, trBebas } = useTeks();
   const a = AGAMA.find((x) => x.id === agama)!;
   return (
     <section className={cn('rounded-[28px] bg-gradient-to-br p-6 md:p-8', a.tint)}>
       <p className="fsh-34">{a.emoji}</p>
-      <h2 className="mt-1 fsh-24 font-black">{a.kitab} sedang disiapkan</h2>
+      <h2 className="mt-1 fsh-24 font-black">{tr('{a} sedang disiapkan', { a: trBebas(a.kitab) })}</h2>
       <p className="mt-2 max-w-2xl fs-14 leading-relaxed opacity-90">
-        Kami sedang mengurus teks kitab & terjemahan Indonesia dari sumber resmi yang berizin, supaya isinya tepat dan
-        sah dipakai. Teduh untuk umat {a.nama} akan hadir dengan bacaan harian, pustaka kitab, tema keuangan (mis.{' '}
-        {a.memberi.toLowerCase()}), dan suara.
+        {tr(
+          'Kami sedang mengurus teks kitab & terjemahan Indonesia dari sumber resmi yang berizin, supaya isinya tepat dan sah dipakai. Teduh untuk umat {a} akan hadir dengan bacaan harian, pustaka kitab, tema keuangan (mis. {b}), dan suara.',
+          { a: trBebas(a.nama), b: trBebas(a.memberi).toLowerCase() },
+        )}
       </p>
       <button type="button" onClick={onGanti} className="mt-4 h-10 rounded-full bg-white/80 px-4 fs-13 font-bold">
-        Ganti pilihan agama
+        {tr('Ganti pilihan agama')}
       </button>
     </section>
   );
 }
 
 function QuranHome({ variant, kanan }: { variant: 'web' | 'app'; kanan: React.ReactNode }) {
+  const { tr, trBebas } = useTeks();
   const [meta, setMeta] = useState<{ sources: Sources; surah: SurahMeta[] } | null>(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<Tab>('beranda');
@@ -255,8 +262,10 @@ function QuranHome({ variant, kanan }: { variant: 'web' | 'app'; kanan: React.Re
         kanan={kanan}
         polos={Boolean(reader)}
       >
-        {err ? <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{err}</p> : null}
-        {!meta && !err ? <p className="py-16 text-center fs-13 text-slate-400">Memuat Al-Qur&apos;an…</p> : null}
+        {err ? (
+          <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{trBebas(err)}</p>
+        ) : null}
+        {!meta && !err ? <p className="py-16 text-center fs-13 text-slate-400">{tr("Memuat Al-Qur'an…")}</p> : null}
         {reader && open ? (
           <QuranReader
             key={`${open.s}-${open.seq}`}
@@ -317,6 +326,7 @@ function AyatCard({
   go: (s: number, a?: number) => void;
   extra?: React.ReactNode;
 }) {
+  const { tr } = useTeks();
   const { s, a } = splitKey(k);
   const m = list.find((x) => x.n === s);
   const ay = useAyat(s, a);
@@ -353,7 +363,7 @@ function AyatCard({
           onClick={() => go(s, a)}
           className="h-10 rounded-full bg-slate-900 px-4 fs-13 font-bold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900"
         >
-          Baca dalam surahnya
+          {tr('Baca dalam surahnya')}
         </button>
         {extra}
       </div>
@@ -374,6 +384,7 @@ function Beranda({
   setTab: (t: Tab) => void;
   onJeda: () => void;
 }) {
+  const { b, tr, trBebas, tgl, angka } = useTeks();
   const hari = ayatHariIni();
   const days = store?.days ?? {};
   const st = streak(days);
@@ -412,16 +423,16 @@ function Beranda({
       <Butir>
         <LangitHero
           nada="islam"
-          sapa={greet()}
-          judul="Teduhkan hati sebentar."
-          tanggal={`${tanggalHijriah(now)} · ${now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`}
+          sapa={trBebas(greet())}
+          judul={tr('Teduhkan hati sebentar.')}
+          tanggal={`${tanggalHijriah(now, b)} · ${tgl(now, { day: 'numeric', month: 'short' })}`}
         >
           <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
             <div>
               <p className="fsh-40 font-black leading-none">
                 <AngkaNaik nilai={st} />
               </p>
-              <p className="fs-12.5 text-white/80">hari berturut-turut membaca</p>
+              <p className="fs-12.5 text-white/80">{tr('hari berturut-turut membaca')}</p>
             </div>
             <TitikMingguan days={days} todayKey={todayKey} />
           </div>
@@ -432,7 +443,7 @@ function Beranda({
               onClick={() => (last ? go(last.n, store!.last!.a) : go(1))}
               className="flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 fs-12.5 font-bold text-slate-900 shadow-sm transition hover:bg-white/90"
             >
-              <BookOpen size={15} /> {last ? `Lanjut ${last.latin}` : 'Mulai membaca'}
+              <BookOpen size={15} /> {last ? tr('Lanjut {a}', { a: last.latin }) : tr('Mulai membaca')}
             </button>
           </div>
         </LangitHero>
@@ -446,20 +457,20 @@ function Beranda({
             className="group relative flex h-full w-full flex-col overflow-hidden rounded-[26px] bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-5 text-left ring-1 ring-amber-100 transition hover:shadow-lg dark:from-amber-500/10 dark:via-slate-900 dark:to-emerald-500/10 dark:ring-amber-500/20"
           >
             <span className="flex items-center gap-2 fs-11.5 font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              <Sunrise size={15} /> Renungan hari ini · {hari.tema.judul}
+              <Sunrise size={15} /> {tr('Renungan hari ini')} · {trBebas(hari.tema.judul)}
             </span>
             <span dir="rtl" lang="ar" className={cn('mt-3 line-clamp-2 fsh-24 leading-[2]', amiri.className)}>
               {ay?.[0] ?? '…'}
             </span>
             <span className="mt-1 line-clamp-3 fs-13.5 leading-relaxed text-slate-600 dark:text-slate-300">
-              {ay ? ay[1].replace(/\[\d+\]/g, '') : 'Memuat ayat…'}
+              {ay ? ay[1].replace(/\[\d+\]/g, '') : tr('Memuat ayat…')}
             </span>
             <span className="mt-auto flex items-center justify-between pt-4">
               <span className="fs-12 font-bold text-slate-400">
                 QS {mHari?.latin} {hari.k}
               </span>
               <span className="flex items-center gap-1 rounded-full bg-slate-900 px-3.5 py-2 fs-12.5 font-bold text-white transition group-hover:gap-2 dark:bg-white dark:text-slate-900">
-                Renungkan <ChevronRight size={15} />
+                {tr('Renungkan')} <ChevronRight size={15} />
               </span>
             </span>
           </button>
@@ -474,9 +485,9 @@ function Beranda({
           <div className="flex h-full items-center gap-4 rounded-[24px] bg-white p-4 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
             <CincinProgres pct={pct} />
             <span className="min-w-0 flex-1">
-              <span className="block fs-14.5 font-black">Menuju khatam</span>
+              <span className="block fs-14.5 font-black">{tr('Menuju khatam')}</span>
               <span className="block fs-12 text-slate-500">
-                <AngkaNaik nilai={read} /> dari {TOTAL_AYAT.toLocaleString('id-ID')} ayat
+                <AngkaNaik nilai={read} /> {tr('dari {n} ayat', { n: angka(TOTAL_AYAT) })}
               </span>
             </span>
           </div>
@@ -491,20 +502,20 @@ function Beranda({
               💝
             </motion.span>
             <div className="min-w-0 flex-1">
-              <p className="fs-14.5 font-black text-amber-900 dark:text-amber-100">Sedekah bulan ini</p>
+              <p className="fs-14.5 font-black text-amber-900 dark:text-amber-100">{tr('Sedekah bulan ini')}</p>
               <p className="fs-12.5 text-amber-800/80 dark:text-amber-200/80">
                 {sedekah === null
-                  ? 'Dari catatan keuanganmu (sedekah, zakat, infak, wakaf).'
+                  ? tr('Dari catatan keuanganmu (sedekah, zakat, infak, wakaf).')
                   : sedekah.n
-                    ? `${rp(sedekah.total)} dari ${sedekah.n} catatan`
-                    : 'Belum ada yang tercatat bulan ini.'}
+                    ? tr('{a} dari {n} catatan', { a: rp(sedekah.total), n: sedekah.n })
+                    : tr('Belum ada yang tercatat bulan ini.')}
               </p>
             </div>
             <Link
               href="/input-cepat?teks=Sedekah"
               className="h-10 shrink-0 rounded-full bg-amber-500 px-3.5 fs-12.5 font-bold leading-10 text-white transition hover:bg-amber-600"
             >
-              Catat
+              {tr('Catat')}
             </Link>
           </section>
         </Butir>
@@ -513,13 +524,13 @@ function Beranda({
       <Butir>
         <div className="rounded-[24px] bg-white p-4 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
           <div className="mb-3 flex items-center justify-between">
-            <p className="fs-14.5 font-black">Ayat untuk urusan uangmu</p>
+            <p className="fs-14.5 font-black">{tr('Ayat untuk urusan uangmu')}</p>
             <button
               type="button"
               onClick={() => setTab('tema')}
               className="flex items-center gap-0.5 fs-12.5 font-bold text-emerald-700"
             >
-              Semua <ChevronRight size={14} />
+              {tr('Semua')} <ChevronRight size={14} />
             </button>
           </div>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
@@ -531,8 +542,8 @@ function Beranda({
                 className="flex shrink-0 flex-col items-start gap-1 rounded-2xl bg-slate-50 px-3.5 py-3 text-left ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:ring-emerald-200 dark:bg-slate-800 dark:ring-slate-700"
               >
                 <span className="fsh-22">{t.emoji}</span>
-                <span className="fs-12.5 font-bold">{t.judul}</span>
-                <span className="fs-11 text-slate-400">{t.ayat.length} ayat</span>
+                <span className="fs-12.5 font-bold">{trBebas(t.judul)}</span>
+                <span className="fs-11 text-slate-400">{tr('{n} ayat', { n: t.ayat.length })}</span>
               </button>
             ))}
           </div>
@@ -552,6 +563,7 @@ function Renungan({
   go: (s: number, a?: number) => void;
   onJeda: () => void;
 }) {
+  const { b, tr, trBebas, tgl: tanggal } = useTeks();
   const [now] = useState(() => new Date());
   const hari = ayatHariIni(now);
   const { s, a } = splitKey(hari.k);
@@ -582,7 +594,7 @@ function Renungan({
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        setToast('Renungan disalin.');
+        setToast(tr('Renungan disalin.'));
         setTimeout(() => setToast(''), 2000);
       }
     } catch {
@@ -596,15 +608,14 @@ function Renungan({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="fs-12 font-bold uppercase tracking-wider text-slate-400">
-              {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })} ·{' '}
-              {tanggalHijriah(now)}
+              {tanggal(now, { weekday: 'long', day: 'numeric', month: 'long' })} · {tanggalHijriah(now, b)}
             </p>
             <h2 className="fsh-26 font-black">
-              {hari.tema.emoji} {hari.tema.judul}
+              {hari.tema.emoji} {trBebas(hari.tema.judul)}
             </h2>
           </div>
           <span className="rounded-full bg-white px-3 py-1.5 fs-12 font-bold text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
-            Berganti setiap hari
+            {tr('Berganti setiap hari')}
           </span>
         </div>
       </Butir>
@@ -637,7 +648,7 @@ function Renungan({
               </p>
             </motion.div>
           ) : (
-            <p className="py-10 text-center fs-13 text-white/60">Memuat ayat…</p>
+            <p className="py-10 text-center fs-13 text-white/60">{tr('Memuat ayat…')}</p>
           )}
           <div className="relative mt-5 flex flex-wrap justify-center gap-2">
             <button
@@ -645,25 +656,25 @@ function Renungan({
               onClick={audio.toggle}
               className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 fs-13 font-bold text-emerald-900"
             >
-              {audio.main ? <Pause size={15} /> : <Play size={15} />} {audio.main ? 'Jeda' : 'Dengarkan'}
+              {audio.main ? <Pause size={15} /> : <Play size={15} />} {audio.main ? tr('Jeda') : tr('Dengarkan')}
             </button>
             <button
               type="button"
               onClick={() => setPelajari(true)}
               className="flex h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 fs-13 font-bold ring-1 ring-white/25"
             >
-              <Sparkles size={15} className="text-amber-300" /> Pelajari
+              <Sparkles size={15} className="text-amber-300" /> {tr('Pelajari')}
             </button>
             <button
               type="button"
               onClick={() => void share()}
-              aria-label="Bagikan"
+              aria-label={tr('Bagikan')}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25"
             >
               <Share2 size={15} />
             </button>
           </div>
-          {audio.err ? <p className="relative mt-2 text-center fs-12 text-amber-200">{audio.err}</p> : null}
+          {audio.err ? <p className="relative mt-2 text-center fs-12 text-amber-200">{trBebas(audio.err)}</p> : null}
         </article>
       </Butir>
 
@@ -671,13 +682,13 @@ function Renungan({
         <Butir>
           <section className="h-full rounded-[26px] bg-white p-5 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
             <p className="fs-11.5 font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-              Tafsir ringkas
+              {tr('Tafsir ringkas')}
             </p>
             <p className="mt-2 fs-14.5 leading-relaxed text-slate-700 dark:text-slate-200">
-              {tafsir ?? 'Memuat tafsir…'}
+              {tafsir ?? tr('Memuat tafsir…')}
             </p>
             <p className="mt-3 fs-11 text-slate-400">
-              Al-Mukhtasar fi Tafsir al-Qur&apos;an al-Karim, via QuranEnc.com — tanpa diubah.
+              Al-Mukhtasar fi Tafsir al-Qur&apos;an al-Karim, via QuranEnc.com {tr('— tanpa diubah.')}
             </p>
           </section>
         </Butir>
@@ -685,25 +696,25 @@ function Renungan({
           <Butir>
             <section className="rounded-[26px] bg-gradient-to-br from-violet-50 to-sky-50 p-5 ring-1 ring-violet-100 dark:from-violet-500/10 dark:to-sky-500/10 dark:ring-violet-500/20">
               <p className="fs-11.5 font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">
-                Untuk direnungkan
+                {tr('Untuk direnungkan')}
               </p>
               <p className="mt-2 fs-15.5 font-semibold leading-relaxed text-slate-800 dark:text-slate-100">
-                {bahan.renung}
+                {trBebas(bahan.renung)}
               </p>
             </section>
           </Butir>
           <Butir>
             <section className="rounded-[26px] bg-white p-5 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
               <p className="fs-11.5 font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                Langkah kecil hari ini
+                {tr('Langkah kecil hari ini')}
               </p>
-              <p className="mt-2 fs-14.5 leading-relaxed">{bahan.langkah.teks}</p>
+              <p className="mt-2 fs-14.5 leading-relaxed">{trBebas(bahan.langkah.teks)}</p>
               {bahan.langkah.href ? (
                 <Link
                   href={appMode && bahan.langkah.app ? bahan.langkah.app : bahan.langkah.href}
                   className="mt-3 inline-flex h-9 items-center gap-1 rounded-full bg-amber-500 px-3.5 fs-12.5 font-bold text-white"
                 >
-                  Lakukan sekarang <ChevronRight size={14} />
+                  {tr('Lakukan sekarang')} <ChevronRight size={14} />
                 </Link>
               ) : null}
               {/jeda napas/i.test(bahan.langkah.teks) ? (
@@ -712,7 +723,7 @@ function Renungan({
                   onClick={onJeda}
                   className="mt-3 h-9 rounded-full bg-slate-900 px-3.5 fs-12.5 font-bold text-white"
                 >
-                  Mulai jeda sejenak
+                  {tr('Mulai jeda sejenak')}
                 </button>
               ) : null}
             </section>
@@ -723,14 +734,16 @@ function Renungan({
       <Butir>
         <section className="rounded-[26px] bg-white p-5 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="fs-14.5 font-black">Catatan renunganku</p>
-            {jumlahCatatan ? <span className="fs-12 text-slate-400">{jumlahCatatan} hari tercatat</span> : null}
+            <p className="fs-14.5 font-black">{tr('Catatan renunganku')}</p>
+            {jumlahCatatan ? (
+              <span className="fs-12 text-slate-400">{tr('{n} hari tercatat', { n: jumlahCatatan })}</span>
+            ) : null}
           </div>
           <CatatanPribadi
             key={tgl}
             nilai={cat?.hari[tgl] ?? ''}
             onSimpan={(v) => catatan.setHari(tgl, v)}
-            placeholder="Satu kalimat syukur, doa, atau niat untuk hari ini…"
+            placeholder={tr('Satu kalimat syukur, doa, atau niat untuk hari ini…')}
           />
         </section>
       </Butir>
@@ -741,7 +754,7 @@ function Renungan({
           onClick={() => go(s, a)}
           className="flex w-full items-center justify-between rounded-[22px] bg-slate-900 px-5 py-4 fs-14 font-bold text-white dark:bg-white dark:text-slate-900"
         >
-          Lanjut baca QS {m?.latin} <ChevronRight size={18} />
+          {tr('Lanjut baca QS {a}', { a: m?.latin ?? '' })} <ChevronRight size={18} />
         </button>
       </Butir>
       <AnimatePresence>
@@ -799,6 +812,7 @@ function useSatuAyat(s: number, a: number, count: number) {
 }
 
 function Pustaka({ list, store, go }: { list: SurahMeta[]; store: StoreSnap; go: (s: number, a?: number) => void }) {
+  const { tr, trBebas } = useTeks();
   const [q, setQ] = useState('');
   const [hint, setHint] = useState('');
   const shown = searchSurah(q, list);
@@ -821,7 +835,7 @@ function Pustaka({ list, store, go }: { list: SurahMeta[]; store: StoreSnap; go:
           const r = parseRef(q, list);
           if (r) go(r.s, r.a);
           else if (shown.length === 1) go(shown[0].n);
-          else setHint(/\d/.test(q) ? 'Nomor surah/ayat tidak ditemukan.' : '');
+          else setHint(/\d/.test(q) ? tr('Nomor surah/ayat tidak ditemukan.') : '');
         }}
         className="sticky top-2 z-10 flex h-13 items-center gap-2 rounded-2xl bg-white/95 px-4 shadow-sm ring-1 ring-slate-200 backdrop-blur dark:bg-slate-900/95 dark:ring-slate-700"
       >
@@ -832,7 +846,7 @@ function Pustaka({ list, store, go }: { list: SurahMeta[]; store: StoreSnap; go:
             setQ(e.target.value);
             setHint('');
           }}
-          placeholder="Cari surah, atau ketik 2:255"
+          placeholder={tr('Cari surah, atau ketik 2:255')}
           className="h-12 min-w-0 flex-1 bg-transparent fs-14.5 outline-none"
         />
       </form>
@@ -870,8 +884,8 @@ function Pustaka({ list, store, go }: { list: SurahMeta[]; store: StoreSnap; go:
               <span className="min-w-0 flex-1">
                 <span className="block truncate fs-14.5 font-bold">{s.latin}</span>
                 <span className="block fs-12 text-slate-500">
-                  {s.ayat} ayat · {s.type}
-                  {done ? ` · ${done === s.ayat ? 'selesai ✓' : `${done} dibaca`}` : ''}
+                  {tr('{n} ayat', { n: s.ayat })} · {trBebas(s.type)}
+                  {done ? ` · ${done === s.ayat ? tr('selesai ✓') : tr('{n} dibaca', { n: done })}` : ''}
                 </span>
                 {done ? (
                   <span className="mt-1 block h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -898,6 +912,7 @@ function Pustaka({ list, store, go }: { list: SurahMeta[]; store: StoreSnap; go:
 }
 
 function TemaView({ list, go }: { list: SurahMeta[]; go: (s: number, a?: number) => void }) {
+  const { trBebas } = useTeks();
   const [sel, setSel] = useState(TEMA[0].id);
   const t = TEMA.find((x) => x.id === sel)!;
   const appMode = typeof window !== 'undefined' && window.location.pathname.startsWith('/app');
@@ -924,7 +939,7 @@ function TemaView({ list, go }: { list: SurahMeta[]; go: (s: number, a?: number)
               />
             ) : null}
             <span className="relative">
-              {x.emoji} {x.judul}
+              {x.emoji} {trBebas(x.judul)}
             </span>
           </button>
         ))}
@@ -934,13 +949,13 @@ function TemaView({ list, go }: { list: SurahMeta[]; go: (s: number, a?: number)
           href={appMode && t.ajak.app ? t.ajak.app : t.ajak.href}
           className="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 fs-13.5 font-bold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200"
         >
-          {t.ajak.label} <ChevronRight size={16} />
+          {trBebas(t.ajak.label)} <ChevronRight size={16} />
         </Link>
       ) : null}
       <Berurutan key={sel} className="grid gap-3 md:grid-cols-2">
         {t.ayat.map((k) => (
           <Butir key={k}>
-            <AyatCard k={k} list={list} label={t.judul} go={go} />
+            <AyatCard k={k} list={list} label={trBebas(t.judul)} go={go} />
           </Butir>
         ))}
       </Berurutan>
@@ -957,9 +972,10 @@ function Tersimpan({
   marks: { k: string; at: number }[];
   go: (s: number, a?: number) => void;
 }) {
+  const { tr } = useTeks();
   return (
     <section className="space-y-3">
-      <p className="fs-13 text-slate-500">Ayat yang kamu tandai — disimpan di perangkat ini.</p>
+      <p className="fs-13 text-slate-500">{tr('Ayat yang kamu tandai — disimpan di perangkat ini.')}</p>
       {marks.length ? (
         <Berurutan className="grid gap-3 md:grid-cols-2">
           {marks.map((m) => (
@@ -971,8 +987,8 @@ function Tersimpan({
       ) : (
         <div className="rounded-[26px] bg-white p-10 text-center ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
           <p className="fsh-34">🔖</p>
-          <p className="mt-2 fs-14 font-bold">Belum ada ayat tersimpan</p>
-          <p className="fs-13 text-slate-500">Ketuk ikon penanda di samping ayat saat membaca.</p>
+          <p className="mt-2 fs-14 font-bold">{tr('Belum ada ayat tersimpan')}</p>
+          <p className="fs-13 text-slate-500">{tr('Ketuk ikon penanda di samping ayat saat membaca.')}</p>
         </div>
       )}
     </section>
@@ -980,18 +996,23 @@ function Tersimpan({
 }
 
 function Credits({ sources }: { sources: Sources }) {
+  const { b, tr, trBebas } = useTeks();
   return (
     <p className="pt-2 fs-11.5 leading-relaxed text-slate-400">
-      Teks Al-Qur&apos;an: {sources.arab.nama},{' '}
+      {tr("Teks Al-Qur'an:")} {sources.arab.nama},{' '}
       <a href="https://tanzil.net" target="_blank" rel="noreferrer" className="underline">
         tanzil.net
       </a>{' '}
-      ({sources.arab.lisensi}). Terjemahan: {sources.terjemahan.nama}, versi {sources.terjemahan.versi}, dan tafsir
-      Al-Mukhtasar, dari{' '}
+      ({trBebas(sources.arab.lisensi)}).{' '}
+      {tr('Terjemahan: {a}, versi {b}, dan tafsir Al-Mukhtasar, dari', {
+        a: sources.terjemahan.nama,
+        b: sources.terjemahan.versi,
+      })}{' '}
       <a href={sources.terjemahan.url} target="_blank" rel="noreferrer" className="underline">
         QuranEnc.com
       </a>
-      , tanpa diubah. Audio murattal & kata per kata: Quran.com.
+      {tr(', tanpa diubah. Audio murattal & kata per kata: Quran.com.')}
+      {b !== 'id' && ` ${tr('Terjemahan ayat dan tafsir hanya tersedia dalam bahasa Indonesia.')}`}
     </p>
   );
 }
