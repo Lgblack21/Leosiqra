@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.57.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-23 (deploy terakhir: web 4.58.0; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-23 — 4.58.0 (web saja), menunggu "gas": 3 bahasa tahap 4P = Kanvas (`/kanvas`, `/app/kanvas`) + Cek Keuangan (`/cek-keuangan`, `/app/cek-keuangan`).** Tanpa SQL, native & Worker tidak berubah.
+- **2026-12-23 — 4.59.0 (web saja), menunggu "gas": 3 bahasa tahap 4Q = Peta Belanja (`/peta`, `/app/peta`).** Tanpa SQL, native & Worker tidak berubah.
+  Tempat tanpa nama & catatan memakai nama kategori, tampilnya lewat `namaTampil` (`lib/places.ts`). Berikutnya: Tim, e-money, `/panduan-fitur`, `/versi`, `/bantuan`, `/annual`.
+- **2026-12-23 — 4.58.0 (web saja), LIVE 23 Des (PR 87, run 51348639409): 3 bahasa tahap 4P = Kanvas (`/kanvas`, `/app/kanvas`) + Cek Keuangan (`/cek-keuangan`, `/app/cek-keuangan`).** Tanpa SQL, native & Worker tidak berubah.
   Isi papan ada di `lib/bahasa/kamusKanvas.ts` (diunduh saat Kanvas dibuka). Pilihan jawaban tetap disimpan dan dibandingkan sebagai teks Indonesia (`templates.ts`), hanya tampilannya yang diterjemahkan.
 - **2026-12-23 — 4.57.0 (web saja), LIVE 23 Des (PR 86, run 51339054106): 3 bahasa tahap 4O = Stikerku (`/stiker`, `/app/stiker`).** Tanpa SQL, native & Worker tidak berubah.
   Isi stiker memakai `c.t` (alat teks) di `stickers.tsx`; label periode dari `computeStoryStats(..., teks)`. Nama stiker, grup, dan latar tampil lewat `trBebas`. Berikutnya: Kanvas, Cek Keuangan, Peta, dan fitur tambahan lain.

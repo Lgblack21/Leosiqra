@@ -233,6 +233,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.56.0 | 23 Des 2026 | Cerita dalam 3 bahasa |
 | 4.57.0 | 23 Des 2026 | Stikerku dalam 3 bahasa |
 | 4.58.0 | 23 Des 2026 | Kanvas dan Cek Keuangan dalam 3 bahasa |
+| 4.59.0 | 23 Des 2026 | Peta Belanja dalam 3 bahasa |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -246,6 +247,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.59.0 — 2026-12-23 — Peta Belanja dalam 3 bahasa
+
+- **Peta Belanja** sekarang tampil dalam Indonesia, English, atau 中文, sesuai bahasa yang kamu pilih: tab Peta, Jejak, dan Rekap, termasuk putar ulang perjalanan.
+- Pengaturan **Lokasi & privasi** dan zona privat juga ikut.
+- Nama tempat, catatan, dan lokasi yang sudah kamu simpan tidak berubah.
 
 ## 4.58.0 — 2026-12-23 — Kanvas dan Cek Keuangan dalam 3 bahasa
 

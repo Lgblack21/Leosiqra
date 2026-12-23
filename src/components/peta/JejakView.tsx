@@ -4,36 +4,45 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import { Pause, Play, RotateCcw, X } from 'lucide-react';
 import type { MapLib } from '@/components/peta/PlaceMap';
-import { idrOf, type DayTrip } from '@/lib/places';
+import { idrOf, namaTampil, type DayTrip, type Stop } from '@/lib/places';
 import { categoryVisual } from '@/lib/categoryEmoji';
-import { rp, short } from '@/lib/kanvas/data';
+import { pendek, rp } from '@/lib/kanvas/data';
 import { cn } from '@/lib/utils';
+import { Tebal } from '@/components/peta/Tebal';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-export const fmtKm = (km: number) =>
-  km < 1 ? `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m` : `${km.toFixed(1).replace('.', ',')} km`;
-const MODE = {
+export const fmtKm = (km: number, t: AlatTeks) =>
+  km < 1
+    ? `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`
+    : `${t.b === 'id' ? km.toFixed(1).replace('.', ',') : km.toFixed(1)} km`;
+/** Jam dari Jejak ("12.30") → "12:30" di luar bahasa Indonesia. */
+export const jam = (s: string, t: AlatTeks) => (t.b === 'id' ? s : s.replace('.', ':'));
+const namaStop = (s: Stop, t: AlatTeks) => namaTampil(s.label, s, t.kat);
+const MODE: Record<'jalan' | 'kendaraan', { icon: string; label: Teks }> = {
   jalan: { icon: '🚶', label: 'Jalan kaki' },
   kendaraan: { icon: '🛵', label: 'Kendaraan' },
-} as const;
+};
 const STAY = 1100;
 const legMs = (km: number) => Math.min(2600, Math.max(900, 700 + km * 500));
 
 type Step = { kind: 'stay'; i: number; ms: number } | { kind: 'move'; i: number; ms: number }; // move i → i+1
 type Live = { kind: 'idle' } | { kind: 'run' | 'pause'; step: Step; spent: number } | { kind: 'done' };
 
-export const dayLabel = (day: string) => {
+const dayLabel = (day: string, teks: AlatTeks) => {
   const d = new Date(`${day}T12:00:00`);
   const t = new Date();
   const k = (x: Date) => x.toDateString();
-  if (k(d) === k(t)) return 'Hari ini';
-  if (k(d) === k(new Date(t.getTime() - 86400_000))) return 'Kemarin';
-  return d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+  if (k(d) === k(t)) return teks.tr('Hari ini');
+  if (k(d) === k(new Date(t.getTime() - 86400_000))) return teks.tr('Kemarin');
+  return teks.tgl(d, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
 // Putar ulang satu hari: garis rute + titik yang berjalan dari tempat ke tempat, kamera mengikuti,
 // uang terpakai bertambah setiap tiba. Animasi berjalan di luar React (requestAnimationFrame);
 // React hanya diperbarui saat pindah langkah.
 export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | null) {
+  const teks = useTeks();
+  const { b: bahasa, tr } = teks;
   const [live, setLive] = useState<Live>({ kind: 'idle' });
   const [speed, setSpeed] = useState(1);
   const speedRef = useRef(1);
@@ -221,15 +230,17 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
                 🏁
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate fs-15 font-black">Selesai · {trip.stops.length} tempat</p>
+                <p className="truncate fs-15 font-black">
+                  {tr('Selesai')} · {tr('{n} tempat', { n: trip.stops.length })}
+                </p>
                 <p className="truncate fs-12.5 text-white/70">
-                  {rp(trip.total)} · ±{fmtKm(trip.km)} ditempuh
+                  {rp(trip.total)} · {tr('±{a} ditempuh', { a: fmtKm(trip.km, teks) })}
                 </p>
               </div>
-              <HudBtn label="Putar lagi" onClick={play}>
+              <HudBtn label={tr('Putar lagi')} onClick={play}>
                 <RotateCcw size={16} />
               </HudBtn>
-              <HudBtn label="Tutup" onClick={stop}>
+              <HudBtn label={tr('Tutup')} onClick={stop}>
                 <X size={16} />
               </HudBtn>
             </>
@@ -243,33 +254,37 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
               <div className="min-w-0 flex-1">
                 {current.kind === 'move' ? (
                   <>
-                    <p className="truncate fs-15 font-black">Menuju {trip.stops[current.i + 1].label}</p>
+                    <p className="truncate fs-15 font-black">
+                      {tr('Menuju {tempat}', { tempat: namaStop(trip.stops[current.i + 1], teks) })}
+                    </p>
                     <p className="truncate fs-12.5 text-white/70">
-                      {MODE[trip.legs[current.i].mode].label} ±{trip.legs[current.i].minutes} mnt ·{' '}
-                      {fmtKm(trip.legs[current.i].km)}
+                      {tr(MODE[trip.legs[current.i].mode].label)} {tr('±{n} mnt', { n: trip.legs[current.i].minutes })}{' '}
+                      · {fmtKm(trip.legs[current.i].km, teks)}
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="truncate fs-15 font-black">{trip.stops[current.i].label}</p>
+                    <p className="truncate fs-15 font-black">{namaStop(trip.stops[current.i], teks)}</p>
                     <p className="truncate fs-12.5 font-bold text-rose-300">−{rp(idrOf(trip.stops[current.i]))}</p>
                   </>
                 )}
               </div>
               <div className="shrink-0 text-right">
-                <p className="fs-10 font-bold uppercase tracking-wider text-white/50">Terpakai</p>
-                <p className="fs-14 font-black tabular-nums">{short(live.spent)}</p>
+                <p className="fs-10 font-bold uppercase tracking-wider text-white/50">
+                  {bahasa === 'id' ? 'Terpakai' : tr('Uang terpakai')}
+                </p>
+                <p className="fs-14 font-black tabular-nums">{pendek(live.spent, teks)}</p>
               </div>
               {live.kind === 'run' ? (
-                <HudBtn label="Jeda" onClick={pause}>
+                <HudBtn label={tr('Jeda')} onClick={pause}>
                   <Pause size={16} />
                 </HudBtn>
               ) : (
-                <HudBtn label="Lanjut" onClick={resume}>
+                <HudBtn label={bahasa === 'id' ? 'Lanjut' : tr('Lanjutkan sesi')} onClick={resume}>
                   <Play size={16} />
                 </HudBtn>
               )}
-              <HudBtn label="Berhenti" onClick={stop}>
+              <HudBtn label={tr('Berhenti')} onClick={stop}>
                 <X size={16} />
               </HudBtn>
             </>
@@ -319,14 +334,19 @@ export function JejakPanel({
   replay: ReturnType<typeof useReplay>;
   onStop: (i: number) => void;
 }) {
+  const teks = useTeks();
+  const { b, tr, kat } = teks;
   if (!trips.length || !trip)
     return (
       <div className="rounded-[22px] bg-white p-5 text-center ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <p className="fsh-30">🧭</p>
-        <p className="mt-1 fs-15 font-black">Belum ada jejak</p>
+        <p className="mt-1 fs-15 font-black">{tr('Belum ada jejak')}</p>
         <p className="mx-auto mt-1 max-w-xs fs-12.5 text-slate-500">
-          Jejak terbentuk dari pengeluaran berlokasi di hari yang sama. Nyalakan <b>lokasi otomatis</b> di ⚙️ Lokasi
-          &amp; privasi, atau tandai lokasi saat mencatat.
+          <Tebal
+            teks={tr(
+              'Jejak terbentuk dari pengeluaran berlokasi di hari yang sama. Nyalakan **lokasi otomatis** di ⚙️ Lokasi & privasi, atau tandai lokasi saat mencatat.',
+            )}
+          />
         </p>
       </div>
     );
@@ -351,17 +371,17 @@ export function JejakPanel({
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700',
             )}
           >
-            <span className="fs-13 font-bold">{dayLabel(d.day)}</span>
-            <span className="fs-11 opacity-70">{d.stops.length + d.extra.length} tempat</span>
+            <span className="fs-13 font-bold">{dayLabel(d.day, teks)}</span>
+            <span className="fs-11 opacity-70">{tr('{n} tempat', { n: d.stops.length + d.extra.length })}</span>
           </button>
         ))}
       </div>
 
       <div className="grid grid-cols-3 gap-2">
         {[
-          ['Belanja', short(trip.total)],
-          ['Tempat', String(trip.stops.length + trip.extra.length)],
-          ['Jarak ±', fmtKm(trip.km)],
+          [b === 'id' ? 'Belanja' : tr('Total belanja'), pendek(trip.total, teks)],
+          [b === 'id' ? 'Tempat' : tr('Jumlah tempat'), String(trip.stops.length + trip.extra.length)],
+          [tr('Jarak ±'), fmtKm(trip.km, teks)],
         ].map(([k, v]) => (
           <div
             key={k}
@@ -380,9 +400,13 @@ export function JejakPanel({
             <div className="bg-indigo-500" style={{ width: `${(ride / trip.km) * 100}%` }} />
           </div>
           <p className="mt-1.5 flex flex-wrap gap-x-3 fs-12 text-slate-500">
-            <span>🚶 Jalan kaki ±{fmtKm(walk)}</span>
-            <span>🛵 Kendaraan ±{fmtKm(ride)}</span>
-            <span className="text-slate-400">perkiraan dari jarak antar tempat</span>
+            <span>
+              🚶 {tr('Jalan kaki')} ±{fmtKm(walk, teks)}
+            </span>
+            <span>
+              🛵 {tr('Kendaraan')} ±{fmtKm(ride, teks)}
+            </span>
+            <span className="text-slate-400">{tr('perkiraan dari jarak antar tempat')}</span>
           </p>
         </div>
       ) : null}
@@ -392,17 +416,17 @@ export function JejakPanel({
           type="button"
           onClick={replay.play}
           disabled={trip.stops.length < 2}
-          aria-label="Putar ulang perjalanan"
+          aria-label={tr('Putar ulang perjalanan')}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-indigo-700 shadow-lg disabled:opacity-50"
         >
           <Play size={20} className="ml-0.5" fill="currentColor" />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="fs-15 font-black">Putar ulang perjalanan</p>
+          <p className="fs-15 font-black">{tr('Putar ulang perjalanan')}</p>
           <p className="truncate fs-12 text-white/80">
             {trip.stops.length < 2
-              ? 'Perlu minimal 2 tempat di hari ini'
-              : `${trip.stops[0].time ?? ''}${trip.stops[0].time && trip.stops.at(-1)?.time ? ` – ${trip.stops.at(-1)?.time}` : ''} · ±${secs} detik`}
+              ? tr('Perlu minimal 2 tempat di hari ini')
+              : `${jam(trip.stops[0].time ?? '', teks)}${trip.stops[0].time && trip.stops.at(-1)?.time ? ` – ${jam(trip.stops.at(-1)?.time ?? '', teks)}` : ''} · ${tr('±{n} detik', { n: secs })}`}
           </p>
         </div>
         <div className="flex shrink-0 rounded-full bg-white/15 p-0.5">
@@ -433,7 +457,9 @@ export function JejakPanel({
                 activeStop === i ? 'bg-indigo-50 dark:bg-indigo-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-900',
               )}
             >
-              <span className="w-11 shrink-0 fs-12.5 font-bold tabular-nums text-slate-400">{s.time ?? '—'}</span>
+              <span className="w-11 shrink-0 fs-12.5 font-bold tabular-nums text-slate-400">
+                {s.time ? jam(s.time, teks) : '—'}
+              </span>
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white fsh-20 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
                 {categoryVisual(s.category, 'pengeluaran').emoji}
                 <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 fs-10.5 font-black text-white">
@@ -441,13 +467,13 @@ export function JejakPanel({
                 </span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate fs-14 font-bold">{s.label}</span>
+                <span className="block truncate fs-14 font-bold">{namaStop(s, teks)}</span>
                 <span className="block truncate fs-12 text-slate-500">
-                  {s.source === 'struk' ? '🧾 dari struk · ' : ''}
-                  {s.address || s.category}
+                  {s.source === 'struk' ? `🧾 ${tr('dari struk')} · ` : ''}
+                  {s.address || kat(s.category)}
                 </span>
               </span>
-              <span className="shrink-0 fs-14 font-black tabular-nums">{short(idrOf(s))}</span>
+              <span className="shrink-0 fs-14 font-black tabular-nums">{pendek(idrOf(s), teks)}</span>
             </button>
             {i < trip.legs.length ? (
               <div className="flex items-center gap-3 py-0.5 pl-2">
@@ -461,8 +487,8 @@ export function JejakPanel({
                   />
                 </span>
                 <span className="fs-12 text-slate-500">
-                  {MODE[trip.legs[i].mode].icon} {MODE[trip.legs[i].mode].label} ±{trip.legs[i].minutes} mnt ·{' '}
-                  {fmtKm(trip.legs[i].km)}
+                  {MODE[trip.legs[i].mode].icon} {tr(MODE[trip.legs[i].mode].label)}{' '}
+                  {tr('±{n} mnt', { n: trip.legs[i].minutes })} · {fmtKm(trip.legs[i].km, teks)}
                 </span>
               </div>
             ) : null}
@@ -471,8 +497,8 @@ export function JejakPanel({
       </ol>
       {trip.extra.length ? (
         <section className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900">
-          <p className="fs-12.5 font-bold text-slate-600 dark:text-slate-300">Tanpa jam · tidak masuk rute</p>
-          <p className="mb-1.5 fs-11.5 text-slate-400">Dicatat di hari lain, jadi urutannya tidak diketahui.</p>
+          <p className="fs-12.5 font-bold text-slate-600 dark:text-slate-300">{tr('Tanpa jam · tidak masuk rute')}</p>
+          <p className="mb-1.5 fs-11.5 text-slate-400">{tr('Dicatat di hari lain, jadi urutannya tidak diketahui.')}</p>
           {trip.extra.map((s) => (
             <button
               key={s.tx_id}
@@ -481,8 +507,8 @@ export function JejakPanel({
               className="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left hover:bg-white dark:hover:bg-slate-800"
             >
               <span className="fs-18">{categoryVisual(s.category, 'pengeluaran').emoji}</span>
-              <span className="min-w-0 flex-1 truncate fs-13 font-semibold">{s.label}</span>
-              <span className="shrink-0 fs-13 font-bold tabular-nums">{short(idrOf(s))}</span>
+              <span className="min-w-0 flex-1 truncate fs-13 font-semibold">{namaStop(s, teks)}</span>
+              <span className="shrink-0 fs-13 font-bold tabular-nums">{pendek(idrOf(s), teks)}</span>
             </button>
           ))}
         </section>

@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { MapLib } from '@/components/peta/PlaceMap';
 import { fmtKm } from '@/components/peta/JejakView';
-import { areaCache, areaKey, areaService, type AreaGroup, type Place, type PlaceArea } from '@/lib/places';
+import { areaCache, areaKey, areaService, namaTampil, type AreaGroup, type Place, type PlaceArea } from '@/lib/places';
 import { categoryVisual } from '@/lib/categoryEmoji';
-import { rp, short } from '@/lib/kanvas/data';
+import { pendek, rp } from '@/lib/kanvas/data';
 import { cn } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Wilayah tiap tempat: cache perangkat dulu, lalu server (bertahap — server membatasi titik baru per panggilan).
 export function useAreas(places: Place[], active: boolean) {
@@ -178,6 +179,15 @@ const LEVEL_NOTE: Record<AreaGroup['level'], string> = {
   kota: '',
   lain: '',
 };
+/** "Kec. Cilandak" / "Cilandak District" / "Cilandak 区". */
+const namaWilayah = (g: AreaGroup, t: AlatTeks) =>
+  t.b === 'id'
+    ? `${LEVEL_NOTE[g.level]} ${g.name}`
+    : g.level === 'kec'
+      ? t.tr('Kec. {nama}', { nama: g.name })
+      : g.level === 'kel'
+        ? t.tr('Kel. {nama}', { nama: g.name })
+        : t.trBebas(g.name);
 
 export function RekapPanel({
   rekap,
@@ -194,6 +204,8 @@ export function RekapPanel({
   sel: string | null;
   onSelect: (g: AreaGroup | null) => void;
 }) {
+  const teks = useTeks();
+  const { tr } = teks;
   const { groups } = rekap;
   const top = groups[0];
   const top2 = groups.slice(0, 2).reduce((a, g) => a + g.share, 0);
@@ -203,9 +215,9 @@ export function RekapPanel({
     return (
       <div className="rounded-[22px] bg-white p-5 text-center ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <p className="fsh-30">🗺️</p>
-        <p className="mt-1 fs-15 font-black">Belum ada wilayah untuk direkap</p>
+        <p className="mt-1 fs-15 font-black">{tr('Belum ada wilayah untuk direkap')}</p>
         <p className="mx-auto mt-1 max-w-xs fs-12.5 text-slate-500">
-          Tandai lokasi pengeluaranmu dulu — rekap per kecamatan muncul otomatis.
+          {tr('Tandai lokasi pengeluaranmu dulu — rekap per kecamatan muncul otomatis.')}
         </p>
       </div>
     );
@@ -216,8 +228,8 @@ export function RekapPanel({
         <div className="rounded-2xl bg-indigo-50 px-3.5 py-2.5 dark:bg-indigo-500/10">
           <p className="fs-12.5 font-bold text-indigo-800 dark:text-indigo-200">
             {status.stalled
-              ? 'Sebagian wilayah belum bisa dikenali sekarang — coba buka lagi nanti.'
-              : `Mengenali wilayah… ${status.known}/${status.all} tempat`}
+              ? tr('Sebagian wilayah belum bisa dikenali sekarang — coba buka lagi nanti.')
+              : tr('Mengenali wilayah… {a}/{n} tempat', { a: status.known, n: status.all })}
           </p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-500/20">
             <div
@@ -230,16 +242,16 @@ export function RekapPanel({
 
       {top ? (
         <div className="web-keep overflow-hidden rounded-[22px] bg-slate-950 p-4 text-white">
-          <p className="fs-11 font-black uppercase tracking-[0.18em] text-white/50">Wilayah terboros · {periodLabel}</p>
-          <p className="mt-1 fsh-24 font-black leading-tight">
-            {LEVEL_NOTE[top.level]} {top.name}
+          <p className="fs-11 font-black uppercase tracking-[0.18em] text-white/50">
+            {tr('Wilayah terboros')} · {periodLabel}
           </p>
+          <p className="mt-1 fsh-24 font-black leading-tight">{namaWilayah(top, teks)}</p>
           <p className="fs-12.5 text-white/60">{top.kota ?? ''}</p>
           <div className="mt-3 flex items-end justify-between gap-3">
             <div>
               <p className="fsh-22 font-black tabular-nums">{rp(top.total)}</p>
               <p className="fs-12 text-white/60">
-                {top.places.length} tempat · {top.visits} kunjungan
+                {tr('{n} tempat', { n: top.places.length })} · {tr('{n} kunjungan', { n: top.visits })}
               </p>
             </div>
             <p className="fsh-34 font-black leading-none text-fuchsia-300">{pct(top.share)}</p>
@@ -259,9 +271,9 @@ export function RekapPanel({
       {groups.length ? (
         <div className="grid grid-cols-3 gap-2">
           {[
-            ['Wilayah', String(groups.length)],
-            ['2 teratas', pct(top2)],
-            ['Radius 80%', rekap.radius80 ? fmtKm(rekap.radius80) : '—'],
+            [tr('Wilayah'), String(groups.length)],
+            [tr('2 teratas'), pct(top2)],
+            [tr('Radius 80%'), rekap.radius80 ? fmtKm(rekap.radius80, teks) : '—'],
           ].map(([k, v]) => (
             <div
               key={k}
@@ -275,12 +287,16 @@ export function RekapPanel({
       ) : null}
       {groups.length ? (
         <p className="fs-12.5 leading-relaxed text-slate-500">
-          {rekap.radius80 ? `80% belanjamu terjadi dalam ±${fmtKm(rekap.radius80)} dari pusat belanjamu. ` : ''}
+          {rekap.radius80
+            ? `${tr('80% belanjamu terjadi dalam ±{a} dari pusat belanjamu.', { a: fmtKm(rekap.radius80, teks) })} `
+            : ''}
           {fresh.length
-            ? `Wilayah baru dibanding periode sebelumnya: ${fresh
-                .slice(0, 3)
-                .map((g) => g.name)
-                .join(', ')}.`
+            ? tr('Wilayah baru dibanding periode sebelumnya: {daftar}.', {
+                daftar: fresh
+                  .slice(0, 3)
+                  .map((g) => teks.trBebas(g.name))
+                  .join(teks.b === 'zh' ? '、' : ', '),
+              })
             : ''}
         </p>
       ) : null}
@@ -313,9 +329,7 @@ export function RekapPanel({
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate fs-14 font-bold">
-                    {LEVEL_NOTE[g.level]} {g.name}
-                  </span>
+                  <span className="block truncate fs-14 font-bold">{namaWilayah(g, teks)}</span>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <span
                       className="block h-full rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500"
@@ -324,11 +338,11 @@ export function RekapPanel({
                   </span>
                   <span className="mt-0.5 block truncate fs-11.5 text-slate-500">
                     {g.kota ? `${g.kota} · ` : ''}
-                    {g.places.length} tempat · {pct(g.share)}
+                    {tr('{n} tempat', { n: g.places.length })} · {pct(g.share)}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block fs-14 font-black tabular-nums">{short(g.total)}</span>
+                  <span className="block fs-14 font-black tabular-nums">{pendek(g.total, teks)}</span>
                   {delta !== null ? (
                     <span
                       className={cn(
@@ -339,7 +353,7 @@ export function RekapPanel({
                       {delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} {Math.abs(Math.round(delta * 100))}%
                     </span>
                   ) : hasPrev ? (
-                    <span className="block fs-11.5 font-bold text-indigo-600">baru</span>
+                    <span className="block fs-11.5 font-bold text-indigo-600">{tr('baru')}</span>
                   ) : null}
                 </span>
               </button>
@@ -348,9 +362,11 @@ export function RekapPanel({
                   {g.places.slice(0, 5).map((p) => (
                     <div key={p.key} className="flex items-center gap-2 fs-12.5">
                       <span>{categoryVisual(p.category, 'pengeluaran').emoji}</span>
-                      <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                      <span className="min-w-0 flex-1 truncate font-semibold">
+                        {namaTampil(p.name, p.txs[0], teks.kat)}
+                      </span>
                       <span className="text-slate-500">{p.visits}×</span>
-                      <span className="w-16 text-right font-bold tabular-nums">{short(p.total)}</span>
+                      <span className="w-16 text-right font-bold tabular-nums">{pendek(p.total, teks)}</span>
                     </div>
                   ))}
                 </div>
@@ -361,8 +377,9 @@ export function RekapPanel({
       </ol>
       {groups.some((g) => g.level === 'kel') ? (
         <p className="fs-11.5 text-slate-400">
-          Kecamatan diambil dari data OpenStreetMap. Wilayah bertanda “Kel.” belum punya data kecamatan, jadi
-          ditampilkan per kelurahan.
+          {tr(
+            'Kecamatan diambil dari data OpenStreetMap. Wilayah bertanda “Kel.” belum punya data kecamatan, jadi ditampilkan per kelurahan.',
+          )}
         </p>
       ) : null}
     </div>

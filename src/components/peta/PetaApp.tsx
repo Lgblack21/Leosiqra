@@ -5,28 +5,41 @@ import Link from 'next/link';
 import { ArrowLeft, MapPin, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { PlaceMap, type MapLib, type MapMarker } from '@/components/peta/PlaceMap';
-import { JejakPanel, useReplay } from '@/components/peta/JejakView';
+import { jam, JejakPanel, useReplay } from '@/components/peta/JejakView';
 import { LocationSettings } from '@/components/peta/LocationSettings';
 import { RekapPanel, useAreaLayer, useAreas } from '@/components/peta/RekapView';
 import { MapControls, usePlaceLayers } from '@/components/peta/MapControls';
 import { LocationPicker, type PickedPlace } from '@/components/peta/LocationPicker';
-import { dayTrips, groupAreas, groupPlaces, idrOf, placeService, type Place, type PlacedTx } from '@/lib/places';
+import {
+  dayTrips,
+  groupAreas,
+  groupPlaces,
+  idrOf,
+  namaTampil,
+  placeService,
+  type Place,
+  type PlacedTx,
+} from '@/lib/places';
 import { transactionService, type Transaction } from '@/lib/services/transactionService';
 import { categoryVisual } from '@/lib/categoryEmoji';
-import { rp, short } from '@/lib/kanvas/data';
+import { pendek, rp } from '@/lib/kanvas/data';
 import { isInvestmentFlow } from '@/lib/utils';
 import { cn } from '@/lib/utils';
+import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-const PERIODS = [
+const PERIODS: { days: number; label: Teks }[] = [
   { days: 30, label: '30 hari' },
   { days: 90, label: '3 bulan' },
   { days: 365, label: '1 tahun' },
 ];
-const dShort = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+const dShort = (iso: string, t: AlatTeks) => t.tgl(new Date(iso), { day: 'numeric', month: 'short' });
+const namaPlace = (p: Place, t: AlatTeks) => namaTampil(p.name, p.txs[0], t.kat);
 const sinceIso = (days: number) => new Date(Date.now() - days * 86400_000).toISOString();
 
 // Peta Belanja: ke mana uangmu dibelanjakan, dari lokasi yang kamu tandai sendiri.
 export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const teks = useTeks();
+  const { tr, trBebas, kat } = teks;
   const [items, setItems] = useState<PlacedTx[] | null>(null);
   const [ready, setReady] = useState(true);
   const [txs, setTxs] = useState<Transaction[] | null>(null);
@@ -96,9 +109,9 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       allPlaces.filter(
         (p) =>
           (!cat || p.category === cat) &&
-          (!term || `${p.name} ${p.address ?? ''} ${p.category}`.toLowerCase().includes(term)),
+          (!term || `${p.name} ${p.address ?? ''} ${p.category} ${kat(p.category)}`.toLowerCase().includes(term)),
       ),
-    [allPlaces, cat, term],
+    [allPlaces, cat, term, kat],
   );
   usePlaceLayers(mapInst, tab === 'peta' ? places : null, { threeD, heat });
   const total = places.reduce((s, p) => s + p.total, 0);
@@ -131,7 +144,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             lat: s.lat,
             lng: s.lng,
             emoji: categoryVisual(s.category, 'pengeluaran').emoji,
-            label: s.time ? `${s.time} · ${short(idrOf(s))}` : short(idrOf(s)),
+            label: s.time ? `${jam(s.time, teks)} · ${pendek(idrOf(s), teks)}` : pendek(idrOf(s), teks),
             order: i + 1,
             active: i === activeStop,
           }),
@@ -142,12 +155,12 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             lat: s.lat,
             lng: s.lng,
             emoji: categoryVisual(s.category, 'pengeluaran').emoji,
-            label: short(idrOf(s)),
+            label: pendek(idrOf(s), teks),
             active: false,
           })),
         ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup saat hari / perhentian aktif berubah
-    [trip?.day, trip?.stops.length, activeStop],
+    [trip?.day, trip?.stops.length, activeStop, teks],
   );
   const placeMarkers: MapMarker[] = useMemo(
     () =>
@@ -156,12 +169,12 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         lat: p.lat,
         lng: p.lng,
         emoji: categoryVisual(p.category, 'pengeluaran').emoji,
-        label: short(p.total),
+        label: pendek(p.total, teks),
         count: p.visits,
         active: p.key === sel,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup berubah saat isi/pilihan berubah
-    [places.map((p) => `${p.key}:${p.total}:${p.visits}`).join('|'), sel],
+    [places.map((p) => `${p.key}:${p.total}:${p.visits}`).join('|'), sel, teks],
   );
   const areaMarkers: MapMarker[] = useMemo(
     () =>
@@ -174,12 +187,12 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
               lat: g.lat,
               lng: g.lng,
               emoji: categoryVisual(g.places[0]?.category ?? '', 'pengeluaran').emoji,
-              label: `${g.name} · ${short(g.total)}`,
+              label: `${teks.trBebas(g.name)} · ${pendek(g.total, teks)}`,
               order: i + 1,
               active: g.key === areaSel,
             },
       ),
-    [rekap.groups, areaSel, threeD],
+    [rekap.groups, areaSel, threeD, teks],
   );
   const markers = tab === 'jejak' ? tripMarkers : tab === 'rekap' ? areaMarkers : placeMarkers;
   const selectArea = useCallback(
@@ -235,6 +248,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     }
   };
 
+  const periode = tr(PERIODS.find((p) => p.days === days)?.label ?? '30 hari');
   const periodChips = (
     <div className="flex gap-1 rounded-full bg-slate-100 p-1 dark:bg-slate-800">
       {PERIODS.map((p) => (
@@ -247,7 +261,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             days === p.days ? 'bg-white shadow-sm dark:bg-slate-950' : 'text-slate-500',
           )}
         >
-          {p.label}
+          {tr(p.label)}
         </button>
       ))}
     </div>
@@ -256,22 +270,24 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     <div className="space-y-5">
       {!ready ? (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 fs-13 font-semibold text-amber-800">
-          Peta Belanja sedang disiapkan di server. Coba lagi sebentar lagi.
+          {tr('Peta Belanja sedang disiapkan di server. Coba lagi sebentar lagi.')}
         </p>
       ) : null}
-      {err ? <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{err}</p> : null}
+      {err ? (
+        <p className="rounded-2xl bg-rose-50 px-4 py-3 fs-13 font-semibold text-rose-700">{trBebas(err)}</p>
+      ) : null}
 
       {periodChips}
 
       <div className="rounded-[22px] bg-gradient-to-br from-indigo-600 to-violet-600 p-4 text-white">
         <p className="fs-11 font-black uppercase tracking-[0.18em] text-white/70">
-          Belanja di peta · {PERIODS.find((p) => p.days === days)?.label}
+          {tr('Belanja di peta')} · {periode}
         </p>
         <p className="mt-1 fsh-28 font-black leading-tight tabular-nums">{rp(total)}</p>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 fs-12.5 font-semibold text-white/85">
-          <span>{places.length} tempat</span>
-          <span>{visits} kunjungan</span>
-          <span>{newPlaces} tempat baru</span>
+          <span>{tr('{n} tempat', { n: places.length })}</span>
+          <span>{tr('{n} kunjungan', { n: visits })}</span>
+          <span>{tr('{n} tempat baru', { n: newPlaces })}</span>
         </div>
       </div>
 
@@ -280,7 +296,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari tempat atau kategori"
+          placeholder={tr('Cari tempat atau kategori')}
           className="h-full min-w-0 flex-1 bg-transparent fs-14 outline-none"
         />
       </label>
@@ -297,7 +313,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
             )}
           >
-            Semua {allPlaces.length}
+            {tr('Semua')} {allPlaces.length}
           </button>
           {cats.map(([c, n]) => (
             <button
@@ -311,7 +327,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
               )}
             >
-              {categoryVisual(c, 'pengeluaran').emoji} {c} {n}
+              {categoryVisual(c, 'pengeluaran').emoji} {kat(c)} {n}
             </button>
           ))}
         </div>
@@ -324,7 +340,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           onEdit={(t) =>
             setPick({
               txId: t.tx_id,
-              title: t.note || t.category,
+              title: t.note || kat(t.category),
               name: t.name ?? '',
               start: { lat: t.lat, lng: t.lng },
             })
@@ -335,23 +351,28 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
       {langganan.length ? (
         <section>
-          <h2 className="mb-2 fs-15 font-black">Tempat langgananmu</h2>
-          <PlaceList list={langganan} onPick={choose} sel={sel} sub={(p) => `${p.visits}× ke sini`} />
+          <h2 className="mb-2 fs-15 font-black">{tr('Tempat langgananmu')}</h2>
+          <PlaceList list={langganan} onPick={choose} sel={sel} sub={(p) => tr('{n}× ke sini', { n: p.visits })} />
         </section>
       ) : null}
 
       <section>
-        <h2 className="mb-2 fs-15 font-black">Semua tempat</h2>
+        <h2 className="mb-2 fs-15 font-black">{tr('Semua tempat')}</h2>
         {items === null ? (
-          <p className="fs-13 text-slate-400">Memuat…</p>
+          <p className="fs-13 text-slate-400">{tr('Memuat…')}</p>
         ) : places.length ? (
-          <PlaceList list={places} onPick={choose} sel={sel} sub={(p) => `${p.visits}× · terakhir ${dShort(p.last)}`} />
+          <PlaceList
+            list={places}
+            onPick={choose}
+            sel={sel}
+            sub={(p) => `${p.visits}× · ${tr('terakhir {tgl}', { tgl: dShort(p.last, teks) })}`}
+          />
         ) : (
           <div className="rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-900">
             <MapPin size={22} className="mx-auto text-slate-400" />
-            <p className="mt-1 fs-14 font-bold">Belum ada tempat di petamu</p>
+            <p className="mt-1 fs-14 font-bold">{tr('Belum ada tempat di petamu')}</p>
             <p className="fs-12.5 text-slate-500">
-              Tandai lokasi transaksi di bawah, atau ketuk 📍 saat mencatat pengeluaran.
+              {tr('Tandai lokasi transaksi di bawah, atau ketuk 📍 saat mencatat pengeluaran.')}
             </p>
           </div>
         )}
@@ -359,27 +380,27 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
       {missing.length ? (
         <section>
-          <h2 className="fs-15 font-black">Lengkapi lokasi</h2>
-          <p className="mb-2 fs-12.5 text-slate-500">Pengeluaran 30 hari terakhir yang belum punya tempat.</p>
+          <h2 className="fs-15 font-black">{tr('Lengkapi lokasi')}</h2>
+          <p className="mb-2 fs-12.5 text-slate-500">{tr('Pengeluaran 30 hari terakhir yang belum punya tempat.')}</p>
           <div className="space-y-1.5">
             {missing.map((t) => (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setPick({ txId: t.id!, title: t.note || t.category, name: t.note || '' })}
+                onClick={() => setPick({ txId: t.id!, title: t.note || kat(t.category), name: t.note || '' })}
                 className="flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2.5 text-left ring-1 ring-slate-200 hover:ring-slate-300 dark:bg-slate-900 dark:ring-slate-800"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 fs-17 dark:bg-slate-800">
                   {categoryVisual(t.category, 'pengeluaran').emoji}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate fs-13.5 font-bold">{t.note || t.category}</span>
+                  <span className="block truncate fs-13.5 font-bold">{t.note || kat(t.category)}</span>
                   <span className="block fs-12 text-slate-500">
-                    {dShort(new Date(t.date).toISOString())} · {rp(Number(t.amountIDR) || Number(t.amount) || 0)}
+                    {dShort(new Date(t.date).toISOString(), teks)} · {rp(Number(t.amountIDR) || Number(t.amount) || 0)}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 fs-12 font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                  📍 Tandai
+                  📍 {tr('Tandai')}
                 </span>
               </button>
             ))}
@@ -388,8 +409,9 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       ) : null}
 
       <p className="fs-11.5 leading-relaxed text-slate-400">
-        Lokasi hanya tersimpan saat kamu menandainya atau saat mencatat dengan lokasi otomatis — tidak ada pelacakan di
-        latar belakang. Atur di 🛡️ Lokasi &amp; privasi. Data peta © kontributor OpenStreetMap.
+        {tr(
+          'Lokasi hanya tersimpan saat kamu menandainya atau saat mencatat dengan lokasi otomatis — tidak ada pelacakan di latar belakang. Atur di 🛡️ Lokasi & privasi. Data peta © kontributor OpenStreetMap.',
+        )}
       </p>
     </div>
   );
@@ -413,15 +435,15 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
               tab === k ? 'bg-white shadow-sm dark:bg-slate-950' : 'text-slate-500',
             )}
           >
-            {l}
+            {tr(l)}
           </button>
         ))}
       </div>
       <button
         type="button"
         onClick={() => setSettings(true)}
-        aria-label="Lokasi & privasi"
-        title="Lokasi & privasi"
+        aria-label={tr('Lokasi & privasi')}
+        title={tr('Lokasi & privasi')}
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-emerald-700 ring-1 ring-slate-200 hover:ring-emerald-300 dark:bg-slate-900 dark:text-emerald-300 dark:ring-slate-700"
       >
         <ShieldCheck size={20} />
@@ -439,7 +461,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           <RekapPanel
             rekap={rekap}
             status={areaState}
-            periodLabel={PERIODS.find((p) => p.days === days)?.label ?? ''}
+            periodLabel={periode}
             hasPrev={prevPlaces.length > 0}
             sel={areaSel}
             onSelect={(g) => selectArea(g?.key ?? null)}
@@ -493,12 +515,12 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           <div className="flex items-center gap-3 px-4 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
             <Link
               href="/app/more"
-              aria-label="Kembali"
+              aria-label={tr('Kembali')}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
             >
               <ArrowLeft size={18} />
             </Link>
-            <h1 className="fsh-20 font-black">Peta Belanja</h1>
+            <h1 className="fsh-20 font-black">{tr('Peta Belanja')}</h1>
           </div>
           <div className="h-[42dvh] shrink-0">{map}</div>
           <div className="flex-1 overflow-y-auto px-4 pb-10 pt-4">{panel}</div>
@@ -506,9 +528,9 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       ) : (
         <div className="space-y-4">
           <div>
-            <h1 className="fsh-26 font-black tracking-tight md:fsh-34">Peta Belanja</h1>
+            <h1 className="fsh-26 font-black tracking-tight md:fsh-34">{tr('Peta Belanja')}</h1>
             <p className="fs-13.5 text-slate-500 dark:text-slate-400">
-              Ke mana uangmu dibelanjakan — dari lokasi yang kamu tandai sendiri.
+              {tr('Ke mana uangmu dibelanjakan — dari lokasi yang kamu tandai sendiri.')}
             </p>
           </div>
           <div className="grid gap-4 lg:h-[calc(100dvh-13rem)] lg:min-h-[560px] lg:grid-cols-[400px_1fr]">
@@ -544,6 +566,7 @@ function PlaceList({
   sel: string | null;
   sub: (p: Place) => string;
 }) {
+  const teks = useTeks();
   return (
     <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
       {list.map((p) => (
@@ -560,10 +583,10 @@ function PlaceList({
             {categoryVisual(p.category, 'pengeluaran').emoji}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate fs-14 font-bold">{p.name}</span>
+            <span className="block truncate fs-14 font-bold">{namaPlace(p, teks)}</span>
             <span className="block truncate fs-12 text-slate-500">{sub(p)}</span>
           </span>
-          <span className="shrink-0 fs-14 font-black tabular-nums">{short(p.total)}</span>
+          <span className="shrink-0 fs-14 font-black tabular-nums">{pendek(p.total, teks)}</span>
         </button>
       ))}
     </div>
@@ -581,20 +604,23 @@ function SelectedPlace({
   onEdit: (t: PlacedTx) => void;
   onRemove: (t: PlacedTx) => void;
 }) {
+  const teks = useTeks();
+  const { tr, kat } = teks;
   return (
     <div className="rounded-[22px] bg-white p-4 ring-2 ring-orange-300 dark:bg-slate-900">
       <div className="flex items-start gap-3">
         <span className="fsh-26">{categoryVisual(p.category, 'pengeluaran').emoji}</span>
         <div className="min-w-0 flex-1">
-          <p className="fs-16 font-black">{p.name}</p>
+          <p className="fs-16 font-black">{namaPlace(p, teks)}</p>
           {p.address ? <p className="line-clamp-2 fs-12 text-slate-500">{p.address}</p> : null}
           <p className="mt-0.5 fs-12.5 font-semibold text-slate-600 dark:text-slate-300">
-            {rp(p.total)} · {p.visits}× kunjungan · rata-rata {short(p.total / p.visits)}
+            {rp(p.total)} · {tr('{n}× kunjungan', { n: p.visits })} ·{' '}
+            {tr('rata-rata {a}', { a: pendek(p.total / p.visits, teks) })}
           </p>
         </div>
         <button
           type="button"
-          aria-label="Tutup"
+          aria-label={tr('Tutup')}
           onClick={onClose}
           className="rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800"
         >
@@ -607,12 +633,12 @@ function SelectedPlace({
             key={t.tx_id}
             className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 fs-12.5 dark:bg-slate-800/60"
           >
-            <span className="w-14 shrink-0 text-slate-500">{dShort(t.date)}</span>
-            <span className="min-w-0 flex-1 truncate font-semibold">{t.note || t.category}</span>
+            <span className="w-14 shrink-0 text-slate-500">{dShort(t.date, teks)}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{t.note || kat(t.category)}</span>
             <span className="font-bold tabular-nums">{rp(idrOf(t))}</span>
             <button
               type="button"
-              aria-label="Ubah lokasi"
+              aria-label={tr('Ubah lokasi')}
               onClick={() => onEdit(t)}
               className="rounded-md p-1 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
             >
@@ -620,7 +646,7 @@ function SelectedPlace({
             </button>
             <button
               type="button"
-              aria-label="Hapus lokasi"
+              aria-label={tr('Hapus lokasi')}
               onClick={() => onRemove(t)}
               className="rounded-md p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
             >
