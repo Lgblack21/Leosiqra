@@ -11,6 +11,9 @@ const OUT = fileURLToPath(new URL('../out/', import.meta.url));
 // butuh internet atau jarang dipakai (peta, Excel, PDF, pemindai).
 const MAKS_POTONGAN_TUNDA = 300 * 1024;
 
+// Kamus en/zh (src/lib/bahasa/kamus.ts) dimuat terpisah dan besar, tapi wajib ada tanpa internet.
+const KAMUS = /Total saldo\W{1,3}\[/;
+
 const HP = ['/app', '/app/transactions', '/app/wallet', '/app/statistics', '/app/profile', '/app/kategori', '/app/budget', '/app/debts', '/app/savings', '/app/cards', '/app/recurring', '/app/more', '/input-cepat'];
 const WEB = ['/app', '/dashboard', '/transactions/input', '/transactions/daily', '/transactions/topup', '/transactions/debt', '/jejak-uang', '/rekening', '/kekayaan', '/laporan', '/cards', '/budget', '/input-cepat'];
 
@@ -22,7 +25,7 @@ const kumpulkan = (halaman) => {
   const antre = [];
   const tambah = (p, tunda) => {
     if (aset.has(p) || !ada(p)) return;
-    if (tunda && statSync(join(OUT, p)).size > MAKS_POTONGAN_TUNDA) return;
+    if (tunda && statSync(join(OUT, p)).size > MAKS_POTONGAN_TUNDA && !KAMUS.test(baca(p))) return;
     aset.add(p);
     if (/\.(js|css)$/.test(p)) antre.push(p);
   };

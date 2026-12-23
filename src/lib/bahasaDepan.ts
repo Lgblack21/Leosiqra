@@ -15,7 +15,7 @@ export const DAFTAR_BAHASA: { kode: Bahasa; label: string; nama: string }[] = [
 const KEY = 'leosiqra_bahasa';
 const EVENT = 'leosiqra:bahasa';
 
-const baca = (): Bahasa => {
+export const bacaBahasa = (): Bahasa => {
   try {
     const v = localStorage.getItem(KEY);
     return v === 'en' || v === 'zh' ? v : 'id';
@@ -39,7 +39,7 @@ const langganan = (cb: () => void) => {
     window.removeEventListener('storage', cb);
   };
 };
-export const useBahasa = () => useSyncExternalStore(langganan, baca, () => 'id' as Bahasa);
+export const useBahasa = () => useSyncExternalStore(langganan, bacaBahasa, () => 'id' as Bahasa);
 
 const KAMUS = {
   bantuan1: {

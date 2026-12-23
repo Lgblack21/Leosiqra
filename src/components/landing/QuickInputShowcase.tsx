@@ -105,12 +105,12 @@ export function QuickInputShowcase() {
           <div className="mt-3 rounded-3xl bg-white p-3.5 shadow-sm">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 fs-10 font-black">
               <span
-                className={`rounded-lg py-1.5 text-center transition-colors duration-500 ${filled && !income ? 'bg-rose-500 text-white' : 'text-slate-400'}`}
+                className={`rounded-lg py-1.5 text-center transition-colors duration-500 ${filled && !income ? 'bg-rose-600 text-white' : 'text-slate-400'}`}
               >
                 Pengeluaran
               </span>
               <span
-                className={`rounded-lg py-1.5 text-center transition-colors duration-500 ${filled && income ? 'bg-emerald-500 text-white' : 'text-slate-400'}`}
+                className={`rounded-lg py-1.5 text-center transition-colors duration-500 ${filled && income ? 'bg-emerald-600 text-white' : 'text-slate-400'}`}
               >
                 Pemasukan
               </span>
@@ -125,7 +125,7 @@ export function QuickInputShowcase() {
                   exit={{ opacity: 0, y: -8 }}
                   className={`text-2xl font-black tabular-nums ${filled ? (income ? 'text-emerald-600' : 'text-rose-600') : 'text-slate-200'}`}
                 >
-                  <span className="mr-1 text-sm text-slate-300">IDR</span>
+                  <span className="mr-1 text-sm text-slate-400">IDR</span>
                   {filled ? d.amount : '0'}
                 </motion.p>
               </AnimatePresence>
@@ -164,7 +164,7 @@ export function QuickInputShowcase() {
           <motion.div
             animate={{ scale: filled ? [1, 1.04, 1] : 1 }}
             transition={{ delay: 0.5, duration: 0.5 }}
-            className={`mt-4 flex items-center justify-center gap-1.5 rounded-2xl py-3 fs-12 font-black text-white transition-colors duration-500 ${filled ? (income ? 'bg-emerald-500' : 'bg-rose-500') : 'bg-slate-300'}`}
+            className={`mt-4 flex items-center justify-center gap-1.5 rounded-2xl py-3 fs-12 font-black text-white transition-colors duration-500 ${filled ? (income ? 'bg-emerald-600' : 'bg-rose-600') : 'bg-slate-300'}`}
           >
             <Check size={14} /> Simpan {filled ? d.type : ''}
           </motion.div>

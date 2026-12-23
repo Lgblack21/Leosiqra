@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-melunasi-utang',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Melunasi Utang: Metode Snowball vs Avalanche',
     description: 'Dua strategi melunasi utang, contoh urutannya, dan kapan memakai masing-masing.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -73,7 +74,7 @@ export default function CaraMelunasiUtangPage() {
       </ul>
 
       <h2>Contoh daftar utang</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

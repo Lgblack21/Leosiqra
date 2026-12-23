@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/cara-menabung-10-juta',
     type: 'article',
     locale: 'id_ID',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Cara Menabung 10 Juta dalam 3 Bulan (Hitungan Realistis)',
     description:
       'Jatah per bulan, minggu, dan hari, cara mengecek apakah targetnya masuk akal, dan alternatif 6 atau 12 bulan.',
-    images: ['/images/ikon/leosiqra-1024.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -66,7 +67,7 @@ export default function CaraMenabung10JutaPage() {
         Angka 10 juta terlalu besar untuk dipantau. Pecah menjadi setoran kecil, lalu bulatkan <em>ke atas</em> supaya
         totalnya tidak kurang di akhir:
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -165,7 +166,7 @@ export default function CaraMenabung10JutaPage() {
       <p>
         Siapkan target kumulatif supaya ketinggalan langsung terlihat. Dengan setoran Rp770.000 per minggu (ilustrasi):
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -200,7 +201,7 @@ export default function CaraMenabung10JutaPage() {
       </p>
 
       <h2>6. Kalau 3 bulan terlalu berat: 6 atau 12 bulan</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Tabel, bisa digeser ke samping" tabIndex={0}>
         <table>
           <thead>
             <tr>

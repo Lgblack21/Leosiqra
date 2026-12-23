@@ -1,10 +1,10 @@
 'use client';
 
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
-import { useBahasa, type Bahasa } from '@/lib/bahasaDepan';
+import { bacaBahasa, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
 import { formatIDR, formatShortIDR } from '@/lib/utils';
-import { KAMUS, type Teks } from './kamus';
+import type { KAMUS, Teks } from './kamus';
 import { namaKategori, namaLibur } from './namaBawaan';
 
 // Terjemahan isi aplikasi (id/en/zh). Pilihan bahasanya satu, dipakai bersama layar depan
@@ -16,14 +16,38 @@ import { namaKategori, namaLibur } from './namaBawaan';
 export type { Bahasa, Teks };
 export type Isi = Record<string, string | number>;
 
+// Kamusnya besar (±155 KB terkompresi), jadi diunduh terpisah dan hanya kalau bahasanya bukan Indonesia.
+// Sampai selesai diunduh, layar tampil dalam bahasa Indonesia. Unduhan gagal dicoba lagi saat online.
+let kamus: typeof KAMUS | null = null;
+let unduhan: Promise<void> | null = null;
+const pendengar = new Set<() => void>();
+const muatKamus = () => {
+  unduhan ??= import('./kamus').then(
+    (m) => {
+      kamus = m.KAMUS;
+      pendengar.forEach((cb) => cb());
+    },
+    () => {
+      unduhan = null;
+      window.addEventListener('online', muatKamus, { once: true });
+    },
+  );
+};
+if (typeof window !== 'undefined' && bacaBahasa() !== 'id') muatKamus();
+const pantauKamus = (cb: () => void) => {
+  pendengar.add(cb);
+  return () => void pendengar.delete(cb);
+};
+const kamusSiap = () => kamus !== null;
+
 const LOKAL: Record<Bahasa, string> = { id: 'id-ID', en: 'en-GB', zh: 'zh-CN' };
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
 
 const buat = (b: Bahasa) => {
   const cari = (teks: string) => {
-    if (b === 'id' || !Object.hasOwn(KAMUS, teks)) return teks;
-    return KAMUS[teks as Teks][b === 'en' ? 0 : 1];
+    if (b === 'id' || !kamus || !Object.hasOwn(kamus, teks)) return teks;
+    return kamus[teks as Teks][b === 'en' ? 0 : 1];
   };
   return {
     b,
@@ -99,7 +123,12 @@ export function useTeks(selalu = false): AlatTeks {
   const b = useBahasa();
   const pathname = usePathname() ?? '';
   const paksa = useContext(BahasaSelalu);
-  return selalu || paksa || SUDAH.test(pathname) ? ALAT[b] : ALAT.id;
+  const siap = useSyncExternalStore(pantauKamus, kamusSiap, () => false);
+  const pakai = b !== 'id' && (selalu || paksa || SUDAH.test(pathname));
+  useEffect(() => {
+    if (pakai) muatKamus();
+  }, [pakai]);
+  return pakai && siap ? ALAT[b] : ALAT.id;
 }
 
 /** Samakan <html lang> dengan bahasa aktif (pelafalan pembaca layar & bentuk huruf Mandarin). */

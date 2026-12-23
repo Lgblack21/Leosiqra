@@ -145,7 +145,8 @@ export default function PublicHubungiKamiPage() {
     <div className="situs flex min-h-screen flex-col bg-white text-slate-900 selection:bg-indigo-500/10">
       <Navbar />
 
-      <header className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
+      <main className="flex-1">
+      <div className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
         <div aria-hidden className="hero-aurora" />
         <div aria-hidden className="dot-grid" />
         <motion.div
@@ -162,9 +163,9 @@ export default function PublicHubungiKamiPage() {
             Pertanyaan, kendala, atau masukan soal Leosiqra — hubungi kami langsung lewat WhatsApp atau email.
           </p>
         </motion.div>
-      </header>
+      </div>
 
-      <main className="relative flex-1 px-5 pb-24 sm:px-6">
+      <div className="relative px-5 pb-24 sm:px-6">
         <div className="mx-auto max-w-4xl">
           {loading ? (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -254,6 +255,7 @@ export default function PublicHubungiKamiPage() {
             </div>
           </Reveal>
         </div>
+      </div>
       </main>
 
       <LandingFooter />

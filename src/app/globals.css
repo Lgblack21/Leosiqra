@@ -379,12 +379,13 @@ html.no-zoom {
   --color-slate-100: #eaf0f8;
   --color-slate-200: #d9e3f0;
   --color-slate-300: #b6c4d9;
-  --color-slate-400: #667795;
+  --color-slate-400: #5c6c8a;
   --color-slate-500: #556585;
   --color-slate-600: #41516f;
   --color-slate-700: #2c3f63;
   --color-slate-800: #172b50;
   --color-slate-900: #0c2150;
+  --color-emerald-600: #04785a;
   color: #172b50;
 }
 .situs .font-serif {
@@ -398,6 +399,15 @@ html.no-zoom {
   color: #0865e9;
   font-style: normal;
   animation: none;
+}
+.situs .auth-enter {
+  animation-name: naik;
+}
+/* Tanpa opacity: isi pertama langsung terlihat (LCP), geraknya tetap ada. */
+@keyframes naik {
+  from {
+    transform: translateY(16px);
+  }
 }
 .situs .hero-aurora::before {
   background: radial-gradient(circle at center, rgba(8, 101, 233, 0.2), transparent 70%);
@@ -435,6 +445,15 @@ html.no-zoom {
   to {
     transform: translateX(-50%);
   }
+}
+[data-reveal='tunggu'] {
+  opacity: 0;
+  transform: translateY(var(--reveal-y, 28px));
+}
+[data-reveal='masuk'] {
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-jeda, 0s),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-jeda, 0s);
 }
 .melayang {
   animation: melayang 6s ease-in-out infinite;
@@ -732,6 +751,20 @@ html.no-zoom {
 .guide-body th.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Panduan & halaman legal di website: huruf dan warna yang sama dengan halaman publik lain. */
+.situs .guide-body h2 {
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #071b59;
+}
+.situs :is(.guide-body, .legal-body) a {
+  color: #0865e9;
+}
+.situs .guide-body li::marker {
+  color: #0865e9;
 }
 
 /* ===== Leo (maskot singa) & latar auth ===== */
@@ -1945,17 +1978,17 @@ html:not([data-splash]) .splash-lanjut {
   position: relative;
   flex-shrink: 0;
   overflow: hidden;
-  background: url('/images/ikon/tulisan-biru.png') center / 100% 100% no-repeat;
+  background: url('/images/ikon/tulisan-biru.webp') center / 100% 100% no-repeat;
 }
 .logo-tulisan-putih,
 .dark .logo-tulisan,
 .web-dark .logo-tulisan {
-  background-image: url('/images/ikon/tulisan-putih.png');
+  background-image: url('/images/ikon/tulisan-putih.webp');
 }
 /* Kilau lewat berkala, dipotong mengikuti bentuk huruf. */
 .logo-tulisan-kilau {
-  -webkit-mask: url('/images/ikon/tulisan-biru.png') center / 100% 100% no-repeat;
-  mask: url('/images/ikon/tulisan-biru.png') center / 100% 100% no-repeat;
+  -webkit-mask: url('/images/ikon/tulisan-biru.webp') center / 100% 100% no-repeat;
+  mask: url('/images/ikon/tulisan-biru.webp') center / 100% 100% no-repeat;
 }
 .logo-tulisan-kilau::after {
   content: '';
