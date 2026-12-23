@@ -11,6 +11,7 @@ import { RecapView } from './RecapView';
 import { localSessions, subscribeSessions, syncSessions, type FocusSession } from '@/lib/focus/store';
 import { cn } from '@/lib/utils';
 import { SLOT, slotOf, type FocusSlot } from './FocusScene';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type Tab = 'fokus' | 'tenang' | 'rekap';
 const TABS: { id: Tab; label: string; icon: typeof Timer; title: string; sub: string }[] = [
@@ -27,6 +28,7 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     () => true,
     () => false,
   );
+  const { tr, trBebas } = useTeks();
   const [tab, setTab] = useState<Tab>('fokus');
   const [sessions, setSessions] = useState<FocusSession[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -77,25 +79,25 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         <header className="mb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:mb-4">
           <Link
             href={backHref}
-            aria-label={variant === 'app' ? 'Kembali' : 'Kembali ke Ringkasan'}
+            aria-label={variant === 'app' ? tr('Kembali') : tr('Kembali ke Ringkasan')}
             className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950/70 ring-1 ring-white/15 backdrop-blur-md pl-2 pr-2 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800 sm:pr-4"
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:-translate-x-0.5">
               <ArrowLeft size={16} />
             </span>
-            <span className="hidden sm:inline">{variant === 'app' ? 'Kembali' : 'Ringkasan'}</span>
+            <span className="hidden sm:inline">{variant === 'app' ? tr('Kembali') : tr('Ringkasan')}</span>
           </Link>
           <div className="min-w-0 text-center">
             <h1 className="truncate fs-19 font-extrabold tracking-tight text-white drop-shadow md:fsh-24">
-              {current.title}
+              {trBebas(current.title)}
             </h1>
-            <p className="truncate fs-12 text-white/60">{current.sub}</p>
+            <p className="truncate fs-12 text-white/60">{trBebas(current.sub)}</p>
           </div>
           {tab === 'fokus' ? (
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              aria-label="Musik & pengaturan"
+              aria-label={tr('Musik & pengaturan')}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md hover:bg-white/20"
             >
               <Settings2 size={19} />
@@ -127,7 +129,7 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
         <nav
           data-focus-dock
-          aria-label="Menu Fokus"
+          aria-label={tr('Menu Fokus')}
           className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+14px)] z-40 flex justify-center px-4 print:hidden"
         >
           <div className="web-keep flex items-center gap-1 rounded-full bg-slate-950/85 p-1.5 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
@@ -139,7 +141,7 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                   type="button"
                   onClick={() => setTab(t.id)}
                   aria-current={active ? 'page' : undefined}
-                  aria-label={t.label}
+                  aria-label={trBebas(t.label)}
                   className={cn(
                     'relative flex h-12 items-center justify-center gap-2 rounded-full fs-13 font-bold transition-all',
                     active
@@ -148,7 +150,7 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
                   )}
                 >
                   <t.icon size={20} className="shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                  {active && <span className="whitespace-nowrap">{t.label}</span>}
+                  {active && <span className="whitespace-nowrap">{trBebas(t.label)}</span>}
                 </button>
               );
             })}

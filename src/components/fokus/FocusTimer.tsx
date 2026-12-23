@@ -24,9 +24,11 @@ import {
   type FocusRun,
   type FocusSettings,
 } from '@/lib/focus/store';
+import { namaKegiatan } from '@/lib/focus/teks';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import type { LeoActivity, LeoMood } from '@/components/mascot/LeoMascot';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const DURATIONS = [15, 25, 50, 90];
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -71,6 +73,8 @@ export function FocusTimer({
   onOpenSettings: () => void;
   onCloseSettings: () => void;
 }) {
+  const teks = useTeks();
+  const { b, tr, trBebas } = teks;
   const reduce = useReducedMotion();
   // Dipanggil hanya di browser (FocusApp merender ini setelah hydrate) → aman baca localStorage.
   const [settings, setSettingsState] = useState<FocusSettings>(() => loadSettings());
@@ -172,8 +176,11 @@ export function FocusTimer({
         const nextCycle = r.cycle + 1;
         const long = nextCycle % s.longEvery === 0;
         void notify(
-          'Sesi fokus selesai 🎉',
-          `${r.minutes} menit fokus. Waktunya istirahat ${long ? s.longBreakMin : s.breakMin} menit.`,
+          tr('Sesi fokus selesai 🎉'),
+          tr('{a} menit fokus. Waktunya istirahat {b} menit.', {
+            a: r.minutes,
+            b: long ? s.longBreakMin : s.breakMin,
+          }),
         );
         celebrate('focus', r.minutes);
         if (!s.musicInBreak) focusAudio.stop();
@@ -191,7 +198,7 @@ export function FocusTimer({
           setCycle(nextCycle);
         }
       } else {
-        void notify('Istirahat selesai', 'Siap lanjut fokus bareng Leo?');
+        void notify(tr('Istirahat selesai'), tr('Siap lanjut fokus bareng Leo?'));
         celebrate('break', r.minutes);
         if (s.autoNext) {
           const fr = startPhase('focus', {
@@ -210,7 +217,7 @@ export function FocusTimer({
       // scheduleChime/celebrate memakai ref & setter stabil.
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [setRun, startPhase],
+    [setRun, startPhase, tr],
   );
 
   // Detak: hanya saat berjalan. Sisa waktu dihitung dari endsAt → tetap tepat walau interval diperlambat.
@@ -251,11 +258,11 @@ export function FocusTimer({
   useEffect(() => {
     if (!run) return;
     const prev = document.title;
-    document.title = `${run.pausedAt ? '⏸ ' : ''}${fmtClock(remainingMs(run, now))} · ${run.phase === 'focus' ? 'Fokus' : 'Istirahat'} — Leosiqra`;
+    document.title = `${run.pausedAt ? '⏸ ' : ''}${fmtClock(remainingMs(run, now))} · ${run.phase === 'focus' ? tr('Fokus') : tr('Istirahat')} — Leosiqra`;
     return () => {
       document.title = prev;
     };
-  }, [run, now]);
+  }, [run, now, tr]);
 
   useEffect(() => {
     if (!ticking || !settings.keepAwake) return;
@@ -393,24 +400,26 @@ export function FocusTimer({
     : 0.5;
   const mood: LeoMood = done ? 'happy' : focusing ? 'watch' : 'idle';
   const activity: LeoActivity | null = run?.phase === 'break' && !run.pausedAt ? (run.long ? 'play' : 'eat') : null;
-  const kindLabel = FOCUS_KINDS.find((k) => k.id === kind)?.label ?? 'Fokus';
+  const kindLabel = namaKegiatan(kind, teks);
   const status = done
     ? done.phase === 'focus'
-      ? `Mantap! ${done.min} menit fokus 🎉`
-      : 'Istirahat selesai — lanjut?'
+      ? tr('Mantap! {n} menit fokus 🎉', { n: done.min })
+      : tr('Istirahat selesai — lanjut?')
     : !run
       ? cycle
-        ? `${cycle} sesi selesai · siap lanjut`
-        : 'Leo siap nemenin kamu fokus'
+        ? tr('{n} sesi selesai · siap lanjut', { n: cycle })
+        : tr('Leo siap nemenin kamu fokus')
       : run.pausedAt
-        ? 'Dijeda dulu…'
+        ? tr('Dijeda dulu…')
         : run.phase === 'break'
           ? run.long
-            ? 'Istirahat panjang — Leo main bola ⚽'
-            : 'Istirahat — Leo ngemil 🍗'
+            ? tr('Istirahat panjang — Leo main bola ⚽')
+            : tr('Istirahat — Leo ngemil 🍗')
           : run.label
-            ? `Fokus: ${run.label}`
-            : `Fokus ${kindLabel.toLowerCase()} bareng Leo`;
+            ? tr('Fokus: {a}', { a: run.label })
+            : b !== 'id' && kind === 'lainnya'
+              ? tr('Fokus bareng Leo')
+              : tr('Fokus {a} bareng Leo', { a: b === 'id' ? kindLabel.toLowerCase() : kindLabel });
   const longEvery = settings.longEvery;
   const dotsDone = run?.phase === 'break' ? run.cycle % longEvery || (run.long ? longEvery : 0) : cycle % longEvery;
   const musicOff = !audio.track;
@@ -420,16 +429,16 @@ export function FocusTimer({
     'relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 fs-10 font-bold leading-tight transition-colors md:py-2 md:fs-12';
   const musicChips = (
     <div className="grid grid-cols-5 gap-1.5">
-      {[{ id: null, label: 'Hening', emoji: '🤫' }, ...FOCUS_TRACKS].map((tr) => {
-        const on = settings.track === tr.id;
-        const playing = tr.id !== null && audio.track === tr.id;
+      {[{ id: null, label: 'Hening', emoji: '🤫' }, ...FOCUS_TRACKS].map((lagu) => {
+        const on = settings.track === lagu.id;
+        const playing = lagu.id !== null && audio.track === lagu.id;
         return (
           <button
-            key={tr.id ?? 'off'}
+            key={lagu.id ?? 'off'}
             type="button"
-            onClick={() => pickTrack(tr.id as FocusTrack | null)}
+            onClick={() => pickTrack(lagu.id as FocusTrack | null)}
             aria-pressed={on}
-            aria-label={`Musik ${tr.label}`}
+            aria-label={tr('Musik {a}', { a: trBebas(lagu.label) })}
             className={cn(
               chipBase,
               on
@@ -438,9 +447,9 @@ export function FocusTimer({
             )}
           >
             <span className="fs-15 leading-none md:fs-18" aria-hidden>
-              {tr.emoji}
+              {lagu.emoji}
             </span>
-            <span className="truncate">{tr.label}</span>
+            <span className="truncate">{trBebas(lagu.label)}</span>
             {playing && (
               <span className="absolute right-1.5 top-1.5 flex gap-[2px]" aria-hidden>
                 {[0, 1, 2].map((i) => (
@@ -463,7 +472,7 @@ export function FocusTimer({
         type="button"
         onClick={() => setVolume(settings.volume > 0 ? 0 : 0.55)}
         className="text-slate-400 hover:text-slate-600"
-        aria-label={settings.volume > 0 ? 'Bisukan' : 'Bunyikan'}
+        aria-label={settings.volume > 0 ? tr('Bisukan') : tr('Bunyikan')}
       >
         {settings.volume === 0 ? (
           <VolumeX size={18} />
@@ -480,7 +489,7 @@ export function FocusTimer({
         step={0.01}
         value={settings.volume}
         onChange={(e) => setVolume(Number(e.target.value))}
-        aria-label="Volume musik"
+        aria-label={tr('Volume musik')}
         className="h-1.5 flex-1 cursor-pointer accent-indigo-600"
       />
       {!run && settings.track && (
@@ -489,7 +498,7 @@ export function FocusTimer({
           onClick={preview}
           className="rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
         >
-          {audio.track ? 'Stop' : 'Coba'}
+          {audio.track ? tr('Stop') : tr('Coba')}
         </button>
       )}
     </div>
@@ -500,15 +509,17 @@ export function FocusTimer({
   const slotInfo = SLOT[slot];
   const phaseLabel = run
     ? run.pausedAt
-      ? 'Dijeda'
+      ? tr('Dijeda')
       : run.phase === 'focus'
         ? kindLabel
         : run.long
-          ? 'Istirahat panjang'
-          : 'Istirahat'
-    : 'Siap fokus';
+          ? tr('Istirahat panjang')
+          : tr('Istirahat')
+    : tr('Siap fokus');
   // Kaca gelap di atas ilustrasi (warna arbitrer/putih-transparan → tidak ikut dibalik mode gelap web).
   const glass = 'bg-[rgba(8,10,28,0.42)] text-white ring-1 ring-white/15 backdrop-blur-md';
+  // "Lanjut" di layar lain berarti langkah berikutnya; di sini meneruskan sesi.
+  const lanjut = b === 'id' ? 'Lanjut' : tr('Lanjutkan sesi');
   const soft = 'bg-white/10 text-white/85 ring-1 ring-white/10 hover:bg-white/15';
 
   return (
@@ -532,9 +543,11 @@ export function FocusTimer({
           )}
         >
           <span aria-hidden>{slotInfo.emoji}</span>
-          <span className="hidden sm:inline">{slotInfo.label}</span>
+          <span className="hidden sm:inline">{trBebas(slotInfo.label)}</span>
           <span className="tabular-nums text-white/70 sm:ml-0.5">
-            {String(t.getHours()).padStart(2, '0')}.{String(t.getMinutes()).padStart(2, '0')}
+            {String(t.getHours()).padStart(2, '0')}
+            {b === 'id' ? '.' : ':'}
+            {String(t.getMinutes()).padStart(2, '0')}
           </span>
         </span>
         <button
@@ -544,9 +557,9 @@ export function FocusTimer({
             'absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 fs-12 font-bold transition-colors hover:bg-[rgba(8,10,28,0.6)] md:right-4 md:top-4',
             glass,
           )}
-          aria-label="Musik & pengaturan"
+          aria-label={tr('Musik & pengaturan')}
         >
-          <span aria-hidden>{trackInfo?.emoji ?? '🤫'}</span> {trackInfo?.label ?? 'Hening'}
+          <span aria-hidden>{trackInfo?.emoji ?? '🤫'}</span> {trBebas(trackInfo?.label ?? 'Hening')}
           {audio.track && (
             <span className="ml-0.5 flex h-3 items-end gap-[2px]" aria-hidden>
               {[0, 1, 2].map((i) => (
@@ -591,7 +604,7 @@ export function FocusTimer({
             className="mt-[2cqh] h-1.5 overflow-hidden rounded-full bg-white/20 ring-1 ring-white/10 backdrop-blur"
             style={{ width: 'min(58cqw, 340px)' }}
             role="progressbar"
-            aria-label="Progres sesi"
+            aria-label={tr('Progres sesi')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
@@ -601,7 +614,7 @@ export function FocusTimer({
               style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }}
             />
           </div>
-          <div className="mt-[1.6cqh] flex gap-1.5" aria-label={`${dotsDone} dari ${longEvery} sesi`}>
+          <div className="mt-[1.6cqh] flex gap-1.5" aria-label={tr('{a} dari {b} sesi', { a: dotsDone, b: longEvery })}>
             {Array.from({ length: longEvery }, (_, i) => (
               <span
                 key={i}
@@ -644,7 +657,7 @@ export function FocusTimer({
               onClick={() => settings.track && focusAudio.play(settings.track, settings.volume)}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[linear-gradient(90deg,#fcd34d,#fda4af)] px-3 py-1.5 fs-12 font-bold text-[#1a1033] shadow-md"
             >
-              <Music2 size={13} /> Putar musik
+              <Music2 size={13} /> {tr('Putar musik')}
             </button>
           )}
         </div>
@@ -658,8 +671,10 @@ export function FocusTimer({
                 <p className="truncate fs-15 font-bold text-white">{run.label || kindLabel}</p>
                 <p className="fs-12 text-white/55">
                   {run.phase === 'focus'
-                    ? `Istirahat ${(run.cycle + 1) % longEvery === 0 ? settings.longBreakMin : settings.breakMin} mnt setelah ini`
-                    : `Lalu fokus ${settings.minutes} mnt`}
+                    ? tr('Istirahat {n} mnt setelah ini', {
+                        n: (run.cycle + 1) % longEvery === 0 ? settings.longBreakMin : settings.breakMin,
+                      })
+                    : tr('Lalu fokus {n} mnt', { n: settings.minutes })}
                 </p>
               </div>
               {run.pausedAt ? (
@@ -668,7 +683,7 @@ export function FocusTimer({
                   onClick={resume}
                   className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-500 py-3.5 fs-15 font-bold text-white shadow-lg shadow-indigo-500/30 active:scale-[0.98] md:w-56 md:flex-none"
                 >
-                  <Play size={17} fill="currentColor" /> Lanjut
+                  <Play size={17} fill="currentColor" /> {lanjut}
                 </button>
               ) : (
                 <button
@@ -676,14 +691,14 @@ export function FocusTimer({
                   onClick={pause}
                   className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3.5 fs-15 font-bold text-[#0b1020] active:scale-[0.98] md:w-56 md:flex-none [.web-dark_&]:bg-[#f8fafc]"
                 >
-                  <Pause size={17} fill="currentColor" /> Jeda
+                  <Pause size={17} fill="currentColor" /> {tr('Jeda')}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => extend(5)}
                 className={cn('h-[52px] rounded-2xl px-4 fs-14 font-bold active:scale-[0.98]', soft)}
-                aria-label="Tambah 5 menit"
+                aria-label={tr('Tambah 5 menit')}
               >
                 +5
               </button>
@@ -693,14 +708,14 @@ export function FocusTimer({
                   onClick={skipBreak}
                   className={cn('h-[52px] rounded-2xl px-4 fs-13 font-bold active:scale-[0.98]', soft)}
                 >
-                  Lewati
+                  {tr('Lewati')}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setConfirmStop(true)}
                   className={cn('flex h-[52px] items-center rounded-2xl px-4 active:scale-[0.98]', soft)}
-                  aria-label="Hentikan"
+                  aria-label={tr('Hentikan')}
                 >
                   <Square size={16} />
                 </button>
@@ -717,22 +732,24 @@ export function FocusTimer({
                   <div className="flex items-center gap-2 rounded-2xl bg-[rgba(244,63,94,0.16)] p-2.5 ring-1 ring-[rgba(251,113,133,0.3)]">
                     <p className="min-w-0 flex-1 fs-12 text-[#fecdd3]">
                       {elapsedSec(run, now) >= 60
-                        ? `Berhenti? ${Math.floor(elapsedSec(run, now) / 60)} menit tetap tercatat di Rekap.`
-                        : 'Berhenti? Kurang dari 1 menit — tidak dicatat.'}
+                        ? tr('Berhenti? {n} menit tetap tercatat di Rekap.', {
+                            n: Math.floor(elapsedSec(run, now) / 60),
+                          })
+                        : tr('Berhenti? Kurang dari 1 menit — tidak dicatat.')}
                     </p>
                     <button
                       type="button"
                       onClick={() => setConfirmStop(false)}
                       className="rounded-full bg-white/15 px-3 py-1.5 fs-12 font-bold text-white"
                     >
-                      Lanjut
+                      {lanjut}
                     </button>
                     <button
                       type="button"
                       onClick={stop}
                       className="rounded-full bg-[#e11d48] px-3 py-1.5 fs-12 font-bold text-white"
                     >
-                      Berhenti
+                      {tr('Berhenti')}
                     </button>
                   </div>
                 </motion.div>
@@ -758,7 +775,7 @@ export function FocusTimer({
                     )}
                   >
                     <span aria-hidden>{k.emoji}</span>
-                    {k.label}
+                    {namaKegiatan(k.id, teks)}
                   </button>
                 ))}
               </div>
@@ -766,8 +783,8 @@ export function FocusTimer({
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 maxLength={80}
-                placeholder="Lagi ngerjain apa? (boleh kosong)"
-                aria-label="Lagi ngerjain apa"
+                placeholder={tr('Lagi ngerjain apa? (boleh kosong)')}
+                aria-label={tr('Lagi ngerjain apa')}
                 className="w-full rounded-2xl bg-white/8 px-4 py-2.5 fs-14 text-white outline-none ring-1 ring-white/12 placeholder:text-white/40 focus:bg-white/12 focus:ring-white/30"
               />
             </div>
@@ -798,7 +815,7 @@ export function FocusTimer({
                       type="button"
                       onClick={() => setSettings({ minutes: clampInt(settings.minutes - 5, 5, 180, 25) })}
                       className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10"
-                      aria-label="Kurangi 5 menit"
+                      aria-label={tr('Kurangi 5 menit')}
                     >
                       <Minus size={13} />
                     </button>
@@ -807,7 +824,7 @@ export function FocusTimer({
                       type="button"
                       onClick={() => setSettings({ minutes: clampInt(settings.minutes + 5, 5, 180, 25) })}
                       className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10"
-                      aria-label="Tambah 5 menit"
+                      aria-label={tr('Tambah 5 menit')}
                     >
                       <Plus size={13} />
                     </button>
@@ -818,7 +835,7 @@ export function FocusTimer({
                     onClick={() => setCustomOpen(true)}
                     className={cn('min-w-0 flex-1 rounded-full py-2 fs-13 font-bold', soft)}
                   >
-                    Atur
+                    {b === 'id' ? 'Atur' : tr('Atur sendiri')}
                   </button>
                 )}
               </div>
@@ -827,7 +844,7 @@ export function FocusTimer({
                 onClick={start}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 py-3.5 fs-16 font-bold text-white shadow-lg shadow-violet-500/30 transition-transform active:scale-[0.98]"
               >
-                <Play size={18} fill="currentColor" /> Mulai fokus {settings.minutes} menit
+                <Play size={18} fill="currentColor" /> {tr('Mulai fokus {n} menit', { n: settings.minutes })}
               </button>
             </div>
           </div>
@@ -846,7 +863,7 @@ export function FocusTimer({
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Musik & pengaturan"
+              aria-label={tr('Musik & pengaturan')}
               initial={reduce ? false : { y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={reduce ? undefined : { y: 40, opacity: 0 }}
@@ -856,79 +873,79 @@ export function FocusTimer({
             >
               <div className="mb-3 flex items-center justify-between">
                 <p className="flex items-center gap-2 fs-16 font-bold text-slate-900 dark:text-white">
-                  <Settings2 size={17} className="text-slate-400" /> Musik & pengaturan
+                  <Settings2 size={17} className="text-slate-400" /> {tr('Musik & pengaturan')}
                 </p>
                 <button
                   type="button"
                   onClick={onCloseSettings}
                   className="rounded-full bg-slate-100 px-3 py-1.5 fs-12 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                 >
-                  Selesai
+                  {tr('Selesai')}
                 </button>
               </div>
               <div className="space-y-3">
                 <div className="space-y-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
                   <div className="flex items-center justify-between">
                     <p className="flex items-center gap-1.5 fs-13 font-bold text-slate-800 dark:text-slate-100">
-                      <Music2 size={15} className="text-indigo-500" /> Musik fokus
+                      <Music2 size={15} className="text-indigo-500" /> {tr('Musik fokus')}
                     </p>
-                    <span className="fs-11 font-semibold text-slate-400">dibuat langsung · bebas royalti</span>
+                    <span className="fs-11 font-semibold text-slate-400">{tr('dibuat langsung · bebas royalti')}</span>
                   </div>
                   {musicChips}
                   {volumeRow}
                   <p className="fs-11 text-slate-400">
-                    {settings.track ? 'Musik otomatis menyala saat fokus dimulai.' : 'Tanpa musik.'}
+                    {settings.track ? tr('Musik otomatis menyala saat fokus dimulai.') : tr('Tanpa musik.')}
                   </p>
                 </div>
                 <Stepper
-                  label="Istirahat pendek"
+                  label={tr('Istirahat pendek')}
                   value={settings.breakMin}
-                  unit="mnt"
+                  unit={tr('mnt')}
                   min={1}
                   max={30}
                   step={1}
                   onChange={(v) => setSettings({ breakMin: v })}
                 />
                 <Stepper
-                  label="Istirahat panjang"
+                  label={tr('Istirahat panjang')}
                   value={settings.longBreakMin}
-                  unit="mnt"
+                  unit={tr('mnt')}
                   min={5}
                   max={60}
                   step={5}
                   onChange={(v) => setSettings({ longBreakMin: v })}
                 />
                 <Stepper
-                  label="Istirahat panjang tiap"
+                  label={tr('Istirahat panjang tiap')}
                   value={settings.longEvery}
-                  unit="sesi"
+                  unit={tr('sesi')}
                   min={2}
                   max={8}
                   step={1}
                   onChange={(v) => setSettings({ longEvery: v })}
                 />
                 <Toggle
-                  label="Mulai istirahat otomatis"
+                  label={tr('Mulai istirahat otomatis')}
                   on={settings.autoBreak}
                   onChange={(v) => setSettings({ autoBreak: v })}
                 />
                 <Toggle
-                  label="Lanjut fokus otomatis setelah istirahat"
+                  label={tr('Lanjut fokus otomatis setelah istirahat')}
                   on={settings.autoNext}
                   onChange={(v) => setSettings({ autoNext: v })}
                 />
                 <Toggle
-                  label="Musik tetap menyala saat istirahat"
+                  label={tr('Musik tetap menyala saat istirahat')}
                   on={settings.musicInBreak}
                   onChange={(v) => setSettings({ musicInBreak: v })}
                 />
                 <Toggle
-                  label="Layar tetap menyala"
+                  label={tr('Layar tetap menyala')}
                   on={settings.keepAwake}
                   onChange={(v) => setSettings({ keepAwake: v })}
                 />
                 <Toggle
-                  label="Notifikasi saat sesi selesai"
+                  label={tr('Notifikasi saat sesi selesai')}
                   on={settings.notify}
                   onChange={(v) => setSettings({ notify: v })}
                 />
@@ -958,6 +975,7 @@ function Stepper({
   step: number;
   onChange: (v: number) => void;
 }) {
+  const { tr } = useTeks();
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="fs-13 text-slate-600 dark:text-slate-300">{label}</span>
@@ -967,11 +985,11 @@ function Stepper({
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - step))}
           className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm disabled:opacity-40 dark:bg-slate-700 dark:text-slate-200"
-          aria-label={`Kurangi ${label}`}
+          aria-label={tr('Kurangi {a}', { a: label })}
         >
           <Minus size={13} />
         </button>
-        <span className="w-14 text-center fs-13 font-bold tabular-nums text-slate-800 dark:text-slate-100">
+        <span className="min-w-14 whitespace-nowrap px-1 text-center fs-13 font-bold tabular-nums text-slate-800 dark:text-slate-100">
           {value} {unit}
         </span>
         <button
@@ -979,7 +997,7 @@ function Stepper({
           disabled={value >= max}
           onClick={() => onChange(Math.min(max, value + step))}
           className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm disabled:opacity-40 dark:bg-slate-700 dark:text-slate-200"
-          aria-label={`Tambah ${label}`}
+          aria-label={tr('Tambah {a}', { a: label })}
         >
           <Plus size={13} />
         </button>

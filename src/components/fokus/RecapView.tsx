@@ -3,21 +3,17 @@
 import { useState } from 'react';
 import { Flame, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { LeoMascot } from '@/components/mascot/LeoMascot';
-import {
-  FOCUS_KINDS,
-  deleteSession,
-  fmtMin,
-  isServerReady,
-  summarize,
-  todayWib,
-  type FocusSession,
-} from '@/lib/focus/store';
+import { FOCUS_KINDS, deleteSession, isServerReady, summarize, todayWib, type FocusSession } from '@/lib/focus/store';
+import { lamaFokus, namaKegiatan } from '@/lib/focus/teks';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 const card = 'rounded-[28px] bg-white ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800';
 const KIND = new Map(FOCUS_KINDS.map((k) => [k.id, k]));
 
 export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onStart: () => void }) {
+  const teks = useTeks();
+  const { tr, trBebas, tgl } = teks;
   const [ask, setAsk] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const sum = summarize(sessions);
@@ -29,16 +25,16 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
     return (
       <section className={cn(card, 'flex flex-col items-center px-6 py-10 text-center')}>
         <LeoMascot mood="idle" size={130} />
-        <p className="mt-2 fs-17 font-bold text-slate-900 dark:text-white">Belum ada sesi fokus</p>
+        <p className="mt-2 fs-17 font-bold text-slate-900 dark:text-white">{tr('Belum ada sesi fokus')}</p>
         <p className="mt-1 max-w-sm fs-13 text-slate-500 dark:text-slate-400">
-          Mulai satu sesi — Leo yang mencatat berapa lama kamu fokus, beruntun berapa hari, dan buat apa saja.
+          {tr('Mulai satu sesi — Leo yang mencatat berapa lama kamu fokus, beruntun berapa hari, dan buat apa saja.')}
         </p>
         <button
           type="button"
           onClick={onStart}
           className="mt-5 rounded-full bg-slate-900 px-6 py-3 fs-14 font-bold text-white dark:bg-white dark:text-slate-900"
         >
-          Mulai fokus
+          {tr('Mulai fokus')}
         </button>
       </section>
     );
@@ -60,23 +56,23 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
         {[
           {
             icon: Timer,
-            label: 'Hari ini',
-            value: fmtMin(sum.todaySec),
-            sub: `${sum.todayDone} sesi selesai`,
+            label: tr('Hari ini'),
+            value: lamaFokus(sum.todaySec, teks),
+            sub: tr('{n} sesi selesai', { n: sum.todayDone }),
             tone: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-500/15 dark:text-indigo-300',
           },
           {
             icon: TrendingUp,
-            label: '7 hari',
-            value: fmtMin(sum.weekSec),
-            sub: `rata-rata ${fmtMin(sum.weekSec / 7)}/hari`,
+            label: tr('{n} hari', { n: 7 }),
+            value: lamaFokus(sum.weekSec, teks),
+            sub: tr('rata-rata {a}/hari', { a: lamaFokus(sum.weekSec / 7, teks) }),
             tone: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-300',
           },
           {
             icon: Flame,
-            label: 'Beruntun',
-            value: `${sum.streak} hari`,
-            sub: 'min. 10 mnt/hari',
+            label: tr('Beruntun'),
+            value: tr('{n} hari', { n: sum.streak }),
+            sub: tr('min. 10 mnt/hari'),
             tone: 'text-orange-600 bg-orange-50 dark:bg-orange-500/15 dark:text-orange-300',
           },
         ].map(({ icon: Icon, label, value, sub, tone }) => (
@@ -95,7 +91,7 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className={cn(card, 'p-4 md:p-5')}>
-          <p className="fs-15 font-bold text-slate-900 dark:text-white">7 hari terakhir</p>
+          <p className="fs-15 font-bold text-slate-900 dark:text-white">{tr('7 hari terakhir')}</p>
           <div className="mt-4 flex h-40 items-end gap-2 md:gap-3">
             {sum.week.map((w) => (
               <div key={w.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
@@ -115,25 +111,25 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
                     w.date === today ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-400',
                   )}
                 >
-                  {w.label}
+                  {tgl(new Date(`${w.date}T00:00:00Z`), { weekday: 'short', timeZone: 'UTC' })}
                 </span>
               </div>
             ))}
           </div>
-          <p className="mt-2 fs-11 text-slate-400">Angka di atas batang = menit fokus.</p>
+          <p className="mt-2 fs-11 text-slate-400">{tr('Angka di atas batang = menit fokus.')}</p>
         </section>
 
         <section className={cn(card, 'p-4 md:p-5')}>
-          <p className="fs-15 font-bold text-slate-900 dark:text-white">Buat apa saja (7 hari)</p>
+          <p className="fs-15 font-bold text-slate-900 dark:text-white">{tr('Buat apa saja (7 hari)')}</p>
           <div className="mt-3 space-y-2.5">
-            {sum.byKind.length === 0 && <p className="fs-13 text-slate-400">Belum ada sesi minggu ini.</p>}
+            {sum.byKind.length === 0 && <p className="fs-13 text-slate-400">{tr('Belum ada sesi minggu ini.')}</p>}
             {sum.byKind.map(([k, sec]) => (
               <div key={k}>
                 <div className="flex justify-between fs-13">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    {KIND.get(k)?.emoji} {KIND.get(k)?.label}
+                    {KIND.get(k)?.emoji} {namaKegiatan(k, teks)}
                   </span>
-                  <span className="tabular-nums text-slate-500">{fmtMin(sec)}</span>
+                  <span className="tabular-nums text-slate-500">{lamaFokus(sec, teks)}</span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
@@ -148,10 +144,10 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
       </div>
 
       <section className={cn(card, 'p-4 md:p-5')}>
-        <p className="fs-15 font-bold text-slate-900 dark:text-white">Riwayat</p>
+        <p className="fs-15 font-bold text-slate-900 dark:text-white">{tr('Riwayat')}</p>
         {err && (
           <p role="alert" className="mt-2 fs-12 font-semibold text-rose-600">
-            {err}
+            {trBebas(err)}
           </p>
         )}
         <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
@@ -168,17 +164,17 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate fs-14 font-semibold text-slate-800 dark:text-slate-100">
-                    {s.label || k?.label}
+                    {s.label || namaKegiatan(s.kind, teks)}
                   </span>
                   <span className="block truncate fs-12 text-slate-400">
-                    {d.toLocaleString('id-ID', {
+                    {tgl(d, {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
-                    {s.completed ? '' : ' · dihentikan'}
+                    {s.completed ? '' : ` · ${tr('dihentikan')}`}
                   </span>
                 </span>
                 <span
@@ -187,7 +183,7 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
                     s.completed ? 'text-slate-900 dark:text-white' : 'text-slate-400',
                   )}
                 >
-                  {fmtMin(s.focus_sec)}
+                  {lamaFokus(s.focus_sec, teks)}
                 </span>
                 {ask === s.id ? (
                   <span className="flex shrink-0 gap-1">
@@ -196,14 +192,14 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
                       onClick={() => setAsk(null)}
                       className="rounded-full bg-slate-100 px-2.5 py-1 fs-11 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                     >
-                      Batal
+                      {tr('Batal')}
                     </button>
                     <button
                       type="button"
                       onClick={() => remove(s.id)}
                       className="rounded-full bg-rose-600 px-2.5 py-1 fs-11 font-bold text-white"
                     >
-                      Hapus
+                      {tr('Hapus')}
                     </button>
                   </span>
                 ) : (
@@ -211,7 +207,7 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
                     type="button"
                     onClick={() => setAsk(s.id)}
                     className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
-                    aria-label="Hapus sesi"
+                    aria-label={tr('Hapus sesi')}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -222,7 +218,7 @@ export function RecapView({ sessions, onStart }: { sessions: FocusSession[]; onS
         </ul>
         {ready === false && (
           <p className="mt-2 fs-11 text-amber-600">
-            Rekap disimpan di perangkat ini dulu — otomatis tersinkron setelah server siap.
+            {tr('Rekap disimpan di perangkat ini dulu — otomatis tersinkron setelah server siap.')}
           </p>
         )}
       </section>

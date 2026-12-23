@@ -7,6 +7,7 @@ import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { focusAudio } from '@/lib/focus/audio';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 type Step = { name: 'tarik' | 'tahan' | 'hembus'; sec: number; text: string };
 const PATTERNS: { id: string; label: string; hint: string; steps: Step[] }[] = [
@@ -46,6 +47,7 @@ const LENGTHS = [1, 3, 5];
 const MIN_SCALE = 0.62;
 
 export function BreathView() {
+  const { tr, trBebas } = useTeks();
   const reduce = useReducedMotion();
   const [pattern, setPattern] = useState(PATTERNS[0].id);
   const [minutes, setMinutes] = useState(1);
@@ -204,21 +206,23 @@ export function BreathView() {
       <div className="relative shrink-0 py-2 text-center md:py-3">
         {running ? (
           <>
-            <p className="fsh-22 font-extrabold tracking-tight md:fsh-28">{step.text}</p>
+            <p className="fsh-22 font-extrabold tracking-tight md:fsh-28">{trBebas(step.text)}</p>
             <p className="fs-13 font-semibold tabular-nums text-indigo-100/70">
-              {Math.ceil(step.sec - inCycle)} · sisa {Math.floor(left / 60)}:
-              {String(Math.floor(left % 60)).padStart(2, '0')}
+              {Math.ceil(step.sec - inCycle)} ·{' '}
+              {tr('sisa {a}', {
+                a: `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`,
+              })}
             </p>
           </>
         ) : finished ? (
           <>
-            <p className="fsh-22 font-extrabold tracking-tight">Selesai. Lebih enteng? 🌿</p>
-            <p className="fs-13 text-indigo-100/70">{minutes} menit napas bareng Leo.</p>
+            <p className="fsh-22 font-extrabold tracking-tight">{tr('Selesai. Lebih enteng? 🌿')}</p>
+            <p className="fs-13 text-indigo-100/70">{tr('{n} menit napas bareng Leo.', { n: minutes })}</p>
           </>
         ) : (
           <>
-            <p className="fsh-20 font-extrabold tracking-tight md:fsh-24">{p.label}</p>
-            <p className="mx-auto max-w-sm fs-13 text-indigo-100/70">{p.hint}</p>
+            <p className="fsh-20 font-extrabold tracking-tight md:fsh-24">{trBebas(p.label)}</p>
+            <p className="mx-auto max-w-sm fs-13 text-indigo-100/70">{trBebas(p.hint)}</p>
           </>
         )}
       </div>
@@ -230,7 +234,7 @@ export function BreathView() {
             onClick={stop}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/15 py-3.5 fs-15 font-bold text-white hover:bg-white/20"
           >
-            <Square size={16} /> Berhenti
+            <Square size={16} /> {tr('Berhenti')}
           </button>
         ) : (
           <div className="space-y-2">
@@ -246,7 +250,7 @@ export function BreathView() {
                     pattern === x.id ? 'bg-white text-indigo-900' : 'bg-white/10 text-white/80 hover:bg-white/15',
                   )}
                 >
-                  {x.label}
+                  {trBebas(x.label)}
                 </button>
               ))}
             </div>
@@ -262,21 +266,21 @@ export function BreathView() {
                     minutes === m ? 'bg-indigo-400 text-indigo-950' : 'bg-white/10 text-white/80 hover:bg-white/15',
                   )}
                 >
-                  {m} mnt
+                  {tr('{n} mnt', { n: m })}
                 </button>
               ))}
               <button
                 type="button"
                 role="switch"
                 aria-checked={sound}
-                aria-label="Suara ombak pelan"
+                aria-label={tr('Suara ombak pelan')}
                 onClick={() => setSound((v) => !v)}
                 className={cn(
                   'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 fs-12 font-bold transition-colors',
                   sound ? 'bg-sky-300 text-sky-950' : 'bg-white/10 text-white/80 hover:bg-white/15',
                 )}
               >
-                <Waves size={14} /> Ombak
+                <Waves size={14} /> {tr('Ombak')}
               </button>
             </div>
             <button
@@ -286,11 +290,11 @@ export function BreathView() {
             >
               {finished ? (
                 <>
-                  <RotateCcw size={17} /> Ulangi
+                  <RotateCcw size={17} /> {tr('Ulangi')}
                 </>
               ) : (
                 <>
-                  <Play size={18} fill="currentColor" /> Mulai · {minutes}:00
+                  <Play size={18} fill="currentColor" /> {tr('Mulai')} · {minutes}:00
                 </>
               )}
             </button>
