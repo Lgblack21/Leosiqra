@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check, MessageCircle } from 'lucide-react';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Ingatkan semua yang telat, satu per satu: WhatsApp tidak mengizinkan kirim massal dari luar, jadi tiap ketukan membuka
 // chat orang berikutnya dengan pesan yang sudah terisi. Yang sudah dibuka hari ini diingat di perangkat ini.
@@ -13,6 +14,7 @@ const nomor = (wa: string | null) => {
 };
 
 export function IngatkanUrut({ kunci, list, onDone }: { kunci: string; list: OrangTelat[]; onDone: () => void }) {
+  const { tr } = useTeks();
   const simpanan = 'leosiqra:ingatkan';
   const [sudah, setSudah] = useState<string[]>(() => {
     try {
@@ -41,13 +43,13 @@ export function IngatkanUrut({ kunci, list, onDone }: { kunci: string; list: Ora
       {berikut ? (
         <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
           <p className="fs-12 font-semibold text-slate-500 dark:text-slate-400">
-            Berikutnya, {n + 1} dari {bisa.length}
+            {tr('Berikutnya, {n} dari {m}', { n: n + 1, m: bisa.length })}
           </p>
           <p className="mt-0.5 fs-17 font-extrabold text-slate-900 dark:text-white">{berikut.nama}</p>
           <p className="mt-2 whitespace-pre-wrap break-words fs-13 leading-relaxed text-slate-600 dark:text-slate-300">{berikut.pesan}</p>
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => tandai(berikut.id)} className="h-12 rounded-xl bg-white px-4 fs-13 font-bold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
-              Lewati
+              {tr('Lewati')}
             </button>
             <a
               href={link(berikut)}
@@ -56,15 +58,15 @@ export function IngatkanUrut({ kunci, list, onDone }: { kunci: string; list: Ora
               onClick={() => tandai(berikut.id)}
               className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 fs-14 font-bold text-white hover:bg-emerald-700"
             >
-              <MessageCircle size={17} /> Buka WhatsApp
+              <MessageCircle size={17} /> {tr('Buka WhatsApp')}
             </a>
           </div>
         </div>
       ) : (
         <div className="space-y-3 rounded-2xl bg-emerald-50 p-4 text-center dark:bg-emerald-500/10">
-          <p className="fs-14 font-bold text-emerald-900 dark:text-emerald-100">{bisa.length ? 'Semua yang punya nomor WA sudah dibuka hari ini.' : 'Belum ada nomor WA yang bisa dihubungi.'}</p>
+          <p className="fs-14 font-bold text-emerald-900 dark:text-emerald-100">{bisa.length ? tr('Semua yang punya nomor WA sudah dibuka hari ini.') : tr('Belum ada nomor WA yang bisa dihubungi.')}</p>
           <button type="button" onClick={onDone} className="h-11 rounded-xl bg-emerald-600 px-6 fs-13 font-bold text-white hover:bg-emerald-700">
-            Selesai
+            {tr('Selesai')}
           </button>
         </div>
       )}
@@ -83,11 +85,11 @@ export function IngatkanUrut({ kunci, list, onDone }: { kunci: string; list: Ora
               {nomor(o.wa) ? (
                 beres && (
                   <a href={link(o)} target="_blank" rel="noopener noreferrer" className="shrink-0 py-2 fs-12 font-bold text-emerald-700 dark:text-emerald-300">
-                    Buka lagi
+                    {tr('Buka lagi')}
                   </a>
                 )
               ) : (
-                <span className="shrink-0 fs-12 text-slate-500 dark:text-slate-400">tanpa nomor WA</span>
+                <span className="shrink-0 fs-12 text-slate-500 dark:text-slate-400">{tr('tanpa nomor WA')}</span>
               )}
             </li>
           );

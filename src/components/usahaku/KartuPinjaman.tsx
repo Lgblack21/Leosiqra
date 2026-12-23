@@ -8,6 +8,7 @@ import { statusPinjaman } from '@/lib/usaha/pinjaman';
 import { parseYmd } from '@/lib/hariLibur';
 import { cn, formatIDR } from '@/lib/utils';
 import { LogoUsaha } from './LogoUsaha';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Kartu Pinjaman (3.46) — tampilan seperti kartu angsuran kertas koperasi: data peminjam, rincian pinjaman, tanda
 // terima simpanan, dan kotak Ke-1 … Ke-N yang terisi otomatis (tanggal bayar + siapa yang menerima). Bisa dicetak.
@@ -85,6 +86,8 @@ export function KartuPinjaman({
   payments: LoanPayment[];
   today: string;
 }) {
+  // Isi kartu tetap bahasa Indonesia (kertasnya untuk peminjam); yang ikut bahasa hanya tombolnya.
+  const { tr } = useTeks();
   const ref = useRef<HTMLDivElement>(null);
   const st = statusPinjaman(loan, today);
   const kotak = kotakAngsuran(loan, payments);
@@ -280,7 +283,7 @@ export function KartuPinjaman({
         onClick={cetak}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-100 py-2.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
       >
-        <Printer size={15} /> Cetak / simpan PDF
+        <Printer size={15} /> {tr('Cetak / simpan PDF')}
       </button>
     </div>
   );

@@ -5,6 +5,7 @@ import { MessageCircle, Search, X } from 'lucide-react';
 import type { Pegang } from '@/lib/services/shopLoanService';
 import type { StatusPinjaman } from '@/lib/usaha/pinjaman';
 import { cn, formatIDR } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Potongan tampilan usaha Pinjaman, dipakai Ringkasan/Tagihan/Laporan pemilik dan aplikasi Tim (/tim).
 // Hanya menggambar: semua angka dihitung pemanggilnya. Biru tua + emas = warna Kartu Pinjaman (KartuPinjaman.tsx).
@@ -49,13 +50,14 @@ export type KelompokLancar = { key: string; label: string; n: number; ket?: stri
 const WARNA_LANCAR = ['bg-emerald-500', 'bg-amber-400', 'bg-orange-500', 'bg-rose-600'];
 /** Kelancaran: satu batang dibagi menurut jumlah orang + keterangan (urut: lancar, 1–7, 8–30, >30 hari). */
 export function BatangLancar({ items }: { items: KelompokLancar[] }) {
+  const { tr } = useTeks();
   const isi = (k: KelompokLancar, i: number) => (
     <>
       <span className="flex items-center gap-2 fs-12 font-semibold text-slate-600 dark:text-slate-300">
         <span aria-hidden className={cn('h-2.5 w-2.5 shrink-0 rounded-full', WARNA_LANCAR[i])} /> {k.label}
       </span>
       <span className="text-right lg:mt-1 lg:block lg:text-left">
-        <span className="fs-15 font-extrabold tabular-nums text-slate-900 dark:text-white">{k.n} orang</span>
+        <span className="fs-15 font-extrabold tabular-nums text-slate-900 dark:text-white">{k.n === 1 ? tr('1 orang') : tr('{n} orang', { n: k.n })}</span>
         {k.ket && <span className="block fs-12 tabular-nums text-slate-500 dark:text-slate-400">{k.ket}</span>}
       </span>
     </>
@@ -85,10 +87,11 @@ export function BatangLancar({ items }: { items: KelompokLancar[] }) {
 
 const chipCls = 'inline-block shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 fs-11 font-bold';
 export function ChipStatus({ lunas, telat }: { lunas?: boolean; telat: number }) {
-  if (lunas) return <span className={cn(chipCls, 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300')}>Lunas</span>;
-  if (telat > 30) return <span className={cn(chipCls, 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200')}>Telat {telat} hari</span>;
-  if (telat > 0) return <span className={cn(chipCls, 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200')}>Telat {telat} hari</span>;
-  return <span className={cn(chipCls, 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')}>Lancar</span>;
+  const { tr } = useTeks();
+  if (lunas) return <span className={cn(chipCls, 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300')}>{tr('Lunas')}</span>;
+  if (telat > 30) return <span className={cn(chipCls, 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200')}>{tr('Telat {n} hari', { n: telat })}</span>;
+  if (telat > 0) return <span className={cn(chipCls, 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200')}>{tr('Telat {n} hari', { n: telat })}</span>;
+  return <span className={cn(chipCls, 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')}>{tr('Lancar')}</span>;
 }
 
 /** Kotak angsuran Ke-1 … Ke-N dalam bentuk kecil: hijau = sudah dibayar, merah = lewat tanggal, abu = belum waktunya. */
@@ -143,6 +146,7 @@ export function BarisTagihan({
   onTerima: () => void;
   aksi?: ReactNode;
 }) {
+  const { tr } = useTeks();
   return (
     <li className="px-4 py-3.5 md:flex md:items-center md:gap-5 md:px-5">
       <button type="button" onClick={onBuka} className="flex w-full min-w-0 items-start gap-3 text-left md:flex-1 md:items-center">
@@ -155,15 +159,15 @@ export function BarisTagihan({
           <span className="block fs-12 leading-snug text-slate-500 dark:text-slate-400">{ket}</span>
           {(hariIni > 0 || st.nunggakKali > 0) && (
             <span className="block fs-12 leading-snug text-slate-500 dark:text-slate-400">
-              {hariIni > 0 && `hari ini ${formatIDR(hariIni)}`}
+              {hariIni > 0 && tr('hari ini {a}', { a: formatIDR(hariIni) })}
               {hariIni > 0 && st.nunggakKali > 0 && ' + '}
-              {st.nunggakKali > 0 && <b className="text-rose-600 dark:text-rose-300">nunggak {st.nunggakKali}×</b>}
+              {st.nunggakKali > 0 && <b className="text-rose-600 dark:text-rose-300">{tr('nunggak {n}×', { n: st.nunggakKali })}</b>}
             </span>
           )}
         </span>
         <span className="shrink-0 text-right">
           <span className="block fs-16 font-extrabold tabular-nums text-slate-900 dark:text-white">{formatIDR(st.tagihan)}</span>
-          <span className="block fs-11 tabular-nums text-slate-500 dark:text-slate-400">sisa {formatIDR(st.sisa)}</span>
+          <span className="block fs-11 tabular-nums text-slate-500 dark:text-slate-400">{tr('sisa {a}', { a: formatIDR(st.sisa) })}</span>
         </span>
       </button>
       <div className="mt-3 flex gap-2 md:mt-0 md:shrink-0">
@@ -175,11 +179,11 @@ export function BarisTagihan({
             rel="noopener noreferrer"
             className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3.5 fs-13 font-bold text-slate-700 hover:bg-slate-200 md:flex-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <MessageCircle size={15} /> Ingatkan
+            <MessageCircle size={15} /> {tr('Ingatkan')}
           </a>
         )}
         <button type="button" onClick={onTerima} className="h-10 flex-1 rounded-xl bg-emerald-600 px-4 fs-13 font-bold text-white hover:bg-emerald-700 md:flex-none">
-          Terima
+          {tr('Terima')}
         </button>
       </div>
     </li>
@@ -217,6 +221,7 @@ export const cocok = (q: string, ...isi: (string | null | undefined)[]) => {
 
 /** Kotak cari + saringan. pilihan = [id, label, jumlah]. */
 export function CariSaring({ q, onQ, pilihan, nilai, onPilih }: { q: string; onQ: (v: string) => void; pilihan: [string, string, number][]; nilai: string; onPilih: (v: string) => void }) {
+  const { tr } = useTeks();
   return (
     <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
       <label className="relative block lg:w-72 lg:shrink-0">
@@ -225,17 +230,17 @@ export function CariSaring({ q, onQ, pilihan, nilai, onPilih }: { q: string; onQ
           value={q}
           onChange={(e) => onQ(e.target.value)}
           enterKeyHint="search"
-          aria-label="Cari nama, nomor anggota, atau WA"
-          placeholder="Cari nama, nomor, atau WA"
+          aria-label={tr('Cari nama, nomor anggota, atau WA')}
+          placeholder={tr('Cari nama, nomor, atau WA')}
           className="h-11 w-full rounded-xl bg-white pl-10 pr-10 fs-14 text-slate-900 outline-none ring-1 ring-slate-200 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-600 dark:bg-slate-900 dark:text-white dark:ring-slate-700 dark:placeholder:text-slate-400"
         />
         {q && (
-          <button type="button" onClick={() => onQ('')} aria-label="Hapus pencarian" className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white">
+          <button type="button" onClick={() => onQ('')} aria-label={tr('Hapus pencarian')} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white">
             <X size={16} />
           </button>
         )}
       </label>
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 no-scrollbar md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Saring">
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 no-scrollbar md:mx-0 md:flex-wrap md:px-0" role="group" aria-label={tr('Saring')}>
         {pilihan.map(([id, label, n]) => (
           <button
             key={id}
@@ -257,11 +262,12 @@ export function CariSaring({ q, onQ, pilihan, nilai, onPilih }: { q: string; onQ
 
 /** Aplikasi Tim: uang tunai usaha yang sedang dipegang dan belum disetor ke pemilik. */
 export function KartuPegang({ p }: { p: Pegang }) {
+  const { tr } = useTeks();
   return (
     <section className={cn(panelCls, 'flex items-center justify-between gap-3 px-4 py-3.5')}>
       <div className="min-w-0">
-        <p className="fs-13 font-bold text-slate-900 dark:text-white">Uang tunai yang kamu pegang</p>
-        <p className="fs-12 text-slate-500 dark:text-slate-400">{p.last ? `Setoran terakhir ${formatIDR(p.last.amount)}, ${p.last.date.split('-').reverse().join('/')}` : 'Belum ada setoran tercatat'}</p>
+        <p className="fs-13 font-bold text-slate-900 dark:text-white">{tr('Uang tunai yang kamu pegang')}</p>
+        <p className="fs-12 text-slate-500 dark:text-slate-400">{p.last ? tr('Setoran terakhir {a}, {t}', { a: formatIDR(p.last.amount), t: p.last.date.split('-').reverse().join('/') }) : tr('Belum ada setoran tercatat')}</p>
       </div>
       <p className={cn('shrink-0 fs-17 font-extrabold tabular-nums', p.held < 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white')}>{formatIDR(p.held)}</p>
     </section>

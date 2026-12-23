@@ -571,7 +571,7 @@ function MenuBawah({
   drawer: boolean;
   openDrawer: () => void;
 }) {
-  const { tr } = useTeks();
+  const { b, tr } = useTeks();
   const [utamaTab, ...lain] = urutan.flatMap((x) => tabs.filter((t) => t.id === x)).slice(0, 4);
   const items = [...lain.slice(0, 2), utamaTab, ...lain.slice(2)];
   const tone = (on: boolean) => (on ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400');
@@ -602,7 +602,7 @@ function MenuBawah({
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate">{tr(t.id === 'tagihan' ? (utama ? 'Tagihan' : 'Pesanan') : t.label)}</span>
+                <span className="max-w-full truncate">{tr(t.id === 'tagihan' ? (utama ? (b === 'id' ? 'Tagihan' : 'Tagihan hari ini') : 'Pesanan') : t.label)}</span>
               </button>
             </li>
           );
