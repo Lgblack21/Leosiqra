@@ -229,11 +229,23 @@ const login = async (base, email, password) => {
   const browser = await launchChromium();
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
   const res = await ctx.request.post(`${base}/api/auth/login`, { data: { email, password }, headers: { origin: base } });
-  if (!res.ok()) {
+  // 202 = login BELUM jadi (sejak 4.27.0 perangkat baru wajib kode email /
+  // persetujuan HP, atau akun ber-2FA): res.ok() true tapi tidak ada sesi.
+  // Dulu dianggap sukses → baru ketahuan saat halaman /app diarahkan ke login.
+  const body = await res.json().catch(() => ({}));
+  const langkah = body?.needsEmailCode ? "kode email (perangkat baru — isi env Worker AKUN_DEMO dengan email akun demo)"
+    : body?.needsApproval ? "persetujuan dari HP aplikasi"
+    : body?.needsTwoFactor ? "kode 2FA"
+    : "";
+  if (res.status() !== 200 || langkah) {
     await browser.close();
-    throw new Error(`login demo ${res.status()}`);
+    throw new Error(`login demo ${res.status()}${langkah ? ` butuh ${langkah}` : ""}`);
   }
   const state = await ctx.storageState();
+  if (!state.cookies.some((c) => c.name === "leosiqra_session")) {
+    await browser.close();
+    throw new Error("login demo 200 tapi tanpa cookie sesi");
+  }
   await browser.close();
   return state;
 };
