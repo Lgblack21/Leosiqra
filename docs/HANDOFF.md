@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-24 — 4.67.0 (web + Worker), menunggu "gas": desain email baru + template Resend.** Tanpa SQL, native tidak berubah.
+  Kerangka dan isi email di `src/lib/email/template.ts`, dipakai Worker untuk kode masuk, reset password, izin HP baru, dan laporan bulanan. Banner di `public/images/email/` dibuat `scripts/email/buat-banner.mjs` (gambar berubah = ganti nama file).
+  Ajakan berlangganan dan support **tidak dikirim oleh aplikasi**: HTML-nya diekspor `node scripts/email/ekspor.mjs <folder>` lalu ditempel di Resend. Bannernya baru tampil setelah deploy. Belum dicek: Gmail/Outlook sungguhan.
 - **2026-12-24 — 4.66.0 (web saja; 4.64.0 tidak dipakai), menunggu "gas": demo `/contoh` didesain ulang, semua fitur bisa dibuka.** Tanpa SQL, native & kode Worker tidak berubah.
   Demo = aplikasi asli + kode Worker asli (`cloudflare/src/index.ts`) yang dirakit `scripts/buat-demo.mjs` ke `public/demo/` (otomatis di predev/prebuild) dan jalan di Web Worker browser di atas sql.js. Isi data di `src/demo/server/isi*.ts`, transaksi harian (1–2 per tanggal, tetap per tanggal) di `harian.ts`, pemisah penyimpanan & jaringan di `src/demo/pasang.ts`. Penanda demo di `sessionStorage`, jadi hanya tab itu; keluar atau buka halaman publik = data dibuang.
   Endpoint baru otomatis ikut jalan di demo. Yang memanggil layanan luar baru perlu ditambah di `jaringan.ts`/`TIDAK_BISA` (`inti.ts`), kalau tidak jawabannya 503. Tabel baru harus ada di migrasi. Usaha pinjaman sengaja tidak diisi contoh. Uji cepat: `node scripts/buat-demo.mjs --uji <file>`.
