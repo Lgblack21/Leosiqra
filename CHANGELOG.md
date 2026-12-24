@@ -239,6 +239,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.63.0 | 24 Des 2026 | Leo menjawab dalam bahasa pilihanmu |
 | 4.65.0 | 24 Des 2026 | Notifikasi dan email 3 bahasa |
 | 4.66.0 | 24 Des 2026 | Demo dengan semua fitur |
+| 4.67.0 | 24 Des 2026 | Email baru dengan logo Leosiqra |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -252,6 +253,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.67.0 — 2026-12-24 — Email baru dengan logo Leosiqra
+
+- **Email dari Leosiqra tampil dengan logo dan desain baru.** Berlaku untuk kode masuk, reset password, izin masuk HP baru, dan laporan bulanan.
+- Kode masuk lebih besar dan gampang disalin, lengkap dengan perangkat yang mencoba masuk dan batas waktunya.
+- Tampilannya mengikuti mode gelap di aplikasi email yang mendukung, dan pas di layar HP.
 
 ## 4.66.0 — 2026-12-24 — Demo dengan semua fitur
 
