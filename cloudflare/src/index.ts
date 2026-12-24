@@ -1097,7 +1097,7 @@ async function issueLoginCode(env: Env, request: Request, user: { id: string; em
   try {
     await sendLoginCodeEmail(env, user.email, user.name, code, describeUserAgent(request.headers.get("user-agent")), bahasaUser(request));
   } catch (error) {
-    console.error("Gagal kirim kode masuk:", error instanceof Error ? error.message : error);
+    console.error("Gagal kirim kode verifikasi:", error instanceof Error ? error.message : error);
     return "Kode belum terkirim karena gangguan email. Coba kirim ulang sebentar lagi.";
   }
   return null;

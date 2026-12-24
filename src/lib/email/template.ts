@@ -1,5 +1,5 @@
 // Template email Leosiqra: satu kerangka (banner berlogo, kartu putih, kaki email) + isi per jenis.
-// Dipakai Worker (kode masuk, reset sandi, izin HP baru, laporan bulanan) dan scripts/email/ekspor.mjs
+// Dipakai Worker (kode verifikasi, reset sandi, izin HP baru, laporan bulanan) dan scripts/email/ekspor.mjs
 // (ajakan berlangganan & support, untuk ditempel di Resend).
 //
 // Aturan email: hanya tabel + gaya inline, karena banyak aplikasi email membuang CSS lain. <style> cuma
@@ -83,13 +83,13 @@ ${k(KAKI.bukanBank)}${o.kaki ? `<br>${o.kaki}` : ''}
 </html>`;
 };
 
-// ── 1. Kode masuk (OTP) ─────────────────────────────────────────────────────
+// ── 1. Kode verifikasi (OTP) ─────────────────────────────────────────────────────
 export const emailKodeMasuk = (o: { bahasa: BahasaEmail; nama: string; kode: string; perangkat: string; menit: number; situs?: string }): Email => {
   const { bahasa: b, nama, kode, perangkat, menit } = o;
-  const judul = pilih(b, 'Kode masuk Leosiqra', 'Your Leosiqra login code', 'Leosiqra 登录验证码');
+  const judul = pilih(b, 'Kode verifikasi Leosiqra', 'Your Leosiqra verification code', 'Leosiqra 验证码');
   const berlaku = pilih(b, `Berlaku ${menit} menit, sekali pakai`, `Valid for ${menit} minutes, one use only`, `${menit} 分钟内有效，仅限一次`);
   const isi =
-    judulEmail(pilih(b, 'Ini kode masukmu', 'Here is your login code', '您的登录验证码')) +
+    judulEmail(pilih(b, 'Ini kode verifikasimu', 'Here is your verification code', '您的验证码')) +
     paragraf(aman(sapa(b, nama))) +
     paragraf(
       pilih(
@@ -124,9 +124,9 @@ export const emailKodeMasuk = (o: { bahasa: BahasaEmail; nama: string; kode: str
     html: kerangkaEmail({ bahasa: b, judul, intip: berlaku, banner: 'kode', isi, situs: o.situs }),
     text: pilih(
       b,
-      `Halo ${nama},\n\nKode masuk Leosiqra kamu: ${kode}\nBerlaku ${menit} menit. Percobaan masuk dari: ${perangkat}.\n\nJangan berikan kode ini ke siapa pun. Bukan kamu? Abaikan email ini dan segera ganti kata sandi.`,
-      `Hi ${nama},\n\nYour Leosiqra login code: ${kode}\nValid for ${menit} minutes. Login attempt from: ${perangkat}.\n\nNever share this code with anyone. Not you? Ignore this email and change your password right away.`,
-      `您好，${nama}：\n\n您的 Leosiqra 登录验证码：${kode}\n${menit} 分钟内有效。登录设备：${perangkat}。\n\n请勿将此验证码告诉任何人。不是您本人操作？请忽略此邮件并立即更改密码。`,
+      `Halo ${nama},\n\nKode verifikasi Leosiqra kamu: ${kode}\nBerlaku ${menit} menit. Percobaan masuk dari: ${perangkat}.\n\nJangan berikan kode ini ke siapa pun. Bukan kamu? Abaikan email ini dan segera ganti kata sandi.`,
+      `Hi ${nama},\n\nYour Leosiqra verification code: ${kode}\nValid for ${menit} minutes. Login attempt from: ${perangkat}.\n\nNever share this code with anyone. Not you? Ignore this email and change your password right away.`,
+      `您好，${nama}：\n\n您的 Leosiqra 验证码：${kode}\n${menit} 分钟内有效。登录设备：${perangkat}。\n\n请勿将此验证码告诉任何人。不是您本人操作？请忽略此邮件并立即更改密码。`,
     ),
   };
 };
@@ -226,8 +226,8 @@ export const emailSupport = (o: { bahasa: BahasaEmail; nama: string; pesan: stri
     tombol(t('Hubungi kami lagi', 'Contact us again', '再次联系我们'), `${situs}/hubungi-kami`) +
     catatanKecil(
       t(
-        'Tim Leosiqra tidak pernah meminta kata sandi atau kode masuk, lewat email maupun WhatsApp.',
-        'The Leosiqra team never asks for your password or login code, by email or WhatsApp.',
+        'Tim Leosiqra tidak pernah meminta kata sandi atau kode verifikasi, lewat email maupun WhatsApp.',
+        'The Leosiqra team never asks for your password or verification code, by email or WhatsApp.',
         'Leosiqra 团队绝不会通过邮件或 WhatsApp 索取您的密码或验证码。',
       ),
     );

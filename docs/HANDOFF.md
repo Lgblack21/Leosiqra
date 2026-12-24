@@ -18,7 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-24 — 4.67.0 (web + Worker), menunggu "gas": desain email baru + template Resend.** Tanpa SQL, native tidak berubah.
+- **2026-12-24 — 4.67.1 (Worker), menunggu "gas": sebutan "kode masuk" di email jadi "kode verifikasi" (3 bahasa).** Tanpa SQL, native tidak berubah. Nama template ekspor jadi `1-kode-verifikasi.html`.
+- **2026-12-24 — 4.67.0 (web + Worker), LIVE 24 Des (PR 95, run 51593362866): desain email baru + template Resend.** Tanpa SQL, native tidak berubah.
   Kerangka dan isi email di `src/lib/email/template.ts`, dipakai Worker untuk kode masuk, reset password, izin HP baru, dan laporan bulanan. Banner di `public/images/email/` dibuat `scripts/email/buat-banner.mjs` (gambar berubah = ganti nama file).
   Ajakan berlangganan dan support **tidak dikirim oleh aplikasi**: HTML-nya diekspor `node scripts/email/ekspor.mjs <folder>` lalu ditempel di Resend. Bannernya baru tampil setelah deploy. Belum dicek: Gmail/Outlook sungguhan.
 - **2026-12-24 — 4.66.0 (web saja; 4.64.0 tidak dipakai), menunggu "gas": demo `/contoh` didesain ulang, semua fitur bisa dibuka.** Tanpa SQL, native & kode Worker tidak berubah.

@@ -240,6 +240,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.65.0 | 24 Des 2026 | Notifikasi dan email 3 bahasa |
 | 4.66.0 | 24 Des 2026 | Demo dengan semua fitur |
 | 4.67.0 | 24 Des 2026 | Email baru dengan logo Leosiqra |
+| 4.67.1 | 24 Des 2026 | Kode masuk jadi kode verifikasi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -253,6 +254,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.67.1 — 2026-12-24 — Kode masuk jadi kode verifikasi
+
+- Email berisi kode untuk masuk dari perangkat baru sekarang menyebutnya "kode verifikasi", termasuk di judul emailnya.
 
 ## 4.67.0 — 2026-12-24 — Email baru dengan logo Leosiqra
 
