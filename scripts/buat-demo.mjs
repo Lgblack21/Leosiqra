@@ -85,7 +85,6 @@ const umum = {
     'demo:worker': join(AKAR, 'cloudflare/src/index.ts'),
     'cloudflare:workers': join(AKAR, 'src/demo/shim/cloudflare-workers.ts'),
     '@block65/webcrypto-web-push': join(AKAR, 'src/demo/shim/web-push.ts'),
-    '@composio/core': join(AKAR, 'src/demo/shim/composio.ts'),
     'node:buffer': join(AKAR, 'src/demo/shim/buffer.ts'),
   },
   external: ['fs', 'path', 'crypto', 'node:fs', 'node:path', 'node:crypto'],

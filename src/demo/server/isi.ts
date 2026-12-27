@@ -117,11 +117,11 @@ export async function isiAwal(alat: Alat, uid: string, sesi: string) {
   const saran = (type: string, amount: number, category: string, sub: string, note: string) =>
     JSON.stringify({ type, amount, category, sub_category: sub, note, confidence: 'high', account: null, date: h(-1), place_name: null, place_address: null });
   for (const [i, [judul, pengirim, isi]] of ([
-    [L('Pembayaran berhasil Rp54.000', 'Payment successful Rp54,000', '付款成功 Rp54.000'), 'Gmail', saran('pengeluaran', 54_000, 'Makanan & Minuman', 'Makan', L('Pesan antar makan malam', 'Dinner delivery', '晚餐外卖'))],
-    [L('Transfer masuk Rp250.000', 'Incoming transfer Rp250,000', '转入 Rp250.000'), 'Gmail', saran('pemasukan', 250_000, 'Hadiah & Cashback', 'Hadiah', L('Patungan kado balik', 'Gift money returned', '礼物分摊退款'))],
+    [L('Pembayaran berhasil Rp54.000', 'Payment successful Rp54,000', '付款成功 Rp54.000'), 'BCA', saran('pengeluaran', 54_000, 'Makanan & Minuman', 'Makan', L('Pesan antar makan malam', 'Dinner delivery', '晚餐外卖'))],
+    [L('Transfer masuk Rp250.000', 'Incoming transfer Rp250,000', '转入 Rp250.000'), 'Mandiri', saran('pemasukan', 250_000, 'Hadiah & Cashback', 'Hadiah', L('Patungan kado balik', 'Gift money returned', '礼物分摊退款'))],
   ] as const).entries()) {
     sql(
-      `INSERT INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at) VALUES (?, ?, 'gmail', ?, 'BARU', ?, ?, ?, ?, ?)`,
+      `INSERT INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at) VALUES (?, ?, 'email', ?, 'BARU', ?, ?, ?, ?, ?)`,
       [crypto.randomUUID(), uid, `demo-${i}`, judul, pengirim, isi, new Date(saatWIB(h(-1), 1100 + i)).toISOString(), kiniIso],
     );
   }

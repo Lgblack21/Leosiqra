@@ -9,7 +9,7 @@ import { InboxItemCard } from '@/components/inbox/InboxItemCard';
 import { HeaderSlot } from '@/components/Header';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kotak Masuk (web): usulan transaksi dari email pembayaran & pesan Slack.
+// Kotak Masuk (web): usulan transaksi dari notifikasi & email bank.
 
 export default function KotakMasukPage() {
   const { tr } = useTeks();
@@ -36,7 +36,7 @@ export default function KotakMasukPage() {
           <h1 className="fsh-30 font-extrabold tracking-tight text-slate-900 md:fsh-38">{tr('Kotak Masuk')}</h1>
           <p className="mt-1 fs-15 text-slate-500">
             {tr(
-              'Usulan transaksi dari email pembayaran & pesan Slack-mu. Simpan yang benar, abaikan sisanya — tidak ada yang tercatat tanpa persetujuanmu.',
+              'Usulan transaksi dari notifikasi dan email bankmu. Simpan yang benar, abaikan sisanya — tidak ada yang tercatat tanpa persetujuanmu.',
             )}
           </p>
         </div>
@@ -51,9 +51,7 @@ export default function KotakMasukPage() {
             <Inbox size={32} className="text-slate-300" />
             <p className="fs-16 font-semibold text-slate-700">{tr('Kotak Masuk kosong')}</p>
             <p className="max-w-sm fs-14 text-slate-500">
-              {tr(
-                'Usulan baru muncul di sini setelah Leosiqra membaca email pembayaran atau pesan Slack (otomatis, atau tekan Periksa sekarang).',
-              )}
+              {tr('Usulan baru muncul di sini setelah Leosiqra membaca notifikasi atau email bankmu.')}
             </p>
           </div>
         ) : (
@@ -64,7 +62,7 @@ export default function KotakMasukPage() {
                 item={item}
                 accounts={accounts}
                 onDone={done}
-                awalTerbuka={i === 0 && item.source === 'notif'}
+                awalTerbuka={i === 0 && (item.source === 'notif' || item.source === 'email')}
               />
             ))}
           </ul>

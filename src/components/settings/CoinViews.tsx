@@ -90,6 +90,7 @@ const KIND: Record<string, { label: string; icon: React.ElementType }> = {
   withdraw: { label: 'Tarik tunai', icon: Banknote },
   withdraw_refund: { label: 'Tarik tunai dikembalikan', icon: Undo2 },
   app_activation: { label: 'Aktifkan aplikasi', icon: Sparkles },
+  app_activation_refund: { label: 'Sisa masa aktif dikembalikan', icon: Undo2 },
   meal_ai: { label: 'Analisis makanan', icon: Sparkles },
   meal_ai_refund: { label: 'Analisis makanan dikembalikan', icon: Undo2 },
   topup: { label: 'Top up LSQ', icon: ArrowDownLeft },

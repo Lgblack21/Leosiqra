@@ -247,6 +247,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.68.1 | 27 Des 2026 | Notifikasi tim lewat Discord |
 | 4.68.2 | 27 Des 2026 | Gambar promo dari Discord langsung ke Instagram, Facebook, Threads |
 | 4.70.0 | 27 Des 2026 | Baca notifikasi bank & e-wallet di HP Android |
+| 4.71.0 | 27 Des 2026 | Catat otomatis dari email bank |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -260,6 +261,23 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.71.0 — 2026-12-27 — Catat otomatis dari email bank
+
+- **Email bank sekarang bisa jadi catatan otomatis, gratis di semua perangkat.** Kamu dapat alamat khusus, lalu Gmail
+  meneruskan email bankmu ke situ. Leosiqra tidak perlu akses ke Gmail-mu.
+- Kamu pilih sendiri sumbernya di Pengaturan → Pembaca Notifikasi: notifikasi HP, email bank, atau dua-duanya. Di HP,
+  buka Kotak Masuk → **Atur sumber**.
+- Transaksi yang sama dari dua sumber diberi tanda, supaya tidak tersimpan dua kali.
+- Isi email tidak disimpan, dan email berisi OTP atau kode dibuang. Email yang formatnya belum dikenal dibaca AI,
+  maksimal 10 email per hari. Selebihnya tetap masuk dan kamu isi sendiri.
+- Pengaturan di Gmail dilakukan sekali lewat komputer. Yahoo Mail gratis belum bisa, karena tidak bisa meneruskan email.
+- **Sambungan lewat pihak ketiga dihentikan:** Gmail, Google Calendar, Google Sheets, Notion, dan Slack versi lama. Sisa
+  hari yang sudah kamu bayar dikembalikan otomatis dalam LSQ. Transaksi dan usulan yang sudah ada tetap tersimpan.
+- Google Calendar dan Google Sheets sekarang memakai tautan rahasia buatan Leosiqra, gratis dan tanpa login Google.
+  Buka **Aplikasi terhubung**, buat tautannya, lalu tempel sekali. Kalendernya juga bisa dipakai di iPhone dan Outlook.
+- Pengingat lama di Google Calendar dan salinan lama di Google Sheets tidak dihapus, tapi tidak diperbarui lagi. Kalau
+  memakai tautan baru, hapus yang lama supaya tidak dobel.
 
 ## 4.70.0 — 2026-12-27 — Baca notifikasi bank & e-wallet di HP Android
 
