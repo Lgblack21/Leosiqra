@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-27 — 4.67.2 (Worker + promo), menunggu "gas": video promo juga ke Threads.** Tanpa SQL, native tidak berubah. Kode di `cloudflare/src/threads.ts`, ikut antrean yang sama dengan IG/YT/FB (`item.th`, `ulang: ["th"]`).
+- **2026-12-27 — 4.67.2 (Worker + promo), LIVE 27 Des (PR 97, run 52074060336), token Threads belum dipasang: video promo juga ke Threads.** Tanpa SQL, native tidak berubah. Kode di `cloudflare/src/threads.ts`, ikut antrean yang sama dengan IG/YT/FB (`item.th`, `ulang: ["th"]`).
   Secret Worker: `THREADS_APP_SECRET` (Threads app secret, bukan app secret Meta) dan `THREADS_ACCESS_TOKEN`. **Urutan: deploy → app secret → token paling akhir**, karena token bisa cuma berlaku 1 jam; cron menukarnya ke 60 hari dalam ±10 menit lalu mengabari Telegram. Perpanjangan tiap ±20 hari, tokennya di R2 `promo/threads-token.json`. Ganti token = ganti secret-nya saja.
   Tanpa `THREADS_ACCESS_TOKEN` tidak ada yang berubah. Begitu token terpasang, video berikutnya di antrean langsung ikut ke Threads. Teruji hanya dengan Threads tiruan; belum dicoba ke Threads asli.
 - **2026-12-24 — 4.67.1 (Worker), menunggu "gas": sebutan "kode masuk" di email jadi "kode verifikasi" (3 bahasa).** Tanpa SQL, native tidak berubah. Nama template ekspor jadi `1-kode-verifikasi.html`.
