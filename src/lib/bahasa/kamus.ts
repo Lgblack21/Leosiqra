@@ -1634,6 +1634,22 @@ export const KAMUS = {
     'The email arrived, but its confirmation link couldn’t be read. Let us know through Help.',
     '邮件已收到，但无法读取其中的确认链接。请通过“帮助”告诉我们。',
   ],
+  'Alamat lama langsung mati dan Gmail yang terhubung dilepas. Kamu perlu mengulang pengaturan di Gmail dengan alamat baru.': [
+    'The old address stops working right away and the connected Gmail is released. You will need to redo the Gmail setup with the new one.',
+    '旧地址会立即失效，并解除已连接的 Gmail。你需要用新地址重新设置 Gmail。',
+  ],
+  'Masukkan kata sandi Leosiqra untuk menyalin alamat ini.': [
+    'Enter your Leosiqra password to copy this address.',
+    '输入 Leosiqra 密码以复制此地址。',
+  ],
+  'Masuk dengan Google dan belum punya kata sandi? Buat dulu': [
+    'Signed in with Google and have no password? Create one first',
+    '使用 Google 登录且没有密码？请先创建',
+  ],
+  'Terhubung ke {x}. Email yang diteruskan dari Gmail lain ditolak.': [
+    'Connected to {x}. Email forwarded from another Gmail is rejected.',
+    '已连接到 {x}。从其他 Gmail 转发的邮件会被拒绝。',
+  ],
   'Pesan Slack': ['Slack message', 'Slack 消息'],
   'Email pembayaran': ['Payment email', '付款邮件'],
   'Belum ada kategori': ['No category yet', '还没有类别'],
@@ -4809,7 +4825,6 @@ export const KAMUS = {
     '需要 Leosiqra Android 应用 1.2.0 或更高版本，浏览器中无法使用。',
   ],
   'Ganti alamat?': ['Change the address?', '更换地址？'],
-  'Alamat lama langsung mati. Kamu perlu mengulang pengaturan di Gmail dengan alamat baru.': ['The old address stops working right away. You will need to redo the Gmail setup with the new one.', '旧地址会立即失效。你需要用新地址重新设置 Gmail。'],
   'Ganti alamat': ['Change address', '更换地址'],
   'Matikan catat dari email?': ['Turn off records from email?', '关闭邮件记账？'],
   'Alamatnya dihapus. Hapus juga filter penerusannya di Gmail.': ['The address is deleted. Also delete the forwarding filter in Gmail.', '地址将被删除。请同时在 Gmail 中删除转发过滤器。'],
