@@ -269,6 +269,8 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - Teks notifikasi dibaca di HP dan tidak dikirim. Notifikasi berisi OTP atau kode dilewati.
 - Baca langsung dari HP khusus Android. Di iPhone, pakai Gmail yang terdaftar di bankmu. Biaya LSQ-nya
   tertulis sebelum kamu menghubungkan, dan gratis di paket PRO dan MAX.
+- Email Gmail dan pesan Slack sekarang dicek otomatis 2 kali sehari, sekitar 13.00 dan 21.00 WIB. Butuh cepat?
+  Ketuk **Periksa sekarang**, maksimal 3 kali sehari untuk tiap aplikasi.
 - Halaman unduhan punya bantuan kalau pemasangan APK diblokir Play Protect.
 
 ## 4.68.0 — 2026-12-27 — Naik paket dipotong sisa langganan

@@ -912,7 +912,7 @@ export function NotionReportCard() {
   );
 }
 
-// Slack → Kotak Masuk: pilih satu channel, baca pesan baru tiap ±10 menit.
+// Slack → Kotak Masuk: pilih satu channel, baca pesan baru 2× sehari.
 type SlackState = {
   enabled: boolean;
   channelId: string | null;
@@ -1002,7 +1002,7 @@ export function SlackInboxCard() {
           </span>
           <span className="block truncate fs-13 text-slate-500">
             {state.channelId
-              ? `${tr('Tiap ±10 menit')}${when ? ` · ${tr('terakhir {t}', { t: when })}` : ''}${tr('. Hasilnya masuk Kotak Masuk.')}`
+              ? `${tr('Otomatis sekitar 13.00 & 21.00 WIB')}${when ? ` · ${tr('terakhir {t}', { t: when })}` : ''}${tr('. Hasilnya masuk Kotak Masuk.')}`
               : tr('Pilih channel yang kamu pakai untuk catatan keuangan.')}
           </span>
         </span>
