@@ -2,17 +2,20 @@ package com.leosiqra.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNotNull;
 
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.os.ParcelFileDescriptor;
 import android.service.notification.StatusBarNotification;
 
-import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import org.json.JSONArray;
 import org.junit.After;
@@ -23,6 +26,7 @@ import org.junit.runner.RunWith;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicReference;
 
 // Alur asli di Android: izin akses notifikasi menyala, aplikasi lain (shell, berperan sebagai
 // bank) memasang notifikasi, lalu antrean dan notifikasi Leosiqra diperiksa.
@@ -105,9 +109,26 @@ public class NotifBankListenerTest {
 
     @Test
     public void aplikasiTerbukaTanpaCrash() throws Exception {
-        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
-            Thread.sleep(6000);
-            s.onActivity(act -> assertTrue(act.getBridge() != null && act.getBridge().getPlugin("NotifBank") != null));
+        // Bukan ActivityScenario: ia menunggu layar benar-benar diam, padahal halaman web terus bergerak.
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        AtomicReference<MainActivity> tampil = new AtomicReference<>();
+        for (int i = 0; i < 60 && tampil.get() == null; i++) {
+            Thread.sleep(500);
+            ins.runOnMainSync(() -> tampil.set(yangTampil()));
         }
+        assertNotNull("Aplikasi tidak tampil", tampil.get());
+        Thread.sleep(6000);
+        ins.runOnMainSync(() -> {
+            assertNotNull("Aplikasi tertutup sendiri", yangTampil());
+            assertNotNull(tampil.get().getBridge());
+            assertNotNull(tampil.get().getBridge().getPlugin("NotifBank"));
+            tampil.get().finish();
+        });
+    }
+
+    private static MainActivity yangTampil() {
+        for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
+            if (a instanceof MainActivity) return (MainActivity) a;
+        return null;
     }
 }

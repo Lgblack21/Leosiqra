@@ -59,9 +59,11 @@ jobs:
           target: google_apis
           working-directory: android
           disable-animations: true
-          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.leosiqra.app.NotifBankListenerTest
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.leosiqra.app.NotifBankListenerTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: hasil-uji-api${{ matrix.api }}
-          path: android/app/build/reports/androidTests
+          path: |
+            android/app/build/reports/androidTests
+            android/app/build/outputs/androidTest-results
