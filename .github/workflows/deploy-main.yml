@@ -127,7 +127,7 @@ jobs:
           echo "::warning::Interactions Endpoint URL Discord belum tersimpan — tombol Discord tidak akan jalan"
 
       # Versi Web dari "version" di package.json (lihat CHANGELOG.md). Rilis web-vX.Y.Z dibuat
-      # sekali per versi; deploy ulang versi yang sama hanya menaikkan nomor build. Versi sampai
+      # sekali per versi, HANYA kalau versinya punya catatan di CHANGELOG.md; deploy ulang versi yang sama hanya menaikkan nomor build. Versi sampai
       # 4.12.0 memakai tag lama vX.Y.Z — dianggap sudah dirilis juga.
       # --latest=false: label "Latest" di GitHub tetap di Release APK (app-v…), yang memang diunduh orang.
       - name: Tag & Release versi Web
@@ -142,8 +142,13 @@ jobs:
             echo "status=sudah ada (versi web belum dinaikkan)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Versi tanpa catatan di CHANGELOG.md = perubahan belakang layar (arahan Bos 2026-12-27):
+          # tidak dibuatkan tag/Release supaya tidak tampil sebagai rilis baru.
+          if ! grep -q "^## $VERSI " CHANGELOG.md; then
+            echo "status=tanpa Release (belakang layar, tidak ada catatan di CHANGELOG.md)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           awk -v v="$VERSI" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "Catatan rilis belum ditulis di CHANGELOG.md." > notes.md
           JUDUL=$(grep -m1 "^## $VERSI " CHANGELOG.md | sed -E 's/^## [^ ]+ — [0-9-]+( — )?//' || true)
           gh release create "web-v$VERSI" --target "$GITHUB_SHA" --title "Leosiqra Web $VERSI${JUDUL:+ — $JUDUL}" --notes-file notes.md --latest=false
           echo "status=rilis web-v$VERSI" >> "$GITHUB_OUTPUT"
