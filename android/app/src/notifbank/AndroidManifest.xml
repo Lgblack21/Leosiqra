@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pembaca Notifikasi bank/e-wallet. Digabung (lihat sourceSets di build.gradle) HANYA ke:
+     - APK uji "Leosiqra Uji" (debug), dan
+     - AAB Google Play (release dengan env LEOSIQRA_STORE=play).
+     APK resmi di GitHub Releases tidak memuatnya: Google Play Protect otomatis memblokir
+     APK dari luar Play Store yang mendaftarkan BIND_NOTIFICATION_LISTENER_SERVICE
+     (developers.google.com/android/play-protect/warning-dev-guidance). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name=".NotifBankListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+    <!-- Supaya daftar pilihan bisa menampilkan aplikasi yang terpasang (Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+</manifest>

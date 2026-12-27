@@ -22,6 +22,7 @@ import { isWebDarkReady } from '@/lib/webTheme';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { initNativePush } from '@/lib/nativePush';
+import { mulaiNotifBank } from '@/lib/notifBank';
 import { syncPushSubscription } from '@/lib/pushNotifications';
 import { SplashDiam } from '@/components/app/AppEntrance';
 import { akhiriSplash } from '@/lib/splashLanjut';
@@ -105,6 +106,7 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
             if (url.startsWith('/input-cepat')) window.location.href = url;
             else router.push(url);
           });
+          mulaiNotifBank(() => router.push('/kotak-masuk'));
         }
         // Web/PWA: izin notifikasi sudah diberi → langganan push dipasang otomatis
         // (tanpa perlu ketuk banner "belum aktif").
@@ -160,7 +162,11 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
   // Kosong selama cek sesi, kecuali datang dari splash /app (tablet): lanjutkan splash itu.
   if (loading) {
     return (
-      <div aria-hidden className="splash-lanjut fixed inset-0 z-[9999] overflow-hidden" style={{ colorScheme: 'light' }}>
+      <div
+        aria-hidden
+        className="splash-lanjut fixed inset-0 z-[9999] overflow-hidden"
+        style={{ colorScheme: 'light' }}
+      >
         <SplashDiam />
       </div>
     );

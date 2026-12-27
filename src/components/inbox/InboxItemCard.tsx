@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail, Hash, Sparkles, Check, X, ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowLeftRight, BellRing, Mail, Hash, Sparkles, Check, X, ChevronDown, Loader2 } from 'lucide-react';
 import { cn, formatMoney } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import type { Account } from '@/lib/services/accountService';
@@ -12,6 +12,8 @@ import { TxTypeToggle, type TxType } from '@/components/app/TxTypeToggle';
 import { AccountPicker } from '@/components/app/AccountPicker';
 import { useFeedback } from '@/components/ui/Feedback';
 import type { InboxItem } from '@/components/inbox/InboxControls';
+import { matchAccount } from '@/lib/quick/parse';
+import { namaUntukRekening } from '@/lib/notifBank';
 import { useTeks } from '@/lib/bahasa/teks';
 
 // Tidak ada yang tercatat sebelum Simpan (cegah dobel dengan catatan manual). Simpan = kunci usulan di server
@@ -23,37 +25,51 @@ const senderName = (s: string | null) =>
     .replace(/"/g, '')
     .trim() || 'Email';
 
+// Notifikasi bank selalu rupiah: pilih rekening rupiah yang namanya cocok dengan aplikasinya. Tidak ada yang
+// cocok → dikosongkan, pengguna yang memilih (jangan menebak rekening untuk uang sungguhan).
+const rekeningNotif = (accounts: Account[], aplikasi: string | null) => {
+  const rupiah = accounts.filter((a) => a.currency === 'IDR');
+  return matchAccount(namaUntukRekening(aplikasi ?? ''), rupiah)?.id ?? '';
+};
+
 export function InboxItemCard({
   item,
   accounts,
   onDone,
+  awalTerbuka = false,
 }: {
   item: InboxItem;
   accounts: Account[];
   onDone: (id: string) => void;
+  awalTerbuka?: boolean;
 }) {
   const { tr, kat, tgl } = useTeks();
   const shortDate = (iso: string) =>
     tgl(new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const { toast } = useFeedback();
   const s = item.suggestion;
-  const [open, setOpen] = useState(false);
+  const fromNotif = item.source === 'notif';
+  const [open, setOpen] = useState(awalTerbuka);
   const [type, setType] = useState<TxType>(s?.type ?? 'pengeluaran');
   const [amount, setAmount] = useState(s?.amount ? String(s.amount) : '');
   const [accountId, setAccountId] = useState(
-    s?.account_id && accounts.some((a) => a.id === s.account_id) ? s.account_id : (accounts[0]?.id ?? ''),
+    s?.account_id && accounts.some((a) => a.id === s.account_id)
+      ? s.account_id
+      : fromNotif
+        ? rekeningNotif(accounts, item.sender)
+        : (accounts[0]?.id ?? ''),
   );
   const [category, setCategory] = useState(s?.category ?? '');
   const [subCategory, setSubCategory] = useState(s?.sub_category ?? '');
   const [note, setNote] = useState(s?.note ?? item.title ?? '');
   const [busy, setBusy] = useState(false);
   const fromSlack = item.source === 'slack';
-  const SourceIcon = fromSlack ? Hash : Mail;
+  const SourceIcon = fromSlack ? Hash : fromNotif ? BellRing : Mail;
 
   useEffect(() => {
     // Rekening dimuat setelah kartu dibuat → pilih default saat sudah ada.
-    if (!accountId && accounts[0]?.id) setAccountId(accounts[0].id);
-  }, [accounts, accountId]);
+    if (!accountId && accounts[0]?.id) setAccountId(fromNotif ? rekeningNotif(accounts, item.sender) : accounts[0].id);
+  }, [accounts, accountId, fromNotif, item.sender]);
 
   const account = accounts.find((a) => a.id === accountId);
   const amountNumber = Number(amount || '0');
@@ -118,7 +134,9 @@ export function InboxItemCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate fs-15 font-semibold text-slate-900 dark:text-white">
-            {s?.note || item.title || (fromSlack ? tr('Pesan Slack') : tr('Email pembayaran'))}
+            {s?.note ||
+              item.title ||
+              (fromSlack ? tr('Pesan Slack') : fromNotif ? tr('Transaksi bank') : tr('Email pembayaran'))}
           </span>
           <span className="block truncate fs-13 text-slate-500">
             {senderName(item.sender)} · {shortDate(item.receivedAt)}
@@ -140,6 +158,14 @@ export function InboxItemCard({
 
       {open && (
         <div className="space-y-4 border-t border-slate-100 p-4 dark:border-slate-800">
+          {s?.mungkin_transfer && (
+            <p className="flex items-start gap-2 rounded-2xl bg-sky-50 px-4 py-2.5 fs-13 text-sky-800">
+              <ArrowLeftRight size={15} className="mt-0.5 shrink-0" />{' '}
+              {tr(
+                'Cuma pindah uang antar rekeningmu sendiri? Tolak, lalu catat sebagai Transfer supaya tidak dihitung dua kali.',
+              )}
+            </p>
+          )}
           {s && (
             <p
               className={cn(
@@ -152,12 +178,14 @@ export function InboxItemCard({
               )}
             >
               <Sparkles size={14} />{' '}
-              {tr(
-                fromSlack
-                  ? 'Usulan AI dari pesan Slack “{x}” — periksa dulu sebelum disimpan.'
-                  : 'Usulan AI dari email “{x}” — periksa dulu sebelum disimpan.',
-                { x: item.title ?? tr('tanpa subjek') },
-              )}
+              {fromNotif
+                ? tr('Dari notifikasi {x}. Periksa dulu sebelum disimpan.', { x: item.sender ?? '' })
+                : tr(
+                    fromSlack
+                      ? 'Usulan AI dari pesan Slack “{x}” — periksa dulu sebelum disimpan.'
+                      : 'Usulan AI dari email “{x}” — periksa dulu sebelum disimpan.',
+                    { x: item.title ?? tr('tanpa subjek') },
+                  )}
             </p>
           )}
           <TxTypeToggle value={type} onChange={setType} />
@@ -201,7 +229,7 @@ export function InboxItemCard({
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full bg-slate-100 py-3 fs-14 font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-200"
             >
-              <X size={16} /> {tr('Abaikan')}
+              <X size={16} /> {fromNotif ? tr('Tolak') : tr('Abaikan')}
             </button>
             <button
               type="button"

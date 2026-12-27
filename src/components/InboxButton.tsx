@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Inbox } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
+import { INBOX_EVENT } from '@/lib/notifBank';
 import { useTeks } from '@/lib/bahasa/teks';
 
 // Pintasan Kotak Masuk di samping lonceng. Angka = usulan
@@ -41,10 +42,13 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     const onVisible = () => {
       if (document.visibilityState === 'visible') load();
     };
+    const onBaru = () => load(true);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener(INBOX_EVENT, onBaru);
     return () => {
       listeners.delete(setCount);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(INBOX_EVENT, onBaru);
     };
   }, [pathname, active]);
 

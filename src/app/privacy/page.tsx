@@ -38,6 +38,15 @@ const sections: LegalSection[] = [
           terakhir) supaya percakapan bisa dilanjutkan.
         </li>
         <li>
+          <strong>Notifikasi bank & e-wallet (opsional, khusus aplikasi Android yang mendukung):</strong> hanya kalau
+          Anda memberi izin Akses notifikasi dan memilih aplikasinya. Isi notifikasi dibaca di perangkat Anda dan tidak
+          dikirim atau disimpan di server. Yang masuk ke akun Anda hanya jenis dan nominal transaksi, nama toko atau
+          pihak terkait, nama aplikasi, dan waktunya, untuk menyiapkan catatan transaksi yang Anda simpan atau tolak
+          sendiri. Pembacaan ini juga berjalan saat aplikasi ditutup. Daftar aplikasi terpasang hanya ditampilkan di
+          perangkat supaya Anda bisa memilih, tidak dikirim. Notifikasi berisi OTP atau kode dilewati. Izinnya bisa
+          dicabut kapan saja di pengaturan Android.
+        </li>
+        <li>
           <strong>Data teknis dasar:</strong> log login, perangkat/browser yang dipakai, dan langganan notifikasi untuk
           keamanan akun dan pengiriman pengingat.
         </li>

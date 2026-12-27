@@ -19223,6 +19223,7 @@ const processAllSlackInboxes = async (env: Env) => {
 
 // GET  /api/member/inbox                 → usulan BARU + status Gmail & Slack
 // POST /api/member/inbox/check           → baca email sekarang (cooldown 2 menit)
+// POST /api/member/inbox/notif           → { items } dari Pembaca Notifikasi (aplikasi Android)
 // PUT  /api/member/inbox/settings        → { enabled } baca otomatis tiap jam
 // POST /api/member/inbox/:id/claim       → kunci untuk disimpan (sekali saja)
 // POST /api/member/inbox/:id/link        → { transactionId } setelah transaksi dibuat
@@ -22136,6 +22137,66 @@ async function handleMemberStories(request: Request, env: Env, url: URL) {
   }
 }
 
+// Usulan dari Pembaca Notifikasi (aplikasi Android). Teks notifikasinya sudah dibaca & dibuang di HP;
+// yang dikirim hanya jenis, nominal, nama toko, nama aplikasi, waktu. ref = id acak dari HP →
+// kirim ulang tidak jadi dobel (UNIQUE user_id, source, source_ref).
+type NotifItem = { ref: string; aplikasi: string; jenis: "pengeluaran" | "pemasukan"; nominal: number; catatan: string | null; transfer: boolean; waktu: string };
+const NOTIF_MAX_ITEMS = 50;
+const NOTIF_MAX_AGE_MS = 60 * 24 * 3600_000;
+const bacaNotifItem = (raw: unknown): NotifItem | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const rapikan = (v: unknown, maks: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, maks) : "");
+  const nominal = typeof r.nominal === "number" ? Math.round(r.nominal * 100) / 100 : NaN;
+  const waktu = typeof r.waktu === "number" ? r.waktu : NaN;
+  const aplikasi = rapikan(r.aplikasi, 40);
+  if (typeof r.id !== "string" || !/^[0-9a-f-]{36}$/i.test(r.id) || !aplikasi) return null;
+  if (r.jenis !== "pengeluaran" && r.jenis !== "pemasukan") return null;
+  if (!(nominal > 0 && nominal < 1e12)) return null;
+  if (!(waktu > Date.now() - NOTIF_MAX_AGE_MS)) return null;
+  return {
+    ref: r.id.toLowerCase(),
+    aplikasi,
+    jenis: r.jenis,
+    nominal,
+    catatan: rapikan(r.catatan, 60) || null,
+    transfer: r.mungkinTransfer === true,
+    waktu: new Date(Math.min(waktu, Date.now())).toISOString(), // jam HP bisa maju
+  };
+};
+const simpanNotifInbox = async (env: Env, userId: string, items: NotifItem[]) => {
+  // Kategori ditebak dari transaksi terakhir dengan catatan yang sama; tanpa AI.
+  const riwayat = items.some((i) => i.catatan)
+    ? ((
+        await env.DB.prepare(
+          "SELECT type, category, sub_category, note FROM transactions WHERE user_id = ? AND type IN ('pengeluaran', 'pemasukan') AND note <> '' ORDER BY date DESC, created_at DESC LIMIT 300"
+        )
+          .bind(userId)
+          .all<{ type: string; category: string; sub_category: string | null; note: string }>()
+      ).results ?? [])
+    : [];
+  const sama = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  await env.DB.batch(
+    items.map((i) => {
+      const lama = i.catatan ? riwayat.find((t) => t.type === i.jenis && sama(t.note, i.catatan!)) : undefined;
+      const suggestion = {
+        type: i.jenis,
+        amount: i.nominal,
+        category: lama?.category ?? null,
+        sub_category: lama?.sub_category ?? null,
+        note: i.catatan,
+        confidence: "medium",
+        date: wibDate(i.waktu),
+        ...(i.transfer ? { mungkin_transfer: true } : {}),
+      };
+      return env.DB.prepare(
+        `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
+         VALUES (?, ?, 'notif', ?, 'BARU', ?, ?, ?, ?, ?)`
+      ).bind(generateId(), userId, i.ref, i.catatan, i.aplikasi, JSON.stringify(suggestion), i.waktu, nowIso());
+    })
+  );
+};
+
 async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
@@ -22172,6 +22233,15 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
       const state = await readGmailInbox(env, userId);
       await writeGmailInbox(env, userId, { ...state, enabled: payload.enabled });
       return json({ ok: true, enabled: payload.enabled });
+    }
+
+    if (sub === "notif" && !action && request.method === "POST") {
+      const payload = await parseJson<{ items?: unknown }>(request);
+      if (!Array.isArray(payload.items) || payload.items.length > NOTIF_MAX_ITEMS) return json({ error: "Data tidak valid." }, { status: 400 });
+      // Yang tidak valid dilewati, bukan ditolak semua: antrean di HP tidak boleh macet.
+      const items = payload.items.map(bacaNotifItem).filter((i): i is NotifItem => i !== null);
+      if (items.length) await simpanNotifInbox(env, userId, items);
+      return json({ ok: true, diterima: items.length });
     }
 
     if (sub === "check" && request.method === "POST") {

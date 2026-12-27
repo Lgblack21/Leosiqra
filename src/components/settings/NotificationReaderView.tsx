@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
+import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
+import { useNotifBank } from '@/lib/notifBank';
 
-// Panel Pengaturan → Pembaca Notifikasi. Leosiqra berjalan di browser/PWA dan
-// tidak bisa membaca notifikasi aplikasi lain sendiri. Yang membaca adalah app
+// Panel Pengaturan → Pembaca Notifikasi. Di aplikasi Android yang mendukung, NotifBankPanel
+// membaca notifikasinya langsung. Selain itu Leosiqra berjalan di browser/PWA dan tidak bisa membaca notifikasi aplikasi lain sendiri. Yang membaca adalah app
 // Pintasan iPhone (Automasi › Aplikasi › "Saat menerima notifikasi", juga
 // Automasi › Pesan untuk SMS), lalu membuka Input Cepat `?teks=`. Ditambah
 // email bank lewat Kotak Masuk (Gmail) dan tempel teks notifikasi. User tetap
@@ -44,6 +46,7 @@ export function NotificationReaderView({
   const [platform, setPlatform] = useState<Platform>('desktop');
   const [text, setText] = useState('');
   useEffect(() => setPlatform(detect()), []);
+  const langsung = Boolean(useNotifBank().status);
 
   const paste = async () => {
     try {
@@ -116,9 +119,11 @@ export function NotificationReaderView({
         </div>
       </div>
 
+      <NotifBankPanel />
+
       <div className="space-y-3">
         <p className="px-1 fs-14 text-slate-500">{tr('Jalur yang bisa dipakai')}</p>
-        {ways.map((w) => (
+        {(langsung ? ways.filter((w) => w.id === 'email') : ways).map((w) => (
           <div key={w.id} className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
             <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white', w.tint)}>
               <w.icon size={20} />
@@ -194,7 +199,7 @@ export function NotificationReaderView({
       <div className="flex gap-2.5 px-1 fs-12 leading-relaxed text-slate-500">
         <Info size={15} className="mt-0.5 shrink-0 text-slate-400" />
         <p>
-          {platform === 'android' ? (
+          {langsung ? null : platform === 'android' ? (
             <>
               {tr(
                 'Membaca notifikasi aplikasi lain secara otomatis butuh izin khusus Android yang tidak bisa diberikan ke browser — belum tersedia di Leosiqra. Untuk sekarang pakai email (Gmail) atau tempel teks notifikasi.',
