@@ -245,6 +245,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.67.3 | 27 Des 2026 | Email kontak resmi Leosiqra |
 | 4.68.0 | 27 Des 2026 | Naik paket dipotong sisa langganan |
 | 4.68.1 | 27 Des 2026 | Notifikasi tim lewat Discord |
+| 4.68.2 | 27 Des 2026 | Gambar promo dari Discord langsung ke Instagram, Facebook, Threads |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -258,6 +259,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.68.2 — 2026-12-27 — Gambar promo dari Discord langsung ke Instagram, Facebook, Threads
+
+- Perubahan di belakang layar: gambar promo yang tim Leosiqra siapkan sekarang dicek dulu (tulisan, klaim fitur, merek lain), dibuatkan caption, lalu diposting ke Instagram, Facebook, dan Threads. Tidak ada yang berubah di aplikasimu.
 
 ## 4.68.1 — 2026-12-27 — Notifikasi tim lewat Discord
 

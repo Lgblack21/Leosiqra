@@ -12,6 +12,8 @@ import { computeCardCycle, clampCycleDay, lastStatementDate, dueDateFor, daysBet
 import { AKTIVITAS, KONDISI, METODE_KEYS, type FitProfile, type Gerakan, type Metode, type MetodeKey } from "../../src/lib/olahraga/types";
 import { aman as escapeHtml, catatanKecil, emailKodeMasuk, judulEmail, kerangkaEmail, kotakInfo, paragraf, subjudul, tombol } from "../../src/lib/email/template";
 import { akunThreads, stepThreads } from "./threads";
+// Klaim resmi Leosiqra (sumber yang sama dengan pembuat video promo).
+import { FEATURES as PROMO_FEATURES, OFFER as PROMO_OFFER, HANDLES as PROMO_HANDLES } from "../../promo/content.mjs";
 import { EMAIL_RESMI } from "../../src/lib/kontak";
 import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
 import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
@@ -73,6 +75,8 @@ export interface Env {
   OPENROUTER_IMAGE_MODEL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
+  /** Model OpenRouter (bisa melihat gambar) untuk analisis gambar promo dari Discord. Bawaan anthropic/claude-haiku-5.5. */
+  PROMO_VISION_MODEL?: string;
   /** "0" = jangan kirim ke Telegram lagi (Discord saja). */
   NOTIFY_TELEGRAM?: string;
   /** Bot Discord tim (rahasia — dipasang workflow deploy dari GitHub Secret DISCORD_BOT_TOKEN). */
@@ -3318,6 +3322,10 @@ type PromoQueueItem = {
   fb?: PromoPlatformState;
   th?: PromoPlatformState;
   metrics?: { ig?: Record<string, number>; yt?: Record<string, number>; at?: string };
+  /** "gambar" = gambar feed dari Discord (IG/FB/Threads, tanpa YouTube). Kosong = video. */
+  jenis?: "video" | "gambar";
+  /** Pesan Discord asal gambar — hasil posting dibalas ke sana. */
+  discord?: { channel: string; message: string };
 };
 
 const promoPostingEnabled = (env: Env) => ({
@@ -3363,14 +3371,14 @@ async function handlePromoUpload(request: Request, env: Env, url: URL) {
 }
 
 // GET /api/promo/media/<id>.mp4?exp&sig — untuk Instagram (butuh URL publik).
-async function handlePromoMedia(request: Request, env: Env, url: URL, id: string) {
+async function handlePromoMedia(request: Request, env: Env, url: URL, id: string, jenis: "video" | "gambar" = "video") {
   const exp = Number(url.searchParams.get("exp") ?? 0);
   const sig = url.searchParams.get("sig") ?? "";
   if (!PROMO_ID_RE.test(id) || !exp || exp < Date.now() / 1000 || !env.PROMO_SECRET) return new Response("Not found", { status: 404 });
   if (!constantTimeEqual(sig, await promoMediaSig(env, id, exp))) return new Response("Not found", { status: 404 });
-  const obj = await env.FILES_BUCKET?.get(`promo/videos/${id}.mp4`);
+  const obj = await env.FILES_BUCKET?.get(jenis === "gambar" ? `promo/images/${id}.jpg` : `promo/videos/${id}.mp4`);
   if (!obj) return new Response("Not found", { status: 404 });
-  return new Response(obj.body, { headers: { "content-type": "video/mp4", "content-length": String(obj.size), "cache-control": "private, max-age=3600" } });
+  return new Response(obj.body, { headers: { "content-type": jenis === "gambar" ? "image/jpeg" : "video/mp4", "content-length": String(obj.size), "cache-control": "private, max-age=3600" } });
 }
 
 // POST /api/promo/queue {id, title, caption, postAt?} — daftarkan video ke antrean.
@@ -3475,12 +3483,23 @@ const stepInstagram = async (env: Env, item: PromoQueueItem) => {
   const st = (item.ig ??= {});
   if (st.id) return;
   const token = await instagramToken(env);
-  if (!st.container) {
+  if (item.jenis === "gambar") {
+    // Gambar: wadah biasanya selesai dalam hitungan detik → tunggu sebentar lalu terbitkan di run yang sama.
+    if (!st.container) st.container = String((await igCall(`${env.IG_USER_ID}/media`, token, { image_url: await promoImageUrl(env, item.id), caption: item.caption }, "POST")).id);
+    let code = "";
+    for (let i = 0; i < 5 && code !== "FINISHED"; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 2000));
+      const c = await igCall(st.container, token, { fields: "status_code,status" });
+      code = String(c.status_code ?? "");
+      if (code === "ERROR" || code === "EXPIRED") throw new Error(`Instagram memproses gambar gagal: ${String(c.status ?? code)}`);
+    }
+    if (code !== "FINISHED") return;
+  } else if (!st.container) {
     const data = await igCall(`${env.IG_USER_ID}/media`, token, { media_type: "REELS", video_url: await promoMediaUrl(env, item.id), caption: item.caption, share_to_feed: "true" }, "POST");
     st.container = String(data.id);
     return;
   }
-  const c = await igCall(st.container, token, { fields: "status_code,status" });
+  const c = item.jenis === "gambar" ? { status_code: "FINISHED" } : await igCall(st.container, token, { fields: "status_code,status" });
   if (c.status_code === "ERROR" || c.status_code === "EXPIRED") throw new Error(`Instagram memproses video gagal: ${String(c.status ?? c.status_code)}`);
   if (c.status_code !== "FINISHED") return;
   const pub = await igCall(`${env.IG_USER_ID}/media_publish`, token, { creation_id: st.container }, "POST");
@@ -3502,6 +3521,14 @@ const stepFacebook = async (env: Env, item: PromoQueueItem) => {
   const st = (item.fb ??= {});
   if (st.id) return;
   const token = await facebookPageToken(env);
+  if (item.jenis === "gambar") {
+    const ph = await igCall(`${env.FB_PAGE_ID}/photos`, token, { url: await promoImageUrl(env, item.id), caption: item.caption, published: "true" }, "POST");
+    st.id = String(ph.post_id ?? ph.id ?? "");
+    if (!st.id) throw new Error("Facebook tidak memberi id posting foto");
+    st.url = `https://www.facebook.com/${st.id}`;
+    st.doneAt = nowIso();
+    return;
+  }
   if (!st.container) {
     const start = await igCall(`${env.FB_PAGE_ID}/video_reels`, token, { upload_phase: "start" }, "POST");
     const videoId = String(start.video_id ?? "");
@@ -3595,6 +3622,13 @@ const stepYoutube = async (env: Env, item: PromoQueueItem) => {
   st.doneAt = nowIso();
 };
 
+const promoTelegramOnly = (env: Env, text: string) =>
+  fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true }),
+  }).catch(() => null);
+
 const promoTelegram = async (env: Env, text: string) => {
   const tg = promoTelegramEnabled(env)
     ? fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
@@ -3654,7 +3688,275 @@ const collectPromoMetrics = async (env: Env, items: PromoQueueItem[]) => {
   }
 };
 
+// ── Gambar promo dari Discord → Instagram, Facebook, Threads (sejak 2026-12-27) ──
+// Bos mengunggah gambar (buatan sendiri, mis. dari ChatGPT) ke channel #gambar-promo.
+// Cron tiap menit membaca pesan baru (butuh "Message Content Intent" di bot) → memicu
+// workflow gambar-promo.yml (Instagram hanya menerima JPEG rasio 4:5…1,91:1; konversi
+// berat CPU, jadi dikerjakan GitHub Actions, bukan Worker paket Free 10 ms CPU) →
+// workflow mengunggah JPEG ke POST /api/promo/gambar → analisis AI (isi, tulisan, klaim,
+// merek lain) + caption → lolos: langsung diposting; ada masalah: ditahan, Bos memilih
+// 🚀 Posting tetap / ⛔ Batal. Klaim caption hanya dari promo/content.mjs.
+const PROMO_GAMBAR_STATE_KEY = "promo/discord-gambar.json";
+const PROMO_GAMBAR_TAHAN = "2099-01-01T00:00:00.000Z";
+type PromoGambarState = { after?: string; owner?: string; lock?: number; hintAt?: number };
+type DiscordMessage = {
+  id: string;
+  content?: string;
+  author?: { id?: string; bot?: boolean };
+  attachments?: { url?: string; content_type?: string; size?: number; filename?: string }[];
+  embeds?: unknown[];
+  type?: number;
+};
+
+const discordGet = async <T>(env: Env, path: string): Promise<T> => {
+  const res = await fetch(`${DISCORD_API}${path}`, { headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } });
+  if (!res.ok) throw new Error(`Discord ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}`);
+  return (await res.json()) as T;
+};
+const discordReply = (env: Env, channelId: string, messageId: string, content: string, components: DiscordRow[] = []) =>
+  discordPost(env, channelId, { content: content.slice(0, 1990), components, message_reference: { message_id: messageId, fail_if_not_exists: false } });
+
+const loadGambarState = async (env: Env) => {
+  const obj = await env.FILES_BUCKET?.get(PROMO_GAMBAR_STATE_KEY);
+  return (obj ? JSON.parse(await obj.text()) : {}) as PromoGambarState;
+};
+const saveGambarState = (env: Env, st: PromoGambarState) =>
+  env.FILES_BUCKET?.put(PROMO_GAMBAR_STATE_KEY, JSON.stringify(st), { httpMetadata: { contentType: "application/json" } });
+
+const promoImageUrl = async (env: Env, id: string) => {
+  const exp = Math.floor(Date.now() / 1000) + 2 * 86400;
+  return `https://membersite-leosiqra.leowendry.workers.dev/api/promo/media/${id}.jpg?exp=${exp}&sig=${await promoMediaSig(env, id, exp)}`;
+};
+
+type AnalisisGambar = { isi: string; teks: string; masalah: string[]; aman: boolean; judul: string; caption: string; hashtags: string[] };
+
+const HASHTAG_RE = /^#[a-z0-9_]{2,40}$/;
+async function analisisGambarPromo(env: Env, imageUrl: string, arahan: string): Promise<AnalisisGambar> {
+  const keyInfo = await getOpenRouterKey(env);
+  if (!keyInfo) throw new Error("API key OpenRouter belum diatur");
+  const fakta = PROMO_FEATURES.map((f) => `- ${f.name}: ${f.fact}`).join("\n");
+  const system = [
+    "Kamu tim konten Leosiqra, aplikasi pencatat keuangan pribadi berbahasa Indonesia. Kamu menerima satu gambar promo buatan pemilik.",
+    "Tugas: (1) analisis gambar, (2) cek apakah aman diposting, (3) tulis caption Instagram/Facebook/Threads.",
+    "",
+    "FAKTA RESMI (satu-satunya klaim yang boleh ada, di gambar maupun caption):",
+    fakta,
+    `- Penawaran: ${PROMO_OFFER}`,
+    `- Akun: Instagram ${PROMO_HANDLES.instagram}, YouTube ${PROMO_HANDLES.youtube}, situs ${PROMO_HANDLES.site}`,
+    "",
+    "Masukkan ke `masalah` (aman=false) kalau ada: tulisan di gambar yang salah ketik/rusak/tidak terbaca (termasuk nama 'Leosiqra' yang salah);",
+    "klaim fitur, harga, angka, jumlah pengguna, testimoni, atau penghargaan yang TIDAK ada di fakta resmi; logo/nama merek lain",
+    "(bank, e-wallet, toko, aplikasi lain, merek perangkat yang jelas); wajah orang terkenal; konten SARA/politik/dewasa/menyesatkan;",
+    "janji hasil keuangan pasti. Logo Leosiqra yang bentuknya jelas beda dari huruf 'L' biru juga masalah. Gambar yang aman → masalah [].",
+    "",
+    "Caption: bahasa Indonesia santai dan sopan, 1–3 kalimat (maks 300 huruf), baris pertama hook spesifik yang bikin berhenti scroll,",
+    "tutup dengan ajakan simpan/komentar. Terdengar seperti orang, bukan iklan: hindari 'Yuk', 'Kini', 'Solusi', 'Tingkatkan', 'Dengan Leosiqra, kamu bisa',",
+    "tanda pisah panjang, dan tumpukan emoji (maks 2). Jangan tulis hashtag di caption, jangan tulis link. hashtags: 5–8, huruf kecil, termasuk #leosiqra.",
+    "",
+    'Jawab HANYA JSON: {"isi":"1 kalimat isi gambar","teks":"semua tulisan yang terbaca di gambar","masalah":["…"],"aman":true,"judul":"maks 60 huruf","caption":"…","hashtags":["#leosiqra","…"]}',
+  ].join("\n");
+  const user = `Arahan pemilik untuk gambar ini: ${arahan.trim() ? arahan.trim().slice(0, 500) : "(tidak ada)"}`;
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keyInfo.key}`, "content-type": "application/json", "x-title": "Leosiqra Promo" },
+    body: JSON.stringify({
+      model: env.PROMO_VISION_MODEL || "anthropic/claude-haiku-5.5",
+      temperature: 0.4,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: user },
+            { type: "image_url", image_url: { url: imageUrl } },
+          ],
+        },
+      ],
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { choices?: { message?: { content?: string } }[]; error?: { message?: string } };
+  if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${String(data.error?.message ?? "").slice(0, 160)}`);
+  const raw = String(data.choices?.[0]?.message?.content ?? "");
+  let p: Partial<AnalisisGambar> & { hashtags?: unknown; masalah?: unknown };
+  try {
+    p = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+  } catch {
+    throw new Error("jawaban analisis bukan JSON");
+  }
+  const masalah = (Array.isArray(p.masalah) ? p.masalah : []).map((m) => String(m).slice(0, 200)).filter(Boolean).slice(0, 8);
+  const tags = [...new Set((Array.isArray(p.hashtags) ? p.hashtags : []).map((t) => String(t).trim().toLowerCase()).filter((t) => HASHTAG_RE.test(t)))];
+  if (!tags.includes("#leosiqra")) tags.unshift("#leosiqra");
+  const caption = String(p.caption ?? "").replace(/#[^\s]+/g, "").trim().slice(0, 600);
+  if (!caption) masalah.push("AI tidak menghasilkan caption");
+  return {
+    isi: String(p.isi ?? "").slice(0, 300),
+    teks: String(p.teks ?? "").slice(0, 600),
+    masalah,
+    aman: p.aman === true && masalah.length === 0,
+    judul: String(p.judul ?? "").slice(0, 60) || "Gambar promo",
+    caption,
+    hashtags: tags.slice(0, 8),
+  };
+}
+
+const GAMBAR_ID_RE = /^g-\d{5,25}$/;
+const DISCORD_CDN_RE = /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\//;
+
+// Pesan Discord berisi gambar → picu workflow konversi (gambar-promo.yml).
+async function mulaiGambarDiscord(env: Env, msg: DiscordMessage, channelId: string) {
+  const att = (msg.attachments ?? []).find((a) => /^image\/(png|jpe?g|webp)$/i.test(a.content_type ?? "") || /\.(png|jpe?g|webp)$/i.test(a.filename ?? ""));
+  if (!att?.url || !DISCORD_CDN_RE.test(att.url)) {
+    await discordReply(env, channelId, msg.id, "⚠️ Formatnya belum bisa: kirim gambar **PNG, JPG, atau WEBP** (maks 8 MB).");
+    return;
+  }
+  if ((att.size ?? 0) > 8 * 1024 * 1024) {
+    await discordReply(env, channelId, msg.id, "⚠️ Gambarnya lebih dari 8 MB. Kecilkan dulu lalu kirim ulang.");
+    return;
+  }
+  const id = `g-${msg.id}`;
+  if ((await loadPromoQueue(env)).some((x) => x.id === id)) return;
+  if (!env.GITHUB_DISPATCH_TOKEN) {
+    await discordReply(env, channelId, msg.id, "⚠️ GITHUB_DISPATCH_TOKEN belum dipasang di Worker, jadi gambar belum bisa diproses otomatis.");
+    return;
+  }
+  const res = await fetch(`https://api.github.com/repos/${PROMO_REPO}/actions/workflows/gambar-promo.yml/dispatches`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "user-agent": "leosiqra-worker", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
+    body: JSON.stringify({ ref: "main", inputs: { id, url: att.url, channel: channelId, pesan: msg.id, arahan: String(msg.content ?? "").slice(0, 500) } }),
+  }).catch(() => null);
+  if (!res || res.status !== 204) {
+    await discordReply(env, channelId, msg.id, `⚠️ Gagal memulai pemrosesan gambar (GitHub ${res?.status ?? "tidak terjangkau"}). Kirim ulang gambarnya sebentar lagi.`);
+    return;
+  }
+  await discordReply(env, channelId, msg.id, "⏳ Gambar diterima. Sedang disiapkan untuk feed, dianalisis, dan dibuatkan caption (±1–2 menit).");
+}
+
+// POST /api/promo/gambar (x-promo-secret, multipart: image=JPEG siap feed, id, channel, pesan, arahan, asli, bingkai)
+// — dipanggil workflow gambar-promo.yml setelah konversi.
+async function handlePromoGambar(request: Request, env: Env) {
+  if (!isPromoAuthorized(request, env)) return json({ error: "Unauthorized" }, { status: 401 });
+  if (!env.FILES_BUCKET) return json({ error: "Penyimpanan belum dikonfigurasi." }, { status: 503 });
+  const form = await request.formData().catch(() => null);
+  const image = form?.get("image");
+  const id = String(form?.get("id") ?? "");
+  const channelId = String(form?.get("channel") ?? "");
+  const pesan = String(form?.get("pesan") ?? "");
+  if (!form || !(image instanceof File) || !GAMBAR_ID_RE.test(id) || !/^\d{5,25}$/.test(channelId) || !/^\d{5,25}$/.test(pesan)) {
+    return json({ error: "Form tidak valid." }, { status: 400 });
+  }
+  if (channelId !== discordChannels(env).gambar) return json({ error: "Channel tidak dikenali." }, { status: 400 });
+  if (image.size > 8 * 1024 * 1024) return json({ error: "Gambar terlalu besar." }, { status: 413 });
+  const head = new Uint8Array(await image.slice(0, 3).arrayBuffer());
+  if (head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return json({ error: "Gambar harus JPEG." }, { status: 400 });
+  if ((await loadPromoQueue(env)).some((x) => x.id === id)) return json({ ok: true, ulang: true });
+  try {
+    await env.FILES_BUCKET.put(`promo/images/${id}.jpg`, await image.arrayBuffer(), { httpMetadata: { contentType: "image/jpeg" } });
+    const a = await analisisGambarPromo(env, await promoImageUrl(env, id), String(form.get("arahan") ?? ""));
+    const caption = `${a.caption}\n\n📲 Coba gratis 14 hari: ${PROMO_HANDLES.site}\n\n${a.hashtags.join(" ")}`;
+    const items = await loadPromoQueue(env);
+    if (items.some((x) => x.id === id)) return json({ ok: true, ulang: true });
+    items.push({
+      id,
+      jenis: "gambar",
+      title: a.judul,
+      caption,
+      postAt: a.aman ? nowIso() : PROMO_GAMBAR_TAHAN,
+      status: "terjadwal",
+      createdAt: nowIso(),
+      discord: { channel: channelId, message: pesan },
+    });
+    await savePromoQueue(env, items);
+    const on = promoPostingEnabled(env);
+    const tujuan = [on.ig && "Instagram", on.fb && "Facebook", on.th && "Threads"].filter(Boolean).join(", ") || "(belum ada sosmed yang aktif)";
+    const bingkai = String(form.get("bingkai") ?? "");
+    const info = [
+      `🔍 **Analisis:** ${a.isi}`,
+      a.teks ? `**Tulisan di gambar:** ${a.teks}` : "",
+      bingkai ? `🖼️ ${bingkai.slice(0, 160)}` : "",
+      a.aman
+        ? `✅ **Lolos cek.** Langsung diposting ke ${tujuan}. Link-nya menyusul di sini.`
+        : `⚠️ **Ditahan dulu, ada yang perlu dicek:**\n${a.masalah.map((m) => `• ${m}`).join("\n")}\nTekan 🚀 kalau tetap mau diposting ke ${tujuan}.`,
+      "",
+      `**Caption:**\n${caption}`,
+    ].filter((x) => x !== "").join("\n");
+    await discordReply(
+      env,
+      channelId,
+      pesan,
+      info,
+      a.aman ? [discordRow(discordButton("⛔ Batal posting", `q:${id}:x`, 4))] : [discordRow(discordButton("🚀 Posting tetap", `q:${id}:p`, 3), discordButton("⛔ Batal", `q:${id}:x`, 4))]
+    );
+    if (a.aman) await processPromoQueue(env);
+    const after = (await loadPromoQueue(env)).find((x) => x.id === id);
+    return json({ ok: true, aman: a.aman, masalah: a.masalah, status: after?.status, ig: after?.ig, fb: after?.fb, th: after?.th });
+  } catch (err) {
+    const why = String(err instanceof Error ? err.message : err).slice(0, 200);
+    await discordReply(env, channelId, pesan, `⚠️ Gambar ini belum bisa diproses: ${why}. Tidak ada yang diposting. Coba kirim ulang.`).catch(() => null);
+    return json({ error: why }, { status: 502 });
+  }
+}
+
+// Tiap menit (cron): baca pesan baru di #gambar-promo dari pemilik server / DISCORD_OWNER_IDS.
+async function pollDiscordGambar(env: Env) {
+  if (!promoDiscordEnabled(env) || !env.FILES_BUCKET) return;
+  const channelId = discordChannels(env).gambar;
+  if (!channelId) return;
+  const st = await loadGambarState(env);
+  if (st.lock && Date.now() - st.lock < 2 * 60e3) return; // run sebelumnya masih jalan
+  if (!st.after) {
+    // Pertama kali: mulai dari pesan terbaru, pesan lama tidak diposting.
+    const last = await discordGet<DiscordMessage[]>(env, `/channels/${channelId}/messages?limit=1`);
+    st.after = last[0]?.id ?? "0";
+    await saveGambarState(env, st);
+    return;
+  }
+  const baru = await discordGet<DiscordMessage[]>(env, `/channels/${channelId}/messages?after=${st.after}&limit=20`);
+  if (!baru.length) return;
+  baru.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
+  if (!st.owner && env.DISCORD_GUILD_ID) st.owner = (await discordGet<{ owner_id?: string }>(env, `/guilds/${env.DISCORD_GUILD_ID}`)).owner_id;
+  const boleh = new Set([st.owner, ...(env.DISCORD_OWNER_IDS ?? "").split(",").map((s) => s.trim())].filter(Boolean) as string[]);
+  st.lock = Date.now();
+  st.after = baru[baru.length - 1].id;
+  await saveGambarState(env, st); // geser dulu: pesan yang sama tidak diproses dua kali
+  try {
+    for (const msg of baru) {
+      if (msg.author?.bot || !boleh.has(msg.author?.id ?? "")) continue;
+      const kosong = !msg.content && !(msg.attachments ?? []).length && !(msg.embeds ?? []).length && (msg.type ?? 0) === 0;
+      if (kosong) {
+        // Tanpa Message Content Intent, isi & lampiran pesan orang lain selalu kosong.
+        if (!st.hintAt || Date.now() - st.hintAt > 6 * 3600e3) {
+          st.hintAt = Date.now();
+          await discordReply(env, channelId, msg.id, "⚠️ Gambarnya tidak terbaca oleh bot. Nyalakan **Message Content Intent**: discord.com/developers → Leosiqra Developer → Bot → Privileged Gateway Intents, lalu kirim ulang gambarnya.").catch(() => null);
+        }
+        continue;
+      }
+      if (!(msg.attachments ?? []).length) continue; // obrolan biasa
+      await mulaiGambarDiscord(env, msg, channelId);
+    }
+  } finally {
+    st.lock = undefined;
+    await saveGambarState(env, st);
+  }
+}
+
+// Satu pemroses antrean pada satu waktu (cron 10 menitan + gambar Discord bisa bertemu) → tidak ada posting dobel.
+const PROMO_QUEUE_LOCK_KEY = "promo/queue.lock";
 async function processPromoQueue(env: Env) {
+  const bucket = env.FILES_BUCKET;
+  if (bucket) {
+    const lock = await bucket.get(PROMO_QUEUE_LOCK_KEY);
+    if (lock && Date.now() - Number(await lock.text()) < 5 * 60e3) return;
+    await bucket.put(PROMO_QUEUE_LOCK_KEY, String(Date.now()));
+  }
+  try {
+    await processPromoQueueInner(env);
+  } finally {
+    await bucket?.delete(PROMO_QUEUE_LOCK_KEY);
+  }
+}
+
+async function processPromoQueueInner(env: Env) {
   // Jaga tombol Telegram tetap hidup (memasang ulang webhook kalau hilang/salah).
   await ensurePromoWebhook(env).catch((error) => console.error("webhook Telegram:", error));
   if (!env.FILES_BUCKET) return;
@@ -3664,14 +3966,27 @@ async function processPromoQueue(env: Env) {
     console.error("token Threads:", error);
     return null;
   });
-  const stepTh = (e: Env, item: PromoQueueItem) => stepThreads(threads, (item.th ??= {}), () => promoMediaUrl(e, item.id), item.caption);
+  const stepTh = async (e: Env, item: PromoQueueItem) => {
+    const st = (item.th ??= {});
+    if (item.jenis !== "gambar") return stepThreads(threads, st, () => promoMediaUrl(e, item.id), item.caption);
+    const url = () => promoImageUrl(e, item.id);
+    await stepThreads(threads, st, url, item.caption, "IMAGE");
+    // Wadah gambar Threads cepat siap → coba terbitkan di run yang sama.
+    for (let i = 0; i < 3 && !st.id && st.container; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      await stepThreads(threads, st, url, item.caption, "IMAGE");
+    }
+  };
   const items = await loadPromoQueue(env);
   let changed = false;
   for (const item of items) {
     if (item.status !== "terjadwal" || Date.parse(item.postAt) > Date.now()) continue;
-    for (const [name, enabled, step] of [["ig", on.ig, stepInstagram], ["yt", on.yt, stepYoutube], ["fb", on.fb, stepFacebook], ["th", on.th, stepTh]] as const) {
+    const gambar = item.jenis === "gambar";
+    const ytOn = on.yt && !gambar; // YouTube hanya video
+    for (const [name, enabled, step] of [["ig", on.ig, stepInstagram], ["yt", ytOn, stepYoutube], ["fb", on.fb, stepFacebook], ["th", on.th, stepTh]] as const) {
+      if (!enabled) continue;
       const st = (item[name] ??= {});
-      if (!enabled || st.id || (st.tries ?? 0) >= 3) continue;
+      if (st.id || (st.tries ?? 0) >= 3) continue;
       try {
         await step(env, item);
         st.error = undefined;
@@ -3683,19 +3998,25 @@ async function processPromoQueue(env: Env) {
       }
       changed = true;
     }
-    const states = [on.ig ? item.ig : null, on.yt ? item.yt : null, on.fb ? item.fb : null, on.th ? item.th : null].filter(Boolean) as PromoPlatformState[];
+    const states = [on.ig ? item.ig : null, ytOn ? item.yt : null, on.fb ? item.fb : null, on.th ? item.th : null].filter(Boolean) as PromoPlatformState[];
     const finished = states.every((s) => s.id || (s.tries ?? 0) >= 3);
     if (states.length && finished) {
       item.status = states.some((s) => s.id) ? "terposting" : "gagal";
       changed = true;
+      const apa = gambar ? "Gambar" : "Video";
       const lines = [
-        item.status === "terposting" ? `✅ Video promo terposting: "${item.title}"` : `⚠️ Posting video "${item.title}" gagal`,
+        item.status === "terposting" ? `✅ ${apa} promo terposting: "${item.title}"` : `⚠️ Posting ${apa.toLowerCase()} "${item.title}" gagal`,
         on.ig ? `Instagram: ${item.ig?.url || item.ig?.error || "-"}` : "",
-        on.yt ? `YouTube: ${item.yt?.url || item.yt?.error || "-"}` : "",
+        ytOn ? `YouTube: ${item.yt?.url || item.yt?.error || "-"}` : "",
         on.fb ? `Facebook: ${item.fb?.url || item.fb?.error || "-"}` : "",
         on.th ? `Threads: ${item.th?.url || item.th?.error || "-"}` : "",
       ].filter(Boolean);
-      await promoTelegram(env, lines.join("\n"));
+      if (gambar && item.discord && promoDiscordEnabled(env)) {
+        await discordReply(env, item.discord.channel, item.discord.message, lines.join("\n")).catch((error) => console.error("balas Discord:", error));
+        if (promoTelegramEnabled(env)) await promoTelegramOnly(env, lines.join("\n"));
+      } else {
+        await promoTelegram(env, lines.join("\n"));
+      }
     }
   }
   // Metrik sekali sehari, sekitar 07:00 WIB.
@@ -28692,6 +29013,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
       if (url.pathname === "/api/promo/telegram" && request.method === "POST") {
         return await handlePromoTelegram(request, env);
       }
+      if (url.pathname === "/api/promo/gambar" && request.method === "POST") {
+        return await handlePromoGambar(request, env);
+      }
       if (url.pathname === "/api/promo/discord-interactions" && request.method === "POST") {
         return await handlePromoDiscordInteractions(request, env);
       }
@@ -28715,6 +29039,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
       }
       if (url.pathname.startsWith("/api/promo/media/") && url.pathname.endsWith(".mp4") && (request.method === "GET" || request.method === "HEAD")) {
         return await handlePromoMedia(request, env, url, url.pathname.slice("/api/promo/media/".length, -".mp4".length));
+      }
+      if (url.pathname.startsWith("/api/promo/media/") && url.pathname.endsWith(".jpg") && (request.method === "GET" || request.method === "HEAD")) {
+        return await handlePromoMedia(request, env, url, url.pathname.slice("/api/promo/media/".length, -".jpg".length), "gambar");
       }
       if (url.pathname === "/api/promo/suara-alkitab" && (request.method === "GET" || request.method === "PUT")) {
         return await handlePromoSuaraAlkitab(request, env);
@@ -29254,6 +29581,8 @@ const worker = {
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
       // 07:00–07:09 WIB: ringkasan tagihan pinjaman (klaim per hari → tetap sekali walau jalan 10×).
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));
+      // Gambar promo yang Bos unggah ke Discord #gambar-promo → analisis → posting (tiap menit, murah: 1 permintaan).
+      ctx.waitUntil(pollDiscordGambar(env).catch((error) => console.error("gambar Discord:", error)));
       if (event.cron === PROMO_QUEUE_CRON || minute % 10 === 0) {
         // Posting video promo yang sudah waktunya + metrik harian.
         ctx.waitUntil(processPromoQueue(env));

@@ -46,6 +46,14 @@ menarik juga". Aturan lama "NILAI DULU" (±2 dari 3 video tanpa fitur) DICABUT.
   Cek 15 hook terakhir — jangan mirip. Penonton selesai menonton harus tahu
   "app ini bisa apa dan cara pakainya".
 
+## Gambar promo (dibuat Bos, sejak 2026-12-27)
+
+Gambar feed BUKAN tugas routine: Bos membuatnya sendiri (mis. di ChatGPT) dan mengunggahnya ke
+Discord `#gambar-promo`. Worker otomatis menyiapkannya (JPEG 4:5 lewat workflow `gambar-promo.yml`),
+menganalisis isi/tulisan/klaim, menulis caption, dan memposting ke Instagram, Facebook, Threads
+(ditahan kalau ada masalah, Bos memilih 🚀/⛔). Routine tidak membuat gambar; cukup baca
+hasilnya di antrean (`GET /api/promo/queue`, item `jenis: "gambar"`) untuk analisis performa.
+
 ## Aturan keras (jangan dilanggar)
 
 - Klaim tentang Leosiqra HANYA dari `promo/content.mjs` (`FEATURES`, `OFFER`):
@@ -120,15 +128,8 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
    mengecek `hashtags`: huruf kecil, tanpa dobel, dan typo dari daftar baku
    (`HASHTAG_BAKU`, mis. #atururang → ❌). Peringatan "di luar daftar baku" =
    baca ulang ejaannya. Revisi sampai lolos.
-3. **Gambar harian** (sejak 2026-12-27, arahan Bos: "1 video 1 gambar"): tulis
-   spesifikasi gambar promo di draft `gambar` — satu pesan yang SEJALAN dengan
-   video hari ini, bukan salinannya:
-   `{"kicker", "headline" (≤ 40 huruf), "highlight" (≤ 30, kata yang diwarnai), "sub" (≤ 110),
-   "fitur": [1–3 id dari FEATURES], "foto": "adegan foto orang dalam bahasa Inggris
-   (siapa, di mana, sedang apa — tanpa tulisan/merek)", "caption"}`. Klaim tetap
-   hanya dari content.mjs; teks pendek, spesifik, tanpa ciri AI (gaya-tulis.md).
-4. Simpan draft `{stage: "naskah", …, script, gambar}`.
-5. **Tower**: `status/hari-ini` (stage 1) + perbarui `otak/konten` (pelajaran
+3. Simpan draft `{stage: "naskah", …, script}`.
+4. **Tower**: `status/hari-ini` (stage 1) + perbarui `otak/konten` (pelajaran
    dari review: klaim/angka/hook yang diperbaiki).
 
 ## Sesi 3 — 14:30 Produksi & Kirim
@@ -210,16 +211,7 @@ PROMO_SEED=<seed> PROMO_SCRIPT_FILE=out/script.json node make.mjs
    simpan/komentar), hashtag 5–8; judul YouTube = hook (≤ 95 huruf, Worker
    menambah #Shorts). `make.mjs` otomatis mengunggah video ke antrean posting
    19:00 WIB (Bos bisa ⛔ batal / 🚀 percepat lewat tombol di Discord).
-4b. **Gambar** (setelah video terkirim): tulis `draft.gambar` ke `state/gambar.json`, lalu
-```bash
-node gambar.mjs state/gambar.json --no-send   # buka state/gambar-promo.png dengan Read — cek teks, logo, orangnya wajar
-node gambar.mjs state/gambar.json             # kirim ke #gambar-promo
-```
-   Foto orang dibuat AI (OpenRouter) tanpa tulisan; teks & logo asli dipasang skrip.
-   Kalau foto gagal (mis. saldo OpenRouter < $1 → 402) skrip otomatis memakai ilustrasi
-   vektor — sebut penyebabnya di ringkasan. Gambar gagal TIDAK membatalkan video.
-   Belum ada draft `gambar` (sesi 2 terlewat)? Tulis spesifikasinya sendiri dulu.
-5. Simpan draft `{stage: "terkirim", …, seed, posting, gambarTerkirim}` (`posting` = ringkasan
+5. Simpan draft `{stage: "terkirim", …, seed, posting}` (`posting` = ringkasan
    paket posting: jam, platform, caption singkat, hashtag, komentar pertama).
 6. **Tower**: `status/hari-ini` (stage 4, label "Terkirim · posting 19:00"),
    `konten/<id>` video hari ini (+ field `posting`, `caption`),

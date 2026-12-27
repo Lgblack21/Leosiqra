@@ -1,0 +1,83 @@
+# Gambar promo dari Discord #gambar-promo → JPEG siap feed → Worker (analisis AI,
+# caption, posting ke Instagram/Facebook/Threads). Dipicu Worker (pollDiscordGambar)
+# lewat GITHUB_DISPATCH_TOKEN; konversi gambar berat CPU, jadi tidak di Worker.
+#
+# Secrets: PROMO_SECRET (unggah ke Worker).
+name: Gambar promo
+
+on:
+  workflow_dispatch:
+    inputs:
+      id: { description: "g-<id pesan Discord>", required: true }
+      url: { description: "URL lampiran Discord", required: true }
+      channel: { description: "ID channel Discord", required: true }
+      pesan: { description: "ID pesan Discord", required: true }
+      arahan: { description: "Teks yang Bos tulis bersama gambar", required: false, default: "" }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gambar-promo-${{ inputs.id }}
+  cancel-in-progress: false
+
+env:
+  API: https://membersite-leosiqra.leowendry.workers.dev
+
+jobs:
+  proses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: promo/siapkan-gambar.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Validasi input
+        env:
+          ID: ${{ inputs.id }}
+          URL: ${{ inputs.url }}
+          CH: ${{ inputs.channel }}
+          PESAN: ${{ inputs.pesan }}
+        run: |
+          [[ "$ID" =~ ^g-[0-9]{5,25}$ ]] || { echo "id tidak valid"; exit 1; }
+          [[ "$CH" =~ ^[0-9]{5,25}$ && "$PESAN" =~ ^[0-9]{5,25}$ ]] || { echo "channel/pesan tidak valid"; exit 1; }
+          [[ "$URL" =~ ^https://(cdn\.discordapp\.com|media\.discordapp\.net)/attachments/ ]] || { echo "URL bukan lampiran Discord"; exit 1; }
+
+      - name: Unduh & siapkan gambar
+        id: siap
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          pip install -q pillow
+          curl -sSfL --max-filesize 8388608 "$URL" -o masuk.bin
+          INFO=$(python3 promo/siapkan-gambar.py masuk.bin keluar.jpg)
+          echo "$INFO"
+          echo "info=$INFO" >> "$GITHUB_OUTPUT"
+          ls -la keluar.jpg
+
+      - name: Kirim ke Worker (analisis + posting)
+        env:
+          PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
+          ID: ${{ inputs.id }}
+          CH: ${{ inputs.channel }}
+          PESAN: ${{ inputs.pesan }}
+          ARAHAN: ${{ inputs.arahan }}
+          INFO: ${{ steps.siap.outputs.info }}
+        run: |
+          BINGKAI=$(echo "$INFO" | jq -r 'if .bingkai then "Rasio \(.asli) terlalu tinggi/lebar untuk feed IG → diberi bingkai jadi \(.jadi) (tidak ada yang terpotong)." else "" end')
+          curl -sS --fail-with-body --max-time 280 -H "x-promo-secret: $PROMO_SECRET" \
+            -F "image=@keluar.jpg;type=image/jpeg" --form-string "id=$ID" --form-string "channel=$CH" \
+            --form-string "pesan=$PESAN" --form-string "arahan=$ARAHAN" --form-string "bingkai=$BINGKAI" \
+            "$API/api/promo/gambar" | jq '{ok, aman, masalah, status, error, ig: .ig.url, fb: .fb.url, th: .th.url}'
+
+      - name: Kabari kalau gagal
+        if: failure()
+        env:
+          PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
+        run: |
+          curl -sS -H "x-promo-secret: $PROMO_SECRET" --form-string channel=gambar \
+            --form-string "text=⚠️ Gambar promo gagal diproses (belum ada yang diposting). Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "$API/api/promo/telegram" || true

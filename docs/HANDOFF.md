@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.68.1; app 1.1.0)
+Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.68.1; app 1.1.0; 4.68.2 menunggu)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-27 — 4.68.2 (Worker + workflow), menunggu "gas": gambar promo dari Discord → IG, FB, Threads.** Tanpa SQL, native tidak berubah.
+  Bos mengunggah gambar (PNG/JPG/WEBP ≤ 8 MB, teks pesan = arahan opsional) ke `#gambar-promo`. Cron tiap menit `pollDiscordGambar` (state R2 `promo/discord-gambar.json`; pertama kali hanya menandai pesan terbaru) → hanya dari pemilik server / `DISCORD_OWNER_IDS` → memicu `.github/workflows/gambar-promo.yml` (GITHUB_DISPATCH_TOKEN) → `promo/siapkan-gambar.py` (Pillow: JPEG, bingkai ke rasio 4:5…1,91, lebar ≤ 1440; konversi tidak di Worker karena paket Free 10 ms CPU) → `POST /api/promo/gambar` → simpan R2 `promo/images/g-<pesan>.jpg` → analisis `analisisGambarPromo` (OpenRouter `anthropic/claude-haiku-5.5`, override `PROMO_VISION_MODEL`; `google/gemini-2.5-flash` sudah tidak tersedia) dengan klaim dari `promo/content.mjs` (diimpor Worker) → lolos: antrean `jenis: "gambar"` postAt sekarang + `processPromoQueue` langsung; ditahan: postAt 2099 + tombol 🚀/⛔. Hasil link dibalas di pesan Discord asal.
+  Posting gambar: IG `media{image_url}` → publish (run yang sama), FB `/{page}/photos`, Threads `media_type IMAGE` (stepThreads diberi parameter jenis). YouTube dilewati. `processPromoQueue` kini pakai kunci R2 `promo/queue.lock` (5 mnt) supaya cron + gambar tidak posting dobel.
+  **Syarat:** Message Content Intent di bot Discord harus ON (kalau OFF, bot membalas petunjuk). Teruji: analisis AI asli (poster → lolos; contoh gambar Bos dengan "Koperasi Digital"/"Bible Center" → ditahan 3 masalah), Pillow 3 rasio, validasi endpoint (401/400) di wrangler dev, tsc, build. Belum teruji: posting gambar asli ke IG/FB/Threads (tes pertama = gambar pertama Bos).
 - **2026-12-27 — 4.68.1 (Worker + workflow + promo), LIVE 27 Des (run 52102829800, ikut membawa 4.67.2/4.67.3/4.68.0 yang menunggu): notifikasi tim pindah ke Discord + gambar promo harian.** Tanpa SQL, native tidak berubah. Branch `claude/sharp-hopper-bhzql2`.
   Bot Discord "Leosiqra Developer" (app 1586669011784171624) sudah di server Leosiqra (guild 1534276950078783498); kategori **LEOSIQRA TIM** + 8 channel sudah dibuat, ID-nya di `wrangler.toml` `DISCORD_CHANNELS`. Token bot = GitHub Secret `DISCORD_BOT_TOKEN`; `deploy-main.yml` memasangnya ke Worker (`wrangler secret put`) lalu mendaftarkan Interactions Endpoint URL `…workers.dev/api/promo/discord-interactions` sesudah deploy.
   Semua kiriman `/api/promo/telegram` (make.mjs, workflow, routine) ikut ke Discord; pilih channel dengan field `channel` (`video|gambar|artikel|dev|deploy|laporan|peringatan|admin`), tanpa itu ditebak (video→video, ⚠️/❌→peringatan, lainnya laporan). Telegram tetap jalan paralel; matikan dengan var Worker `NOTIFY_TELEGRAM = "0"` setelah Discord terbukti. Tombol hanya untuk admin server (izin Administrator) atau `DISCORD_OWNER_IDS`.

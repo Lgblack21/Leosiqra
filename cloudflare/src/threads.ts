@@ -148,7 +148,13 @@ export function captionThreads(caption: string): { teks: string; topik?: string 
  * Satu langkah per cron: buat wadah → tunggu selesai diproses → terbitkan. Wadah tetap diingat saat
  * penerbitan gagal, dan statusnya dicek dulu, supaya jawaban yang hilang tidak membuat posting dobel.
  */
-export async function stepThreads(akun: ThreadsAkun | null, st: ThreadsPostState, videoUrl: () => Promise<string>, caption: string) {
+export async function stepThreads(
+  akun: ThreadsAkun | null,
+  st: ThreadsPostState,
+  videoUrl: () => Promise<string>,
+  caption: string,
+  jenis: "VIDEO" | "IMAGE" = "VIDEO"
+) {
   if (st.id) return;
   if (!akun?.userId) throw new Error(akun?.error ?? "token Threads belum siap");
   const { token, userId } = akun;
@@ -156,7 +162,13 @@ export async function stepThreads(akun: ThreadsAkun | null, st: ThreadsPostState
     const { teks, topik } = captionThreads(caption);
     const wadah = await panggil(
       `${VERSI}/${userId}/threads`,
-      { media_type: "VIDEO", video_url: await videoUrl(), text: teks, ...(topik ? { topic_tag: topik } : {}), access_token: token },
+      {
+        media_type: jenis,
+        ...(jenis === "IMAGE" ? { image_url: await videoUrl() } : { video_url: await videoUrl() }),
+        text: teks,
+        ...(topik ? { topic_tag: topik } : {}),
+        access_token: token,
+      },
       "POST"
     );
     if (!wadah.id) throw new Error("Threads tidak memberi id wadah");
@@ -166,7 +178,7 @@ export async function stepThreads(akun: ThreadsAkun | null, st: ThreadsPostState
   const cek = await panggil(`${VERSI}/${st.container}`, { fields: "status,error_message", access_token: token });
   if (cek.status === "ERROR" || cek.status === "EXPIRED") {
     st.container = undefined;
-    throw new Error(`Threads gagal memproses video: ${String(cek.error_message ?? cek.status)}`);
+    throw new Error(`Threads gagal memproses ${jenis === "IMAGE" ? "gambar" : "video"}: ${String(cek.error_message ?? cek.status)}`);
   }
   if (cek.status === "PUBLISHED") {
     // Sudah terbit di percobaan sebelumnya, tapi jawabannya tidak sampai.
