@@ -11,6 +11,7 @@ import {
 import { computeCardCycle, clampCycleDay, lastStatementDate, dueDateFor, daysBetween, type CardCycleSettings } from "../../src/lib/creditCycle";
 import { AKTIVITAS, KONDISI, METODE_KEYS, type FitProfile, type Gerakan, type Metode, type MetodeKey } from "../../src/lib/olahraga/types";
 import { aman as escapeHtml, catatanKecil, emailKodeMasuk, judulEmail, kerangkaEmail, kotakInfo, paragraf, subjudul, tombol } from "../../src/lib/email/template";
+import { akunThreads, stepThreads } from "./threads";
 import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
 import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
 import { namaKategori } from "../../src/lib/bahasa/namaBawaan";
@@ -81,6 +82,9 @@ export interface Env {
   // Business, tidak kedaluwarsa — dipakai juga untuk Halaman Facebook lewat FB_PAGE_ID).
   IG_ACCESS_TOKEN?: string;
   FB_PAGE_ID?: string;
+  // Threads (lihat threads.ts): token akun + Threads app secret (bukan app secret Meta yang utama).
+  THREADS_ACCESS_TOKEN?: string;
+  THREADS_APP_SECRET?: string;
   YT_CLIENT_ID?: string;
   YT_CLIENT_SECRET?: string;
   YT_REFRESH_TOKEN?: string;
@@ -2635,7 +2639,7 @@ async function handlePromoTelegram(request: Request, env: Env) {
       const rows = [PROMO_RATINGS.map((label, n) => ({ text: label, callback_data: `r:${id}:${n + 1}` }))];
       // Video yang masuk antrean posting otomatis: bisa dibatalkan / dipercepat.
       const on = promoPostingEnabled(env);
-      if (form.get("schedule") === "1" && (on.ig || on.yt || on.fb)) {
+      if (form.get("schedule") === "1" && (on.ig || on.yt || on.fb || on.th)) {
         rows.push([
           { text: "⛔ Batal posting", callback_data: `q:${id}:x` },
           { text: "🚀 Posting sekarang", callback_data: `q:${id}:p` },
@@ -2990,6 +2994,7 @@ type PromoQueueItem = {
   ig?: PromoPlatformState;
   yt?: PromoPlatformState;
   fb?: PromoPlatformState;
+  th?: PromoPlatformState;
   metrics?: { ig?: Record<string, number>; yt?: Record<string, number>; at?: string };
 };
 
@@ -2998,6 +3003,7 @@ const promoPostingEnabled = (env: Env) => ({
   yt: Boolean(env.YT_CLIENT_ID && env.YT_CLIENT_SECRET && env.YT_REFRESH_TOKEN),
   // Halaman Facebook hanya dengan token System User (token Halaman diturunkan darinya).
   fb: Boolean(env.FB_PAGE_ID && isMetaBusinessToken(env.IG_ACCESS_TOKEN ?? "")),
+  th: Boolean(env.THREADS_ACCESS_TOKEN),
 });
 
 const loadPromoQueue = async (env: Env): Promise<PromoQueueItem[]> => {
@@ -3046,7 +3052,7 @@ async function handlePromoMedia(request: Request, env: Env, url: URL, id: string
 }
 
 // POST /api/promo/queue {id, title, caption, postAt?} — daftarkan video ke antrean.
-// POST /api/promo/queue {id, ulang: ["ig","fb"], postAt?} — posting ulang video yang sudah ada di antrean
+// POST /api/promo/queue {id, ulang: ["ig","fb","th"], postAt?} — posting ulang video yang sudah ada di antrean
 // HANYA ke platform yang belum berhasil (mis. IG/FB gagal karena token/Halaman Meta). Platform yang sudah
 // punya id tidak pernah diulang → tidak ada posting dobel (YouTube tetap aman).
 async function handlePromoQueue(request: Request, env: Env) {
@@ -3061,11 +3067,11 @@ async function handlePromoQueue(request: Request, env: Env) {
   const items = await loadPromoQueue(env);
   if (p.ulang !== undefined) {
     const names = Array.isArray(p.ulang) ? [...new Set(p.ulang.map(String))] : [];
-    if (!names.length || names.some((n) => n !== "ig" && n !== "fb" && n !== "yt")) return json({ error: "ulang harus berisi ig/fb/yt." }, { status: 400 });
+    if (!names.length || names.some((n) => n !== "ig" && n !== "fb" && n !== "yt" && n !== "th")) return json({ error: "ulang harus berisi ig/fb/yt/th." }, { status: 400 });
     const item = items.find((x) => x.id === id);
     if (!item) return json({ error: "Video ini tidak ada di antrean." }, { status: 404 });
     if (item.status === "terjadwal") return json({ error: "Video ini masih terjadwal." }, { status: 409 });
-    const reset = (names as ("ig" | "fb" | "yt")[]).filter((n) => !item[n]?.id);
+    const reset = (names as ("ig" | "fb" | "yt" | "th")[]).filter((n) => !item[n]?.id);
     if (!reset.length) return json({ error: "Semua platform yang diminta sudah terposting." }, { status: 409 });
     for (const n of reset) item[n] = {};
     item.status = "terjadwal";
@@ -3082,7 +3088,7 @@ async function handlePromoQueue(request: Request, env: Env) {
     createdAt: nowIso(),
   };
   const i = items.findIndex((x) => x.id === id);
-  if (i >= 0) items[i] = { ...items[i], ...item, ig: items[i].ig, yt: items[i].yt, fb: items[i].fb };
+  if (i >= 0) items[i] = { ...items[i], ...item, ig: items[i].ig, yt: items[i].yt, fb: items[i].fb, th: items[i].th };
   else items.push(item);
   await savePromoQueue(env, items);
   return json({ ok: true, postAt, enabled: promoPostingEnabled(env) });
@@ -3217,6 +3223,16 @@ async function handlePromoMetaCheck(request: Request, env: Env) {
       .then((d) => ({ ok: true, name: d.name }))
       .catch((e) => ({ ok: false, error: String(e instanceof Error ? e.message : e) }));
   }
+  if (env.THREADS_ACCESS_TOKEN) {
+    out.threads = await akunThreads(env, (teks) => promoTelegram(env, teks))
+      .then((a) => ({
+        ok: Boolean(a?.panjang && !a.error),
+        username: a?.username || undefined,
+        berakhir: a?.berakhir ? new Date(a.berakhir).toISOString() : undefined,
+        error: a?.error,
+      }))
+      .catch((e) => ({ ok: false, error: String(e instanceof Error ? e.message : e) }));
+  }
   return json(out);
 }
 
@@ -3318,11 +3334,17 @@ async function processPromoQueue(env: Env) {
   await ensurePromoWebhook(env).catch((error) => console.error("webhook Telegram:", error));
   if (!env.FILES_BUCKET) return;
   const on = promoPostingEnabled(env);
+  // Selalu dipanggil (bukan hanya saat ada video) supaya token baru langsung ditukar ke 60 hari.
+  const threads = await akunThreads(env, (teks) => promoTelegram(env, teks)).catch((error) => {
+    console.error("token Threads:", error);
+    return null;
+  });
+  const stepTh = (e: Env, item: PromoQueueItem) => stepThreads(threads, (item.th ??= {}), () => promoMediaUrl(e, item.id), item.caption);
   const items = await loadPromoQueue(env);
   let changed = false;
   for (const item of items) {
     if (item.status !== "terjadwal" || Date.parse(item.postAt) > Date.now()) continue;
-    for (const [name, enabled, step] of [["ig", on.ig, stepInstagram], ["yt", on.yt, stepYoutube], ["fb", on.fb, stepFacebook]] as const) {
+    for (const [name, enabled, step] of [["ig", on.ig, stepInstagram], ["yt", on.yt, stepYoutube], ["fb", on.fb, stepFacebook], ["th", on.th, stepTh]] as const) {
       const st = (item[name] ??= {});
       if (!enabled || st.id || (st.tries ?? 0) >= 3) continue;
       try {
@@ -3331,11 +3353,12 @@ async function processPromoQueue(env: Env) {
       } catch (error) {
         st.tries = (st.tries ?? 0) + 1;
         st.error = String(error instanceof Error ? error.message : error).slice(0, 200);
-        if (name !== "yt") st.container = undefined;
+        // Threads mengurus wadahnya sendiri (lihat stepThreads).
+        if (name !== "yt" && name !== "th") st.container = undefined;
       }
       changed = true;
     }
-    const states = [on.ig ? item.ig : null, on.yt ? item.yt : null, on.fb ? item.fb : null].filter(Boolean) as PromoPlatformState[];
+    const states = [on.ig ? item.ig : null, on.yt ? item.yt : null, on.fb ? item.fb : null, on.th ? item.th : null].filter(Boolean) as PromoPlatformState[];
     const finished = states.every((s) => s.id || (s.tries ?? 0) >= 3);
     if (states.length && finished) {
       item.status = states.some((s) => s.id) ? "terposting" : "gagal";
@@ -3345,6 +3368,7 @@ async function processPromoQueue(env: Env) {
         on.ig ? `Instagram: ${item.ig?.url || item.ig?.error || "-"}` : "",
         on.yt ? `YouTube: ${item.yt?.url || item.yt?.error || "-"}` : "",
         on.fb ? `Facebook: ${item.fb?.url || item.fb?.error || "-"}` : "",
+        on.th ? `Threads: ${item.th?.url || item.th?.error || "-"}` : "",
       ].filter(Boolean);
       await promoTelegram(env, lines.join("\n"));
     }
