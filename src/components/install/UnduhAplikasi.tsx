@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Check, Copy, Download, KeyRound, Loader2, Share, Smartphone } from 'lucide-react';
+import { BantuanBlokir } from '@/components/install/BantuanBlokir';
 import { APK_URL, unduhApkTerbaru } from '@/lib/apkUpdate';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isAppMode } from '@/lib/authNext';
@@ -136,6 +137,7 @@ export function UnduhSection() {
               <Share size={16} /> {tr('Pasang di iPhone')}
             </Link>
           </div>
+          {p !== 'ios' && <BantuanBlokir onWhite className="mt-4 max-w-xl bg-white" />}
           {p === 'ios' && (
             <p className="mt-4 text-xs text-slate-500">
               {tr('HP kamu Android?')}{' '}
@@ -285,6 +287,7 @@ export function PasangSetelahDaftar({ onDone }: { onDone: () => void }) {
               <TombolUnduhApk className="h-12 w-full rounded-full bg-indigo-600 fs-15 font-bold text-white hover:bg-indigo-700">
                 {tr('Unduh APK')}
               </TombolUnduhApk>
+              <BantuanBlokir />
             </div>
           </>
         ) : p === 'ios' ? (

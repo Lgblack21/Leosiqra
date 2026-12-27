@@ -48,8 +48,7 @@ jenis baru, perbarui tiga-tiganya (halaman `/privacy`, file ini, privacy manifes
 
 ## Google Play — Pembaca Notifikasi bank (akses notifikasi)
 
-Keputusan Bos 27 Des 2026: fitur ini ikut di rilis Play pertama. Hanya ada di versi Play & APK uji
-(`android/app/src/notifbank/AndroidManifest.xml`), tidak di APK GitHub.
+Keputusan Bos 27 Des 2026: fitur ini ikut di rilis Play pertama dan di APK unduhan website (sejak Aplikasi 1.2.0).
 
 **Tidak menambah jenis data di tabel Data safety.** Nominal, jenis, nama toko, nama aplikasi, dan waktu
 masuk "Info keuangan lainnya" yang sudah ada (opsional untuk fitur ini). Teks notifikasi dan daftar aplikasi

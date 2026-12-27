@@ -8,6 +8,7 @@ import { AlertTriangle, ArrowRight, Check, Copy, Download, Laptop, MessageCircle
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { InstallAnimation, APP_INFO, type InstallApp } from '@/components/install/InstallAnimation';
+import { BantuanBlokir } from '@/components/install/BantuanBlokir';
 import { LANGKAH_APK, QrPasang, TombolUnduhApk } from '@/components/install/UnduhAplikasi';
 import { Kaya } from '@/components/situs/Kaya';
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isNativeApp, type Platform } from '@/lib/pwaInstall';
@@ -302,6 +303,7 @@ export default function InstallPage() {
                   )}
                 </p>
                 <TombolUnduhApk className="lp-btn mt-4 rounded-2xl px-5 py-3 text-sm font-bold">{tr('Unduh APK')}</TombolUnduhApk>
+                <BantuanBlokir onWhite className="mt-4 bg-white" />
                 <p className="mt-6 text-sm font-bold text-slate-700">{tr('Tanpa APK, langsung dari Chrome:')}</p>
               </div>
             )}

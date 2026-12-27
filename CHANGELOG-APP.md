@@ -33,7 +33,10 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 ## 1.2.0 — 2026-12-27 — Baca notifikasi bank & e-wallet
 
-- (tulis perubahan yang terasa user di sini)
+- Leosiqra bisa membaca notifikasi transaksi dari bank dan e-wallet yang kamu pilih, lalu kamu simpan atau tolak.
+  Fiturnya mati sampai kamu menyalakannya di Pengaturan → Pembaca Notifikasi.
+- Teks notifikasi dibaca di HP dan tidak dikirim. Notifikasi berisi OTP atau kode dilewati.
+- Kalau Play Protect memblokir pemasangan, versi 1.1.0 tanpa fitur ini tetap bisa dipakai.
 
 ## 1.1.0 — 2026-12-22 — Kunci aplikasi pakai sidik jari / Face ID
 

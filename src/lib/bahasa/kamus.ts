@@ -4606,6 +4606,18 @@ export const KAMUS = {
   '{a} dimatikan — datanya tetap aman.': ['{a} turned off — its data is safe.', '已关闭{a}，数据仍然保留。'],
   '{a} aktif di menu.': ['{a} is on in the menu.', '{a}已显示在菜单中。'],
   '{a} aktif': ['{a} active', '已启用 {a} 个'],
+  'Pemasangan diblokir Play Protect?': ['Install blocked by Play Protect?', '安装被 Play Protect 阻止？'],
+  'Google bisa memblokir APK dari luar Play Store yang meminta akses notifikasi. Leosiqra memakainya untuk fitur baca notifikasi bank, yang mati sampai kamu menyalakannya sendiri.':
+    [
+      'Google may block APKs from outside the Play Store that ask for notification access. Leosiqra uses it for reading bank notifications, which stays off until you turn it on yourself.',
+      'Google 可能会阻止来自 Play 商店以外且要求通知访问权限的 APK。Leosiqra 将其用于读取银行通知，在你亲自开启之前该功能保持关闭。',
+    ],
+  'Kalau terblokir, pakai versi 1.1.0 yang tidak meminta izin itu. Akun dan datanya sama, hanya tanpa fitur baca notifikasi.':
+    [
+      'If it’s blocked, use version 1.1.0, which doesn’t ask for that permission. Same account and data, just without notification reading.',
+      '如果被阻止，请使用不要求该权限的 1.1.0 版本。账户和数据相同，只是没有读取通知的功能。',
+    ],
+  'Unduh versi tanpa baca notifikasi': ['Download the version without notification reading', '下载不含读取通知功能的版本'],
   'Baca langsung dari HP ini': ['Read directly on this phone', '在本机直接读取'],
   'Ada transaksi di bank atau e-wallet pilihanmu, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak.': [
     'When a bank or e-wallet you picked has a transaction, Leosiqra notifies you. Open it, then save or reject.',
