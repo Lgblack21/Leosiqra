@@ -207,7 +207,13 @@ export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatE
   const judul = satuBaris(email.judul, 300);
   // HTML diutamakan: versi teks polos email bank sering kosong atau cuma "buka di browser".
   const dariHtml = email.html ? alat.htmlKeTeks(email.html) : "";
-  const isi = (ADA_RUPIAH.test(dariHtml) || !email.teks.trim() ? dariHtml : email.teks).replace(/\u00a0/g, " ").slice(0, 12_000);
+  const isi = (ADA_RUPIAH.test(dariHtml) || !email.teks.trim() ? dariHtml : email.teks)
+    .slice(0, 40_000)
+    .split("\n")
+    .map((b) => b.replaceAll("\u00a0", " ").trim())
+    .filter(Boolean) // baris kosong beruntun membuat regex label lambat
+    .join("\n")
+    .slice(0, 12_000);
 
   const konfirmasi = bacaKonfirmasiGmail(dari, judul, `${email.teks}\n${email.html}`);
   if (konfirmasi) {
