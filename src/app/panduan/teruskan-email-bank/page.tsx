@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 const faq: GuideFaq[] = [
   {
     q: 'Apakah Leosiqra bisa membaca semua email saya?',
-    a: 'Tidak. Leosiqra tidak masuk ke Gmail Anda dan hanya menerima email yang Anda teruskan. Karena itu langkah 4 (mematikan penerusan semua email) dan filter di langkah 6 penting.',
+    a: 'Tidak. Leosiqra tidak masuk ke Gmail Anda dan hanya menerima email yang Anda teruskan. Filter di langkah 2 membuat hanya email dari bank yang diteruskan.',
   },
   {
     q: 'Apakah isi emailnya disimpan?',
@@ -38,7 +38,7 @@ const faq: GuideFaq[] = [
   },
   {
     q: 'Gmail menulis "Alamat penerusan tidak valid", apa yang salah?',
-    a: 'Kalau pesannya dilanjutkan "Anda telah memiliki semua email masuk yang ditujukan ke alamat ini" dan alamat catat-… sudah tertulis di setelan itu, alamatnya sudah tersimpan. Tekan Oke, muat ulang halamannya, lalu lanjut ke langkah 4. Kalau alamatnya belum tertulis, salin ulang dari Leosiqra dan coba lagi.',
+    a: 'Itu bisa muncul kalau alamatnya diketik di kotak Teruskan salinan email yang masuk ke di Setelan. Tambahkan alamatnya lewat layar filter (langkah 3), lalu setujui konfirmasinya.',
   },
   {
     q: 'Bagaimana dengan Yahoo Mail?',
@@ -76,57 +76,17 @@ export default function TeruskanEmailBankPage() {
         </li>
       </ul>
 
-      <h2>1. Buka setelan penerusan Gmail</h2>
-      <p>
-        Klik ikon gerigi, <strong>Lihat semua setelan</strong>, lalu tab <strong>Penerusan dan POP/IMAP</strong>. Kalau
-        Anda punya beberapa akun Google, lihat foto profil di kanan atas untuk memastikan akunnya benar.
-      </p>
-      <Gambar>
-        <GambarGmail jenis="setelan" />
-      </Gambar>
-
-      <h2>2. Masukkan alamat khusus Anda</h2>
-      <p>
-        Kalau ada tombol <strong>Tambahkan alamat penerusan</strong>, klik tombolnya, tempel alamat dari Leosiqra, lalu
-        klik Berikutnya, Lanjutkan, dan OK.
-      </p>
-      <Gambar>
-        <GambarGmail jenis="tombol" />
-      </Gambar>
-      <p>
-        Kalau yang ada kotak kosong, pilih <strong>Teruskan salinan email yang masuk ke</strong>, tempel alamatnya, lalu
-        klik <strong>Simpan Perubahan</strong>.
-      </p>
-      <Gambar>
-        <GambarGmail jenis="kotak" />
-      </Gambar>
-
-      <h2>3. Setujui konfirmasi dari Gmail</h2>
-      <p>
-        Kembali ke Leosiqra dan tunggu beberapa menit. Kotak kuning <strong>Gmail minta konfirmasi</strong> akan muncul.
-        Buka halaman konfirmasinya, setujui, lalu ketuk Sudah dikonfirmasi.
-      </p>
-      <p>
-        Kalau di Gmail sudah tertulis <strong>Anda meneruskan email Anda ke</strong> alamat catat-…, konfirmasinya bisa
-        tidak muncul. Langsung lanjut ke langkah 4.
-      </p>
-
-      <h2>4. Matikan penerusan semua email</h2>
-      <p>
-        Muat ulang setelan Gmail tadi, pilih <strong>Nonaktifkan</strong>, lalu Simpan Perubahan. Jangan dilewat: kalau
-        dibiarkan menyala, semua email masuk ikut diteruskan, bukan hanya dari bank.
-      </p>
-      <Gambar>
-        <GambarGmail jenis="nonaktif" />
-      </Gambar>
-
-      <h2>5. Pilih bank di Leosiqra</h2>
+      <h2>1. Pilih bank di Leosiqra</h2>
       <p>
         Di Leosiqra, ketuk bank dan e-wallet yang Anda pakai. Leosiqra menuliskan alamat pengirimnya, misalnya{' '}
         <strong>bca.co.id OR klikbca.com</strong> untuk BCA. Ketuk <strong>Salin</strong>.
       </p>
 
-      <h2>6. Tempel di pencarian Gmail</h2>
+      <h2>2. Tempel di pencarian Gmail</h2>
+      <p>
+        Buka Gmail. Kalau Anda punya beberapa akun Google, lihat foto profil di kanan atas untuk memastikan akunnya
+        benar.
+      </p>
       <ol>
         <li>Klik ikon opsi di ujung kanan kotak pencarian Gmail.</li>
         <li>
@@ -141,22 +101,41 @@ export default function TeruskanEmailBankPage() {
         <GambarGmail jenis="cari" />
       </Gambar>
 
-      <h2>7. Teruskan ke Leosiqra</h2>
+      <h2>3. Tambahkan alamat khusus Anda</h2>
       <p>
-        Centang <strong>Teruskan ke</strong>, pilih alamat khusus Anda, lalu klik <strong>Buat filter</strong>.
+        Di daftar yang muncul, klik <strong>Tambahkan alamat penerusan</strong> di sebelah Teruskan. Tempel alamat dari
+        Leosiqra, lalu klik Berikutnya, Lanjutkan, dan Oke.
+      </p>
+      <Gambar>
+        <GambarGmail jenis="tambah" />
+      </Gambar>
+
+      <h2>4. Setujui konfirmasi dari Gmail</h2>
+      <p>
+        Kembali ke Leosiqra dan tunggu beberapa menit. Kotak kuning <strong>Gmail minta konfirmasi</strong> akan muncul.
+        Buka halaman konfirmasinya, setujui, lalu ketuk Sudah dikonfirmasi.
+      </p>
+
+      <h2>5. Nyalakan filternya</h2>
+      <p>
+        Muat ulang Gmail dan ulangi langkah 2 sampai Buat filter. Centang <strong>Teruskan</strong>, pilih alamat khusus
+        Anda, lalu klik <strong>Buat filter</strong>.
       </p>
       <Gambar>
         <GambarGmail jenis="filter" />
       </Gambar>
-
+      <p>
+        Di Setelan Gmail, biarkan penerusan tetap <strong>Nonaktifkan</strong>. Kalau dinyalakan, semua email masuk ikut
+        diteruskan, bukan hanya dari bank.
+      </p>
       <p>
         Filter hanya berlaku untuk email baru. Begitu ada email transaksi, usulannya muncul di Kotak Masuk Leosiqra.
         Tidak ada yang tercatat sebelum Anda menekan Simpan.
       </p>
       <p>
-        Langkah di Gmail mengikuti{' '}
+        Baca juga{' '}
         <a href="https://support.google.com/mail/answer/10957?hl=id" target="_blank" rel="noopener noreferrer">
-          bantuan resmi Google
+          bantuan resmi Google tentang penerusan email
         </a>
         .
       </p>
