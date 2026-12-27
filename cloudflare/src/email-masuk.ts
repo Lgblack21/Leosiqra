@@ -31,8 +31,11 @@ export type AlatEmail = {
   kabari: (userId: string, judul: string, isi: string, url: string) => Promise<void>;
   htmlKeTeks: (html: string) => string;
 };
-export type PesanEmail = { to: string; raw: ReadableStream<Uint8Array>; setReject(alasan: string): void };
+export type PesanEmail = { from: string; to: string; raw: ReadableStream<Uint8Array>; setReject(alasan: string): void };
 type Konfirmasi = { dari: string | null; link: string | null; kode: string | null; pada: string };
+// Isi konfirmasi_json. `gmail` = Gmail yang sudah tersambung: permintaan & kiriman dari Gmail lain ditolak
+// sampai user menekan Ganti alamat. `selesai` = kotak konfirmasinya tidak perlu ditampilkan lagi.
+type Sambungan = Konfirmasi & { gmail?: string | null; selesai?: boolean };
 
 const sekarang = () => new Date().toISOString();
 const tanggalWib = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
@@ -49,6 +52,26 @@ const kodeBaru = () => {
   return kode;
 };
 const alamat = (kode: string) => `catat-${kode}@${DOMAIN}`;
+const ALAMAT_TERSEMBUNYI = `catat-••••••@${DOMAIN}`;
+
+const bacaSambungan = (isi: string | null | undefined): Sambungan | null => {
+  try {
+    return isi ? (JSON.parse(isi) as Sambungan) : null;
+  } catch {
+    return null;
+  }
+};
+/** Gmail mengabaikan titik dan "+label" di depan @, jadi keduanya dianggap akun yang sama. */
+const akunEmail = (a: string) => {
+  const [depan, domain = ""] = a.trim().toLowerCase().split("@");
+  const polos = depan.split("+")[0];
+  return `${/^(?:gmail|googlemail)\.com$/.test(domain) ? polos.replace(/\./g, "") : polos}@${domain.replace("googlemail.com", "gmail.com")}`;
+};
+/** Akun yang meneruskan, dari pengirim amplop Gmail "nama+caf_=tujuan=domain@gmail.com". null = tidak diketahui. */
+export const akunPenerus = (amplop: string): string | null => {
+  const m = /^<?([^<>\s]+?)\+caf_=[^@\s]*@([a-z0-9.-]+)>?$/i.exec(amplop.trim());
+  return m ? `${m[1]}@${m[2]}`.toLowerCase() : null;
+};
 
 // ── Membaca isi email ───────────────────────────────────────────────────────
 
@@ -84,16 +107,21 @@ const BELUM_TERJADI = /\b(?:tagihan|jatuh tempo|invoice|e-?statement|laporan|rin
 const MASUK = /\b(?:(?:dana|uang|transfer) (?:telah |sudah )?(?:masuk|diterima)|penerimaan (?:dana|transfer)|(?:kamu|anda) (?:telah |sudah |baru saja |berhasil )*menerima|incoming transfer|(?:you(?:'ve| have)? )received|refund|pengembalian (?:dana|uang))\b/i;
 const KELUAR = /\b(?:pembayaran|membayar|pembelian|belanja|transfer|qris|transaksi|debit|tarik tunai|penarikan|top ?-?up|payment|purchase|withdrawal)\b/i;
 const PINDAH = /\btransfer\b|\btop ?-?up\b|isi saldo|tarik tunai|penarikan|bi-?fast/i;
-const LABEL_NAMA_KELUAR = "(?:nama )?(?:penerima|merchant(?: ?/ ?atm)?|toko|tujuan)|(?:pembayaran|transfer|dibayar(?:kan)?) (?:ke|kepada)|recipient(?: name)?|merchant name|beneficiary(?: name)?";
+const LABEL_NAMA_KELUAR = "merchant name|recipient(?: name)?|beneficiary(?: name)?|(?:payment|paid|pay|transfer(?:red)?) to|(?:pembayaran|transfer|dibayar(?:kan)?) (?:ke|kepada)|(?:nama )?(?:penerima|merchant(?: ?/ ?atm)?|toko|tujuan)";
 const LABEL_NAMA_MASUK = "(?:nama )?pengirim|sender(?: name)?|dari";
 const BUKAN_NAMA = /^(?:bank|rekening|rek|nomor|no|nama|tanggal|jam|waktu|status|nominal|jumlah|total|biaya|metode|sumber|jenis|kategori|berita|catatan|account|date|amount|rp|idr)\b/i;
 
+// "Merchant PAN 9360…", "Merchant Location JAKARTA": label lain yang kebetulan berawalan sama, bukan nama tujuan.
+const LANJUTAN_LABEL = /^(?:pan|m?id|nmid|name|nama|code|kode|city|kota|location|lokasi|address|alamat|category|kategori|type|tipe|criteria|kriteria|reference|referensi|ref)\b/i;
+
 const semuaNilai = (teks: string, re: RegExp) => [...new Set([...teks.matchAll(re)].map((m) => angkaRupiah(m[1])).filter((n) => n > 0))];
 
+// Tabel email BCA jadi tiga baris sesudah tag HTML-nya dibuang: "Pembayaran Ke", ":", lalu namanya.
 const namaDariLabel = (teks: string, label: string): string | null => {
-  for (const m of teks.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:${label})[ \\t]*[:-]?[ \\t]*(?:\\n[ \\t]*)?[:-]?[ \\t]*([^\\n]{2,80})`, "gi"))) {
+  for (const m of teks.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:${label})(?![\\p{L}\\d])([ \\t]*(?:\\n[ \\t]*)?[:-]?[ \\t]*(?:\\n[ \\t]*)?)([^\\n]{2,80})`, "giu"))) {
+    if (!/[:\n-]/.test(m[1]) && LANJUTAN_LABEL.test(m[2])) continue;
     // Nomor rekening, kartu, dan HP tidak ikut ke catatan.
-    const nama = m[1].replace(/[\d*xX•.-]*\d{3,}[\d*xX•.-]*/g, " ").replace(/[*•]+/g, " ").replace(/\s+/g, " ").replace(/^[\s:(-]+|[\s,;:()-]+$/g, "");
+    const nama = m[2].replace(/[\d*xX•.-]*\d{3,}[\d*xX•.-]*/g, " ").replace(/[*•]+/g, " ").replace(/\s+/g, " ").replace(/^[\s:(-]+|[\s,;:()-]+$/g, "");
     if (nama.length >= 2 && /^\p{L}/u.test(nama) && !BUKAN_NAMA.test(nama)) return nama.slice(0, 60);
   }
   return null;
@@ -148,6 +176,12 @@ export const bacaKonfirmasiGmail = (dari: string, judul: string, mentah: string)
   return { dari: pemilik?.slice(0, 120) ?? null, link: link && link.length <= 600 ? link : null, kode };
 };
 
+/** konfirmasi_json sesudah tersambung: link & kodenya dibuang, Gmail-nya dikunci. */
+const tersambung = (s: Sambungan | null, penerus: string | null): string | null => {
+  const gmail = s?.gmail ?? penerus ?? s?.dari ?? null;
+  return gmail ? JSON.stringify({ dari: null, link: null, kode: null, pada: s?.pada ?? sekarang(), gmail, selesai: true } satisfies Sambungan) : null;
+};
+
 // ── Menerima email ──────────────────────────────────────────────────────────
 
 const bacaAwal = async (raw: ReadableStream<Uint8Array>): Promise<Uint8Array> => {
@@ -180,13 +214,13 @@ const sidik = async (data: string | Uint8Array<ArrayBuffer>) =>
  */
 export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatEmail): Promise<void> {
   const kode = /^catat-([a-z0-9]{12})@/.exec(pesan.to.toLowerCase())?.[1];
-  let pemilik: { user_id: string } | null = null;
+  let pemilik: { user_id: string; konfirmasi_json: string | null } | null = null;
   if (kode) {
     try {
       pemilik = await db
-        .prepare("SELECT e.user_id FROM email_masuk e JOIN users u ON u.id = e.user_id WHERE e.kode = ? AND COALESCE(u.status, '') <> 'NONAKTIF'")
+        .prepare("SELECT e.user_id, e.konfirmasi_json FROM email_masuk e JOIN users u ON u.id = e.user_id WHERE e.kode = ? AND COALESCE(u.status, '') <> 'NONAKTIF'")
         .bind(kode)
-        .first<{ user_id: string }>();
+        .first<{ user_id: string; konfirmasi_json: string | null }>();
     } catch (error) {
       if (!tabelEmailBelumAda(error)) throw error;
     }
@@ -196,6 +230,15 @@ export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatE
     return;
   }
   const userId = pemilik.user_id;
+  const sambungan = bacaSambungan(pemilik.konfirmasi_json);
+  const terkunci = sambungan?.gmail ?? null;
+  // Yang ditolak hanya penerus yang jelas akun lain. Kalau tidak diketahui, emailnya tetap diterima
+  // supaya email bank milik user sendiri tidak hilang; usulannya toh harus disetujui dulu.
+  const penerus = akunPenerus(pesan.from);
+  if (terkunci && penerus && akunEmail(penerus) !== akunEmail(terkunci)) {
+    pesan.setReject("Alamat ini terhubung ke akun email lain");
+    return;
+  }
 
   const hari = tanggalWib(Date.now());
   // Batas harian: alamat yang bocor tidak bisa membanjiri Kotak Masuk.
@@ -228,7 +271,12 @@ export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatE
 
   const konfirmasi = bacaKonfirmasiGmail(dari, judul, `${email.teks}\n${email.html}`);
   if (konfirmasi) {
-    await db.prepare("UPDATE email_masuk SET konfirmasi_json = ? WHERE user_id = ?").bind(JSON.stringify({ ...konfirmasi, pada: sekarang() }), userId).run();
+    if (terkunci && konfirmasi.dari && akunEmail(konfirmasi.dari) !== akunEmail(terkunci)) {
+      pesan.setReject("Alamat ini terhubung ke akun email lain");
+      return;
+    }
+    const baru: Sambungan = { ...konfirmasi, pada: sekarang(), gmail: terkunci };
+    await db.prepare("UPDATE email_masuk SET konfirmasi_json = ? WHERE user_id = ?").bind(JSON.stringify(baru), userId).run();
     await alat.kabari(userId, "Konfirmasi penerusan email", "Gmail minta konfirmasi. Buka Pembaca Notifikasi untuk menyelesaikan.", "/dashboard?pengaturan=notif-reader");
     return;
   }
@@ -275,7 +323,7 @@ export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatE
          VALUES (?, ?, 'email', ?, 'BARU', ?, ?, ?, ?, ?)`,
       )
       .bind(crypto.randomUUID(), userId, ref, samarkanNomor(judul) || null, pengirim || null, usulan ? JSON.stringify(usulan) : null, new Date(waktu).toISOString(), sekarang()),
-    db.prepare("UPDATE email_masuk SET terakhir_pada = ?, konfirmasi_json = NULL WHERE user_id = ?").bind(sekarang(), userId),
+    db.prepare("UPDATE email_masuk SET terakhir_pada = ?, konfirmasi_json = ? WHERE user_id = ?").bind(sekarang(), tersambung(sambungan, penerus), userId),
   ]);
   if (!simpan.meta.changes) return;
   await alat.kabari(
@@ -292,19 +340,21 @@ type Baris = { kode: string; konfirmasi_json: string | null; terakhir_pada: stri
 
 export const statusEmail = async (db: D1Database, userId: string) => {
   const r = await db.prepare("SELECT kode, konfirmasi_json, terakhir_pada, hari, jumlah_ai FROM email_masuk WHERE user_id = ?").bind(userId).first<Baris>();
-  let konfirmasi: Konfirmasi | null = null;
-  try {
-    konfirmasi = r?.konfirmasi_json ? (JSON.parse(r.konfirmasi_json) as Konfirmasi) : null;
-  } catch {
-    konfirmasi = null;
-  }
-  if (konfirmasi && !(Date.now() - Date.parse(konfirmasi.pada) < MAKS_USIA_KONFIRMASI_MS)) konfirmasi = null;
+  const s = bacaSambungan(r?.konfirmasi_json);
+  const tampil = s && !s.selesai && Date.now() - Date.parse(s.pada) < MAKS_USIA_KONFIRMASI_MS;
   return {
-    alamat: r ? alamat(r.kode) : null,
-    konfirmasi,
+    // Alamat utuhnya hanya keluar lewat alamatUtuh(), sesudah kata sandi dicek.
+    alamat: r ? ALAMAT_TERSEMBUNYI : null,
+    gmail: s?.gmail ?? null,
+    konfirmasi: tampil ? { dari: s.dari, link: s.link, kode: s.kode } : null,
     terakhir: r?.terakhir_pada ?? null,
     ai: { terpakai: r?.hari === tanggalWib(Date.now()) ? r.jumlah_ai : 0, batas: EMAIL_AI_PER_HARI },
   };
+};
+
+export const alamatUtuh = async (db: D1Database, userId: string): Promise<string | null> => {
+  const r = await db.prepare("SELECT kode FROM email_masuk WHERE user_id = ?").bind(userId).first<{ kode: string }>();
+  return r ? alamat(r.kode) : null;
 };
 
 export const AKSI_EMAIL = ["aktifkan", "ganti", "matikan", "selesai"] as const;
@@ -315,6 +365,9 @@ export const ubahEmail = async (db: D1Database, userId: string, aksi: AksiEmail)
   // Hitungan harian dibiarkan, supaya ganti alamat tidak mengisi ulang jatah AI.
   else if (aksi === "ganti") await db.prepare("UPDATE email_masuk SET kode = ?, konfirmasi_json = NULL, terakhir_pada = NULL WHERE user_id = ?").bind(kodeBaru(), userId).run();
   else if (aksi === "matikan") await db.prepare("DELETE FROM email_masuk WHERE user_id = ?").bind(userId).run();
-  else await db.prepare("UPDATE email_masuk SET konfirmasi_json = NULL WHERE user_id = ?").bind(userId).run();
+  else {
+    const r = await db.prepare("SELECT konfirmasi_json FROM email_masuk WHERE user_id = ?").bind(userId).first<{ konfirmasi_json: string | null }>();
+    await db.prepare("UPDATE email_masuk SET konfirmasi_json = ? WHERE user_id = ?").bind(tersambung(bacaSambungan(r?.konfirmasi_json), null), userId).run();
+  }
   return statusEmail(db, userId);
 };
