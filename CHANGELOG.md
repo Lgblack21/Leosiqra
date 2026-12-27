@@ -260,14 +260,6 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.68.2 — 2026-12-27 — Gambar promo dari Discord langsung ke Instagram, Facebook, Threads
-
-- Perubahan di belakang layar: gambar promo yang tim Leosiqra siapkan sekarang dicek dulu (tulisan, klaim fitur, merek lain), dibuatkan caption, lalu diposting ke Instagram, Facebook, dan Threads. Tidak ada yang berubah di aplikasimu.
-
-## 4.68.1 — 2026-12-27 — Notifikasi tim lewat Discord
-
-- Perubahan di belakang layar: kabar internal tim Leosiqra (video promo, laporan deploy, permintaan akses) sekarang juga dikirim lewat Discord. Tidak ada yang berubah di aplikasimu.
-
 ## 4.68.0 — 2026-12-27 — Naik paket dipotong sisa langganan
 
 - **Naik paket sekarang lebih hemat.** Sisa langgananmu langsung memotong harga paket baru, dan paket barunya aktif penuh sejak pembayaranmu disetujui.

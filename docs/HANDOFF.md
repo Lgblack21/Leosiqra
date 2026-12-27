@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.68.1; app 1.1.0; 4.68.2 menunggu)
+Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.68.2; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-27 — 4.68.2 (Worker + workflow), menunggu "gas": gambar promo dari Discord → IG, FB, Threads.** Tanpa SQL, native tidak berubah.
+- **2026-12-27 — 4.68.2 (Worker + workflow), LIVE 27 Des: gambar promo dari Discord → IG, FB, Threads.** Tanpa SQL, native tidak berubah. **4.68.1 & 4.68.2 sengaja TANPA catatan di CHANGELOG.md** (perubahan belakang layar, arahan Bos: jangan tampil di website).
   Bos mengunggah gambar (PNG/JPG/WEBP ≤ 8 MB, teks pesan = arahan opsional) ke `#gambar-promo`. Cron tiap menit `pollDiscordGambar` (state R2 `promo/discord-gambar.json`; pertama kali hanya menandai pesan terbaru) → hanya dari pemilik server / `DISCORD_OWNER_IDS` → memicu `.github/workflows/gambar-promo.yml` (GITHUB_DISPATCH_TOKEN) → `promo/siapkan-gambar.py` (Pillow: JPEG, bingkai ke rasio 4:5…1,91, lebar ≤ 1440; konversi tidak di Worker karena paket Free 10 ms CPU) → `POST /api/promo/gambar` → simpan R2 `promo/images/g-<pesan>.jpg` → analisis `analisisGambarPromo` (OpenRouter `anthropic/claude-haiku-5.5`, override `PROMO_VISION_MODEL`; `google/gemini-2.5-flash` sudah tidak tersedia) dengan klaim dari `promo/content.mjs` (diimpor Worker) → lolos: antrean `jenis: "gambar"` postAt sekarang + `processPromoQueue` langsung; ditahan: postAt 2099 + tombol 🚀/⛔. Hasil link dibalas di pesan Discord asal.
   Posting gambar: IG `media{image_url}` → publish (run yang sama), FB `/{page}/photos`, Threads `media_type IMAGE` (stepThreads diberi parameter jenis). YouTube dilewati. `processPromoQueue` kini pakai kunci R2 `promo/queue.lock` (5 mnt) supaya cron + gambar tidak posting dobel.
   **Syarat:** Message Content Intent di bot Discord harus ON (kalau OFF, bot membalas petunjuk). Teruji: analisis AI asli (poster → lolos; contoh gambar Bos dengan "Koperasi Digital"/"Bible Center" → ditahan 3 masalah), Pillow 3 rasio, validasi endpoint (401/400) di wrangler dev, tsc, build. Belum teruji: posting gambar asli ke IG/FB/Threads (tes pertama = gambar pertama Bos).
