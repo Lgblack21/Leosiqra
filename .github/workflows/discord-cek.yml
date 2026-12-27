@@ -1,18 +1,22 @@
-name: Discord daftar channel (sementara)
+name: Discord rapikan server (sementara)
 on:
   push:
     branches: [claude/sharp-hopper-bhzql2]
-    paths: [.github/workflows/discord-cek.yml]
+    paths: [.github/workflows/discord-cek.yml, promo/discord-rapikan.mjs]
 jobs:
-  cek:
+  rapikan:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            promo/discord-rapikan.mjs
+            public/images/Logo-new.png
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - env:
-          T: ${{ secrets.DISCORD_BOT_TOKEN }}
-        run: |
-          A="Authorization: Bot $T"; API=https://discord.com/api/v10; G=1534276950078783498
-          curl -s -H "$A" "$API/guilds/$G?with_counts=true" | jq '{name, owner_id, icon, system_channel_id, rules_channel_id, approximate_member_count, features}'
-          echo "== CHANNEL"
-          curl -s -H "$A" $API/guilds/$G/channels | jq -r 'sort_by(.position) | .[] | "\(.id)\ttype=\(.type)\tparent=\(.parent_id // "-")\tpos=\(.position)\t\(.name)\tlast=\(.last_message_id // "-")"'
-          echo "== ROLE"
-          curl -s -H "$A" $API/guilds/$G/roles | jq -r '.[] | "\(.id)\t\(.name)\tmanaged=\(.managed)"'
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: node promo/discord-rapikan.mjs --hapus-lama
