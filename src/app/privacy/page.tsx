@@ -1,11 +1,14 @@
 import { metaSitus } from '@/lib/metaSitus';
+import { DataHalaman } from '@/components/situs/DataHalaman';
 import Link from 'next/link';
 import { LegalLayout, type LegalSection } from '@/components/legal/LegalLayout';
 
+const DESKRIPSI =
+  'Kebijakan privasi Leosiqra — data apa saja yang kami kumpulkan, bagaimana digunakan, dan hak Anda atas data tersebut.';
+
 export const metadata = metaSitus({
   title: 'Kebijakan Privasi | Leosiqra',
-  description:
-    'Kebijakan privasi Leosiqra — data apa saja yang kami kumpulkan, bagaimana digunakan, dan hak Anda atas data tersebut.',
+  description: DESKRIPSI,
   path: '/privacy',
 });
 
@@ -216,19 +219,22 @@ const sections: LegalSection[] = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalLayout
-      eyebrow="Privasi"
-      title="Kebijakan Privasi"
-      updated="19 Desember 2026"
-      intro={
-        <p>
-          Leosiqra (&quot;kami&quot;) menghargai privasi Anda. Halaman ini menjelaskan data apa yang kami kumpulkan saat
-          Anda memakai Leosiqra di leosiqra.com dan aplikasinya, bagaimana data itu digunakan, siapa saja yang terlibat,
-          dan hak Anda atasnya.
-        </p>
-      }
-      sections={sections}
-      footnote="Dokumen ini adalah kebijakan privasi umum untuk layanan Leosiqra dan bukan pengganti konsultasi hukum profesional untuk kebutuhan kepatuhan spesifik."
-    />
+    <>
+      <DataHalaman path="/privacy" nama="Kebijakan Privasi" deskripsi={DESKRIPSI} />
+      <LegalLayout
+        eyebrow="Privasi"
+        title="Kebijakan Privasi"
+        updated="19 Desember 2026"
+        intro={
+          <p>
+            Leosiqra (&quot;kami&quot;) menghargai privasi Anda. Halaman ini menjelaskan data apa yang kami kumpulkan
+            saat Anda memakai Leosiqra di leosiqra.com dan aplikasinya, bagaimana data itu digunakan, siapa saja yang
+            terlibat, dan hak Anda atasnya.
+          </p>
+        }
+        sections={sections}
+        footnote="Dokumen ini adalah kebijakan privasi umum untuk layanan Leosiqra dan bukan pengganti konsultasi hukum profesional untuk kebutuhan kepatuhan spesifik."
+      />
+    </>
   );
 }

@@ -1,9 +1,12 @@
 import { metaSitus } from '@/lib/metaSitus';
+import { DataHalaman } from '@/components/situs/DataHalaman';
 import { LegalLayout, type LegalSection } from '@/components/legal/LegalLayout';
+
+const DESKRIPSI = 'Syarat dan ketentuan penggunaan Leosiqra — aplikasi pencatat keuangan pribadi.';
 
 export const metadata = metaSitus({
   title: 'Syarat Layanan | Leosiqra',
-  description: 'Syarat dan ketentuan penggunaan Leosiqra — aplikasi pencatat keuangan pribadi.',
+  description: DESKRIPSI,
   path: '/terms',
 });
 
@@ -111,18 +114,21 @@ const sections: LegalSection[] = [
 
 export default function TermsPage() {
   return (
-    <LegalLayout
-      eyebrow="Ketentuan"
-      title="Syarat Layanan"
-      updated="18 Juli 2026"
-      intro={
-        <p>
-          Dengan mengakses atau menggunakan Leosiqra (&quot;Layanan&quot;) di leosiqra.com dan aplikasinya, Anda setuju
-          untuk terikat pada syarat dan ketentuan berikut. Jika Anda tidak setuju, mohon untuk tidak menggunakan Layanan
-          ini.
-        </p>
-      }
-      sections={sections}
-    />
+    <>
+      <DataHalaman path="/terms" nama="Syarat Layanan" deskripsi={DESKRIPSI} />
+      <LegalLayout
+        eyebrow="Ketentuan"
+        title="Syarat Layanan"
+        updated="18 Juli 2026"
+        intro={
+          <p>
+            Dengan mengakses atau menggunakan Leosiqra (&quot;Layanan&quot;) di leosiqra.com dan aplikasinya, Anda
+            setuju untuk terikat pada syarat dan ketentuan berikut. Jika Anda tidak setuju, mohon untuk tidak
+            menggunakan Layanan ini.
+          </p>
+        }
+        sections={sections}
+      />
+    </>
   );
 }
