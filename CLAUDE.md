@@ -24,7 +24,7 @@ replace reading the code.
   manual verification pass (see Testing below), not a unit-test suite that doesn't
   exist. Don't claim "tests pass" when there are none to run.
 - **No CI on PRs/pushes.** Deploy goes through the manual workflow
-  `.github/workflows/deploy-main.yml` (tsc + build → deploy → Telegram report):
+  `.github/workflows/deploy-main.yml` (tsc + build → deploy → report ke Discord `#deploy`):
   after the user says "gas", fast-forward push to `main`, then dispatch that
   workflow with input `konfirmasi: gas`. D1 migrations are applied by the user
   in the D1 Console (the GitHub token has no D1 permission).
