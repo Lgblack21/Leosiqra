@@ -1,13 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Inbox, Mail, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
+import { BellRing, Inbox, Mail, ChevronRight } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
-import { useFeedback } from '@/components/ui/Feedback';
 import { INBOX_EVENT, NotifBank, sinkronNotifBank, statusNotifBank, useNotifBank } from '@/lib/notifBank';
-import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export type InboxSuggestion = {
   type: 'pengeluaran' | 'pemasukan';
@@ -32,7 +30,6 @@ export type InboxItem = {
 };
 export type InboxData = {
   items: InboxItem[];
-  gmail: { enabled: boolean; lastCheckAt: string | null };
   email?: { aktif: boolean; terakhir: string | null };
 };
 
@@ -66,96 +63,11 @@ export function useInbox() {
   return { data, error, reload: load, setData };
 }
 
-type GmailStats = {
-  fetched: number;
-  newItems: number;
-  suggested: number;
-  notTransaction: number;
-  noText: number;
-  aiStopped: boolean;
-};
-
-// Angka diagnostik sengaja ditampilkan selama beta — kalau format dari
-// Composio berubah, langsung kelihatan (mis. "teks tidak terbaca").
-const gmailSummary = (s: GmailStats, { tr }: AlatTeks) =>
-  [
-    tr('{n} email pembayaran ditemukan', { n: s.fetched }),
-    s.newItems ? tr('{n} baru', { n: s.newItems }) : tr('tidak ada yang baru'),
-    s.suggested ? tr('{n} jadi usulan', { n: s.suggested }) : null,
-    s.notTransaction ? tr('{n} bukan transaksi', { n: s.notTransaction }) : null,
-    s.noText ? tr('{n} teks tidak terbaca', { n: s.noText }) : null,
-    s.aiStopped ? tr('AI sedang tidak tersedia, sisanya dicoba lagi nanti') : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-function SourceRow({
-  icon: Icon,
-  iconCls,
-  title,
-  sub,
-  enabled,
-  onToggle,
-  saving,
-}: {
-  icon: React.ElementType;
-  iconCls: string;
-  title: string;
-  sub: string;
-  enabled: boolean;
-  onToggle: () => void;
-  saving: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <Icon size={20} className={cn('shrink-0', iconCls)} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate fs-15 font-semibold text-slate-900 dark:text-white">{title}</span>
-        <span className="block fs-13 text-slate-500 dark:text-slate-400">{sub}</span>
-      </span>
-      <button
-        type="button"
-        onClick={onToggle}
-        disabled={saving}
-        aria-label={title}
-        aria-pressed={enabled}
-        className={cn(
-          'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60',
-          enabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700',
-        )}
-      >
-        <span
-          className={cn(
-            'absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all',
-            enabled ? 'right-1' : 'left-1',
-          )}
-        />
-      </button>
-    </div>
-  );
-}
-
-export function InboxControls({
-  inbox,
-  onChecked,
-  showLink,
-  only,
-  kotakMasukHref = '/kotak-masuk',
-}: {
-  inbox: ReturnType<typeof useInbox>;
-  onChecked?: () => void;
-  showLink?: boolean;
-  only?: 'gmail';
-  kotakMasukHref?: string;
-}) {
+export function InboxControls({ inbox }: { inbox: ReturnType<typeof useInbox> }) {
   const teks = useTeks();
   const { tr, tgl } = teks;
   const fmtWhen = (iso: string | null) =>
     iso ? tgl(new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
-  const { toast } = useFeedback();
-  const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState('');
   const { data } = inbox;
   const notif = useNotifBank();
   const app = usePathname()?.startsWith('/app');
@@ -168,14 +80,12 @@ export function InboxControls({
     );
   if (!data) return <p className="py-4 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>;
 
-  // Gmail tampil kalau pernah dipakai (atau di layar Gmail).
-  const showGmail = only === 'gmail' || data.gmail.enabled || Boolean(data.gmail.lastCheckAt);
-  const showNotif = only !== 'gmail' && notif.aktif;
-  const showEmail = only !== 'gmail' && Boolean(data.email?.aktif);
+  const showNotif = notif.aktif;
+  const showEmail = Boolean(data.email?.aktif);
   const emailWhen = fmtWhen(data.email?.terakhir ?? null);
   const aturHref = app ? '/app/catat-otomatis' : '/dashboard?pengaturan=notif-reader';
 
-  if (!showGmail && !showNotif && !showEmail) {
+  if (!showNotif && !showEmail) {
     return (
       <div className="flex items-center gap-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
         <Inbox size={20} className="shrink-0 text-slate-400" />
@@ -191,33 +101,6 @@ export function InboxControls({
       </div>
     );
   }
-
-  const check = async () => {
-    setBusy(true);
-    setResult('');
-    try {
-      setResult(gmailSummary(await cloudflareApi<GmailStats>('/api/member/inbox/check', { method: 'POST' }), teks));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Gagal memeriksa.'));
-    }
-    await inbox.reload();
-    onChecked?.();
-    setBusy(false);
-  };
-
-  const toggle = async () => {
-    setSaving(true);
-    try {
-      await cloudflareApi('/api/member/inbox/settings', { method: 'PUT', json: { enabled: !data.gmail.enabled } });
-      await inbox.reload();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const gmailWhen = fmtWhen(data.gmail.lastCheckAt);
 
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
@@ -247,51 +130,9 @@ export function InboxControls({
           </span>
         </div>
       )}
-      {showGmail && (
-        <SourceRow
-          icon={Inbox}
-          iconCls="text-rose-500"
-          title={tr('Email pembayaran (Gmail)')}
-          sub={tr('Dibaca otomatis sekitar 13.00 & 21.00 WIB{a}', {
-            a: gmailWhen ? ` · ${tr('terakhir {t}', { t: gmailWhen })}` : '',
-          })}
-          enabled={data.gmail.enabled}
-          onToggle={() => void toggle()}
-          saving={saving}
-        />
-      )}
-      {only !== 'gmail' && (
-        <a href={aturHref} className="inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600">
-          {tr('Atur sumber')} <ChevronRight size={14} />
-        </a>
-      )}
-      {result && (
-        <p className="rounded-2xl bg-white px-4 py-2.5 fs-13 text-slate-600 ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:ring-slate-800">
-          {result}
-        </p>
-      )}
-      <div className={cn('grid gap-2', showLink && 'sm:grid-cols-2')}>
-        {showGmail && (
-          <button
-            type="button"
-            onClick={() => void check()}
-            disabled={busy}
-            className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
-          >
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}{' '}
-            {only === 'gmail' ? tr('Periksa email sekarang') : tr('Periksa sekarang')}
-          </button>
-        )}
-        {showLink && (
-          <a
-            href={kotakMasukHref}
-            className="flex items-center justify-center gap-1.5 rounded-full bg-white py-3 fs-14 font-bold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100"
-          >
-            {tr('Buka Kotak Masuk')}
-            {data.items.length ? ` (${data.items.length})` : ''} <ChevronRight size={15} />
-          </a>
-        )}
-      </div>
+      <a href={aturHref} className="inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600">
+        {tr('Atur sumber')} <ChevronRight size={14} />
+      </a>
     </div>
   );
 }

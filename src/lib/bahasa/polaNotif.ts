@@ -7,16 +7,16 @@ import { buatPencocok, type Pola } from './polaInti';
 const TETAP: Pola[] = [
   // Email bank yang diteruskan
   ['Konfirmasi penerusan email', 'Confirm email forwarding', '确认邮件转发'],
-  ['{a} sudah dihentikan', '{a} has been discontinued', '{a} 已停用'],
+  ['Sambungan aplikasi lama dihentikan', 'Old app connections have ended', '旧的应用连接已停用'],
   [
-    'Sisa masa aktifmu dikembalikan: {a}. Catat otomatis sekarang lewat notifikasi atau email bank.',
-    'Your unused days were refunded: {a}. Automatic recording now works through bank notifications or email.',
-    '未使用的天数已退还：{a}。现在可通过银行通知或邮件自动记账。',
+    'Sisa masa aktifmu dikembalikan: {a}. Kalender, Sheets, dan email bank sekarang punya cara baru tanpa pihak ketiga.',
+    'Your unused days were refunded: {a}. Calendar, Sheets, and bank email now work in a new way without a third party.',
+    '未使用的天数已退还：{a}。日历、Sheets 和银行邮件现在采用无需第三方的新方式。',
   ],
   [
-    'Catat otomatis sekarang lewat notifikasi atau email bank. Transaksi yang sudah tersimpan tetap ada.',
-    'Automatic recording now works through bank notifications or email. Your saved transactions stay.',
-    '现在可通过银行通知或邮件自动记账。已保存的交易仍会保留。',
+    'Kalender, Sheets, dan email bank sekarang punya cara baru tanpa pihak ketiga.',
+    'Calendar, Sheets, and bank email now work in a new way without a third party.',
+    '日历、Sheets 和银行邮件现在采用无需第三方的新方式。',
   ],
   [
     'Gmail minta konfirmasi. Buka Pembaca Notifikasi untuk menyelesaikan.',

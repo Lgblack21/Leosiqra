@@ -1,18 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  BellRing,
-  MessageSquareText,
-  Mail,
-  Sparkles,
-  CheckCircle2,
-  ArrowRight,
-  ClipboardPaste,
-  Info,
-} from 'lucide-react';
+import { BellRing, MessageSquareText, Sparkles, CheckCircle2, ArrowRight, ClipboardPaste, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useTeks } from '@/lib/bahasa/teks';
 import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
 import { EmailMasukPanel } from '@/components/settings/EmailMasukPanel';
@@ -35,8 +25,6 @@ const detect = (): Platform => {
   return 'desktop';
 };
 
-type AksesGmail = { until: string | null };
-
 const SAMPLE = 'BCA: Transaksi debit Rp 45.000 di KOPI KENANGAN 28/10 12:30';
 
 export function NotificationReaderView({
@@ -51,17 +39,6 @@ export function NotificationReaderView({
   const [text, setText] = useState('');
   useEffect(() => setPlatform(detect()), []);
   const langsung = Boolean(useNotifBank().status);
-  // Gmail langsung (Composio) hanya tampil untuk yang sudah memakainya; sambungan baru ditutup.
-  const [gmailLama, setGmailLama] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    cloudflareApi<{ items?: { gmail?: { connected: boolean } }; access?: { gmail?: AksesGmail } }>('/api/member/apps')
-      .then((r) => alive && setGmailLama(Boolean(r.items?.gmail?.connected || r.access?.gmail?.until)))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const paste = async () => {
     try {
@@ -98,23 +75,10 @@ export function NotificationReaderView({
       cta: tr('Pasang di Shortcut iPhone'),
       onClick: () => openShortcut('sms'),
     },
-    {
-      id: 'email',
-      icon: Mail,
-      tint: 'bg-rose-500',
-      title: tr('Sambungkan Gmail langsung'),
-      status: tr('Semua perangkat'),
-      ok: true,
-      desc: tr(
-        'Hubungkan Gmail yang terdaftar di bankmu. Email transaksinya masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.',
-      ),
-      cta: tr('Hubungkan Gmail'),
-      onClick: () => openHref('/aplikasi'),
-    },
   ];
 
   // Pintasan iPhone tidak berlaku di Android.
-  const jalur = ways.filter((w) => (w.id === 'email' ? gmailLama : platform !== 'android' && !langsung));
+  const jalur = platform !== 'android' && !langsung ? ways : [];
 
   return (
     <div className="space-y-5">
