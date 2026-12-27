@@ -1,0 +1,17 @@
+name: Discord cek endpoint (sementara)
+on:
+  push:
+    branches: [claude/sharp-hopper-bhzql2]
+    paths: [.github/workflows/discord-cek.yml]
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          A="Authorization: Bot $T"; API=https://discord.com/api/v10
+          U="https://membersite-leosiqra.leowendry.workers.dev/api/promo/discord-interactions"
+          echo "== sebelum"; curl -s -H "$A" $API/applications/@me | jq '{interactions_endpoint_url, flags}'
+          echo "== PATCH"; curl -s -X PATCH -H "$A" -H "content-type: application/json" -d "{\"interactions_endpoint_url\":\"$U\"}" $API/applications/@me | jq 'if .interactions_endpoint_url then {interactions_endpoint_url} else . end' | head -c 600
+          echo; echo "== sesudah"; curl -s -H "$A" $API/applications/@me | jq '{interactions_endpoint_url}'
