@@ -145,6 +145,9 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
     setPkgId(t === 'pro' ? defaultPro() : (coinPkgs[0]?.id ?? ''));
   };
   const pkg = all.find((p) => p.id === pkgId) ?? null;
+  // Naik paket: yang dibayar = harga dikurangi sisa langganan (dihitung server, dicek ulang saat dikirim).
+  const total = pkg ? (pkg.upgrade?.bayar ?? pkg.price) : 0;
+  const lunas = Boolean(pkg?.upgrade) && total === 0;
   const hasBank = Boolean(settings?.bankNumber);
   const hasQris = Boolean(settings?.qrisURL);
   const wa = useMemo(() => {
@@ -183,7 +186,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
   };
   const submit = async () => {
     if (!pkg) return;
-    if (!proofUrl && !ref.trim()) {
+    if (!lunas && !proofUrl && !ref.trim()) {
       setError(tr('Unggah bukti transfer atau isi nomor referensinya.'));
       return;
     }
@@ -194,8 +197,13 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
         method: 'POST',
         json: {
           package: { id: pkg.id },
-          amount: pkg.price,
-          method: method === 'qris' ? 'QRIS' : `Transfer ${settings?.bankName ?? 'Bank'}`,
+          amount: total,
+          ...(pkg.upgrade ? { potongan: true } : {}),
+          method: lunas
+            ? 'Potongan sisa paket'
+            : method === 'qris'
+              ? 'QRIS'
+              : `Transfer ${settings?.bankName ?? 'Bank'}`,
           ref: ref.trim() || null,
           note: note.trim() || null,
           proof_image_url: proofUrl,
@@ -388,6 +396,11 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                       <li>
                         {tr('Bonus LSQ masuk otomatis begitu admin menyetujui pembayaranmu, tiap kali kamu langganan.')}
                       </li>
+                      <li>
+                        {tr(
+                          'Naik paket: nilai sisa langgananmu memotong harga. Turun paket: sisanya jadi tambahan hari, tidak ada uang kembali.',
+                        )}
+                      </li>
                       <li>{tr('Tidak ada tagihan otomatis. Kalau mau lanjut, kamu bayar lagi sendiri.')}</li>
                       {redeem.length > 0 && (
                         <li>
@@ -427,7 +440,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
               <div className="flex items-center justify-between rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-4 text-white">
                 <div className="min-w-0">
                   <p className="fs-12 text-white/70">{tr('Total bayar')}</p>
-                  <p className="fsh-28 font-black leading-tight tracking-tight">{pkg ? rp(pkg.price) : '—'}</p>
+                  <p className="fsh-28 font-black leading-tight tracking-tight">{pkg ? rp(total) : '—'}</p>
                   <p className="truncate fs-12 text-white/80">
                     {pkg ? (isCoin(pkg) ? `${nf(pkg.coins ?? pkg.price)} LSQ` : pkg.name) : tr('Pilih paket')}
                   </p>
@@ -435,7 +448,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 {pkg && (
                   <button
                     type="button"
-                    onClick={() => copy(String(Math.round(pkg.price)), 'amount')}
+                    onClick={() => copy(String(Math.round(total)), 'amount')}
                     className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 fs-12 font-bold hover:bg-white/25"
                   >
                     {copied === 'amount' ? <Check size={13} /> : <Copy size={13} />}{' '}
@@ -453,7 +466,14 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 <PindahPaketNote packages={proPkgs} selected={pkg} current={tier} expiredAt={me?.expiredAt} />
               )}
 
-              <div>
+              {lunas && (
+                <p className="fs-13 leading-snug text-slate-600 dark:text-slate-300">
+                  {tr(
+                    'Sisa langgananmu cukup untuk paket ini, jadi kamu tidak perlu transfer. Kirim saja, admin yang mengaktifkan.',
+                  )}
+                </p>
+              )}
+              <div className={lunas ? 'hidden' : undefined}>
                 <p className="mb-2 fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('1. Bayar ke')}</p>
                 <div className="mb-2 flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
                   {(
@@ -527,7 +547,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 )}
               </div>
 
-              <div className="space-y-2.5">
+              <div className={cn('space-y-2.5', lunas && 'hidden')}>
                 <p className="fs-13 font-bold text-slate-800 dark:text-slate-100">{tr('2. Kirim bukti')}</p>
                 <input
                   ref={fileRef}
@@ -628,12 +648,11 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 py-4 fs-15 font-bold text-white shadow-lg shadow-slate-900/15 transition-transform active:scale-[0.98] disabled:opacity-50 dark:bg-white dark:text-slate-900"
               >
                 {sending ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}{' '}
-                {tr('Kirim konfirmasi pembayaran')}
+                {lunas ? tr('Ajukan pindah paket') : tr('Kirim konfirmasi pembayaran')}
               </button>
               <p className="text-center fs-11 text-slate-400">
                 {tr('Atas nama akun {x}', { x: me?.name || me?.email || tr('kamu') })}
-                {me?.email && me?.name ? ` · ${me.email}` : ''}.{' '}
-                {tr('Kendala? {a}', { a: EMAIL_RESMI.billing })}
+                {me?.email && me?.name ? ` · ${me.email}` : ''}. {tr('Kendala? {a}', { a: EMAIL_RESMI.billing })}
               </p>
             </section>
           </div>

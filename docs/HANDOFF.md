@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-27 — 4.68.0 (web + Worker), menunggu "gas": naik paket (Basic → PRO/MAX, PRO → MAX) dipotong nilai sisa langganan.** Tanpa SQL, native tidak berubah.
+  Dihitung di Worker (`bacaSisaPaket`, `hitungKredit`): hari dari tiket dinilai sebesar harga tiketnya, hari dari admin/tukar LSQ sebesar harga bulanan ÷ 31. Tiketnya membawa `kredit` dan hanya bisa disetujui kalau paket member belum berubah. Lebihnya jadi tambahan hari. Turun paket dan tukar LSQ tetap mengonversi hari.
+  Daftar paket di produksi masih empat paket PRO lama (dicek 27 Des), jadi Basic/MAX belum tampil. Admin harus menekan **"Isi & simpan daftar paket"** (sekarang langsung tersimpan). Belum dicek di HP asli.
 - **2026-12-27 — 4.67.3 (web + Worker), menunggu "gas": email kontak pribadi diganti alamat resmi @leosiqra.com.** Tanpa SQL, native tidak berubah.
   Alamatnya di `src/lib/kontak.ts` (support, billing, info, bisnis, admin), diteruskan lewat Cloudflare Email Routing. Kolom `admin_settings.billing_email` tidak dipakai lagi untuk tampilan, dan isian "Email Kontak" di admin jadi keterangan saja. Email superadmin dan akun demo tidak lagi ada di kode situs: Worker mencocokkan superadmin lewat SHA-256 (`isSuperadmin`), panel admin membaca `is_superadmin` dari `GET /api/admin/settings`, dan statistik promo mengecualikan akun demo lewat pola `+demo`. Login dan izinnya sama. Alamatnya masih ada di `SETUP.md`, `promo/demo-seed.mjs`, catatan lama di file ini, dan riwayat git (repo publik).
 - **2026-12-27 — 4.67.2 (Worker + promo), LIVE 27 Des (PR 97, run 52074060336): video promo juga ke Threads.** Tanpa SQL, native tidak berubah. Kode di `cloudflare/src/threads.ts`, ikut antrean yang sama dengan IG/YT/FB (`item.th`, `ulang: ["th"]`).

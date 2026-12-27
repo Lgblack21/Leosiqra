@@ -2117,6 +2117,35 @@ export const KAMUS = {
     'Your remaining {a} days of {b} aren’t lost. They become about {c} days of {d}, plus the {e} you buy.',
     '你剩余的 {a} 天 {b} 不会作废，将折算为约 {c} 天 {d}，再加上你购买的{e}。',
   ],
+  'Kamu bayar {a}': ['You pay {a}', '你只需付 {a}'],
+  'Dipotong sisa {a}-mu {b}': ['{b} off from your remaining {a}', '已用剩余 {a} 抵扣 {b}'],
+  'Harga paket {a}': ['{a} price', '{a} 价格'],
+  'Potongan sisa {a}': ['Credit from remaining {a}', '剩余 {a} 抵扣'],
+  '{a} aktif {b}, dihitung dari hari pembayaranmu disetujui.': [
+    '{a} is active for {b}, starting the day your payment is approved.',
+    '{a} 有效期为{b}，从付款批准当天开始计算。',
+  ],
+  'Sisa nilainya jadi tambahan sekitar {n} hari.': [
+    'The rest becomes about {n} extra days.',
+    '余下的价值将折算为约 {n} 天额外时长。',
+  ],
+  'Sisa langgananmu cukup untuk paket ini, jadi kamu tidak perlu transfer. Kirim saja, admin yang mengaktifkan.': [
+    'Your remaining subscription covers this plan, so there’s nothing to transfer. Just send it and the admin will activate it.',
+    '你的剩余订阅足以抵扣该套餐，无需转账。直接提交，由管理员开通即可。',
+  ],
+  'Ajukan pindah paket': ['Request plan change', '申请更换套餐'],
+  'Naik paket: nilai sisa langgananmu memotong harga. Turun paket: sisanya jadi tambahan hari, tidak ada uang kembali.': [
+    'Moving up: the value of your remaining subscription is taken off the price. Moving down: it becomes extra days, with no refund.',
+    '升级：剩余订阅的价值会从价格中扣除。降级：剩余价值折算为额外天数，不退款。',
+  ],
+  'Potongan sisa langgananmu sudah berubah. Muat ulang halaman untuk melihat harga terbaru.': [
+    'The credit from your remaining subscription has changed. Reload the page to see the latest price.',
+    '剩余订阅的抵扣金额已变化。请刷新页面查看最新价格。',
+  ],
+  'Masih ada pembayaran langganan yang menunggu dicek admin. Tunggu itu selesai dulu, baru kirim yang baru.': [
+    'You still have a subscription payment waiting for the admin. Wait for that one before sending a new one.',
+    '你还有一笔订阅付款正在等待管理员审核。请等它处理完再提交新的。',
+  ],
   'Fitur {a} berhenti begitu pembayaran disetujui.': [
     '{a} features stop once the payment is approved.',
     '付款批准后，{a} 功能将停止。',

@@ -9328,6 +9328,71 @@ const applyTierStmt = (
       WHERE id = ? AND ${o.guard}`
   ).bind(o.tier === "BASIC" ? "FREE" : "PRO", o.tier, ratio("MAX"), ratio("PRO"), ratio("BASIC"), `+${o.months} months`, o.userId, ...o.guardArgs);
 };
+// ── Naik paket (mis. PRO → MAX): nilai sisa langganan memotong harga paket baru ─────────────
+// Tiap milidetik sisa masa aktif dinilai sekali: hari yang dibeli lewat tiket dinilai sebesar
+// harga tiketnya (setahun berdiskon tidak dinilai harga bulanan), sisanya (diatur admin, tukar
+// LSQ) sebesar harga bulanan ÷ 31. Nilai yang melebihi harga paket baru jadi tambahan hari.
+// Turun paket tetap lewat applyTierStmt.
+const HARI_MS = 86400_000;
+const HARI_PER_BULAN = 31;
+type SisaPaket = { dari: PaidTier; plan: string; paket: string | null; expiredAt: string; nilai: (ms: number) => number };
+type KreditUpgrade = { dari: PaidTier; potongan: number; bayar: number; hariTambahan: number };
+const tierRank = (t: Tier) => ["FREE", "BASIC", "PRO", "MAX"].indexOf(t);
+
+const bacaSisaPaket = async (env: Env, userId: string, prices: Record<PaidTier, number | null>): Promise<SisaPaket | null> => {
+  const user = await env.DB.prepare(`SELECT plan, expired_at, ${paketSql()} AS paket FROM users WHERE id = ?`)
+    .bind(userId)
+    .first<{ plan: string; expired_at: string | null; paket: string | null }>();
+  if (!user?.expired_at) return null;
+  const dari = tierOf(user.plan, user.expired_at, user.paket);
+  if (dari !== "BASIC" && dari !== "PRO") return null;
+  const bulanan = prices[dari];
+  if (!bulanan) return null;
+  const habis = Date.parse(user.expired_at);
+
+  const tiket = await env.DB.prepare(
+    "SELECT package_json FROM payments WHERE user_id = ? AND status = 'DISETUJUI' ORDER BY approved_at DESC LIMIT 24"
+  ).bind(userId).all<{ package_json: string | null }>();
+  const potongan: { mulai: number; akhir: number; perMs: number }[] = [];
+  let batas = habis;
+  for (const t of tiket.results ?? []) {
+    let p: { kind?: string; tier?: string; durationMonths?: number; expectedPrice?: number; kredit?: { hargaPaket?: number }; aktivasi?: { sesudah?: { expiredAt?: string } } } = {};
+    try { p = JSON.parse(t.package_json ?? "{}"); } catch { continue; }
+    const akhirTiket = Date.parse(p.aktivasi?.sesudah?.expiredAt ?? "");
+    const harga = Number(p.kredit?.hargaPaket ?? p.expectedPrice) || 0;
+    if (p.kind === "coin" || packageTier(p) !== dari || !Number.isFinite(akhirTiket) || !(harga > 0)) continue;
+    const awal = new Date(akhirTiket);
+    awal.setUTCMonth(awal.getUTCMonth() - Math.max(1, Math.round(Number(p.durationMonths) || 1)));
+    const akhir = Math.min(akhirTiket, batas);
+    if (akhir <= awal.getTime()) continue;
+    potongan.push({ mulai: awal.getTime(), akhir, perMs: harga / (akhirTiket - awal.getTime()) });
+    batas = awal.getTime();
+  }
+  const nilai = (ms: number) => {
+    let sisa = Math.max(0, habis - ms);
+    let total = 0;
+    for (const p of potongan) {
+      const lama = Math.max(0, p.akhir - Math.max(p.mulai, ms));
+      sisa -= lama;
+      total += lama * p.perMs;
+    }
+    return total + (Math.max(0, sisa) * bulanan) / (HARI_PER_BULAN * HARI_MS);
+  };
+  return { dari, plan: user.plan, paket: user.paket, expiredAt: user.expired_at, nilai };
+};
+
+const hitungKredit = (sisa: SisaPaket | null, pkg: ProPackageRow, prices: Record<PaidTier, number | null>, ms: number): KreditUpgrade | null => {
+  const tier = packageTier(pkg);
+  const harga = Math.round(Number(pkg.price) || 0);
+  if (!sisa || harga <= 0 || tierRank(tier) <= tierRank(sisa.dari)) return null;
+  const nilai = Math.floor(sisa.nilai(ms) / 100) * 100;
+  if (nilai <= 0) return null;
+  const potongan = Math.min(nilai, harga);
+  const bulanan = prices[tier] ?? 0;
+  const hariTambahan = bulanan > 0 ? Math.floor(((nilai - potongan) / bulanan) * HARI_PER_BULAN * 100) / 100 : 0;
+  return { dari: sisa.dari, potongan, bayar: harga - potongan, hariTambahan };
+};
+
 // Top up koin (1 koin = Rp1, TANPA bonus — bonus membuat tukar PRO lebih murah dari langganan).
 // Lewat jalur pembayaran manual yang sama dengan PRO; admin menyetujui → koin masuk (sekali).
 const COIN_PACKAGES = [10_000, 25_000, 50_000, 100_000].map((n) => ({ id: `koin-${n / 1000}`, name: `Top up ${n.toLocaleString("id-ID")} LSQ`, price: n, coins: n, durationMonths: 0, kind: "coin" as const }));
@@ -9351,10 +9416,29 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
   }
   const durationMonths = coinPkg ? 0 : Math.max(1, Math.min(120, Math.round(Number(pkg.durationMonths) || 1)));
   const packageName = String(pkg.name ?? "Paket PRO").slice(0, 80);
-  const expectedPrice = Number(pkg.price) || 0;
+  let expectedPrice = Number(pkg.price) || 0;
 
   const amount = Number(payload.amount);
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
+  // Naik paket: potongan dihitung ulang di sini. Nominal yang dilihat member boleh berumur sampai
+  // 24 jam (potongannya menyusut pelan-pelan), supaya yang sudah transfer tidak ditolak.
+  let kredit: Record<string, unknown> | null = null;
+  if (!coinPkg && payload.potongan === true) {
+    const prices = tierMonthlyPrices(packages);
+    const sisa = await bacaSisaPaket(env, userId, prices);
+    const kini = hitungKredit(sisa, pkg as ProPackageRow, prices, Date.now());
+    const kemarin = hitungKredit(sisa, pkg as ProPackageRow, prices, Date.now() - HARI_MS);
+    if (!sisa || !kini || !kemarin || !(amount >= kemarin.bayar && amount <= kini.bayar)) {
+      return json({ error: "Potongan sisa langgananmu sudah berubah. Muat ulang halaman untuk melihat harga terbaru." }, { status: 409 });
+    }
+    // `dasar` = keadaan paket yang dinilai; dicek lagi saat disetujui supaya sisa yang sama
+    // tidak terpakai dua kali.
+    kredit = {
+      dari: kini.dari, hargaPaket: expectedPrice, potongan: expectedPrice - amount, hariTambahan: kini.hariTambahan,
+      dasar: { plan: sisa.plan, paket: sisa.paket, expiredAt: sisa.expiredAt },
+    };
+    expectedPrice = amount;
+  }
+  if (!Number.isFinite(amount) || (amount <= 0 && !kredit) || amount > 1_000_000_000) {
     return json({ error: "Nominal transfer tidak valid." }, { status: 400 });
   }
 
@@ -9399,24 +9483,33 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
     id: packageId,
     name: packageName,
     durationMonths,
-    ...(coinPkg ? { kind: "coin", coins: coinPkg.coins, ...(payFromAccountId ? { accountId: payFromAccountId } : {}) } : { tier: packageTier(pkg as ProPackageRow), bonus: subBonusLsq(expectedPrice) }),
+    ...(coinPkg ? { kind: "coin", coins: coinPkg.coins, ...(payFromAccountId ? { accountId: payFromAccountId } : {}) } : { tier: packageTier(pkg as ProPackageRow), bonus: subBonusLsq(expectedPrice), ...(kredit ? { kredit } : {}) }),
     expectedPrice,
     method: String(payload.method ?? "Bank Transfer").slice(0, 40),
     ref: payload.ref ? String(payload.ref).slice(0, 80) : null,
   });
   const note = payload.note ? String(payload.note).slice(0, 500) : null;
   const id = generateId();
-  await env.DB.prepare(
+  // Tiket naik paket tidak boleh berbarengan dengan tiket langganan lain yang masih menunggu:
+  // yang disetujui duluan mengubah sisa masa aktif yang jadi dasar potongannya.
+  const inserted = await env.DB.prepare(
     `INSERT INTO payments (
       id, user_id, user_name, user_email, user_whatsapp, user_photo_url, amount,
       package_json, proof_image_url, note, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MENUNGGU', ?, ?)`
+    ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MENUNGGU', ?, ?
+       WHERE ? = 1 OR NOT EXISTS (
+         SELECT 1 FROM payments WHERE user_id = ? AND status = 'MENUNGGU'
+            AND json_extract(${PAYMENT_PKG}, '$.kind') IS NOT 'coin'
+            AND (? = 1 OR json_extract(${PAYMENT_PKG}, '$.kredit') IS NOT NULL))`
   )
     .bind(
       id, userId, userName, userEmail, user?.whatsapp ?? null, user?.photo_url ?? null, amount,
-      packageJson, proofUrl, note, nowIso(), nowIso()
+      packageJson, proofUrl, note, nowIso(), nowIso(), coinPkg ? 1 : 0, userId, kredit ? 1 : 0
     )
     .run();
+  if (!inserted.meta.changes) {
+    return json({ error: "Masih ada pembayaran langganan yang menunggu dicek admin. Tunggu itu selesai dulu, baru kirim yang baru." }, { status: 409 });
+  }
 
   const mismatch = expectedPrice > 0 && Math.round(amount) !== Math.round(expectedPrice);
   await sendTelegramNotification(
@@ -9426,6 +9519,7 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
       `Email: ${escapeHtml(userEmail)}\n` +
       `Paket: ${escapeHtml(packageName)}${coinPkg ? "" : ` (${durationMonths} bulan)`}\n` +
       `Jumlah: Rp ${amount.toLocaleString("id-ID")}` +
+      (kredit ? ` (sudah dipotong sisa ${TIER_LABEL[kredit.dari as PaidTier]} Rp ${Number(kredit.potongan).toLocaleString("id-ID")})` : "") +
       (mismatch ? ` ⚠️ harga paket Rp ${expectedPrice.toLocaleString("id-ID")}` : "") +
       `\n\nVerifikasi di Admin &gt; Pembayaran.`
   );
@@ -9623,9 +9717,10 @@ async function handleAdminSettings(request: Request, env: Env) {
   const assignments = sanitizedEntries.map(([key]) => `${key} = ?`).join(", ");
   const values = sanitizedEntries.map(([, value]) => value);
 
-  await env.DB.prepare(`UPDATE admin_settings SET ${assignments} WHERE id = 'global'`)
+  const saved = await env.DB.prepare(`UPDATE admin_settings SET ${assignments} WHERE id = 'global'`)
     .bind(...values)
     .run();
+  if (!saved.meta.changes) return json({ error: "Pengaturan tidak tersimpan." }, { status: 500 });
 
   const settingsLogTimestamp = new Date().toISOString();
   await env.DB.prepare(
@@ -9683,6 +9778,9 @@ async function handleMemberPaymentInfo(request: Request, env: Env) {
     }
   }
 
+  const harga = tierMonthlyPrices(proPackages as ProPackageRow[]);
+  const sisa = await bacaSisaPaket(env, authResult.session.user.id, harga);
+  const kini = Date.now();
   return json({
     item: settings
       ? {
@@ -9697,7 +9795,11 @@ async function handleMemberPaymentInfo(request: Request, env: Env) {
           free_plan_days: settings.free_plan_days,
           // bonus = LSQ yang ikut masuk saat langganan disetujui (dihitung server, sama dengan tiketnya).
           pro_packages: [
-            ...(proPackages as ProPackageRow[]).map((p) => ({ ...p, tier: packageTier(p), bonus: subBonusLsq(Number(p.price) || 0) })),
+            // upgrade = potongan sisa langganan kalau member ini naik ke paket itu.
+            ...(proPackages as ProPackageRow[]).map((p) => {
+              const naik = hitungKredit(sisa, p, harga, kini);
+              return { ...p, tier: packageTier(p), bonus: subBonusLsq(naik ? naik.bayar : Number(p.price) || 0), ...(naik ? { upgrade: naik } : {}) };
+            }),
             ...COIN_PACKAGES,
           ],
         }
@@ -10070,9 +10172,8 @@ async function handleRedeemCoinsForPro(request: Request, env: Env) {
   if (!user || user.status === "NONAKTIF") return json({ error: "Akun tidak aktif." }, { status: 403 });
 
   // Menukar ke paket lebih rendah saat paket di atasnya masih aktif hampir selalu salah pencet.
-  const rank = (t: Tier) => ["FREE", "BASIC", "PRO", "MAX"].indexOf(t);
   const current = authResult.session.user.tier ?? "FREE";
-  if (rank(current) > rank(tier)) {
+  if (tierRank(current) > tierRank(tier)) {
     return json({ error: `Paket ${TIER_LABEL[current]}-mu masih aktif. Tukar ke ${TIER_LABEL[tier]} setelah masa aktifnya habis.` }, { status: 409 });
   }
   const prices = tierMonthlyPrices(await readProPackages(env));
@@ -10542,7 +10643,7 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
     authResult.session.user.email,
     "UPDATE_USER",
     target.email,
-    `Update user: ${entries.map(([field]) => field).join(", ")}${cabutSesi ? ` (status ${target.status} → ${payload.status}, semua sesi, token AI & tautan feed dicabut)` : ""}`,
+    `Update user: ${entries.map(([field]) => field).join(", ")}${payload.plan ? ` (paket ${payload.tier ?? payload.plan})` : ""}${cabutSesi ? ` (status ${target.status} → ${payload.status}, semua sesi, token AI & tautan feed dicabut)` : ""}`,
     "indigo"
   );
 
@@ -10682,7 +10783,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
 
   if (nextStatus === "DISETUJUI") {
     // Bersyarat belum disetujui → klik ganda / dua admin tidak menambah PRO/koin dua kali.
-    let pkgInfo: { kind?: string; coins?: number; accountId?: string; tier?: string; bonus?: number; durationMonths?: number } = {};
+    let pkgInfo: { kind?: string; coins?: number; accountId?: string; tier?: string; bonus?: number; durationMonths?: number; kredit?: { dari?: string; potongan?: number; hariTambahan?: number; dasar?: { plan?: string; paket?: string | null; expiredAt?: string } } } = {};
     try { pkgInfo = JSON.parse(payment.package_json ?? "{}"); } catch { pkgInfo = {}; }
     const approveStmt = env.DB.prepare(`UPDATE payments SET status = ?, approved_at = ? WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`)
       .bind(nextStatus, nowIso(), paymentId);
@@ -10752,19 +10853,33 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
     const months = Math.max(1, Math.min(120, Math.round(Number(pkgInfo.durationMonths) || 1)));
     const bonus = Math.round(Number(pkgInfo.bonus) || 0);
     const hasBonus = Number.isSafeInteger(bonus) && bonus > 0 && bonus <= LSQ.maxPerEntry;
+    // Tiket naik paket: paket baru mulai sekarang (sisa lama sudah jadi potongan), dan hanya kalau
+    // paket member masih persis seperti waktu potongannya dihitung.
+    const kredit = pkgInfo.kredit;
+    const dasar = kredit?.dasar;
+    if (kredit && !dasar?.expiredAt) return json({ error: "Data potongan di tiket ini rusak. Tolak tiketnya dan minta member mengajukan ulang." }, { status: 400 });
+    const hariTambahan = Math.min(3700, Math.max(0, Number(kredit?.hariTambahan) || 0));
+    const masihSama = kredit ? ` AND EXISTS (SELECT 1 FROM users WHERE id = ? AND plan IS ? AND ${paketSql()} IS ? AND expired_at IS ?)` : "";
+    const masihSamaArgs = kredit ? [payment.user_id, dasar?.plan ?? null, dasar?.paket ?? null, dasar?.expiredAt ?? null] : [];
     const [, , approved] = await env.DB.batch([
       // Keadaan paket sebelum & sesudah dicatat di tiket: dasar pembatalan yang tepat (sekali).
       env.DB.prepare(
         `UPDATE payments SET package_json = json_set(${PAYMENT_PKG}, '$.aktivasi', json_object('sebelum', json((${PAKET_USER_JSON}))))
-          WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`
-      ).bind(payment.user_id, payment.id),
-      applyTierStmt(env, {
+          WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}${masihSama}`
+      ).bind(payment.user_id, payment.id, ...masihSamaArgs),
+      kredit ? env.DB.prepare(
+        `UPDATE users
+            SET plan = ?, status = CASE WHEN status = 'NONAKTIF' THEN status ELSE 'AKTIF' END,
+                metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.paket', ?),
+                expired_at = strftime('%Y-%m-%dT%H:%M:%fZ', julianday('now') + ?, ?)
+          WHERE id = ? AND EXISTS (SELECT 1 FROM payments WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI} AND json_extract(package_json, '$.aktivasi') IS NOT NULL)`
+      ).bind(tier === "BASIC" ? "FREE" : "PRO", tier, hariTambahan, `+${months} months`, payment.user_id, payment.id) : applyTierStmt(env, {
         userId: payment.user_id, tier, months, prices: tierMonthlyPrices(await readProPackages(env)),
         guard: `EXISTS (SELECT 1 FROM payments WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI})`, guardArgs: [payment.id],
       }),
       env.DB.prepare(
         `UPDATE payments SET status = ?, approved_at = ?, package_json = json_set(${PAYMENT_PKG}, '$.aktivasi.sesudah', json((${PAKET_USER_JSON})))
-          WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}`
+          WHERE id = ? AND ${PAYMENT_BELUM_DISETUJUI}${kredit ? " AND json_extract(package_json, '$.aktivasi') IS NOT NULL" : ""}`
       ).bind(nextStatus, nowIso(), payment.user_id, payment.id),
       ...(hasBonus
         ? [
@@ -10775,6 +10890,12 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
           ]
         : []),
     ]);
+    if (!approved.meta.changes && kredit) {
+      const kini = await env.DB.prepare("SELECT approved_at FROM payments WHERE id = ?").bind(payment.id).first<{ approved_at: string | null }>();
+      if (!kini?.approved_at) {
+        return json({ error: "Paket member sudah berubah sejak tiket ini dibuat, jadi potongannya tidak berlaku lagi. Belum ada yang diubah. Tolak tiket ini, lalu atur paketnya lewat halaman User atau minta member mengajukan ulang.", code: "paket_berubah" }, { status: 409 });
+      }
+    }
     if (!approved.meta.changes) return paymentSudahDiproses();
 
     await insertAdminLog(
@@ -10782,7 +10903,7 @@ async function handleAdminPaymentById(request: Request, env: Env, paymentId: str
       authResult.session.user.email,
       "APPROVE_PAYMENT",
       payment.user_email,
-      `Menyetujui pembayaran tiket ${payment.id} dan mengaktifkan ${TIER_LABEL[tier]} ${months} bulan${hasBonus ? ` + bonus ${fmtLsq(bonus)}` : ""}`,
+      `Menyetujui pembayaran tiket ${payment.id} dan mengaktifkan ${TIER_LABEL[tier]} ${months} bulan${kredit ? ` (potongan sisa ${kredit.dari} Rp ${Number(kredit.potongan).toLocaleString("id-ID")})` : ""}${hasBonus ? ` + bonus ${fmtLsq(bonus)}` : ""}`,
       "emerald"
     );
     // Koin untuk pengajak (sekali per teman). Gagal di sini (mis. migrasi

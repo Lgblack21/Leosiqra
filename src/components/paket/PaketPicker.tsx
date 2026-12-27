@@ -158,6 +158,17 @@ export function PaketPicker({
                       ? `${tr('{a} untuk {b}', { a: rp(p.price), b: monthsLabel(months, teks) })}${save ? `, ${tr('hemat {a}%', { a: save })}` : ''}`
                       : tr('Bayar per bulan')}
                   </span>
+                  {p.upgrade && (
+                    <span className="mt-3 rounded-2xl bg-emerald-50 px-3 py-2 fs-13 font-bold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      {tr('Kamu bayar {a}', { a: rp(p.upgrade.bayar) })}
+                      <span className="block fs-12 font-medium">
+                        {tr('Dipotong sisa {a}-mu {b}', {
+                          a: trBebas(TIER_LABEL[p.upgrade.dari]),
+                          b: rp(p.upgrade.potongan),
+                        })}
+                      </span>
+                    </span>
+                  )}
                   {Number(p.bonus) > 0 && (
                     <span className="mt-3 flex items-center gap-1.5 rounded-2xl bg-amber-50 px-3 py-2 fs-13 font-bold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                       <Coins size={15} className="shrink-0" /> {tr('Bonus')} {nf(Number(p.bonus))} LSQ
@@ -187,7 +198,8 @@ export function PaketPicker({
   );
 }
 
-/** Perkiraan sisa masa aktif setelah pindah paket (rumus sama dengan applyTierStmt di Worker). */
+/** Naik paket: potongan dari server. Turun paket: perkiraan sisa masa aktif (rumus sama dengan
+ *  applyTierStmt di Worker). */
 export function PindahPaketNote({
   packages,
   selected,
@@ -204,6 +216,30 @@ export function PindahPaketNote({
   const to = packageTier(selected);
   const [now] = useState(() => Date.now());
   if (current === 'FREE' || current === to || !expiredAt) return null;
+  const naik = selected.upgrade;
+  if (naik) {
+    return (
+      <div className="space-y-1.5 rounded-2xl bg-indigo-50 p-3 fs-13 leading-snug text-indigo-900 dark:bg-indigo-500/10 dark:text-indigo-200">
+        <p className="flex justify-between gap-3">
+          <span>{tr('Harga paket {a}', { a: selected.name })}</span>
+          <span className="shrink-0 tabular-nums">{rp(selected.price)}</span>
+        </p>
+        <p className="flex justify-between gap-3 font-semibold">
+          <span>{tr('Potongan sisa {a}', { a: trBebas(TIER_LABEL[naik.dari]) })}</span>
+          <span className="shrink-0 tabular-nums">-{rp(naik.potongan)}</span>
+        </p>
+        <p>
+          {tr('{a} aktif {b}, dihitung dari hari pembayaranmu disetujui.', {
+            a: trBebas(TIER_LABEL[to]),
+            b: monthsLabel(selected.durationMonths, teks),
+          })}
+          {naik.hariTambahan >= 1
+            ? ` ${tr('Sisa nilainya jadi tambahan sekitar {n} hari.', { n: Math.floor(naik.hariTambahan) })}`
+            : ''}
+        </p>
+      </div>
+    );
+  }
   const days = Math.max(0, (new Date(expiredAt).getTime() - now) / 86400e3);
   const monthly = (t: PaidTier) => {
     const list = packages.filter((p) => packageTier(p) === t).sort((a, b) => a.durationMonths - b.durationMonths);
