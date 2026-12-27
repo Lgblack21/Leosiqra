@@ -4,8 +4,8 @@
 #
 # APK uji (debug, nama "Leosiqra Uji") ditandatangani kunci rilis yang sama
 # dengan "Rilis APK Android" kalau secret-nya ada, jadi APK resmi bisa
-# menimpanya. APK uji TIDAK bisa menimpa APK resmi (versionCode 1 lebih
-# rendah) — hapus dulu yang resmi kalau mau mencoba APK uji.
+# menimpanya. Nomor build-nya sama dengan APK resmi versi itu, jadi APK uji juga
+# bisa menimpa APK resmi tanpa hapus aplikasi (dan sebaliknya).
 #
 # App memuat /app dari server (capacitor.config.ts server.url), jadi isi web
 # tidak perlu di-build di sini; cukup kerangka native + plugin.
@@ -91,16 +91,20 @@ jobs:
           } > "$RUNNER_TEMP/keystore.properties"
           echo "LEOSIQRA_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
 
-      # versionCode tetap 1 (APK rilis mana pun bisa menimpanya); versionName
+      # versionCode = rumus release-android.yml untuk appVersion yang sama → APK uji dan
+      # APK resmi (versi itu atau lebih baru) bisa saling menimpa. versionName
       # "X.Y.Z-uji.N" → aplikasi tidak menawari update otomatis di APK uji.
       - name: Build APK debug
         working-directory: android
         env:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          export LEOSIQRA_VERSION_NAME="$(node -p "require('../package.json').appVersion")-uji.$RUN_NUMBER"
+          APP="$(node -p "require('../package.json').appVersion")"
+          IFS=. read -r MA MI PA <<< "$APP"
+          export LEOSIQRA_VERSION_NAME="$APP-uji.$RUN_NUMBER"
+          export LEOSIQRA_VERSION_CODE=$(( 100000000 + (MA * 1000000 + MI * 1000 + PA) * 10 ))
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon testDebugUnitTest --tests 'com.leosiqra.app.*' assembleDebug
 
       - name: Info APK
         env:

@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Inbox, Hash, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
+import { BellRing, Inbox, Hash, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useFeedback } from '@/components/ui/Feedback';
+import { INBOX_EVENT, NotifBank, sinkronNotifBank, statusNotifBank, useNotifBank } from '@/lib/notifBank';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 export type InboxSuggestion = {
@@ -16,6 +17,7 @@ export type InboxSuggestion = {
   confidence: 'high' | 'medium' | 'low';
   account_id?: string | null;
   date?: string | null;
+  mungkin_transfer?: boolean;
 };
 export type InboxItem = {
   id: string;
@@ -46,7 +48,18 @@ export function useInbox() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- muat sekali saat dibuka
     void load();
+    const onBaru = () => void load();
+    window.addEventListener(INBOX_EVENT, onBaru);
+    return () => window.removeEventListener(INBOX_EVENT, onBaru);
   }, [load]);
+  useEffect(() => {
+    // Aplikasi Android: antrean dari Pembaca Notifikasi dipindah ke sini, pemberitahuannya dibersihkan.
+    void statusNotifBank().then((s) => {
+      if (!s) return;
+      void sinkronNotifBank();
+      void NotifBank.bersihkanNotif().catch(() => undefined);
+    });
+  }, []);
   return { data, error, reload: load, setData };
 }
 
@@ -152,6 +165,7 @@ export function InboxControls({
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<string[]>([]);
   const { data } = inbox;
+  const notif = useNotifBank();
 
   if (inbox.error)
     return (
@@ -166,7 +180,9 @@ export function InboxControls({
   const slack = data.slack;
   const showSlack = only !== 'gmail' && Boolean(slack?.configured);
 
-  if (!showGmail && !showSlack) {
+  const showNotif = only !== 'gmail' && notif.aktif;
+
+  if (!showGmail && !showSlack && !showNotif) {
     return (
       <div className="flex items-center gap-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
         <Inbox size={20} className="shrink-0 text-slate-400" />
@@ -231,6 +247,19 @@ export function InboxControls({
 
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
+      {showNotif && (
+        <div className="flex items-center gap-3">
+          <BellRing size={20} className="shrink-0 text-amber-500" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate fs-15 font-semibold text-slate-900 dark:text-white">
+              {tr('Notifikasi bank & e-wallet')}
+            </span>
+            <span className="block fs-13 text-slate-500 dark:text-slate-400">
+              {tr('Dibaca di HP ini · {n} aplikasi dipilih', { n: notif.paket.length })}
+            </span>
+          </span>
+        </div>
+      )}
       {showGmail && (
         <SourceRow
           icon={Inbox}
@@ -261,15 +290,17 @@ export function InboxControls({
         </div>
       )}
       <div className={cn('grid gap-2', showLink && 'sm:grid-cols-2')}>
-        <button
-          type="button"
-          onClick={() => void check()}
-          disabled={busy}
-          className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
-        >
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}{' '}
-          {only === 'gmail' ? tr('Periksa email sekarang') : tr('Periksa sekarang')}
-        </button>
+        {(showGmail || showSlack) && (
+          <button
+            type="button"
+            onClick={() => void check()}
+            disabled={busy}
+            className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900"
+          >
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}{' '}
+            {only === 'gmail' ? tr('Periksa email sekarang') : tr('Periksa sekarang')}
+          </button>
+        )}
         {showLink && (
           <a
             href={kotakMasukHref}

@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         // Plugin lokal (bukan dari npm) harus didaftarkan sebelum super.onCreate.
         registerPlugin(EmoneyPlugin.class);
         registerPlugin(BilahSistemPlugin.class);
+        registerPlugin(NotifBankPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

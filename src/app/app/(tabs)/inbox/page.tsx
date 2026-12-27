@@ -63,8 +63,14 @@ function AppInbox() {
           </div>
         ) : (
           <ul className="space-y-3">
-            {items.map((item) => (
-              <InboxItemCard key={item.id} item={item} accounts={accounts} onDone={done} />
+            {items.map((item, i) => (
+              <InboxItemCard
+                key={item.id}
+                item={item}
+                accounts={accounts}
+                onDone={done}
+                awalTerbuka={i === 0 && item.source === 'notif'}
+              />
             ))}
           </ul>
         ))}

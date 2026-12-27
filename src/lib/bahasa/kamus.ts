@@ -4606,6 +4606,51 @@ export const KAMUS = {
   '{a} dimatikan — datanya tetap aman.': ['{a} turned off — its data is safe.', '已关闭{a}，数据仍然保留。'],
   '{a} aktif di menu.': ['{a} is on in the menu.', '{a}已显示在菜单中。'],
   '{a} aktif': ['{a} active', '已启用 {a} 个'],
+  'Baca langsung dari HP ini': ['Read directly on this phone', '在本机直接读取'],
+  'Ada transaksi di bank atau e-wallet pilihanmu, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak.': [
+    'When a bank or e-wallet you picked has a transaction, Leosiqra notifies you. Open it, then save or reject.',
+    '你选择的银行或电子钱包有交易时，Leosiqra 会通知你。打开后保存或拒绝即可。',
+  ],
+  'Izin Android ini membuka semua notifikasi, tapi Leosiqra hanya membaca isi notifikasi dari aplikasi yang kamu pilih. Teksnya dibaca di HP dan tidak dikirim. Yang masuk ke akunmu cuma nominal, jenis, nama toko atau penerima, nama aplikasi, dan waktunya. Notifikasi berisi OTP atau kode langsung dilewati.':
+    [
+      'This Android permission opens up all notifications, but Leosiqra only reads the content of notifications from the apps you pick. The text is read on your phone and never sent. Only the amount, type, shop or recipient name, app name and time go to your account. Notifications with an OTP or code are skipped.',
+      '此 Android 权限会开放所有通知，但 Leosiqra 只读取你所选应用的通知内容。文字在手机上读取，不会发送。进入你账户的只有金额、类型、商家或收款人名称、应用名称和时间。含有 OTP 或验证码的通知会直接跳过。',
+    ],
+  'Pengaturan Android tidak bisa dibuka.': ['Couldn’t open Android settings.', '无法打开 Android 设置。'],
+  'Setuju & buka izin Android': ['Agree & open Android permission', '同意并打开 Android 权限'],
+  'Tombol izinnya abu-abu? Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih “Izinkan setelan yang dibatasi”, lalu ulangi.':
+    [
+      'Is the permission switch greyed out? Open App info, tap the three dots at the top right, choose “Allow restricted settings”, then try again.',
+      '权限开关是灰色的？打开应用信息，点右上角的三个点，选择“允许受限制的设置”，然后重试。',
+    ],
+  'Buka Info aplikasi': ['Open App info', '打开应用信息'],
+  'Pilih bank & e-wallet': ['Pick banks & e-wallets', '选择银行和电子钱包'],
+  'Notifikasi Leosiqra masih mati, jadi kamu tidak akan diberi tahu. Nyalakan di Info aplikasi.': [
+    'Leosiqra notifications are off, so you won’t be alerted. Turn them on in App info.',
+    'Leosiqra 的通知已关闭，你不会收到提醒。请在应用信息中开启。',
+  ],
+  'Cari aplikasi': ['Search apps', '搜索应用'],
+  'Tidak ada aplikasi yang cocok di HP ini.': ['No matching apps on this phone.', '本机没有匹配的应用。'],
+  'Notifikasi terakhir {t}': ['Last notification {t}', '最近通知 {t}'],
+  'Belum ada notifikasi yang masuk': ['No notifications received yet', '尚未收到通知'],
+  'Bankku tidak ada di daftar': ['My bank isn’t listed', '列表中没有我的银行'],
+  'Bank yang tidak mengirim notifikasi, atau tidak menulis nominalnya, tidak bisa dibaca. Kalau sudah ada transaksi tapi di sini tetap kosong, hapus saja centangnya.':
+    [
+      'Banks that don’t send notifications, or don’t include the amount, can’t be read. If you’ve made a transaction and it’s still empty here, just untick it.',
+      '不发送通知或通知中没有金额的银行无法读取。如果已有交易但这里仍为空，取消勾选即可。',
+    ],
+  'Matikan & hapus antrean di HP': ['Turn off & clear the queue on this phone', '关闭并清除本机队列'],
+  'Notifikasi bank & e-wallet': ['Bank & e-wallet notifications', '银行与电子钱包通知'],
+  'Dibaca di HP ini · {n} aplikasi dipilih': ['Read on this phone · {n} app(s) picked', '在本机读取 · 已选 {n} 个应用'],
+  'Transaksi bank': ['Bank transaction', '银行交易'],
+  'Cuma pindah uang antar rekeningmu sendiri? Tolak, lalu catat sebagai Transfer supaya tidak dihitung dua kali.': [
+    'Just moving money between your own accounts? Reject it, then record it as a Transfer so it isn’t counted twice.',
+    '只是在自己的账户之间转账？请拒绝，再记录为“转账”，避免重复计算。',
+  ],
+  'Dari notifikasi {x}. Periksa dulu sebelum disimpan.': [
+    'From a {x} notification. Check it before saving.',
+    '来自 {x} 的通知。保存前请先核对。',
+  ],
   'Notifikasi aplikasi bank': ['Bank app notifications', '银行应用通知'],
   'Khusus iPhone': ['iPhone only', '仅限 iPhone'],
   'Otomatis di iPhone': ['Automatic on iPhone', 'iPhone 上自动'],
