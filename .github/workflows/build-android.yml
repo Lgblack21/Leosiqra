@@ -106,17 +106,6 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon testDebugUnitTest --tests 'com.leosiqra.app.*' assembleDebug
 
-      # APK resmi GitHub (release tanpa LEOSIQRA_STORE) tidak boleh meminta akses notifikasi:
-      # Play Protect memblokir pemasangannya.
-      - name: Cek APK resmi tanpa Pembaca Notifikasi
-        working-directory: android
-        run: |
-          ./gradlew --no-daemon :app:processReleaseMainManifest
-          M=$(find app/build/intermediates -path '*elease*' -name AndroidManifest.xml)
-          [ -n "$M" ] || { echo "::error::Manifest release tidak ditemukan"; exit 1; }
-          echo "$M"
-          if grep -l 'NotifBankListener' $M; then echo "::error::Pembaca Notifikasi masuk ke APK resmi"; exit 1; fi
-
       - name: Info APK
         env:
           BUILD_REF: ${{ inputs.ref || github.ref_name }}

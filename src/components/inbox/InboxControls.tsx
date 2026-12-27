@@ -265,7 +265,9 @@ export function InboxControls({
           icon={Inbox}
           iconCls="text-rose-500"
           title={tr('Email pembayaran (Gmail)')}
-          sub={tr('Dibaca tiap ±1 jam{a}', { a: gmailWhen ? ` · ${tr('terakhir {t}', { t: gmailWhen })}` : '' })}
+          sub={tr('Dibaca otomatis sekitar 13.00 & 21.00 WIB{a}', {
+            a: gmailWhen ? ` · ${tr('terakhir {t}', { t: gmailWhen })}` : '',
+          })}
           enabled={data.gmail.enabled}
           onToggle={() => void toggle('gmail')}
           saving={saving}
@@ -276,7 +278,9 @@ export function InboxControls({
           icon={Hash}
           iconCls="text-violet-600"
           title={`Slack #${slack.channelName ?? 'channel'}`}
-          sub={tr('Dibaca tiap ±10 menit{a}', { a: slackWhen ? ` · ${tr('terakhir {t}', { t: slackWhen })}` : '' })}
+          sub={tr('Dibaca otomatis sekitar 13.00 & 21.00 WIB{a}', {
+            a: slackWhen ? ` · ${tr('terakhir {t}', { t: slackWhen })}` : '',
+          })}
           enabled={slack.enabled}
           onToggle={() => void toggle('slack')}
           saving={saving}

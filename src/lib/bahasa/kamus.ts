@@ -1473,8 +1473,7 @@ export const KAMUS = {
   Hubungkan: ['Connect', '连接'],
   'Gagal memeriksa.': ['Couldn’t check.', '检查失败。'],
   'Email pembayaran (Gmail)': ['Payment emails (Gmail)', '付款邮件（Gmail）'],
-  'Dibaca tiap ±1 jam{a}': ['Read about every hour{a}', '约每小时读取一次{a}'],
-  'Dibaca tiap ±10 menit{a}': ['Read about every 10 minutes{a}', '约每 10 分钟读取一次{a}'],
+  'Dibaca otomatis sekitar 13.00 & 21.00 WIB{a}': ['Read automatically around 13:00 & 21:00 WIB{a}', '每天约 13:00 和 21:00（WIB）自动读取{a}'],
   'terakhir {t}': ['last {t}', '上次 {t}'],
   'Periksa email sekarang': ['Check email now', '立即检查邮件'],
   'Periksa sekarang': ['Check now', '立即检查'],
@@ -4606,6 +4605,43 @@ export const KAMUS = {
   '{a} dimatikan — datanya tetap aman.': ['{a} turned off — its data is safe.', '已关闭{a}，数据仍然保留。'],
   '{a} aktif di menu.': ['{a} is on in the menu.', '{a}已显示在菜单中。'],
   '{a} aktif': ['{a} active', '已启用 {a} 个'],
+  'Pemasangan diblokir Play Protect?': ['Install blocked by Play Protect?', '安装被 Play Protect 阻止？'],
+  'Google bisa memblokir APK dari luar Play Store yang meminta akses notifikasi. Leosiqra memakainya untuk fitur baca notifikasi bank, yang mati sampai kamu menyalakannya sendiri.':
+    [
+      'Google may block APKs from outside the Play Store that ask for notification access. Leosiqra uses it for reading bank notifications, which stays off until you turn it on yourself.',
+      'Google 可能会阻止来自 Play 商店以外且要求通知访问权限的 APK。Leosiqra 将其用于读取银行通知，在你亲自开启之前该功能保持关闭。',
+    ],
+  'Kalau terblokir, pakai versi 1.1.0 yang tidak meminta izin itu. Akun dan datanya sama, hanya tanpa fitur baca notifikasi.':
+    [
+      'If it’s blocked, use version 1.1.0, which doesn’t ask for that permission. Same account and data, just without notification reading.',
+      '如果被阻止，请使用不要求该权限的 1.1.0 版本。账户和数据相同，只是没有读取通知的功能。',
+    ],
+  'Unduh versi tanpa baca notifikasi': ['Download the version without notification reading', '下载不含读取通知功能的版本'],
+  'Baca langsung dari HP': ['Read directly on the phone', '在手机上直接读取'],
+  'Lihat cara memasang': ['See how to install', '查看安装方法'],
+  'Khusus Android': ['Android only', '仅限 Android'],
+  'iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Pakai Gmail yang terdaftar di bankmu.': [
+    'iPhone doesn’t let apps read other apps’ notifications. Use the Gmail registered with your bank.',
+    'iPhone 不允许应用读取其他应用的通知。请使用在银行登记的 Gmail。',
+  ],
+  'Butuh aplikasi Leosiqra Android versi 1.2.0 ke atas, tidak bisa dari browser.': [
+    'Needs the Leosiqra Android app version 1.2.0 or later. It doesn’t work from a browser.',
+    '需要 Leosiqra Android 应用 1.2.0 或更高版本，浏览器中无法使用。',
+  ],
+  'Hubungkan Gmail yang terdaftar di bankmu. Email transaksinya masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.':
+    [
+      'Connect the Gmail registered with your bank. Transaction emails go to your Inbox, read by AI, and you just approve them.',
+      '连接在银行登记的 Gmail。交易邮件会进入收件箱，由 AI 读取，你只需确认。',
+    ],
+  'Memakai LSQ, gratis di paket PRO dan MAX. Biayanya tampil lagi sebelum kamu mengaktifkan.': [
+    'Uses LSQ, free on the PRO and MAX plans. The cost is shown again before you activate.',
+    '需使用 LSQ，PRO 和 MAX 套餐免费。启用前会再次显示费用。',
+  ],
+  'Gratis dengan paketmu.': ['Free with your plan.', '你的套餐可免费使用。'],
+  '{a} LSQ untuk {n} hari, gratis di paket PRO dan MAX. Tidak dipotong otomatis.': [
+    '{a} LSQ for {n} days, free on the PRO and MAX plans. Never charged automatically.',
+    '{a} LSQ，可用 {n} 天，PRO 和 MAX 套餐免费。不会自动扣除。',
+  ],
   'Baca langsung dari HP ini': ['Read directly on this phone', '在本机直接读取'],
   'Ada transaksi di bank atau e-wallet pilihanmu, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak.': [
     'When a bank or e-wallet you picked has a transaction, Leosiqra notifies you. Open it, then save or reject.',
@@ -5130,11 +5166,6 @@ export const KAMUS = {
   Tempel: ['Paste', '粘贴'],
   'Pakai contoh': ['Use an example', '使用示例'],
   'Baca & isi form': ['Read & fill form', '读取并填写表单'],
-  'Membaca notifikasi aplikasi lain secara otomatis butuh izin khusus Android yang tidak bisa diberikan ke browser — belum tersedia di Leosiqra. Untuk sekarang pakai email (Gmail) atau tempel teks notifikasi.':
-    [
-      'Reading other apps’ notifications automatically needs a special Android permission that browsers can’t get — not available in Leosiqra yet. For now use email (Gmail) or paste the notification text.',
-      '自动读取其他应用的通知需要浏览器无法获得的 Android 特殊权限，Leosiqra 暂不支持。目前请使用邮件（Gmail）或粘贴通知文字。',
-    ],
   'Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.':
     [
       'Notifications & SMS are read by the Shortcuts app on your iPhone, then Leosiqra opens with the details. Make sure you’re logged in to Leosiqra in Safari.',
@@ -5322,7 +5353,7 @@ export const KAMUS = {
   ],
   'Tidak ada pesan baru': ['No new messages', '没有新消息'],
   '{n} dilewati (bot/tanpa angka)': ['{n} skipped (bot/no amount)', '{n} 条已跳过（机器人/无金额）'],
-  'Tiap ±10 menit': ['About every 10 minutes', '约每 10 分钟'],
+  'Otomatis sekitar 13.00 & 21.00 WIB': ['Automatic around 13:00 & 21:00 WIB', '每天约 13:00 和 21:00（WIB）自动读取'],
   '. Hasilnya masuk Kotak Masuk.': ['. Results go to your Inbox.', '。结果会进入收件箱。'],
   'Sudah sama — {n} transaksi.': ['Already up to date — {n} transaction(s).', '已是最新 — {n} 笔交易。'],
   'Spreadsheet dibuat': ['Spreadsheet created', '表格已创建'],
@@ -11913,6 +11944,10 @@ export const KAMUS = {
   'Baris proyeksi tidak bisa diedit.': ['Projected rows can\'t be edited.', '预测行无法编辑。'],
   'Baru saja ada catatan masuk di kas ini. Hitungannya dimuat ulang, cek lagi lalu simpan.': ['A new entry just came into this cash account. The totals were reloaded. Check again, then save.', '该现金账户刚有新记录。数据已刷新，请核对后再保存。'],
   'Baru saja diperiksa. Coba lagi 2 menit lagi.': ['Just checked. Try again in 2 minutes.', '刚刚检查过。请 2 分钟后再试。'],
+  'Cek manual maksimal 3 kali sehari. Cek otomatis tetap jalan sekitar 13.00 dan 21.00 WIB.': [
+    'Manual checks are limited to 3 per day. Automatic checks still run around 13:00 and 21:00 WIB.',
+    '每天最多手动检查 3 次。约 13:00 和 21:00（WIB）仍会自动检查。',
+  ],
   'Baru saja diperiksa. Coba lagi sebentar lagi.': ['Just checked. Try again shortly.', '刚刚检查过。请稍后再试。'],
   'Baru saja disinkron. Coba lagi 2 menit lagi.': ['Just synced. Try again in 2 minutes.', '刚刚同步过。请 2 分钟后再试。'],
   'Batas dompet bersama aktif untuk paketmu sudah tercapai.': ['You\'ve reached the active shared wallet limit for your plan.', '你已达到套餐的共享钱包上限。'],

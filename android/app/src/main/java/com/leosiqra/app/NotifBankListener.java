@@ -30,8 +30,6 @@ import java.util.UUID;
 // dari aplikasi yang tidak dipilih pengguna tidak pernah dibuka. Transaksi yang terbaca
 // masuk antrean di HP, lalu Leosiqra memberi notifikasi sendiri; pengguna yang
 // menyimpan atau menolaknya di Kotak Masuk.
-//
-// Service ini hanya didaftarkan di APK uji (src/debug/AndroidManifest.xml).
 public class NotifBankListener extends NotificationListenerService {
     static final String AKSI_BUKA = "com.leosiqra.app.BUKA_TRANSAKSI_BANK";
     static final String TAG_NOTIF = "transaksi_bank";

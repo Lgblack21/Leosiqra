@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
+import { BantuanBlokir } from '@/components/install/BantuanBlokir';
 import { checkApkUpdate, openApkDownload, type ApkUpdate } from '@/lib/apkUpdate';
 
 // Update APK Android dari GitHub Releases:
@@ -89,6 +90,7 @@ export function ApkUpdatePrompt() {
         </div>
       </div>
       <InstallHelp trial={update.trial} onWhite />
+      <BantuanBlokir onWhite className="mt-2 rounded-xl px-3 py-2" />
       <div className="mt-3 flex gap-2">
         <button
           type="button"
@@ -178,6 +180,7 @@ export function ApkUpdateCard({ className = '' }: { className?: string }) {
         </span>
       </button>
       <InstallHelp trial={update.trial} />
+      <BantuanBlokir className="mt-2 rounded-xl px-3 py-2" />
     </div>
   );
 }

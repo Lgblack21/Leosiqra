@@ -246,6 +246,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.68.0 | 27 Des 2026 | Naik paket dipotong sisa langganan |
 | 4.68.1 | 27 Des 2026 | Notifikasi tim lewat Discord |
 | 4.68.2 | 27 Des 2026 | Gambar promo dari Discord langsung ke Instagram, Facebook, Threads |
+| 4.70.0 | 27 Des 2026 | Baca notifikasi bank & e-wallet di HP Android |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -259,6 +260,18 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.70.0 — 2026-12-27 — Baca notifikasi bank & e-wallet di HP Android
+
+- Di aplikasi Android 1.2.0, Leosiqra bisa membaca notifikasi transaksi dari bank dan e-wallet yang kamu pilih.
+  Nyalakan di Pengaturan → Pembaca Notifikasi.
+- Ada transaksi, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak. Tidak ada yang tercatat sendiri.
+- Teks notifikasi dibaca di HP dan tidak dikirim. Notifikasi berisi OTP atau kode dilewati.
+- Baca langsung dari HP khusus Android. Di iPhone, pakai Gmail yang terdaftar di bankmu. Biaya LSQ-nya
+  tertulis sebelum kamu menghubungkan, dan gratis di paket PRO dan MAX.
+- Email Gmail dan pesan Slack sekarang dicek otomatis 2 kali sehari, sekitar 13.00 dan 21.00 WIB. Butuh cepat?
+  Ketuk **Periksa sekarang**, maksimal 3 kali sehari untuk tiap aplikasi.
+- Halaman unduhan punya bantuan kalau pemasangan APK diblokir Play Protect.
 
 ## 4.68.0 — 2026-12-27 — Naik paket dipotong sisa langganan
 

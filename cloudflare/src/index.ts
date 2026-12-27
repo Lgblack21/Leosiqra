@@ -18885,9 +18885,8 @@ const GMAIL_PAYMENT_QUERY =
   'newer_than:3d -category:social -category:promotions (pembayaran OR transaksi OR transfer OR struk OR receipt OR invoice OR tagihan OR "bukti bayar" OR payment OR pesanan OR order OR "top up" OR topup OR berhasil)';
 const INBOX_MAX_PER_RUN = 8;
 const INBOX_CHECK_COOLDOWN_MS = 2 * 60 * 1000;
-const INBOX_AUTO_INTERVAL_MS = 55 * 60 * 1000;
 
-type GmailInboxState = { enabled?: boolean; lastCheckAt?: string };
+type GmailInboxState = { enabled?: boolean; lastCheckAt?: string; lastAutoAt?: string };
 const readGmailInbox = async (env: Env, userId: string): Promise<GmailInboxState> => {
   const row = await env.DB.prepare(
     `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.gmailInbox') END AS v FROM users WHERE id = ?`
@@ -18979,8 +18978,8 @@ const normalizeGmailMessages = (data: Record<string, unknown> | undefined): Gmai
 const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
   const session = await client.sessions.create(userId, { toolkits: ["gmail"] });
   await pastikanBolehSinkron(env, userId);
-  const res = await session.execute("GMAIL_FETCH_EMAILS", { query: GMAIL_PAYMENT_QUERY, max_results: 15, verbose: true, include_payload: true, user_id: "me" });
-  const stats = { fetched: 0, newItems: 0, suggested: 0, notTransaction: 0, noText: 0, aiStopped: false, logId: res.logId as string | undefined };
+  const res = await session.execute("GMAIL_FETCH_EMAILS", { query: GMAIL_PAYMENT_QUERY, max_results: 30, verbose: true, include_payload: true, user_id: "me" });
+  const stats = { fetched: 0, newItems: 0, suggested: 0, notTransaction: 0, noText: 0, sisa: 0, aiStopped: false, logId: res.logId as string | undefined };
   if (res.resultType !== "completed") {
     console.error(`Gmail fetch gagal (logId ${res.logId}):`, res.error);
     throw new Error("GMAIL_FETCH_FAILED");
@@ -18997,7 +18996,9 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
     ]);
     let boleh = Boolean(status.results?.length);
     const seen = new Set(((known.results ?? []) as { source_ref: string }[]).map((r) => r.source_ref));
-    for (const m of messages.filter((x) => !seen.has(x.id)).slice(0, INBOX_MAX_PER_RUN)) {
+    const baru = messages.filter((x) => !seen.has(x.id));
+    stats.sisa = Math.max(0, baru.length - INBOX_MAX_PER_RUN);
+    for (const m of baru.slice(0, INBOX_MAX_PER_RUN)) {
       if (!boleh) throw new SinkronDihentikan(); // isi email berikutnya tidak dikirim ke AI
       stats.newItems++;
       const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
@@ -19040,45 +19041,95 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
   return stats;
 };
 
-// Cron 10 menitan: user yang menyalakan baca otomatis, maks sekali per ±jam.
-const processAllGmailInboxes = async (env: Env) => {
+// ── Cek otomatis Gmail & Slack: 2× sehari ──────────────────────────────────
+// Tiap panggilan Composio berbayar di luar jatah bulanan yang dipakai bersama, jadi email/pesan
+// dicek 13:00 & 21:00 WIB (jam ramai dan akhir hari), bukan terus-menerus.
+const CEK_OTOMATIS_JAM_UTC = [6, 14]; // 13:00 & 21:00 WIB
+const CEK_MANUAL_MAKS = 3; // tombol "Periksa sekarang", per aplikasi per hari (WIB)
+const CEK_KANDIDAT = 5;
+type KunciKotak = "gmailInbox" | "slackInbox";
+
+// Awal jadwal terakhir yang sudah lewat (ISO). Yang belum diklaim sejak itu = giliran dicek.
+const awalJadwalCek = (now = new Date()) => {
+  const hari = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const jam = 60 * 60 * 1000;
+  const calon = CEK_OTOMATIS_JAM_UTC.flatMap((h) => [hari + h * jam, hari + (h - 24) * jam]).filter((t) => t <= now.getTime());
+  return new Date(Math.max(...calon)).toISOString();
+};
+
+// Satu user per proses: jatah Workers Free 50 query D1 & 50 permintaan keluar. Klaim ditulis
+// SEBELUM mengambil data, jadi dua cron yang tumpang tindih tidak mengecek dobel dan sambungan
+// yang rusak tidak dicoba terus. `proses` mengembalikan true kalau masih ada sisa → klaim dilepas
+// supaya dilanjutkan di giliran berikutnya.
+const cekKotakOtomatis = async (env: Env, kunci: KunciKotak, toolkit: ComposioToolkit, proses: (client: InstanceType<typeof Composio>, userId: string) => Promise<boolean>) => {
   const setup = composioClient(env);
   if ("error" in setup) return;
+  const jadwal = awalJadwalCek();
+  const jalur = `$.${kunci}.lastAutoAt`;
   try {
     const { results } = await env.DB.prepare(
       `SELECT id FROM users
-        WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.gmailInbox.enabled') = 1
+        WHERE json_valid(metadata_json) AND json_extract(metadata_json, ?) = 1
           AND COALESCE(status, '') <> 'NONAKTIF'
-          AND COALESCE(json_extract(metadata_json, '$.gmailInbox.lastCheckAt'), '') < ?
-        LIMIT 20`
+          AND COALESCE(json_extract(metadata_json, ?), '') < ?
+        ORDER BY COALESCE(json_extract(metadata_json, ?), '') LIMIT ${CEK_KANDIDAT}`
     )
-      .bind(new Date(Date.now() - INBOX_AUTO_INTERVAL_MS).toISOString())
+      .bind(`$.${kunci}.enabled`, jalur, jadwal, jalur)
       .all<{ id: string }>();
     for (const { id } of results ?? []) {
-      try {
-        if (!(await readAppAccess(env, id, "gmail")).active) continue;
-        await processGmailInbox(env, setup.client, id);
-      } catch (error) {
-        if (inboxTableMissing(error)) return;
-        if (error instanceof SinkronDihentikan) continue;
-        console.error("Kotak Masuk otomatis gagal:", error instanceof Error ? error.message : error);
+      const klaim = await env.DB.prepare(
+        `UPDATE users SET metadata_json = json_set(metadata_json, ?, ?)
+          WHERE id = ? AND json_valid(metadata_json) AND COALESCE(json_extract(metadata_json, ?), '') < ?`
+      )
+        .bind(jalur, nowIso(), id, jalur, jadwal)
+        .run();
+      if (!klaim.meta.changes || !(await readAppAccess(env, id, toolkit)).active) continue;
+      if (await proses(setup.client, id)) {
+        await env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, ?) WHERE id = ? AND json_valid(metadata_json)`)
+          .bind(jalur, id)
+          .run();
       }
+      return;
     }
   } catch (error) {
-    if (!inboxTableMissing(error)) console.error("Kotak Masuk otomatis gagal:", error instanceof Error ? error.message : error);
+    if (inboxTableMissing(error) || error instanceof SinkronDihentikan) return;
+    console.error(`Kotak Masuk otomatis (${toolkit}) gagal:`, error instanceof Error ? error.message : error);
   }
 };
+const cekGmailOtomatis = (env: Env) =>
+  cekKotakOtomatis(env, "gmailInbox", "gmail", async (client, id) => {
+    const r = await processGmailInbox(env, client, id);
+    return !r.aiStopped && r.sisa > 0;
+  });
+
+// Jatah cek manual: diklaim atomik, disimpan di luar catatan aplikasinya supaya tidak ter-reset
+// saat sambungan diputus lalu dihubungkan lagi. Percobaan gagal ikut dihitung (tetap memanggil Composio).
+const klaimCekManual = async (env: Env, userId: string, kunci: KunciKotak) => {
+  const jalur = `$.cekManual_${kunci}`;
+  const hari = todayWIB();
+  const res = await env.DB.prepare(
+    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, ?1,
+              json_object('hari', ?2, 'n', CASE WHEN json_valid(metadata_json) AND json_extract(metadata_json, ?1 || '.hari') = ?2
+                                               THEN json_extract(metadata_json, ?1 || '.n') + 1 ELSE 1 END))
+      WHERE id = ?3
+        AND NOT (json_valid(COALESCE(metadata_json, '')) AND COALESCE(json_extract(metadata_json, ?1 || '.hari'), '') = ?2
+                 AND COALESCE(json_extract(metadata_json, ?1 || '.n'), 0) >= ?4)`
+  )
+    .bind(jalur, hari, userId, CEK_MANUAL_MAKS)
+    .run();
+  return res.meta.changes > 0;
+};
+const CEK_MANUAL_HABIS = `Cek manual maksimal ${CEK_MANUAL_MAKS} kali sehari. Cek otomatis tetap jalan sekitar 13.00 dan 21.00 WIB.`;
 
 // ── Slack (Composio): pesan di satu channel → usulan di Kotak Masuk ────────
 // User memilih satu channel (sebaiknya pribadi, khusus catatan keuangan).
-// Hanya pesan SETELAH dinyalakan yang dibaca (lastTs), tiap ±10 menit; pesan
+// Hanya pesan SETELAH dinyalakan yang dibaca (lastTs), 2× sehari; pesan
 // bot/sistem & tanpa angka dilewati (hemat AI). Usulan masuk inbox_items
 // (source 'slack') — tidak pernah langsung jadi transaksi. Pesan yang jadi
 // usulan diberi reaksi ✅ di Slack sebagai tanda terbaca (best effort).
-type SlackInboxState = { enabled?: boolean; channelId?: string; channelName?: string; lastTs?: string; lastCheckAt?: string };
+type SlackInboxState = { enabled?: boolean; channelId?: string; channelName?: string; lastTs?: string; lastCheckAt?: string; lastAutoAt?: string };
 const SLACK_CHANNEL_RE = /^[CG][A-Z0-9]{6,20}$/;
 const SLACK_CHECK_COOLDOWN_MS = 30 * 1000;
-const SLACK_AUTO_INTERVAL_MS = 9 * 60 * 1000;
 const SLACK_MAX_PER_RUN = 10;
 
 const readSlackInbox = async (env: Env, userId: string): Promise<SlackInboxState> => {
@@ -19128,7 +19179,7 @@ const slackTsKey = (ts: string) => {
 };
 
 const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const stats = { fetched: 0, suggested: 0, notTransaction: 0, skipped: 0, aiStopped: false };
+  const stats = { fetched: 0, suggested: 0, notTransaction: 0, skipped: 0, sisa: 0, aiStopped: false };
   const session = await client.sessions.create(userId, { toolkits: ["slack"] });
   const state = await bacaSinkronAktif<SlackInboxState>(env, userId, "slackInbox"); // tepat sebelum pesan dibaca
   if (!state.channelId) return stats;
@@ -19144,6 +19195,7 @@ const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>
     .filter((m) => /^\d+\.\d+$/.test(m.ts) && slackTsKey(m.ts) > slackTsKey(oldest))
     .sort((a, b) => slackTsKey(a.ts).localeCompare(slackTsKey(b.ts)));
   stats.fetched = messages.length;
+  stats.sisa = Math.max(0, messages.length - SLACK_MAX_PER_RUN);
   let lastTs = oldest;
   let boleh: boolean | null = null; // status terakhir; null = belum dicek sejak pesan diambil
 
@@ -19193,33 +19245,11 @@ const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>
   return stats;
 };
 
-const processAllSlackInboxes = async (env: Env) => {
-  const setup = composioClient(env);
-  if ("error" in setup) return;
-  try {
-    const { results } = await env.DB.prepare(
-      `SELECT id FROM users
-        WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.slackInbox.enabled') = 1
-          AND COALESCE(status, '') <> 'NONAKTIF'
-          AND COALESCE(json_extract(metadata_json, '$.slackInbox.lastCheckAt'), '') < ?
-        LIMIT 30`
-    )
-      .bind(new Date(Date.now() - SLACK_AUTO_INTERVAL_MS).toISOString())
-      .all<{ id: string }>();
-    for (const { id } of results ?? []) {
-      try {
-        if (!(await readAppAccess(env, id, "slack")).active) continue;
-        await processSlackInbox(env, setup.client, id);
-      } catch (error) {
-        if (inboxTableMissing(error)) return;
-        if (error instanceof SinkronDihentikan) continue;
-        console.error("Kotak Masuk Slack gagal:", error instanceof Error ? error.message : error);
-      }
-    }
-  } catch (error) {
-    if (!inboxTableMissing(error)) console.error("Kotak Masuk Slack gagal:", error instanceof Error ? error.message : error);
-  }
-};
+const cekSlackOtomatis = (env: Env) =>
+  cekKotakOtomatis(env, "slackInbox", "slack", async (client, id) => {
+    const r = await processSlackInbox(env, client, id);
+    return !r.aiStopped && r.sisa > 0;
+  });
 
 // GET  /api/member/inbox                 → usulan BARU + status Gmail & Slack
 // POST /api/member/inbox/check           → baca email sekarang (cooldown 2 menit)
@@ -22253,6 +22283,7 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
       if (state.lastCheckAt && Date.now() - Date.parse(state.lastCheckAt) < INBOX_CHECK_COOLDOWN_MS) {
         return json({ error: "Baru saja diperiksa. Coba lagi 2 menit lagi." }, { status: 429 });
       }
+      if (!(await klaimCekManual(env, userId, "gmailInbox"))) return json({ error: CEK_MANUAL_HABIS }, { status: 429 });
       try {
         return json({ ok: true, ...(await processGmailInbox(env, setup.client, userId)) });
       } catch (error) {
@@ -22468,6 +22499,7 @@ async function handleMemberApps(request: Request, env: Env, pathname: string) {
         if (state.lastCheckAt && Date.now() - Date.parse(state.lastCheckAt) < SLACK_CHECK_COOLDOWN_MS) {
           return json({ error: "Baru saja diperiksa. Coba lagi sebentar lagi." }, { status: 429 });
         }
+        if (!(await klaimCekManual(env, userId, "slackInbox"))) return json({ error: CEK_MANUAL_HABIS }, { status: 429 });
         try {
           return json({ ok: true, ...(await processSlackInbox(env, composio, userId)) });
         } catch (error) {
@@ -29649,6 +29681,9 @@ const worker = {
       if (minute === 45) ctx.waitUntil(sendCollectiblePriceAlerts(env).catch((error) => console.error("Peringatan harga koleksi:", error)));
       // Tiap 10 menit (menit ke-7): cicil suara Alkitab ke R2 dalam batas gratis bulanan Google TTS.
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
+      // Kotak Masuk: 2× sehari per user, satu user per giliran, di menit yang tidak dipakai tugas lain.
+      if (minute % 5 === 1 || minute % 5 === 3) ctx.waitUntil(cekGmailOtomatis(env));
+      if (minute % 5 === 4) ctx.waitUntil(cekSlackOtomatis(env));
       // 07:00–07:09 WIB: ringkasan tagihan pinjaman (klaim per hari → tetap sekali walau jalan 10×).
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));
       // Gambar promo yang Bos unggah ke Discord #gambar-promo → analisis → posting (tiap menit, murah: 1 permintaan).
@@ -29658,10 +29693,6 @@ const worker = {
         ctx.waitUntil(processPromoQueue(env));
         // Pengingat harian pilihan user (jam :00/:30 WIB) — cek jamnya di dalam.
         ctx.waitUntil(sendDailyReminders(env).catch((error) => console.error("Pengingat harian:", error)));
-        // Kotak Masuk: baca email pembayaran (yang menyalakan), maks sekali per ±jam per user.
-        ctx.waitUntil(processAllGmailInboxes(env));
-        // Kotak Masuk: pesan channel Slack pilihan user, maks sekali per ±10 menit.
-        ctx.waitUntil(processAllSlackInboxes(env));
       }
       // Cabang sendiri: TIDAK boleh jatuh ke tugas harian di bawah.
       return;

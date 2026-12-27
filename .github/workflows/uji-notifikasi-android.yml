@@ -1,0 +1,69 @@
+# Uji Pembaca Notifikasi di emulator Android: izin menyala, notifikasi "bank" masuk, antrean &
+# notifikasi Leosiqra muncul, OTP dan aplikasi yang tidak dipilih dilewati, aplikasi terbuka
+# tanpa crash. Jalan otomatis saat kode Android di branch claude/** berubah, atau manual.
+name: Uji Android di emulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "android/app/src/**"
+      - "android/app/build.gradle"
+      - ".github/workflows/uji-notifikasi-android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-notifikasi-android
+  cancel-in-progress: true
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Capacitor sync
+        run: |
+          mkdir -p out
+          echo '<!doctype html><title>Leosiqra</title>' > out/index.html
+          npx cap sync android
+          chmod +x android/gradlew
+      - name: Nyalakan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Uji di emulator (API ${{ matrix.api }})
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          working-directory: android
+          disable-animations: true
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.leosiqra.app.NotifBankListenerTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
+      - uses: actions/upload-artifact@v4
+        if: failure() || cancelled()
+        with:
+          name: hasil-uji-api${{ matrix.api }}
+          path: |
+            android/app/build/reports/androidTests
+            android/app/build/outputs/androidTest-results

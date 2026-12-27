@@ -27,14 +27,6 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Pembaca Notifikasi bank (izin akses notifikasi): APK uji & versi Google Play saja.
-    // APK resmi GitHub tidak boleh memuatnya, nanti diblokir Play Protect saat dipasang.
-    sourceSets {
-        debug.manifest.srcFile 'src/notifbank/AndroidManifest.xml'
-        if (System.getenv("LEOSIQRA_STORE") == "play") {
-            release.manifest.srcFile 'src/notifbank/AndroidManifest.xml'
-        }
-    }
     signingConfigs {
         if (keystorePropsFile.exists()) {
             release {
@@ -79,6 +71,7 @@ dependencies {
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test:core:1.7.0"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }
