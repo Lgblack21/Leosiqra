@@ -270,6 +270,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 - Alamat khusus untuk meneruskan email bank sekarang selalu disembunyikan. Menyalinnya harus pakai kata sandi Leosiqra.
 - Begitu terhubung ke satu Gmail, email yang diteruskan dari Gmail lain ditolak. Mau pindah Gmail? Tekan **Ganti alamat**.
+- Usulan dari email bank memakai nama tujuan pembayaran sebagai judul, bukan tulisan seperti "PAN".
 
 ## 4.73.1 — 2026-12-27 — Tutorial email bank: perbaikan langkah Gmail
 

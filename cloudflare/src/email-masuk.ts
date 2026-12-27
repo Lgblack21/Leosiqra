@@ -107,16 +107,21 @@ const BELUM_TERJADI = /\b(?:tagihan|jatuh tempo|invoice|e-?statement|laporan|rin
 const MASUK = /\b(?:(?:dana|uang|transfer) (?:telah |sudah )?(?:masuk|diterima)|penerimaan (?:dana|transfer)|(?:kamu|anda) (?:telah |sudah |baru saja |berhasil )*menerima|incoming transfer|(?:you(?:'ve| have)? )received|refund|pengembalian (?:dana|uang))\b/i;
 const KELUAR = /\b(?:pembayaran|membayar|pembelian|belanja|transfer|qris|transaksi|debit|tarik tunai|penarikan|top ?-?up|payment|purchase|withdrawal)\b/i;
 const PINDAH = /\btransfer\b|\btop ?-?up\b|isi saldo|tarik tunai|penarikan|bi-?fast/i;
-const LABEL_NAMA_KELUAR = "(?:nama )?(?:penerima|merchant(?: ?/ ?atm)?|toko|tujuan)|(?:pembayaran|transfer|dibayar(?:kan)?) (?:ke|kepada)|recipient(?: name)?|merchant name|beneficiary(?: name)?";
+const LABEL_NAMA_KELUAR = "merchant name|recipient(?: name)?|beneficiary(?: name)?|(?:payment|paid|pay|transfer(?:red)?) to|(?:pembayaran|transfer|dibayar(?:kan)?) (?:ke|kepada)|(?:nama )?(?:penerima|merchant(?: ?/ ?atm)?|toko|tujuan)";
 const LABEL_NAMA_MASUK = "(?:nama )?pengirim|sender(?: name)?|dari";
 const BUKAN_NAMA = /^(?:bank|rekening|rek|nomor|no|nama|tanggal|jam|waktu|status|nominal|jumlah|total|biaya|metode|sumber|jenis|kategori|berita|catatan|account|date|amount|rp|idr)\b/i;
 
+// "Merchant PAN 9360…", "Merchant Location JAKARTA": label lain yang kebetulan berawalan sama, bukan nama tujuan.
+const LANJUTAN_LABEL = /^(?:pan|m?id|nmid|name|nama|code|kode|city|kota|location|lokasi|address|alamat|category|kategori|type|tipe|criteria|kriteria|reference|referensi|ref)\b/i;
+
 const semuaNilai = (teks: string, re: RegExp) => [...new Set([...teks.matchAll(re)].map((m) => angkaRupiah(m[1])).filter((n) => n > 0))];
 
+// Tabel email BCA jadi tiga baris sesudah tag HTML-nya dibuang: "Pembayaran Ke", ":", lalu namanya.
 const namaDariLabel = (teks: string, label: string): string | null => {
-  for (const m of teks.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:${label})[ \\t]*[:-]?[ \\t]*(?:\\n[ \\t]*)?[:-]?[ \\t]*([^\\n]{2,80})`, "gi"))) {
+  for (const m of teks.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:${label})(?![\\p{L}\\d])([ \\t]*(?:\\n[ \\t]*)?[:-]?[ \\t]*(?:\\n[ \\t]*)?)([^\\n]{2,80})`, "giu"))) {
+    if (!/[:\n-]/.test(m[1]) && LANJUTAN_LABEL.test(m[2])) continue;
     // Nomor rekening, kartu, dan HP tidak ikut ke catatan.
-    const nama = m[1].replace(/[\d*xX•.-]*\d{3,}[\d*xX•.-]*/g, " ").replace(/[*•]+/g, " ").replace(/\s+/g, " ").replace(/^[\s:(-]+|[\s,;:()-]+$/g, "");
+    const nama = m[2].replace(/[\d*xX•.-]*\d{3,}[\d*xX•.-]*/g, " ").replace(/[*•]+/g, " ").replace(/\s+/g, " ").replace(/^[\s:(-]+|[\s,;:()-]+$/g, "");
     if (nama.length >= 2 && /^\p{L}/u.test(nama) && !BUKAN_NAMA.test(nama)) return nama.slice(0, 60);
   }
   return null;
