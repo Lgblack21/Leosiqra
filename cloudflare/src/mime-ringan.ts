@@ -92,7 +92,9 @@ export const bacaEmail = (mentah: Uint8Array): EmailRingan => {
     const sandi = header(kepala, "Content-Transfer-Encoding").toLowerCase();
     const badan = mentah.subarray(awalBadan, akhir);
     // base64 & quoted-printable selalu ASCII, jadi aman diambil dari `s`.
-    hasil[kunci] = dekode(sandi === "base64" ? dariBase64(s.slice(awalBadan, akhir)) : sandi === "quoted-printable" ? dariQp(s.slice(awalBadan, akhir)) : badan, param(jenis, "charset"));
+    const isi = dekode(sandi === "base64" ? dariBase64(s.slice(awalBadan, akhir)) : sandi === "quoted-printable" ? dariQp(s.slice(awalBadan, akhir)) : badan, param(jenis, "charset"));
+    // delsp=yes (RFC 3676): spasi di ujung baris cuma penanda sambungan. Tanpa ini link panjang terpotong.
+    hasil[kunci] = param(jenis, "delsp").toLowerCase() === "yes" ? isi.replace(/ \r?\n/g, "") : isi;
   };
   telusuri(0, s.length, 0);
 

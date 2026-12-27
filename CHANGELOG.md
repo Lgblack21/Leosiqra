@@ -250,6 +250,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.71.0 | 27 Des 2026 | Catat otomatis dari email bank |
 | 4.72.0 | 27 Des 2026 | Kirim data keuangan ke emailmu |
 | 4.73.0 | 27 Des 2026 | Tutorial teruskan email bank |
+| 4.73.1 | 27 Des 2026 | Tutorial email bank: perbaikan langkah Gmail |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -263,6 +264,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.73.1 — 2026-12-27 — Tutorial email bank: perbaikan langkah Gmail
+
+- Tutorial meneruskan email bank sekarang lima langkah, dari tujuh. Alamat khususmu ditambahkan langsung dari layar filter Gmail.
+- Langkah lama yang menyuruh mengetik alamat di kotak kosong Setelan Gmail dihapus, karena bisa ditolak Gmail.
+- Konfirmasi dari Gmail lebih tahan perubahan format. Kalau linknya tidak terbaca, kamu tetap diberi tahu.
 
 ## 4.73.0 — 2026-12-27 — Tutorial teruskan email bank
 

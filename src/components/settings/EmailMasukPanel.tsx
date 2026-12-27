@@ -21,11 +21,11 @@ type Status = {
 type Aksi = 'aktifkan' | 'ganti' | 'matikan' | 'selesai';
 
 const URL_API = '/api/member/inbox/email';
-const SETELAN_GMAIL = 'https://mail.google.com/mail/u/0/#settings/fwdandpop';
+const URL_GMAIL = 'https://mail.google.com/mail/u/0/#inbox';
 // Alamat email atau domain saja: teksnya ditempel user ke filter Gmail.
 const PENGIRIM = /^[^\s@"()]*@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
-const KUNCI_TAHAP = 'leosiqra_tutorial_email';
+const KUNCI_TAHAP = 'leosiqra_tutorial_gmail';
 const KUNCI_BANK = 'leosiqra_tutorial_email_bank';
 const bacaTahap = () => {
   try {
@@ -152,86 +152,6 @@ export function EmailMasukPanel() {
   const alamat = data?.alamat ?? '';
   const langkah: { judul: string; isi: React.ReactNode }[] = [
     {
-      judul: tr('Buka setelan penerusan Gmail'),
-      isi: (
-        <>
-          {teks(
-            tr(
-              'Pakai komputer, atau Chrome di tablet/HP dengan mode Situs desktop. Aplikasi Gmail tidak punya setelan ini.',
-            ),
-          )}
-          <GambarGmail jenis="setelan" />
-          {teks(tr('Klik ikon gerigi, Lihat semua setelan, lalu tab Penerusan dan POP/IMAP.'))}
-          <a
-            href={SETELAN_GMAIL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 fs-14 font-semibold text-indigo-600 hover:underline"
-          >
-            {tr('Buka setelan Gmail')} <ArrowRight size={13} />
-          </a>
-          {catatan(
-            tr(
-              'Punya beberapa akun Google? Pastikan yang terbuka Gmail yang terdaftar di bankmu. Lihat foto profil di kanan atas.',
-            ),
-          )}
-        </>
-      ),
-    },
-    {
-      judul: tr('Masukkan alamat khususmu'),
-      isi: (
-        <>
-          {kotakSalin(alamat)}
-          <p className="fs-14 font-semibold text-slate-900">{tr('Kalau ada tombol Tambahkan alamat penerusan')}</p>
-          <GambarGmail jenis="tombol" alamat={alamat} />
-          {teks(tr('Klik tombolnya, tempel alamat tadi, lalu klik Berikutnya, Lanjutkan, dan OK.'))}
-          <p className="fs-14 font-semibold text-slate-900">{tr('Kalau yang ada kotak kosong')}</p>
-          <GambarGmail jenis="kotak" alamat={alamat} />
-          {teks(tr('Pilih Teruskan salinan email yang masuk ke, tempel alamat tadi, lalu klik Simpan Perubahan.'))}
-          {catatan(
-            tr(
-              'Muncul tulisan Anda meneruskan email Anda ke alamat catat-…? Berarti sudah aktif. Lewati langkah 3 dan lanjut ke langkah 4.',
-            ),
-          )}
-          {catatan(
-            tr(
-              'Muncul pesan Alamat penerusan tidak valid? Kalau alamat catat-… sudah tertulis di setelan itu, artinya sudah tersimpan. Tekan Oke, muat ulang, lalu lanjut ke langkah 4.',
-            ),
-          )}
-        </>
-      ),
-    },
-    {
-      judul: tr('Setujui konfirmasi dari Gmail'),
-      isi: (
-        <>
-          {teks(
-            tr(
-              'Kembali ke halaman ini dan tunggu beberapa menit. Kotak kuning Gmail minta konfirmasi akan muncul di atas. Buka halaman konfirmasinya, setujui, lalu ketuk Sudah dikonfirmasi.',
-            ),
-          )}
-          {catatan(
-            tr(
-              'Kalau di Gmail sudah tertulis Anda meneruskan email Anda ke alamat catat-…, konfirmasinya bisa tidak muncul. Langsung lanjut ke langkah 4.',
-            ),
-          )}
-        </>
-      ),
-    },
-    {
-      judul: tr('Matikan penerusan semua email'),
-      isi: (
-        <>
-          {teks(tr('Muat ulang setelan Gmail tadi, pilih Nonaktifkan, lalu Simpan Perubahan.'))}
-          <GambarGmail jenis="nonaktif" alamat={alamat} />
-          {catatan(
-            tr('Jangan dilewat. Kalau dibiarkan menyala, semua email masukmu ikut diteruskan, bukan hanya dari bank.'),
-          )}
-        </>
-      ),
-    },
-    {
       judul: tr('Pilih bank & e-wallet yang kamu pakai'),
       isi: (
         <>
@@ -280,7 +200,20 @@ export function EmailMasukPanel() {
       judul: tr('Tempel di pencarian Gmail'),
       isi: (
         <>
-          {filter ? kotakSalin(filter) : catatan(tr('Pilih bankmu dulu di langkah 5.'))}
+          {teks(
+            tr(
+              'Pakai komputer, atau Chrome di tablet/HP dengan mode Situs desktop. Aplikasi Gmail tidak punya setelan ini.',
+            ),
+          )}
+          <a
+            href={URL_GMAIL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 fs-14 font-semibold text-indigo-600 hover:underline"
+          >
+            {tr('Buka Gmail')} <ArrowRight size={13} />
+          </a>
+          {filter ? kotakSalin(filter) : catatan(tr('Pilih bankmu dulu di langkah 1.'))}
           <GambarGmail jenis="cari" pengirim={filter || undefined} />
           <ol className="list-decimal space-y-1.5 pl-5 fs-14 leading-relaxed text-slate-600">
             <li>{tr('Klik ikon opsi di ujung kanan kotak pencarian Gmail.')}</li>
@@ -288,18 +221,56 @@ export function EmailMasukPanel() {
             <li>{tr('Klik Buat filter.')}</li>
           </ol>
           {catatan(tr('Kolom Dari diisi alamat bank, bukan email kamu. Jadi hanya email dari bank yang diteruskan.'))}
+          {catatan(
+            tr(
+              'Punya beberapa akun Google? Pastikan yang terbuka Gmail yang terdaftar di bankmu. Lihat foto profil di kanan atas.',
+            ),
+          )}
         </>
       ),
     },
     {
-      judul: tr('Teruskan ke Leosiqra'),
+      judul: tr('Tambahkan alamat khususmu'),
       isi: (
         <>
+          {kotakSalin(alamat)}
+          <GambarGmail jenis="tambah" alamat={alamat} />
+          <ol className="list-decimal space-y-1.5 pl-5 fs-14 leading-relaxed text-slate-600">
+            <li>{tr('Di daftar yang muncul, klik Tambahkan alamat penerusan di sebelah Teruskan.')}</li>
+            <li>{tr('Tempel alamat di atas, lalu klik Berikutnya, Lanjutkan, dan Oke.')}</li>
+          </ol>
+          {catatan(
+            tr(
+              'Jangan mengetik alamatnya di kotak Teruskan salinan email yang masuk ke di Setelan. Gmail bisa menolaknya dengan pesan Alamat penerusan tidak valid.',
+            ),
+          )}
+        </>
+      ),
+    },
+    {
+      judul: tr('Setujui konfirmasi dari Gmail'),
+      isi: teks(
+        tr(
+          'Kembali ke halaman ini dan tunggu beberapa menit. Kotak kuning Gmail minta konfirmasi akan muncul di atas. Buka halaman konfirmasinya, setujui, lalu ketuk Sudah dikonfirmasi.',
+        ),
+      ),
+    },
+    {
+      judul: tr('Nyalakan filternya'),
+      isi: (
+        <>
+          {teks(tr('Muat ulang Gmail, lalu ulangi langkah 2 sampai Buat filter.'))}
+          {filter && kotakSalin(filter)}
           <GambarGmail jenis="filter" alamat={alamat} />
-          {teks(tr('Centang Teruskan ke, pilih alamat khususmu, lalu klik Buat filter.'))}
+          {teks(tr('Centang Teruskan, pilih alamat khususmu, lalu klik Buat filter.'))}
           {teks(
             tr(
               'Selesai. Filter hanya berlaku untuk email baru, jadi tunggu transaksi berikutnya. Usulannya muncul di Kotak Masuk, dan status di atas berubah jadi Aktif.',
+            ),
+          )}
+          {catatan(
+            tr(
+              'Di Setelan Gmail, biarkan penerusan tetap Nonaktifkan. Kalau dinyalakan, semua email masukmu ikut diteruskan, bukan hanya dari bank.',
             ),
           )}
         </>
@@ -396,6 +367,15 @@ export function EmailMasukPanel() {
                   </p>
                   {data.konfirmasi.kode && (
                     <p className="fs-13 text-amber-900">{tr('Kode konfirmasi: {x}', { x: data.konfirmasi.kode })}</p>
+                  )}
+                  {!data.konfirmasi.link && (
+                    <p className="fs-13 leading-snug text-amber-900">
+                      {data.konfirmasi.kode
+                        ? tr('Masukkan kode ini di Gmail, di halaman tempat kamu menambahkan alamatnya.')
+                        : tr(
+                            'Emailnya sudah sampai, tapi link konfirmasinya tidak terbaca. Kabari kami lewat Bantuan.',
+                          )}
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     {data.konfirmasi.link && (
