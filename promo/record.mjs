@@ -40,6 +40,22 @@ export const SHOTS = {
 // video (aturan: tanpa merek lain). Diganti hanya di browser perekam.
 const BRANDS = /\b(bca|bri|bni|mandiri|gopay|ovo|dana|shopee\w*|jago|seabank|blu)\b/i;
 
+// html{zoom:2} ikut mengalikan satuan vh/dvh: min-h-screen (layout tab /app) jadi
+// 2× tinggi layar, jadi daftar pendek + gulir berakhir di latar kosong
+// (kesalahan rekam-transactions-ekor-kosong, rekam-zoom-min-h-screen). Kunci ke
+// tinggi layar dalam px CSS sebelum zoom. Daftar kelas = yang dipakai src/app/app
+// & src/components/app (grep 'h-screen|h-\[..vh\]'); kelas vh baru → tambah di sini.
+const VH_FIX = [
+  ["min-h-screen", "min-height", 1],
+  ["h-screen", "height", 1],
+  ["min-h-[100dvh]", "min-height", 1],
+  ["h-[100dvh]", "height", 1],
+  ["min-h-[60vh]", "min-height", 0.6],
+  ["max-h-[90vh]", "max-height", 0.9],
+]
+  .map(([cls, prop, f]) => `[class~='${cls}']{${prop}:${Math.round(H * f)}px!important}`)
+  .join("");
+
 const INIT = `
 (() => {
   try {
@@ -47,7 +63,7 @@ const INIT = `
     for (const v of ["leosiqra", "input-cepat"]) localStorage.setItem("leosiqra:install-ad-dismissed:" + v, String(Date.now()));
   } catch {}
   const css = document.createElement("style");
-  css.textContent = "html{zoom:${SCALE}} ::-webkit-scrollbar{display:none} *{scrollbar-width:none} .__tap{position:fixed;z-index:2147483647;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid rgba(99,102,241,.9);pointer-events:none;animation:__tap .55s ease-out forwards}@keyframes __tap{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}";
+  css.textContent = "html{zoom:${SCALE}} ${VH_FIX} ::-webkit-scrollbar{display:none} *{scrollbar-width:none} .__tap{position:fixed;z-index:2147483647;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid rgba(99,102,241,.9);pointer-events:none;animation:__tap .55s ease-out forwards}@keyframes __tap{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}";
   const add = () => document.head && document.head.appendChild(css);
   add() || document.addEventListener("DOMContentLoaded", add);
   // Lingkaran sentuhan supaya penonton lihat apa yang ditekan.
