@@ -254,6 +254,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.74.0 | 28 Des 2026 | Alamat email bank lebih aman |
 | 4.75.0 | 28 Des 2026 | Pengaturan lebih rapi |
 | 4.75.1 | 28 Des 2026 | Menu Kirim data ke email lebih gampang ditemukan |
+| 4.75.2 | 28 Des 2026 | Kotak Masuk lebih bersih |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -267,6 +268,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.75.2 — 2026-12-28 — Kotak Masuk lebih bersih
+
+- Kartu status sumber di atas Kotak Masuk dihapus. Waktu email bank terakhir bisa dilihat di Pengaturan → **Notifikasi & email bank**.
+- Kartu **Teruskan email bank** dan **Baca langsung dari HP ini** bisa dibuka dan ditutup lewat panahnya. Yang sudah aktif tertutup dulu.
 
 ## 4.75.1 — 2026-12-28 — Menu Kirim data ke email lebih gampang ditemukan
 

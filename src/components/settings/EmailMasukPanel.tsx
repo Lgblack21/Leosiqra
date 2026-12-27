@@ -7,6 +7,7 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { BANK_EMAIL } from '@/lib/bankEmail';
 import { AlamatRahasia } from '@/components/settings/AlamatRahasia';
 import { GambarGmail } from '@/components/settings/GambarGmail';
+import { KartuSumber } from '@/components/settings/KartuSumber';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
@@ -300,36 +301,39 @@ export function EmailMasukPanel() {
     }
   };
 
-  return (
-    <div className="space-y-4 rounded-[24px] bg-white p-4 ring-1 ring-slate-200">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-500 text-white">
-          <Mail size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="fs-15 font-bold text-slate-900">{tr('Teruskan email bank')}</span>
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 fs-11 font-semibold',
-                data?.terakhir
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : aktif
-                    ? 'bg-amber-50 text-amber-700'
-                    : 'bg-slate-100 text-slate-500',
-              )}
-            >
-              {data?.terakhir ? tr('Aktif') : aktif ? tr('Menunggu email pertama') : tr('Belum aktif')}
-            </span>
-          </div>
-          <p className="mt-0.5 fs-13 leading-snug text-slate-500">
-            {tr(
-              'Gratis, untuk semua perangkat. Gmail meneruskan email bankmu ke alamat khusus, Leosiqra menyiapkan catatannya, kamu simpan atau tolak.',
-            )}
-          </p>
-        </div>
-      </div>
+  const terakhir = data?.terakhir
+    ? tr('Email bank terakhir {t}', {
+        t: tgl(new Date(data.terakhir), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+      })
+    : null;
 
+  return (
+    <KartuSumber
+      icon={Mail}
+      warna="bg-rose-500"
+      judul={tr('Teruskan email bank')}
+      lencana={
+        <>
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 fs-11 font-semibold',
+              data?.terakhir
+                ? 'bg-emerald-50 text-emerald-700'
+                : aktif
+                  ? 'bg-amber-50 text-amber-700'
+                  : 'bg-slate-100 text-slate-500',
+            )}
+          >
+            {data?.terakhir ? tr('Aktif') : aktif ? tr('Menunggu email pertama') : tr('Belum aktif')}
+          </span>
+        </>
+      }
+      penjelasan={tr(
+        'Gratis, untuk semua perangkat. Gmail meneruskan email bankmu ke alamat khusus, Leosiqra menyiapkan catatannya, kamu simpan atau tolak.',
+      )}
+      ringkas={terakhir}
+      awalBuka={data ? !data.terakhir || Boolean(data.konfirmasi) : galat ? true : undefined}
+    >
       {galat ? (
         <p className="rounded-2xl bg-slate-50 p-3 fs-13 text-slate-600">{trBebas(galat)}</p>
       ) : !data ? (
@@ -411,18 +415,7 @@ export function EmailMasukPanel() {
                     {tr('Terhubung ke {x}. Email yang diteruskan dari Gmail lain ditolak.', { x: data.gmail })}
                   </p>
                 )}
-                {data.terakhir && (
-                  <p className="fs-12 text-slate-500">
-                    {tr('Email bank terakhir {t}', {
-                      t: tgl(new Date(data.terakhir), {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }),
-                    })}
-                  </p>
-                )}
+                {terakhir && <p className="fs-12 text-slate-500">{terakhir}</p>}
               </div>
 
               <details open={!data.terakhir}>
@@ -506,6 +499,6 @@ export function EmailMasukPanel() {
           )}
         </>
       )}
-    </div>
+    </KartuSumber>
   );
 }
