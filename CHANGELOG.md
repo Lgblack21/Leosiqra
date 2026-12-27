@@ -241,6 +241,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.66.0 | 24 Des 2026 | Demo dengan semua fitur |
 | 4.67.0 | 24 Des 2026 | Email baru dengan logo Leosiqra |
 | 4.67.1 | 24 Des 2026 | Kode masuk jadi kode verifikasi |
+| 4.67.2 | 27 Des 2026 | Video promo juga ke Threads |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -254,6 +255,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.67.2 — 2026-12-27 — Video promo juga ke Threads
+
+- Video promo Leosiqra yang tayang di Instagram sekarang bisa ikut tayang di Threads @leosiqra_official.
+- Tidak ada yang berubah di aplikasimu.
 
 ## 4.67.1 — 2026-12-24 — Kode masuk jadi kode verifikasi
 
