@@ -267,6 +267,8 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
   Nyalakan di Pengaturan → Pembaca Notifikasi.
 - Ada transaksi, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak. Tidak ada yang tercatat sendiri.
 - Teks notifikasi dibaca di HP dan tidak dikirim. Notifikasi berisi OTP atau kode dilewati.
+- Baca langsung dari HP khusus Android. Di iPhone, pakai Gmail yang terdaftar di bankmu. Biaya LSQ-nya
+  tertulis sebelum kamu menghubungkan, dan gratis di paket PRO dan MAX.
 - Halaman unduhan punya bantuan kalau pemasangan APK diblokir Play Protect.
 
 ## 4.68.0 — 2026-12-27 — Naik paket dipotong sisa langganan

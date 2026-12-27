@@ -4618,6 +4618,31 @@ export const KAMUS = {
       '如果被阻止，请使用不要求该权限的 1.1.0 版本。账户和数据相同，只是没有读取通知的功能。',
     ],
   'Unduh versi tanpa baca notifikasi': ['Download the version without notification reading', '下载不含读取通知功能的版本'],
+  'Baca langsung dari HP': ['Read directly on the phone', '在手机上直接读取'],
+  'Lihat cara memasang': ['See how to install', '查看安装方法'],
+  'Khusus Android': ['Android only', '仅限 Android'],
+  'iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Pakai Gmail yang terdaftar di bankmu.': [
+    'iPhone doesn’t let apps read other apps’ notifications. Use the Gmail registered with your bank.',
+    'iPhone 不允许应用读取其他应用的通知。请使用在银行登记的 Gmail。',
+  ],
+  'Butuh aplikasi Leosiqra Android versi 1.2.0 ke atas, tidak bisa dari browser.': [
+    'Needs the Leosiqra Android app version 1.2.0 or later. It doesn’t work from a browser.',
+    '需要 Leosiqra Android 应用 1.2.0 或更高版本，浏览器中无法使用。',
+  ],
+  'Hubungkan Gmail yang terdaftar di bankmu. Email transaksinya masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.':
+    [
+      'Connect the Gmail registered with your bank. Transaction emails go to your Inbox, read by AI, and you just approve them.',
+      '连接在银行登记的 Gmail。交易邮件会进入收件箱，由 AI 读取，你只需确认。',
+    ],
+  'Memakai LSQ, gratis di paket PRO dan MAX. Biayanya tampil lagi sebelum kamu mengaktifkan.': [
+    'Uses LSQ, free on the PRO and MAX plans. The cost is shown again before you activate.',
+    '需使用 LSQ，PRO 和 MAX 套餐免费。启用前会再次显示费用。',
+  ],
+  'Gratis dengan paketmu.': ['Free with your plan.', '你的套餐可免费使用。'],
+  '{a} LSQ untuk {n} hari, gratis di paket PRO dan MAX. Tidak dipotong otomatis.': [
+    '{a} LSQ for {n} days, free on the PRO and MAX plans. Never charged automatically.',
+    '{a} LSQ，可用 {n} 天，PRO 和 MAX 套餐免费。不会自动扣除。',
+  ],
   'Baca langsung dari HP ini': ['Read directly on this phone', '在本机直接读取'],
   'Ada transaksi di bank atau e-wallet pilihanmu, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak.': [
     'When a bank or e-wallet you picked has a transaction, Leosiqra notifies you. Open it, then save or reject.',
@@ -5142,11 +5167,6 @@ export const KAMUS = {
   Tempel: ['Paste', '粘贴'],
   'Pakai contoh': ['Use an example', '使用示例'],
   'Baca & isi form': ['Read & fill form', '读取并填写表单'],
-  'Membaca notifikasi aplikasi lain secara otomatis butuh izin khusus Android yang tidak bisa diberikan ke browser — belum tersedia di Leosiqra. Untuk sekarang pakai email (Gmail) atau tempel teks notifikasi.':
-    [
-      'Reading other apps’ notifications automatically needs a special Android permission that browsers can’t get — not available in Leosiqra yet. For now use email (Gmail) or paste the notification text.',
-      '自动读取其他应用的通知需要浏览器无法获得的 Android 特殊权限，Leosiqra 暂不支持。目前请使用邮件（Gmail）或粘贴通知文字。',
-    ],
   'Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.':
     [
       'Notifications & SMS are read by the Shortcuts app on your iPhone, then Leosiqra opens with the details. Make sure you’re logged in to Leosiqra in Safari.',

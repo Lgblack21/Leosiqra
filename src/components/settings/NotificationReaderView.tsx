@@ -12,6 +12,7 @@ import {
   Info,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useTeks } from '@/lib/bahasa/teks';
 import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
 import { useNotifBank } from '@/lib/notifBank';
@@ -33,6 +34,8 @@ const detect = (): Platform => {
   return 'desktop';
 };
 
+type AksesGmail = { reason: string | null; price: number; days: number };
+
 const SAMPLE = 'BCA: Transaksi debit Rp 45.000 di KOPI KENANGAN 28/10 12:30';
 
 export function NotificationReaderView({
@@ -47,6 +50,27 @@ export function NotificationReaderView({
   const [text, setText] = useState('');
   useEffect(() => setPlatform(detect()), []);
   const langsung = Boolean(useNotifBank().status);
+  // Harga dari server (APP_ACTIVATION), jadi tulisannya selalu sama dengan yang dipotong.
+  const [gmail, setGmail] = useState<AksesGmail | null>(null);
+  useEffect(() => {
+    let alive = true;
+    cloudflareApi<{ access?: { gmail?: AksesGmail } }>('/api/member/apps')
+      .then((r) => alive && setGmail(r.access?.gmail ?? null))
+      .catch(() => undefined); // tanpa harga pun biayanya tampil lagi di layar Gmail
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const biayaGmail = !gmail
+    ? tr('Memakai LSQ, gratis di paket PRO dan MAX. Biayanya tampil lagi sebelum kamu mengaktifkan.')
+    : gmail.reason === 'pro'
+      ? tr('Gratis dengan paketmu.')
+      : gmail.reason === 'beta'
+        ? tr('Gratis')
+        : tr('{a} LSQ untuk {n} hari, gratis di paket PRO dan MAX. Tidak dipotong otomatis.', {
+            a: gmail.price.toLocaleString('id-ID'),
+            n: gmail.days,
+          });
 
   const paste = async () => {
     try {
@@ -66,6 +90,7 @@ export function NotificationReaderView({
       title: tr('Notifikasi aplikasi bank'),
       status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
       ok: platform !== 'android',
+      biaya: '',
       desc: tr(
         'Automasi Pintasan › Aplikasi: tiap notifikasi dari aplikasi bank/e-wallet, Leosiqra terbuka dengan isiannya.',
       ),
@@ -79,6 +104,7 @@ export function NotificationReaderView({
       title: tr('SMS bank'),
       status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
       ok: platform !== 'android',
+      biaya: '',
       desc: tr('Automasi Pintasan › Pesan: tiap SMS dari bank, Leosiqra terbuka dengan isian dari pesannya.'),
       cta: tr('Pasang di Shortcut iPhone'),
       onClick: () => openShortcut('sms'),
@@ -90,11 +116,20 @@ export function NotificationReaderView({
       title: tr('Email bank & e-wallet'),
       status: tr('Semua perangkat'),
       ok: true,
-      desc: tr('Hubungkan Gmail: email transaksi masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.'),
+      biaya: biayaGmail,
+      desc: tr(
+        'Hubungkan Gmail yang terdaftar di bankmu. Email transaksinya masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.',
+      ),
       cta: tr('Hubungkan Gmail'),
       onClick: () => openHref('/aplikasi'),
     },
   ];
+
+  // iPhone: email lebih dulu (tidak perlu merakit Pintasan). Android: Pintasan iPhone tidak berlaku.
+  const jalur =
+    platform === 'android' || langsung
+      ? ways.filter((w) => w.id === 'email')
+      : [...ways].sort((a, b) => Number(b.id === 'email') - Number(a.id === 'email'));
 
   return (
     <div className="space-y-5">
@@ -121,9 +156,41 @@ export function NotificationReaderView({
 
       <NotifBankPanel />
 
+      {!langsung && (
+        <div className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white">
+            <BellRing size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="fs-15 font-bold text-slate-900">{tr('Baca langsung dari HP')}</span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
+                {tr('Khusus Android')}
+              </span>
+            </div>
+            <p className="mt-0.5 fs-13 leading-snug text-slate-500">
+              {platform === 'ios'
+                ? tr(
+                    'iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Pakai Gmail yang terdaftar di bankmu.',
+                  )
+                : tr('Butuh aplikasi Leosiqra Android versi 1.2.0 ke atas, tidak bisa dari browser.')}
+            </p>
+            {platform === 'android' && (
+              <button
+                type="button"
+                onClick={() => openHref('/install')}
+                className="mt-2 inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600 hover:underline"
+              >
+                {tr('Lihat cara memasang')} <ArrowRight size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3">
         <p className="px-1 fs-14 text-slate-500">{tr('Jalur yang bisa dipakai')}</p>
-        {(langsung ? ways.filter((w) => w.id === 'email') : ways).map((w) => (
+        {jalur.map((w) => (
           <div key={w.id} className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
             <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white', w.tint)}>
               <w.icon size={20} />
@@ -141,6 +208,7 @@ export function NotificationReaderView({
                 </span>
               </div>
               <p className="mt-0.5 fs-13 leading-snug text-slate-500">{w.desc}</p>
+              {w.biaya && <p className="mt-1 fs-13 font-semibold text-slate-700">{w.biaya}</p>}
               <button
                 type="button"
                 onClick={w.onClick}
@@ -199,13 +267,7 @@ export function NotificationReaderView({
       <div className="flex gap-2.5 px-1 fs-12 leading-relaxed text-slate-500">
         <Info size={15} className="mt-0.5 shrink-0 text-slate-400" />
         <p>
-          {langsung ? null : platform === 'android' ? (
-            <>
-              {tr(
-                'Membaca notifikasi aplikasi lain secara otomatis butuh izin khusus Android yang tidak bisa diberikan ke browser — belum tersedia di Leosiqra. Untuk sekarang pakai email (Gmail) atau tempel teks notifikasi.',
-              )}
-            </>
-          ) : (
+          {langsung || platform === 'android' ? null : (
             <>
               {tr(
                 'Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.',

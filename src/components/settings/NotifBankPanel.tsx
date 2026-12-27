@@ -64,6 +64,9 @@ export function NotifBankPanel() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="fs-15 font-bold text-slate-900">{tr('Baca langsung dari HP ini')}</span>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
+              {tr('Khusus Android')}
+            </span>
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 fs-11 font-semibold',
