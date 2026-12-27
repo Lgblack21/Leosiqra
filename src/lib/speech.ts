@@ -2,6 +2,8 @@
 // hanya punya implementasi native (di web semua method melempar "not
 // implemented"), jadi di browser/PWA pakai Web Speech API bawaan browser
 // (Chrome Android, Safari iOS 14.5+). Dipakai Input Cepat & asisten Voice.
+import { mintaIzin } from '@/lib/mintaIzin';
+import { KODE_BUTUH_IZIN } from '@/lib/persetujuan';
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeech } from '@capacitor-community/speech-recognition';
 
@@ -359,13 +361,19 @@ const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUAR
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/member/ai/transcribe${bahasa === 'id' ? '' : `?bahasa=${bahasa}`}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'audio/wav' },
-        body: encodeWav(chunks, rate),
-      });
-      const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
+      const wav = encodeWav(chunks, rate);
+      const kirim = async () => {
+        const res = await fetch(`${API_BASE}/api/member/ai/transcribe${bahasa === 'id' ? '' : `?bahasa=${bahasa}`}`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'audio/wav' },
+          body: wav,
+        });
+        return { res, data: (await res.json().catch(() => ({}))) as { text?: string; error?: string; code?: string } };
+      };
+      let { res, data } = await kirim();
+      // Rekaman pertama: minta izin AI dulu, lalu kirim rekaman yang sama.
+      if (data.code === KODE_BUTUH_IZIN && (await mintaIzin('ai'))) ({ res, data } = await kirim());
       if (!res.ok) {
         if (res.status === 503 || res.status === 404) recorderBroken = true; // server belum siap → pakai mesin bawaan berikutnya
         cb.onError(data.error ?? 'Pengenalan suara gagal. Coba lagi.');

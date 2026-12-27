@@ -647,11 +647,17 @@ html.no-zoom {
   display: grid;
   gap: 0.6rem;
 }
-.legal-body li {
+.legal-body ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.legal-body ul li {
   position: relative;
   padding-left: 1.4rem;
 }
-.legal-body li::before {
+.legal-body ul li::before {
   content: '';
   position: absolute;
   left: 0.25rem;
@@ -661,7 +667,7 @@ html.no-zoom {
   border-radius: 9999px;
   background: #a5b4fc;
 }
-.legal-body strong {
+.legal-body :is(strong, b) {
   color: #0f172a;
   font-weight: 700;
 }

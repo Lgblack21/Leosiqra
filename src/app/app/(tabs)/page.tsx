@@ -1,5 +1,6 @@
 'use client';
 
+import { KabarSyarat } from '@/components/privasi/KabarSyarat';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { accountService, Account } from '@/lib/services/accountService';
@@ -156,6 +157,7 @@ export default function AppHomePage() {
       </AppTopBand>
 
       <AppSheet>
+        <KabarSyarat className="mb-6" />
         <StaggerList className="space-y-6">
           <StaggerItem>
             <MainMenu />

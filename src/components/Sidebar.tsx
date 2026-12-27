@@ -347,7 +347,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                     </div>
                   )}
                   <Link
-                    href="/contact"
+                    href="/pembayaran"
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-indigo-200 bg-white py-3 fs-14 font-bold text-indigo-600 hover:bg-indigo-50"
                   >
                     {tr('Lihat paket & bayar')} <ChevronRight size={15} />

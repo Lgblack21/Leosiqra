@@ -105,6 +105,7 @@ import { WebAnalytics } from '@/components/privacy/WebAnalytics';
 import { SignupSourceCatcher } from '@/components/SignupSourceCatcher';
 import BilahDemo from '@/components/demo/BilahDemo';
 import KunciAplikasi from '@/components/app/KunciAplikasi';
+import LembarIzin from '@/components/privasi/LembarIzin';
 
 export default function RootLayout({
   children,
@@ -142,6 +143,7 @@ export default function RootLayout({
         <MaintenanceGuard>{children}</MaintenanceGuard>
         <InstallBanner />
         <ApkUpdatePrompt />
+        <LembarIzin />
         <KunciAplikasi />
         <BilahDemo />
         <WebAnalytics />

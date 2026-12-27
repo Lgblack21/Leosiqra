@@ -1,5 +1,6 @@
 'use client';
 
+import { KabarSyarat } from '@/components/privasi/KabarSyarat';
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -809,6 +810,7 @@ export default function MonthlyDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12 md:space-y-8">
+      <KabarSyarat />
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="fsh-28 font-extrabold tracking-tight text-slate-900 md:fsh-36">{tr('Ringkasan')}</h1>

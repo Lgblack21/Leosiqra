@@ -159,7 +159,7 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
                   ))}
                 </ul>
                 <Link
-                  href={masuk ? `/contact${p ? `?package=${encodeURIComponent(p.id)}` : ''}` : '/auth/register'}
+                  href={masuk ? `/pembayaran${p ? `?package=${encodeURIComponent(p.id)}` : ''}` : '/auth/register'}
                   className={cn(utama ? tombolBiru : tombolGaris, 'mt-8 w-full')}
                 >
                   {masuk ? tr('Pilih {a}', { a: TIER_LABEL[t] }) : tr('Daftar, lalu pilih {a}', { a: TIER_LABEL[t] })}

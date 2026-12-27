@@ -13,6 +13,7 @@ import {
 } from '@/lib/cf-firestore';
 import { db } from '../cf-client';
 import { cloudflareApi } from '../cloudflare-api';
+import { rapikanPengelola, type Pengelola } from '../legal/pengelola';
 
 export interface ProPackage {
   id: string;
@@ -42,6 +43,8 @@ export interface AppSettings {
   developerName?: string;
   developerPhotoUrl?: string;
   developerQuote?: string;
+  /** Identitas pengelola untuk halaman legal. Disimpan lewat FormPengelola, tidak ikut saveAppSettings. */
+  pengelola?: Pengelola;
   /** Dari server, hanya dibaca: admin ini boleh mengubah profil developer. */
   isSuperadmin?: boolean;
   maintenance?: {
@@ -110,6 +113,7 @@ const mapRowToAppSettings = (row: Record<string, unknown> | null): AppSettings |
     developerName: (row.developer_name as string) || undefined,
     developerPhotoUrl: (row.developer_photo_url as string) || undefined,
     developerQuote: (row.developer_quote as string) || undefined,
+    pengelola: rapikanPengelola(row.pengelola),
     isSuperadmin: row.is_superadmin === true,
     maintenance: {
       isActive: Boolean(row.maintenance_is_active),

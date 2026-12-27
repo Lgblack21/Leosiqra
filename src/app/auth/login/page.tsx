@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { Mail } from 'lucide-react';
+import { Kaya } from '@/components/situs/Kaya';
 import { AuthLayout, GoogleIcon } from '@/components/auth/AuthLayout';
 import { KolomSandi, KolomTeks, PesanGalat, TombolGoogle, TombolKirim } from '@/components/situs/FormAuth';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
@@ -230,6 +231,9 @@ export default function LoginPage() {
           <TombolGoogle href={googleHref}>
             <GoogleIcon size={19} /> {tr('Lanjutkan dengan Google')}
           </TombolGoogle>
+          <p className="mt-3 text-center fs-13 leading-relaxed text-slate-500">
+            <Kaya tabBaru teks={tr('Akun baru lewat Google berarti menyetujui [Syarat & Ketentuan](/terms), sudah membaca [Kebijakan Privasi](/privacy), dan berusia 18 tahun ke atas atau didampingi orang tua.')} />
+          </p>
 
           <p className="mt-7 text-center fs-15 text-slate-600">
             {tr('Belum punya akun?')}{' '}

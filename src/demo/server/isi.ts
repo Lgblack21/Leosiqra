@@ -1,3 +1,4 @@
+import { JENIS_IZIN, VERSI_IZIN } from '../../lib/persetujuan';
 import { STANDARD_PRICING, buildStandardPackages } from '../../lib/paket';
 import { CATEGORY_TEMPLATE } from '../../lib/defaultCategories';
 import { acak } from './acak';
@@ -34,6 +35,9 @@ export const coba = async (nama: string, kerja: () => Promise<unknown>) => {
 };
 
 const NAMA = 'Dimas Pratama';
+// AI di demo hanya tiruan dan datanya tidak keluar dari browser, jadi izinnya sudah dianggap diberikan.
+const izinDemo = (pada: string) =>
+  Object.fromEntries(JENIS_IZIN.map((j) => [j, { v: VERSI_IZIN[j], setuju: true, pada }]));
 
 export async function isiAwal(alat: Alat, uid: string, sesi: string) {
   gagalIsi.length = 0;
@@ -48,7 +52,7 @@ export async function isiAwal(alat: Alat, uid: string, sesi: string) {
   sql(
     `INSERT INTO users (id, email, password_hash, name, username, role, plan, status, expired_at, currency_initialized, metadata_json, created_at, updated_at)
      VALUES (?, 'dimas@example.com', '-', ?, 'dimas', 'user', 'PRO', 'AKTIF', ?, 1, ?, ?, ?)`,
-    [uid, NAMA, nanti, JSON.stringify({ paket: 'MAX', onboarded: true }), lahir, lahir],
+    [uid, NAMA, nanti, JSON.stringify({ paket: 'MAX', onboarded: true, persetujuan: izinDemo(lahir) }), lahir, lahir],
   );
   sql('INSERT INTO sessions (id, user_id, role, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)', [sesi, uid, 'user', nanti, kiniIso, kiniIso]);
 

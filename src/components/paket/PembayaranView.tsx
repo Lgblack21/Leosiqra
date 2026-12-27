@@ -28,7 +28,7 @@ import { PaketPicker, PindahPaketNote } from './PaketPicker';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 import { EMAIL_RESMI } from '@/lib/kontak';
 
-// Pembayaran: langganan (Basic/PRO/MAX) & top up LSQ, dipakai /contact (web) dan /app/paket (HP). Paket & harga dari server
+// Pembayaran: langganan (Basic/PRO/MAX) & top up LSQ, dipakai /pembayaran (web) dan /app/paket (HP). Paket & harga dari server
 // (/api/member/payment-info: paket langganan pengaturan admin + paket koin "koin-N").
 // Bayar manual (transfer / QRIS) → kirim bukti → admin memverifikasi.
 // ?package=koin-10 / ?tab=koin membuka tab & paket itu langsung.

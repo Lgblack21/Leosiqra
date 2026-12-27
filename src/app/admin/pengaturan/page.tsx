@@ -17,6 +17,7 @@ import {
   Plus,
   Trash2,
   Bell,
+  Landmark,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -36,6 +37,7 @@ import { uploadToCloudinary } from '@/lib/cloudinary';
 import { exchangeRateService } from '@/lib/services/exchangeRateService';
 import { currencyService, Currency } from '@/lib/services/currencyService';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { FormPengelola } from '@/components/admin/FormPengelola';
 import { PaketStandarForm } from '@/components/admin/PaketStandarForm';
 import { PAID_TIERS, TIER_LABEL, packageTier, type PaidTier } from '@/lib/paket';
 import { EMAIL_RESMI } from '@/lib/kontak';
@@ -422,7 +424,12 @@ export default function AdminPengaturanPage() {
     { id: 'member', label: 'Member', icon: Users },
     { id: 'maintenance', label: 'Maintenance', icon: Zap },
     { id: 'market', label: 'Market Data', icon: Globe },
-    ...(settings?.isSuperadmin ? [{ id: 'developer', label: 'Developer', icon: ImageIcon }] : []),
+    ...(settings?.isSuperadmin
+      ? [
+          { id: 'developer', label: 'Developer', icon: ImageIcon },
+          { id: 'pengelola', label: 'Identitas Pengelola', icon: Landmark },
+        ]
+      : []),
   ];
 
   return (
@@ -1433,6 +1440,13 @@ export default function AdminPengaturanPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === 'pengelola' && !loading && settings?.isSuperadmin && (
+        <FormPengelola
+          awal={settings.pengelola}
+          tersimpan={(pengelola) => setSettings((prev) => ({ ...(prev as AppSettings), pengelola }))}
+        />
       )}
 
       {(activeTab === 'billing' || activeTab === 'member' || activeTab === 'developer') && (

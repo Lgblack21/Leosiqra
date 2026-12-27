@@ -6,9 +6,9 @@
 // Tanpa React — aman diimpor root layout & robots.
 export const MEMBER_SEGMENTS = [
   'ai-leosiqra', 'annual', 'aplikasi', 'bantuan', 'budget', 'cards', 'cek-keuangan', 'cerita',
-  'contact', 'dashboard', 'dompet-bersama', 'fitur', 'fokus', 'impor', 'investasi', 'investment',
+  'dashboard', 'dompet-bersama', 'fitur', 'fokus', 'impor', 'investasi', 'investment',
   'jejak-uang', 'kanvas', 'kekayaan', 'kotak-masuk', 'ladang', 'langganan', 'laporan', 'makan',
-  'market-data', 'nama-akun', 'olahraga', 'onboarding', 'pajak-center', 'panduan-fitur', 'peta',
+  'market-data', 'nama-akun', 'olahraga', 'onboarding', 'pajak-center', 'panduan-fitur', 'pembayaran', 'peta',
   'profile', 'recurring', 'rekening', 'saran', 'sehat', 'stiker', 'tabungan', 'teduh',
   'transactions', 'usahaku', 'versi',
 ] as const;

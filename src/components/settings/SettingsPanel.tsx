@@ -47,7 +47,6 @@ import {
   Palette,
   Brain,
   Mic,
-  Activity,
   Search,
 } from 'lucide-react';
 import { cn, formatIDR } from '@/lib/utils';
@@ -80,8 +79,8 @@ import { KirimDataView } from './KirimDataEmail';
 import { RemindersView } from './RemindersView';
 import { AppearanceView, THEME_LABEL } from './AppearanceView';
 import { TEXT_SIZE_LABEL, useTextSize } from '@/lib/textSize';
+import { DaftarDokumen, PusatPrivasi } from '@/components/privasi/PusatPrivasi';
 import { PermissionsView, AssistantMemoryView } from './PrivacyViews';
-import { analyticsEnabled, setAnalyticsEnabled } from '@/lib/analyticsPref';
 import { useTheme } from '@/context/ThemeContext';
 import { useLeoPrefs } from '@/lib/useLeoPrefs';
 import { currentSeason, SEASON_INFO } from '@/lib/season';
@@ -544,7 +543,7 @@ function PaketView({ user, onClose }: { user: PanelUser | null; onClose: () => v
       <div className="sticky bottom-0 -mx-6 mt-4 flex justify-center bg-gradient-to-t from-white via-white to-white/0 px-6 pb-1 pt-6">
         {paid && !noPurchase && list.length > 0 ? (
           <Link
-            href={`/contact?tier=${tab}`}
+            href={`/pembayaran?tier=${tab}`}
             onClick={onClose}
             className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 fs-16 font-bold text-white shadow-[0_12px_24px_-12px_rgba(79,70,229,0.8)]"
           >
@@ -632,8 +631,6 @@ export function SettingsPanel({
   const { size: textSize } = useTextSize();
   const leo = useLeoPrefs();
   const season = currentSeason();
-  const [analyticsOn, setAnalyticsOn] = useState(true);
-  useEffect(() => setAnalyticsOn(analyticsEnabled()), []);
   const [editingFeatures, setEditingFeatures] = useState(false);
   // Resep Shortcut yang langsung dibuka saat datang dari Pembaca Notifikasi.
   const [shortcutFocus, setShortcutFocus] = useState<string | null>(null);
@@ -899,7 +896,7 @@ export function SettingsPanel({
     {
       title: 'Privasi & keamanan',
       desc: 'Kata sandi, 2 langkah, perangkat',
-      keys: 'privasi keamanan kata sandi password 2fa dua langkah perangkat sesi hapus akun delete account',
+      keys: 'privasi keamanan kata sandi password 2fa dua langkah perangkat sesi hapus akun delete account izin ai data kesehatan riwayat pusat privasi',
       icon: ShieldCheck,
       tint: 'bg-emerald-100 text-emerald-600',
       run: () => nav('privasi'),
@@ -957,7 +954,7 @@ export function SettingsPanel({
     },
     {
       title: 'Ketentuan & kebijakan',
-      keys: 'ketentuan kebijakan privasi syarat terms privacy',
+      keys: 'ketentuan kebijakan privasi syarat terms privacy cookie refund lsq',
       icon: FileText,
       tint: 'bg-slate-200 text-slate-600',
       run: () => nav('legal'),
@@ -1684,15 +1681,14 @@ export function SettingsPanel({
       )}
 
       {view === 'privasi' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          <PusatPrivasi
+            bukaSumber={() => setView('notif-reader')}
+            bukaIzinPerangkat={() => setView('izin')}
+            bukaEkspor={() => setView('csv')}
+            bukaReset={() => setView('reset')}
+          />
           <Group>
-            <Row
-              icon={Mic}
-              tint="bg-slate-200 text-slate-700"
-              title={tr('Izin')}
-              desc={tr('Kamera, mikrofon & notifikasi di perangkat ini')}
-              onClick={() => setView('izin')}
-            />
             <Row
               icon={Brain}
               tint="bg-violet-100 text-violet-600"
@@ -1700,27 +1696,8 @@ export function SettingsPanel({
               desc={tr('Catatan yang dibaca Tanya Leo')}
               onClick={() => setView('ingatan')}
             />
-            <ToggleRow
-              icon={Activity}
-              title={tr('Statistik pemakaian')}
-              desc={tr(
-                'Hitungan kunjungan halaman tanpa cookie (Cloudflare) untuk memperbaiki Leosiqra. Tidak pernah berisi data keuanganmu. Berlaku di perangkat ini.',
-              )}
-              on={analyticsOn}
-              onChange={(v) => {
-                setAnalyticsEnabled(v);
-                setAnalyticsOn(v);
-              }}
-            />
           </Group>
           <AccountSection view="keamanan" />
-          <button
-            type="button"
-            onClick={() => setView('reset')}
-            className="flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-5 fs-15 font-medium text-rose-600 hover:text-rose-700"
-          >
-            <RotateCcw size={16} /> {tr('Atur ulang data')}
-          </button>
         </div>
       )}
 
@@ -1776,22 +1753,7 @@ export function SettingsPanel({
       )}
       {view === 'fitur' && <FeaturesView editing={editingFeatures} open={(href) => go(href)()} />}
 
-      {view === 'legal' && (
-        <Group>
-          <Row
-            icon={ShieldCheck}
-            tint="bg-emerald-100 text-emerald-600"
-            title={tr('Kebijakan Privasi')}
-            onClick={go('/privacy')}
-          />
-          <Row
-            icon={FileText}
-            tint="bg-slate-200 text-slate-600"
-            title={tr('Ketentuan Penggunaan')}
-            onClick={go('/terms')}
-          />
-        </Group>
-      )}
+      {view === 'legal' && <DaftarDokumen />}
 
       {(view === 'kategori' || view === 'kategori-detail' || view === 'kategori-baru') && (
         <KategoriSection view={view} go={setView} />

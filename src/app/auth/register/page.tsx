@@ -16,6 +16,7 @@ import {
 } from '@/components/situs/FormAuth';
 import { Kaya } from '@/components/situs/Kaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { tandaiSyaratDibaca } from '@/components/privasi/KabarSyarat';
 import { isAppMode, resolveNext, sanitizeNext, withNext } from '@/lib/authNext';
 import { googleAuthHref, readSignupSource, type SignupSource } from '@/lib/signupSource';
 import { storeBuild } from '@/lib/storeBuild';
@@ -102,6 +103,7 @@ export default function RegisterPage() {
           source: signupSource,
         },
       });
+      tandaiSyaratDibaca();
       setDone(true);
       setTimeout(() => router.push(next ?? '/dashboard'), reduce ? 0 : 1400);
     } catch (error) {
@@ -227,7 +229,7 @@ export default function RegisterPage() {
                   <span>
                     <Kaya
                       tabBaru
-                      teks={tr('Saya setuju dengan [Syarat dan Ketentuan](/terms) serta [Kebijakan Privasi](/privacy).')}
+                      teks={tr('Saya setuju dengan [Syarat & Ketentuan](/terms) dan sudah membaca [Kebijakan Privasi](/privacy). Saya berusia 18 tahun ke atas atau didampingi orang tua atau wali.')}
                     />
                   </span>
                 </label>
@@ -246,7 +248,7 @@ export default function RegisterPage() {
                     <GoogleIcon size={19} /> {tr('Daftar dengan Google')}
                   </TombolGoogle>
                   <p className="mt-3 text-center fs-13 leading-relaxed text-slate-500">
-                    {tr('Dengan mendaftar lewat Google, Anda menyetujui syarat dan kebijakan yang sama.')}
+                    {tr('Dengan mendaftar lewat Google, Anda menyetujui syarat yang sama dan menyatakan memenuhi syarat usianya.')}
                   </p>
                 </>
               )}

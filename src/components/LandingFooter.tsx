@@ -34,8 +34,19 @@ const KOLOM: Kolom[] = [
     isi: [
       ['Pertanyaan umum', '/#bantuan'],
       ['Hubungi kami', '/hubungi-kami'],
+    ],
+  },
+  {
+    judul: 'Legal',
+    isi: [
       ['Kebijakan privasi', '/privacy'],
-      ['Syarat layanan', '/terms'],
+      ['Syarat & ketentuan', '/terms'],
+      ['Kebijakan cookie', '/cookies'],
+      ['Kebijakan pembayaran', '/payment-policy'],
+      ['Kebijakan refund', '/refund-policy'],
+      ['Kebijakan LSQ', '/lsq-policy'],
+      ['Hapus akun', '/delete-account'],
+      ['Kontak & pengaduan', '/contact'],
     ],
   },
 ];
@@ -53,8 +64,8 @@ export const LandingFooter = () => {
   return (
     <footer className="situs bg-brand-navy px-5 pb-10 pt-16 text-white sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.6fr_1fr_1.2fr_1fr_1fr]">
-          <div className="col-span-2 md:col-span-1">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1.2fr_1fr_1.2fr_1fr]">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <Merek putih />
             <p className="mt-4 max-w-[280px] fs-14 leading-relaxed text-white/75">
               {tr('Aplikasi pencatat keuangan pribadi, investasi, dan usaha. Bisa dipakai di web, Android, dan iPhone.')}

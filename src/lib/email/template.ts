@@ -176,7 +176,7 @@ export const emailLangganan = (o: { bahasa: BahasaEmail; nama: string; paket: Pa
         '用钱付款（非 LSQ 兑换）的订阅可获得套餐价格 10% 的 Leosiqra Coin (LSQ) 奖励。LSQ 只能在 Leosiqra 内使用，不能兑换现金。',
       ),
     ) +
-    tombol(t('Pilih paket', 'Choose a plan', '选择套餐'), `${situs}/contact`) +
+    tombol(t('Pilih paket', 'Choose a plan', '选择套餐'), `${situs}/pembayaran`) +
     catatanKecil(
       t(
         'Bayarnya lewat transfer atau QRIS, lalu unggah bukti. Kami cek paling lama 1×24 jam. Tidak ada perpanjangan otomatis.',
@@ -197,7 +197,7 @@ export const emailLangganan = (o: { bahasa: BahasaEmail; nama: string; paket: Pa
       situs: o.situs,
       kaki: `${berhenti} <a class="t3" href="${o.berhentiUrl}" style="color:#5f6f8a;text-decoration:underline">${berhentiKata}</a>`,
     }),
-    text: `${sapa(b, nama)}\n\n${intip}\n\n${paket.map((p) => `${p.nama}: ${p.harga}${bulan}. ${batas(p)}.`).join('\n')}\n\n${t('Pilih paket', 'Choose a plan', '选择套餐')}: ${situs}/contact\n\n${berhentiKata}: ${o.berhentiUrl}`,
+    text: `${sapa(b, nama)}\n\n${intip}\n\n${paket.map((p) => `${p.nama}: ${p.harga}${bulan}. ${batas(p)}.`).join('\n')}\n\n${t('Pilih paket', 'Choose a plan', '选择套餐')}: ${situs}/pembayaran\n\n${berhentiKata}: ${o.berhentiUrl}`,
   };
 };
 
@@ -235,5 +235,42 @@ export const emailSupport = (o: { bahasa: BahasaEmail; nama: string; pesan: stri
     subject,
     html: kerangkaEmail({ bahasa: b, judul: subject, intip, banner: 'support', isi, situs: o.situs }),
     text: `${sapa(b, nama)}\n\n${balasan}\n\n${pesanmu}:\n${pesan}\n\n${t('Hubungi kami lagi', 'Contact us again', '再次联系我们')}: ${situs}/hubungi-kami`,
+  };
+};
+
+// ── 4. Konfirmasi akun sudah dihapus ─────────────────────────────────────────
+export const emailAkunDihapus = (o: { bahasa: BahasaEmail; nama: string; acuan: string; situs?: string }): Email => {
+  const { bahasa: b, nama, acuan } = o;
+  const situs = o.situs ?? SITUS;
+  const t = (id: string, en: string, zh: string) => pilih(b, id, en, zh);
+  const subject = t('Akun Leosiqra kamu sudah dihapus', 'Your Leosiqra account has been deleted', '您的 Leosiqra 账户已删除');
+  const intip = t(`Nomor acuan ${acuan}`, `Reference number ${acuan}`, `参考编号 ${acuan}`);
+  const isiUtama = t(
+    'Akun kamu beserta catatan keuangan, foto, dan data kesehatan di dalamnya sudah dihapus dari sistem kami. Penghapusan ini tidak bisa dibatalkan.',
+    'Your account and the financial records, photos, and health data in it have been deleted from our systems. This cannot be undone.',
+    '您的账户以及其中的财务记录、照片和健康数据已从我们的系统中删除。此操作无法撤销。',
+  );
+  const sisa = t(
+    'Yang kami simpan hanya catatan pembayaran yang pernah disetujui (tanggal, nominal, paket) untuk pembukuan, tanpa nama dan email kamu. Cadangan otomatis di penyedia server terhapus sendiri mengikuti jadwal mereka.',
+    'We keep only the record of approved payments (date, amount, plan) for bookkeeping, without your name or email. Automatic backups at our hosting provider expire on their own schedule.',
+    '我们仅为记账保留已批准的付款记录（日期、金额、套餐），不含您的姓名和邮箱。服务器提供商的自动备份会按其周期自行清除。',
+  );
+  const bukan = t(
+    'Bukan kamu yang menghapusnya? Segera hubungi support@leosiqra.com dan sebutkan nomor acuan di atas.',
+    'Was this not you? Write to support@leosiqra.com right away and mention the reference number above.',
+    '不是您本人操作？请立即联系 support@leosiqra.com 并注明上述参考编号。',
+  );
+  const label = t('Nomor acuan', 'Reference number', '参考编号');
+  const isi =
+    judulEmail(subject) +
+    paragraf(aman(sapa(b, nama))) +
+    paragraf(isiUtama) +
+    kotakInfo(`${label}: <b>${aman(acuan)}</b>`) +
+    paragraf(sisa) +
+    catatanKecil(bukan);
+  return {
+    subject,
+    html: kerangkaEmail({ bahasa: b, judul: subject, intip, banner: 'umum', isi, situs }),
+    text: `${sapa(b, nama)}\n\n${isiUtama}\n\n${label}: ${acuan}\n\n${sisa}\n\n${bukan}`,
   };
 };
