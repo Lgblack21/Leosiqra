@@ -120,7 +120,8 @@ const sections: LegalSection[] = [
             <strong>Cloudinary</strong> — penyimpanan gambar yang Anda unggah (bukti pembayaran, foto profil, logo).
           </li>
           <li>
-            <strong>Resend</strong> — pengiriman email, mis. link reset password.
+            <strong>Resend</strong> — pengiriman email, mis. link reset password, laporan bulanan, dan data transaksi
+            yang Anda minta dikirim ke email Anda.
           </li>
           <li>
             <strong>Telegram</strong> — notifikasi internal ke admin saat ada konfirmasi pembayaran (nama, email, paket,

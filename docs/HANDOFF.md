@@ -18,7 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-27 — 4.71.0 (web + Worker), menunggu "gas": catat otomatis dari email bank yang diteruskan.** Native tidak berubah. Branch `claude/project-thread-484zus`.
+- **2026-12-27 — 4.72.0 (web + Worker), di-"gas" Bos 27 Des (PR 103): kirim data transaksi (CSV) ke email akun.** Tanpa SQL, native tidak berubah.
+  `POST /api/member/email-data` {from,to} → Resend, selalu ke email akun yang masuk. Jatah 2×/hari per user dan 25/hari untuk semua user, karena kode masuk memakai kuota Resend yang sama (gratis: 100/hari, 3.000/bulan). Klaimnya di `monthly_report_log` dengan period `data/<tanggal>/<n>`. Tombolnya `KirimDataEmail` (web: Impor / ekspor CSV; HP: Profil), rentang di `lib/rentangEkspor.ts`.
+  Teruji di Worker lokal dengan Resend tiruan. Belum: email sungguhan (masuk inbox atau spam).
+- **2026-12-27 — 4.71.0 (web + Worker), LIVE 27 Des (PR 102, run 52134042097; SQL 0058 sudah jalan, catch-all Email Routing masih menunggu Bos): catat otomatis dari email bank yang diteruskan.** Native tidak berubah. Branch `claude/project-thread-484zus`.
   **Urutan wajib:** (1) SQL `cloudflare/migrations/0058_email_masuk.sql` di D1 Console (hanya menambah tabel; boleh sebelum deploy, tanpa itu layarnya menulis "belum aktif"); (2) merge + Deploy main; (3) SESUDAH deploy, Cloudflare → leosiqra.com → Email Routing → Routing rules → Catch-all → Send to a Worker → `membersite-leosiqra`, aktifkan. Aturan tetap (support@, no-reply@, dst.) didahulukan Cloudflare, jadi tidak berubah. Tanpa langkah 3, alamat `catat-…@` menolak semua email.
   Alur: user buat alamat `catat-<12 acak>@leosiqra.com` (`EmailMasukPanel`, di Pengaturan → Pembaca Notifikasi dan `/app/catat-otomatis`) → filter Gmail meneruskan email bank → `worker.email()` → `email-masuk.ts` → `inbox_items` source `email` → Simpan/Tolak. Konfirmasi Gmail (link `vf-` di host Google saja) ditampilkan di panel. Email berlabel jelas dari domain bank di `src/lib/bankEmail.ts` dibaca tanpa AI; sisanya AI, nomor panjang disamarkan. OTP dibuang. Usulan nominal sama dari sumber lain dalam 3 jam ditandai (`kembar`).
   Keputusan Bos: gratis, AI maksimal 10 email per hari per user (`EMAIL_AI_PER_HARI`); lewat dari itu usulan masuk kosong. Sambung langsung ke Gmail (audit CASA Google) nanti kalau user sudah banyak.
