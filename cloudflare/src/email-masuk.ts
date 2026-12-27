@@ -125,13 +125,24 @@ export const bacaEmailBerlabel = (judul: string, isi: string): Pick<UsulanEmail,
 export const samarkanNomor = (teks: string) =>
   teks.replace(/((?:\brp|\bidr)\.?\s*)?(?<![\d.,])\d(?:[ -]?\d){7,18}(?![\d.,]*\d)/gi, (asli, uang) => (uang ? asli : "[nomor]"));
 
+/** Bentuk link untuk log: host + 4 huruf awal tiap bagian, supaya token & isi email tidak ikut tercatat. */
+const bentukLink = (isi: string) =>
+  [...isi.matchAll(/https?:\/\/([a-z0-9.-]+)(\/[^\s"'<>?#]*)?/gi)]
+    .slice(0, 8)
+    .map(([, host, jalur = ""]) => `${host}${jalur.split("/").map((b) => (b.length > 4 ? `${b.slice(0, 4)}~${b.length}` : b)).join("/")}`)
+    .join(" ");
+
 /** Permintaan verifikasi dari Gmail saat user menambah alamat penerusan. */
-export const bacaKonfirmasiGmail = (dari: string, judul: string, isi: string): Omit<Konfirmasi, "pada"> | null => {
-  if (dari.toLowerCase() !== "forwarding-noreply@google.com") return null;
-  // Hanya link konfirmasi (vf-) di host Google. Link pembatalan (uf-) dan link lain tidak pernah ditampilkan.
-  const link = /https:\/\/(?:mail|mail-settings|isolated\.mail)\.google\.com\/mail\/(?:u\/\d+\/)?vf-[^\s"'<>]+/i.exec(isi)?.[0]?.replace(/&amp;/g, "&").replace(/[.,)]+$/, "") ?? null;
-  const kode = /\(#?(\d{6,12})\)/.exec(judul)?.[1] ?? /(?:confirmation code|kode konfirmasi)\s*:?\s*(\d{6,12})/i.exec(isi)?.[1] ?? null;
-  if (!link && !kode) return null;
+export const bacaKonfirmasiGmail = (dari: string, judul: string, mentah: string): Omit<Konfirmasi, "pada"> | null => {
+  const resmi = dari.toLowerCase() === "forwarding-noreply@google.com";
+  if (!resmi && !/@google\.com$/i.test(dari)) return null;
+  const isi = mentah.replace(/&#(?:x2f|47);/gi, "/").replace(/&#(?:x3a|58);/gi, ":");
+  // Hanya link konfirmasi (vf-) di host Gmail. Link pembatalan (uf-) dan link lain tidak pernah ditampilkan.
+  const link = /https:\/\/(?:[a-z0-9-]+\.)*mail(?:-settings)?\.google\.com\/(?:[\w%.-]+\/)*vf-[^\s"'<>]+/i.exec(isi)?.[0]?.replace(/&amp;/g, "&").replace(/[.,)]+$/, "") ?? null;
+  const kode = /(?<!\d)(\d{6,12})(?!\d)/.exec(judul.replace(/\S+@\S+/g, " "))?.[1] ?? /(?:confirmation code|kode konfirmasi)\s*:?\s*(\d{6,12})/i.exec(isi)?.[1] ?? null;
+  // Alamat resmi penerusan tapi isinya tidak terbaca: tetap dikabarkan, jangan hilang diam-diam.
+  if (!link && !resmi) return null;
+  if (!link) console.warn(`Konfirmasi Gmail tanpa link yang dikenal. Kode: ${kode ? "ada" : "tidak"}, panjang isi: ${isi.length}, link: ${bentukLink(isi) || "tidak ada"}`);
   const email = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
   const pemilik = [...(judul.match(email) ?? []), ...(isi.match(email) ?? [])].find((a) => !a.toLowerCase().endsWith(`@${DOMAIN}`) && !/@google\.com$/i.test(a));
   return { dari: pemilik?.slice(0, 120) ?? null, link: link && link.length <= 600 ? link : null, kode };

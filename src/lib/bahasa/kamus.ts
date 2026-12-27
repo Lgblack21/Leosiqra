@@ -1626,6 +1626,14 @@ export const KAMUS = {
     'Forward',
     '转发',
   ],
+  'Masukkan kode ini di Gmail, di halaman tempat kamu menambahkan alamatnya.': [
+    'Enter this code in Gmail, on the page where you added the address.',
+    '请在 Gmail 中添加该地址的页面输入此代码。',
+  ],
+  'Emailnya sudah sampai, tapi link konfirmasinya tidak terbaca. Kabari kami lewat Bantuan.': [
+    'The email arrived, but its confirmation link couldn’t be read. Let us know through Help.',
+    '邮件已收到，但无法读取其中的确认链接。请通过“帮助”告诉我们。',
+  ],
   'Pesan Slack': ['Slack message', 'Slack 消息'],
   'Email pembayaran': ['Payment email', '付款邮件'],
   'Belum ada kategori': ['No category yet', '还没有类别'],

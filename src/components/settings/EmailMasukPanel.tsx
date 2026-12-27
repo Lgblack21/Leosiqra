@@ -368,6 +368,15 @@ export function EmailMasukPanel() {
                   {data.konfirmasi.kode && (
                     <p className="fs-13 text-amber-900">{tr('Kode konfirmasi: {x}', { x: data.konfirmasi.kode })}</p>
                   )}
+                  {!data.konfirmasi.link && (
+                    <p className="fs-13 leading-snug text-amber-900">
+                      {data.konfirmasi.kode
+                        ? tr('Masukkan kode ini di Gmail, di halaman tempat kamu menambahkan alamatnya.')
+                        : tr(
+                            'Emailnya sudah sampai, tapi link konfirmasinya tidak terbaca. Kabari kami lewat Bantuan.',
+                          )}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {data.konfirmasi.link && (
                       <a

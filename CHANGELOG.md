@@ -269,6 +269,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 - Tutorial meneruskan email bank sekarang lima langkah, dari tujuh. Alamat khususmu ditambahkan langsung dari layar filter Gmail.
 - Langkah lama yang menyuruh mengetik alamat di kotak kosong Setelan Gmail dihapus, karena bisa ditolak Gmail.
+- Konfirmasi dari Gmail lebih tahan perubahan format. Kalau linknya tidak terbaca, kamu tetap diberi tahu.
 
 ## 4.73.0 — 2026-12-27 — Tutorial teruskan email bank
 
