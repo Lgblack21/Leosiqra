@@ -24,6 +24,8 @@ export interface ProPackage {
   tier?: 'BASIC' | 'PRO' | 'MAX';
   // LSQ yang ikut masuk saat langganan disetujui — dihitung server, hanya untuk ditampilkan.
   bonus?: number;
+  // Naik paket: nilai sisa langganan yang memotong harga paket ini (dihitung server).
+  upgrade?: { dari: 'BASIC' | 'PRO'; potongan: number; bayar: number; hariTambahan: number };
 }
 
 export interface AppSettings {

@@ -276,6 +276,18 @@ export default function AdminPengaturanPage() {
     }
   };
 
+  // Hanya daftar paket yang dikirim, supaya isian lain yang belum disimpan tidak ikut atau hilang.
+  const handleApplyPackages = async (proPackages: ProPackage[]) => {
+    try {
+      await cloudflareApi('/api/admin/settings', { method: 'PUT', json: { pro_packages: proPackages } });
+      setSettings((prev) => ({ ...(prev as AppSettings), proPackages }));
+      alert('Daftar paket tersimpan dan sudah tampil ke member.');
+    } catch (error) {
+      console.error(error);
+      alert('Daftar paket gagal disimpan. Coba lagi.');
+    }
+  };
+
   const handleQRISUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !settings) return;
@@ -636,8 +648,8 @@ export default function AdminPengaturanPage() {
             </div>
 
             <PaketStandarForm
-              onApply={(proPackages) => setSettings((prev) => ({ ...(prev as AppSettings), proPackages }))}
-              count={settings?.proPackages?.length ?? 0}
+              onApply={handleApplyPackages}
+              packages={settings?.proPackages ?? []}
             />
 
             <div className="space-y-3">
