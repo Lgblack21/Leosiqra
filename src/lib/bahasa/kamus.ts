@@ -4611,11 +4611,15 @@ export const KAMUS = {
     'When a bank or e-wallet you picked has a transaction, Leosiqra notifies you. Open it, then save or reject.',
     '你选择的银行或电子钱包有交易时，Leosiqra 会通知你。打开后保存或拒绝即可。',
   ],
-  'Izin Android ini membuka semua notifikasi, tapi Leosiqra hanya membaca isi notifikasi dari aplikasi yang kamu pilih. Teksnya dibaca di HP dan tidak dikirim. Yang masuk ke akunmu cuma nominal, jenis, nama toko atau penerima, nama aplikasi, dan waktunya. Notifikasi berisi OTP atau kode langsung dilewati.':
+  'Leosiqra membaca notifikasi dari aplikasi bank dan e-wallet yang kamu pilih untuk menyiapkan catatan transaksi, juga saat Leosiqra sedang ditutup. Izin Android ini membuka semua notifikasi, tapi isi dari aplikasi lain tidak dibaca. Teksnya dibaca di HP dan tidak dikirim. Yang masuk ke akunmu cuma nominal, jenis, nama toko atau penerima, nama aplikasi, dan waktunya. Daftar aplikasi di HP hanya ditampilkan supaya kamu bisa memilih. Notifikasi berisi OTP atau kode langsung dilewati.':
     [
-      'This Android permission opens up all notifications, but Leosiqra only reads the content of notifications from the apps you pick. The text is read on your phone and never sent. Only the amount, type, shop or recipient name, app name and time go to your account. Notifications with an OTP or code are skipped.',
-      '此 Android 权限会开放所有通知，但 Leosiqra 只读取你所选应用的通知内容。文字在手机上读取，不会发送。进入你账户的只有金额、类型、商家或收款人名称、应用名称和时间。含有 OTP 或验证码的通知会直接跳过。',
+      'Leosiqra reads notifications from the bank and e-wallet apps you pick to prepare transaction records, even when Leosiqra is closed. This Android permission opens up all notifications, but content from other apps is not read. The text is read on your phone and never sent. Only the amount, type, shop or recipient name, app name and time go to your account. The list of apps on your phone is shown only so you can choose. Notifications with an OTP or code are skipped.',
+      'Leosiqra 会读取你所选银行和电子钱包应用的通知，以准备交易记录，即使 Leosiqra 已关闭也会读取。此 Android 权限会开放所有通知，但不会读取其他应用的内容。文字在手机上读取，不会发送。进入你账户的只有金额、类型、商家或收款人名称、应用名称和时间。手机上的应用列表仅用于让你选择。含有 OTP 或验证码的通知会直接跳过。',
     ],
+  'Tidak setuju? Lewati saja. Leosiqra tetap bisa dipakai seperti biasa.': [
+    'Don’t agree? Just skip it. Leosiqra still works as usual.',
+    '不同意？跳过即可，Leosiqra 仍可照常使用。',
+  ],
   'Pengaturan Android tidak bisa dibuka.': ['Couldn’t open Android settings.', '无法打开 Android 设置。'],
   'Setuju & buka izin Android': ['Agree & open Android permission', '同意并打开 Android 权限'],
   'Tombol izinnya abu-abu? Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih “Izinkan setelan yang dibatasi”, lalu ulangi.':

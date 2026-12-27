@@ -46,6 +46,42 @@ jenis baru, perbarui tiga-tiganya (halaman `/privacy`, file ini, privacy manifes
 | Aktivitas aplikasi | Interaksi aplikasi (statistik kunjungan anonim, bisa dimatikan) | Analitik |
 | ID perangkat | Token notifikasi push | Fungsi aplikasi |
 
+## Google Play — Pembaca Notifikasi bank (akses notifikasi)
+
+Keputusan Bos 27 Des 2026: fitur ini ikut di rilis Play pertama. Hanya ada di versi Play & APK uji
+(`android/app/src/notifbank/AndroidManifest.xml`), tidak di APK GitHub.
+
+**Tidak menambah jenis data di tabel Data safety.** Nominal, jenis, nama toko, nama aplikasi, dan waktu
+masuk "Info keuangan lainnya" yang sudah ada (opsional untuk fitur ini). Teks notifikasi dan daftar aplikasi
+terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak "dikumpulkan".
+**Jangan** mengirim keduanya ke server/AI tanpa memperbarui formulir ini, `/privacy`, dan layar persetujuan.
+
+**Kalau Play Console / reviewer menanyakan alasan izin (Inggris, siap tempel):**
+
+> Leosiqra is a personal finance tracker. With the user's explicit consent, the optional "Pembaca Notifikasi"
+> (Notification Reader) feature uses notification access to detect transaction alerts from the bank and e-wallet
+> apps that the user selects, so the user does not have to type each transaction. The notification text is
+> processed on the device only and is never uploaded. Notifications from apps the user did not select are ignored,
+> and notifications containing one-time passwords or codes are discarded. Only the amount, direction, merchant or
+> counterparty name, app name and time are sent to the user's own account as a suggestion. Nothing is recorded until
+> the user taps Save; the user can also reject it. The app remains fully usable without this permission. Leosiqra does
+> not provide loans, payments, banking or investment services and does not move money.
+
+**Langkah untuk reviewer (kolom App access, bersama akun demo):**
+
+> 1. Sign in with the demo account. 2. Open Settings (Pengaturan) > Pembaca Notifikasi. 3. Read the disclosure and tap
+> "Setuju & buka izin Android", then enable access for Leosiqra. 4. Tick a bank or e-wallet app installed on the device
+> (tap "Bankku tidak ada di daftar" to pick any app). 5. When that app posts a transaction notification containing a
+> rupiah amount, Leosiqra shows its own notification; tap it to save or reject the transaction.
+
+- **Video:** siapkan rekaman layar langkah 2–5 dari HP asli (nama, nomor rekening, saldo ditutup) kalau diminta.
+- **Deskripsi toko:** sebutkan fiturnya, mis. "Opsional: baca notifikasi transaksi dari bank dan e-wallet pilihanmu,
+  lalu simpan atau tolak."
+- **Fitur keuangan (Financial features):** Leosiqra hanya pencatat, tidak memberi pinjaman, pembayaran, atau jual beli
+  investasi. Pilihan di formulirnya dicek lagi saat mengisi. Penyedia jasa keuangan
+  [wajib akun organisasi](https://support.google.com/googleplay/android-developer/answer/13634885), jadi deskripsi
+  toko jangan memberi kesan menyediakan jasa itu (mis. pinjaman di Usahaku = catatan milik pengguna).
+
 ## App Store — App Privacy
 
 - **Data Used to Track You:** tidak ada.

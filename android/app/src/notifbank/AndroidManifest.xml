@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pembaca Notifikasi bank/e-wallet: HANYA di APK uji ("Leosiqra Uji").
-     Google Play Protect otomatis memblokir pemasangan APK dari luar Play Store yang
-     mendaftarkan BIND_NOTIFICATION_LISTENER_SERVICE
-     (developers.google.com/android/play-protect/warning-dev-guidance), jadi jangan
-     dipindah ke manifest utama selama APK resmi dibagikan lewat GitHub. -->
+<!-- Pembaca Notifikasi bank/e-wallet. Digabung (lihat sourceSets di build.gradle) HANYA ke:
+     - APK uji "Leosiqra Uji" (debug), dan
+     - AAB Google Play (release dengan env LEOSIQRA_STORE=play).
+     APK resmi di GitHub Releases tidak memuatnya: Google Play Protect otomatis memblokir
+     APK dari luar Play Store yang mendaftarkan BIND_NOTIFICATION_LISTENER_SERVICE
+     (developers.google.com/android/play-protect/warning-dev-guidance). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <service

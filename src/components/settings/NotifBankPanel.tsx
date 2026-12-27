@@ -85,7 +85,7 @@ export function NotifBankPanel() {
         <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-600" />
         <p>
           {tr(
-            'Izin Android ini membuka semua notifikasi, tapi Leosiqra hanya membaca isi notifikasi dari aplikasi yang kamu pilih. Teksnya dibaca di HP dan tidak dikirim. Yang masuk ke akunmu cuma nominal, jenis, nama toko atau penerima, nama aplikasi, dan waktunya. Notifikasi berisi OTP atau kode langsung dilewati.',
+            'Leosiqra membaca notifikasi dari aplikasi bank dan e-wallet yang kamu pilih untuk menyiapkan catatan transaksi, juga saat Leosiqra sedang ditutup. Izin Android ini membuka semua notifikasi, tapi isi dari aplikasi lain tidak dibaca. Teksnya dibaca di HP dan tidak dikirim. Yang masuk ke akunmu cuma nominal, jenis, nama toko atau penerima, nama aplikasi, dan waktunya. Daftar aplikasi di HP hanya ditampilkan supaya kamu bisa memilih. Notifikasi berisi OTP atau kode langsung dilewati.',
           )}
         </p>
       </div>
@@ -101,6 +101,12 @@ export function NotifBankPanel() {
           >
             {tr('Setuju & buka izin Android')}
           </button>
+          <p className="px-1 fs-12 leading-relaxed text-slate-500">
+            {tr('Tidak setuju? Lewati saja. Leosiqra tetap bisa dipakai seperti biasa.')}{' '}
+            <a href="/privacy" target="_blank" rel="noopener" className="font-semibold text-indigo-600">
+              {tr('Kebijakan Privasi')}
+            </a>
+          </p>
           <p className="px-1 fs-12 leading-relaxed text-slate-500">
             {tr(
               'Tombol izinnya abu-abu? Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih “Izinkan setelan yang dibatasi”, lalu ulangi.',
