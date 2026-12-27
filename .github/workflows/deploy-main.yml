@@ -1,6 +1,6 @@
 # Deploy main ke produksi TANPA laptop: dipicu manual oleh Bos dari GitHub
 # (Actions → Deploy main → Run workflow, bisa dari aplikasi GitHub di HP).
-# Urutan: validasi konfirmasi → tsc + build → migrasi D1 yang dipilih → deploy → kabar Telegram.
+# Urutan: validasi konfirmasi → tsc + build → migrasi D1 yang dipilih → deploy → kabar tim (Discord, + Telegram selama NOTIFY_TELEGRAM ≠ "0").
 # Kalau build/migrasi gagal, deploy TIDAK dijalankan (situs tetap versi lama).
 #
 # Migrasi hanya dari daftar di bawah (ALLOWED) dan semuanya additive + IF NOT EXISTS,
@@ -89,11 +89,35 @@ jobs:
             npx wrangler d1 execute membersite_leosiqra_db --remote --yes --file "cloudflare/migrations/$m"
           done
 
+      # Token bot Discord (GitHub Secret DISCORD_BOT_TOKEN) → secret Worker. Kosong = dilewati.
+      - name: Secret Discord ke Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          if [ -z "$DISCORD_BOT_TOKEN" ]; then echo "DISCORD_BOT_TOKEN kosong — dilewati"; exit 0; fi
+          printf %s "$DISCORD_BOT_TOKEN" | npx wrangler secret put DISCORD_BOT_TOKEN
+
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy cloudflare/src/index.ts
+
+      # Tombol Discord (rating, antrean, artikel, catatan) dikirim Discord ke endpoint ini.
+      # Discord mengetes endpoint (PING bertanda tangan) sebelum menyimpan, jadi harus SESUDAH deploy.
+      - name: Discord interactions endpoint
+        continue-on-error: true
+        env:
+          T: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          [ -n "$T" ] || exit 0
+          U="https://membersite-leosiqra.leowendry.workers.dev/api/promo/discord-interactions"
+          CUR=$(curl -sf -H "Authorization: Bot $T" https://discord.com/api/v10/applications/@me | jq -r '.interactions_endpoint_url // ""')
+          if [ "$CUR" = "$U" ]; then echo "sudah terpasang"; exit 0; fi
+          curl -sS --fail-with-body -X PATCH -H "Authorization: Bot $T" -H "content-type: application/json" \
+            -d "{\"interactions_endpoint_url\":\"$U\"}" https://discord.com/api/v10/applications/@me | jq '{interactions_endpoint_url}'
 
       # Versi Web dari "version" di package.json (lihat CHANGELOG.md). Rilis web-vX.Y.Z dibuat
       # sekali per versi; deploy ulang versi yang sama hanya menaikkan nomor build. Versi sampai
@@ -156,7 +180,7 @@ jobs:
           fi
           echo "status=$STATUS" >> "$GITHUB_OUTPUT"
 
-      - name: Kabari Telegram (sukses)
+      - name: Kabari tim (sukses)
         if: success()
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
@@ -164,11 +188,11 @@ jobs:
           STATUS_RILIS: ${{ steps.rilis.outputs.status }}
           STATUS_APK: ${{ steps.apk.outputs.status }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string "text=✅ Deploy main LIVE: Web ${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}. ${STATUS_APK:-APK: cek log}." "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=deploy --form-string "text=✅ Deploy main LIVE: Web ${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}. ${STATUS_APK:-APK: cek log}." "$API/api/promo/telegram"
 
-      - name: Kabari Telegram (gagal)
+      - name: Kabari tim (gagal)
         if: failure()
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" -F "text=❌ Deploy main GAGAL. Lihat log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=deploy -F "text=❌ Deploy main GAGAL. Lihat log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$API/api/promo/telegram"

@@ -72,6 +72,17 @@ export interface Env {
   OPENROUTER_IMAGE_MODEL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
+  /** "0" = jangan kirim ke Telegram lagi (Discord saja). */
+  NOTIFY_TELEGRAM?: string;
+  /** Bot Discord tim (rahasia — dipasang workflow deploy dari GitHub Secret DISCORD_BOT_TOKEN). */
+  DISCORD_BOT_TOKEN?: string;
+  /** Public key aplikasi Discord (bukan rahasia) — verifikasi tanda tangan interaksi. */
+  DISCORD_PUBLIC_KEY?: string;
+  DISCORD_GUILD_ID?: string;
+  /** JSON {video, gambar, artikel, dev, deploy, laporan, peringatan, admin} → ID channel. */
+  DISCORD_CHANNELS?: string;
+  /** ID user Discord (dipisah koma) yang boleh menekan tombol selain admin server. */
+  DISCORD_OWNER_IDS?: string;
   PROMO_SECRET?: string;
   PROMO_ROUTINE_SECRET?: string;
   // Token GitHub (fine-grained, hanya Actions: write di repo ini) untuk tombol ✅ Terbitkan artikel di Telegram.
@@ -210,7 +221,8 @@ const todayWIB = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().s
 // dikonfigurasi, supaya alur utama (request access / submit pembayaran) tidak
 // pernah gagal gara-gara notifikasi Telegram bermasalah.
 const sendTelegramNotification = async (env: Env, message: string) => {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  await discordNotify(env, "admin", telegramHtmlToDiscord(message));
+  if (!promoTelegramEnabled(env)) return;
   try {
     await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
@@ -2612,13 +2624,309 @@ async function handlePromoScript(request: Request, env: Env) {
 }
 
 // multipart: text (wajib, HTML Telegram), video + thumbnail + caption (opsional).
-async function handlePromoTelegram(request: Request, env: Env) {
-  if (!isPromoAuthorized(request, env)) return json({ error: "Unauthorized" }, { status: 401 });
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return json({ error: "Telegram belum dikonfigurasi." }, { status: 503 });
-  const form = await request.formData().catch(() => null);
-  if (!form) return json({ error: "Form tidak valid." }, { status: 400 });
+// ── Discord (pengganti Telegram, sejak 2026-12-27) ────────────────────────────
+// Semua kiriman ke POST /api/promo/telegram (make.mjs, workflow GitHub, routine)
+// ikut diteruskan ke channel Discord tim. Tombol (rating, antrean posting,
+// terbitkan artikel, catatan) dijawab lewat POST /api/promo/discord-interactions
+// (Interactions Endpoint URL aplikasi Discord, ditandatangani Ed25519).
+// NOTIFY_TELEGRAM = "0" mematikan Telegram tanpa mengubah kode.
+const DISCORD_API = "https://discord.com/api/v10";
+const DISCORD_MAX_FILE = 10 * 1024 * 1024 - 64 * 1024; // batas unggah bot tanpa boost: 10 MiB
+const DISCORD_CHANNEL_KEYS = ["video", "gambar", "artikel", "dev", "deploy", "laporan", "peringatan", "admin"] as const;
+type DiscordChannelKey = (typeof DISCORD_CHANNEL_KEYS)[number];
+type DiscordButton = { type: 2; style: number; label?: string; custom_id?: string; url?: string; disabled?: boolean };
+type DiscordRow = { type: 1; components: DiscordButton[] };
+
+const discordChannels = (env: Env): Partial<Record<DiscordChannelKey, string>> => {
+  try {
+    const parsed = JSON.parse(env.DISCORD_CHANNELS ?? "{}") as Record<string, unknown>;
+    const out: Partial<Record<DiscordChannelKey, string>> = {};
+    for (const k of DISCORD_CHANNEL_KEYS) if (typeof parsed[k] === "string" && /^\d{5,25}$/.test(parsed[k] as string)) out[k] = parsed[k] as string;
+    return out;
+  } catch {
+    return {};
+  }
+};
+const promoDiscordEnabled = (env: Env) => Boolean(env.DISCORD_BOT_TOKEN && discordChannels(env).laporan);
+const promoTelegramEnabled = (env: Env) => Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) && env.NOTIFY_TELEGRAM !== "0";
+
+// Pesan Telegram memakai parse_mode HTML; Discord memakai markdown.
+const telegramHtmlToDiscord = (s: string) =>
+  s
+    .replace(/<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, "[$2]($1)")
+    .replace(/<\/?(b|strong)>/gi, "**")
+    .replace(/<\/?(i|em)>/gi, "*")
+    .replace(/<\/?code>/gi, "`")
+    .replace(/<\/?pre>/gi, "```")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+
+const discordChunks = (text: string, max = 1900) => {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf("\n", max);
+    if (cut < max / 2) cut = max;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut).replace(/^\n/, "");
+  }
+  if (rest.trim()) out.push(rest);
+  return out;
+};
+
+const discordButton = (label: string, custom_id: string, style = 2): DiscordButton => ({ type: 2, style, label: label.slice(0, 80), custom_id });
+const discordRow = (...components: DiscordButton[]): DiscordRow => ({ type: 1, components });
+
+const discordPost = async (env: Env, channelId: string, payload: Record<string, unknown>, file?: { blob: Blob; name: string }) => {
+  const url = `${DISCORD_API}/channels/${channelId}/messages`;
+  const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+  const body = { allowed_mentions: { parse: [] as string[] }, ...payload };
+  let res: Response;
+  if (file) {
+    const fd = new FormData();
+    fd.append("payload_json", JSON.stringify({ ...body, attachments: [{ id: 0, filename: file.name }] }));
+    fd.append("files[0]", file.blob, file.name);
+    res = await fetch(url, { method: "POST", headers: auth, body: fd });
+  } else {
+    res = await fetch(url, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(body) });
+  }
+  if (!res.ok) throw new Error(`Discord ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  return (await res.json().catch(() => ({}))) as { id?: string };
+};
+
+// Kirim teks biasa ke satu channel (dipakai notifikasi internal Worker). Tidak pernah melempar.
+const discordNotify = async (env: Env, key: DiscordChannelKey, text: string) => {
+  if (!promoDiscordEnabled(env)) return;
+  const ch = discordChannels(env);
+  const channelId = ch[key] ?? ch.laporan;
+  if (!channelId) return;
+  try {
+    for (const part of discordChunks(text)) await discordPost(env, channelId, { content: part });
+  } catch (err) {
+    console.error("Gagal mengirim notifikasi Discord:", err);
+  }
+};
+
+// Terjemahkan satu kiriman form /api/promo/telegram ke Discord.
+async function promoDiscordForward(env: Env, form: FormData) {
+  const ch = discordChannels(env);
   const text = String(form.get("text") ?? "").slice(0, 4000);
   const video = form.get("video");
+  const image = form.get("image");
+  const id = String(form.get("id") ?? "");
+  const article = String(form.get("article") ?? "");
+  const link = String(form.get("link") ?? "");
+  const want = String(form.get("channel") ?? "") as DiscordChannelKey;
+  const key: DiscordChannelKey = DISCORD_CHANNEL_KEYS.includes(want)
+    ? want
+    : video instanceof File
+      ? "video"
+      : image instanceof File
+        ? "gambar"
+        : PROMO_SLUG_RE.test(article)
+          ? "artikel"
+          : /^(⚠️|❌|🚨)/u.test(text.trim())
+            ? "peringatan"
+            : "laporan";
+  const channelId = ch[key] ?? ch.laporan;
+  if (!channelId) throw new Error("channel Discord belum diatur");
+
+  const media = video instanceof File ? video : image instanceof File ? image : null;
+  if (media) {
+    const caption = telegramHtmlToDiscord(String(form.get("caption") ?? "")).slice(0, 1800);
+    const rows: DiscordRow[] = [];
+    if (PROMO_ID_RE.test(id)) {
+      rows.push(discordRow(...PROMO_RATINGS.map((label, n) => discordButton(label, `r:${id}:${n + 1}`))));
+      const second = [discordButton("📝 Catatan", `c:${id}`)];
+      const on = promoPostingEnabled(env);
+      if (video instanceof File && form.get("schedule") === "1" && (on.ig || on.yt || on.fb || on.th)) {
+        second.push(discordButton("⛔ Batal posting", `q:${id}:x`, 4), discordButton("🚀 Posting sekarang", `q:${id}:p`, 3));
+      }
+      rows.push(discordRow(...second));
+    }
+    const name = video instanceof File ? "leosiqra-promo.mp4" : /\.(png|jpe?g|webp)$/i.test(media.name) ? media.name : "gambar-promo.png";
+    if (media.size <= DISCORD_MAX_FILE) {
+      await discordPost(env, channelId, { content: caption, components: rows }, { blob: media, name });
+    } else {
+      await discordPost(env, channelId, {
+        content: `${caption}\n\n_(${video instanceof File ? "Video" : "Gambar"} ${(media.size / 1048576).toFixed(1)} MB, melewati batas unggah Discord 10 MB — file tetap ada di antrean posting.)_`.slice(0, 1990),
+        components: rows,
+      });
+    }
+  }
+  if (text) {
+    const parts = discordChunks(telegramHtmlToDiscord(text));
+    for (let i = 0; i < parts.length; i++) {
+      const last = i === parts.length - 1;
+      const rows: DiscordRow[] = [];
+      if (last && PROMO_SLUG_RE.test(article)) {
+        if (link.startsWith(PROMO_REPO_URL + "/")) rows.push(discordRow({ type: 2, style: 5, label: "📖 Baca draf lengkap", url: link }));
+        rows.push(discordRow(discordButton("✅ Terbitkan", `a:${article}:y`, 3), discordButton("❌ Tolak", `a:${article}:n`, 4)));
+      }
+      await discordPost(env, channelId, { content: parts[i], components: rows });
+    }
+  }
+  return { ok: true, channel: key };
+}
+
+const promoHistoryLoad = async (env: Env) => {
+  const obj = await env.FILES_BUCKET?.get(PROMO_HISTORY_KEY);
+  return (obj ? JSON.parse(await obj.text()) : []) as PromoHistoryItem[];
+};
+const promoHistorySave = (env: Env, items: PromoHistoryItem[]) =>
+  env.FILES_BUCKET?.put(PROMO_HISTORY_KEY, JSON.stringify(items.slice(-365)), { httpMetadata: { contentType: "application/json" } });
+
+const hexBytes = (hex: string) => new Uint8Array((hex.match(/../g) ?? []).map((h) => parseInt(h, 16)));
+
+const verifyDiscordSignature = async (request: Request, env: Env, body: string) => {
+  const sig = request.headers.get("x-signature-ed25519") ?? "";
+  const ts = request.headers.get("x-signature-timestamp") ?? "";
+  if (!env.DISCORD_PUBLIC_KEY || !/^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY) || !/^[0-9a-f]{128}$/i.test(sig) || !/^\d{1,12}$/.test(ts)) return false;
+  const key = await crypto.subtle.importKey("raw", hexBytes(env.DISCORD_PUBLIC_KEY), { name: "Ed25519" }, false, ["verify"]);
+  return crypto.subtle.verify({ name: "Ed25519" }, key, hexBytes(sig), new TextEncoder().encode(ts + body));
+};
+
+type DiscordInteraction = {
+  type: number;
+  guild_id?: string;
+  channel_id?: string;
+  member?: { permissions?: string; user?: { id?: string } };
+  user?: { id?: string };
+  data?: { custom_id?: string; components?: { components?: { custom_id?: string; value?: string }[] }[] };
+  message?: { id?: string; components?: DiscordRow[] };
+};
+
+async function handlePromoDiscordInteractions(request: Request, env: Env) {
+  const body = await request.text();
+  if (body.length > 100_000 || !(await verifyDiscordSignature(request, env, body).catch(() => false))) {
+    return new Response("invalid request signature", { status: 401 });
+  }
+  let it: DiscordInteraction;
+  try {
+    it = JSON.parse(body) as DiscordInteraction;
+  } catch {
+    return new Response("bad request", { status: 400 });
+  }
+  if (it.type === 1) return json({ type: 1 }); // PING dari Discord saat endpoint didaftarkan
+
+  const reply = (content: string, ephemeral = false) =>
+    json({ type: 4, data: { content: content.slice(0, 1900), flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
+
+  // Hanya server tim & admin servernya (atau ID pemilik yang didaftarkan) yang boleh menekan tombol.
+  if (env.DISCORD_GUILD_ID && it.guild_id !== env.DISCORD_GUILD_ID) return reply("Server ini tidak dikenali.", true);
+  const uid = it.member?.user?.id ?? it.user?.id ?? "";
+  const owners = (env.DISCORD_OWNER_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  let isAdmin = false;
+  try {
+    isAdmin = (BigInt(it.member?.permissions ?? "0") & 8n) === 8n;
+  } catch {
+    isAdmin = false;
+  }
+  if (!isAdmin && !owners.includes(uid)) return reply("Hanya admin server yang bisa memakai tombol ini.", true);
+
+  const cid = String(it.data?.custom_id ?? "");
+  const rows = (it.message?.components ?? []).map((row) => ({ ...row, components: row.components.map((b) => ({ ...b })) }));
+  const editButtons = async (next: DiscordRow[]) => {
+    if (!it.channel_id || !it.message?.id || !env.DISCORD_BOT_TOKEN) return;
+    await fetch(`${DISCORD_API}/channels/${it.channel_id}/messages/${it.message.id}`, {
+      method: "PATCH",
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ components: next }),
+    }).catch(() => null);
+  };
+  const statusRow = (prefix: string, label: string, ref: string) =>
+    rows.map((row) =>
+      row.components.some((b) => b.custom_id?.startsWith(prefix))
+        ? discordRow(
+            ...row.components.filter((b) => !b.custom_id?.startsWith(prefix)),
+            { type: 2, style: 2, label: label.slice(0, 80), custom_id: `n:${ref}`, disabled: true }
+          )
+        : row
+    );
+
+  if (it.type === 3) {
+    let m: RegExpExecArray | null;
+    if ((m = /^c:([A-Za-z0-9_-]{4,40})$/.exec(cid))) {
+      return json({
+        type: 9,
+        data: {
+          custom_id: `m:${m[1]}`,
+          title: "Catatan untuk video ini",
+          components: [{ type: 1, components: [{ type: 4, custom_id: "note", label: "Catatan buat tim konten", style: 2, min_length: 2, max_length: 500, required: true, placeholder: "mis. hook-nya kepanjangan, suaranya enak" }] }],
+        },
+      });
+    }
+    if ((m = /^r:([A-Za-z0-9_-]{4,40}):([1-3])$/.exec(cid))) {
+      const items = await promoHistoryLoad(env);
+      const item = items.find((x) => x.id === m![1]);
+      if (!item) return reply("Video ini tidak ada di riwayat.", true);
+      item.rating = Number(m[2]);
+      item.ratedAt = nowIso();
+      await promoHistorySave(env, items);
+      await editButtons(
+        rows.map((row) => ({
+          ...row,
+          components: row.components.map((b) => {
+            const mm = /^r:[A-Za-z0-9_-]{4,40}:([1-3])$/.exec(b.custom_id ?? "");
+            return mm ? { ...b, label: (mm[1] === m![2] ? "✅ " : "") + PROMO_RATINGS[Number(mm[1]) - 1], style: mm[1] === m![2] ? 1 : 2 } : b;
+          }),
+        }))
+      );
+      return reply(`✅ Rating tersimpan: ${PROMO_RATINGS[item.rating - 1]}. Tim konten memakai ini untuk video besok. Mau kasih catatan? Tekan 📝 Catatan.`);
+    }
+    if ((m = /^q:([A-Za-z0-9_-]{4,40}):([xp])$/.exec(cid))) {
+      const text = await setPromoQueueStatus(env, m[1], m[2] === "x" ? "batal" : "sekarang");
+      const label = text.startsWith("⛔") ? "⛔ Posting dibatalkan" : text.startsWith("🚀") ? "🚀 Akan diposting ±10 menit" : text.startsWith("Sudah") ? "✅ Sudah terposting" : null;
+      if (label) await editButtons(statusRow("q:", label, m[1]));
+      return reply(text);
+    }
+    if ((m = /^a:([a-z0-9-]{3,50}):([yn])$/.exec(cid)) && PROMO_SLUG_RE.test(m[1])) {
+      const r = await approvePromoArticle(env, m[1], m[2] === "y");
+      if (r.label) await editButtons(statusRow("a:", r.label, m[1]));
+      return reply(r.text);
+    }
+    if (cid.startsWith("n:")) return reply("Sudah diproses.", true);
+    return reply("Tombol tidak dikenali.", true);
+  }
+
+  if (it.type === 5) {
+    const m = /^m:([A-Za-z0-9_-]{4,40})$/.exec(cid);
+    const note = String(it.data?.components?.[0]?.components?.[0]?.value ?? "").trim();
+    if (!m || !note) return reply("Catatan kosong, tidak disimpan.", true);
+    const items = await promoHistoryLoad(env);
+    const item = items.find((x) => x.id === m[1]);
+    if (!item) return reply("Video ini tidak ada di riwayat.", true);
+    item.note = [item.note, note.slice(0, 500)].filter(Boolean).join(" | ").slice(-1000);
+    await promoHistorySave(env, items);
+    return reply(`📝 Catatan disimpan, dipakai tim konten besok:\n> ${note.slice(0, 500).replace(/\n/g, "\n> ")}`);
+  }
+  return reply("Interaksi tidak dikenali.", true);
+}
+
+async function handlePromoTelegram(request: Request, env: Env) {
+  if (!isPromoAuthorized(request, env)) return json({ error: "Unauthorized" }, { status: 401 });
+  const tgOn = promoTelegramEnabled(env);
+  const dcOn = promoDiscordEnabled(env);
+  if (!tgOn && !dcOn) return json({ error: "Telegram/Discord belum dikonfigurasi." }, { status: 503 });
+  const form = await request.formData().catch(() => null);
+  if (!form) return json({ error: "Form tidak valid." }, { status: 400 });
+  // Discord dulu (tujuan utama sejak 2026-12-27); gagal di Discord tidak menggagalkan Telegram.
+  let discord: { ok: boolean; channel?: string; error?: string } | null = null;
+  if (dcOn) {
+    discord = await promoDiscordForward(env, form).catch((err: unknown) => ({ ok: false, error: String(err instanceof Error ? err.message : err).slice(0, 200) }));
+    if (!discord.ok) console.error("Discord forward gagal:", discord.error);
+  }
+  if (!tgOn) {
+    return discord?.ok ? json({ ok: true, discord }) : json({ error: `Discord gagal: ${discord?.error ?? "?"}`, discord }, { status: 502 });
+  }
+  const text = String(form.get("text") ?? "").slice(0, 4000);
+  const video = form.get("video");
+  const image = form.get("image");
   const api = (method: string) => `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`;
   const telegramError = async (res: Response) => {
     const body = (await res.json().catch(() => ({}))) as { description?: string };
@@ -2660,6 +2968,17 @@ async function handlePromoTelegram(request: Request, env: Env) {
     const sent = (await res.json().catch(() => ({}))) as { result?: { message_id?: number } };
     messageId = sent.result?.message_id;
   }
+  if (image instanceof File) {
+    if (image.size > 10 * 1024 * 1024) return json({ error: "Gambar terlalu besar." }, { status: 413 });
+    const out = new FormData();
+    out.append("chat_id", env.TELEGRAM_CHAT_ID as string);
+    out.append("caption", String(form.get("caption") ?? "").slice(0, 1000));
+    out.append("photo", image, "gambar-promo.png");
+    const res = await fetch(api("sendPhoto"), { method: "POST", body: out });
+    if (!res.ok) return telegramError(res);
+    const sent = (await res.json().catch(() => ({}))) as { result?: { message_id?: number } };
+    messageId = messageId ?? sent.result?.message_id;
+  }
   if (text) {
     // Pratinjau artikel dari CEO: tombol ✅ Terbitkan / ❌ Tolak (+ tautan baca draf di GitHub repo ini saja).
     const article = String(form.get("article") ?? "");
@@ -2681,7 +3000,7 @@ async function handlePromoTelegram(request: Request, env: Env) {
     });
     if (!res.ok) return telegramError(res);
   }
-  return json({ ok: true, messageId });
+  return json({ ok: true, messageId, discord });
 }
 
 // Riwayat video promo (topik/format/gaya yang sudah dipakai) — disimpan di R2
@@ -3273,14 +3592,17 @@ const stepYoutube = async (env: Env, item: PromoQueueItem) => {
   st.doneAt = nowIso();
 };
 
-const promoTelegram = (env: Env, text: string) =>
-  env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID
+const promoTelegram = async (env: Env, text: string) => {
+  const tg = promoTelegramEnabled(env)
     ? fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true }),
       }).catch(() => null)
     : Promise.resolve(null);
+  const [res] = await Promise.all([tg, discordNotify(env, /^(⚠️|❌|🚨)/u.test(text.trim()) ? "peringatan" : "laporan", text)]);
+  return res;
+};
 
 // Metrik nyata (views/likes/komentar) untuk video 7 hari terakhir — sekali sehari.
 const collectPromoMetrics = async (env: Env, items: PromoQueueItem[]) => {
@@ -28242,6 +28564,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
       }
       if (url.pathname === "/api/promo/telegram" && request.method === "POST") {
         return await handlePromoTelegram(request, env);
+      }
+      if (url.pathname === "/api/promo/discord-interactions" && request.method === "POST") {
+        return await handlePromoDiscordInteractions(request, env);
       }
       if (url.pathname === "/api/promo/telegram-hook" && request.method === "POST") {
         return await handlePromoTelegramHook(request, env);
