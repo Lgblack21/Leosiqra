@@ -251,6 +251,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.72.0 | 27 Des 2026 | Kirim data keuangan ke emailmu |
 | 4.73.0 | 27 Des 2026 | Tutorial teruskan email bank |
 | 4.73.1 | 27 Des 2026 | Tutorial email bank: perbaikan langkah Gmail |
+| 4.74.0 | 28 Des 2026 | Alamat email bank lebih aman |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -264,6 +265,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.74.0 — 2026-12-28 — Alamat email bank lebih aman
+
+- Alamat khusus untuk meneruskan email bank sekarang selalu disembunyikan. Menyalinnya harus pakai kata sandi Leosiqra.
+- Begitu terhubung ke satu Gmail, email yang diteruskan dari Gmail lain ditolak. Mau pindah Gmail? Tekan **Ganti alamat**.
 
 ## 4.73.1 — 2026-12-27 — Tutorial email bank: perbaikan langkah Gmail
 

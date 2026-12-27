@@ -5,6 +5,7 @@ import { ArrowRight, Check, Copy, Loader2, Mail, MailCheck, ShieldCheck } from '
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { BANK_EMAIL } from '@/lib/bankEmail';
+import { AlamatRahasia } from '@/components/settings/AlamatRahasia';
 import { GambarGmail } from '@/components/settings/GambarGmail';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
@@ -13,7 +14,8 @@ import { useTeks } from '@/lib/bahasa/teks';
 // Tanpa akses ke Gmail user. Gmail minta konfirmasi dulu; link konfirmasinya ditampilkan di sini.
 
 type Status = {
-  alamat: string | null;
+  alamat: string | null; // tersembunyi; utuhnya lewat AlamatRahasia
+  gmail: string | null;
   konfirmasi: { dari: string | null; link: string | null; kode: string | null } | null;
   terakhir: string | null;
   ai: { terpakai: number; batas: number };
@@ -96,7 +98,9 @@ export function EmailMasukPanel() {
     if (
       await confirm({
         title: tr('Ganti alamat?'),
-        message: tr('Alamat lama langsung mati. Kamu perlu mengulang pengaturan di Gmail dengan alamat baru.'),
+        message: tr(
+          'Alamat lama langsung mati dan Gmail yang terhubung dilepas. Kamu perlu mengulang pengaturan di Gmail dengan alamat baru.',
+        ),
         confirmLabel: tr('Ganti alamat'),
       })
     )
@@ -149,7 +153,6 @@ export function EmailMasukPanel() {
   const catatan = (isi: string) => (
     <p className="rounded-2xl bg-amber-50 p-3 fs-13 leading-relaxed text-amber-900 ring-1 ring-amber-200">{isi}</p>
   );
-  const alamat = data?.alamat ?? '';
   const langkah: { judul: string; isi: React.ReactNode }[] = [
     {
       judul: tr('Pilih bank & e-wallet yang kamu pakai'),
@@ -233,8 +236,8 @@ export function EmailMasukPanel() {
       judul: tr('Tambahkan alamat khususmu'),
       isi: (
         <>
-          {kotakSalin(alamat)}
-          <GambarGmail jenis="tambah" alamat={alamat} />
+          {data?.alamat && <AlamatRahasia tersembunyi={data.alamat} />}
+          <GambarGmail jenis="tambah" />
           <ol className="list-decimal space-y-1.5 pl-5 fs-14 leading-relaxed text-slate-600">
             <li>{tr('Di daftar yang muncul, klik Tambahkan alamat penerusan di sebelah Teruskan.')}</li>
             <li>{tr('Tempel alamat di atas, lalu klik Berikutnya, Lanjutkan, dan Oke.')}</li>
@@ -261,7 +264,7 @@ export function EmailMasukPanel() {
         <>
           {teks(tr('Muat ulang Gmail, lalu ulangi langkah 2 sampai Buat filter.'))}
           {filter && kotakSalin(filter)}
-          <GambarGmail jenis="filter" alamat={alamat} />
+          <GambarGmail jenis="filter" />
           {teks(tr('Centang Teruskan, pilih alamat khususmu, lalu klik Buat filter.'))}
           {teks(
             tr(
@@ -402,7 +405,12 @@ export function EmailMasukPanel() {
 
               <div className="space-y-1.5">
                 <p className="fs-13 text-slate-500">{tr('Alamat khusus kamu (jangan dibagikan)')}</p>
-                {kotakSalin(data.alamat)}
+                <AlamatRahasia tersembunyi={data.alamat} />
+                {data.gmail && (
+                  <p className="fs-13 text-slate-600">
+                    {tr('Terhubung ke {x}. Email yang diteruskan dari Gmail lain ditolak.', { x: data.gmail })}
+                  </p>
+                )}
                 {data.terakhir && (
                   <p className="fs-12 text-slate-500">
                     {tr('Email bank terakhir {t}', {

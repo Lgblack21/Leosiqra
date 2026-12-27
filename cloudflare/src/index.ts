@@ -16,7 +16,7 @@ import { FEATURES as PROMO_FEATURES, OFFER as PROMO_OFFER, HANDLES as PROMO_HAND
 import { EMAIL_RESMI } from "../../src/lib/kontak";
 import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
 import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
-import { AKSI_EMAIL, statusEmail, tabelEmailBelumAda, terimaEmail, ubahEmail, type AksiEmail, type PesanEmail } from "./email-masuk";
+import { AKSI_EMAIL, alamatUtuh, statusEmail, tabelEmailBelumAda, terimaEmail, ubahEmail, type AksiEmail, type PesanEmail } from "./email-masuk";
 import { namaKategori } from "../../src/lib/bahasa/namaBawaan";
 import { METODE_BY_KEY } from "../../src/lib/olahraga/metode";
 import { GERAKAN, GERAKAN_BY_KEY } from "../../src/lib/olahraga/gerakan";
@@ -18316,6 +18316,7 @@ const htmlToText = (html: string) =>
 // POST /api/member/inbox/notif           → { items } dari Pembaca Notifikasi (aplikasi Android)
 // GET  /api/member/inbox/email           → alamat penerusan email bank + konfirmasi Gmail yang menunggu
 // POST /api/member/inbox/email           → { aksi: aktifkan | ganti | matikan | selesai }
+// POST /api/member/inbox/email/alamat    → { password } → alamat utuh (selain ini selalu disembunyikan)
 // POST /api/member/inbox/:id/claim       → kunci untuk disimpan (sekali saja)
 // POST /api/member/inbox/:id/link        → { transactionId } setelah transaksi dibuat
 // POST /api/member/inbox/:id/release     → batal simpan (gagal membuat transaksi)
@@ -21359,6 +21360,16 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
       const { aksi } = await parseJson<{ aksi?: unknown }>(request);
       if (!(AKSI_EMAIL as readonly unknown[]).includes(aksi)) return json({ error: "Pilihan tidak valid." }, { status: 400 });
       return json(await ubahEmail(env.DB, userId, aksi as AksiEmail));
+    }
+
+    if (sub === "email" && action === "alamat" && request.method === "POST") {
+      if (!(await checkRateLimit(env, [`email-alamat:${userId}`]))) return json({ error: "Terlalu banyak percobaan. Tunggu sebentar." }, { status: 429 });
+      const { password } = await parseJson<{ password?: unknown }>(request);
+      const { punyaSandi, hash } = await identitasKunci(env, userId);
+      if (!punyaSandi) return json({ error: "Akunmu masuk dengan Google dan belum punya kata sandi. Buat kata sandi dulu di Keamanan akun.", code: "butuh_sandi" }, { status: 400 });
+      // 400, bukan 401: 401 membuat aplikasi mengira sesinya habis.
+      if (!(await sandiCocok(env, hash, password))) return json({ error: "Kata sandi salah." }, { status: 400 });
+      return json({ alamat: await alamatUtuh(env.DB, userId) }, { headers: { "cache-control": "no-store" } });
     }
 
     if (sub === "notif" && !action && request.method === "POST") {
