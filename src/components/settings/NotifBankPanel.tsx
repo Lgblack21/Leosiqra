@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { BellRing, Check, ChevronDown, Loader2, Search, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/cf-client';
+import { KartuSumber } from '@/components/settings/KartuSumber';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 import { NotifBank, useNotifBank, type AplikasiHp } from '@/lib/notifBank';
@@ -20,6 +21,7 @@ export function NotifBankPanel() {
   const [semua, setSemua] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
   const diizinkan = Boolean(status?.diizinkan);
+  const aktif = diizinkan && paket.length > 0;
 
   useEffect(() => {
     if (!diizinkan) return;
@@ -56,34 +58,31 @@ export function NotifBankPanel() {
   );
 
   return (
-    <div className="space-y-4 rounded-[24px] bg-white p-4 ring-1 ring-slate-200">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white">
-          <BellRing size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="fs-15 font-bold text-slate-900">{tr('Baca langsung dari HP ini')}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
-              {tr('Khusus Android')}
-            </span>
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 fs-11 font-semibold',
-                diizinkan && paket.length ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
-              )}
-            >
-              {diizinkan && paket.length ? tr('Aktif') : tr('Belum aktif')}
-            </span>
-          </div>
-          <p className="mt-0.5 fs-13 leading-snug text-slate-500">
-            {tr(
-              'Ada transaksi di bank atau e-wallet pilihanmu, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak.',
+    <KartuSumber
+      icon={BellRing}
+      warna="bg-amber-500"
+      judul={tr('Baca langsung dari HP ini')}
+      lencana={
+        <>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
+            {tr('Khusus Android')}
+          </span>
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 fs-11 font-semibold',
+              aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
             )}
-          </p>
-        </div>
-      </div>
-
+          >
+            {aktif ? tr('Aktif') : tr('Belum aktif')}
+          </span>
+        </>
+      }
+      penjelasan={tr(
+        'Ada transaksi di bank atau e-wallet pilihanmu, Leosiqra memberi notifikasi. Kamu buka, lalu simpan atau tolak.',
+      )}
+      ringkas={aktif ? tr('Dibaca di HP ini · {n} aplikasi dipilih', { n: paket.length }) : null}
+      awalBuka={!aktif}
+    >
       <div className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 fs-13 leading-relaxed text-slate-600">
         <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-600" />
         <p>
@@ -217,6 +216,6 @@ export function NotifBankPanel() {
           )}
         </div>
       )}
-    </div>
+    </KartuSumber>
   );
 }

@@ -18,6 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-28 — 4.75.2 (web), diminta Bos 28 Des: kartu status sumber di Kotak Masuk dihapus.** `InboxControls` kini hanya tampil kalau belum ada sumber ("Pilih sumber") atau gagal memuat. Kartu sumber di Pengaturan bisa dibuka-tutup (`KartuSumber`). Tanpa SQL, native & Worker tidak berubah.
 - **2026-12-28 — 4.75.1 (web saja), menunggu "gas": menu Kirim data ke email di Pengaturan → Profil & akun.** Tanpa SQL, Worker & native tidak berubah. Tampilan `kirim-email` (`KirimDataView`).
 - **2026-12-28 — 4.75.0 (web + satu kalimat notifikasi Worker), di-"gas" Bos 28 Des bareng 4.74.0 (PR 106 + 107): susunan Pengaturan dirapikan.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-d2zbx0`.
   Susunan menunya satu sumber: `NAV` di `SettingsPanel.tsx`, dipakai menu kiri (layar lebar) dan menu utama HP. Sub-menu baru wajib punya induk di `PARENT` supaya menu kirinya tertandai. View baru: `catat`, `data`, `reset`; `umum` sekarang hanya mata uang, periode, tag. Semua `?pengaturan=<view>` lama tetap jalan.

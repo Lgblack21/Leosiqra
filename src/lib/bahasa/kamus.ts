@@ -4851,8 +4851,8 @@ export const KAMUS = {
   'Cara lain': ['Other ways', '其他方式'],
   'iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Pakai email bank di bawah.': ['iPhone doesn’t let apps read notifications from other apps. Use bank emails below.', 'iPhone 不允许应用读取其他应用的通知。请使用下方的银行邮件。'],
   'Belum ada sumber. Pilih notifikasi HP atau email bank supaya usulan transaksi masuk ke sini.': ['No source yet. Pick phone notifications or bank emails so suggested transactions arrive here.', '尚无来源。请选择手机通知或银行邮件，让建议交易进入这里。'],
+  'Dibaca di HP ini · {n} aplikasi dipilih': ['Read on this phone · {n} app(s) picked', '在本机读取 · 已选 {n} 个应用'],
   'Pilih sumber': ['Choose source', '选择来源'],
-  'Email bank yang diteruskan': ['Forwarded bank emails', '转发的银行邮件'],
   'Nominal yang sama dari sumber lain sudah kamu simpan. Kalau transaksinya sama, tolak yang ini.': ['You already saved the same amount from another source. If it’s the same transaction, reject this one.', '你已保存来自其他来源的相同金额。如果是同一笔交易，请拒绝此条。'],
   'Ada usulan lain dengan nominal sama dari sumber berbeda. Kalau transaksinya sama, simpan satu saja.': ['Another suggestion has the same amount from a different source. If it’s the same transaction, save only one.', '另一来源有相同金额的建议。如果是同一笔交易，请只保存一条。'],
   'Dari email {x}. Periksa dulu sebelum disimpan.': ['From an email by {x}. Check it before saving.', '来自 {x} 的邮件。保存前请先核对。'],
@@ -4895,8 +4895,6 @@ export const KAMUS = {
       '不发送通知或通知中没有金额的银行无法读取。如果已有交易但这里仍为空，取消勾选即可。',
     ],
   'Matikan & hapus antrean di HP': ['Turn off & clear the queue on this phone', '关闭并清除本机队列'],
-  'Notifikasi bank & e-wallet': ['Bank & e-wallet notifications', '银行与电子钱包通知'],
-  'Dibaca di HP ini · {n} aplikasi dipilih': ['Read on this phone · {n} app(s) picked', '在本机读取 · 已选 {n} 个应用'],
   'Transaksi bank': ['Bank transaction', '银行交易'],
   'Cuma pindah uang antar rekeningmu sendiri? Tolak, lalu catat sebagai Transfer supaya tidak dihitung dua kali.': [
     'Just moving money between your own accounts? Reject it, then record it as a Transfer so it isn’t counted twice.',
