@@ -5,6 +5,36 @@ import { buatPencocok, type Pola } from './polaInti';
 // juga untuk notifikasi lama. Mengubah kalimat notifikasi di Worker = ubah juga barisnya di sini.
 // Kalimat yang lebih khusus ditaruh lebih dulu.
 const TETAP: Pola[] = [
+  // Email bank yang diteruskan
+  ['Konfirmasi penerusan email', 'Confirm email forwarding', '确认邮件转发'],
+  ['Sambungan aplikasi lama dihentikan', 'Old app connections have ended', '旧的应用连接已停用'],
+  [
+    'Sisa masa aktifmu dikembalikan: {a}. Kalender, Sheets, dan email bank sekarang punya cara baru tanpa pihak ketiga.',
+    'Your unused days were refunded: {a}. Calendar, Sheets, and bank email now work in a new way without a third party.',
+    '未使用的天数已退还：{a}。日历、Sheets 和银行邮件现在采用无需第三方的新方式。',
+  ],
+  [
+    'Kalender, Sheets, dan email bank sekarang punya cara baru tanpa pihak ketiga.',
+    'Calendar, Sheets, and bank email now work in a new way without a third party.',
+    '日历、Sheets 和银行邮件现在采用无需第三方的新方式。',
+  ],
+  [
+    'Gmail minta konfirmasi. Buka Pembaca Notifikasi untuk menyelesaikan.',
+    'Gmail needs confirmation. Open Notification Reader to finish.',
+    'Gmail 需要确认。请打开“通知读取”完成设置。',
+  ],
+  ['Transaksi baru dari email', 'New transaction from email', '来自邮件的新交易'],
+  [
+    'Masuk {a} ({b}). Simpan atau tolak di Kotak Masuk.',
+    'In {a} ({b}). Save or reject it in the Inbox.',
+    '收入 {a}（{b}）。请在收件箱中保存或拒绝。',
+  ],
+  [
+    'Keluar {a} ({b}). Simpan atau tolak di Kotak Masuk.',
+    'Out {a} ({b}). Save or reject it in the Inbox.',
+    '支出 {a}（{b}）。请在收件箱中保存或拒绝。',
+  ],
+  ['Buka Kotak Masuk untuk melengkapi catatannya.', 'Open the Inbox to complete the record.', '请打开收件箱补全记录。'],
   // Keamanan
   ['Akunmu masuk di HP lain', 'Your account was logged in on another phone', '你的账户在另一部手机上登录'],
   [

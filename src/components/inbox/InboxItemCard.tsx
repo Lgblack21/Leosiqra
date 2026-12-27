@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, BellRing, Mail, Hash, Sparkles, Check, X, ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowLeftRight, BellRing, Copy, Mail, Hash, Sparkles, Check, X, ChevronDown, Loader2 } from 'lucide-react';
 import { cn, formatMoney } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import type { Account } from '@/lib/services/accountService';
@@ -49,13 +49,16 @@ export function InboxItemCard({
   const { toast } = useFeedback();
   const s = item.suggestion;
   const fromNotif = item.source === 'notif';
+  const fromEmail = item.source === 'email';
+  // Bank diketahui dari sumbernya: rekening dicocokkan namanya, atau dikosongkan. Tidak ditebak.
+  const dariBank = fromNotif || fromEmail;
   const [open, setOpen] = useState(awalTerbuka);
   const [type, setType] = useState<TxType>(s?.type ?? 'pengeluaran');
   const [amount, setAmount] = useState(s?.amount ? String(s.amount) : '');
   const [accountId, setAccountId] = useState(
     s?.account_id && accounts.some((a) => a.id === s.account_id)
       ? s.account_id
-      : fromNotif
+      : dariBank
         ? rekeningNotif(accounts, item.sender)
         : (accounts[0]?.id ?? ''),
   );
@@ -68,8 +71,8 @@ export function InboxItemCard({
 
   useEffect(() => {
     // Rekening dimuat setelah kartu dibuat → pilih default saat sudah ada.
-    if (!accountId && accounts[0]?.id) setAccountId(fromNotif ? rekeningNotif(accounts, item.sender) : accounts[0].id);
-  }, [accounts, accountId, fromNotif, item.sender]);
+    if (!accountId && accounts[0]?.id) setAccountId(dariBank ? rekeningNotif(accounts, item.sender) : accounts[0].id);
+  }, [accounts, accountId, dariBank, item.sender]);
 
   const account = accounts.find((a) => a.id === accountId);
   const amountNumber = Number(amount || '0');
@@ -158,6 +161,16 @@ export function InboxItemCard({
 
       {open && (
         <div className="space-y-4 border-t border-slate-100 p-4 dark:border-slate-800">
+          {item.kembar && (
+            <p className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-2.5 fs-13 text-amber-800">
+              <Copy size={15} className="mt-0.5 shrink-0" />{' '}
+              {item.kembar.tersimpan
+                ? tr('Nominal yang sama dari sumber lain sudah kamu simpan. Kalau transaksinya sama, tolak yang ini.')
+                : tr(
+                    'Ada usulan lain dengan nominal sama dari sumber berbeda. Kalau transaksinya sama, simpan satu saja.',
+                  )}
+            </p>
+          )}
           {s?.mungkin_transfer && (
             <p className="flex items-start gap-2 rounded-2xl bg-sky-50 px-4 py-2.5 fs-13 text-sky-800">
               <ArrowLeftRight size={15} className="mt-0.5 shrink-0" />{' '}
@@ -180,12 +193,14 @@ export function InboxItemCard({
               <Sparkles size={14} />{' '}
               {fromNotif
                 ? tr('Dari notifikasi {x}. Periksa dulu sebelum disimpan.', { x: item.sender ?? '' })
-                : tr(
-                    fromSlack
-                      ? 'Usulan AI dari pesan Slack “{x}” — periksa dulu sebelum disimpan.'
-                      : 'Usulan AI dari email “{x}” — periksa dulu sebelum disimpan.',
-                    { x: item.title ?? tr('tanpa subjek') },
-                  )}
+                : fromEmail
+                  ? tr('Dari email {x}. Periksa dulu sebelum disimpan.', { x: senderName(item.sender) })
+                  : tr(
+                      fromSlack
+                        ? 'Usulan AI dari pesan Slack “{x}” — periksa dulu sebelum disimpan.'
+                        : 'Usulan AI dari email “{x}” — periksa dulu sebelum disimpan.',
+                      { x: item.title ?? tr('tanpa subjek') },
+                    )}
             </p>
           )}
           <TxTypeToggle value={type} onChange={setType} />
@@ -229,7 +244,7 @@ export function InboxItemCard({
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full bg-slate-100 py-3 fs-14 font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-200"
             >
-              <X size={16} /> {fromNotif ? tr('Tolak') : tr('Abaikan')}
+              <X size={16} /> {dariBank ? tr('Tolak') : tr('Abaikan')}
             </button>
             <button
               type="button"

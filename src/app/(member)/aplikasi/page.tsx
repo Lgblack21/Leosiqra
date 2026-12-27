@@ -13,34 +13,19 @@ import {
   Sparkles,
   Zap,
   Sheet,
-  NotebookText,
-  Hash,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LeoAvatarSvg, DEFAULT_AVATAR } from '@/components/profile/LeoAvatar';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
-import {
-  CalendarSyncCard,
-  ComposioAppView,
-  NotionReportCard,
-  SheetsSyncCard,
-  SlackInboxCard,
-  useComposioApps,
-  type AppAccess,
-} from '@/components/settings/ConnectedApps';
-import { InboxControls, useInbox } from '@/components/inbox/InboxControls';
-import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
-
-function GmailInboxSection() {
-  const inbox = useInbox();
-  return <InboxControls inbox={inbox} showLink only="gmail" />;
-}
+import { FeedView, useFeeds } from '@/components/settings/ConnectedApps';
+import { useMcpStatus } from '@/lib/mcpStatus';
+import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Aplikasi terhubung — halaman sendiri (bukan panel). Daftar aplikasi
 // beserta fungsinya; detail tiap aplikasi dibuka di halaman yang sama lewat
-// ?app=<id> supaya tombol Kembali browser & tautan balik dari Composio jalan.
+// ?app=<id> supaya tombol Kembali browser & tautan langsung jalan.
 
-type AppId = 'gmail' | 'googlecalendar' | 'googlesheets' | 'notion' | 'slack' | 'mcp';
+type AppId = 'googlecalendar' | 'googlesheets' | 'mcp';
 
 type AppInfo = {
   id: AppId;
@@ -54,23 +39,6 @@ type AppInfo = {
 };
 
 const APPS: Record<AppId, AppInfo> = {
-  gmail: {
-    id: 'gmail',
-    name: 'Gmail',
-    icon: Mail,
-    tile: 'bg-rose-50 text-rose-600',
-    tagline: 'Catatan dari email pembayaran, tanpa ketik ulang.',
-    bullets: [
-      'Membaca email dari bank, e-wallet & toko',
-      'Diusulkan jadi transaksi — kamu yang menyetujui',
-      'Teks email tidak disimpan setelah dibaca',
-    ],
-    steps: [
-      'Hubungkan akun Gmail lewat Google.',
-      'Nyalakan "Baca email pembayaran otomatis" atau tekan Periksa email sekarang.',
-      'Buka Kotak Masuk, cek usulannya, lalu Simpan atau Abaikan.',
-    ],
-  },
   googlecalendar: {
     id: 'googlecalendar',
     name: 'Google Calendar',
@@ -83,9 +51,9 @@ const APPS: Record<AppId, AppInfo> = {
       'Hanya pengingat — pencatatan tetap otomatis di Leosiqra',
     ],
     steps: [
-      'Hubungkan Google Calendar.',
-      'Tekan "Salin jadwal ke kalender".',
-      'Selesai — Leosiqra memperbaruinya sendiri tiap hari.',
+      'Buat tautan, lalu salin.',
+      'Di Google Calendar (komputer): Setelan → Tambahkan kalender → Dari URL.',
+      'Tempel tautannya. Pengingat ikut muncul di HP.',
     ],
   },
   googlesheets: {
@@ -95,48 +63,14 @@ const APPS: Record<AppId, AppInfo> = {
     tile: 'bg-emerald-50 text-emerald-600',
     tagline: 'Salinan semua transaksimu di spreadsheet, selalu ter-update.',
     bullets: [
-      'Spreadsheet "Leosiqra — Transaksi" di Drive-mu',
+      'Cukup tempel satu rumus di Google Sheets',
       'Ikut berubah saat transaksi diedit/dihapus',
       'Enak untuk olah data, pivot & laporan sendiri',
     ],
     steps: [
-      'Hubungkan Google Sheets.',
-      'Tekan "Buat spreadsheet & salin".',
-      'Selesai — Leosiqra memperbaruinya sendiri tiap hari.',
-    ],
-  },
-  notion: {
-    id: 'notion',
-    name: 'Notion',
-    icon: NotebookText,
-    tile: 'bg-slate-100 text-slate-800',
-    tagline: 'Laporan keuangan bulanan otomatis di halaman Notion-mu.',
-    bullets: [
-      'Pemasukan, pengeluaran & selisih bulan lalu',
-      'Kategori terbesar & status anggaran',
-      'Ditulis otomatis tiap awal bulan',
-    ],
-    steps: [
-      'Hubungkan Notion & bagikan halaman tujuan.',
-      'Pilih halaman tujuan di Leosiqra.',
-      'Tulis sekarang, atau nyalakan otomatis tiap awal bulan.',
-    ],
-  },
-  slack: {
-    id: 'slack',
-    name: 'Slack',
-    icon: Hash,
-    tile: 'bg-violet-50 text-violet-600',
-    tagline: 'Ketik pengeluaran di channel Slack, jadi usulan transaksi.',
-    bullets: [
-      'Hanya satu channel pilihanmu yang dibaca',
-      '"makan 45rb pakai BCA" → diusulkan di Kotak Masuk',
-      'Kamu yang menyetujui — tidak ada yang tercatat otomatis',
-    ],
-    steps: [
-      'Hubungkan Slack.',
-      'Pilih channel catatan keuangan (sebaiknya channel pribadi).',
-      'Kirim pesan pengeluaran/pemasukan, lalu cek Kotak Masuk.',
+      'Buat tautan, lalu salin rumusnya.',
+      'Buka Google Sheets baru, klik sel A1, lalu tempel.',
+      'Selesai — transaksimu muncul dan ikut ter-update.',
     ],
   },
   mcp: {
@@ -163,19 +97,7 @@ function StatusChip({ on }: { on: boolean }) {
   ) : null;
 }
 
-function AppCard({
-  app,
-  connected,
-  onOpen,
-  disabledNote,
-  price,
-}: {
-  app: AppInfo;
-  connected?: boolean;
-  onOpen: () => void;
-  disabledNote?: string;
-  price?: string;
-}) {
+function AppCard({ app, connected, onOpen }: { app: AppInfo; connected?: boolean; onOpen: () => void }) {
   const { tr } = useTeks();
   const Icon = app.icon;
   return (
@@ -200,9 +122,7 @@ function AppCard({
             )}
             <StatusChip on={Boolean(connected)} />
           </div>
-          {price && <p className="mt-1 fs-12 font-semibold text-indigo-600">{price}</p>}
           <p className="mt-1 fs-14 leading-snug text-slate-500">{tr(app.tagline)}</p>
-          {disabledNote && <p className="mt-1 fs-12 font-medium text-rose-500">{disabledNote}</p>}
         </div>
         <ChevronRight size={20} className="mt-3 shrink-0 text-slate-300 sm:hidden" />
       </div>
@@ -260,20 +180,10 @@ const LinkCard = ({
   </a>
 );
 
-const priceLabel = ({ tr, tgl }: AlatTeks, a?: AppAccess) => {
-  if (!a) return undefined;
-  if (a.reason === 'pro') return tr('Gratis untuk member PRO');
-  if (a.reason === 'beta') return tr('Gratis selama beta');
-  if (a.reason === 'coins' && a.until)
-    return tr('Aktif sampai {t}', { t: tgl(new Date(a.until), { day: 'numeric', month: 'short' }) });
-  return tr('{a} LSQ / {n} hari · gratis untuk PRO', { a: a.price.toLocaleString('id-ID'), n: a.days });
-};
-
 function Hub({ open }: { open: (id: AppId) => void }) {
-  const teks = useTeks();
-  const { tr } = teks;
-  const { apps } = useComposioApps();
-  const composioNote = apps.state === 'error' ? apps.error : undefined;
+  const { tr } = useTeks();
+  const { feeds } = useFeeds();
+  const mcp = useMcpStatus();
   return (
     <div className="space-y-8">
       <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 p-6 text-white md:p-9">
@@ -288,13 +198,13 @@ function Hub({ open }: { open: (id: AppId) => void }) {
             </h1>
             <p className="mt-2 max-w-xl fs-15 leading-relaxed text-indigo-100">
               {tr(
-                'Sambungkan aplikasi yang sudah kamu pakai. Leosiqra bisa menaruh jadwal keuanganmu di kalender, membaca email pembayaran, dan menjawab pertanyaan keuanganmu dari asisten AI.',
+                'Sambungkan aplikasi yang sudah kamu pakai. Leosiqra bisa menaruh jadwal keuanganmu di kalender, menyalin transaksi ke spreadsheet, dan menjawab pertanyaan keuanganmu dari asisten AI.',
               )}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {[
                 [CalendarDays, tr('Jadwal di kalender')],
-                [Mail, tr('Catat dari email')],
+                [Sheet, tr('Salinan di spreadsheet')],
                 [Sparkles, tr('Tanya dari AI')],
               ].map(([Icon, label]) => {
                 const I = Icon as React.ElementType;
@@ -319,59 +229,40 @@ function Hub({ open }: { open: (id: AppId) => void }) {
       <section>
         <h2 className="mb-1 fs-18 font-bold text-slate-900">{tr('Otomatis dari aplikasimu')}</h2>
         <p className="mb-4 fs-14 text-slate-500">
-          {tr(
-            'Lewat mitra koneksi Composio — kamu masuk di situs Google, Notion atau Slack langsung, Leosiqra tidak pernah melihat kata sandimu.',
-          )}
+          {tr('Lewat tautan rahasia buatan Leosiqra. Kamu tidak perlu login atau memberi akses akun Google.')}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           <AppCard
             app={APPS.googlecalendar}
-            connected={apps.items.googlecalendar?.connected}
+            connected={Boolean(feeds?.calendar)}
             onOpen={() => open('googlecalendar')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.googlecalendar)}
           />
-          <AppCard
-            app={APPS.gmail}
-            connected={apps.items.gmail?.connected}
-            onOpen={() => open('gmail')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.gmail)}
-          />
-          <AppCard
-            app={APPS.googlesheets}
-            connected={apps.items.googlesheets?.connected}
-            onOpen={() => open('googlesheets')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.googlesheets)}
-          />
-          <AppCard
-            app={APPS.notion}
-            connected={apps.items.notion?.connected}
-            onOpen={() => open('notion')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.notion)}
-          />
-          <AppCard
-            app={APPS.slack}
-            connected={apps.items.slack?.connected}
-            onOpen={() => open('slack')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.slack)}
-          />
+          <AppCard app={APPS.googlesheets} connected={Boolean(feeds?.sheets)} onOpen={() => open('googlesheets')} />
         </div>
       </section>
 
       <section>
         <h2 className="mb-4 fs-18 font-bold text-slate-900">{tr('Asisten AI')}</h2>
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
-          <AppCard app={APPS.mcp} onOpen={() => open('mcp')} />
+          <AppCard
+            app={APPS.mcp}
+            connected={mcp.state === 'write' || mcp.state === 'read'}
+            onOpen={() => open('mcp')}
+          />
         </div>
       </section>
 
       <section>
         <h2 className="mb-4 fs-18 font-bold text-slate-900">{tr('Catat lebih cepat')}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <LinkCard
+            href="/dashboard?pengaturan=notif-reader"
+            icon={Mail}
+            tile="bg-rose-50 text-rose-600"
+            title={tr('Notifikasi & email bank')}
+            desc={tr('Transaksi dari bank dan e-wallet masuk ke Kotak Masuk, tanpa aplikasi lain.')}
+            action={tr('Atur')}
+          />
           <LinkCard
             href="/input-cepat"
             icon={Zap}
@@ -394,7 +285,7 @@ function Hub({ open }: { open: (id: AppId) => void }) {
       <p className="flex items-start gap-2 px-1 fs-13 leading-relaxed text-slate-400">
         <ShieldCheck size={16} className="mt-0.5 shrink-0" />
         {tr(
-          'Koneksi dijaga Composio (SOC 2 Type II). Leosiqra tidak pernah melihat kata sandimu, dan kamu bisa memutus aplikasi kapan saja.',
+          'Siapa pun yang memegang tautan kalender atau spreadsheet bisa membaca isinya, jadi jangan dibagikan. Kamu bisa mematikannya kapan saja.',
         )}
       </p>
     </div>
@@ -433,29 +324,7 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 rounded-[24px] bg-white p-4 ring-1 ring-slate-100 md:p-6">
-          {id === 'mcp' ? (
-            <McpConnectCard />
-          ) : id === 'slack' ? (
-            <ComposioAppView toolkit="slack">
-              <SlackInboxCard />
-            </ComposioAppView>
-          ) : id === 'notion' ? (
-            <ComposioAppView toolkit="notion">
-              <NotionReportCard />
-            </ComposioAppView>
-          ) : id === 'googlesheets' ? (
-            <ComposioAppView toolkit="googlesheets">
-              <SheetsSyncCard />
-            </ComposioAppView>
-          ) : id === 'googlecalendar' ? (
-            <ComposioAppView toolkit="googlecalendar">
-              <CalendarSyncCard />
-            </ComposioAppView>
-          ) : (
-            <ComposioAppView toolkit="gmail">
-              <GmailInboxSection />
-            </ComposioAppView>
-          )}
+          {id === 'mcp' ? <McpConnectCard /> : <FeedView kind={id === 'googlesheets' ? 'sheets' : 'calendar'} />}
         </div>
         <aside className="space-y-4">
           <div className="rounded-[24px] bg-white p-5 ring-1 ring-slate-100">
@@ -490,7 +359,7 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
 export default function AplikasiTerhubungPage() {
   const [app, setApp] = useState<AppId | null>(null);
 
-  // ?app=<id> di URL (juga tautan balik dari Composio) → buka detailnya.
+  // ?app=<id> di URL → buka detailnya.
   useEffect(() => {
     const read = () => {
       const p = new URLSearchParams(window.location.search).get('app');

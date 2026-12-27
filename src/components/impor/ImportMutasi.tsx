@@ -13,7 +13,6 @@ import {
   FileSpreadsheet,
   Zap,
   Mail,
-  Hash,
   Smartphone,
   Undo2,
   AlertTriangle,
@@ -874,16 +873,10 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 desc={tr('Foto struk atau ucapkan transaksinya — AI yang mengisi')}
               />
               <OtherWay
-                href="/aplikasi?app=gmail"
+                href="/dashboard?pengaturan=notif-reader"
                 icon={Mail}
-                title={tr('Gmail')}
-                desc={tr('Email pembayaran jadi usulan di Kotak Masuk')}
-              />
-              <OtherWay
-                href="/aplikasi?app=slack"
-                icon={Hash}
-                title={tr('Slack')}
-                desc={tr('Ketik pengeluaran di channel, jadi usulan transaksi')}
+                title={tr('Notifikasi & email bank')}
+                desc={tr('Transaksi dari bank jadi usulan di Kotak Masuk')}
               />
               <OtherWay
                 href="/dashboard?pengaturan=shortcut"

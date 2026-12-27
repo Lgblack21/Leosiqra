@@ -14,6 +14,7 @@ const APP_EQUIVALENT: [prefix: string, app: string, keepRest?: boolean][] = [
   ['/dashboard?pengaturan=referral', '/app/koin'],
   ['/dashboard?pengaturan=privasi', '/app/keamanan'],
   ['/dashboard?pengaturan=tema', '/app/profile'],
+  ['/dashboard?pengaturan=notif-reader', '/app/catat-otomatis'],
   ['/kekayaan#hutang', '/app/debts'],
   ['/kekayaan#barangku', '/app/barangku'],
   ['/kekayaan#koleksi', '/app/koleksi'],

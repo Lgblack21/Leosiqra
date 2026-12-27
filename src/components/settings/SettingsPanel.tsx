@@ -136,8 +136,6 @@ export type View =
   | 'app-mcp'
   | 'app-sheets'
   | 'app-calendar'
-  | 'app-gmail'
-  | 'app-gcal'
   | 'fitur'
   | 'target'
   | 'rutin'
@@ -184,8 +182,6 @@ const PARENT: Partial<Record<View, View>> = {
   'app-mcp': 'ai',
   'app-sheets': 'ai',
   'app-calendar': 'ai',
-  'app-gmail': 'ai',
-  'app-gcal': 'ai',
 };
 
 // Layar lebar (tablet mendatar, laptop): panel jadi dua kolom — menu kiri, isi kanan.
@@ -791,8 +787,6 @@ export function SettingsPanel({
     'app-mcp': 'Claude & ChatGPT',
     'app-sheets': 'Google Sheets',
     'app-calendar': 'Google Calendar',
-    'app-gmail': 'Gmail',
-    'app-gcal': 'Google Calendar',
   };
   const { openModal } = useModal();
   const title = tr(TITLES[view]);
@@ -992,7 +986,7 @@ export function SettingsPanel({
     },
     {
       title: 'Aplikasi terhubung',
-      keys: 'gmail slack google notion claude chatgpt mcp sheets calendar',
+      keys: 'google claude chatgpt mcp sheets calendar',
       icon: Bot,
       tint: 'bg-violet-100 text-violet-600',
       run: go('/aplikasi'),
@@ -1371,7 +1365,7 @@ export function SettingsPanel({
                 <Row
                   lead={<AppStack />}
                   title={tr('Aplikasi terhubung')}
-                  desc={tr('Gmail, Slack, Google, Notion, Claude & ChatGPT')}
+                  desc={tr('Google, Claude & ChatGPT')}
                   onClick={go('/aplikasi')}
                 />
                 <Row
@@ -1389,7 +1383,7 @@ export function SettingsPanel({
                   desc={
                     inboxCount
                       ? tr('{a} usulan menunggu ditinjau', { a: inboxCount })
-                      : tr('Usulan transaksi dari email & Slack')
+                      : tr('Usulan transaksi dari notifikasi & email bank')
                   }
                   badge={inboxCount}
                   onClick={go('/kotak-masuk')}
@@ -1670,7 +1664,7 @@ export function SettingsPanel({
               icon={Bot}
               tint="bg-violet-100 text-violet-600"
               title={tr('Aplikasi terhubung')}
-              desc={tr('Gmail, Slack, Google, Notion, Claude & ChatGPT')}
+              desc={tr('Google, Claude & ChatGPT')}
               onClick={go('/aplikasi')}
             />
           </Group>
@@ -1870,12 +1864,9 @@ export function SettingsPanel({
 
       {view === 'paket' && <PaketView user={user} onClose={onClose} />}
       {(view === 'kontak' || view === 'notifikasi' || view === 'lainnya') && <AccountSection view={view} />}
-      {(view === 'ai' ||
-        view === 'app-mcp' ||
-        view === 'app-sheets' ||
-        view === 'app-calendar' ||
-        view === 'app-gmail' ||
-        view === 'app-gcal') && <AppsSection view={view} go={setView} />}
+      {(view === 'ai' || view === 'app-mcp' || view === 'app-sheets' || view === 'app-calendar') && (
+        <AppsSection view={view} go={setView} />
+      )}
       {(view === 'referral' || view === 'koin' || view === 'koin-riwayat' || view === 'kawanan') && (
         <CoinSection view={view} go={setView} openPaket={() => setView('paket')} />
       )}

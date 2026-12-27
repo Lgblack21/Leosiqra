@@ -47,6 +47,14 @@ const sections: LegalSection[] = [
           dicabut kapan saja di pengaturan Android.
         </li>
         <li>
+          <strong>Email bank yang Anda teruskan (opsional):</strong> hanya kalau Anda membuat alamat khusus dan mengatur
+          penerusannya sendiri di Gmail. Kami tidak mendapat akses ke kotak masuk Anda. Isi email tidak disimpan. Yang
+          disimpan hanya judul, nama pengirim, waktu, dan hasil bacanya (jenis, nominal, nama toko atau pihak terkait),
+          untuk menyiapkan catatan transaksi yang Anda simpan atau tolak sendiri. Email yang formatnya belum dikenal
+          dibaca model AI melalui OpenRouter dengan nomor rekening dan kartu disamarkan. Email berisi OTP atau kode
+          dibuang. Alamatnya bisa diganti atau dihapus kapan saja.
+        </li>
+        <li>
           <strong>Data teknis dasar:</strong> log login, perangkat/browser yang dipakai, dan langganan notifikasi untuk
           keamanan akun dan pengiriman pengingat.
         </li>

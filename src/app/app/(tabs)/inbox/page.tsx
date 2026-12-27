@@ -12,8 +12,8 @@ import { InboxControls, useInbox } from '@/components/inbox/InboxControls';
 import { InboxItemCard } from '@/components/inbox/InboxItemCard';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kotak Masuk versi HP: usulan transaksi dari email pembayaran & pesan
-// Slack — sama dengan /kotak-masuk (data & endpoint yang sama).
+// Kotak Masuk versi HP: usulan transaksi dari notifikasi & email
+// bank, sama dengan /kotak-masuk (data & endpoint yang sama).
 // Layout /app tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 function AppInbox() {
   const { tr } = useTeks();
@@ -47,7 +47,7 @@ function AppInbox() {
         <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Kotak Masuk')}</h1>
       </FadeIn>
       <p className="fs-13 text-slate-500 dark:text-slate-400">
-        {tr('Usulan transaksi dari notifikasi bank, email & Slack. Tidak ada yang tercatat sebelum kamu menekan Simpan.')}
+        {tr('Usulan transaksi dari notifikasi dan email bank. Tidak ada yang tercatat sebelum kamu menekan Simpan.')}
       </p>
 
       <InboxControls inbox={inbox} />
@@ -58,7 +58,7 @@ function AppInbox() {
             <Inbox size={28} className="text-slate-300 dark:text-slate-600" />
             <p className="fs-15 font-semibold text-slate-700 dark:text-slate-200">{tr('Kotak Masuk kosong')}</p>
             <p className="fs-13 text-slate-500 dark:text-slate-400">
-              {tr('Usulan baru muncul di sini setelah email atau pesan Slack dibaca.')}
+              {tr('Usulan baru muncul di sini setelah notifikasi atau email bank dibaca.')}
             </p>
           </div>
         ) : (
@@ -69,7 +69,7 @@ function AppInbox() {
                 item={item}
                 accounts={accounts}
                 onDone={done}
-                awalTerbuka={i === 0 && item.source === 'notif'}
+                awalTerbuka={i === 0 && (item.source === 'notif' || item.source === 'email')}
               />
             ))}
           </ul>

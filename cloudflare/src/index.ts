@@ -1,5 +1,4 @@
 import { generateSecret, generateURI, verifySync } from "otplib";
-import { Composio } from "@composio/core";
 import { DurableObject } from "cloudflare:workers";
 import { Buffer } from "node:buffer";
 import {
@@ -17,6 +16,7 @@ import { FEATURES as PROMO_FEATURES, OFFER as PROMO_OFFER, HANDLES as PROMO_HAND
 import { EMAIL_RESMI } from "../../src/lib/kontak";
 import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
 import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
+import { AKSI_EMAIL, statusEmail, tabelEmailBelumAda, terimaEmail, ubahEmail, type AksiEmail, type PesanEmail } from "./email-masuk";
 import { namaKategori } from "../../src/lib/bahasa/namaBawaan";
 import { METODE_BY_KEY } from "../../src/lib/olahraga/metode";
 import { GERAKAN, GERAKAN_BY_KEY } from "../../src/lib/olahraga/gerakan";
@@ -39,7 +39,7 @@ export interface Env {
   MCP_WRITE_RATE_LIMITER?: RateLimit;
   ASSETS: Fetcher;
   FILES_BUCKET?: R2Bucket;
-  // Kunci project Composio (secret Worker) untuk Aplikasi terhubung.
+  // Kunci project Composio (secret Worker): hanya untuk mencabut sambungan lama (tutupComposio).
   COMPOSIO_API_KEY?: string;
   REALTIME_ROOM: DurableObjectNamespace;
   APP_NAME: string;
@@ -9266,6 +9266,7 @@ async function handleResetMemberData(request: Request, env: Env) {
   await deleteAllListingsForUser(env, user.id);
   // Kotak Masuk (migrasi 0019) — best effort, tabelnya bisa belum ada.
   await env.DB.prepare("DELETE FROM inbox_items WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
+  await env.DB.prepare("DELETE FROM email_masuk WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
 
   return json({ ok: true });
 }
@@ -10563,9 +10564,6 @@ const coinPriceList = (tiers: Record<PaidTier, number | null>) => [
   { key: "fit_eval", label: "Evaluasi mingguan coach", price: FIT_EVAL_PRICE, per: "minggu" },
   { key: "fit_ask", label: "Tanya coach (setelah jatah gratis)", price: FIT_ASK_PRICE, per: "pertanyaan" },
   { key: "fit_menu", label: "Susun ulang menu harian", price: FIT_MENU_ULANG_PRICE, per: "menu" },
-  ...Object.values(APP_ACTIVATION)
-    .filter((a): a is NonNullable<typeof a> => Boolean(a && !a.beta))
-    .map((a) => ({ key: `app:${a.name}`, label: `Aktifkan ${a.name}`, price: a.price, per: `${a.days} hari` })),
 ];
 
 // Jawaban seragam "saldo kurang" (402 + code no_coins) supaya klien bisa menawarkan top up.
@@ -18061,7 +18059,7 @@ const icsText = (value: string) => value.replace(/\\/g, "\\\\").replace(/;/g, "\
 const icsDate = (ymd: string) => ymd.slice(0, 10).replace(/-/g, "");
 
 // Baris transaksi untuk ekspor (header + maks 5.000 transaksi terbaru) —
-// dipakai tautan CSV lama & Google Sheets (Composio), supaya kolomnya sama.
+// dipakai tautan CSV.
 const TRANSACTION_EXPORT_HEADER = ["Tanggal", "Jenis", "Kategori", "Subkategori", "Rekening", "Rekening tujuan", "Nominal", "Mata uang", "Nominal IDR", "Catatan"];
 const transactionExportRows = async (env: Env, userId: string, range: { from?: string | null; to?: string | null } = {}): Promise<(string | number)[][]> => {
   const accounts = await env.DB.prepare("SELECT id, name FROM accounts WHERE user_id = ?").bind(userId).all<{ id: string; name: string }>();
@@ -18200,723 +18198,105 @@ async function handlePublicFeed(request: Request, env: Env, pathname: string) {
   return new Response(body, { headers: { ...baseHeaders, "content-type": "text/calendar; charset=utf-8" } });
 }
 
-// ── Aplikasi terhubung via Composio (Gmail, Calendar, Sheets, Notion, Slack) ─
-// Composio menyimpan & menyegarkan token OAuth tiap user (auth Composio-
-// managed); Leosiqra hanya memegang COMPOSIO_API_KEY (secret Worker) dan
-// memakai users.id sebagai user_id Composio. Tidak ada token Google/Notion/
-// Slack yang disimpan di D1.
-const COMPOSIO_TOOLKITS = ["gmail", "googlecalendar", "googlesheets", "notion", "slack"] as const;
-type ComposioToolkit = (typeof COMPOSIO_TOOLKITS)[number];
+// ── Composio dihentikan (4.71.0): cabut sambungan & kembalikan LSQ sisa hari ─
+// Gmail, Calendar, Sheets, Notion, dan Slack dulu lewat Composio dan diaktifkan 30 hari pakai LSQ.
+// Tiap pembayaran membeli 30 hari dan masa aktifnya bersambung, jadi sisa waktu dihitung mundur
+// dari pembayaran terakhir dengan harga yang benar-benar dibayar saat itu. Dibulatkan ke atas,
+// tidak pernah lebih dari yang dibayar.
+const COMPOSIO_HARI = 30;
+const COMPOSIO_NAMA: Record<string, string> = { gmail: "Gmail", googlecalendar: "Google Calendar", googlesheets: "Google Sheets", notion: "Notion", slack: "Slack" };
+const COMPOSIO_SINKRON = ["gmailInbox", "calendarSync", "sheetsSync", "notionReport", "slackInbox"];
 
-// Pemeriksaan koneksi = satu panggilan baca-saja per toolkit, hasilnya
-// diringkas jadi teks aman (mis. alamat email), bukan data mentah.
-const COMPOSIO_CHECKS: Partial<Record<ComposioToolkit, { tool: string; args: Record<string, unknown>; summarize: (data: Record<string, unknown>) => string }>> = {
-  gmail: {
-    tool: "GMAIL_GET_PROFILE",
-    args: { user_id: "me" },
-    summarize: (d) => {
-      const email = String((d.response_data as { emailAddress?: unknown } | undefined)?.emailAddress ?? d.emailAddress ?? "");
-      return email ? `Terhubung sebagai ${email}` : "Terhubung";
-    },
-  },
-  googlecalendar: {
-    tool: "GOOGLECALENDAR_LIST_CALENDARS",
-    args: { max_results: 10 },
-    summarize: (d) => {
-      const items = ((d.calendars ?? (d.response_data as { items?: unknown[] } | undefined)?.items ?? d.items) as unknown[] | undefined) ?? [];
-      return Array.isArray(items) ? `Terhubung · ${items.length} kalender` : "Terhubung";
-    },
-  },
-};
-
-const composioClient = (env: Env) => {
-  const key = (env.COMPOSIO_API_KEY ?? "").trim();
-  if (!key) return { error: "Aplikasi terhubung belum dikonfigurasi admin." } as const;
-  // Kesalahan isi yang umum (menempel "NAMA=nilai") — beri tahu, jangan tebak.
-  if (key.includes("=") || !/^ak_/.test(key)) {
-    console.error("COMPOSIO_API_KEY formatnya salah: isi hanya kuncinya (diawali ak_), tanpa nama variabel.");
-    return { error: "Aplikasi terhubung belum dikonfigurasi dengan benar." } as const;
+const hitungLsqSisa = (sampai: unknown, dibayar: number[], sekarang = Date.now()) => {
+  const akhir = typeof sampai === "string" ? Date.parse(sampai) : NaN;
+  let sisa = Number.isFinite(akhir) ? (akhir - sekarang) / 86_400_000 : 0;
+  let total = 0;
+  for (const harga of dibayar) {
+    if (sisa <= 0) break;
+    total += (Math.min(sisa, COMPOSIO_HARI) / COMPOSIO_HARI) * harga;
+    sisa -= COMPOSIO_HARI;
   }
-  return { client: new Composio({ apiKey: key, allowTracking: false }) } as const;
+  return Math.ceil(total - 1e-6);
 };
 
-const composioErrorResponse = (error: unknown, where: string) => {
-  // Detail (termasuk log/request id dari Composio) hanya ke log server.
-  console.error(`Composio ${where} gagal:`, error instanceof Error ? `${error.name}: ${error.message}` : error);
-  return json({ error: "Layanan koneksi aplikasi sedang bermasalah. Coba lagi sebentar lagi." }, { status: 502 });
-};
-
-// ── Google Calendar (Composio): tagihan rutin & jatuh tempo kartu ──────────
-// Acara seharian berulang di kalender utama. Peta "kunci tagihan → id acara"
-// disimpan di users.metadata_json $.calendarSync supaya sinkron ulang tidak
-// membuat acara dobel: yang berubah diganti, yang hilang dihapus, yang sama
-// dilewati (tanpa memanggil tool → hemat kuota Composio).
-type ComposioSession = Awaited<ReturnType<InstanceType<typeof Composio>["sessions"]["create"]>>;
-
-// Sinkron ke/dari layanan luar berhenti begitu akunnya dinonaktifkan, juga yang sedang berjalan:
-// status dibaca ulang di antara panggilan keluar, dan catatan sinkron dirapikan supaya tidak ada
-// acara/halaman dobel kalau akun kelak diaktifkan lagi.
-class SinkronDihentikan extends Error {
-  constructor() {
-    super("Sinkron dihentikan.");
-    this.name = "SinkronDihentikan";
-  }
-}
-// Paket Workers Free: maks 50 query D1 per proses (satu batch = satu query), dan semua tugas cron di
-// menit yang sama berbagi jatah itu. Jadi cek status ditumpangkan ke query yang memang sudah ada.
-const statusSinkronStmt = (env: Env, userId: string) =>
-  env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'").bind(userId);
-const pastikanBolehSinkron = async (env: Env, userId: string) => {
-  if (!(await statusSinkronStmt(env, userId).first())) throw new SinkronDihentikan();
-};
-// Baca catatan sinkron + status sekaligus.
-const bacaSinkronAktif = async <T extends object>(env: Env, userId: string, kunci: "calendarSync" | "sheetsSync" | "slackInbox"): Promise<Partial<T>> => {
-  const row = await env.DB.prepare(
-    "SELECT status, CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END AS v FROM users WHERE id = ?"
-  )
-    .bind(`$.${kunci}`, userId)
-    .first<{ status: string | null; v: string | null }>();
-  if (!row || isNonaktif(row.status)) throw new SinkronDihentikan();
-  try {
-    const parsed = row.v ? (JSON.parse(row.v) as Partial<T>) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-
-type CalendarSyncEvent = { id: string | null; hash: string; summary?: string; start?: string; freq?: string; link?: string | null };
-type CalendarSyncState = { enabled?: boolean; lastSyncAt?: string; events?: Record<string, CalendarSyncEvent> };
-const CALENDAR_SYNC_MAX_EVENTS = 60;
-
-const readCalendarSync = async (env: Env, userId: string): Promise<CalendarSyncState> => {
-  const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.calendarSync') END AS v FROM users WHERE id = ?`
-  )
-    .bind(userId)
-    .first<{ v: string | null }>();
-  try {
-    const parsed = row?.v ? (JSON.parse(row.v) as CalendarSyncState) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-
-const writeCalendarSync = (env: Env, userId: string, state: CalendarSyncState | null) =>
-  state
-    ? env.DB.prepare(
-        `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.calendarSync', json(?)) WHERE id = ?`
-      )
-        .bind(JSON.stringify(state), userId)
-        .run()
-    : env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, '$.calendarSync') WHERE id = ? AND json_valid(metadata_json)`)
-        .bind(userId)
-        .run();
-
-const addDaysYmd = (ymd: string, days: number) => {
-  const d = new Date(`${ymd.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-// Daftar acara yang SEHARUSNYA ada. "anchor" = pola ulang (tanggal/hari), bukan
-// tanggal berikutnya — next_date transaksi rutin maju tiap bulan, dan itu
-// tidak boleh memicu hapus-buat ulang acara.
-// Judul acara: arah uang + nominal dalam mata uang REKENINGNYA (bukan selalu Rp).
-const RECURRING_CALENDAR_LABEL: Record<string, { icon: string; sign: string; desc: string }> = {
-  Pemasukan: { icon: "💰", sign: "+", desc: "Pemasukan rutin" },
-  Pengeluaran: { icon: "🧾", sign: "−", desc: "Pengeluaran rutin" },
-  Tabungan: { icon: "🐷", sign: "", desc: "Setoran tabungan rutin" },
-};
-const recurringCalendarTitle = (r: { name: string; type: string; amount: number; currency: string | null }) => {
-  const label = RECURRING_CALENDAR_LABEL[r.type] ?? RECURRING_CALENDAR_LABEL.Pengeluaran;
-  const money = formatCurrencyForPush(Math.abs(Number(r.amount) || 0), (r.currency || "IDR").toUpperCase());
-  return { summary: `${label.icon} ${r.name} · ${label.sign}${money}`, desc: label.desc };
-};
-
-const desiredCalendarEvents = async (env: Env, userId: string) => {
-  const events: { key: string; hash: string; freq: string; args: Record<string, unknown> }[] = [];
-  const recurring = await env.DB.prepare(
-    `SELECT r.id, r.name, r.type, r.amount, r.interval, r.next_date, a.currency, a.name AS account_name
-       FROM recurring r LEFT JOIN accounts a ON a.id = r.account_id AND a.user_id = r.user_id
-      WHERE r.user_id = ? AND r.status = 'ACTIVE' AND r.amount > 0 ORDER BY r.next_date LIMIT 100`
-  )
-    .bind(userId)
-    .all<{ id: string; name: string; type: string; amount: number; interval: string; next_date: string; currency: string | null; account_name: string | null }>();
-  for (const r of recurring.results ?? []) {
-    const date = String(r.next_date ?? "").slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-    const { freq, every, rule } = recurringRrule(r.interval);
-    // Selang >1 (tiap 2 minggu/2–3 bulan) bergantung tanggal mulai persis.
-    const anchor = every > 1 ? date : freq === "MONTHLY" ? date.slice(8) : freq === "YEARLY" ? date.slice(5) : freq === "WEEKLY" ? String(new Date(`${date}T00:00:00Z`).getUTCDay()) : "";
-    const { summary, desc } = recurringCalendarTitle(r);
-    events.push({
-      key: `recurring:${r.id}`,
-      hash: JSON.stringify(every > 1 ? [summary, rule, anchor] : [summary, freq, anchor]),
-      freq,
-      args: {
-        summary,
-        description: `${desc} Leosiqra (${r.interval})${r.account_name ? ` · rekening ${r.account_name}` : ""}.`,
-        start_date: date,
-        end_date: addDaysYmd(date, 1),
-        recurrence: [`RRULE:${rule}`],
-      },
-    });
-  }
-  const cards = await env.DB.prepare(
-    "SELECT id, name, payload_json FROM accounts WHERE user_id = ? AND type IN ('Credit Card', 'kartu') AND payload_json LIKE '%dueDay%'"
-  )
-    .bind(userId)
-    .all<{ id: string; name: string; payload_json: string | null }>();
-  const today = todayWIB();
-  for (const card of cards.results ?? []) {
-    let settings: CardCycleSettings = {};
-    try {
-      settings = JSON.parse(card.payload_json || "{}") as CardCycleSettings;
-    } catch {
-      continue;
-    }
-    const statementDay = clampCycleDay(settings.statementDay);
-    const dueDay = clampCycleDay(settings.dueDay);
-    if (!statementDay || !dueDay) continue;
-    const due = dueDateFor(lastStatementDate(today, statementDay), dueDay);
-    const summary = `Jatuh tempo ${card.name}`;
-    events.push({
-      key: `card:${card.id}`,
-      hash: JSON.stringify([summary, "MONTHLY", dueDay]),
-      freq: "MONTHLY",
-      args: {
-        summary,
-        description: "Bayar tagihan kartu kredit. Cek jumlahnya di Leosiqra → Kartu Saya.",
-        start_date: due,
-        end_date: addDaysYmd(due, 1),
-        recurrence: ["RRULE:FREQ=MONTHLY"],
-      },
-    });
-  }
-  return events.slice(0, CALENDAR_SYNC_MAX_EVENTS);
-};
-
-const calendarEventId = (data: Record<string, unknown> | undefined) => {
-  const d = (data ?? {}) as { id?: unknown; response_data?: { id?: unknown }; event?: { id?: unknown } };
-  const id = d.response_data?.id ?? d.id ?? d.event?.id;
-  return typeof id === "string" && id ? id : null;
-};
-
-// Tautan acara di Google Calendar (htmlLink) — hanya https calendar.google.com.
-const calendarEventLink = (data: Record<string, unknown> | undefined) => {
-  const d = (data ?? {}) as { htmlLink?: unknown; response_data?: { htmlLink?: unknown } };
-  const link = d.response_data?.htmlLink ?? d.htmlLink;
-  return typeof link === "string" && /^https:\/\/(www\.)?(calendar\.)?google\.com\//.test(link) ? link : null;
-};
-
-const syncGoogleCalendar = async (env: Env, asal: ComposioSession, userId: string) => {
-  const state = await bacaSinkronAktif<CalendarSyncState>(env, userId, "calendarSync");
-  const current = { ...(state.events ?? {}) };
-  // Panggilan pertama tepat setelah status dibaca di atas. Berikutnya dicek tiap panggilan sampai
-  // yang ke-10, lalu tiap 5: sinkron besar (maks 60 acara) hanya menambah belasan query.
-  let panggilan = 0;
-  const jalankan = async (...args: Parameters<ComposioSession["execute"]>) => {
-    const ke = panggilan++;
-    if (ke > 0 && (ke < 10 || ke % 5 === 0)) {
-      try {
-        await pastikanBolehSinkron(env, userId);
-      } catch (error) {
-        // Berhenti di tengah: acara yang sudah terlanjur dibuat/dihapus tetap tercatat.
-        if (error instanceof SinkronDihentikan) await writeCalendarSync(env, userId, { ...state, events: current });
-        throw error;
-      }
-    }
-    return asal.execute(...args);
+const cabutAkunComposio = async (env: Env, userId: string) => {
+  const kunci = (env.COMPOSIO_API_KEY ?? "").trim();
+  if (!kunci) return;
+  const panggil = async (jalur: string, method = "GET") => {
+    const res = await fetch(`https://backend.composio.dev/api/v3.1/connected_accounts${jalur}`, { method, headers: { "x-api-key": kunci } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res;
   };
-  const desired = await desiredCalendarEvents(env, userId);
-  const desiredKeys = new Set(desired.map((e) => e.key));
-  const stats = { created: 0, updated: 0, deleted: 0, unchanged: 0, failed: 0 };
-
-  const removeEvent = async (key: string) => {
-    const eventId = current[key]?.id;
-    if (eventId) {
-      const res = await jalankan("GOOGLECALENDAR_DELETE_EVENT", { event_id: eventId, calendar_id: "primary", send_updates: "none" });
-      // Sudah dihapus user dari kalender = tujuan tercapai; gagal lain dicoba lagi lain kali.
-      if (res.resultType !== "completed" && !/not ?found|deleted|410|404/i.test(String(res.error ?? ""))) {
-        console.error(`Hapus acara kalender gagal (logId ${res.logId}):`, res.error);
-        stats.failed++;
-        return false;
-      }
-    }
-    delete current[key];
-    return true;
-  };
-
-  for (const key of Object.keys(current)) {
-    if (!desiredKeys.has(key) && (await removeEvent(key))) stats.deleted++;
-  }
-  for (const event of desired) {
-    const existing = current[event.key];
-    const info = { summary: String(event.args.summary ?? ""), start: String(event.args.start_date ?? ""), freq: event.freq };
-    if (existing && existing.hash === event.hash) {
-      // Lengkapi info tampilan (acara lama belum menyimpannya) — tanpa panggilan tool.
-      current[event.key] = { ...existing, ...info };
-      stats.unchanged++;
-      continue;
-    }
-    if (existing && !(await removeEvent(event.key))) continue;
-    const res = await jalankan("GOOGLECALENDAR_CREATE_EVENT", {
-      ...event.args,
-      calendar_id: "primary",
-      timezone: "Asia/Jakarta",
-      create_meeting_room: false,
-      send_updates: "none",
-      transparency: "transparent",
-    });
-    if (res.resultType !== "completed") {
-      console.error(`Buat acara kalender gagal (logId ${res.logId}):`, res.error);
-      stats.failed++;
-      continue;
-    }
-    current[event.key] = { id: calendarEventId(res.data), hash: event.hash, ...info, link: calendarEventLink(res.data) };
-    if (existing) stats.updated++;
-    else stats.created++;
-  }
-
-  const lastSyncAt = nowIso();
-  await writeCalendarSync(env, userId, { enabled: true, lastSyncAt, events: current });
-  return { ...stats, total: desired.length, lastSyncAt };
-};
-
-// Cron harian: sinkron ulang untuk yang sudah pernah menyalakan sinkron.
-// Tanpa perubahan = tanpa panggilan tool (cuma 1 pembuatan sesi per user).
-const syncAllGoogleCalendars = async (env: Env) => {
-  const setup = composioClient(env);
-  if ("error" in setup) return;
-  const { results } = await env.DB.prepare(
-    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.calendarSync.enabled') = 1 AND COALESCE(status, '') <> 'NONAKTIF' LIMIT 500`
-  ).all<{ id: string }>();
-  for (const { id } of results ?? []) {
-    try {
-      // Aktivasi habis = sinkron berhenti (koneksi tetap ada), sampai diperpanjang.
-      if (!(await readAppAccess(env, id, "googlecalendar")).active) continue;
-      const session = await setup.client.sessions.create(id, { toolkits: ["googlecalendar"] });
-      await syncGoogleCalendar(env, session, id);
-    } catch (error) {
-      if (error instanceof SinkronDihentikan) continue;
-      console.error("Sinkron kalender harian gagal:", error instanceof Error ? error.message : error);
-    }
+  const { items } = (await (await panggil(`?user_ids=${encodeURIComponent(userId)}&limit=20`)).json()) as { items?: { id?: unknown; user_id?: unknown }[] };
+  for (const akun of items ?? []) {
+    if (typeof akun.id === "string" && akun.user_id === userId) await panggil(`/${encodeURIComponent(akun.id)}`, "DELETE");
   }
 };
 
-// ── Google Sheets (Composio): salinan transaksi di spreadsheet user ────────
-// Satu spreadsheet "Leosiqra — Transaksi" di Drive user; tiap sinkron isinya
-// ditulis ulang (transaksi yang diedit/dihapus ikut berubah). Tanpa nama
-// sheet di range → Google memakai sheet pertama (nama bawaannya ikut bahasa
-// akun). Nilai ditulis RAW: teks "=..." tidak pernah jadi rumus. Sama persis
-// dengan sinkron terakhir (hash) = tidak memanggil Google sama sekali.
-type SheetsSyncState = { enabled?: boolean; spreadsheetId?: string; url?: string; lastSyncAt?: string; hash?: string; rows?: number };
-const SHEETS_TITLE = "Leosiqra — Transaksi";
-
-const readSheetsSync = async (env: Env, userId: string): Promise<SheetsSyncState> => {
-  const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.sheetsSync') END AS v FROM users WHERE id = ?`
-  )
-    .bind(userId)
-    .first<{ v: string | null }>();
+// Satu user per proses (jatah Workers Free). Pengembalian dan penghapusan masa aktif jalan dalam
+// satu batch, kunci ledger-nya per masa aktif: cron yang tumpang tindih tidak membayar dua kali.
+const tutupComposio = async (env: Env) => {
   try {
-    const parsed = row?.v ? (JSON.parse(row.v) as SheetsSyncState) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-const writeSheetsSync = (env: Env, userId: string, state: SheetsSyncState | null) =>
-  state
-    ? env.DB.prepare(
-        `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.sheetsSync', json(?)) WHERE id = ?`
-      )
-        .bind(JSON.stringify(state), userId)
-        .run()
-    : env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, '$.sheetsSync') WHERE id = ? AND json_valid(metadata_json)`)
-        .bind(userId)
-        .run();
-
-// Balikan CREATE_GOOGLE_SHEET1 tidak didokumentasikan rinci — baca beberapa nama field.
-const createdSpreadsheetId = (data: Record<string, unknown> | undefined) => {
-  const d = (data ?? {}) as Record<string, unknown> & { response_data?: Record<string, unknown> };
-  const id = d.spreadsheetId ?? d.spreadsheet_id ?? d.response_data?.spreadsheetId ?? d.response_data?.spreadsheet_id ?? d.id;
-  return typeof id === "string" && /^[A-Za-z0-9_-]{20,}$/.test(id) ? id : null;
-};
-
-const syncGoogleSheets = async (env: Env, session: ComposioSession, userId: string, opts: { force?: boolean; rows?: (string | number)[][] } = {}) => {
-  const state = await bacaSinkronAktif<SheetsSyncState>(env, userId, "sheetsSync");
-  const rows = opts.rows ?? (await transactionExportRows(env, userId));
-  const hash = await sha256Hex(JSON.stringify(rows));
-  if (!opts.force && state.spreadsheetId && state.hash === hash) {
-    return { ok: true, unchanged: true, rows: rows.length - 1, url: state.url ?? null, created: false };
-  }
-
-  const createSheet = async () => {
-    const res = await session.execute("GOOGLESHEETS_CREATE_GOOGLE_SHEET1", { title: SHEETS_TITLE });
-    const id = res.resultType === "completed" ? createdSpreadsheetId(res.data) : null;
-    if (!id) {
-      console.error(`Buat spreadsheet gagal (logId ${res.logId}):`, res.error ?? "id tidak terbaca");
-      throw new Error("SHEETS_CREATE_FAILED");
-    }
-    return id;
-  };
-  const write = async (spreadsheetId: string) => {
-    const cleared = await session.execute("GOOGLESHEETS_CLEAR_VALUES", { spreadsheet_id: spreadsheetId, range: "A:J" });
-    if (cleared.resultType !== "completed") return { ok: false as const, error: String(cleared.error ?? ""), logId: cleared.logId };
-    // Cek terakhir sebelum transaksi dikirim. Kalau pengecekannya sendiri yang gagal (mis. jatah query
-    // habis), tetap lanjut: sheet sudah dikosongkan dan status baru saja dipastikan di awal.
-    const boleh = await statusSinkronStmt(env, userId).first().then(Boolean, () => true);
-    if (!boleh) {
-      // Sheet terlanjur kosong → lupakan hash supaya ditulis ulang kalau akun aktif lagi.
-      await writeSheetsSync(env, userId, { ...state, spreadsheetId, hash: undefined });
-      throw new SinkronDihentikan();
-    }
-    const updated = await session.execute("GOOGLESHEETS_VALUES_UPDATE", {
-      spreadsheet_id: spreadsheetId,
-      range: `A1:J${rows.length}`,
-      values: rows,
-      value_input_option: "RAW",
-      major_dimension: "ROWS",
-      auto_expand_sheet: true,
-    });
-    if (updated.resultType !== "completed") return { ok: false as const, error: String(updated.error ?? ""), logId: updated.logId };
-    return { ok: true as const };
-  };
-
-  let created = false;
-  let spreadsheetId = state.spreadsheetId;
-  if (!spreadsheetId) {
-    spreadsheetId = await createSheet();
-    created = true;
-  }
-  let result = await write(spreadsheetId);
-  // Spreadsheet dihapus/dipindah user → buat baru sekali, lalu tulis ulang.
-  if (!result.ok && !created && /not ?found|404|requested entity was not found|permission/i.test(result.error)) {
-    spreadsheetId = await createSheet();
-    created = true;
-    result = await write(spreadsheetId);
-  }
-  if (!result.ok) {
-    console.error(`Tulis spreadsheet gagal (logId ${result.logId}):`, result.error);
-    throw new Error("SHEETS_WRITE_FAILED");
-  }
-  const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`;
-  await writeSheetsSync(env, userId, { enabled: true, spreadsheetId, url, lastSyncAt: nowIso(), hash, rows: rows.length - 1 });
-  return { ok: true, unchanged: false, rows: rows.length - 1, url, created };
-};
-
-// Cron harian: salin ulang untuk yang sudah menyalakan (lewati kalau sama).
-const syncAllGoogleSheets = async (env: Env) => {
-  const setup = composioClient(env);
-  if ("error" in setup) return;
-  const { results } = await env.DB.prepare(
-    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.sheetsSync.enabled') = 1 AND COALESCE(status, '') <> 'NONAKTIF' LIMIT 500`
-  ).all<{ id: string }>();
-  for (const { id } of results ?? []) {
-    try {
-      if (!(await readAppAccess(env, id, "googlesheets")).active) continue;
-      // Data sama dengan salinan terakhir → tidak perlu sesi Composio sama sekali.
-      const state = await readSheetsSync(env, id);
-      const rows = await transactionExportRows(env, id);
-      if (state.spreadsheetId && state.hash === (await sha256Hex(JSON.stringify(rows)))) continue;
-      const session = await setup.client.sessions.create(id, { toolkits: ["googlesheets"] });
-      await syncGoogleSheets(env, session, id, { rows });
-    } catch (error) {
-      if (error instanceof SinkronDihentikan) continue;
-      console.error("Sinkron Sheets harian gagal:", error instanceof Error ? error.message : error);
-    }
-  }
-};
-
-// ── Notion (Composio): laporan keuangan bulanan ke halaman pilihan user ────
-// Angka dari buildMonthlyReport (sama dengan laporan email). Satu halaman
-// baru per bulan di bawah halaman induk pilihan user; otomatis tanggal 1–7,
-// sekali per bulan (diklaim dulu supaya cron/klik bersamaan tidak dobel).
-type NotionReportState = { enabled?: boolean; parentId?: string; parentTitle?: string; lastPeriod?: string; lastPageUrl?: string; lastWrittenAt?: string };
-const NOTION_ID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
-const ID_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-
-const readNotionReport = async (env: Env, userId: string): Promise<NotionReportState> => {
-  const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.notionReport') END AS v FROM users WHERE id = ?`
-  )
-    .bind(userId)
-    .first<{ v: string | null }>();
-  try {
-    const parsed = row?.v ? (JSON.parse(row.v) as NotionReportState) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-const writeNotionReport = (env: Env, userId: string, state: NotionReportState | null) =>
-  state
-    ? env.DB.prepare(
-        `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.notionReport', json(?)) WHERE id = ?`
-      )
-        .bind(JSON.stringify(state), userId)
-        .run()
-    : env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, '$.notionReport') WHERE id = ? AND json_valid(metadata_json)`)
-        .bind(userId)
-        .run();
-
-// Hasil pencarian Notion: bentuk objek page API Notion (judul ada di
-// properti bertipe "title"); dibaca dengan beberapa kemungkinan bungkus.
-const notionPagesFromSearch = (data: Record<string, unknown> | undefined) => {
-  const d = (data ?? {}) as { results?: unknown; response_data?: { results?: unknown }; pages?: unknown };
-  const raw = (Array.isArray(d.results) ? d.results : Array.isArray(d.response_data?.results) ? d.response_data!.results : Array.isArray(d.pages) ? d.pages : []) as Record<string, unknown>[];
-  const pages: { id: string; title: string }[] = [];
-  for (const p of raw) {
-    const id = String(p.id ?? "");
-    if (!NOTION_ID_RE.test(id) || (p.object && p.object !== "page") || p.archived === true || p.in_trash === true) continue;
-    let title = typeof p.title === "string" ? p.title : "";
-    if (!title && p.properties && typeof p.properties === "object") {
-      for (const prop of Object.values(p.properties as Record<string, { type?: string; title?: { plain_text?: string }[] }>)) {
-        if (prop?.type === "title" && Array.isArray(prop.title)) {
-          title = prop.title.map((t) => t.plain_text ?? "").join("");
-          break;
-        }
-      }
-    }
-    pages.push({ id, title: title.trim().slice(0, 120) || "Tanpa judul" });
-  }
-  return pages;
-};
-
-const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
-const notionReportMarkdown = (period: string, r: MonthlyReport) => {
-  const [y, m] = period.split("-").map(Number);
-  const month = `${ID_MONTHS[m - 1]} ${y}`;
-  const net = r.income - r.expense;
-  const lines = [
-    `Ringkasan keuangan **${month}** dari Leosiqra (dalam Rupiah).`,
-    "",
-    "## Ringkasan",
-    `- Pemasukan: **${rupiah(r.income)}**`,
-    `- Pengeluaran: **${rupiah(r.expense)}**`,
-    `- Selisih: **${net >= 0 ? "+" : "−"}${rupiah(Math.abs(net))}**`,
-    `- Ditabung: ${rupiah(r.savingsNet)}`,
-    `- Jumlah transaksi: ${r.txCount}`,
-  ];
-  if (r.topCategories.length) {
-    lines.push("", "## Pengeluaran terbesar", ...r.topCategories.map((c, i) => `${i + 1}. ${c.category} — ${rupiah(c.total)}`));
-  }
-  if (r.budgets.length) {
-    lines.push(
-      "",
-      "## Anggaran",
-      ...r.budgets.map((b) => {
-        const pct = b.amount > 0 ? Math.round((b.spent / b.amount) * 100) : 0;
-        return `- ${b.category}: ${rupiah(b.spent)} dari ${rupiah(b.amount)} (${pct}%)${pct > 100 ? " — **lewat anggaran**" : ""}`;
-      })
-    );
-  }
-  lines.push("", "---", "_Dibuat otomatis oleh Leosiqra._");
-  return { title: `Laporan Keuangan ${month}`, markdown: lines.join("\n") };
-};
-
-const lastMonthWIB = () => {
-  const today = todayWIB();
-  const [y, m] = today.slice(0, 7).split("-").map(Number);
-  return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
-};
-
-const notionPageUrl = (data: Record<string, unknown> | undefined) => {
-  const d = (data ?? {}) as { url?: unknown; id?: unknown; response_data?: { url?: unknown; id?: unknown } };
-  const url = d.url ?? d.response_data?.url;
-  if (typeof url === "string" && /^https:\/\/(www\.)?notion\.so\//.test(url)) return url;
-  const id = String(d.id ?? d.response_data?.id ?? "");
-  return NOTION_ID_RE.test(id) ? `https://www.notion.so/${id.replace(/-/g, "")}` : null;
-};
-
-const writeNotionMonthlyReport = async (env: Env, session: ComposioSession, userId: string, period: string, opts: { force?: boolean } = {}) => {
-  const state = await readNotionReport(env, userId);
-  if (!state.parentId) return { ok: false as const, error: "Pilih halaman Notion dulu." };
-  if (!opts.force && state.lastPeriod === period) return { ok: true as const, already: true, url: state.lastPageUrl ?? null, empty: false };
-  const report = await buildMonthlyReport(env, userId, period);
-  if (report.txCount === 0) return { ok: true as const, already: false, url: null, empty: true };
-  // Klaim periode dulu (cron & tombol bersamaan tidak membuat dua halaman).
-  // Klaimnya bersyarat status, jadi akun yang baru saja dinonaktifkan berhenti di sini.
-  const klaim = await env.DB.prepare(
-    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.notionReport', json(?))
-      WHERE id = ? AND COALESCE(status, '') <> 'NONAKTIF'`
-  )
-    .bind(JSON.stringify({ ...state, lastPeriod: period }), userId)
-    .run();
-  if (!klaim.meta.changes) throw new SinkronDihentikan();
-  const { title, markdown } = notionReportMarkdown(period, report);
-  const res = await session.execute("NOTION_CREATE_NOTION_PAGE", { parent_id: state.parentId, title, icon: "🦁", markdown });
-  if (res.resultType !== "completed") {
-    console.error(`Buat halaman Notion gagal (logId ${res.logId}):`, res.error);
-    await writeNotionReport(env, userId, state); // lepas klaim
-    throw new Error("NOTION_CREATE_FAILED");
-  }
-  const url = notionPageUrl(res.data);
-  await writeNotionReport(env, userId, { ...state, lastPeriod: period, lastPageUrl: url ?? undefined, lastWrittenAt: nowIso() });
-  return { ok: true as const, already: false, url, empty: false };
-};
-
-// Cron harian, tanggal 1–7 WIB: laporan bulan lalu untuk yang menyalakan otomatis.
-const writeAllNotionReports = async (env: Env) => {
-  if (Number(todayWIB().slice(8, 10)) > 7) return;
-  const setup = composioClient(env);
-  if ("error" in setup) return;
-  const period = lastMonthWIB();
-  const { results } = await env.DB.prepare(
-    `SELECT id FROM users
-      WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.notionReport.enabled') = 1
-        AND COALESCE(status, '') <> 'NONAKTIF'
-        AND COALESCE(json_extract(metadata_json, '$.notionReport.lastPeriod'), '') <> ?
-      LIMIT 200`
-  )
-    .bind(period)
-    .all<{ id: string }>();
-  for (const { id } of results ?? []) {
-    try {
-      if (!(await readAppAccess(env, id, "notion")).active) continue;
-      const session = await setup.client.sessions.create(id, { toolkits: ["notion"] });
-      await writeNotionMonthlyReport(env, session, id, period);
-    } catch (error) {
-      if (error instanceof SinkronDihentikan) continue;
-      console.error("Laporan Notion bulanan gagal:", error instanceof Error ? error.message : error);
-    }
-  }
-};
-
-// ── Aktivasi aplikasi pakai koin ────────────────────────────────────────────
-// Biaya Composio/AI ditutup koin (user Gratis) atau langganan PRO. Aktivasi
-// 30 hari disimpan di users.metadata_json $.appActive.<toolkit> (ISO); tidak
-// pernah dipotong otomatis — pengingat 3 hari sebelum habis, perpanjang manual.
-// beta: true = fitur utamanya belum jalan → gratis dulu (harga sudah disiapkan).
-const APP_ACTIVATION: Partial<Record<ComposioToolkit, { price: number; days: number; beta: boolean; name: string }>> = {
-  googlecalendar: { price: 200, days: 30, beta: false, name: "Google Calendar" },
-  googlesheets: { price: 200, days: 30, beta: false, name: "Google Sheets" },
-  notion: { price: 200, days: 30, beta: false, name: "Notion" },
-  gmail: { price: 500, days: 30, beta: false, name: "Gmail" },
-  slack: { price: 200, days: 30, beta: false, name: "Slack" },
-};
-type AppAccess = { active: boolean; reason: "pro" | "beta" | "coins" | null; until: string | null; price: number; days: number };
-
-const readAppAccess = async (env: Env, userId: string, toolkit: ComposioToolkit): Promise<AppAccess> => {
-  const cfg = APP_ACTIVATION[toolkit];
-  if (!cfg) return { active: true, reason: null, until: null, price: 0, days: 0 };
-  const row = await env.DB.prepare(
-    `SELECT plan, status, expired_at,
-            CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END AS until
-       FROM users WHERE id = ?`
-  )
-    .bind(`$.appActive.${toolkit}`, userId)
-    .first<{ plan: string | null; status: string | null; expired_at: string | null; until: string | null }>();
-  const now = nowIso();
-  const until = typeof row?.until === "string" ? row.until : null;
-  const base = { until, price: cfg.price, days: cfg.days };
-  if (isNonaktif(row?.status)) return { ...base, active: false, reason: null };
-  if (cfg.beta) return { ...base, active: true, reason: "beta" };
-  if (row?.plan === "PRO" && (!row.expired_at || row.expired_at > now)) return { ...base, active: true, reason: "pro" };
-  if (until && until > now) return { ...base, active: true, reason: "coins" };
-  return { ...base, active: false, reason: null };
-};
-
-// Potong koin & perpanjang 30 hari dalam satu batch bersyarat (aman dari
-// klik ganda/request paralel — sama seperti tukar PRO).
-const activateApp = async (env: Env, userId: string, toolkit: ComposioToolkit) => {
-  const cfg = APP_ACTIVATION[toolkit];
-  if (!cfg) return json({ error: "Aplikasi ini tidak perlu diaktifkan." }, { status: 400 });
-  const access = await readAppAccess(env, userId, toolkit);
-  if (access.reason === "beta" || access.reason === "pro") return json({ error: "Sudah aktif tanpa LSQ." }, { status: 400 });
-  const key = `app:${toolkit}:${generateId()}`;
-  const path = `$.appActive.${toolkit}`;
-  const [debit] = await env.DB.batch([
-    spendCoinsStmt(env, { userId, amount: cfg.price, kind: "app_activation", idemKey: key, note: `Aktifkan ${cfg.name} ${cfg.days} hari` }),
-    env.DB.prepare(
-      `UPDATE users
-          SET metadata_json = json_remove(json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, ?,
-                strftime('%Y-%m-%dT%H:%M:%fZ',
-                  CASE WHEN COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END, '') > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-                       THEN json_extract(metadata_json, ?) ELSE strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END,
-                  ?)), ?)
-        WHERE id = ? AND EXISTS (SELECT 1 FROM coin_ledger WHERE idem_key = ?)`
-    ).bind(path, path, path, `+${cfg.days} days`, `$.appRemind.${toolkit}`, userId, key),
-  ]);
-  if (!debit.meta.changes) return json({ error: `Saldo LSQ belum cukup — butuh ${fmtLsq(cfg.price)}.` }, { status: 409 });
-  return json({ ok: true, access: await readAppAccess(env, userId, toolkit) });
-};
-
-// Cron harian: ingatkan (push) 3 hari sebelum aktivasi berbayar habis, sekali per masa aktif.
-const remindAppActivationExpiry = async (env: Env) => {
-  const now = nowIso();
-  const soon = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
-  for (const [toolkit, cfg] of Object.entries(APP_ACTIVATION)) {
-    if (!cfg || cfg.beta) continue;
-    const path = `$.appActive.${toolkit}`;
-    const { results } = await env.DB.prepare(
-      `SELECT id, plan, expired_at, json_extract(metadata_json, ?) AS until, json_extract(metadata_json, ?) AS reminded
+    const user = await env.DB.prepare(
+      `SELECT id, json_extract(metadata_json, '$.appActive') AS aktif,
+              ${COMPOSIO_SINKRON.map((k) => `COALESCE(json_extract(metadata_json, '$.${k}.enabled'), 0)`).join(" + ")} AS dipakai
          FROM users
-        WHERE json_valid(metadata_json) AND json_extract(metadata_json, ?) > ? AND json_extract(metadata_json, ?) <= ?
-        LIMIT 500`
+        WHERE json_valid(metadata_json)
+          AND (${["appActive", ...COMPOSIO_SINKRON].map((k) => `json_type(metadata_json, '$.${k}') IS NOT NULL`).join(" OR ")})
+        LIMIT 1`
+    ).first<{ id: string; aktif: string | null; dipakai: number }>();
+    if (!user) return;
+
+    const { results } = await env.DB.prepare(
+      "SELECT idem_key, -amount AS harga FROM coin_ledger WHERE user_id = ? AND kind = 'app_activation' AND amount < 0 ORDER BY created_at DESC LIMIT 100"
     )
-      .bind(path, `$.appRemind.${toolkit}`, path, now, path, soon)
-      .all<{ id: string; plan: string | null; expired_at: string | null; until: string; reminded: string | null }>();
-    for (const u of results ?? []) {
-      if (u.reminded === u.until) continue;
-      if (u.plan === "PRO" && (!u.expired_at || u.expired_at > now)) continue;
-      try {
-        await sendWebPushToUser(env, u.id, `${cfg.name} segera nonaktif`, `Aktivasi habis 3 hari lagi. Perpanjang ${cfg.days} hari dengan ${cfg.price} LSQ.`, `/aplikasi?app=${toolkit}`);
-        await env.DB.prepare(`UPDATE users SET metadata_json = json_set(metadata_json, ?, ?) WHERE id = ? AND json_valid(metadata_json)`)
-          .bind(`$.appRemind.${toolkit}`, u.until, u.id)
-          .run();
-      } catch (error) {
-        console.error("Pengingat aktivasi aplikasi gagal:", error instanceof Error ? error.message : error);
-      }
+      .bind(user.id)
+      .all<{ idem_key: string; harga: number }>();
+    let masaAktif: Record<string, unknown> = {};
+    try {
+      masaAktif = (JSON.parse(user.aktif ?? "{}") as Record<string, unknown> | null) ?? {};
+    } catch {
+      // Isinya rusak: tidak ada masa aktif yang bisa dihitung.
     }
+    const kembali = Object.entries(COMPOSIO_NAMA)
+      .map(([toolkit, nama]) => ({
+        toolkit,
+        nama,
+        jumlah: hitungLsqSisa(masaAktif[toolkit], (results ?? []).filter((r) => r.idem_key.startsWith(`app:${toolkit}:`)).map((r) => Number(r.harga))),
+      }))
+      .filter((k) => k.jumlah > 0);
+
+    // Gagal mencabut tidak menahan LSQ-nya: sisa sambungan ikut mati saat project Composio dihapus.
+    await cabutAkunComposio(env, user.id).catch((error) => console.error("Cabut sambungan Composio gagal:", error instanceof Error ? error.message : error));
+
+    const now = nowIso();
+    const hasil = await env.DB.batch([
+      ...kembali.map((k) =>
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
+           SELECT ?, id, ?, 'app_activation_refund', 0, ?, ?, ? FROM users
+            WHERE id = ? AND json_valid(metadata_json) AND json_extract(metadata_json, '$.appActive') IS ?`
+        ).bind(generateId(), coinAmount(k.jumlah), `refund:app:${k.toolkit}:${user.id}:${masaAktif[k.toolkit]}`, `Sisa masa aktif ${k.nama}`, now, user.id, user.aktif)
+      ),
+      env.DB.prepare(
+        `UPDATE users SET metadata_json = json_remove(metadata_json, '$.appActive', '$.appRemind', '$.cekManual_gmailInbox', '$.cekManual_slackInbox', ${COMPOSIO_SINKRON.map((k) => `'$.${k}'`).join(", ")})
+          WHERE id = ? AND json_valid(metadata_json) AND json_extract(metadata_json, '$.appActive') IS ?`
+      ).bind(user.id, user.aktif),
+    ]);
+    const total = kembali.reduce((n, k, i) => n + (hasil[i].meta.changes ? k.jumlah : 0), 0);
+    const ditutup = hasil[hasil.length - 1].meta.changes > 0;
+    const ganti = "Kalender, Sheets, dan email bank sekarang punya cara baru tanpa pihak ketiga.";
+    if (total > 0) await sendWebPushToUser(env, user.id, "Sambungan aplikasi lama dihentikan", `Sisa masa aktifmu dikembalikan: ${fmtLsq(total)}. ${ganti}`, "/aplikasi");
+    else if (ditutup && user.dipakai && !kembali.length) await sendWebPushToUser(env, user.id, "Sambungan aplikasi lama dihentikan", ganti, "/aplikasi");
+  } catch (error) {
+    console.error("Penutupan Composio gagal:", error instanceof Error ? error.message : error);
   }
 };
 
-// ── Kotak Masuk: email pembayaran (Gmail via Composio) → usulan transaksi ──
-// Tidak pernah langsung mencatat: tiap email jadi usulan BARU yang disimpan
-// atau diabaikan user (mencegah transaksi dobel dengan catatan manual). Isi
-// email hanya lewat di memori untuk dibaca AI; yang disimpan cuma subjek,
-// pengirim (dipotong) & usulannya. Migrasi 0019.
+// ── Kotak Masuk: notifikasi & email bank → usulan transaksi ─────────────────
+// Tidak pernah langsung mencatat: tiap transaksi jadi usulan BARU yang disimpan
+// atau diabaikan user (mencegah transaksi dobel dengan catatan manual). Migrasi 0019.
 const inboxTableMissing = (error: unknown) => error instanceof Error && /no such table: inbox_items/.test(error.message);
-const GMAIL_PAYMENT_QUERY =
-  'newer_than:3d -category:social -category:promotions (pembayaran OR transaksi OR transfer OR struk OR receipt OR invoice OR tagihan OR "bukti bayar" OR payment OR pesanan OR order OR "top up" OR topup OR berhasil)';
-const INBOX_MAX_PER_RUN = 8;
-const INBOX_CHECK_COOLDOWN_MS = 2 * 60 * 1000;
-
-type GmailInboxState = { enabled?: boolean; lastCheckAt?: string; lastAutoAt?: string };
-const readGmailInbox = async (env: Env, userId: string): Promise<GmailInboxState> => {
-  const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.gmailInbox') END AS v FROM users WHERE id = ?`
-  )
-    .bind(userId)
-    .first<{ v: string | null }>();
-  try {
-    const parsed = row?.v ? (JSON.parse(row.v) as GmailInboxState) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-const writeGmailInbox = (env: Env, userId: string, state: GmailInboxState) =>
-  env.DB.prepare(
-    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.gmailInbox', json(?)) WHERE id = ?`
-  )
-    .bind(JSON.stringify(state), userId)
-    .run();
-
-// Bentuk balikan GMAIL_FETCH_EMAILS tidak didokumentasikan rinci — baca
-// beberapa kemungkinan nama field, termasuk payload MIME mentah (base64url).
-const base64UrlToText = (data: string) => {
-  try {
-    const bin = atob(data.replace(/-/g, "+").replace(/_/g, "/"));
-    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
-  } catch {
-    return "";
-  }
-};
 const htmlToText = (html: string) =>
   html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
@@ -18931,330 +18311,11 @@ const htmlToText = (html: string) =>
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
     .trim();
-type MimePart = { mimeType?: string; body?: { data?: string }; parts?: MimePart[]; headers?: { name?: string; value?: string }[] };
-const mimeText = (part: MimePart | undefined): { plain: string; html: string } => {
-  const out = { plain: "", html: "" };
-  const walk = (p: MimePart | undefined) => {
-    if (!p) return;
-    const data = p.body?.data ? base64UrlToText(p.body.data) : "";
-    if (data && p.mimeType === "text/plain" && !out.plain) out.plain = data;
-    if (data && p.mimeType === "text/html" && !out.html) out.html = data;
-    (p.parts ?? []).forEach(walk);
-  };
-  walk(part);
-  return out;
-};
-const mimeHeader = (part: MimePart | undefined, name: string) =>
-  part?.headers?.find((h) => String(h.name ?? "").toLowerCase() === name)?.value ?? "";
 
-type GmailMessage = { id: string; subject: string; sender: string; text: string; receivedAt: string | null };
-const normalizeGmailMessages = (data: Record<string, unknown> | undefined): GmailMessage[] => {
-  const d = (data ?? {}) as { messages?: unknown; response_data?: { messages?: unknown }; emails?: unknown };
-  const raw = (Array.isArray(d.messages) ? d.messages : Array.isArray(d.response_data?.messages) ? d.response_data!.messages : Array.isArray(d.emails) ? d.emails : []) as Record<string, unknown>[];
-  const out: GmailMessage[] = [];
-  for (const m of raw) {
-    const id = String(m.messageId ?? m.id ?? m.message_id ?? "");
-    if (!id) continue;
-    const payload = m.payload as MimePart | undefined;
-    const subject = String(m.subject ?? mimeHeader(payload, "subject") ?? "");
-    const sender = String(m.sender ?? m.from ?? mimeHeader(payload, "from") ?? "");
-    const preview = m.preview as { body?: unknown } | undefined;
-    let text = String(m.messageText ?? m.message_text ?? preview?.body ?? m.body ?? "");
-    if (!text.trim() && payload) {
-      const mime = mimeText(payload);
-      text = mime.plain || mime.html;
-    }
-    if (!text.trim()) text = String(m.snippet ?? "");
-    if (/<\/?[a-z][\s\S]*>/i.test(text)) text = htmlToText(text);
-    const internal = Number(m.internalDate);
-    const receivedAt = typeof m.messageTimestamp === "string" ? m.messageTimestamp : Number.isFinite(internal) && internal > 0 ? new Date(internal).toISOString() : null;
-    out.push({ id, subject: subject.slice(0, 300), sender: sender.slice(0, 200), text: text.replace(/\s+\n/g, "\n").trim(), receivedAt });
-  }
-  return out;
-};
-
-// Satu putaran baca email untuk satu user. Mengembalikan angka diagnostik
-// (tanpa isi email) supaya kalau format Composio berubah, langsung kelihatan.
-const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const session = await client.sessions.create(userId, { toolkits: ["gmail"] });
-  await pastikanBolehSinkron(env, userId);
-  const res = await session.execute("GMAIL_FETCH_EMAILS", { query: GMAIL_PAYMENT_QUERY, max_results: 30, verbose: true, include_payload: true, user_id: "me" });
-  const stats = { fetched: 0, newItems: 0, suggested: 0, notTransaction: 0, noText: 0, sisa: 0, aiStopped: false, logId: res.logId as string | undefined };
-  if (res.resultType !== "completed") {
-    console.error(`Gmail fetch gagal (logId ${res.logId}):`, res.error);
-    throw new Error("GMAIL_FETCH_FAILED");
-  }
-  const messages = normalizeGmailMessages(res.data);
-  stats.fetched = messages.length;
-
-  if (messages.length) {
-    const [known, status] = await env.DB.batch([
-      env.DB.prepare(
-        `SELECT source_ref FROM inbox_items WHERE user_id = ? AND source = 'gmail' AND source_ref IN (${messages.map(() => "?").join(",")})`
-      ).bind(userId, ...messages.map((m) => m.id)),
-      statusSinkronStmt(env, userId),
-    ]);
-    let boleh = Boolean(status.results?.length);
-    const seen = new Set(((known.results ?? []) as { source_ref: string }[]).map((r) => r.source_ref));
-    const baru = messages.filter((x) => !seen.has(x.id));
-    stats.sisa = Math.max(0, baru.length - INBOX_MAX_PER_RUN);
-    for (const m of baru.slice(0, INBOX_MAX_PER_RUN)) {
-      if (!boleh) throw new SinkronDihentikan(); // isi email berikutnya tidak dikirim ke AI
-      stats.newItems++;
-      const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
-        const [, cek] = await env.DB.batch([
-          env.DB.prepare(
-            `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-             VALUES (?, ?, 'gmail', ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(generateId(), userId, m.id, status, m.subject || null, m.sender || null, suggestion ? JSON.stringify(suggestion) : null, m.receivedAt, nowIso()),
-          statusSinkronStmt(env, userId),
-        ]);
-        boleh = Boolean(cek.results?.length);
-      };
-      if (!m.text && !m.subject) {
-        stats.noText++;
-        await insert("BUKAN", null);
-        continue;
-      }
-      const ai = await aiExtractTransaction(env, userId, { text: `Email pembayaran\nDari: ${m.sender}\nSubjek: ${m.subject}\n\n${m.text}`.slice(0, 3500) });
-      if (ai.ok) {
-        stats.suggested++;
-        await insert("BARU", ai.suggestion);
-      } else if (aiSaysNotTransaction(ai)) {
-        stats.notTransaction++;
-        await insert("BUKAN", null);
-      } else {
-        // AI belum dikonfigurasi / kuota habis: berhenti, email dicoba lagi lain kali.
-        stats.aiStopped = true;
-        break;
-      }
-    }
-  }
-  // Tulis waktu cek saja: pengaturan yang diubah user selama proses tetap utuh.
-  await env.DB.prepare(
-    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.gmailInbox',
-              json(json_set(COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.gmailInbox') END, '{}'), '$.lastCheckAt', ?)))
-      WHERE id = ?`
-  )
-    .bind(nowIso(), userId)
-    .run();
-  return stats;
-};
-
-// ── Cek otomatis Gmail & Slack: 2× sehari ──────────────────────────────────
-// Tiap panggilan Composio berbayar di luar jatah bulanan yang dipakai bersama, jadi email/pesan
-// dicek 13:00 & 21:00 WIB (jam ramai dan akhir hari), bukan terus-menerus.
-const CEK_OTOMATIS_JAM_UTC = [6, 14]; // 13:00 & 21:00 WIB
-const CEK_MANUAL_MAKS = 3; // tombol "Periksa sekarang", per aplikasi per hari (WIB)
-const CEK_KANDIDAT = 5;
-type KunciKotak = "gmailInbox" | "slackInbox";
-
-// Awal jadwal terakhir yang sudah lewat (ISO). Yang belum diklaim sejak itu = giliran dicek.
-const awalJadwalCek = (now = new Date()) => {
-  const hari = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const jam = 60 * 60 * 1000;
-  const calon = CEK_OTOMATIS_JAM_UTC.flatMap((h) => [hari + h * jam, hari + (h - 24) * jam]).filter((t) => t <= now.getTime());
-  return new Date(Math.max(...calon)).toISOString();
-};
-
-// Satu user per proses: jatah Workers Free 50 query D1 & 50 permintaan keluar. Klaim ditulis
-// SEBELUM mengambil data, jadi dua cron yang tumpang tindih tidak mengecek dobel dan sambungan
-// yang rusak tidak dicoba terus. `proses` mengembalikan true kalau masih ada sisa → klaim dilepas
-// supaya dilanjutkan di giliran berikutnya.
-const cekKotakOtomatis = async (env: Env, kunci: KunciKotak, toolkit: ComposioToolkit, proses: (client: InstanceType<typeof Composio>, userId: string) => Promise<boolean>) => {
-  const setup = composioClient(env);
-  if ("error" in setup) return;
-  const jadwal = awalJadwalCek();
-  const jalur = `$.${kunci}.lastAutoAt`;
-  try {
-    const { results } = await env.DB.prepare(
-      `SELECT id FROM users
-        WHERE json_valid(metadata_json) AND json_extract(metadata_json, ?) = 1
-          AND COALESCE(status, '') <> 'NONAKTIF'
-          AND COALESCE(json_extract(metadata_json, ?), '') < ?
-        ORDER BY COALESCE(json_extract(metadata_json, ?), '') LIMIT ${CEK_KANDIDAT}`
-    )
-      .bind(`$.${kunci}.enabled`, jalur, jadwal, jalur)
-      .all<{ id: string }>();
-    for (const { id } of results ?? []) {
-      const klaim = await env.DB.prepare(
-        `UPDATE users SET metadata_json = json_set(metadata_json, ?, ?)
-          WHERE id = ? AND json_valid(metadata_json) AND COALESCE(json_extract(metadata_json, ?), '') < ?`
-      )
-        .bind(jalur, nowIso(), id, jalur, jadwal)
-        .run();
-      if (!klaim.meta.changes || !(await readAppAccess(env, id, toolkit)).active) continue;
-      if (await proses(setup.client, id)) {
-        await env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, ?) WHERE id = ? AND json_valid(metadata_json)`)
-          .bind(jalur, id)
-          .run();
-      }
-      return;
-    }
-  } catch (error) {
-    if (inboxTableMissing(error) || error instanceof SinkronDihentikan) return;
-    console.error(`Kotak Masuk otomatis (${toolkit}) gagal:`, error instanceof Error ? error.message : error);
-  }
-};
-const cekGmailOtomatis = (env: Env) =>
-  cekKotakOtomatis(env, "gmailInbox", "gmail", async (client, id) => {
-    const r = await processGmailInbox(env, client, id);
-    return !r.aiStopped && r.sisa > 0;
-  });
-
-// Jatah cek manual: diklaim atomik, disimpan di luar catatan aplikasinya supaya tidak ter-reset
-// saat sambungan diputus lalu dihubungkan lagi. Percobaan gagal ikut dihitung (tetap memanggil Composio).
-const klaimCekManual = async (env: Env, userId: string, kunci: KunciKotak) => {
-  const jalur = `$.cekManual_${kunci}`;
-  const hari = todayWIB();
-  const res = await env.DB.prepare(
-    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, ?1,
-              json_object('hari', ?2, 'n', CASE WHEN json_valid(metadata_json) AND json_extract(metadata_json, ?1 || '.hari') = ?2
-                                               THEN json_extract(metadata_json, ?1 || '.n') + 1 ELSE 1 END))
-      WHERE id = ?3
-        AND NOT (json_valid(COALESCE(metadata_json, '')) AND COALESCE(json_extract(metadata_json, ?1 || '.hari'), '') = ?2
-                 AND COALESCE(json_extract(metadata_json, ?1 || '.n'), 0) >= ?4)`
-  )
-    .bind(jalur, hari, userId, CEK_MANUAL_MAKS)
-    .run();
-  return res.meta.changes > 0;
-};
-const CEK_MANUAL_HABIS = `Cek manual maksimal ${CEK_MANUAL_MAKS} kali sehari. Cek otomatis tetap jalan sekitar 13.00 dan 21.00 WIB.`;
-
-// ── Slack (Composio): pesan di satu channel → usulan di Kotak Masuk ────────
-// User memilih satu channel (sebaiknya pribadi, khusus catatan keuangan).
-// Hanya pesan SETELAH dinyalakan yang dibaca (lastTs), 2× sehari; pesan
-// bot/sistem & tanpa angka dilewati (hemat AI). Usulan masuk inbox_items
-// (source 'slack') — tidak pernah langsung jadi transaksi. Pesan yang jadi
-// usulan diberi reaksi ✅ di Slack sebagai tanda terbaca (best effort).
-type SlackInboxState = { enabled?: boolean; channelId?: string; channelName?: string; lastTs?: string; lastCheckAt?: string; lastAutoAt?: string };
-const SLACK_CHANNEL_RE = /^[CG][A-Z0-9]{6,20}$/;
-const SLACK_CHECK_COOLDOWN_MS = 30 * 1000;
-const SLACK_MAX_PER_RUN = 10;
-
-const readSlackInbox = async (env: Env, userId: string): Promise<SlackInboxState> => {
-  const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.slackInbox') END AS v FROM users WHERE id = ?`
-  )
-    .bind(userId)
-    .first<{ v: string | null }>();
-  try {
-    const parsed = row?.v ? (JSON.parse(row.v) as SlackInboxState) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-const writeSlackInbox = (env: Env, userId: string, state: SlackInboxState | null) =>
-  state
-    ? env.DB.prepare(
-        `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.slackInbox', json(?)) WHERE id = ?`
-      )
-        .bind(JSON.stringify(state), userId)
-        .run()
-    : env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, '$.slackInbox') WHERE id = ? AND json_valid(metadata_json)`)
-        .bind(userId)
-        .run();
-
-// Bentuk balikan tool Slack tidak didokumentasikan rinci — baca beberapa bungkus.
-const slackList = (data: Record<string, unknown> | undefined, key: string) => {
-  const d = (data ?? {}) as Record<string, unknown> & { response_data?: Record<string, unknown> };
-  const v = d[key] ?? d.response_data?.[key] ?? d.results ?? d.response_data?.results;
-  return (Array.isArray(v) ? v : []) as Record<string, unknown>[];
-};
-const slackChannelsFrom = (data: Record<string, unknown> | undefined) =>
-  slackList(data, "channels")
-    .filter((c) => c.is_archived !== true && c.is_im !== true && c.is_mpim !== true)
-    .map((c) => ({ id: String(c.id ?? ""), name: String(c.name ?? c.name_normalized ?? ""), isPrivate: Boolean(c.is_private), isMember: c.is_member !== false }))
-    .filter((c) => SLACK_CHANNEL_RE.test(c.id) && c.name)
-    .sort((a, b) => Number(b.isMember) - Number(a.isMember) || a.name.localeCompare(b.name))
-    .slice(0, 50);
-
-const slackNowTs = () => (Date.now() / 1000).toFixed(6);
-// ts Slack ("1761500100.000200") dibandingkan sebagai teks rata — Number()
-// bisa kehilangan presisi di digit mikrodetik terakhir.
-const slackTsKey = (ts: string) => {
-  const [sec = "", frac = ""] = ts.split(".");
-  return `${sec.padStart(12, "0")}.${frac.padEnd(6, "0")}`;
-};
-
-const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const stats = { fetched: 0, suggested: 0, notTransaction: 0, skipped: 0, sisa: 0, aiStopped: false };
-  const session = await client.sessions.create(userId, { toolkits: ["slack"] });
-  const state = await bacaSinkronAktif<SlackInboxState>(env, userId, "slackInbox"); // tepat sebelum pesan dibaca
-  if (!state.channelId) return stats;
-  const oldest = state.lastTs ?? slackNowTs();
-  const res = await session.execute("SLACK_FETCH_CONVERSATION_HISTORY", { channel: state.channelId, oldest, limit: 50, inclusive: false });
-  if (res.resultType !== "completed") {
-    console.error(`Slack history gagal (logId ${res.logId}):`, res.error);
-    throw new Error("SLACK_FETCH_FAILED");
-  }
-  // Urut dari lama ke baru supaya lastTs maju dengan benar.
-  const messages = slackList(res.data, "messages")
-    .map((m) => ({ ts: String(m.ts ?? ""), text: String(m.text ?? ""), subtype: m.subtype ? String(m.subtype) : "", bot: Boolean(m.bot_id) }))
-    .filter((m) => /^\d+\.\d+$/.test(m.ts) && slackTsKey(m.ts) > slackTsKey(oldest))
-    .sort((a, b) => slackTsKey(a.ts).localeCompare(slackTsKey(b.ts)));
-  stats.fetched = messages.length;
-  stats.sisa = Math.max(0, messages.length - SLACK_MAX_PER_RUN);
-  let lastTs = oldest;
-  let boleh: boolean | null = null; // status terakhir; null = belum dicek sejak pesan diambil
-
-  // lastTs hanya maju setelah pesan selesai diproses; sisanya (>10) di putaran berikut.
-  for (const m of messages.slice(0, SLACK_MAX_PER_RUN)) {
-    if (m.bot || m.subtype || !/\d/.test(m.text)) {
-      stats.skipped++;
-      lastTs = m.ts;
-      continue;
-    }
-    const ref = `${state.channelId}:${m.ts}`;
-    const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
-      const [, cek] = await env.DB.batch([
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-           VALUES (?, ?, 'slack', ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(generateId(), userId, ref, status, m.text.slice(0, 200), `Slack #${state.channelName ?? "channel"}`, suggestion ? JSON.stringify(suggestion) : null, new Date(Number(m.ts) * 1000).toISOString(), nowIso()),
-        statusSinkronStmt(env, userId),
-      ]);
-      boleh = Boolean(cek.results?.length);
-    };
-    if (boleh === null) await pastikanBolehSinkron(env, userId);
-    else if (!boleh) throw new SinkronDihentikan(); // isi pesan berikutnya tidak dikirim ke AI
-    const ai = await aiExtractTransaction(env, userId, { text: m.text.slice(0, 1000) });
-    if (ai.ok) {
-      stats.suggested++;
-      await insert("BARU", ai.suggestion);
-      if (!boleh) throw new SinkronDihentikan();
-      await session.execute("SLACK_ADD_REACTION_TO_AN_ITEM", { channel: state.channelId, timestamp: m.ts, name: "white_check_mark" }).catch(() => undefined);
-    } else if (aiSaysNotTransaction(ai)) {
-      stats.notTransaction++;
-      await insert("BUKAN", null);
-    } else {
-      // AI tidak tersedia: lastTs tidak maju, pesan ini dicoba lagi nanti.
-      stats.aiStopped = true;
-      break;
-    }
-    lastTs = m.ts;
-  }
-  // Tulis dua kolom ini saja: pengaturan yang diubah user selama proses tetap utuh.
-  await env.DB.prepare(
-    `UPDATE users SET metadata_json = json_set(metadata_json, '$.slackInbox.lastTs', ?, '$.slackInbox.lastCheckAt', ?)
-      WHERE id = ? AND json_valid(metadata_json) AND json_extract(metadata_json, '$.slackInbox.channelId') = ?`
-  )
-    .bind(lastTs, nowIso(), userId, state.channelId)
-    .run();
-  return stats;
-};
-
-const cekSlackOtomatis = (env: Env) =>
-  cekKotakOtomatis(env, "slackInbox", "slack", async (client, id) => {
-    const r = await processSlackInbox(env, client, id);
-    return !r.aiStopped && r.sisa > 0;
-  });
-
-// GET  /api/member/inbox                 → usulan BARU + status Gmail & Slack
-// POST /api/member/inbox/check           → baca email sekarang (cooldown 2 menit)
+// GET  /api/member/inbox                 → usulan BARU + status email diteruskan
 // POST /api/member/inbox/notif           → { items } dari Pembaca Notifikasi (aplikasi Android)
-// PUT  /api/member/inbox/settings        → { enabled } baca otomatis tiap jam
+// GET  /api/member/inbox/email           → alamat penerusan email bank + konfirmasi Gmail yang menunggu
+// POST /api/member/inbox/email           → { aksi: aktifkan | ganti | matikan | selesai }
 // POST /api/member/inbox/:id/claim       → kunci untuk disimpan (sekali saja)
 // POST /api/member/inbox/:id/link        → { transactionId } setelah transaksi dibuat
 // POST /api/member/inbox/:id/release     → batal simpan (gagal membuat transaksi)
@@ -22227,6 +21288,47 @@ const simpanNotifInbox = async (env: Env, userId: string, items: NotifItem[]) =>
   );
 };
 
+// Email bank yang diteruskan user (email-masuk.ts), dipanggil handler email() di ujung file.
+const terimaEmailMasuk = (env: Env, pesan: PesanEmail) =>
+  terimaEmail(env.DB, pesan, {
+    htmlKeTeks: htmlToText,
+    bacaAi: async (userId, teks) => {
+      const ai = await aiExtractTransaction(env, userId, { text: teks });
+      return ai.ok ? ai : { ok: false, bukanTransaksi: aiSaysNotTransaction(ai) };
+    },
+    kabari: async (userId, judul, isi, url) => {
+      // Usulannya sudah tersimpan: push yang gagal tidak boleh membuat emailnya dikirim ulang.
+      await sendWebPushToUser(env, userId, judul, isi, url).catch((error) => console.error("Kabar email masuk:", error instanceof Error ? error.message : error));
+    },
+  });
+
+// Transaksi yang sama bisa datang dari dua sumber (notifikasi HP + email). Usulan dengan jenis & nominal
+// sama dari sumber lain dalam 3 jam ditandai, supaya user tidak menyimpannya dua kali.
+type BarisInbox = { id: string; source: string; status: string; title: string | null; sender: string | null; suggestion_json: string | null; received_at: string | null; created_at: string };
+const INBOX_KEMBAR_MS = 3 * 3600_000;
+const susunInbox = (baris: BarisInbox[]) => {
+  const semua = baris.map((r) => {
+    let suggestion: { type?: unknown; amount?: unknown } | null = null;
+    try {
+      suggestion = r.suggestion_json ? JSON.parse(r.suggestion_json) : null;
+    } catch {
+      suggestion = null;
+    }
+    return { r, suggestion, pada: Date.parse(r.received_at ?? r.created_at) };
+  });
+  return semua
+    .filter((x) => x.r.status === "BARU")
+    .map(({ r, suggestion, pada }) => {
+      const kembar = suggestion
+        ? semua.find((y) => y.r.source !== r.source && y.suggestion?.type === suggestion.type && y.suggestion?.amount === suggestion.amount && Math.abs(y.pada - pada) <= INBOX_KEMBAR_MS)
+        : undefined;
+      return {
+        id: r.id, source: r.source, title: r.title, sender: r.sender, receivedAt: r.received_at ?? r.created_at, suggestion,
+        kembar: kembar ? { source: kembar.r.source, tersimpan: kembar.r.status === "DISIMPAN" } : null,
+      };
+    });
+};
+
 async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
@@ -22234,35 +21336,29 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   const [, , , , sub, action] = pathname.split("/");
   try {
     if (!sub && request.method === "GET") {
-      const rows = await env.DB.prepare(
-        `SELECT id, source, title, sender, suggestion_json, received_at, created_at FROM inbox_items
-          WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`
-      )
-        .bind(userId)
-        .all<{ id: string; source: string; title: string | null; sender: string | null; suggestion_json: string | null; received_at: string | null; created_at: string }>();
-      const items = (rows.results ?? []).map((r) => {
-        let suggestion: unknown = null;
-        try {
-          suggestion = r.suggestion_json ? JSON.parse(r.suggestion_json) : null;
-        } catch {
-          suggestion = null;
-        }
-        return { id: r.id, source: r.source, title: r.title, sender: r.sender, receivedAt: r.received_at ?? r.created_at, suggestion };
+      const kolom = "id, source, status, title, sender, suggestion_json, received_at, created_at";
+      const [baru, disimpan] = await env.DB.batch<BarisInbox>([
+        env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`).bind(userId),
+        env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'DISIMPAN' AND created_at > ? ORDER BY created_at DESC LIMIT 100`)
+          .bind(userId, new Date(Date.now() - 7 * 86400_000).toISOString()),
+      ]);
+      const items = susunInbox([...(baru.results ?? []), ...(disimpan.results ?? [])]);
+      const email = await statusEmail(env.DB, userId).catch((error) => {
+        if (tabelEmailBelumAda(error)) return null; // migrasi 0058 belum dijalankan
+        throw error;
       });
-      const [state, slack] = await Promise.all([readGmailInbox(env, userId), readSlackInbox(env, userId)]);
       return json({
         items,
-        gmail: { enabled: Boolean(state.enabled), lastCheckAt: state.lastCheckAt ?? null },
-        slack: { configured: Boolean(slack.channelId), enabled: Boolean(slack.enabled), channelName: slack.channelName ?? null, lastCheckAt: slack.lastCheckAt ?? null },
+        gmail: { enabled: false, lastCheckAt: null }, // dibaca tampilan lama yang masih tersimpan di HP
+        email: { aktif: Boolean(email?.alamat), terakhir: email?.terakhir ?? null },
       });
     }
 
-    if (sub === "settings" && request.method === "PUT") {
-      const payload = await parseJson<{ enabled?: unknown }>(request);
-      if (typeof payload.enabled !== "boolean") return json({ error: "Pilihan tidak valid." }, { status: 400 });
-      const state = await readGmailInbox(env, userId);
-      await writeGmailInbox(env, userId, { ...state, enabled: payload.enabled });
-      return json({ ok: true, enabled: payload.enabled });
+    if (sub === "email" && !action && request.method === "GET") return json(await statusEmail(env.DB, userId));
+    if (sub === "email" && !action && request.method === "POST") {
+      const { aksi } = await parseJson<{ aksi?: unknown }>(request);
+      if (!(AKSI_EMAIL as readonly unknown[]).includes(aksi)) return json({ error: "Pilihan tidak valid." }, { status: 400 });
+      return json(await ubahEmail(env.DB, userId, aksi as AksiEmail));
     }
 
     if (sub === "notif" && !action && request.method === "POST") {
@@ -22272,27 +21368,6 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
       const items = payload.items.map(bacaNotifItem).filter((i): i is NotifItem => i !== null);
       if (items.length) await simpanNotifInbox(env, userId, items);
       return json({ ok: true, diterima: items.length });
-    }
-
-    if (sub === "check" && request.method === "POST") {
-      const setup = composioClient(env);
-      if ("error" in setup) return json({ error: setup.error }, { status: 503 });
-      const access = await readAppAccess(env, userId, "gmail");
-      if (!access.active) return json({ error: "Aktifkan Gmail dulu.", needActivation: true }, { status: 402 });
-      const state = await readGmailInbox(env, userId);
-      if (state.lastCheckAt && Date.now() - Date.parse(state.lastCheckAt) < INBOX_CHECK_COOLDOWN_MS) {
-        return json({ error: "Baru saja diperiksa. Coba lagi 2 menit lagi." }, { status: 429 });
-      }
-      if (!(await klaimCekManual(env, userId, "gmailInbox"))) return json({ error: CEK_MANUAL_HABIS }, { status: 429 });
-      try {
-        return json({ ok: true, ...(await processGmailInbox(env, setup.client, userId)) });
-      } catch (error) {
-        if (inboxTableMissing(error)) throw error;
-        if (error instanceof Error && error.message === "GMAIL_FETCH_FAILED") {
-          return json({ error: "Gmail belum terhubung atau aksesnya dicabut. Hubungkan lagi di Aplikasi terhubung." }, { status: 409 });
-        }
-        return composioErrorResponse(error, "inbox check");
-      }
     }
 
     if (sub && action && request.method === "POST") {
@@ -22329,232 +21404,13 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
     }
     return json({ error: "Not found" }, { status: 404 });
   } catch (error) {
+    if (tabelEmailBelumAda(error)) return json({ error: "Catat dari email belum aktif. Coba lagi nanti." }, { status: 503 });
     if (inboxTableMissing(error)) {
       console.error("Kotak Masuk: tabel inbox_items belum ada (migrasi 0019 belum diterapkan)");
       return json({ error: "Fitur Kotak Masuk belum aktif. Coba lagi nanti." }, { status: 503 });
     }
     if (error instanceof Error && error.message === "Payload JSON tidak valid.") return json({ error: "Payload JSON tidak valid." }, { status: 400 });
     throw error;
-  }
-}
-
-// GET    /api/member/apps                    → status koneksi tiap toolkit
-// POST   /api/member/apps/:toolkit/connect   → { redirectUrl } halaman login aplikasi (balik ke /aplikasi?app=…)
-// POST   /api/member/apps/:toolkit/check     → panggilan baca-saja, ringkasan + logId
-// POST   /api/member/apps/:toolkit/activate  → aktifkan/perpanjang 30 hari pakai koin
-// GET    /api/member/apps/googlecalendar/sync → status sinkron tagihan
-// POST   /api/member/apps/googlecalendar/sync → sinkronkan tagihan sekarang
-// DELETE /api/member/apps/:toolkit           → putuskan (cabut token di Composio)
-async function handleMemberApps(request: Request, env: Env, pathname: string) {
-  const authResult = await requireSession(env, request);
-  if (authResult.error) return authResult.error;
-  const userId = authResult.session.user.id;
-  const setup = composioClient(env);
-  if ("error" in setup) return json({ error: setup.error }, { status: 503 });
-  const composio = setup.client;
-
-  const [, , , , toolkitRaw, action] = pathname.split("/");
-  const toolkit = (toolkitRaw ?? "") as ComposioToolkit;
-  if (toolkitRaw && !(COMPOSIO_TOOLKITS as readonly string[]).includes(toolkitRaw)) return json({ error: "Aplikasi tidak dikenal." }, { status: 404 });
-
-  try {
-    // Aktivasi koin tidak butuh sesi Composio (hemat satu panggilan API).
-    if (action === "activate" && request.method === "POST") return await activateApp(env, userId, toolkit);
-    // Hubungkan & sinkron butuh aplikasi aktif (PRO, beta, atau koin).
-    if (toolkitRaw && request.method === "POST" && (action === "connect" || action === "sync" || action === "report" || (toolkit === "slack" && action === "inbox"))) {
-      const access = await readAppAccess(env, userId, toolkit);
-      if (!access.active) return json({ error: "Aktifkan aplikasi ini dulu.", needActivation: true, access }, { status: 402 });
-    }
-
-    const session = await composio.sessions.create(userId, { toolkits: [...COMPOSIO_TOOLKITS] });
-
-    if (!toolkitRaw && request.method === "GET") {
-      const res = await session.toolkits({ toolkits: [...COMPOSIO_TOOLKITS] });
-      const items = Object.fromEntries(
-        res.items.map((t) => [t.slug.toLowerCase(), { connected: Boolean(t.connection?.isActive), name: t.name }])
-      );
-      const access = Object.fromEntries(
-        await Promise.all(Object.keys(APP_ACTIVATION).map(async (t) => [t, await readAppAccess(env, userId, t as ComposioToolkit)] as const))
-      );
-      return json({ items, access });
-    }
-
-    if (action === "connect" && request.method === "POST") {
-      const origin = new URL(request.url).origin;
-      const connection = await session.authorize(toolkit, {
-        callbackUrl: `${origin}/aplikasi?app=${toolkit}`,
-      });
-      if (!connection.redirectUrl) return json({ error: "Tautan masuk aplikasi tidak tersedia. Coba lagi." }, { status: 502 });
-      return json({ redirectUrl: connection.redirectUrl });
-    }
-
-    if (action === "check" && request.method === "POST") {
-      const check = COMPOSIO_CHECKS[toolkit];
-      if (!check) return json({ ok: true, summary: "Terhubung" });
-      const result = await session.execute(check.tool, check.args);
-      if (result.resultType !== "completed") {
-        console.error(`Composio cek ${toolkit} gagal (logId ${result.logId}):`, result.error);
-        return json({ ok: false, error: "Koneksi tidak bisa dipakai. Coba putuskan lalu hubungkan lagi.", logId: result.logId }, { status: 409 });
-      }
-      return json({ ok: true, summary: check.summarize(result.data ?? {}), logId: result.logId });
-    }
-
-    if (action === "sync" && toolkit === "googlecalendar") {
-      if (request.method === "GET") {
-        const state = await readCalendarSync(env, userId);
-        const events = Object.values(state.events ?? {})
-          .map((e) => ({ summary: e.summary ?? null, start: e.start ?? null, freq: e.freq ?? null, link: e.link ?? null }))
-          .sort((a, b) => String(a.start ?? "").localeCompare(String(b.start ?? "")));
-        return json({ enabled: Boolean(state.enabled), lastSyncAt: state.lastSyncAt ?? null, count: events.length, events });
-      }
-      if (request.method === "POST") return json({ ok: true, ...(await syncGoogleCalendar(env, session, userId)) });
-    }
-
-    if (toolkit === "notion" && action === "pages" && request.method === "GET") {
-      const query = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 100);
-      const res = await session.execute("NOTION_SEARCH_NOTION_PAGE", { filter_value: "page", page_size: 50, ...(query ? { query } : {}) });
-      if (res.resultType !== "completed") {
-        console.error(`Cari halaman Notion gagal (logId ${res.logId}):`, res.error);
-        return json({ error: "Gagal membaca halaman Notion. Coba hubungkan ulang." }, { status: 502 });
-      }
-      return json({ pages: notionPagesFromSearch(res.data) });
-    }
-
-    if (toolkit === "notion" && action === "report") {
-      if (request.method === "GET") {
-        const state = await readNotionReport(env, userId);
-        return json({ enabled: Boolean(state.enabled), parentId: state.parentId ?? null, parentTitle: state.parentTitle ?? null, lastPeriod: state.lastPeriod ?? null, lastPageUrl: state.lastPageUrl ?? null });
-      }
-      if (request.method === "PUT") {
-        const payload = await parseJson<{ parentId?: unknown; parentTitle?: unknown; enabled?: unknown }>(request);
-        const state = await readNotionReport(env, userId);
-        const next = { ...state };
-        if (payload.parentId !== undefined) {
-          if (typeof payload.parentId !== "string" || !NOTION_ID_RE.test(payload.parentId)) return json({ error: "Halaman Notion tidak valid." }, { status: 400 });
-          next.parentId = payload.parentId;
-          next.parentTitle = String(payload.parentTitle ?? "").slice(0, 120) || "Halaman Notion";
-        }
-        if (payload.enabled !== undefined) {
-          if (typeof payload.enabled !== "boolean") return json({ error: "Pilihan tidak valid." }, { status: 400 });
-          next.enabled = payload.enabled;
-        }
-        await writeNotionReport(env, userId, next);
-        return json({ ok: true });
-      }
-      if (request.method === "POST") {
-        const payload = await parseJson<{ force?: unknown }>(request).catch(() => ({ force: false }));
-        try {
-          const out = await writeNotionMonthlyReport(env, session, userId, lastMonthWIB(), { force: payload.force === true });
-          if (!out.ok) return json({ error: out.error }, { status: 400 });
-          return json(out);
-        } catch (error) {
-          if (error instanceof Error && error.message === "NOTION_CREATE_FAILED") {
-            return json({ error: "Notion menolak membuat halaman. Pastikan halaman induk masih dibagikan ke Leosiqra, lalu coba lagi." }, { status: 502 });
-          }
-          throw error;
-        }
-      }
-    }
-
-    if (toolkit === "slack" && action === "channels" && request.method === "GET") {
-      const query = (new URL(request.url).searchParams.get("q") ?? "").trim().replace(/^#/, "").slice(0, 80);
-      const res = query
-        ? await session.execute("SLACK_FIND_CHANNELS", { query, limit: 50, exclude_archived: true, types: "public_channel,private_channel" })
-        : await session.execute("SLACK_LIST_CONVERSATIONS", { limit: 200, exclude_archived: true, types: "public_channel,private_channel" });
-      if (res.resultType !== "completed") {
-        console.error(`Daftar channel Slack gagal (logId ${res.logId}):`, res.error);
-        return json({ error: "Gagal membaca channel Slack. Coba hubungkan ulang." }, { status: 502 });
-      }
-      return json({ channels: slackChannelsFrom(res.data) });
-    }
-
-    if (toolkit === "slack" && action === "inbox") {
-      if (request.method === "GET") {
-        const state = await readSlackInbox(env, userId);
-        return json({ enabled: Boolean(state.enabled), channelId: state.channelId ?? null, channelName: state.channelName ?? null, lastCheckAt: state.lastCheckAt ?? null });
-      }
-      if (request.method === "PUT") {
-        const payload = await parseJson<{ channelId?: unknown; channelName?: unknown; enabled?: unknown }>(request);
-        const state = await readSlackInbox(env, userId);
-        const next = { ...state };
-        if (payload.channelId !== undefined) {
-          if (typeof payload.channelId !== "string" || !SLACK_CHANNEL_RE.test(payload.channelId)) return json({ error: "Channel tidak valid." }, { status: 400 });
-          if (payload.channelId !== state.channelId) next.lastTs = slackNowTs(); // channel baru: mulai dari sekarang
-          next.channelId = payload.channelId;
-          next.channelName = String(payload.channelName ?? "").replace(/[^\p{L}\p{N}_.-]/gu, "").slice(0, 80) || "channel";
-        }
-        if (payload.enabled !== undefined) {
-          if (typeof payload.enabled !== "boolean") return json({ error: "Pilihan tidak valid." }, { status: 400 });
-          if (payload.enabled && !next.channelId) return json({ error: "Pilih channel dulu." }, { status: 400 });
-          // Baru dinyalakan: pesan lama tidak ikut dibaca.
-          if (payload.enabled && !state.enabled) next.lastTs = slackNowTs();
-          next.enabled = payload.enabled;
-        }
-        await writeSlackInbox(env, userId, next);
-        return json({ ok: true });
-      }
-      if (request.method === "POST") {
-        const state = await readSlackInbox(env, userId);
-        if (!state.channelId) return json({ error: "Pilih channel dulu." }, { status: 400 });
-        if (state.lastCheckAt && Date.now() - Date.parse(state.lastCheckAt) < SLACK_CHECK_COOLDOWN_MS) {
-          return json({ error: "Baru saja diperiksa. Coba lagi sebentar lagi." }, { status: 429 });
-        }
-        if (!(await klaimCekManual(env, userId, "slackInbox"))) return json({ error: CEK_MANUAL_HABIS }, { status: 429 });
-        try {
-          return json({ ok: true, ...(await processSlackInbox(env, composio, userId)) });
-        } catch (error) {
-          if (inboxTableMissing(error)) return json({ error: "Fitur Kotak Masuk belum aktif. Coba lagi nanti." }, { status: 503 });
-          if (error instanceof Error && error.message === "SLACK_FETCH_FAILED") {
-            return json({ error: "Gagal membaca channel. Pastikan kamu masih anggota channel itu, atau hubungkan ulang Slack." }, { status: 502 });
-          }
-          throw error;
-        }
-      }
-    }
-
-    if (action === "sync" && toolkit === "googlesheets") {
-      if (request.method === "GET") {
-        const state = await readSheetsSync(env, userId);
-        return json({ enabled: Boolean(state.enabled), lastSyncAt: state.lastSyncAt ?? null, rows: state.rows ?? 0, url: state.url ?? null });
-      }
-      if (request.method === "POST") {
-        try {
-          return json(await syncGoogleSheets(env, session, userId));
-        } catch (error) {
-          if (error instanceof Error && /^SHEETS_/.test(error.message)) {
-            return json({ error: "Google Sheets menolak permintaan. Coba lagi, atau putuskan lalu hubungkan ulang." }, { status: 502 });
-          }
-          throw error;
-        }
-      }
-    }
-
-    if (!action && request.method === "DELETE") {
-      if (toolkit === "googlesheets") await writeSheetsSync(env, userId, null);
-      if (toolkit === "notion") await writeNotionReport(env, userId, null);
-      if (toolkit === "slack") await writeSlackInbox(env, userId, null);
-      if (toolkit === "googlecalendar") {
-        // Bersihkan acara buatan Leosiqra dulu (selagi aksesnya masih ada).
-        const state = await readCalendarSync(env, userId);
-        for (const event of Object.values(state.events ?? {})) {
-          if (!event.id) continue;
-          await session.execute("GOOGLECALENDAR_DELETE_EVENT", { event_id: event.id, calendar_id: "primary", send_updates: "none" }).catch(() => undefined);
-        }
-        await writeCalendarSync(env, userId, null);
-      }
-      if (toolkit === "gmail") {
-        const inbox = await readGmailInbox(env, userId);
-        await writeGmailInbox(env, userId, { ...inbox, enabled: false });
-      }
-      const res = await session.toolkits({ toolkits: [toolkit] });
-      const accountId = res.items.find((t) => t.slug.toLowerCase() === toolkit)?.connection?.connectedAccount?.id;
-      if (accountId) await composio.connectedAccounts.delete(accountId);
-      return json({ ok: true });
-    }
-
-    return json({ error: "Not found" }, { status: 404 });
-  } catch (error) {
-    return composioErrorResponse(error, `${request.method} ${pathname.replace(userId, ":user")}`);
   }
 }
 
@@ -29580,10 +28436,6 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
         return await handleMemberStories(request, env, url);
       }
 
-      if (url.pathname === "/api/member/apps" || url.pathname.startsWith("/api/member/apps/")) {
-        return await handleMemberApps(request, env, url.pathname);
-      }
-
       if (url.pathname === "/api/member/feeds" || url.pathname.startsWith("/api/member/feeds/")) {
         return await handleMemberFeeds(request, env, url.pathname);
       }
@@ -29839,6 +28691,12 @@ const worker = {
     return applySecurityHeaders(request, await routeRequest(request, env));
   },
 
+  // Cloudflare Email Routing, aturan catch-all leosiqra.com → Worker ini. Alamat tetap (support@, no-reply@,
+  // dst.) punya aturan sendiri yang didahulukan, jadi tidak lewat sini.
+  async email(message: PesanEmail, env: Env): Promise<void> {
+    await terimaEmailMasuk(env, message);
+  },
+
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     if (event.cron === REMINDER_CRON || event.cron === PROMO_QUEUE_CRON) {
       // Satu trigger tiap menit (paket Workers Free: maks 5 cron per AKUN, jadi
@@ -29858,9 +28716,8 @@ const worker = {
       if (minute === 45) ctx.waitUntil(sendCollectiblePriceAlerts(env).catch((error) => console.error("Peringatan harga koleksi:", error)));
       // Tiap 10 menit (menit ke-7): cicil suara Alkitab ke R2 dalam batas gratis bulanan Google TTS.
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
-      // Kotak Masuk: 2× sehari per user, satu user per giliran, di menit yang tidak dipakai tugas lain.
-      if (minute % 5 === 1 || minute % 5 === 3) ctx.waitUntil(cekGmailOtomatis(env));
-      if (minute % 5 === 4) ctx.waitUntil(cekSlackOtomatis(env));
+      // Composio dihentikan: cabut sambungan lama & kembalikan LSQ sisa hari, satu user per giliran.
+      if (minute % 5 === 4) ctx.waitUntil(tutupComposio(env));
       // 07:00–07:09 WIB: ringkasan tagihan pinjaman (klaim per hari → tetap sekali walau jalan 10×).
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));
       // Gambar promo yang Bos unggah ke Discord #gambar-promo → analisis → posting (tiap menit, murah: 1 permintaan).
@@ -29891,11 +28748,6 @@ const worker = {
     ctx.waitUntil(sendMonthlyReports(env).catch((error) => console.error("Laporan bulanan:", error)));
     // Foto struk yang tidak pernah ditautkan ke transaksi (>24 jam).
     ctx.waitUntil(cleanupPendingAttachments(env));
-    // Tagihan rutin & jatuh tempo kartu → Google Calendar (yang sudah menyalakan sinkron).
-    ctx.waitUntil(syncAllGoogleCalendars(env));
-    ctx.waitUntil(syncAllGoogleSheets(env));
-    ctx.waitUntil(writeAllNotionReports(env));
-    ctx.waitUntil(remindAppActivationExpiry(env).catch((error) => console.error("Pengingat aktivasi:", error)));
     // Masa coba gratis / PRO habis H-3 & H-1 (push + lonceng).
     ctx.waitUntil(sendPlanExpiryReminders(env).catch((error) => console.error("Pengingat masa aktif:", error)));
     // Tagihan/setoran rutin yang tercatat otomatis 3 hari lagi.
