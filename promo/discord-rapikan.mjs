@@ -91,8 +91,13 @@ const main = async () => {
   for (const r of roles) {
     const botId = r.tags?.bot_id;
     if (!botId || botId === BOT_KITA) continue;
-    if (HAPUS) await call("DELETE", `/guilds/${GUILD}/members/${botId}`).catch((e) => console.log(`gagal keluarkan bot ${r.name}: ${e.message}`));
-    console.log(`${HAPUS ? "dikeluarkan" : "akan dikeluarkan"}: bot ${r.name}`);
+    if (!HAPUS) {
+      console.log(`akan dikeluarkan: bot ${r.name}`);
+      continue;
+    }
+    await call("DELETE", `/guilds/${GUILD}/members/${botId}`)
+      .then(() => console.log(`dikeluarkan: bot ${r.name}`))
+      .catch((e) => console.log(`gagal keluarkan bot ${r.name} (role-nya di atas bot kita? keluarkan manual): ${e.message}`));
   }
 
   // 6) Ikon server, avatar bot
