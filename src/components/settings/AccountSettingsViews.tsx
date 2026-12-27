@@ -58,9 +58,9 @@ import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
 import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Bagian akun di panel Pengaturan: Kontak, Keamanan (password, 2FA, perangkat),
-// Notifikasi, Aplikasi terhubung (MCP), dan Input Cepat & reset data.
+// Notifikasi, Aplikasi terhubung (MCP), Input Cepat, dan Atur ulang data.
 
-export type AccountView = 'kontak' | 'keamanan' | 'notifikasi' | 'ai' | 'lainnya';
+export type AccountView = 'kontak' | 'keamanan' | 'notifikasi' | 'ai' | 'lainnya' | 'reset';
 
 // Jam pengingat tutup hari: tiap 30 menit 18:00–23:00 (cron tiap 10 menit di Worker).
 const REMINDER_TIMES = Array.from(
@@ -766,7 +766,35 @@ const NOTIFY_ROWS: { key: NotifyKey; icon: React.ElementType; title: Teks; desc:
   },
 ];
 
-function LainnyaView() {
+function InputCepatView() {
+  const { tr } = useTeks();
+  return (
+    <Group>
+      <a href="/input-cepat" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
+        <Smartphone size={20} className="shrink-0 text-slate-500" />
+        <span className="min-w-0 flex-1">
+          <span className="block fs-16 font-medium text-slate-900">{tr('Buka Input Cepat')}</span>
+          <span className="block fs-13 text-slate-500">
+            {tr('Catat dari HP — tambahkan ke layar utama biar tinggal tap.')}
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-slate-400" />
+      </a>
+      <a href="/install" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
+        <Download size={20} className="shrink-0 text-slate-500" />
+        <span className="min-w-0 flex-1">
+          <span className="block fs-16 font-medium text-slate-900">{tr('Pasang Leosiqra di HP')}</span>
+          <span className="block fs-13 text-slate-500">
+            {tr('Buka langsung dari layar utama, tanpa Play Store.')}
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-slate-400" />
+      </a>
+    </Group>
+  );
+}
+
+function AturUlangView() {
   const { tr } = useTeks();
   const { user } = useAccountProfile();
   const [open, setOpen] = useState(false);
@@ -808,30 +836,6 @@ function LainnyaView() {
 
   return (
     <div className="space-y-4">
-      <Label>{tr('Input Cepat')}</Label>
-      <Group>
-        <a href="/input-cepat" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
-          <Smartphone size={20} className="shrink-0 text-slate-500" />
-          <span className="min-w-0 flex-1">
-            <span className="block fs-16 font-medium text-slate-900">{tr('Buka Input Cepat')}</span>
-            <span className="block fs-13 text-slate-500">
-              {tr('Catat dari HP — tambahkan ke layar utama biar tinggal tap.')}
-            </span>
-          </span>
-          <ChevronRight size={18} className="text-slate-400" />
-        </a>
-        <a href="/install" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
-          <Download size={20} className="shrink-0 text-slate-500" />
-          <span className="min-w-0 flex-1">
-            <span className="block fs-16 font-medium text-slate-900">{tr('Pasang Leosiqra di HP')}</span>
-            <span className="block fs-13 text-slate-500">
-              {tr('Buka langsung dari layar utama, tanpa Play Store.')}
-            </span>
-          </span>
-          <ChevronRight size={18} className="text-slate-400" />
-        </a>
-      </Group>
-
       <Label>{tr('Zona berbahaya')}</Label>
       <div className="space-y-3 rounded-[22px] bg-rose-50 p-4">
         <p className="fs-13 leading-relaxed text-rose-700/90">
@@ -1043,6 +1047,8 @@ export function AccountSection({ view }: { view: AccountView }) {
     case 'ai':
       return <McpConnectCard />;
     case 'lainnya':
-      return <LainnyaView />;
+      return <InputCepatView />;
+    case 'reset':
+      return <AturUlangView />;
   }
 }

@@ -277,7 +277,7 @@ export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatE
     }
     const baru: Sambungan = { ...konfirmasi, pada: sekarang(), gmail: terkunci };
     await db.prepare("UPDATE email_masuk SET konfirmasi_json = ? WHERE user_id = ?").bind(JSON.stringify(baru), userId).run();
-    await alat.kabari(userId, "Konfirmasi penerusan email", "Gmail minta konfirmasi. Buka Pembaca Notifikasi untuk menyelesaikan.", "/dashboard?pengaturan=notif-reader");
+    await alat.kabari(userId, "Konfirmasi penerusan email", "Gmail minta konfirmasi. Buka Notifikasi & email bank untuk menyelesaikan.", "/dashboard?pengaturan=notif-reader");
     return;
   }
 

@@ -8,7 +8,7 @@ import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
 import { EmailMasukPanel } from '@/components/settings/EmailMasukPanel';
 import { useNotifBank } from '@/lib/notifBank';
 
-// Panel Pengaturan → Pembaca Notifikasi. Di aplikasi Android yang mendukung, NotifBankPanel
+// Panel Pengaturan → Notifikasi & email bank. Di aplikasi Android yang mendukung, NotifBankPanel
 // membaca notifikasinya langsung. Selain itu Leosiqra berjalan di browser/PWA dan tidak bisa membaca notifikasi aplikasi lain sendiri. Yang membaca adalah app
 // Pintasan iPhone (Automasi › Aplikasi › "Saat menerima notifikasi", juga
 // Automasi › Pesan untuk SMS), lalu membuka Input Cepat `?teks=`. Ditambah

@@ -18,10 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-28 — 4.75.0 (web + satu kalimat notifikasi Worker), di-"gas" Bos 28 Des bareng 4.74.0 (PR 106 + 107): susunan Pengaturan dirapikan.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-d2zbx0`.
+  Susunan menunya satu sumber: `NAV` di `SettingsPanel.tsx`, dipakai menu kiri (layar lebar) dan menu utama HP. Sub-menu baru wajib punya induk di `PARENT` supaya menu kirinya tertandai. View baru: `catat`, `data`, `reset`; `umum` sekarang hanya mata uang, periode, tag. Semua `?pengaturan=<view>` lama tetap jalan.
+  "Pembaca Notifikasi" di layar jadi "Notifikasi & email bank" (id view tetap `notif-reader`); di `/app` dibuka dari Profil. Reset data ada di Privasi & keamanan → Atur ulang data; Kebijakan Privasi dan Hubungi Kami sudah disesuaikan.
+  Teruji: tsc, build, layar web & HP dengan API tiruan. Belum dicek di HP/tablet asli.
 - **2026-12-27 — 4.72.0 (web + Worker), di-"gas" Bos 27 Des (PR 103): kirim data transaksi (CSV) ke email akun.** Tanpa SQL, native tidak berubah.
   `POST /api/member/email-data` {from,to} → Resend, selalu ke email akun yang masuk. Jatah 2×/hari per user dan 25/hari untuk semua user, karena kode masuk memakai kuota Resend yang sama (gratis: 100/hari, 3.000/bulan). Klaimnya di `monthly_report_log` dengan period `data/<tanggal>/<n>`. Tombolnya `KirimDataEmail` (web: Impor / ekspor CSV; HP: Profil), rentang di `lib/rentangEkspor.ts`.
   Teruji di Worker lokal dengan Resend tiruan. Belum: email sungguhan (masuk inbox atau spam).
-- **2026-12-28 — 4.74.0 (web + Worker), menunggu "gas": alamat email bank disembunyikan + dikunci ke satu Gmail.** Tanpa SQL, native tidak berubah.
+- **2026-12-28 — 4.74.0 (web + Worker), di-"gas" Bos 28 Des: alamat email bank disembunyikan + dikunci ke satu Gmail.** Tanpa SQL, native tidak berubah.
   `GET /api/member/inbox/email` tidak lagi mengirim alamat utuh; `POST …/email/alamat` {password} yang memberikannya (akun Google buat kata sandi dulu). Gmail yang tersambung disimpan di `email_masuk.konfirmasi_json` (`gmail`, `selesai`), dikunci saat user menekan Sudah dikonfirmasi atau email bank pertama masuk, dilepas oleh Ganti alamat.
   Akun penerus dibaca dari pengirim amplop Gmail (`nama+caf_=…@gmail.com`). Kalau tidak diketahui, emailnya tetap diterima supaya email bank user tidak hilang. Format amplop itu sudah cocok dengan satu email BCA sungguhan (log 28 Des 00.28 WIB); penolakan Gmail lain baru teruji lokal.
   Email bank sungguhan pertama masuk 28 Des 00.28 WIB, tapi judulnya "PAN": tabel email BCA jadi tiga baris (label, titik dua, nama), dan pembacanya melewati "Pembayaran Ke" lalu mengambil "Merchant PAN". Sudah diperbaiki di `namaDariLabel`.
