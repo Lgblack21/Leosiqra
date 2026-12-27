@@ -38,6 +38,7 @@ import { currencyService, Currency } from '@/lib/services/currencyService';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { PaketStandarForm } from '@/components/admin/PaketStandarForm';
 import { PAID_TIERS, TIER_LABEL, packageTier, type PaidTier } from '@/lib/paket';
+import { EMAIL_RESMI } from '@/lib/kontak';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { SandboxedHtml } from '@/components/ui/SandboxedHtml';
 
@@ -451,13 +452,10 @@ export default function AdminPengaturanPage() {
             <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">Kontak & Rekening</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="fs-12 font-black text-slate-600">Email Kontak</label>
-                <input
-                  type="email"
-                  value={settings?.billingEmail || ''}
-                  onChange={(e) => setSettings((prev) => ({ ...(prev as AppSettings), billingEmail: e.target.value }))}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl fs-14 font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                />
+                <p className="fs-12 font-black text-slate-600">Email Kontak</p>
+                <p className="px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl fs-14 font-medium text-slate-500 break-words">
+                  {EMAIL_RESMI.support} (bantuan), {EMAIL_RESMI.billing} (pembayaran), {EMAIL_RESMI.info} (umum), {EMAIL_RESMI.bisnis} (kerja sama). Alamatnya tetap, tidak diatur dari sini.
+                </p>
               </div>
               <div className="space-y-2">
                 <label className="fs-12 font-black text-slate-600">WhatsApp Kontak</label>

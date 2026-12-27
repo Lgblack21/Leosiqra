@@ -26,6 +26,7 @@ import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { TIER_LABEL, packageTier, tierOfUser } from '@/lib/paket';
 import { PaketPicker, PindahPaketNote } from './PaketPicker';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
+import { EMAIL_RESMI } from '@/lib/kontak';
 
 // Pembayaran: langganan (Basic/PRO/MAX) & top up LSQ, dipakai /contact (web) dan /app/paket (HP). Paket & harga dari server
 // (/api/member/payment-info: paket langganan pengaturan admin + paket koin "koin-N").
@@ -632,7 +633,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
               <p className="text-center fs-11 text-slate-400">
                 {tr('Atas nama akun {x}', { x: me?.name || me?.email || tr('kamu') })}
                 {me?.email && me?.name ? ` · ${me.email}` : ''}.{' '}
-                {settings?.billingEmail ? tr('Kendala? {a}', { a: settings.billingEmail }) : ''}
+                {tr('Kendala? {a}', { a: EMAIL_RESMI.billing })}
               </p>
             </section>
           </div>

@@ -12,6 +12,7 @@ import { computeCardCycle, clampCycleDay, lastStatementDate, dueDateFor, daysBet
 import { AKTIVITAS, KONDISI, METODE_KEYS, type FitProfile, type Gerakan, type Metode, type MetodeKey } from "../../src/lib/olahraga/types";
 import { aman as escapeHtml, catatanKecil, emailKodeMasuk, judulEmail, kerangkaEmail, kotakInfo, paragraf, subjudul, tombol } from "../../src/lib/email/template";
 import { akunThreads, stepThreads } from "./threads";
+import { EMAIL_RESMI } from "../../src/lib/kontak";
 import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
 import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
 import { namaKategori } from "../../src/lib/bahasa/namaBawaan";
@@ -1625,7 +1626,6 @@ const getMaintenanceSettings = async (env: Env) =>
       maintenance_code,
       maintenance_image_url,
       whatsapp,
-      billing_email,
       developer_name,
       developer_photo_url,
       developer_quote
@@ -1639,7 +1639,6 @@ const getMaintenanceSettings = async (env: Env) =>
     maintenance_code: string | null;
     maintenance_image_url: string | null;
     whatsapp: string | null;
-    billing_email: string | null;
     developer_name: string | null;
     developer_photo_url: string | null;
     developer_quote: string | null;
@@ -3972,7 +3971,9 @@ async function handleMe(request: Request, env: Env) {
     contact: settings
       ? {
           whatsapp: settings.whatsapp,
-          billingEmail: settings.billing_email,
+          // Alamat resmi, bukan kolom billing_email (isinya email pribadi). Halaman baru membaca
+          // lib/kontak.ts langsung; ini untuk halaman lama yang masih tersimpan di HP.
+          billingEmail: EMAIL_RESMI.support,
         }
       : null,
     // Profil developer (foto + kata motivasi) untuk landing page — publik,
@@ -9651,7 +9652,6 @@ async function handleMemberPaymentInfo(request: Request, env: Env) {
 
   const settings = await env.DB.prepare(
     `SELECT
-      billing_email,
       whatsapp,
       pro_price,
       bank_name,
@@ -9680,7 +9680,7 @@ async function handleMemberPaymentInfo(request: Request, env: Env) {
   return json({
     item: settings
       ? {
-          billing_email: settings.billing_email,
+          billing_email: EMAIL_RESMI.billing,
           whatsapp: settings.whatsapp,
           pro_price: settings.pro_price,
           bank_name: settings.bank_name,

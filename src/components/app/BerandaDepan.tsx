@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, Globe, Headphones, Info, Loader2, X } from 'lucide-react';
 import { getPublicContact, type PublicContact } from '@/lib/services/publicContactService';
+import { EMAIL_RESMI } from '@/lib/kontak';
 import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
 import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
 import { StatusBarShield } from '@/components/app/AppTopBand';
@@ -512,7 +513,7 @@ function PusatBantuan({ b, onTutup }: { b: Bahasa; onTutup: () => void }) {
     else if (!d.startsWith('62')) d = '62' + d;
     return d;
   })();
-  const email = kontak && kontak !== 'gagal' ? kontak.billingEmail : null;
+  const email = EMAIL_RESMI.support;
   return (
     <HalamanInfo judul={t(b, 'pusatBantuan')} onTutup={onTutup} kembali={t(b, 'kembali')}>
       <ul className="mt-5 space-y-2.5">
@@ -529,13 +530,11 @@ function PusatBantuan({ b, onTutup }: { b: Bahasa; onTutup: () => void }) {
             WhatsApp
           </a>
         )}
-        {email && (
-          <a href={`mailto:${email}`} className="flex h-12 items-center justify-center rounded-2xl bg-white fs-15 font-bold text-[#1E3A8A] ring-1 ring-slate-200 dark:bg-white/5 dark:text-blue-200 dark:ring-white/10">
-            {email}
-          </a>
-        )}
+        <a href={`mailto:${email}`} className="flex h-12 items-center justify-center rounded-2xl bg-white fs-15 font-bold text-[#1E3A8A] ring-1 ring-slate-200 dark:bg-white/5 dark:text-blue-200 dark:ring-white/10">
+          {email}
+        </a>
         {kontak === null && <Loader2 size={20} className="mx-auto animate-spin text-slate-400" />}
-        {(kontak === 'gagal' || (kontak !== null && !wa && !email)) && <p className="fs-13 text-slate-500 dark:text-slate-400">{t(b, 'butuhNet')}</p>}
+        {kontak !== null && !wa && <p className="fs-13 text-slate-500 dark:text-slate-400">{t(b, 'butuhNet')}</p>}
       </div>
     </HalamanInfo>
   );

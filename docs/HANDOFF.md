@@ -18,10 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-27 — 4.67.2 (Worker + promo), menunggu "gas": video promo juga ke Threads.** Tanpa SQL, native tidak berubah. Kode di `cloudflare/src/threads.ts`, ikut antrean yang sama dengan IG/YT/FB (`item.th`, `ulang: ["th"]`).
+- **2026-12-27 — 4.67.3 (web + Worker), menunggu "gas": email kontak pribadi diganti alamat resmi @leosiqra.com.** Tanpa SQL, native tidak berubah.
+  Alamatnya di `src/lib/kontak.ts` (support, billing, info, bisnis, admin), diteruskan lewat Cloudflare Email Routing. Kolom `admin_settings.billing_email` tidak dipakai lagi untuk tampilan, dan isian "Email Kontak" di admin jadi keterangan saja. `SUPERADMIN_EMAIL` dan email akun demo sengaja tidak diubah karena dipakai untuk login/izin.
+- **2026-12-27 — 4.67.2 (Worker + promo), LIVE 27 Des (PR 97, run 52074060336): video promo juga ke Threads.** Tanpa SQL, native tidak berubah. Kode di `cloudflare/src/threads.ts`, ikut antrean yang sama dengan IG/YT/FB (`item.th`, `ulang: ["th"]`).
   Secret Worker: `THREADS_APP_SECRET` (Threads app secret, bukan app secret Meta) dan `THREADS_ACCESS_TOKEN`. **Urutan: deploy → app secret → token paling akhir**, karena token bisa cuma berlaku 1 jam; cron menukarnya ke 60 hari dalam ±10 menit lalu mengabari Telegram. Perpanjangan tiap ±20 hari, tokennya di R2 `promo/threads-token.json`. Ganti token = ganti secret-nya saja.
   Tanpa `THREADS_ACCESS_TOKEN` tidak ada yang berubah. Begitu token terpasang, video berikutnya di antrean langsung ikut ke Threads. Teruji hanya dengan Threads tiruan; belum dicoba ke Threads asli.
-- **2026-12-24 — 4.67.1 (Worker), menunggu "gas": sebutan "kode masuk" di email jadi "kode verifikasi" (3 bahasa).** Tanpa SQL, native tidak berubah. Nama template ekspor jadi `1-kode-verifikasi.html`.
+- **2026-12-24 — 4.67.1 (Worker), LIVE 24 Des (PR 96, run 51596656150): sebutan "kode masuk" di email jadi "kode verifikasi" (3 bahasa).** Tanpa SQL, native tidak berubah. Nama template ekspor jadi `1-kode-verifikasi.html`.
 - **2026-12-24 — 4.67.0 (web + Worker), LIVE 24 Des (PR 95, run 51593362866): desain email baru + template Resend.** Tanpa SQL, native tidak berubah.
   Kerangka dan isi email di `src/lib/email/template.ts`, dipakai Worker untuk kode masuk, reset password, izin HP baru, dan laporan bulanan. Banner di `public/images/email/` dibuat `scripts/email/buat-banner.mjs` (gambar berubah = ganti nama file).
   Ajakan berlangganan dan support **tidak dikirim oleh aplikasi**: HTML-nya diekspor `node scripts/email/ekspor.mjs <folder>` lalu ditempel di Resend. Bannernya baru tampil setelah deploy. Belum dicek: Gmail/Outlook sungguhan.
