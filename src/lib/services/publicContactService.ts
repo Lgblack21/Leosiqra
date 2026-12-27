@@ -2,7 +2,6 @@ import { cloudflareApi } from '../cloudflare-api';
 
 export interface PublicContact {
   whatsapp?: string;
-  billingEmail?: string;
 }
 
 export interface PublicDeveloperInfo {

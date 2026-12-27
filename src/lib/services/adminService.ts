@@ -24,6 +24,8 @@ export interface ProPackage {
   tier?: 'BASIC' | 'PRO' | 'MAX';
   // LSQ yang ikut masuk saat langganan disetujui — dihitung server, hanya untuk ditampilkan.
   bonus?: number;
+  // Naik paket: nilai sisa langganan yang memotong harga paket ini (dihitung server).
+  upgrade?: { dari: 'BASIC' | 'PRO'; potongan: number; bayar: number; hariTambahan: number };
 }
 
 export interface AppSettings {
@@ -40,6 +42,8 @@ export interface AppSettings {
   developerName?: string;
   developerPhotoUrl?: string;
   developerQuote?: string;
+  /** Dari server, hanya dibaca: admin ini boleh mengubah profil developer. */
+  isSuperadmin?: boolean;
   maintenance?: {
     isActive: boolean;
     message?: string;
@@ -106,6 +110,7 @@ const mapRowToAppSettings = (row: Record<string, unknown> | null): AppSettings |
     developerName: (row.developer_name as string) || undefined,
     developerPhotoUrl: (row.developer_photo_url as string) || undefined,
     developerQuote: (row.developer_quote as string) || undefined,
+    isSuperadmin: row.is_superadmin === true,
     maintenance: {
       isActive: Boolean(row.maintenance_is_active),
       type: (row.maintenance_type as 'code' | 'image') || 'code',

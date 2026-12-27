@@ -45,6 +45,7 @@ const packageInfo = (row: PaymentRow) => {
     coins?: number;
     tier?: string;
     bonus?: number;
+    kredit?: { dari?: string; potongan?: number; hargaPaket?: number };
     aktivasi?: { sesudah?: unknown };
   } = {};
   try {
@@ -66,6 +67,7 @@ const packageInfo = (row: PaymentRow) => {
     method: pkg.method || row.method || null,
     ref: pkg.ref || row.ref || null,
     expected,
+    kredit: pkg.kredit ?? null,
     mismatch: expected > 0 && Math.round(row.amount || 0) !== Math.round(expected),
   };
 };
@@ -125,7 +127,7 @@ function AdminPembayaranContent() {
     const who = row.user_name || row.user_email || 'pengguna';
     const ok = await confirm({
       title: info.isCoin ? `Tambahkan ${num(info.coins)} LSQ?` : `Aktifkan ${info.name}?`,
-      message: `${who} · transfer ${rp(row.amount || 0)}${info.mismatch ? ` (harga paket ${rp(info.expected)} — cek dulu!)` : ''}. ${info.bonus ? `Bonus ${num(info.bonus)} LSQ ikut masuk. ` : ''}Setujui hanya kalau uangnya sudah masuk rekening.`,
+      message: `${who} · transfer ${rp(row.amount || 0)}${info.mismatch ? ` (harga paket ${rp(info.expected)} — cek dulu!)` : ''}. ${info.bonus ? `Bonus ${num(info.bonus)} LSQ ikut masuk. ` : ''}${info.kredit && !row.amount ? 'Lunas dari sisa langganan, tidak ada transfer.' : 'Setujui hanya kalau uangnya sudah masuk rekening.'}`,
       confirmLabel: info.isCoin ? 'Tambahkan LSQ' : `Aktifkan ${TIER_LABEL[info.tier]}`,
     });
     if (!ok) return;
@@ -408,6 +410,12 @@ function AdminPembayaranContent() {
                             : `${info.name}${info.months ? ` · ${info.months} bln` : ''}${info.bonus ? ` · bonus ${num(info.bonus)} LSQ` : ''}`}
                         </p>
                       </div>
+                      {info.kredit && (
+                        <p className="fs-11 font-bold text-indigo-600">
+                          Naik paket: harga {rp(Number(info.kredit.hargaPaket) || 0)}, dipotong sisa {info.kredit.dari}{' '}
+                          {rp(Number(info.kredit.potongan) || 0)}
+                        </p>
+                      )}
                       {info.mismatch && (
                         <p className="fs-11 font-bold text-amber-600">
                           ⚠ Nominal beda dari harga paket ({rp(info.expected)})

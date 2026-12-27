@@ -8,6 +8,7 @@ import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { Kaya } from '@/components/situs/Kaya';
 import { getPublicContact, PublicContact } from '@/lib/services/publicContactService';
+import { EMAIL_KEPERLUAN, EMAIL_RESMI } from '@/lib/kontak';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 const FAQ: { q: Teks; a: Teks }[] = [
@@ -96,9 +97,8 @@ export default function PublicHubungiKamiPage() {
   }, [contact?.whatsapp]);
 
   const copyEmail = async () => {
-    if (!contact?.billingEmail) return;
     try {
-      await navigator.clipboard.writeText(contact.billingEmail);
+      await navigator.clipboard.writeText(EMAIL_RESMI.support);
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
@@ -169,41 +169,51 @@ export default function PublicHubungiKamiPage() {
                 </span>
                 <h2 className="mt-6 font-serif text-2xl">{tr('Email')}</h2>
                 <p className="mt-1 flex-1 break-all text-sm text-slate-500">
-                  {contact?.billingEmail || tr('Belum diatur')}
+                  {EMAIL_RESMI.support}
                 </p>
-                {contact?.billingEmail ? (
-                  <div className="mt-6 flex items-center gap-2">
-                    <a
-                      href={`mailto:${contact.billingEmail}`}
-                      className="lp-btn flex-1 rounded-2xl px-6 py-3.5 text-center text-sm font-bold transition-all hover:-translate-y-0.5"
-                    >
-                      {tr('Kirim email')}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={copyEmail}
-                      aria-label={tr('Salin alamat email')}
-                      className="shrink-0 rounded-2xl border border-slate-200 bg-white p-3.5 text-slate-500 transition-colors hover:text-slate-800"
-                    >
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.span
-                          key={copiedEmail ? 'ok' : 'copy'}
-                          initial={{ scale: 0.5, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.5, opacity: 0 }}
-                          className="flex"
-                        >
-                          {copiedEmail ? <Check size={18} className="text-emerald-500" /> : <Copy size={18} />}
-                        </motion.span>
-                      </AnimatePresence>
-                    </button>
-                  </div>
-                ) : (
-                  <p className="mt-6 text-xs text-slate-400">{tr('Email belum diatur admin.')}</p>
-                )}
+                <div className="mt-6 flex items-center gap-2">
+                  <a
+                    href={`mailto:${EMAIL_RESMI.support}`}
+                    className="lp-btn flex-1 rounded-2xl px-6 py-3.5 text-center text-sm font-bold transition-all hover:-translate-y-0.5"
+                  >
+                    {tr('Kirim email')}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={copyEmail}
+                    aria-label={tr('Salin alamat email')}
+                    className="shrink-0 rounded-2xl border border-slate-200 bg-white p-3.5 text-slate-500 transition-colors hover:text-slate-800"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={copiedEmail ? 'ok' : 'copy'}
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.5, opacity: 0 }}
+                        className="flex"
+                      >
+                        {copiedEmail ? <Check size={18} className="text-emerald-500" /> : <Copy size={18} />}
+                      </motion.span>
+                    </AnimatePresence>
+                  </button>
+                </div>
               </Reveal>
             </div>
           )}
+
+          <Reveal className="lp-card mt-5 rounded-[28px] p-7 sm:p-8">
+            <h2 className="font-serif text-xl">{tr('Email sesuai keperluan')}</h2>
+            <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+              {EMAIL_KEPERLUAN.map((k) => (
+                <li key={k.email}>
+                  <p className="text-sm text-slate-500">{tr(k.label)}</p>
+                  <a href={`mailto:${k.email}`} className="mt-1 inline-block break-all text-sm font-bold text-indigo-600 hover:underline">
+                    {k.email}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
 
           <Reveal className="mt-16">
             <p className="text-center fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{tr('Pertanyaan umum')}</p>

@@ -242,6 +242,8 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.67.0 | 24 Des 2026 | Email baru dengan logo Leosiqra |
 | 4.67.1 | 24 Des 2026 | Kode masuk jadi kode verifikasi |
 | 4.67.2 | 27 Des 2026 | Video promo juga ke Threads |
+| 4.67.3 | 27 Des 2026 | Email kontak resmi Leosiqra |
+| 4.68.0 | 27 Des 2026 | Naik paket dipotong sisa langganan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -255,6 +257,17 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.68.0 — 2026-12-27 — Naik paket dipotong sisa langganan
+
+- **Naik paket sekarang lebih hemat.** Sisa langgananmu langsung memotong harga paket baru, dan paket barunya aktif penuh sejak pembayaranmu disetujui.
+- Potongannya kelihatan sebelum kamu bayar. Kalau sisa langgananmu lebih besar dari harga paket baru, kamu tidak perlu transfer dan lebihnya jadi tambahan hari.
+- Turun paket tetap seperti biasa: sisanya jadi tambahan hari, tidak ada uang kembali.
+
+## 4.67.3 — 2026-12-27 — Email kontak resmi Leosiqra
+
+- **Email kontak Leosiqra sekarang memakai alamat resmi @leosiqra.com.** Butuh bantuan, kirim ke support@leosiqra.com.
+- Halaman Hubungi Kami juga menampilkan alamat sesuai keperluan: billing@ untuk pembayaran dan langganan, info@ untuk pertanyaan umum, bisnis@ untuk kerja sama dan iklan.
 
 ## 4.67.2 — 2026-12-27 — Video promo juga ke Threads
 

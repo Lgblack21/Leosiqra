@@ -2117,6 +2117,35 @@ export const KAMUS = {
     'Your remaining {a} days of {b} aren’t lost. They become about {c} days of {d}, plus the {e} you buy.',
     '你剩余的 {a} 天 {b} 不会作废，将折算为约 {c} 天 {d}，再加上你购买的{e}。',
   ],
+  'Kamu bayar {a}': ['You pay {a}', '你只需付 {a}'],
+  'Dipotong sisa {a}-mu {b}': ['{b} off from your remaining {a}', '已用剩余 {a} 抵扣 {b}'],
+  'Harga paket {a}': ['{a} price', '{a} 价格'],
+  'Potongan sisa {a}': ['Credit from remaining {a}', '剩余 {a} 抵扣'],
+  '{a} aktif {b}, dihitung dari hari pembayaranmu disetujui.': [
+    '{a} is active for {b}, starting the day your payment is approved.',
+    '{a} 有效期为{b}，从付款批准当天开始计算。',
+  ],
+  'Sisa nilainya jadi tambahan sekitar {n} hari.': [
+    'The rest becomes about {n} extra days.',
+    '余下的价值将折算为约 {n} 天额外时长。',
+  ],
+  'Sisa langgananmu cukup untuk paket ini, jadi kamu tidak perlu transfer. Kirim saja, admin yang mengaktifkan.': [
+    'Your remaining subscription covers this plan, so there’s nothing to transfer. Just send it and the admin will activate it.',
+    '你的剩余订阅足以抵扣该套餐，无需转账。直接提交，由管理员开通即可。',
+  ],
+  'Ajukan pindah paket': ['Request plan change', '申请更换套餐'],
+  'Naik paket: nilai sisa langgananmu memotong harga. Turun paket: sisanya jadi tambahan hari, tidak ada uang kembali.': [
+    'Moving up: the value of your remaining subscription is taken off the price. Moving down: it becomes extra days, with no refund.',
+    '升级：剩余订阅的价值会从价格中扣除。降级：剩余价值折算为额外天数，不退款。',
+  ],
+  'Potongan sisa langgananmu sudah berubah. Muat ulang halaman untuk melihat harga terbaru.': [
+    'The credit from your remaining subscription has changed. Reload the page to see the latest price.',
+    '剩余订阅的抵扣金额已变化。请刷新页面查看最新价格。',
+  ],
+  'Masih ada pembayaran langganan yang menunggu dicek admin. Tunggu itu selesai dulu, baru kirim yang baru.': [
+    'You still have a subscription payment waiting for the admin. Wait for that one before sending a new one.',
+    '你还有一笔订阅付款正在等待管理员审核。请等它处理完再提交新的。',
+  ],
   'Fitur {a} berhenti begitu pembayaran disetujui.': [
     '{a} features stop once the payment is approved.',
     '付款批准后，{a} 功能将停止。',
@@ -11077,7 +11106,6 @@ export const KAMUS = {
   'Data pribadi (nama, foto, WhatsApp), keamanan (ganti password, 2FA), dan ringkasan saldo semua rekening ("Active Banks").': ['Personal details (name, photo, WhatsApp), security (change password, 2FA), and a balance summary of all accounts ("Active Banks").', '个人信息（姓名、头像、WhatsApp）、安全设置（修改密码、2FA），以及所有账户的余额汇总（“Active Banks”）。'],
   'Di Pengaturan → Kategori & Anggaran: tetapkan anggaran per kategori (bulanan atau tahunan). Leosiqra membandingkannya otomatis dengan transaksi riil supaya kamu tahu kapan mendekati/melewati batas.': ['In Settings → Categories & Budget: set a budget per category (monthly or yearly). Leosiqra compares it with your actual transactions so you know when you\'re close to or over the limit.', '在 设置 → 类别与预算 中为每个类别设定预算（按月或按年）。Leosiqra 会自动与实际交易对比，让你知道何时接近或超出限额。'],
   'Di iPhone, setelah dipasang kamu perlu masuk sekali lagi dari aplikasinya.': ['On iPhone, you need to log in once more from the app after installing it.', '在 iPhone 上，安装后需要在应用中再登录一次。'],
-  'Email belum diatur admin.': ['The admin hasn\'t set an email yet.', '管理员尚未设置邮箱。'],
   'Form input transaksi harian versi lengkap: pilih jenis (pemasukan/pengeluaran), rekening, kategori, mata uang, dan catatan.': ['The full form for daily transactions: choose the type (income/expense), account, category, currency and note.', '完整的日常记账表单：选择类型（收入/支出）、账户、类别、货币和备注。'],
   'Ganti bulan lewat kalender di kanan atas': ['Change the month with the calendar at the top right', '用右上角的日历切换月份'],
   'Ganti sandi': ['Change password', '修改密码'],
@@ -11523,6 +11551,9 @@ export const KAMUS = {
   'Pertanyaan, kendala, atau masukan soal Leosiqra — hubungi kami langsung lewat WhatsApp atau email.': ['Questions, problems, or feedback about Leosiqra? Contact us directly by WhatsApp or email.', '关于 Leosiqra 的问题、故障或建议，请直接通过 WhatsApp 或邮件联系我们。'],
   'Chat sekarang': ['Chat now', '立即聊天'],
   'Kirim email': ['Send email', '发送邮件'],
+  'Email sesuai keperluan': ['Email by topic', '按事项选择邮箱'],
+  'Pembayaran & langganan': ['Payments & subscriptions', '付款与订阅'],
+  'Kerja sama & iklan': ['Partnerships & ads', '合作与广告'],
   'Mungkin jawabannya sudah ada di sini': ['Your answer may already be here', '答案可能就在这里'],
   'Pasang aplikasi': ['Install the app', '安装应用'],
   'Leosiqra di **layar utama** HP-mu': ['Leosiqra on your phone\'s **home screen**', '把 Leosiqra 放到手机**主屏幕**'],
