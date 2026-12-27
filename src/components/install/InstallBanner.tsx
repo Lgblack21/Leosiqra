@@ -21,7 +21,7 @@ const FRESH_MS = 14 * 24 * 60 * 60 * 1000;
 const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 const dismissKey = (v: Variant) => `leosiqra:install-ad-dismissed:${v}`;
 
-const PUBLIC_PREFIXES = ['/panduan', '/catatan-keuangan', '/hubungi-kami', '/privacy', '/terms'];
+const PUBLIC_PREFIXES = ['/panduan', '/catatan-keuangan', '/hubungi-kami', '/privacy', '/terms', '/cookies', '/payment-policy', '/refund-policy', '/lsq-policy', '/delete-account', '/contact'];
 
 type Area = 'public' | 'member' | 'app';
 const MEMBER_HOMES = new Set(['/dashboard', '/app']);

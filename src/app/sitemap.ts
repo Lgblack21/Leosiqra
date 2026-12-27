@@ -36,6 +36,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/hubungi-kami',
     '/privacy',
     '/terms',
+    '/cookies',
+    '/payment-policy',
+    '/refund-policy',
+    '/lsq-policy',
+    '/delete-account',
+    '/contact',
   ];
 
   return routes.map((route) => ({

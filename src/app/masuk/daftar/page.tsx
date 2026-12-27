@@ -7,6 +7,7 @@ import { AlertCircle, Check, Eye, EyeOff, Loader2, Lock, Mail, User } from 'luci
 import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { Kaya } from '@/components/situs/Kaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { tandaiSyaratDibaca } from '@/components/privasi/KabarSyarat';
 import { sanitizeNext, withNext } from '@/lib/authNext';
 import { readSignupSource } from '@/lib/signupSource';
 import { cn } from '@/lib/utils';
@@ -52,6 +53,7 @@ export default function AppDaftarPage() {
           source: readSignupSource(),
         },
       });
+      tandaiSyaratDibaca();
       setDone(true);
       setTimeout(() => router.replace(next), 900);
     } catch (err) {
@@ -164,7 +166,7 @@ export default function AppDaftarPage() {
         </button>
         <p className="pt-1 text-center fs-12 leading-relaxed text-slate-400">
           <Kaya
-            teks={tr('Dengan mendaftar, kamu setuju dengan [Kebijakan Privasi](/privacy) dan [Syarat & Ketentuan](/terms).')}
+            teks={tr('Dengan mendaftar, kamu setuju dengan [Syarat & Ketentuan](/terms), sudah membaca [Kebijakan Privasi](/privacy), dan berusia 18 tahun ke atas atau didampingi orang tua.')}
             tautan="font-semibold text-slate-500 underline"
           />
         </p>

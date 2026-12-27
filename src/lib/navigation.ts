@@ -120,7 +120,7 @@ export const navGroups: NavGroup[] = [
 
 // Halaman yang tidak ada di menu tapi tetap butuh judul di Header.
 const extraTitles: Record<string, string> = {
-  '/contact': 'Paket langganan',
+  '/pembayaran': 'Paket langganan',
   '/onboarding': 'Setup Awal',
   '/fitur': 'Fitur lainnya',
   '/aplikasi': 'Aplikasi terhubung',

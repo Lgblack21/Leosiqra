@@ -27,7 +27,7 @@ export const WEB_DARK_READY = [
   '/fitur',
   '/aplikasi',
   '/cek-keuangan',
-  '/contact',
+  '/pembayaran',
   '/bantuan',
   '/dompet-bersama',
   '/fokus',

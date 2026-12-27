@@ -255,6 +255,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.75.0 | 28 Des 2026 | Pengaturan lebih rapi |
 | 4.75.1 | 28 Des 2026 | Menu Kirim data ke email lebih gampang ditemukan |
 | 4.75.2 | 28 Des 2026 | Kotak Masuk lebih bersih |
+| 4.76.0 | 28 Des 2026 | Privasi, syarat, dan refund lebih jelas |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -268,6 +269,16 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.76.0 — 2026-12-28 — Privasi, syarat, dan refund lebih jelas
+
+- **Pusat Privasi & Keamanan** di Pengaturan dan Profil aplikasi: atur izin AI dan data kesehatan, hapus riwayat, ekspor data, dan hapus akun dari satu tempat.
+- Fitur AI dan data kesehatan sekarang **minta izinmu dulu** saat pertama dipakai. Izinnya terpisah dan bisa dicabut kapan saja. Mencabut izin data kesehatan ikut menghapus datanya.
+- Kebijakan Privasi serta Syarat & Ketentuan ditulis ulang, lebih jelas dan tersedia dalam bahasa Inggris. Ditambah halaman cookie, pembayaran, refund, LSQ, cara hapus akun, dan kontak pengaduan.
+- **Hapus akun** sekarang juga menghapus semua foto dan catatan di fitur tambahan, lalu memberi nomor acuan dan konfirmasi lewat email.
+- Pembaca notifikasi menjelaskan data yang dibaca sebelum izin Android dibuka, dan memberi tahu kalau izinnya sudah dicabut.
+- Diperbaiki: tautan kalender gagal dimuat kalau kamu punya transaksi rutin.
+- Halaman pembayaran pindah ke `/pembayaran`. Tautan lama tetap jalan.
 
 ## 4.75.2 — 2026-12-28 — Kotak Masuk lebih bersih
 

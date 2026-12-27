@@ -10,6 +10,7 @@ import { GambarGmail } from '@/components/settings/GambarGmail';
 import { KartuSumber } from '@/components/settings/KartuSumber';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
+import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
 
 // Email bank diteruskan Gmail ke alamat khusus user (Worker: email-masuk.ts) → Kotak Masuk.
 // Tanpa akses ke Gmail user. Gmail minta konfirmasi dulu; link konfirmasinya ditampilkan di sini.
@@ -49,6 +50,7 @@ const bacaBank = (): string[] => {
 
 export function EmailMasukPanel() {
   const { tr, trBebas, tgl } = useTeks();
+  const tp = useTeksPrivasi();
   const { toast, confirm } = useFeedback();
   const [data, setData] = useState<Status | null>(null);
   const [galat, setGalat] = useState('');
@@ -342,11 +344,16 @@ export function EmailMasukPanel() {
         <>
           <div className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 fs-13 leading-relaxed text-slate-600">
             <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-600" />
-            <p>
-              {tr(
-                'Leosiqra tidak masuk ke Gmail-mu dan hanya menerima email yang diteruskan. Isi email tidak disimpan, cuma judul, pengirim, dan hasil bacanya. Kalau formatnya belum dikenal, isinya dibaca AI dengan nomor rekening disamarkan. Email berisi OTP atau kode dibuang.',
-              )}
-            </p>
+            <div className="space-y-2">
+              <p>{tp('er1')}</p>
+              <p>{tp('er2')}</p>
+              <p>
+                {tp('er3')}{' '}
+                <a href="/privacy#pembaca-email" target="_blank" rel="noopener" className="font-semibold text-indigo-600">
+                  {tp('nrPelajari')}
+                </a>
+              </p>
+            </div>
           </div>
 
           {!data.alamat ? (

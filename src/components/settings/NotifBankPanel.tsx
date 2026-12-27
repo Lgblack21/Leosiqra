@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BellRing, Check, ChevronDown, Loader2, Search, ShieldCheck } from 'lucide-react';
+import { BellRing, Check, ChevronDown, Loader2, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/cf-client';
 import { KartuSumber } from '@/components/settings/KartuSumber';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
+import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
 import { NotifBank, useNotifBank, type AplikasiHp } from '@/lib/notifBank';
 
 // Pembaca Notifikasi langsung di HP (aplikasi Android). Urutannya sengaja: penjelasan
@@ -20,6 +21,8 @@ export function NotifBankPanel() {
   const [cari, setCari] = useState('');
   const [semua, setSemua] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
+  const [lewat, setLewat] = useState(false);
+  const tp = useTeksPrivasi();
   const diizinkan = Boolean(status?.diizinkan);
   const aktif = diizinkan && paket.length > 0;
 
@@ -83,32 +86,61 @@ export function NotifBankPanel() {
       ringkas={aktif ? tr('Dibaca di HP ini · {n} aplikasi dipilih', { n: paket.length }) : null}
       awalBuka={!aktif}
     >
-      <div className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 fs-13 leading-relaxed text-slate-600">
-        <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-600" />
-        <p>
-          {tr(
-            'Leosiqra membaca notifikasi dari aplikasi bank dan e-wallet yang kamu pilih untuk menyiapkan catatan transaksi, juga saat Leosiqra sedang ditutup. Izin Android ini membuka semua notifikasi, tapi isi dari aplikasi lain tidak dibaca. Teksnya dibaca di HP dan tidak dikirim. Yang masuk ke akunmu cuma nominal, jenis, nama toko atau penerima, nama aplikasi, dan waktunya. Daftar aplikasi di HP hanya ditampilkan supaya kamu bisa memilih. Notifikasi berisi OTP atau kode langsung dilewati.',
-          )}
-        </p>
-      </div>
+      {!lewat && (
+        <div className="space-y-2.5 rounded-2xl bg-slate-50 p-4 fs-13 leading-relaxed text-slate-700">
+          <p>{tp('nr1')}</p>
+          <p>{tp('nr2')}</p>
+          <p>{tp('nr3')}</p>
+          <p className="border-t border-slate-200 pt-2.5 text-slate-600">{tp('nr4')}</p>
+        </div>
+      )}
+      {!diizinkan && paket.length > 0 && (
+        <div role="status" className="space-y-2 rounded-2xl bg-amber-50 p-3 fs-13 leading-relaxed text-amber-900 ring-1 ring-amber-200">
+          <p>{tp('nrDicabut')}</p>
+          <button
+            type="button"
+            disabled={menyimpan}
+            onClick={() => void jalankan(() => NotifBank.matikan())}
+            className="min-h-9 rounded-full bg-white px-3.5 font-semibold text-slate-800 ring-1 ring-amber-200 disabled:opacity-60"
+          >
+            {tp('nrHapusPilihan')}
+          </button>
+        </div>
+      )}
 
-      {!diizinkan ? (
-        <div className="space-y-3">
+      {!diizinkan && lewat ? (
+        <p className="fs-13 leading-relaxed text-slate-600">
+          {tp('nrLewat')}{' '}
+          <button type="button" onClick={() => setLewat(false)} className="font-semibold text-indigo-600">
+            {tp('nrUbah')}
+          </button>
+        </p>
+      ) : !diizinkan ? (
+        <div className="space-y-2">
           <button
             type="button"
             onClick={() =>
               void NotifBank.bukaIzin().catch(() => toast.error(tr('Pengaturan Android tidak bisa dibuka.')))
             }
-            className="w-full rounded-full bg-slate-900 py-3 fs-14 font-bold text-white"
+            className="min-h-12 w-full rounded-full bg-slate-900 px-4 fs-14 font-bold text-white"
           >
-            {tr('Setuju & buka izin Android')}
+            {tp('nrYa')}
           </button>
-          <p className="px-1 fs-12 leading-relaxed text-slate-500">
-            {tr('Tidak setuju? Lewati saja. Leosiqra tetap bisa dipakai seperti biasa.')}{' '}
-            <a href="/privacy" target="_blank" rel="noopener" className="font-semibold text-indigo-600">
-              {tr('Kebijakan Privasi')}
-            </a>
-          </p>
+          <button
+            type="button"
+            onClick={() => setLewat(true)}
+            className="min-h-12 w-full rounded-full px-4 fs-14 font-bold text-slate-700 ring-1 ring-slate-300"
+          >
+            {tp('nrTidak')}
+          </button>
+          <a
+            href="/privacy#pembaca-notifikasi"
+            target="_blank"
+            rel="noopener"
+            className="flex min-h-11 items-center justify-center fs-14 font-semibold text-indigo-600"
+          >
+            {tp('nrPelajari')}
+          </a>
           <p className="px-1 fs-12 leading-relaxed text-slate-500">
             {tr(
               'Tombol izinnya abu-abu? Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih “Izinkan setelan yang dibatasi”, lalu ulangi.',

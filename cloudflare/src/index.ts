@@ -9,7 +9,11 @@ import {
 } from "@block65/webcrypto-web-push";
 import { computeCardCycle, clampCycleDay, lastStatementDate, dueDateFor, daysBetween, type CardCycleSettings } from "../../src/lib/creditCycle";
 import { AKTIVITAS, KONDISI, METODE_KEYS, type FitProfile, type Gerakan, type Metode, type MetodeKey } from "../../src/lib/olahraga/types";
-import { aman as escapeHtml, catatanKecil, emailKodeMasuk, judulEmail, kerangkaEmail, kotakInfo, paragraf, subjudul, tombol } from "../../src/lib/email/template";
+import { hapusAkunTuntas, hapusDataCatatan, hapusDataKesehatan } from "./hapus-akun";
+import { catatIzin, izinKurang, jawabanButuhIzin, metadataDaftar, statusIzin } from "./izin";
+import { rapikanPengelola } from "../../src/lib/legal/pengelola";
+import { JENIS_IZIN, izinUntukRute, type JenisIzin } from "../../src/lib/persetujuan";
+import { aman as escapeHtml, catatanKecil, emailAkunDihapus, emailKodeMasuk, judulEmail, kerangkaEmail, kotakInfo, paragraf, subjudul, tombol } from "../../src/lib/email/template";
 import { akunThreads, stepThreads } from "./threads";
 // Klaim resmi Leosiqra (sumber yang sama dengan pembuat video promo).
 import { FEATURES as PROMO_FEATURES, OFFER as PROMO_OFFER, HANDLES as PROMO_HANDLES } from "../../promo/content.mjs";
@@ -220,6 +224,9 @@ const nowIso = () => new Date().toISOString();
 // Tanggal hari ini versi WIB (UTC+7). Worker selalu UTC, jadi pukul 00:00–06:59 WIB
 // toISOString() masih memberi tanggal kemarin — geser +7 jam dulu.
 const todayWIB = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+// Pemberitahuan internal lewat Discord/Telegram cukup email tersamar; alamat lengkapnya ada di panel admin.
+const samarkanEmail = (email: string) => email.replace(/^(.{1,3})[^@]*/, "$1***");
 
 // Dipakai buat kasih tahu admin lewat Telegram (permintaan akses baru,
 // pembayaran baru) — sengaja tidak pernah melempar error kalau gagal/belum
@@ -1576,6 +1583,7 @@ const INPUT_SCOPE_ROUTES: { method: string; path: RegExp; recentTx?: boolean }[]
   { method: "GET", path: /^\/api\/member\/(accounts|categories|preferences|profile|transactions)$/ },
   { method: "POST", path: /^\/api\/member\/(quick-transaction|transactions|categories|app-opened)$/ },
   { method: "POST", path: /^\/api\/member\/ai\/(parse-transaction|transcribe)$/ },
+  { method: "POST", path: /^\/api\/member\/izin$/ },
   { method: "GET", path: /^\/api\/member\/places\/search$/ },
   { method: "PUT", path: /^\/api\/member\/(transactions|places)\/([^/]+)$/, recentTx: true },
   { method: "DELETE", path: /^\/api\/member\/transactions\/([^/]+)$/, recentTx: true },
@@ -4174,8 +4182,8 @@ async function handleRegister(request: Request, env: Env) {
   const trial = await computeTrialGrant(env);
   await env.DB.prepare(
     `INSERT INTO users (
-      id, name, email, password_hash, whatsapp, role, plan, status, expired_at, two_factor_secret, currency_initialized, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, 'user', 'FREE', ?, ?, ?, 0, ?, ?)`
+      id, name, email, password_hash, whatsapp, role, plan, status, expired_at, two_factor_secret, currency_initialized, metadata_json, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, 'user', 'FREE', ?, ?, ?, 0, ?, ?, ?)`
   )
     .bind(
       userId,
@@ -4186,6 +4194,7 @@ async function handleRegister(request: Request, env: Env) {
       trial.status,
       trial.expiredAt,
       null, // 2FA hanya bisa diaktifkan lewat /api/member/2fa (kode dicek server)
+      metadataDaftar(),
       nowIso(),
       nowIso()
     )
@@ -4660,7 +4669,7 @@ const clearOauthStateCookie = () =>
 // mencegah open redirect kalau parameter/cookie ini diisi sembarangan. Mirror
 // dari sanitizeNext di src/lib/authNext.ts.
 const isAppNext = (value: string | null | undefined): value is string =>
-  Boolean(value && /^\/(app|input-cepat|olahragaku|izinkan-ai)(\/|\?|$)/.test(value));
+  Boolean(value && (/^\/(app|input-cepat|olahragaku|izinkan-ai)(\/|\?|$)/.test(value) || value === "/dashboard?pengaturan=privasi"));
 // Masuk dari Input Cepat (next=/input-cepat) → sesi khusus input.
 const isInputNext = (value: string | null | undefined) => Boolean(value && /^\/input-cepat(\/|\?|$)/.test(value));
 
@@ -4858,10 +4867,10 @@ async function handleGoogleCallback(request: Request, env: Env) {
     // Sentinel hash: akun Google tidak punya password lokal (login password nonaktif).
     const trial = await computeTrialGrant(env);
     await env.DB.prepare(
-      `INSERT INTO users (id, name, email, password_hash, photo_url, role, plan, status, expired_at, currency_initialized, created_at, updated_at)
-       VALUES (?, ?, ?, 'oauth$google', ?, 'user', 'FREE', ?, ?, 0, ?, ?)`
+      `INSERT INTO users (id, name, email, password_hash, photo_url, role, plan, status, expired_at, currency_initialized, metadata_json, created_at, updated_at)
+       VALUES (?, ?, ?, 'oauth$google', ?, 'user', 'FREE', ?, ?, 0, ?, ?, ?)`
     )
-      .bind(userId, displayName, email, profile.picture ?? null, trial.status, trial.expiredAt, nowIso(), nowIso())
+      .bind(userId, displayName, email, profile.picture ?? null, trial.status, trial.expiredAt, metadataDaftar(), nowIso(), nowIso())
       .run();
     const rawSrc = getCookieValue(request, "oauth_src");
     let srcJson: string | null = null;
@@ -8768,8 +8777,8 @@ async function handleRequestAccess(request: Request, env: Env) {
   await sendTelegramNotification(
     env,
     `🔔 <b>Permintaan Akses Baru</b>\n` +
-      `Nama: ${authResult.session.user.name}\n` +
-      `Email: ${authResult.session.user.email}\n\n` +
+      `Nama: ${escapeHtml(authResult.session.user.name ?? "-")}\n` +
+      `Email: ${escapeHtml(samarkanEmail(authResult.session.user.email))}\n\n` +
       `Verifikasi di Admin &gt; Kelola Pelanggan.`
   );
 
@@ -9141,30 +9150,29 @@ async function handleUpdateMemberTwoFactor(request: Request, env: Env) {
   return json({ error: "Muat ulang Leosiqra dulu, lalu pasang verifikasi 2 langkah dari awal.", code: "muat_ulang" }, { status: 400 });
 }
 
-// Tabel yang berisi data pribadi pengguna (transaksi, rekening, dst) yang
-// dihapus total oleh "Reset Semua Data". Sengaja TIDAK termasuk: users
-// (akun itu sendiri wajib tetap ada), sessions (agar tidak ter-logout),
-// payments (riwayat pembayaran/billing tetap perlu untuk audit),
-// admin_logs, auth_rate_limits, funnel_events, password_resets.
-const RESET_DATA_TABLES = [
-  "transactions",
-  "accounts",
-  "budgets",
-  "categories",
-  "currencies",
-  "investments",
-  "recurring",
-  "savings",
-  "ai_chats",
-  "ai_chat_events",
-  "uploads",
-] as const;
-
 // POST /api/member/account/delete — pengguna menghapus akunnya sendiri
 // (wajib di Play Store & App Store). Gerbang: sesi aktif + frasa "HAPUS AKUN"
 // + sandi saat ini (akun Google tanpa sandi cukup sesi + frasa, sama seperti
 // reset data). Permanen: semua data ikut terhapus, sesi dihapus, cookie dibersihkan.
 const DELETE_ACCOUNT_PHRASE = "HAPUS AKUN";
+
+// Bukti selesai untuk pemilik akun. Akunnya sudah terhapus, jadi email yang gagal tidak boleh jadi galat.
+const kirimEmailAkunDihapus = async (env: Env, to: string, nama: string, acuan: string, b: BahasaUser) => {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    const { subject, html, text } = emailAkunDihapus({ bahasa: b, nama: sapaan(b, nama), acuan });
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: env.RESEND_FROM || "Leosiqra <no-reply@leosiqra.com>", to: [to], subject, html, text }),
+    });
+    if (!response.ok) console.error("Email akun dihapus gagal:", response.status);
+    return response.ok;
+  } catch (error) {
+    console.error("Email akun dihapus gagal:", error instanceof Error ? error.message : error);
+    return false;
+  }
+};
 
 async function handleDeleteOwnAccount(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
@@ -9180,9 +9188,9 @@ async function handleDeleteOwnAccount(request: Request, env: Env) {
     return json({ error: `Ketik persis "${DELETE_ACCOUNT_PHRASE}" untuk konfirmasi.` }, { status: 400 });
   }
 
-  const user = await env.DB.prepare("SELECT id, email, role, password_hash FROM users WHERE id = ?")
+  const user = await env.DB.prepare("SELECT id, name, email, role, password_hash FROM users WHERE id = ?")
     .bind(me.id)
-    .first<{ id: string; email: string; role: string; password_hash: string }>();
+    .first<{ id: string; name: string; email: string; role: string; password_hash: string }>();
   if (!user) return json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
   if (user.role === "admin") {
     return json({ error: "Akun admin tidak bisa dihapus dari sini." }, { status: 403 });
@@ -9200,14 +9208,62 @@ async function handleDeleteOwnAccount(request: Request, env: Env) {
     );
   }
 
+  let hasil: { acuan: string } | null;
   try {
-    await deleteUserCompletely(env, user.id);
+    hasil = await hapusAkunTuntas(env, user.id, "pengguna");
   } catch (error) {
     console.error("Hapus akun sendiri gagal:", error instanceof Error ? error.message : error);
     return json({ error: "Akun belum bisa dihapus karena gangguan server. Coba lagi nanti atau hubungi kami." }, { status: 500 });
   }
-  await insertAdminLog(env, user.email, "DELETE_OWN_ACCOUNT", user.email, "Pengguna menghapus akunnya sendiri", "rose").catch(() => undefined);
-  return jsonWithCookies({ ok: true }, [clearSessionCookie(env), clearRoleCookie(env)]);
+  const terkirim = await kirimEmailAkunDihapus(env, user.email, user.name, hasil?.acuan ?? "", bahasaUser(request));
+  return jsonWithCookies({ ok: true, acuan: hasil?.acuan ?? null, emailTerkirim: terkirim }, [clearSessionCookie(env), clearRoleCookie(env)]);
+}
+
+// GET  /api/member/izin → status izin AI & data kesehatan
+// POST /api/member/izin { jenis, setuju } → catat. Mencabut izin kesehatan sekaligus menghapus datanya.
+async function handleIzin(request: Request, env: Env) {
+  const auth = await requireSession(env, request);
+  if (auth.error) return auth.error;
+  const userId = auth.session.user.id;
+  if (request.method === "GET") return json({ izin: await statusIzin(env.DB, userId) });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, { status: 405 });
+  const payload = await parseJson<{ jenis?: unknown; setuju?: unknown }>(request);
+  if (!(JENIS_IZIN as unknown[]).includes(payload.jenis) || typeof payload.setuju !== "boolean") {
+    return json({ error: "Pilihan izin tidak valid." }, { status: 400 });
+  }
+  const jenis = payload.jenis as JenisIzin;
+  if (auth.session.scope === "input" && (jenis !== "ai" || !payload.setuju)) return inputOnly();
+  if (jenis === "kesehatan" && !payload.setuju) await hapusDataKesehatan(env, userId);
+  await catatIzin(env.DB, userId, jenis, payload.setuju);
+  return json({ ok: true, izin: await statusIzin(env.DB, userId) });
+}
+
+// Jejak yang bisa dihapus sendiri dari Pusat Privasi. Transaksi yang sudah disimpan tidak ikut terhapus.
+// GET    /api/member/privasi/riwayat           → { notif, email, ai }
+// DELETE /api/member/privasi/riwayat?jenis=... → hapus salah satunya
+async function handleRiwayatPrivasi(request: Request, env: Env, url: URL) {
+  const auth = await requireSession(env, request);
+  if (auth.error) return auth.error;
+  const userId = auth.session.user.id;
+  if (request.method === "GET") {
+    const item = await env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM inbox_items WHERE user_id = ?1 AND source = 'notif') AS notif,
+              (SELECT COUNT(*) FROM inbox_items WHERE user_id = ?1 AND source = 'email') AS email,
+              (SELECT CASE WHEN json_valid(messages_json) THEN json_array_length(messages_json) ELSE 0 END FROM ai_chats WHERE user_id = ?1) AS ai`
+    )
+      .bind(userId)
+      .first<{ notif: number; email: number; ai: number | null }>();
+    return json({ notif: item?.notif ?? 0, email: item?.email ?? 0, ai: item?.ai ?? 0 });
+  }
+  if (request.method !== "DELETE") return json({ error: "Method not allowed" }, { status: 405 });
+  const jenis = url.searchParams.get("jenis");
+  if (jenis === "ai") {
+    const r = await env.DB.prepare("DELETE FROM ai_chats WHERE user_id = ?").bind(userId).run();
+    return json({ ok: true, dihapus: r.meta.changes });
+  }
+  if (jenis !== "notif" && jenis !== "email") return json({ error: "Jenis riwayat tidak dikenal." }, { status: 400 });
+  const r = await env.DB.prepare("DELETE FROM inbox_items WHERE user_id = ? AND source = ?").bind(userId, jenis).run();
+  return json({ ok: true, dihapus: r.meta.changes });
 }
 
 async function handleResetMemberData(request: Request, env: Env) {
@@ -9239,34 +9295,20 @@ async function handleResetMemberData(request: Request, env: Env) {
     }
   }
 
-  const statements = [
-    ...RESET_DATA_TABLES.map((table) =>
-      env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id)
-    ),
-    env.DB.prepare(
-      `UPDATE users
-          SET total_wealth = 0, total_income = 0, total_expenses = 0, total_savings = 0,
-              total_investment = 0, credit_card_bills = 0, other_debts = 0, currency_initialized = 0
-        WHERE id = ?`
-    ).bind(user.id),
-  ];
-
-  await env.DB.batch(statements);
-  await deleteAllAttachmentsForUser(env, user.id);
-  await deleteAllItemsForUser(env, user.id);
-  await deleteAllCollectiblesForUser(env, user.id);
-  // Langgananku (migrasi 0024) — best effort, tabelnya bisa belum ada.
-  await env.DB.prepare("DELETE FROM subscriptions WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
-  // Usahaku (migrasi 0027) — best effort.
-  await env.DB.prepare("DELETE FROM shops WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
-  await deleteShopExtrasForUser(env, user.id);
-  await env.DB.prepare("DELETE FROM focus_sessions WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
-  await deleteFitForUser(env, user.id);
-  await deleteAllStoriesForUser(env, user.id);
-  await deleteAllListingsForUser(env, user.id);
-  // Kotak Masuk (migrasi 0019) — best effort, tabelnya bisa belum ada.
-  await env.DB.prepare("DELETE FROM inbox_items WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
-  await env.DB.prepare("DELETE FROM email_masuk WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
+  try {
+    await hapusDataCatatan(env, user.id, [
+      env.DB.prepare(
+        `UPDATE users
+            SET total_wealth = 0, total_income = 0, total_expenses = 0, total_savings = 0,
+                total_investment = 0, credit_card_bills = 0, other_debts = 0, currency_initialized = 0,
+                metadata_json = CASE WHEN json_valid(metadata_json) THEN json_remove(metadata_json, '$.healthProfile', '$.prefs.aiMemory') ELSE metadata_json END
+          WHERE id = ?`
+      ).bind(user.id),
+    ]);
+  } catch (error) {
+    console.error("Reset data gagal:", error instanceof Error ? error.message : error);
+    return json({ error: "Data belum bisa dihapus karena gangguan server. Coba lagi sebentar lagi." }, { status: 500 });
+  }
 
   return json({ ok: true });
 }
@@ -9639,6 +9681,16 @@ const RECURRING_RRULE: Record<string, { freq: string; every: number }> = {
   "Dua Bulanan": { freq: "MONTHLY", every: 2 },
   "Tiga Bulanan": { freq: "MONTHLY", every: 3 },
   Tahunan: { freq: "YEARLY", every: 1 },
+};
+const RECURRING_CALENDAR_LABEL: Record<string, { icon: string; sign: string }> = {
+  Pemasukan: { icon: "💰", sign: "+" },
+  Pengeluaran: { icon: "🧾", sign: "−" },
+  Tabungan: { icon: "🐷", sign: "" },
+};
+// Judul transaksi rutin di tautan kalender.
+const recurringCalendarTitle = (r: { name: string; type: string; amount: number; currency: string | null }) => {
+  const label = RECURRING_CALENDAR_LABEL[r.type] ?? RECURRING_CALENDAR_LABEL.Pengeluaran;
+  return `${label.icon} ${r.name} · ${label.sign}${formatCurrencyForPush(Math.abs(Number(r.amount) || 0), (r.currency || "IDR").toUpperCase())}`;
 };
 const recurringRrule = (interval: string) => {
   const r = RECURRING_RRULE[interval] ?? RECURRING_RRULE.Bulanan;
@@ -10160,7 +10212,7 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
     env,
     `💰 <b>Pembayaran Baru</b>\n` +
       `Nama: ${escapeHtml(userName)}\n` +
-      `Email: ${escapeHtml(userEmail)}\n` +
+      `Email: ${escapeHtml(samarkanEmail(userEmail))}\n` +
       `Paket: ${escapeHtml(packageName)}${coinPkg ? "" : ` (${durationMonths} bulan)`}\n` +
       `Jumlah: Rp ${amount.toLocaleString("id-ID")}` +
       (kredit ? ` (sudah dipotong sisa ${TIER_LABEL[kredit.dari as PaidTier]} Rp ${Number(kredit.potongan).toLocaleString("id-ID")})` : "") +
@@ -10273,6 +10325,19 @@ async function handleDeleteAiChatHistory(request: Request, env: Env) {
   return json({ ok: true });
 }
 
+// GET /api/public/pengelola → identitas pengelola untuk halaman legal. Diisi superadmin di panel admin, supaya
+// data pribadinya tidak ikut tersimpan di repo yang publik.
+async function handlePengelola(env: Env) {
+  const r = await env.DB.prepare("SELECT value_json FROM admin_settings WHERE id = 'global'").first<{ value_json: string | null }>();
+  let isi: unknown = null;
+  try {
+    isi = (JSON.parse(r?.value_json ?? "{}") as { pengelola?: unknown } | null)?.pengelola ?? null;
+  } catch {
+    isi = null;
+  }
+  return json({ item: rapikanPengelola(isi) }, { headers: { "cache-control": "public, max-age=300" } });
+}
+
 async function handleAdminSettings(request: Request, env: Env) {
   const authResult = await requireSession(env, request, "admin");
   if (authResult.error) {
@@ -10284,10 +10349,12 @@ async function handleAdminSettings(request: Request, env: Env) {
       Record<string, unknown>
     >();
     let proPackages: unknown[] = [];
+    let pengelola = rapikanPengelola(null);
     const rawJson = settings?.value_json;
     if (typeof rawJson === "string" && rawJson) {
       try {
-        const parsed = JSON.parse(rawJson) as { proPackages?: unknown[] };
+        const parsed = JSON.parse(rawJson) as { proPackages?: unknown[]; pengelola?: unknown };
+        pengelola = rapikanPengelola(parsed.pengelola);
         if (Array.isArray(parsed.proPackages)) proPackages = parsed.proPackages;
       } catch {
         // value_json lama tidak valid JSON — abaikan.
@@ -10295,7 +10362,7 @@ async function handleAdminSettings(request: Request, env: Env) {
     }
     // is_superadmin hanya untuk menampilkan tab Developer; izin simpannya dicek lagi di bawah.
     const superadmin = await isSuperadmin(authResult.session.user.email);
-    return json({ item: settings ? { ...settings, pro_packages: proPackages, is_superadmin: superadmin } : settings });
+    return json({ item: settings ? { ...settings, pro_packages: proPackages, pengelola, is_superadmin: superadmin } : settings });
   }
 
   const payload = await parseJson<Record<string, unknown>>(request);
@@ -10348,10 +10415,27 @@ async function handleAdminSettings(request: Request, env: Env) {
       return [key, payload[key]];
     });
 
-  // Belum ada kolom khusus untuk daftar paket Pro — disimpan sebagai JSON di
-  // kolom value_json yang sudah ada.
+  // Belum ada kolom khusus untuk daftar paket Pro dan identitas pengelola, jadi disimpan
+  // sebagai JSON di kolom value_json yang sudah ada (digabung, tidak saling menimpa).
+  const isiJson: Record<string, unknown> = {};
   if (payload.pro_packages !== undefined) {
-    sanitizedEntries.push(["value_json", JSON.stringify({ proPackages: payload.pro_packages })]);
+    isiJson.proPackages = payload.pro_packages;
+  }
+  if (payload.pengelola !== undefined) {
+    if (!(await isSuperadmin(authResult.session.user.email))) {
+      return json({ error: "Hanya superadmin yang bisa mengubah identitas pengelola." }, { status: 403 });
+    }
+    isiJson.pengelola = rapikanPengelola(payload.pengelola);
+  }
+  if (Object.keys(isiJson).length) {
+    const lama = await env.DB.prepare("SELECT value_json FROM admin_settings WHERE id = 'global'").first<{ value_json: string | null }>();
+    let isiLama: Record<string, unknown> = {};
+    try {
+      isiLama = (JSON.parse(lama?.value_json ?? "{}") as Record<string, unknown> | null) ?? {};
+    } catch {
+      // value_json lama tidak valid JSON, ditulis ulang.
+    }
+    sanitizedEntries.push(["value_json", JSON.stringify({ ...isiLama, ...isiJson })]);
   }
 
   if (sanitizedEntries.length === 0) {
@@ -11052,24 +11136,6 @@ async function ownsSharedWallet(env: Env, userId: string) {
   return (owned?.n ?? 0) > 0;
 }
 
-// Hapus akun beserta semua datanya. Sebagian besar tabel ikut terhapus lewat
-// FK ON DELETE CASCADE dari users; yang di bawah ini punya file R2 / tabel
-// tanpa FK, jadi dibersihkan manual dulu. Dipakai admin (hapus user) dan
-// pengguna sendiri (Pengaturan → Hapus akun, wajib untuk Play Store/App Store).
-async function deleteUserCompletely(env: Env, userId: string) {
-  await deleteAllAttachmentsForUser(env, userId);
-  await deleteAllItemsForUser(env, userId); // foto R2 tidak ikut FK cascade
-  await deleteAllCollectiblesForUser(env, userId);
-  await env.DB.prepare("DELETE FROM shops WHERE user_id = ?").bind(userId).run().catch(() => undefined);
-  await deleteShopExtrasForUser(env, userId);
-  await env.DB.prepare("DELETE FROM focus_sessions WHERE user_id = ?").bind(userId).run().catch(() => undefined);
-  await deleteFitForUser(env, userId);
-  await deleteAllStoriesForUser(env, userId);
-  await deleteAllListingsForUser(env, userId);
-  await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run().catch(() => undefined);
-  await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
-}
-
 // Bahan verifikasi identitas untuk admin (mis. sebelum membuka kunci HP member yang tidak bisa
 // menerima kode email): data yang bisa ditanyakan balik ke member TANPA membuka isi keuangannya.
 // Tidak pernah memuat sandi, PIN, kode OTP, saldo, atau nominal transaksi.
@@ -11172,15 +11238,7 @@ async function handleAdminUserById(request: Request, env: Env, userId: string) {
       );
     }
 
-    await deleteUserCompletely(env, userId);
-    await insertAdminLog(
-      env,
-      authResult.session.user.email,
-      "DELETE_USER",
-      target.email,
-      "Menghapus akun pengguna dari database",
-      "rose"
-    );
+    await hapusAkunTuntas(env, userId, "admin", authResult.session.user.email);
     return json({ ok: true });
   }
 
@@ -12244,21 +12302,6 @@ const deleteAttachmentsForTransactions = async (env: Env, userId: string, transa
   }
 };
 
-const deleteAllAttachmentsForUser = async (env: Env, userId: string) => {
-  try {
-    for (let round = 0; round < 20; round++) {
-      const rows = await env.DB.prepare("SELECT id, r2_key FROM transaction_attachments WHERE user_id = ? LIMIT 500")
-        .bind(userId)
-        .all<{ id: string; r2_key: string }>();
-      const list = rows.results ?? [];
-      if (!list.length) return;
-      await deleteAttachmentRows(env, list);
-    }
-  } catch (error) {
-    if (!attachmentTableMissing(error)) console.error("Hapus semua lampiran gagal:", error instanceof Error ? error.message : error);
-  }
-};
-
 const cleanupPendingAttachments = async (env: Env) => {
   try {
     const rows = await env.DB.prepare(
@@ -12443,16 +12486,6 @@ const sanitizeItemFields = (raw: Record<string, unknown>, partial: boolean): { o
 const deleteItemPhotos = async (env: Env, keys: (string | null)[]) => {
   const list = keys.filter((k): k is string => Boolean(k));
   if (list.length && env.FILES_BUCKET) await env.FILES_BUCKET.delete(list).catch((e) => console.error("Hapus foto barang gagal:", e));
-};
-
-const deleteAllItemsForUser = async (env: Env, userId: string) => {
-  try {
-    const rows = await env.DB.prepare("SELECT photo_key FROM items WHERE user_id = ? AND photo_key IS NOT NULL").bind(userId).all<{ photo_key: string }>();
-    await deleteItemPhotos(env, (rows.results ?? []).map((r) => r.photo_key));
-    await env.DB.prepare("DELETE FROM items WHERE user_id = ?").bind(userId).run();
-  } catch (error) {
-    if (!itemsTableMissing(error)) console.error("Hapus semua barang gagal:", error instanceof Error ? error.message : error);
-  }
 };
 
 // AI baca foto barang ATAU struk/nota/kotak → saran isian Barangku. Tidak
@@ -14455,7 +14488,7 @@ async function handleShopOps(request: Request, env: Env, ownerId: string, shop: 
         if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
         const amount = typeof raw.amount === "number" ? shopMoney(raw.amount) : null;
         if (!amount) return json({ error: "Isi nominal yang dikembalikan." }, { status: 400 });
-        if (amount > sale.amount - backAmount) return json({ error: `Melebihi sisa penjualan ini (${rupiah(Math.max(0, sale.amount - backAmount))}).` }, { status: 400 });
+        if (amount > sale.amount - backAmount) return json({ error: `Melebihi sisa penjualan ini (${rp(Math.max(0, sale.amount - backAmount))}).` }, { status: 400 });
         const picked: { i: number; qty: number }[] = [];
         for (const it of (Array.isArray(raw.items) ? (raw.items as Record<string, unknown>[]) : []).slice(0, SALE_LINES_MAX)) {
           const i = it?.i;
@@ -16853,30 +16886,6 @@ async function handleShopRoutes(request: Request, env: Env, pathname: string) {
 }
 
 // ── Ladangku › Sedang dijual (migrasi 0028) ─────────────────────────────────
-// Usahaku › Tim & Stok (migrasi 0032/0033, tanpa FK → tidak ikut cascade). Dipanggil saat
-// pemilik me-reset data / dihapus admin: akun tim (+ sesinya) dan stok ikut dibersihkan.
-// Satu-satu & best effort — tabel bisa belum ada.
-const deleteShopExtrasForUser = async (env: Env, userId: string) => {
-  for (const sql of [
-    "DELETE FROM staff_sessions WHERE staff_id IN (SELECT id FROM shop_staff WHERE owner_id = ?)",
-    "DELETE FROM shop_staff WHERE owner_id = ?",
-    "DELETE FROM shop_recipes WHERE owner_id = ?",
-    "DELETE FROM shop_stock_moves WHERE owner_id = ?",
-    "DELETE FROM shop_materials WHERE owner_id = ?",
-    "DELETE FROM shop_entries WHERE owner_id = ?",
-    "DELETE FROM shop_accounts WHERE owner_id = ?",
-    "DELETE FROM shop_costs WHERE owner_id = ?",
-    "DELETE FROM shop_recurring WHERE owner_id = ?",
-    "DELETE FROM shop_customers WHERE owner_id = ?",
-    "DELETE FROM shop_invoices WHERE owner_id = ?",
-    "DELETE FROM shop_loan_settings WHERE owner_id = ?",
-  ]) {
-    try { await env.DB.prepare(sql).bind(userId).run(); } catch (e) {
-      if (!staffTableMissing(e) && !stockTableMissing(e) && !bookTableMissing(e) && !costTableMissing(e) && !recurringTableMissing(e) && !salesTableMissing(e) && !settingsTableMissing(e)) console.error("Hapus data tim/stok gagal:", e instanceof Error ? e.message : e);
-    }
-  }
-  await deleteNotaPhotos(env, `${NOTA_DIR}/${userId}/`);
-};
 // Satu usaha dihapus: stok & resepnya ikut dihapus, dan usaha itu dicabut dari akses akun tim.
 // Transaksi penjualan/biaya lama TETAP ada (pemasukan/pengeluaran biasa).
 const deleteShopExtras = async (env: Env, userId: string, shopId: string) => {
@@ -16903,15 +16912,6 @@ const deleteShopExtras = async (env: Env, userId: string, shopId: string) => {
     }
   }
   await deleteNotaPhotos(env, `${NOTA_DIR}/${userId}/${shopId}/`);
-};
-const deleteAllListingsForUser = async (env: Env, userId: string) => {
-  try {
-    const rows = await env.DB.prepare("SELECT photo_key FROM listings WHERE user_id = ? AND photo_key IS NOT NULL").bind(userId).all<{ photo_key: string }>();
-    await deleteItemPhotos(env, (rows.results ?? []).map((r) => r.photo_key));
-    await env.DB.prepare("DELETE FROM listings WHERE user_id = ?").bind(userId).run();
-  } catch (error) {
-    if (!listingsTableMissing(error)) console.error("Hapus semua iklan gagal:", error instanceof Error ? error.message : error);
-  }
 };
 const LISTING_COLUMNS =
   "l.id, l.item_id, l.name, l.variant, l.condition, l.completeness, l.minus, l.area, CASE WHEN l.photo_key IS NULL THEN 0 ELSE 1 END AS has_photo, l.appraisal_json, l.price, l.title, l.description, l.status, l.sold_price, l.sold_at, l.created_at, l.updated_at, i.status AS item_status, CASE WHEN i.photo_key IS NULL THEN 0 ELSE 1 END AS item_has_photo, i.updated_at AS item_updated_at";
@@ -17612,19 +17612,6 @@ const sanitizeCollectibleFields = (raw: Record<string, unknown>): { ok: true; fi
   return { ok: true, fields: f };
 };
 
-const deleteAllCollectiblesForUser = async (env: Env, userId: string) => {
-  try {
-    const rows = await env.DB.prepare("SELECT photo_key FROM collectibles WHERE user_id = ? AND photo_key IS NOT NULL").bind(userId).all<{ photo_key: string }>();
-    await deleteItemPhotos(env, (rows.results ?? []).map((r) => r.photo_key));
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM collectibles WHERE user_id = ?").bind(userId),
-      env.DB.prepare("DELETE FROM collectible_value_history WHERE user_id = ?").bind(userId),
-    ]);
-  } catch (error) {
-    if (!collectiblesTableMissing(error)) console.error("Hapus semua koleksi gagal:", error instanceof Error ? error.message : error);
-  }
-};
-
 // Nilai total (IDR) koleksi user + catat titik jejak hari ini (UPSERT).
 const snapshotCollectibleValue = async (env: Env, userId: string) => {
   const { results } = await env.DB.prepare("SELECT kind, quantity, purchase_price, manual_value, market_price, market_currency FROM collectibles WHERE user_id = ?")
@@ -18142,7 +18129,7 @@ async function handlePublicFeed(request: Request, env: Env, pathname: string) {
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${icsDate(r.next_date)}`,
         `RRULE:${rule}`,
-        `SUMMARY:${icsText(recurringCalendarTitle(r).summary)}`,
+        `SUMMARY:${icsText(recurringCalendarTitle(r))}`,
         `DESCRIPTION:${icsText(`Transaksi rutin Leosiqra (${r.type}, ${r.interval}).${r.note ? ` ${r.note}` : ""}`)}`,
         "END:VEVENT",
       ].join("\r\n")
@@ -19997,17 +19984,6 @@ const STORY_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 const storiesTableMissing = (e: unknown) => e instanceof Error && /no such table: stories/i.test(e.message);
 const STORY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const deleteAllStoriesForUser = async (env: Env, userId: string) => {
-  try {
-    const rows = await env.DB.prepare("SELECT photo_key, ai_key FROM stories WHERE user_id = ?").bind(userId).all<{ photo_key: string | null; ai_key: string | null }>();
-    const keys = (rows.results ?? []).flatMap((r) => [r.photo_key, r.ai_key]).filter((k): k is string => Boolean(k));
-    if (keys.length && env.FILES_BUCKET) for (let i = 0; i < keys.length; i += 900) await env.FILES_BUCKET.delete(keys.slice(i, i + 900));
-    await env.DB.prepare("DELETE FROM stories WHERE user_id = ?").bind(userId).run();
-  } catch (e) {
-    if (!storiesTableMissing(e)) console.error("Hapus cerita gagal:", e instanceof Error ? e.message : e);
-  }
-};
-
 // Ringkasan hari itu (sentuhan Leosiqra): uang keluar/masuk & menit fokus.
 const storyDaySummary = async (env: Env, userId: string, date: string) => {
   const tx = await env.DB.prepare(
@@ -21294,6 +21270,8 @@ const terimaEmailMasuk = (env: Env, pesan: PesanEmail) =>
   terimaEmail(env.DB, pesan, {
     htmlKeTeks: htmlToText,
     bacaAi: async (userId, teks) => {
+      // Tanpa izin AI, email yang formatnya belum dikenal masuk Kotak Masuk kosong untuk diisi sendiri.
+      if (await izinKurang(env.DB, userId, ["ai"])) return { ok: false, bukanTransaksi: false };
       const ai = await aiExtractTransaction(env, userId, { text: teks });
       return ai.ok ? ai : { ok: false, bukanTransaksi: aiSaysNotTransaction(ai) };
     },
@@ -22666,7 +22644,7 @@ async function handleCreateFeedback(request: Request, env: Env) {
   await sendTelegramNotification(
     env,
     `<b>${FEEDBACK_CATEGORIES[category]} baru</b>${rating ? ` · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}` : ""}\n` +
-      `Dari: ${escapeHtml(user.name || "-")} (${escapeHtml(user.email)})\n` +
+      `Dari: ${escapeHtml(user.name || "-")} (${escapeHtml(samarkanEmail(user.email))})\n` +
       (page ? `Halaman: ${escapeHtml(page)} · ${platform}\n` : "") +
       `\n${escapeHtml(message.length > 600 ? message.slice(0, 600) + "…" : message)}`
   );
@@ -23968,6 +23946,27 @@ const cleanupNotifications = async (env: Env) => {
     await env.DB.prepare("DELETE FROM native_push_tokens WHERE session_id NOT IN (SELECT id FROM sessions)").run();
   } catch (error) {
     if (!isMissingNativePushTable(error)) throw error;
+  }
+};
+
+// Data teknis yang sudah tidak dipakai. Lamanya harus sama dengan yang ditulis di Kebijakan Privasi.
+const hariLalu = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
+const bersihkanDataLama = async (env: Env) => {
+  const tugas: [string, string][] = [
+    ["DELETE FROM sessions WHERE expires_at < ?", hariLalu(7)],
+    ["DELETE FROM login_otps WHERE created_at < ?", hariLalu(30)],
+    ["DELETE FROM login_approvals WHERE created_at < ?", hariLalu(30)],
+    ["DELETE FROM password_reset_tokens WHERE created_at < ?", hariLalu(30)],
+    ["DELETE FROM mcp_oauth_codes WHERE created_at < ?", hariLalu(7)],
+    // Usulan dari notifikasi & email yang sudah diputuskan (disimpan atau diabaikan).
+    ["DELETE FROM inbox_items WHERE status <> 'BARU' AND COALESCE(decided_at, created_at) < ?", hariLalu(90)],
+  ];
+  for (const [sql, batas] of tugas) {
+    try {
+      await env.DB.prepare(sql).bind(batas).run();
+    } catch (error) {
+      if (!/no such table/i.test(error instanceof Error ? error.message : "")) console.error("Bersihkan data lama:", error);
+    }
   }
 };
 
@@ -27938,6 +27937,28 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
         return await handleLoginCode(request, env);
       }
 
+      if (url.pathname === "/api/public/pengelola" && request.method === "GET") {
+        return await handlePengelola(env);
+      }
+
+      if (url.pathname.startsWith("/api/member/")) {
+        const perlu = izinUntukRute(request.method, url.pathname);
+        if (perlu.length) {
+          const auth = await requireSession(env, request);
+          if (auth.error) return auth.error;
+          const kurang = await izinKurang(env.DB, auth.session.user.id, perlu);
+          if (kurang) return json(jawabanButuhIzin(kurang), { status: 403 });
+        }
+      }
+
+      if (url.pathname === "/api/member/izin") {
+        return await handleIzin(request, env);
+      }
+
+      if (url.pathname === "/api/member/privasi/riwayat") {
+        return await handleRiwayatPrivasi(request, env, url);
+      }
+
       if (url.pathname === "/api/auth/persetujuan" && request.method === "GET") {
         return await handleLoginApprovalStatus(request, env);
       }
@@ -28772,6 +28793,7 @@ const worker = {
     ctx.waitUntil(processShopRecurring(env).catch((error) => console.error("Biaya rutin usaha:", error)));
     ctx.waitUntil(sendSubscriptionReminders(env).catch((error) => console.error("Pengingat langganan:", error)));
     ctx.waitUntil(cleanupNotifications(env).catch((error) => console.error("Bersihkan notifikasi:", error)));
+    ctx.waitUntil(bersihkanDataLama(env));
     // Senin: wawasan mingguan; tanggal 1: rekap bulan lalu (push, bisa dimatikan user).
     ctx.waitUntil(sendInsightPushes(env).catch((error) => console.error("Wawasan push:", error)));
   },

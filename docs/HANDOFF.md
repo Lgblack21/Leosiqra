@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.68.2; app 1.1.0)
+Terakhir diperbarui: 2026-12-28 (deploy terakhir: web 4.68.2; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-28 — 4.76.0 (web + Worker), menunggu "gas": legal, privasi, dan hapus akun.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-0k3nw7`.
+  **Izin:** `cloudflare/src/izin.ts` + `src/lib/persetujuan.ts`. Satu gerbang di `routeRequest` menolak rute AI/kesehatan (403 `butuh_izin`) sampai user setuju; klien menampilkan `LembarIzin` lalu mengulang permintaannya. **Rute AI atau kesehatan baru wajib ditambah di `izinUntukRute`.** Isi penjelasan berubah berarti → naikkan `VERSI_IZIN`. Semua user lama akan ditanya sekali.
+  **Hapus akun/reset:** `cloudflare/src/hapus-akun.ts`. **Tabel atau folder R2 baru yang menyimpan data user wajib ditambah di daftarnya.** Pembayaran yang disetujui tinggal nominal, paket, tanggal di `admin_logs` (pembukuan).
+  **Dokumen legal:** teks dua bahasa di `src/lib/legal/dokumen/*`, kerangka `HalamanLegal`. Ganti isi berarti → ubah tanggal `BERLAKU` dan `VERSI_KETENTUAN`. Nama, NIB, dan alamat pengelola diisi superadmin di Admin › Pengaturan › Identitas Pengelola, **jangan ditulis di repo (publik)**.
+  `/contact` sekarang halaman publik; pembayaran member pindah ke `/pembayaran`. Cron harian membersihkan sesi kedaluwarsa, kode lama, dan usulan Kotak Masuk yang sudah diputuskan > 90 hari. Diperbaiki juga: `/api/feed` kalender 500 sejak 4.71.0 kalau ada transaksi rutin.
+  Teruji di Worker lokal (hapus akun, izin, riwayat, pengelola, email tanpa izin AI, cron) dan layar HP/web id/en. Belum: hapus gambar Cloudinary sungguhan, email konfirmasi Resend sungguhan, HP asli.
 - **2026-12-28 — 4.75.2 (web), diminta Bos 28 Des: kartu status sumber di Kotak Masuk dihapus.** `InboxControls` kini hanya tampil kalau belum ada sumber ("Pilih sumber") atau gagal memuat. Kartu sumber di Pengaturan bisa dibuka-tutup (`KartuSumber`). Tanpa SQL, native & Worker tidak berubah.
 - **2026-12-28 — 4.75.1 (web saja), menunggu "gas": menu Kirim data ke email di Pengaturan → Profil & akun.** Tanpa SQL, Worker & native tidak berubah. Tampilan `kirim-email` (`KirimDataView`).
 - **2026-12-28 — 4.75.0 (web + satu kalimat notifikasi Worker), di-"gas" Bos 28 Des bareng 4.74.0 (PR 106 + 107): susunan Pengaturan dirapikan.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-d2zbx0`.

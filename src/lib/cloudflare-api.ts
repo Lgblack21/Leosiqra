@@ -1,5 +1,7 @@
 import { bacaJawaban, bolehDisalin, lupakanAkun, modeAplikasi, simpanJawaban } from './offline/simpanan';
 import { tempelkan } from './offline/tempelan';
+import { mintaIzin } from './mintaIzin';
+import { KODE_BUTUH_IZIN, type JenisIzin } from './persetujuan';
 
 export type CloudflareApiOptions = RequestInit & {
   json?: unknown;
@@ -64,6 +66,19 @@ export async function cloudflareApi<T>(path: string, options: CloudflareApiOptio
   return structuredClone(await promise);
 }
 
+// Fitur AI & kesehatan menunggu izin pengguna (persetujuan.ts): tampilkan lembar izinnya, lalu ulangi
+// permintaan yang sama. Paling banyak dua izin untuk satu permintaan (foto makanan butuh keduanya).
+async function kirim<T>(path: string, options: CloudflareApiOptions): Promise<T> {
+  for (let ke = 0; ; ke++) {
+    try {
+      return await kirimSekali<T>(path, options);
+    } catch (e) {
+      const { code, izin } = e as { code?: string; izin?: JenisIzin };
+      if (code !== KODE_BUTUH_IZIN || !izin || ke >= 2 || !(await mintaIzin(izin))) throw e;
+    }
+  }
+}
+
 const SALINAN_SETELAH_MS = 8_000;
 export const DATA_TELAT_TIBA = 'leosiqra:data-telat-tiba';
 
@@ -106,7 +121,7 @@ async function request<T>(path: string, options: CloudflareApiOptions): Promise<
   }
 }
 
-async function kirim<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...options }: CloudflareApiOptions): Promise<T> {
+async function kirimSekali<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...options }: CloudflareApiOptions): Promise<T> {
   void _tanpa;
   const url = path.startsWith('http') ? path : `${defaultBaseUrl}${path}`;
   const headers = new Headers(options.headers);
@@ -149,12 +164,18 @@ async function kirim<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...option
     if (!response.ok) {
       // 5xx tanpa JSON = gangguan sebelum sampai ke Worker, bukan jawaban aplikasi.
       if (!terbaca && response.status >= 500 && modeAplikasi()) throw new GagalJaringan();
-      const { error: pesan, code, sisa } = (data as { error?: string; code?: string; sisa?: number } | undefined) ?? {};
+      const { error: pesan, code, sisa, izin } =
+        (data as { error?: string; code?: string; sisa?: number; izin?: JenisIzin } | undefined) ?? {};
       // Aplikasi: dikunci server (kunci aplikasi) atau akun dipakai di HP lain → layar kunci di KunciAplikasi.
       if (typeof window !== 'undefined' && (response.status === 423 || code === 'device_moved' || code === 'pin_blocked')) {
         window.dispatchEvent(new CustomEvent(KUNCI_EVENT, { detail: { code: code ?? 'app_locked', pesan } }));
       }
-      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), { status: response.status, code, sisa });
+      throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), {
+        status: response.status,
+        code,
+        sisa,
+        izin,
+      });
     }
     // Terputus di tengah jawaban, atau halaman login Wi-Fi umum yang menyamar jadi jawaban.
     if (!terbaca) throw new GagalJaringan();

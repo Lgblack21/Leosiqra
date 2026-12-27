@@ -23,13 +23,15 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
   const [confirmText, setConfirmText] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<{ acuan: string | null; emailTerkirim: boolean } | null>(null);
 
   useEffect(() => onAuthStateChanged(auth, setUser), []);
   const needsPassword = user?.hasPassword !== false;
 
+  const selesai = () => window.location.replace(afterPath);
   const close = () => {
-    if (loading || done) return;
+    if (loading) return;
+    if (done) return selesai();
     setOpen(false);
     setPw('');
     setConfirmText('');
@@ -48,20 +50,17 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
     }
     setLoading(true);
     try {
-      await cloudflareApi('/api/member/account/delete', {
+      const hasil = await cloudflareApi<{ acuan: string | null; emailTerkirim: boolean }>('/api/member/account/delete', {
         method: 'POST',
         json: { confirm: confirmText, ...(needsPassword ? { currentPassword: pw } : {}) },
       });
-      setDone(true);
+      setDone(hasil);
       try {
         localStorage.clear();
         sessionStorage.clear();
       } catch {
         /* diblokir — tidak apa-apa */
       }
-      setTimeout(() => {
-        window.location.replace(afterPath);
-      }, 2500);
     } catch (e) {
       setError(e instanceof Error ? e.message : tr('Gagal menghapus akun. Coba lagi.'));
     } finally {
@@ -84,9 +83,18 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
 
       <Modal isOpen={open} onClose={close} title={tr('Hapus Akun')} maxWidth="max-w-md">
         {done ? (
-          <p className="rounded-xl bg-emerald-50 p-5 text-center text-sm text-emerald-700">
-            {tr('Akunmu sudah dihapus. Terima kasih sudah memakai Leosiqra.')}
-          </p>
+          <div className="space-y-4">
+            <p role="status" className="rounded-xl bg-emerald-50 p-5 text-sm leading-relaxed text-emerald-800">
+              {!done.acuan
+                ? tr('Akunmu sudah dihapus. Terima kasih sudah memakai Leosiqra.')
+                : done.emailTerkirim
+                  ? tr('Akunmu sudah dihapus. Nomor acuan: {a}. Konfirmasinya juga dikirim ke emailmu.', { a: done.acuan })
+                  : tr('Akunmu sudah dihapus. Nomor acuan: {a}. Simpan nomor ini kalau butuh bukti.', { a: done.acuan })}
+            </p>
+            <button type="button" onClick={selesai} className="w-full rounded-full bg-slate-900 py-3.5 text-sm font-bold text-white">
+              {tr('Selesai')}
+            </button>
+          </div>
         ) : (
           <div className="space-y-4">
             <div className="flex items-start gap-3 rounded-xl bg-rose-50 p-4">

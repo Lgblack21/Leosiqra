@@ -26,7 +26,7 @@ const FAQ: { q: Teks; a: Teks }[] = [
   },
   {
     q: 'Bagaimana menghapus data saya?',
-    a: 'Seluruh data keuangan bisa Anda hapus sendiri lewat **Pengaturan → Privasi & keamanan → Atur ulang data**. Akun bisa Anda hapus sendiri di **Pengaturan → Privasi & keamanan → Hapus akun** (web) atau tab **Profil → Hapus akun** (aplikasi) — langkahnya ada di [Kebijakan Privasi](/privacy#hapus-akun). Tidak bisa masuk lagi? Hubungi kami lewat kontak di atas dari alamat email akun Anda.',
+    a: 'Seluruh data keuangan bisa Anda hapus sendiri lewat **Pengaturan → Privasi & keamanan → Atur ulang data**. Akun bisa Anda hapus sendiri di **Pengaturan → Privasi & keamanan → Hapus akun** (web) atau tab **Profil → Hapus akun** (aplikasi) — langkahnya ada di [Hapus Akun](/delete-account). Tidak bisa masuk lagi? Hubungi kami lewat kontak di atas dari alamat email akun Anda.',
   },
   {
     q: 'Apakah data saya aman?',

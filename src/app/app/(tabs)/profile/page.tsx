@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   BellRing,
+  Fingerprint,
   ChevronRight,
   Coins,
   Globe,
@@ -225,6 +226,13 @@ export default function ProfilePage() {
                 'Keamanan akun',
                 'Kata sandi, verifikasi 2 langkah, sesi login',
                 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+              ],
+              [
+                '/app/privasi',
+                Fingerprint,
+                'Pusat Privasi',
+                'Izin AI, data kesehatan, riwayat, dokumen',
+                'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
               ],
               [
                 '/app/catat-otomatis',

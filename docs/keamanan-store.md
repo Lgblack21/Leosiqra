@@ -19,7 +19,7 @@ jenis baru, perbarui tiga-tiganya (halaman `/privacy`, file ini, privacy manifes
 | Lampiran/foto di R2 privat, per user, jenis file dicek dari isi, disajikan dengan CSP sandbox | Worker |
 | Android: tanpa cleartext (targetSdk 36, `cleartext: false`), sesi/cookie WebView **tidak ikut cadangan** Google Drive/pindah HP | `AndroidManifest.xml`, `res/xml/*_rules.xml` |
 | iOS: privacy manifest, tanpa pelacakan, tanpa enkripsi non-standar | `PrivacyInfo.xcprivacy`, `Info.plist` |
-| Hapus akun mandiri dari aplikasi & web (+ URL publik untuk Play) | PR #29 — `/privacy#hapus-akun` |
+| Hapus akun mandiri dari aplikasi & web (+ URL publik untuk Play) | PR #29; halaman publik `/delete-account` (4.76.0, anchor lama `/privacy#hapus-akun` tetap ada) |
 | Secret hanya di env Cloudflare, tidak di repo | `wrangler secret`, dicek pemindai |
 
 ## Google Play — Data safety
@@ -27,7 +27,10 @@ jenis baru, perbarui tiga-tiganya (halaman `/privacy`, file ini, privacy manifes
 - **Apakah aplikasi mengumpulkan atau membagikan data pengguna?** Ya (mengumpulkan).
 - **Dienkripsi saat dikirim?** Ya (semua lewat HTTPS).
 - **Pengguna bisa minta data dihapus?** Ya — di aplikasi (Profil → Hapus akun) dan
-  URL: `https://www.leosiqra.com/privacy#hapus-akun`.
+  URL: `https://www.leosiqra.com/delete-account?lang=en`.
+- **URL kebijakan privasi:** `https://www.leosiqra.com/privacy?lang=en`.
+- **Persetujuan (4.76.0):** AI pihak ketiga dan data kesehatan minta izin terpisah sebelum dipakai (`cloudflare/src/izin.ts`),
+  sesuai Apple 5.1.2(i) dan User Data Play. Reviewer bisa mencabutnya di Pengaturan › Privasi & keamanan.
 - **Dibagikan ke pihak ketiga?** Tidak. Penyedia layanan yang memproses atas nama
   Leosiqra (Cloudflare hosting, OpenRouter untuk AI, Google untuk login/notifikasi/suara)
   menurut aturan Play **bukan** "berbagi".
@@ -69,7 +72,7 @@ terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak
 **Langkah untuk reviewer (kolom App access, bersama akun demo):**
 
 > 1. Sign in with the demo account. 2. Open Settings (Pengaturan) > Notifikasi & email bank. 3. Read the disclosure and tap
-> "Setuju & buka izin Android", then enable access for Leosiqra. 4. Tick a bank or e-wallet app installed on the device
+> "Aktifkan Notification Reader", then enable access for Leosiqra. 4. Tick a bank or e-wallet app installed on the device
 > (tap "Bankku tidak ada di daftar" to pick any app). 5. When that app posts a transaction notification containing a
 > rupiah amount, Leosiqra shows its own notification; tap it to save or reject the transaction.
 
