@@ -6,9 +6,8 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { rapikanPengelola, type Pengelola } from '@/lib/legal/pengelola';
 
 const KOLOM: { k: keyof Pengelola; label: string; contoh: string; ket: string }[] = [
-  { k: 'nama', label: 'Nama pengelola', contoh: 'Sesuai NIB', ket: 'Nama perorangan yang tertulis di NIB.' },
-  { k: 'nib', label: 'NIB', contoh: '13 angka', ket: 'Cek di oss.go.id. Harus 13 angka tanpa spasi.' },
-  { k: 'alamat', label: 'Alamat korespondensi', contoh: 'Jalan, kota, kode pos', ket: 'Tampil ke semua orang. Boleh alamat surat, tidak harus rumah.' },
+  { k: 'nama', label: 'Nama pengelola', contoh: 'Nama lengkap', ket: 'Samakan dengan nama di NIB. Nomor NIB-nya tidak ditampilkan.' },
+  { k: 'alamat', label: 'Alamat korespondensi', contoh: 'Kota, provinsi, negara', ket: 'Tampil ke semua orang. Cukup kota dan provinsi, jangan alamat rumah.' },
   { k: 'emailPrivasi', label: 'Email privasi', contoh: 'support@leosiqra.com', ket: 'Harus @leosiqra.com dan sudah aktif di Email Routing. Kosong berarti support@leosiqra.com.' },
   { k: 'telepon', label: 'Telepon / WhatsApp', contoh: '08xx', ket: 'Nomor untuk pengaduan. Tampil ke semua orang.' },
   { k: 'pse', label: 'Nomor tanda daftar PSE', contoh: 'Kosongkan kalau belum terbit', ket: 'Isi hanya kalau tanda daftar dari Komdigi sudah terbit.' },
@@ -52,7 +51,7 @@ export function FormPengelola({ awal, tersimpan }: { awal?: Pengelola; tersimpan
         <div>
           <h3 className="text-sm font-black text-slate-900">Identitas Pengelola</h3>
           <p className="fs-12 text-slate-500">
-            Tampil di semua halaman legal dan bisa dibaca siapa saja. Yang kosong ditulis “Belum dilengkapi”.
+            Tampil di semua halaman legal dan bisa dibaca siapa saja. Nama, alamat, dan email yang kosong memakai isi bawaan.
           </p>
         </div>
       </div>

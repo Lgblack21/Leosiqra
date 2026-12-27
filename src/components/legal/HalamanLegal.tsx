@@ -9,9 +9,8 @@ import { Kaya } from '@/components/situs/Kaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { setBahasa, useBahasa } from '@/lib/bahasaDepan';
-import { EMAIL_RESMI } from '@/lib/kontak';
 import { cn } from '@/lib/utils';
-import { rapikanPengelola, type Pengelola } from '@/lib/legal/pengelola';
+import { PENGELOLA_BAWAAN, rapikanPengelola, type Pengelola } from '@/lib/legal/pengelola';
 import type { BahasaLegal, Dokumen } from '@/lib/legal/dokumen/tipe';
 
 const BERLAKU = { id: '28 Desember 2026', en: '28 December 2026' };
@@ -32,15 +31,11 @@ const T = {
     isi: 'Daftar isi',
     lain: 'Dokumen lain',
     pengelola: 'Pengelola Leosiqra',
-    nama: 'Nama',
-    nib: 'NIB',
+    nama: 'Nama pengelola',
     alamat: 'Alamat korespondensi',
     email: 'Email',
     telepon: 'Telepon / WhatsApp',
     pse: 'Tanda daftar PSE',
-    perorangan: 'Usaha perseorangan',
-    kosong: 'Belum dilengkapi',
-    gagal: 'Data pengelola belum bisa dimuat. Hubungi kami lewat email di bawah ini.',
     bahasa: 'Bahasa dokumen',
   },
   en: {
@@ -49,15 +44,11 @@ const T = {
     isi: 'Contents',
     lain: 'Other documents',
     pengelola: 'Operator of Leosiqra',
-    nama: 'Name',
-    nib: 'Business ID (NIB)',
+    nama: 'Operator name',
     alamat: 'Correspondence address',
     email: 'Email',
     telepon: 'Phone / WhatsApp',
     pse: 'Electronic system (PSE) registration',
-    perorangan: 'Sole proprietor',
-    kosong: 'Not provided yet',
-    gagal: 'Operator details could not be loaded. Contact us by the email below.',
     bahasa: 'Document language',
   },
 };
@@ -172,7 +163,7 @@ export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React
   const t = T[b];
   const bagian = useMemo(() => urai(dok.isi[b]), [dok, b]);
   const [aktif, setAktif] = useState(bagian[0]?.id);
-  const [pengelola, setPengelola] = useState<Pengelola | 'gagal' | null>(null);
+  const [pengelola, setPengelola] = useState<Pengelola>(PENGELOLA_BAWAAN);
   const [diToko, setDiToko] = useState(false);
 
   useEffect(() => {
@@ -183,7 +174,7 @@ export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React
     setDiToko(hideDigitalPurchases());
     cloudflareApi<{ item: unknown }>('/api/public/pengelola')
       .then((r) => setPengelola(rapikanPengelola(r.item)))
-      .catch(() => setPengelola('gagal'));
+      .catch(() => {}); // gagal dimuat: isi bawaan tetap tampil
   }, []);
 
   useEffect(() => {
@@ -201,18 +192,16 @@ export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React
     return () => io.disconnect();
   }, [bagian]);
 
-  const p = pengelola && pengelola !== 'gagal' ? pengelola : null;
-  const email = p?.emailPrivasi || EMAIL_RESMI.support;
-  const identitas: [string, string][] = p
-    ? [
-        [t.nama, p.nama ? `${p.nama} (${t.perorangan})` : t.kosong],
-        [t.nib, p.nib || t.kosong],
-        [t.alamat, p.alamat || t.kosong],
-        [t.email, email],
-        ...(p.telepon ? [[t.telepon, p.telepon] as [string, string]] : []),
-        ...(p.pse ? [[t.pse, p.pse] as [string, string]] : []),
-      ]
-    : [];
+  const email = pengelola.emailPrivasi;
+  const alamat =
+    b === 'en' && pengelola.alamat === PENGELOLA_BAWAAN.alamat ? 'Bogor, West Java, Indonesia' : pengelola.alamat;
+  const identitas = [
+    [t.nama, pengelola.nama],
+    [t.alamat, alamat],
+    [t.email, email],
+    [t.telepon, pengelola.telepon],
+    [t.pse, pengelola.pse],
+  ].filter(([, v]) => v);
 
   const daftarIsi = (
     <nav aria-label={t.isi} className="space-y-0.5">
@@ -287,35 +276,26 @@ export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React
 
             <div className="min-w-0">
               {children}
-              <section aria-labelledby="pengelola-h" className="mb-10 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200 sm:p-6">
+              <section aria-labelledby="pengelola-h" className="mb-10 rounded-2xl p-5 ring-1 ring-slate-200 sm:p-6">
                 <h2 id="pengelola-h" className="fs-16 font-bold text-slate-900">
                   {t.pengelola}
                 </h2>
-                {pengelola === 'gagal' ? (
-                  <p className="mt-2 fs-14 text-slate-600">
-                    {t.gagal}{' '}
-                    <a href={`mailto:${email}`} className="font-bold text-brand-blue">
-                      {email}
-                    </a>
-                  </p>
-                ) : (
-                  <dl className="mt-3 grid min-h-28 gap-x-6 gap-y-1.5 fs-14 sm:grid-cols-[13rem_1fr]">
-                    {identitas.map(([k, v]) => (
-                      <div key={k} className="contents">
-                        <dt className="text-slate-500">{k}</dt>
-                        <dd className={cn('mb-1.5 whitespace-pre-line sm:mb-0', v === t.kosong ? 'text-slate-500' : 'font-semibold text-slate-900')}>
-                          {v === email ? (
-                            <a href={`mailto:${email}`} className="text-brand-blue">
-                              {email}
-                            </a>
-                          ) : (
-                            v
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
+                <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {identitas.map(([k, v]) => (
+                    <div key={k} className="min-w-0">
+                      <dt className="fs-14 text-slate-500">{k}</dt>
+                      <dd className="mt-0.5 whitespace-pre-line break-words fs-14 font-semibold text-slate-900">
+                        {v === email ? (
+                          <a href={`mailto:${email}`} className="text-brand-blue hover:underline">
+                            {email}
+                          </a>
+                        ) : (
+                          v
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </section>
 
               {bagian.map((s) => (
