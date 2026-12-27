@@ -19,7 +19,7 @@ import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { ClipboardList } from 'lucide-react';
 import { Target } from 'lucide-react';
-import { Bot } from 'lucide-react';
+import { Bot, MailCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Panduan Keuangan Pribadi | Leosiqra',
@@ -156,6 +156,12 @@ const GUIDES = [
     icon: HandCoins,
     title: 'Catatan Hutang Piutang',
     desc: 'Kolom wajib, contoh tabel, mencatat cicilan dan pelunasan, dan kesalahan yang membuat sisa salah.',
+  },
+  {
+    href: '/panduan/teruskan-email-bank',
+    icon: MailCheck,
+    title: 'Teruskan Email Bank ke Leosiqra',
+    desc: 'Tutorial bergambar mengatur Gmail sekali, supaya email transaksi bank jadi usulan catatan.',
   },
   {
     href: '/panduan/mcp',

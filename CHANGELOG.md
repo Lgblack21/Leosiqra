@@ -249,6 +249,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.70.0 | 27 Des 2026 | Baca notifikasi bank & e-wallet di HP Android |
 | 4.71.0 | 27 Des 2026 | Catat otomatis dari email bank |
 | 4.72.0 | 27 Des 2026 | Kirim data keuangan ke emailmu |
+| 4.73.0 | 27 Des 2026 | Tutorial teruskan email bank |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -262,6 +263,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.73.0 — 2026-12-27 — Tutorial teruskan email bank
+
+- Mengatur Gmail supaya meneruskan email bank sekarang ada tutorialnya: tujuh langkah bergambar, satu per satu, di web dan
+  aplikasi HP. Buka Pengaturan → Pembaca Notifikasi, atau di HP Kotak Masuk → **Atur sumber**.
+- Langkahnya mencakup dua tampilan Gmail, dan diingat waktu kamu pindah ke Gmail lalu kembali.
+- Tutorial lengkapnya juga bisa dibaca di halaman Panduan, tanpa login.
 
 ## 4.72.0 — 2026-12-27 — Kirim data keuangan ke emailmu
 

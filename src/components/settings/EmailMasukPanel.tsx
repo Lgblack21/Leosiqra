@@ -5,6 +5,7 @@ import { ArrowRight, Check, Copy, Loader2, Mail, MailCheck, ShieldCheck } from '
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { BANK_EMAIL } from '@/lib/bankEmail';
+import { GambarGmail } from '@/components/settings/GambarGmail';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
@@ -24,15 +25,35 @@ const SETELAN_GMAIL = 'https://mail.google.com/mail/u/0/#settings/fwdandpop';
 // Alamat email atau domain saja: teksnya ditempel user ke filter Gmail.
 const PENGIRIM = /^[^\s@"()]*@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
+const KUNCI_TAHAP = 'leosiqra_tutorial_email';
+const KUNCI_BANK = 'leosiqra_tutorial_email_bank';
+const bacaTahap = () => {
+  try {
+    return Math.max(0, Number(localStorage.getItem(KUNCI_TAHAP)) || 0);
+  } catch {
+    return 0; // juga saat dirender di server; isinya baru tampil sesudah data dimuat
+  }
+};
+
+const bacaBank = (): string[] => {
+  try {
+    const isi: unknown = JSON.parse(localStorage.getItem(KUNCI_BANK) ?? '[]');
+    return Array.isArray(isi) ? isi.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+
 export function EmailMasukPanel() {
   const { tr, trBebas, tgl } = useTeks();
   const { toast, confirm } = useFeedback();
   const [data, setData] = useState<Status | null>(null);
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState(false);
-  const [bank, setBank] = useState<string[]>([]);
+  const [bank, setBank] = useState<string[]>(bacaBank);
   const [lain, setLain] = useState('');
   const [disalin, setDisalin] = useState('');
+  const [tahap, setTahap] = useState(bacaTahap);
 
   const muat = useCallback(async () => {
     try {
@@ -124,17 +145,186 @@ export function EmailMasukPanel() {
       </button>
     </div>
   );
-  const langkah = (n: number, judul: string, isi: React.ReactNode) => (
-    <li className="flex gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 fs-12 font-bold text-indigo-700">
-        {n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="fs-14 font-semibold text-slate-900">{judul}</p>
-        {isi}
-      </div>
-    </li>
+  const teks = (isi: string) => <p className="fs-14 leading-relaxed text-slate-600">{isi}</p>;
+  const catatan = (isi: string) => (
+    <p className="rounded-2xl bg-amber-50 p-3 fs-13 leading-relaxed text-amber-900 ring-1 ring-amber-200">{isi}</p>
   );
+  const alamat = data?.alamat ?? '';
+  const langkah: { judul: string; isi: React.ReactNode }[] = [
+    {
+      judul: tr('Buka setelan penerusan Gmail'),
+      isi: (
+        <>
+          {teks(
+            tr(
+              'Pakai komputer, atau Chrome di tablet/HP dengan mode Situs desktop. Aplikasi Gmail tidak punya setelan ini.',
+            ),
+          )}
+          <GambarGmail jenis="setelan" />
+          {teks(tr('Klik ikon gerigi, Lihat semua setelan, lalu tab Penerusan dan POP/IMAP.'))}
+          <a
+            href={SETELAN_GMAIL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 fs-14 font-semibold text-indigo-600 hover:underline"
+          >
+            {tr('Buka setelan Gmail')} <ArrowRight size={13} />
+          </a>
+          {catatan(
+            tr(
+              'Punya beberapa akun Google? Pastikan yang terbuka Gmail yang terdaftar di bankmu. Lihat foto profil di kanan atas.',
+            ),
+          )}
+        </>
+      ),
+    },
+    {
+      judul: tr('Masukkan alamat khususmu'),
+      isi: (
+        <>
+          {kotakSalin(alamat)}
+          <p className="fs-14 font-semibold text-slate-900">{tr('Kalau ada tombol Tambahkan alamat penerusan')}</p>
+          <GambarGmail jenis="tombol" alamat={alamat} />
+          {teks(tr('Klik tombolnya, tempel alamat tadi, lalu klik Berikutnya, Lanjutkan, dan OK.'))}
+          <p className="fs-14 font-semibold text-slate-900">{tr('Kalau yang ada kotak kosong')}</p>
+          <GambarGmail jenis="kotak" alamat={alamat} />
+          {teks(tr('Pilih Teruskan salinan email yang masuk ke, tempel alamat tadi, lalu klik Simpan Perubahan.'))}
+          {catatan(
+            tr(
+              'Muncul tulisan Anda meneruskan email Anda ke alamat catat-…? Berarti sudah aktif. Lewati langkah 3 dan lanjut ke langkah 4.',
+            ),
+          )}
+          {catatan(
+            tr(
+              'Muncul pesan Alamat penerusan tidak valid? Kalau alamat catat-… sudah tertulis di setelan itu, artinya sudah tersimpan. Tekan Oke, muat ulang, lalu lanjut ke langkah 4.',
+            ),
+          )}
+        </>
+      ),
+    },
+    {
+      judul: tr('Setujui konfirmasi dari Gmail'),
+      isi: (
+        <>
+          {teks(
+            tr(
+              'Kembali ke halaman ini dan tunggu beberapa menit. Kotak kuning Gmail minta konfirmasi akan muncul di atas. Buka halaman konfirmasinya, setujui, lalu ketuk Sudah dikonfirmasi.',
+            ),
+          )}
+          {catatan(
+            tr(
+              'Kalau di Gmail sudah tertulis Anda meneruskan email Anda ke alamat catat-…, konfirmasinya bisa tidak muncul. Langsung lanjut ke langkah 4.',
+            ),
+          )}
+        </>
+      ),
+    },
+    {
+      judul: tr('Matikan penerusan semua email'),
+      isi: (
+        <>
+          {teks(tr('Muat ulang setelan Gmail tadi, pilih Nonaktifkan, lalu Simpan Perubahan.'))}
+          <GambarGmail jenis="nonaktif" alamat={alamat} />
+          {catatan(
+            tr('Jangan dilewat. Kalau dibiarkan menyala, semua email masukmu ikut diteruskan, bukan hanya dari bank.'),
+          )}
+        </>
+      ),
+    },
+    {
+      judul: tr('Pilih bank & e-wallet yang kamu pakai'),
+      isi: (
+        <>
+          {teks(tr('Ketuk yang mengirim email transaksi ke Gmail-mu. Boleh lebih dari satu.'))}
+          <div className="flex flex-wrap gap-2">
+            {BANK_EMAIL.map(({ nama }) => {
+              const pilih = bank.includes(nama);
+              return (
+                <button
+                  key={nama}
+                  type="button"
+                  aria-pressed={pilih}
+                  onClick={() => pilihBank(pilih ? bank.filter((x) => x !== nama) : [...bank, nama])}
+                  className={cn(
+                    'rounded-full px-3 py-1.5 fs-13 font-semibold ring-1',
+                    pilih
+                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-300'
+                      : 'bg-white text-slate-600 ring-slate-200',
+                  )}
+                >
+                  {nama}
+                </button>
+              );
+            })}
+          </div>
+          <input
+            value={lain}
+            onChange={(e) => setLain(e.target.value.slice(0, 200))}
+            inputMode="email"
+            placeholder={tr('Bank lain: alamat pengirim emailnya')}
+            aria-label={tr('Bank lain: alamat pengirim emailnya')}
+            className="w-full rounded-2xl bg-slate-50 px-3 py-2.5 fs-14 text-slate-800 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-300"
+          />
+          {filter ? (
+            <>
+              {teks(tr('Ini alamat pengirim dari bankmu. Ketuk Salin, lalu Lanjut.'))}
+              {kotakSalin(filter)}
+            </>
+          ) : (
+            teks(tr('Belum ada yang dipilih.'))
+          )}
+        </>
+      ),
+    },
+    {
+      judul: tr('Tempel di pencarian Gmail'),
+      isi: (
+        <>
+          {filter ? kotakSalin(filter) : catatan(tr('Pilih bankmu dulu di langkah 5.'))}
+          <GambarGmail jenis="cari" pengirim={filter || undefined} />
+          <ol className="list-decimal space-y-1.5 pl-5 fs-14 leading-relaxed text-slate-600">
+            <li>{tr('Klik ikon opsi di ujung kanan kotak pencarian Gmail.')}</li>
+            <li>{tr('Tempel teks di atas ke kolom Dari. Kolom lain biarkan kosong.')}</li>
+            <li>{tr('Klik Buat filter.')}</li>
+          </ol>
+          {catatan(tr('Kolom Dari diisi alamat bank, bukan email kamu. Jadi hanya email dari bank yang diteruskan.'))}
+        </>
+      ),
+    },
+    {
+      judul: tr('Teruskan ke Leosiqra'),
+      isi: (
+        <>
+          <GambarGmail jenis="filter" alamat={alamat} />
+          {teks(tr('Centang Teruskan ke, pilih alamat khususmu, lalu klik Buat filter.'))}
+          {teks(
+            tr(
+              'Selesai. Filter hanya berlaku untuk email baru, jadi tunggu transaksi berikutnya. Usulannya muncul di Kotak Masuk, dan status di atas berubah jadi Aktif.',
+            ),
+          )}
+        </>
+      ),
+    },
+  ];
+  const pilihBank = (daftar: string[]) => {
+    setBank(daftar);
+    try {
+      localStorage.setItem(KUNCI_BANK, JSON.stringify(daftar));
+    } catch {
+      // Penyimpanan diblokir: pilihannya saja yang tidak diingat.
+    }
+  };
+  const posisi = Math.min(tahap, langkah.length - 1);
+  const kini = langkah[posisi];
+  // Diingat supaya tidak mengulang dari awal sesudah pindah ke Gmail lalu kembali.
+  const keLangkah = (i: number) => {
+    setTahap(i);
+    try {
+      localStorage.setItem(KUNCI_TAHAP, String(i));
+    } catch {
+      // Penyimpanan diblokir: tahapnya saja yang tidak diingat.
+    }
+  };
 
   return (
     <div className="space-y-4 rounded-[24px] bg-white p-4 ring-1 ring-slate-200">
@@ -247,91 +437,59 @@ export function EmailMasukPanel() {
                 )}
               </div>
 
-              <details open={!data.terakhir} className="group">
+              <details open={!data.terakhir}>
                 <summary className="cursor-pointer fs-14 font-semibold text-indigo-600">
-                  {tr('Cara mengatur di Gmail (sekali saja)')}
+                  {tr('Tutorial mengatur Gmail (sekali saja)')}
                 </summary>
-                <ol className="mt-3 space-y-4">
-                  {langkah(
-                    1,
-                    tr('Tambahkan alamat tadi di Gmail'),
-                    <>
-                      <p className="fs-13 leading-snug text-slate-500">
-                        {tr(
-                          'Di komputer: Setelan › Lihat semua setelan › Penerusan dan POP/IMAP › Tambahkan alamat penerusan. Biarkan penerusan otomatisnya nonaktif, supaya email lain tidak ikut.',
-                        )}
-                      </p>
-                      <a
-                        href={SETELAN_GMAIL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600 hover:underline"
+                <div className="mt-3 space-y-3">
+                  <div className="flex items-center gap-1.5">
+                    {langkah.map((l, i) => (
+                      <button
+                        key={l.judul}
+                        type="button"
+                        onClick={() => keLangkah(i)}
+                        aria-label={tr('Langkah {a}: {b}', { a: i + 1, b: l.judul })}
+                        aria-current={i === posisi ? 'step' : undefined}
+                        className="flex h-8 flex-1 items-center"
                       >
-                        {tr('Buka setelan Gmail')} <ArrowRight size={13} />
-                      </a>
-                    </>,
-                  )}
-                  {langkah(
-                    2,
-                    tr('Konfirmasi'),
-                    <p className="fs-13 leading-snug text-slate-500">
-                      {tr(
-                        'Gmail mengirim permintaan konfirmasi. Tombolnya muncul di halaman ini dalam beberapa menit.',
-                      )}
-                    </p>,
-                  )}
-                  {langkah(
-                    3,
-                    tr('Pilih bank & e-wallet, lalu buat filter'),
-                    <>
-                      <div className="flex flex-wrap gap-2">
-                        {BANK_EMAIL.map(({ nama }) => {
-                          const pilih = bank.includes(nama);
-                          return (
-                            <button
-                              key={nama}
-                              type="button"
-                              aria-pressed={pilih}
-                              onClick={() => setBank(pilih ? bank.filter((x) => x !== nama) : [...bank, nama])}
-                              className={cn(
-                                'rounded-full px-3 py-1.5 fs-13 font-semibold ring-1',
-                                pilih
-                                  ? 'bg-emerald-50 text-emerald-700 ring-emerald-300'
-                                  : 'bg-white text-slate-600 ring-slate-200',
-                              )}
-                            >
-                              {nama}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <input
-                        value={lain}
-                        onChange={(e) => setLain(e.target.value.slice(0, 200))}
-                        inputMode="email"
-                        placeholder={tr('Bank lain: alamat pengirim emailnya')}
-                        aria-label={tr('Bank lain: alamat pengirim emailnya')}
-                        className="w-full rounded-2xl bg-slate-50 px-3 py-2.5 fs-14 text-slate-800 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-300"
-                      />
-                      {filter && kotakSalin(filter)}
-                      <p className="fs-13 leading-snug text-slate-500">
-                        {tr(
-                          'Di kotak pencarian Gmail, buka opsi penelusuran, tempel teks tadi di kolom Dari, klik Buat filter, centang Teruskan ke, lalu pilih alamat khususmu.',
-                        )}
-                      </p>
-                      <p className="fs-12 leading-relaxed text-slate-500">
-                        {tr(
-                          'Cocokkan dulu dengan pengirim di salah satu email bankmu. Kalau berbeda, tulis alamatnya di kolom bank lain.',
-                        )}
-                      </p>
-                    </>,
-                  )}
-                </ol>
+                        <span
+                          className={cn('h-1.5 w-full rounded-full', i <= posisi ? 'bg-indigo-600' : 'bg-slate-200')}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-3">
+                    <p className="fs-13 text-slate-500">
+                      {tr('Langkah {a} dari {b}', { a: posisi + 1, b: langkah.length })}
+                    </p>
+                    <p className="fs-16 font-bold text-slate-900">{kini.judul}</p>
+                    {kini.isi}
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={posisi === 0}
+                      onClick={() => keLangkah(posisi - 1)}
+                      className="flex-1 rounded-full bg-slate-100 py-2.5 fs-14 font-semibold text-slate-700 disabled:opacity-40"
+                    >
+                      {tr('Kembali')}
+                    </button>
+                    {posisi < langkah.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={() => keLangkah(posisi + 1)}
+                        className="flex-1 rounded-full bg-slate-900 py-2.5 fs-14 font-bold text-white"
+                      >
+                        {tr('Lanjut')}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </details>
 
               <p className="fs-12 leading-relaxed text-slate-500">
                 {tr(
-                  'Google menyediakan pengaturan ini di komputer saja. Yahoo Mail gratis tidak bisa meneruskan email, harus Yahoo Mail Plus. Yang dibaca hanya transaksi rupiah.',
+                  'Yahoo Mail gratis tidak bisa meneruskan email, harus Yahoo Mail Plus. Yang dibaca hanya transaksi rupiah.',
                 )}{' '}
                 {tr('AI hari ini: {a} dari {b} email. Lewat dari itu, emailnya tetap masuk dan kamu isi sendiri.', {
                   a: data.ai.terpakai,
