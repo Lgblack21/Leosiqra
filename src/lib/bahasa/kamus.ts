@@ -5075,7 +5075,37 @@ export const KAMUS = {
   'Pasang di layar utama HP': ['Add to your phone’s home screen', '添加到手机主屏幕'],
   'Impor & ekspor': ['Import & export', '导入与导出'],
   'Impor mutasi bank/e-wallet': ['Import bank/e-wallet statements', '导入银行/电子钱包流水'],
-  'Unduh per rentang tanggal, template impor': ['Download by date range, import template', '按日期范围下载、导入模板'],
+  'Unduh atau kirim ke emailmu, template impor': ['Download or send to your email, import template', '下载或发送到你的邮箱、导入模板'],
+  'Kirim data ke email': ['Send data by email', '发送数据到邮箱'],
+  'File transaksi yang bisa dibuka di Excel': ['A transaction file you can open in Excel', '可用 Excel 打开的交易文件'],
+  'Kirim ke emailku': ['Send to my email', '发送到我的邮箱'],
+  '{a} transaksi dikirim ke {b}': ['{a} transactions sent to {b}', '已将 {a} 笔交易发送到 {b}'],
+  'Belum masuk dalam beberapa menit? Cek folder Spam atau Promosi, cari pengirim no-reply@leosiqra.com, lalu tandai "Bukan spam".':
+    [
+      'Nothing after a few minutes? Check your Spam or Promotions folder for no-reply@leosiqra.com, then mark it "Not spam".',
+      '几分钟后仍未收到？请在垃圾邮件或推广文件夹中查找发件人 no-reply@leosiqra.com，并标记为“非垃圾邮件”。',
+    ],
+  'Dikirim ke email akunmu, maksimal 2 kali sehari. Kalau tidak kelihatan, cek folder spam.': [
+    'Sent to your account email, up to 2 times a day. If you do not see it, check your spam folder.',
+    '发送到你的账户邮箱，每天最多 2 次。如果没看到，请查看垃圾邮件文件夹。',
+  ],
+  'Laporannya tidak kelihatan? Cek folder spam, lalu tandai "Bukan spam".': [
+    'Can\'t see the report? Check your spam folder, then mark it "Not spam".',
+    '没看到报告？请查看垃圾邮件文件夹，并标记为“非垃圾邮件”。',
+  ],
+  'Belum ada transaksi di rentang tanggal ini.': ['There are no transactions in this date range.', '此日期范围内没有交易。'],
+  'Kirim data ke email maksimal 2 kali sehari. Coba lagi besok.': [
+    'You can send data by email up to 2 times a day. Try again tomorrow.',
+    '每天最多可发送 2 次数据到邮箱。请明天再试。',
+  ],
+  'Kiriman email hari ini sudah penuh. Coba lagi besok.': [
+    'Today\'s email limit has been reached. Try again tomorrow.',
+    '今天的邮件发送量已满。请明天再试。',
+  ],
+  'Email gagal dikirim. Coba lagi sebentar lagi.': [
+    'The email could not be sent. Try again in a moment.',
+    '邮件发送失败。请稍后重试。',
+  ],
   'Tampilkan Leo': ['Show Leo', '显示 Leo'],
   'Singa Leosiqra di kartu Ringkasan & Profil.': [
     'The Leosiqra lion on the Overview & Profile cards.',

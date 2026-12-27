@@ -5,25 +5,12 @@ import { Download, FileSpreadsheet, UploadCloud, CalendarRange, ArrowRight, Info
 import { cn } from '@/lib/utils';
 import { IMPORT_CSV_TEMPLATE } from '@/lib/importParsers';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { PRESET_RENTANG, type Rentang } from '@/lib/rentangEkspor';
+import { KirimDataEmail } from './KirimDataEmail';
 
 // Pengaturan → Impor / ekspor CSV. Ekspor memakai GET /api/member/transactions/
 // export.csv?from=&to= (maks 5.000 transaksi terbaru di rentang itu). Impor
 // CSV memakai alur Impor mutasi (per rekening, ditinjau dulu, tidak mengubah saldo).
-
-const wib = (d = new Date()) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
-const shift = (ymd: string, months: number) => {
-  const [y, m] = ymd.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + months, 1));
-  return d.toISOString().slice(0, 10);
-};
-
-type Preset = { id: string; label: Teks; range: () => [string, string] | [null, null] };
-const PRESETS: Preset[] = [
-  { id: 'bulan', label: 'Bulan ini', range: () => [shift(wib(), 0), wib()] },
-  { id: '3bulan', label: '3 bulan', range: () => [shift(wib(), -2), wib()] },
-  { id: 'tahun', label: 'Tahun ini', range: () => [`${wib().slice(0, 4)}-01-01`, wib()] },
-  { id: 'semua', label: 'Semua', range: () => [null, null] },
-];
 
 const COLUMNS: Teks[] = [
   'Tanggal',
@@ -41,14 +28,14 @@ const COLUMNS: Teks[] = [
 export function CsvView({ openImport }: { openImport: () => void }) {
   const { tr } = useTeks();
   const [preset, setPreset] = useState('bulan');
-  const [[from, to], setRange] = useState<[string | null, string | null]>(PRESETS[0].range());
+  const [[from, to], setRange] = useState<Rentang>(PRESET_RENTANG[0].range());
   const invalid = !!(from && to && from > to);
   const qs = new URLSearchParams();
   if (from) qs.set('from', from);
   if (to) qs.set('to', to);
   const href = `/api/member/transactions/export.csv${qs.toString() ? `?${qs}` : ''}`;
 
-  const pick = (p: Preset) => {
+  const pick = (p: (typeof PRESET_RENTANG)[number]) => {
     setPreset(p.id);
     setRange(p.range());
   };
@@ -65,7 +52,7 @@ export function CsvView({ openImport }: { openImport: () => void }) {
         </p>
         <div className="space-y-4 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
           <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
+            {PRESET_RENTANG.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -108,6 +95,12 @@ export function CsvView({ openImport }: { openImport: () => void }) {
           >
             <Download size={16} /> {tr('Unduh CSV')}
           </a>
+          <KirimDataEmail
+            key={`${from}_${to}`}
+            rentang={[from, to]}
+            disabled={invalid}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-100 py-3 fs-15 font-bold text-slate-900 disabled:opacity-40"
+          />
           <p className="fs-12 leading-relaxed text-slate-500">
             {from || to ? tr('{a} s/d {b}', { a: from ?? tr('Awal'), b: to ?? tr('hari ini') }) : tr('Semua transaksi')}{' '}
             ·{' '}

@@ -1694,7 +1694,7 @@ export function SettingsPanel({
               icon={FileSpreadsheet}
               tint="bg-emerald-100 text-emerald-600"
               title={tr('Impor / ekspor CSV')}
-              desc={tr('Unduh per rentang tanggal, template impor')}
+              desc={tr('Unduh atau kirim ke emailmu, template impor')}
               onClick={() => setView('csv')}
             />
           </Group>

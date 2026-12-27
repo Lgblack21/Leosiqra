@@ -651,6 +651,11 @@ function NotifikasiView() {
             )
           }
         >
+          {reportOn && (
+            <p className="fs-12 text-slate-500">
+              {tr('Laporannya tidak kelihatan? Cek folder spam, lalu tandai "Bukan spam".')}
+            </p>
+          )}
           {reportError && <p className="fs-12 text-rose-600">{reportError}</p>}
         </Row>
       </Group>

@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-27 — 4.71.0 (web + Worker), menunggu "gas": kirim data transaksi (CSV) ke email akun.** Tanpa SQL, native tidak berubah.
+  `POST /api/member/email-data` {from,to} → Resend, selalu ke email akun yang masuk. Jatah 2×/hari per user dan 25/hari untuk semua user, karena kode masuk memakai kuota Resend yang sama (gratis: 100/hari, 3.000/bulan). Klaimnya di `monthly_report_log` dengan period `data/<tanggal>/<n>`. Tombolnya `KirimDataEmail` (web: Impor / ekspor CSV; HP: Profil), rentang di `lib/rentangEkspor.ts`.
+  Teruji di Worker lokal dengan Resend tiruan. Belum: email sungguhan (masuk inbox atau spam).
 - **2026-12-27 — 4.69.0 (web + Worker) + APK uji, di-"gas" Bos 27 Des (rilis Play menunggu akun Play Console): baca notifikasi bank/e-wallet langsung di HP Android.** Tanpa SQL (memakai `inbox_items`, source `notif`). 4.69.0 tanpa catatan di CHANGELOG (saat itu baru APK uji).
   Alur: `NotifBankListener` (NotificationListenerService) → hanya paket yang dipilih user → `PembacaTransaksi` (Java murni, di HP; OTP/promo/gagal dibuang) → antrean `NotifBankSimpanan` → notifikasi Leosiqra → `src/lib/notifBank.ts` kirim ke `POST /api/member/inbox/notif` (tanpa teks asli) → Kotak Masuk: Simpan/Tolak. Pengaturan: `NotifBankPanel` di Pembaca Notifikasi. Antrean terikat ke akun; akun lain masuk di HP yang sama → antrean dibuang.
   **Aplikasi 1.2.0 + web 4.70.0:** Bos minta fitur ini ada di semua APK, termasuk unduhan website, setelah diberi tahu Play Protect bisa memblokir APK luar Play yang meminta akses notifikasi. Yang terblokir diarahkan ke APK 1.1.0 (`BantuanBlokir.tsx`), **jangan hapus Release app-v1.1.0**. Uji emulator: `.github/workflows/uji-notifikasi-android.yml`. Isian Play: `docs/keamanan-store.md`.

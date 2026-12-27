@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Star,
   Sun,
+  Send,
   Smartphone,
   Tags,
 } from 'lucide-react';
@@ -36,6 +37,8 @@ import { useMyAvatar } from '@/lib/useMyAvatar';
 import { useTema } from '@/lib/tema';
 import { PilihBahasa } from '@/components/settings/PilihBahasa';
 import { TemaStrip } from '@/components/settings/TemaPicker';
+import { KirimDataEmail } from '@/components/settings/KirimDataEmail';
+import { PRESET_RENTANG } from '@/lib/rentangEkspor';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 const THEME_OPTIONS: { value: ThemeMode; label: Teks; icon: typeof Sun }[] = [
@@ -94,6 +97,9 @@ export default function ProfilePage() {
       .then(setReport)
       .catch(() => setReport({ enabled: false, available: false }));
   }, []);
+
+  // Kirim data transaksi ke email akun.
+  const [rentangEmail, setRentangEmail] = useState(PRESET_RENTANG[0].id);
 
   const toggleReport = async () => {
     if (!report) return;
@@ -322,6 +328,11 @@ export default function ProfilePage() {
                 />
               </button>
             </div>
+            {report.enabled && (
+              <p className="fs-11 text-slate-400 dark:text-slate-500 mt-2">
+                {tr('Laporannya tidak kelihatan? Cek folder spam, lalu tandai "Bukan spam".')}
+              </p>
+            )}
             {reportError && <p className="fs-11 font-bold text-rose-500 mt-2">{reportError}</p>}
           </div>
         )}
@@ -366,6 +377,48 @@ export default function ProfilePage() {
             </Link>
           ))}
         </div>
+        {report?.available && (
+          <div className="mt-3 space-y-3 rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                <Send size={17} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {tr('Kirim data ke email')}
+                </span>
+                <span className="block fs-11 text-slate-400 dark:text-slate-500">
+                  {tr('File transaksi yang bisa dibuka di Excel')}
+                </span>
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {PRESET_RENTANG.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={rentangEmail === p.id}
+                  onClick={() => {
+                    lightTap();
+                    setRentangEmail(p.id);
+                  }}
+                  className={`rounded-xl border px-1 py-2.5 fs-11 font-bold transition-colors ${
+                    rentangEmail === p.id
+                      ? 'bg-indigo-600 border-indigo-600 text-white'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {tr(p.label)}
+                </button>
+              ))}
+            </div>
+            <KirimDataEmail
+              key={rentangEmail}
+              rentang={(PRESET_RENTANG.find((p) => p.id === rentangEmail) ?? PRESET_RENTANG[0]).range()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-50"
+            />
+          </div>
+        )}
       </FadeIn>
 
       <FadeIn delay={0.08}>

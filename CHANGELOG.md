@@ -247,6 +247,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.68.1 | 27 Des 2026 | Notifikasi tim lewat Discord |
 | 4.68.2 | 27 Des 2026 | Gambar promo dari Discord langsung ke Instagram, Facebook, Threads |
 | 4.70.0 | 27 Des 2026 | Baca notifikasi bank & e-wallet di HP Android |
+| 4.71.0 | 27 Des 2026 | Kirim data keuangan ke emailmu |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -260,6 +261,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.71.0 — 2026-12-27 — Kirim data keuangan ke emailmu
+
+- Data transaksimu bisa dikirim ke email akunmu sebagai file CSV yang bisa dibuka di Excel. Di aplikasi HP ada di Profil, di web ada di Pengaturan → Impor / ekspor CSV.
+- Pilih bulan ini, 3 bulan, tahun ini, atau semua. Di web bisa juga pakai tanggal sendiri.
+- Maksimal 2 kali sehari, dan hanya ke email akunmu sendiri.
+- Kalau emailnya tidak kelihatan, cek folder spam. Petunjuknya sekarang juga ada di Laporan bulanan via email.
 
 ## 4.70.0 — 2026-12-27 — Baca notifikasi bank & e-wallet di HP Android
 
