@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { Loader2, MailCheck, Send } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
-import type { Rentang } from '@/lib/rentangEkspor';
+import { PRESET_RENTANG, type Rentang } from '@/lib/rentangEkspor';
 
 // Tombol kirim data transaksi (CSV) ke email akun, lewat POST /api/member/email-data.
 // Server selalu mengirim ke email akun yang sedang masuk, jadi tidak ada isian alamat.
@@ -69,6 +70,41 @@ export function KirimDataEmail({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+// Pengaturan → Profil & akun → Kirim data ke email (web & tablet).
+export function KirimDataView({ email }: { email: string }) {
+  const { tr } = useTeks();
+  const [pilih, setPilih] = useState(PRESET_RENTANG[0]);
+  return (
+    <div className="space-y-4 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
+      <div>
+        <p className="fs-15 font-semibold text-slate-900">{tr('File transaksi yang bisa dibuka di Excel')}</p>
+        {email && <p className="break-all fs-13 text-slate-500">{email}</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {PRESET_RENTANG.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={pilih.id === p.id}
+            onClick={() => setPilih(p)}
+            className={cn(
+              'rounded-full px-3.5 py-1.5 fs-13 font-semibold ring-1',
+              pilih.id === p.id ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200',
+            )}
+          >
+            {tr(p.label)}
+          </button>
+        ))}
+      </div>
+      <KirimDataEmail
+        key={pilih.id}
+        rentang={pilih.range()}
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-15 font-bold text-white disabled:opacity-40"
+      />
     </div>
   );
 }

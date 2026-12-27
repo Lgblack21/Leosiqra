@@ -23,6 +23,7 @@ import {
   PenLine,
   Target,
   Repeat,
+  Send,
   Coins,
   CalendarRange,
   PlusCircle,
@@ -75,6 +76,7 @@ import { NotificationReaderView } from './NotificationReaderView';
 import { ImportMutasi } from '@/components/impor/ImportMutasi';
 import { EmoneyScanner } from '@/components/emoney/EmoneyScanner';
 import { CsvView } from './CsvView';
+import { KirimDataView } from './KirimDataEmail';
 import { RemindersView } from './RemindersView';
 import { AppearanceView, THEME_LABEL } from './AppearanceView';
 import { TEXT_SIZE_LABEL, useTextSize } from '@/lib/textSize';
@@ -149,6 +151,7 @@ export type View =
   | 'impor'
   | 'emoney'
   | 'csv'
+  | 'kirim-email'
   | 'pengingat'
   | 'tema'
   | 'izin'
@@ -175,6 +178,7 @@ const PARENT: Partial<Record<View, View>> = {
   impor: 'data',
   emoney: 'data',
   csv: 'data',
+  'kirim-email': 'profil',
   legal: 'bantuan',
   'app-mcp': 'ai',
   'app-sheets': 'ai',
@@ -716,6 +720,7 @@ export function SettingsPanel({
     impor: 'Impor mutasi',
     emoney: 'Kartu e-money',
     csv: 'Impor / ekspor CSV',
+    'kirim-email': 'Kirim data ke email',
     pengingat: 'Pengingat',
     tema: 'Tampilan & bahasa',
     izin: 'Izin',
@@ -862,6 +867,13 @@ export function SettingsPanel({
       icon: FileSpreadsheet,
       tint: 'bg-emerald-100 text-emerald-600',
       run: () => nav('csv'),
+    },
+    {
+      title: 'Kirim data ke email',
+      keys: 'kirim data email gmail laporan ekspor csv excel transaksi',
+      icon: Send,
+      tint: 'bg-sky-100 text-sky-600',
+      run: () => nav('kirim-email'),
     },
     {
       title: 'Kartu e-money',
@@ -1517,6 +1529,11 @@ export function SettingsPanel({
           <Group>
             <Row title={tr('Kontak (HP & alamat)')} onClick={() => setView('kontak')} />
             <Row title={tr('Kata sandi & 2 langkah')} onClick={() => setView('privasi')} />
+            <Row
+              title={tr('Kirim data ke email')}
+              desc={tr('File transaksi yang bisa dibuka di Excel')}
+              onClick={() => setView('kirim-email')}
+            />
           </Group>
           <div className="pt-2">
             <CloudSyncSection />
@@ -1716,6 +1733,7 @@ export function SettingsPanel({
       {view === 'shortcut' && <ShortcutsView initialOpen={shortcutFocus} />}
       {view === 'impor' && <ImportMutasi inPanel />}
       {view === 'emoney' && <EmoneyScanner />}
+      {view === 'kirim-email' && <KirimDataView email={user?.email ?? ''} />}
       {view === 'csv' && <CsvView openImport={() => setView('impor')} />}
       {view === 'tema' && (
         <div className="space-y-4">
