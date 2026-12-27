@@ -253,6 +253,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.73.1 | 27 Des 2026 | Tutorial email bank: perbaikan langkah Gmail |
 | 4.74.0 | 28 Des 2026 | Alamat email bank lebih aman |
 | 4.75.0 | 28 Des 2026 | Pengaturan lebih rapi |
+| 4.75.1 | 28 Des 2026 | Menu Kirim data ke email lebih gampang ditemukan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -266,6 +267,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.75.1 — 2026-12-28 — Menu Kirim data ke email lebih gampang ditemukan
+
+- Di web dan tablet, **Kirim data ke email** sekarang punya menu sendiri di Pengaturan → Profil & akun. Bisa juga dicari lewat kolom cari pengaturan.
 
 ## 4.75.0 — 2026-12-28 — Pengaturan lebih rapi
 

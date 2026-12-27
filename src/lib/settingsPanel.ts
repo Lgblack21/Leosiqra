@@ -40,6 +40,7 @@ export const SETTINGS_VIEWS_FROM_URL = [
   'impor',
   'emoney',
   'csv',
+  'kirim-email',
   'pengingat',
   'tema',
   'izin',
