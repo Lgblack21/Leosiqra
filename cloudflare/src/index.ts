@@ -742,7 +742,10 @@ const readSession = async (env: Env, request: Request) => {
 // page — role tetap 'admin' biasa di DB (enum role cuma admin/user, ubah jadi
 // superadmin penuh butuh migrasi CHECK constraint yang jauh lebih berisiko),
 // jadi pembatasannya dilakukan lewat pengecekan email persis di sini.
-const SUPERADMIN_EMAIL = "leo.wendry@yahoo.com";
+// Disimpan sebagai SHA-256: repo ini publik dan kode Worker ikut terbawa ke public/demo/server.js.
+// Ganti akun = ganti dengan sha256 dari email barunya (huruf kecil semua).
+const SUPERADMIN_SHA256 = "c6ee72cca937feb029e8c045f82958839d4e5a8b205404944c5027edff0c600d";
+const isSuperadmin = async (email: string) => (await sha256Hex(email.toLowerCase())) === SUPERADMIN_SHA256;
 
 // Sesi "permanen" (PWA, lihat createSession) dideteksi dari selisih expires_at/created_at,
 // bukan kolom baru — hindari migrasi (drift schema production).
@@ -2931,9 +2934,9 @@ async function handlePromoStats(request: Request, env: Env) {
        SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS new30d,
        SUM(CASE WHEN plan = 'PRO' AND (expired_at IS NULL OR expired_at > ?) THEN 1 ELSE 0 END) AS pro
      FROM users
-     WHERE role = 'user' AND lower(email) <> ?`
+     WHERE role = 'user' AND lower(email) NOT LIKE ?`
   )
-    .bind(iso(now - 86400000), iso(now - 7 * 86400000), iso(now - 30 * 86400000), iso(now), PROMO_DEMO_EMAIL)
+    .bind(iso(now - 86400000), iso(now - 7 * 86400000), iso(now - 30 * 86400000), iso(now), PROMO_DEMO_POLA)
     .first<{ total: number; new1d: number | null; new7d: number | null; new30d: number | null; pro: number | null }>();
   // Agregat sumber pendaftaran 30 hari (tanpa PII). null = tabel belum ada (migrasi 0008).
   let signupSources30d: Array<{ source: string; medium: string; campaign: string; n: number }> | null = null;
@@ -2942,10 +2945,10 @@ async function handlePromoStats(request: Request, env: Env) {
       `SELECT COALESCE(s.source, 'langsung') AS source, COALESCE(s.medium, '-') AS medium,
               COALESCE(s.campaign, '-') AS campaign, COUNT(*) AS n
          FROM signup_sources s JOIN users u ON u.id = s.user_id
-        WHERE u.role = 'user' AND lower(u.email) <> ? AND s.created_at >= ?
+        WHERE u.role = 'user' AND lower(u.email) NOT LIKE ? AND s.created_at >= ?
         GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 30`
     )
-      .bind(PROMO_DEMO_EMAIL, iso(now - 30 * 86400000))
+      .bind(PROMO_DEMO_POLA, iso(now - 30 * 86400000))
       .all<{ source: string; medium: string; campaign: string; n: number }>();
     signupSources30d = rows.results ?? [];
   } catch {
@@ -2963,7 +2966,8 @@ async function handlePromoStats(request: Request, env: Env) {
     at: nowIso(),
   });
 }
-const PROMO_DEMO_EMAIL = "leowendry+demo@gmail.com";
+// Akun demo tim konten = alamat Gmail berakhiran "+demo". Ditulis sebagai pola supaya alamatnya tidak ikut ke kode publik.
+const PROMO_DEMO_POLA = "%+demo@gmail.com";
 
 // ── Posting otomatis video promo (Instagram Reels + YouTube Shorts) ─────────
 // Alur: make.mjs mengunggah video (PUT /api/promo/upload) + mendaftarkan
@@ -3977,7 +3981,7 @@ async function handleMe(request: Request, env: Env) {
         }
       : null,
     // Profil developer (foto + kata motivasi) untuk landing page — publik,
-    // tapi cuma SUPERADMIN_EMAIL yang bisa mengubahnya lewat /api/admin/settings.
+    // tapi cuma superadmin yang bisa mengubahnya lewat /api/admin/settings.
     developer: settings
       ? {
           name: settings.developer_name,
@@ -9551,7 +9555,9 @@ async function handleAdminSettings(request: Request, env: Env) {
         // value_json lama tidak valid JSON — abaikan.
       }
     }
-    return json({ item: settings ? { ...settings, pro_packages: proPackages } : settings });
+    // is_superadmin hanya untuk menampilkan tab Developer; izin simpannya dicek lagi di bawah.
+    const superadmin = await isSuperadmin(authResult.session.user.email);
+    return json({ item: settings ? { ...settings, pro_packages: proPackages, is_superadmin: superadmin } : settings });
   }
 
   const payload = await parseJson<Record<string, unknown>>(request);
@@ -9584,12 +9590,12 @@ async function handleAdminSettings(request: Request, env: Env) {
     "developer_quote",
   ]);
 
-  // Field developer_* cuma boleh diubah SUPERADMIN_EMAIL, walau admin lain
+  // Field developer_* cuma boleh diubah superadmin, walau admin lain
   // tetap bisa akses tab-tab settings yang lain.
   const developerFields = ["developer_name", "developer_photo_url", "developer_quote"];
   if (
     fields.some((key) => developerFields.includes(key)) &&
-    authResult.session.user.email !== SUPERADMIN_EMAIL
+    !(await isSuperadmin(authResult.session.user.email))
   ) {
     return json({ error: "Hanya superadmin yang bisa mengubah profil developer." }, { status: 403 });
   }

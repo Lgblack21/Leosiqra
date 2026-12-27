@@ -48,10 +48,9 @@ type LiveCryptoQuote = {
   usd_24h_change?: number;
 };
 
-// Tab "Developer" (foto + kata motivasi di landing page) cuma boleh dilihat
-// dan diubah akun ini — backend (/api/admin/settings) juga menolak PUT
-// developer_* dari admin lain, jadi ini bukan satu-satunya lapisan proteksi.
-const SUPERADMIN_EMAIL = 'leo.wendry@yahoo.com';
+// Tab "Developer" (foto + kata motivasi di landing page) cuma dilihat
+// superadmin (settings.isSuperadmin dari server). Backend (/api/admin/settings) juga
+// menolak PUT developer_* dari admin lain, jadi ini bukan satu-satunya proteksi.
 
 export default function AdminPengaturanPage() {
   const [userEmail, setUserEmail] = useState('admin@leosiqra.com');
@@ -411,7 +410,7 @@ export default function AdminPengaturanPage() {
     { id: 'member', label: 'Member', icon: Users },
     { id: 'maintenance', label: 'Maintenance', icon: Zap },
     { id: 'market', label: 'Market Data', icon: Globe },
-    ...(userEmail === SUPERADMIN_EMAIL ? [{ id: 'developer', label: 'Developer', icon: ImageIcon }] : []),
+    ...(settings?.isSuperadmin ? [{ id: 'developer', label: 'Developer', icon: ImageIcon }] : []),
   ];
 
   return (
@@ -1332,7 +1331,7 @@ export default function AdminPengaturanPage() {
         </div>
       )}
 
-      {activeTab === 'developer' && !loading && userEmail === SUPERADMIN_EMAIL && (
+      {activeTab === 'developer' && !loading && settings?.isSuperadmin && (
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-2xl bg-white border border-slate-100 shadow-sm space-y-6">
             <div className="flex items-center gap-3">
