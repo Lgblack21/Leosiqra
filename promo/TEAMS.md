@@ -4,6 +4,14 @@ Dibaca oleh SEMUA routine tim (Konten 3 sesi, Developer & IT). Tujuannya:
 tiap tim bekerja sendiri, belajar dari hasil nyata, dan apa yang dikerjakan
 terlihat di LGBLACK Tower (kantor 3D milik Bos).
 
+## Kabar ke Bos — Discord (sejak 2026-12-27)
+
+Semua kabar tetap dikirim lewat `POST /api/promo/telegram` (header `x-promo-secret`); Worker
+meneruskannya ke server Discord tim (Telegram ikut selama belum dimatikan). Pilih channel dengan
+`--form-string channel=<kunci>`: `video`, `gambar`, `artikel`, `dev` (Tim Developer & IT),
+`deploy`, `laporan` (bawaan), `peringatan` (gagal/error; teks diawali ⚠️/❌ otomatis ke sini),
+`admin`. Rating 🔥/👍/👎 dan catatan Bos tetap masuk riwayat yang sama (`/api/promo/history`).
+
 ## LGBLACK Tower
 
 - URL artifact: `https://claude.ai/artifact/6dTb5ToAHvdiPTSphBmKjR`
