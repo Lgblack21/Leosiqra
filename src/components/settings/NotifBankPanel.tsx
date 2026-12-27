@@ -8,7 +8,7 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 import { NotifBank, useNotifBank, type AplikasiHp } from '@/lib/notifBank';
 
-// Pembaca Notifikasi langsung di HP (Android, APK uji). Urutannya sengaja: penjelasan
+// Pembaca Notifikasi langsung di HP (aplikasi Android). Urutannya sengaja: penjelasan
 // data dulu, baru tombol izin Android, baru pilih aplikasi. Hanya aplikasi yang dipilih
 // di sini yang isinya dibaca.
 export function NotifBankPanel() {

@@ -141,11 +141,9 @@ jobs:
         env:
           LEOSIQRA_VERSION_NAME: ${{ env.VERSI }}
           LEOSIQRA_VERSION_CODE: ${{ env.CODE }}
-          LEOSIQRA_STORE: play # Pembaca Notifikasi bank ikut (sourceSets di android/app/build.gradle)
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease
-          grep -rql 'NotifBankListener' app/build/intermediates --include=AndroidManifest.xml || { echo "::error::Pembaca Notifikasi tidak masuk ke versi Play"; exit 1; }
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -f "$AAB" || { echo "::error::AAB tidak ada"; exit 1; }
           if [ "$UJI" = "false" ]; then

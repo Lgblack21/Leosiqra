@@ -28,7 +28,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 // Plugin "NotifBank": jembatan Pembaca Notifikasi ke halaman web (src/lib/notifBank.ts).
-// Di APK resmi & Play Store service-nya tidak didaftarkan → status() menjawab tersedia=false.
 @CapacitorPlugin(name = "NotifBank")
 public class NotifBankPlugin extends Plugin {
     private static volatile NotifBankPlugin aktif;

@@ -121,10 +121,6 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -f "$APK" || { echo "::error::APK rilis tidak bertanda tangan / tidak ada"; ls -la android/app/build/outputs/apk/release || true; exit 1; }
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$APK" | head -3
-          # Akses notifikasi hanya untuk versi Play & APK uji (lihat android/app/build.gradle).
-          if unzip -p "$APK" AndroidManifest.xml | tr -d '\0' | grep -q NotifBankListener; then
-            echo "::error::APK resmi memuat Pembaca Notifikasi, akan diblokir Play Protect"; exit 1
-          fi
 
       - name: Buat rilis
         env:

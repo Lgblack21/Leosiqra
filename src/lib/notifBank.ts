@@ -5,8 +5,8 @@ import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
 
 // Jembatan ke plugin native "NotifBank" (android/.../NotifBankPlugin.java): Pembaca
-// Notifikasi bank/e-wallet. Hanya Android, dan service-nya baru didaftarkan di APK uji,
-// jadi di APK resmi/Play/iOS/browser status.tersedia = false dan semuanya diam.
+// Notifikasi bank/e-wallet. Hanya aplikasi Android 1.2.0 ke atas; di APK lama, iOS, dan
+// browser pluginnya tidak ada dan semuanya diam.
 //
 // Alur: notifikasi disaring & dibaca DI HP → antrean di HP → sinkronNotifBank()
 // memindahkannya ke Kotak Masuk (hanya jenis, nominal, nama toko, nama aplikasi, waktu)

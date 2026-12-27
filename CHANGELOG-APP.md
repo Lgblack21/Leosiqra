@@ -31,6 +31,10 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.2.0 — 2026-12-27 — Baca notifikasi bank & e-wallet
+
+- (tulis perubahan yang terasa user di sini)
+
 ## 1.1.0 — 2026-12-22 — Kunci aplikasi pakai sidik jari / Face ID
 
 - Leosiqra bisa dikunci pakai PIN, sidik jari, atau Face ID (opsional, di Keamanan akun).
