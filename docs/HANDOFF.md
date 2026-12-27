@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.65.0; app 1.1.0)
+Terakhir diperbarui: 2026-12-27 (deploy terakhir: web 4.68.1; app 1.1.0)
 
 ## Siapa sedang kerja
 
@@ -18,10 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-27 — 4.68.1 (Worker + workflow + promo), menunggu "gas": notifikasi tim pindah ke Discord + gambar promo harian.** Tanpa SQL, native tidak berubah. Branch `claude/sharp-hopper-bhzql2`.
+- **2026-12-27 — 4.68.1 (Worker + workflow + promo), LIVE 27 Des (run 52102829800, ikut membawa 4.67.2/4.67.3/4.68.0 yang menunggu): notifikasi tim pindah ke Discord + gambar promo harian.** Tanpa SQL, native tidak berubah. Branch `claude/sharp-hopper-bhzql2`.
   Bot Discord "Leosiqra Developer" (app 1586669011784171624) sudah di server Leosiqra (guild 1534276950078783498); kategori **LEOSIQRA TIM** + 8 channel sudah dibuat, ID-nya di `wrangler.toml` `DISCORD_CHANNELS`. Token bot = GitHub Secret `DISCORD_BOT_TOKEN`; `deploy-main.yml` memasangnya ke Worker (`wrangler secret put`) lalu mendaftarkan Interactions Endpoint URL `…workers.dev/api/promo/discord-interactions` sesudah deploy.
   Semua kiriman `/api/promo/telegram` (make.mjs, workflow, routine) ikut ke Discord; pilih channel dengan field `channel` (`video|gambar|artikel|dev|deploy|laporan|peringatan|admin`), tanpa itu ditebak (video→video, ⚠️/❌→peringatan, lainnya laporan). Telegram tetap jalan paralel; matikan dengan var Worker `NOTIFY_TELEGRAM = "0"` setelah Discord terbukti. Tombol hanya untuk admin server (izin Administrator) atau `DISCORD_OWNER_IDS`.
-  `promo/gambar.mjs` (Sesi 3, lihat ROUTINE.md): foto orang AI via OpenRouter tanpa tulisan + teks/logo asli; saldo OpenRouter sekarang < $1 → 402 → otomatis ilustrasi vektor sampai Bos top up. Teruji: 18 uji logika Discord (fetch tiruan, tanda tangan Ed25519 asli), tsc, build. Belum teruji: kiriman & tombol ke Discord asli (baru bisa setelah deploy).
+  `promo/gambar.mjs` (Sesi 3, lihat ROUTINE.md): foto orang AI via OpenRouter tanpa tulisan + teks/logo asli; saldo OpenRouter sekarang < $1 → 402 → otomatis ilustrasi vektor sampai Bos top up. Teruji live: laporan deploy → #deploy, video + tombol → #konten-video, gambar → #gambar-promo; Interactions Endpoint URL tersimpan (langkah di deploy-main gagal diam-diam pertama kali → kini diulang 4x). Belum teruji: Bos menekan tombol/form catatan di Discord asli; foto AI asli (butuh top up OpenRouter). Token di Network secrets sesi cloud masih 401 (pakai GitHub Secret).
 - **2026-12-27 — 4.68.0 (web + Worker), menunggu "gas": naik paket (Basic → PRO/MAX, PRO → MAX) dipotong nilai sisa langganan.** Tanpa SQL, native tidak berubah.
   Dihitung di Worker (`bacaSisaPaket`, `hitungKredit`): hari dari tiket dinilai sebesar harga tiketnya, hari dari admin/tukar LSQ sebesar harga bulanan ÷ 31. Tiketnya membawa `kredit` dan hanya bisa disetujui kalau paket member belum berubah. Lebihnya jadi tambahan hari. Turun paket dan tukar LSQ tetap mengonversi hari.
   Daftar paket di produksi masih empat paket PRO lama (dicek 27 Des), jadi Basic/MAX belum tampil. Admin harus menekan **"Isi & simpan daftar paket"** (sekarang langsung tersimpan). Belum dicek di HP asli.

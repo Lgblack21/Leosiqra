@@ -116,8 +116,15 @@ jobs:
           U="https://membersite-leosiqra.leowendry.workers.dev/api/promo/discord-interactions"
           CUR=$(curl -sf -H "Authorization: Bot $T" https://discord.com/api/v10/applications/@me | jq -r '.interactions_endpoint_url // ""')
           if [ "$CUR" = "$U" ]; then echo "sudah terpasang"; exit 0; fi
-          curl -sS --fail-with-body -X PATCH -H "Authorization: Bot $T" -H "content-type: application/json" \
-            -d "{\"interactions_endpoint_url\":\"$U\"}" https://discord.com/api/v10/applications/@me | jq '{interactions_endpoint_url}'
+          # Versi Worker baru butuh beberapa detik sampai menjawab PING Discord → ulangi.
+          for i in 1 2 3 4; do
+            sleep 10
+            GOT=$(curl -s -X PATCH -H "Authorization: Bot $T" -H "content-type: application/json" \
+              -d "{\"interactions_endpoint_url\":\"$U\"}" https://discord.com/api/v10/applications/@me | jq -r '.interactions_endpoint_url // .message // "?"')
+            echo "percobaan $i: $GOT"
+            [ "$GOT" = "$U" ] && exit 0
+          done
+          echo "::warning::Interactions Endpoint URL Discord belum tersimpan — tombol Discord tidak akan jalan"
 
       # Versi Web dari "version" di package.json (lihat CHANGELOG.md). Rilis web-vX.Y.Z dibuat
       # sekali per versi; deploy ulang versi yang sama hanya menaikkan nomor build. Versi sampai
