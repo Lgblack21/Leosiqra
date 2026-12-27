@@ -22,7 +22,7 @@ import { useNotifBank } from '@/lib/notifBank';
 // membaca notifikasinya langsung. Selain itu Leosiqra berjalan di browser/PWA dan tidak bisa membaca notifikasi aplikasi lain sendiri. Yang membaca adalah app
 // Pintasan iPhone (Automasi › Aplikasi › "Saat menerima notifikasi", juga
 // Automasi › Pesan untuk SMS), lalu membuka Input Cepat `?teks=`. Ditambah
-// email bank lewat Kotak Masuk (Gmail) dan tempel teks notifikasi. User tetap
+// email bank yang diteruskan (EmailMasukPanel) dan tempel teks notifikasi. User tetap
 // cek & simpan sendiri — tidak ada yang tercatat otomatis tanpa dilihat.
 
 type Platform = 'ios' | 'android' | 'desktop';
@@ -35,7 +35,7 @@ const detect = (): Platform => {
   return 'desktop';
 };
 
-type AksesGmail = { reason: string | null; price: number; days: number };
+type AksesGmail = { until: string | null };
 
 const SAMPLE = 'BCA: Transaksi debit Rp 45.000 di KOPI KENANGAN 28/10 12:30';
 
@@ -51,27 +51,17 @@ export function NotificationReaderView({
   const [text, setText] = useState('');
   useEffect(() => setPlatform(detect()), []);
   const langsung = Boolean(useNotifBank().status);
-  // Harga dari server (APP_ACTIVATION), jadi tulisannya selalu sama dengan yang dipotong.
-  const [gmail, setGmail] = useState<AksesGmail | null>(null);
+  // Gmail langsung (Composio) hanya tampil untuk yang sudah memakainya; sambungan baru ditutup.
+  const [gmailLama, setGmailLama] = useState(false);
   useEffect(() => {
     let alive = true;
-    cloudflareApi<{ access?: { gmail?: AksesGmail } }>('/api/member/apps')
-      .then((r) => alive && setGmail(r.access?.gmail ?? null))
-      .catch(() => undefined); // tanpa harga pun biayanya tampil lagi di layar Gmail
+    cloudflareApi<{ items?: { gmail?: { connected: boolean } }; access?: { gmail?: AksesGmail } }>('/api/member/apps')
+      .then((r) => alive && setGmailLama(Boolean(r.items?.gmail?.connected || r.access?.gmail?.until)))
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, []);
-  const biayaGmail = !gmail
-    ? tr('Memakai LSQ, gratis di paket PRO dan MAX. Biayanya tampil lagi sebelum kamu mengaktifkan.')
-    : gmail.reason === 'pro'
-      ? tr('Gratis dengan paketmu.')
-      : gmail.reason === 'beta'
-        ? tr('Gratis')
-        : tr('{a} LSQ untuk {n} hari, gratis di paket PRO dan MAX. Tidak dipotong otomatis.', {
-            a: gmail.price.toLocaleString('id-ID'),
-            n: gmail.days,
-          });
 
   const paste = async () => {
     try {
@@ -91,7 +81,6 @@ export function NotificationReaderView({
       title: tr('Notifikasi aplikasi bank'),
       status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
       ok: platform !== 'android',
-      biaya: '',
       desc: tr(
         'Automasi Pintasan › Aplikasi: tiap notifikasi dari aplikasi bank/e-wallet, Leosiqra terbuka dengan isiannya.',
       ),
@@ -105,7 +94,6 @@ export function NotificationReaderView({
       title: tr('SMS bank'),
       status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
       ok: platform !== 'android',
-      biaya: '',
       desc: tr('Automasi Pintasan › Pesan: tiap SMS dari bank, Leosiqra terbuka dengan isian dari pesannya.'),
       cta: tr('Pasang di Shortcut iPhone'),
       onClick: () => openShortcut('sms'),
@@ -117,7 +105,6 @@ export function NotificationReaderView({
       title: tr('Sambungkan Gmail langsung'),
       status: tr('Semua perangkat'),
       ok: true,
-      biaya: biayaGmail,
       desc: tr(
         'Hubungkan Gmail yang terdaftar di bankmu. Email transaksinya masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.',
       ),
@@ -126,11 +113,8 @@ export function NotificationReaderView({
     },
   ];
 
-  // iPhone: email lebih dulu (tidak perlu merakit Pintasan). Android: Pintasan iPhone tidak berlaku.
-  const jalur =
-    platform === 'android' || langsung
-      ? ways.filter((w) => w.id === 'email')
-      : [...ways].sort((a, b) => Number(b.id === 'email') - Number(a.id === 'email'));
+  // Pintasan iPhone tidak berlaku di Android.
+  const jalur = ways.filter((w) => (w.id === 'email' ? gmailLama : platform !== 'android' && !langsung));
 
   return (
     <div className="space-y-5">
@@ -196,38 +180,41 @@ export function NotificationReaderView({
 
       <EmailMasukPanel />
 
-      <div className="space-y-3">
-        <p className="px-1 fs-14 text-slate-500">{tr('Cara lain')}</p>
-        {jalur.map((w) => (
-          <div key={w.id} className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
-            <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white', w.tint)}>
-              <w.icon size={20} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="fs-15 font-bold text-slate-900">{w.title}</span>
-                <span
-                  className={cn(
-                    'rounded-full px-2 py-0.5 fs-11 font-semibold',
-                    w.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
-                  )}
-                >
-                  {w.status}
-                </span>
-              </div>
-              <p className="mt-0.5 fs-13 leading-snug text-slate-500">{w.desc}</p>
-              {w.biaya && <p className="mt-1 fs-13 font-semibold text-slate-700">{w.biaya}</p>}
-              <button
-                type="button"
-                onClick={w.onClick}
-                className="mt-2 inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600 hover:underline"
+      {jalur.length > 0 && (
+        <div className="space-y-3">
+          <p className="px-1 fs-14 text-slate-500">{tr('Cara lain')}</p>
+          {jalur.map((w) => (
+            <div key={w.id} className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
+              <span
+                className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white', w.tint)}
               >
-                {w.cta} <ArrowRight size={13} />
-              </button>
+                <w.icon size={20} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="fs-15 font-bold text-slate-900">{w.title}</span>
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 fs-11 font-semibold',
+                      w.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
+                    )}
+                  >
+                    {w.status}
+                  </span>
+                </div>
+                <p className="mt-0.5 fs-13 leading-snug text-slate-500">{w.desc}</p>
+                <button
+                  type="button"
+                  onClick={w.onClick}
+                  className="mt-2 inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600 hover:underline"
+                >
+                  {w.cta} <ArrowRight size={13} />
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-[22px] bg-slate-50 p-4 ring-1 ring-slate-200">
         <p className="fs-15 font-bold text-slate-900">{tr('Tempel teks notifikasi')}</p>

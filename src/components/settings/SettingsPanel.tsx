@@ -992,7 +992,7 @@ export function SettingsPanel({
     },
     {
       title: 'Aplikasi terhubung',
-      keys: 'gmail slack google notion claude chatgpt mcp sheets calendar',
+      keys: 'google notion claude chatgpt mcp sheets calendar',
       icon: Bot,
       tint: 'bg-violet-100 text-violet-600',
       run: go('/aplikasi'),
@@ -1371,7 +1371,7 @@ export function SettingsPanel({
                 <Row
                   lead={<AppStack />}
                   title={tr('Aplikasi terhubung')}
-                  desc={tr('Gmail, Slack, Google, Notion, Claude & ChatGPT')}
+                  desc={tr('Google, Notion, Claude & ChatGPT')}
                   onClick={go('/aplikasi')}
                 />
                 <Row
@@ -1389,7 +1389,7 @@ export function SettingsPanel({
                   desc={
                     inboxCount
                       ? tr('{a} usulan menunggu ditinjau', { a: inboxCount })
-                      : tr('Usulan transaksi dari email & Slack')
+                      : tr('Usulan transaksi dari notifikasi & email bank')
                   }
                   badge={inboxCount}
                   onClick={go('/kotak-masuk')}
@@ -1670,7 +1670,7 @@ export function SettingsPanel({
               icon={Bot}
               tint="bg-violet-100 text-violet-600"
               title={tr('Aplikasi terhubung')}
-              desc={tr('Gmail, Slack, Google, Notion, Claude & ChatGPT')}
+              desc={tr('Google, Notion, Claude & ChatGPT')}
               onClick={go('/aplikasi')}
             />
           </Group>

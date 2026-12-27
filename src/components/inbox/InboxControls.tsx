@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Inbox, Mail, Hash, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
+import { BellRing, Inbox, Mail, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
@@ -34,7 +34,6 @@ export type InboxData = {
   items: InboxItem[];
   gmail: { enabled: boolean; lastCheckAt: string | null };
   email?: { aktif: boolean; terakhir: string | null };
-  slack?: { configured: boolean; enabled: boolean; channelName: string | null; lastCheckAt: string | null };
 };
 
 export function useInbox() {
@@ -75,7 +74,6 @@ type GmailStats = {
   noText: number;
   aiStopped: boolean;
 };
-type SlackStats = { fetched: number; suggested: number; notTransaction: number; skipped: number; aiStopped: boolean };
 
 // Angka diagnostik sengaja ditampilkan selama beta — kalau format dari
 // Composio berubah, langsung kelihatan (mis. "teks tidak terbaca").
@@ -86,16 +84,6 @@ const gmailSummary = (s: GmailStats, { tr }: AlatTeks) =>
     s.suggested ? tr('{n} jadi usulan', { n: s.suggested }) : null,
     s.notTransaction ? tr('{n} bukan transaksi', { n: s.notTransaction }) : null,
     s.noText ? tr('{n} teks tidak terbaca', { n: s.noText }) : null,
-    s.aiStopped ? tr('AI sedang tidak tersedia, sisanya dicoba lagi nanti') : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-const slackSummary = (s: SlackStats, { tr }: AlatTeks) =>
-  [
-    s.fetched ? tr('{n} pesan baru', { n: s.fetched }) : tr('tidak ada pesan baru'),
-    s.suggested ? tr('{n} jadi usulan', { n: s.suggested }) : null,
-    s.notTransaction ? tr('{n} bukan transaksi', { n: s.notTransaction }) : null,
-    s.skipped ? tr('{n} dilewati', { n: s.skipped }) : null,
     s.aiStopped ? tr('AI sedang tidak tersedia, sisanya dicoba lagi nanti') : null,
   ]
     .filter(Boolean)
@@ -167,7 +155,7 @@ export function InboxControls({
   const { toast } = useFeedback();
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<string[]>([]);
+  const [result, setResult] = useState('');
   const { data } = inbox;
   const notif = useNotifBank();
   const app = usePathname()?.startsWith('/app');
@@ -180,17 +168,14 @@ export function InboxControls({
     );
   if (!data) return <p className="py-4 text-center fs-14 text-slate-400">{tr('Memuat…')}</p>;
 
-  // Gmail tampil kalau pernah dipakai (atau di layar Gmail); Slack kalau channel sudah dipilih.
+  // Gmail tampil kalau pernah dipakai (atau di layar Gmail).
   const showGmail = only === 'gmail' || data.gmail.enabled || Boolean(data.gmail.lastCheckAt);
-  const slack = data.slack;
-  const showSlack = only !== 'gmail' && Boolean(slack?.configured);
-
   const showNotif = only !== 'gmail' && notif.aktif;
   const showEmail = only !== 'gmail' && Boolean(data.email?.aktif);
   const emailWhen = fmtWhen(data.email?.terakhir ?? null);
   const aturHref = app ? '/app/catat-otomatis' : '/dashboard?pengaturan=notif-reader';
 
-  if (!showGmail && !showSlack && !showNotif && !showEmail) {
+  if (!showGmail && !showNotif && !showEmail) {
     return (
       <div className="flex items-center gap-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
         <Inbox size={20} className="shrink-0 text-slate-400" />
@@ -209,39 +194,21 @@ export function InboxControls({
 
   const check = async () => {
     setBusy(true);
-    setResult([]);
-    const jobs: { label: string; run: () => Promise<string> }[] = [];
-    if (showGmail)
-      jobs.push({
-        label: 'Gmail',
-        run: async () =>
-          gmailSummary(await cloudflareApi<GmailStats>('/api/member/inbox/check', { method: 'POST' }), teks),
-      });
-    if (showSlack)
-      jobs.push({
-        label: 'Slack',
-        run: async () =>
-          slackSummary(await cloudflareApi<SlackStats>('/api/member/apps/slack/inbox', { method: 'POST' }), teks),
-      });
-    const settled = await Promise.allSettled(jobs.map((j) => j.run()));
-    const lines = settled.map((r, i) => {
-      const text =
-        r.status === 'fulfilled' ? r.value : r.reason instanceof Error ? r.reason.message : tr('Gagal memeriksa.');
-      return jobs.length > 1 ? `${jobs[i].label}: ${text}` : text;
-    });
-    if (jobs.length === 1 && settled[0].status === 'rejected') toast.error(lines[0]);
-    else setResult(lines);
+    setResult('');
+    try {
+      setResult(gmailSummary(await cloudflareApi<GmailStats>('/api/member/inbox/check', { method: 'POST' }), teks));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tr('Gagal memeriksa.'));
+    }
     await inbox.reload();
     onChecked?.();
     setBusy(false);
   };
 
-  const toggle = async (source: 'gmail' | 'slack') => {
+  const toggle = async () => {
     setSaving(true);
     try {
-      if (source === 'gmail')
-        await cloudflareApi('/api/member/inbox/settings', { method: 'PUT', json: { enabled: !data.gmail.enabled } });
-      else await cloudflareApi('/api/member/apps/slack/inbox', { method: 'PUT', json: { enabled: !slack?.enabled } });
+      await cloudflareApi('/api/member/inbox/settings', { method: 'PUT', json: { enabled: !data.gmail.enabled } });
       await inbox.reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
@@ -251,7 +218,6 @@ export function InboxControls({
   };
 
   const gmailWhen = fmtWhen(data.gmail.lastCheckAt);
-  const slackWhen = fmtWhen(slack?.lastCheckAt ?? null);
 
   return (
     <div className="space-y-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
@@ -290,20 +256,7 @@ export function InboxControls({
             a: gmailWhen ? ` · ${tr('terakhir {t}', { t: gmailWhen })}` : '',
           })}
           enabled={data.gmail.enabled}
-          onToggle={() => void toggle('gmail')}
-          saving={saving}
-        />
-      )}
-      {showSlack && slack && (
-        <SourceRow
-          icon={Hash}
-          iconCls="text-violet-600"
-          title={`Slack #${slack.channelName ?? 'channel'}`}
-          sub={tr('Dibaca otomatis sekitar 13.00 & 21.00 WIB{a}', {
-            a: slackWhen ? ` · ${tr('terakhir {t}', { t: slackWhen })}` : '',
-          })}
-          enabled={slack.enabled}
-          onToggle={() => void toggle('slack')}
+          onToggle={() => void toggle()}
           saving={saving}
         />
       )}
@@ -312,15 +265,13 @@ export function InboxControls({
           {tr('Atur sumber')} <ChevronRight size={14} />
         </a>
       )}
-      {result.length > 0 && (
-        <div className="space-y-1 rounded-2xl bg-white px-4 py-2.5 fs-13 text-slate-600 ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:ring-slate-800">
-          {result.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
+      {result && (
+        <p className="rounded-2xl bg-white px-4 py-2.5 fs-13 text-slate-600 ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:ring-slate-800">
+          {result}
+        </p>
       )}
       <div className={cn('grid gap-2', showLink && 'sm:grid-cols-2')}>
-        {(showGmail || showSlack) && (
+        {showGmail && (
           <button
             type="button"
             onClick={() => void check()}

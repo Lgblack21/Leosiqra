@@ -14,7 +14,6 @@ import {
   Zap,
   Sheet,
   NotebookText,
-  Hash,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LeoAvatarSvg, DEFAULT_AVATAR } from '@/components/profile/LeoAvatar';
@@ -24,7 +23,6 @@ import {
   ComposioAppView,
   NotionReportCard,
   SheetsSyncCard,
-  SlackInboxCard,
   useComposioApps,
   type AppAccess,
 } from '@/components/settings/ConnectedApps';
@@ -40,7 +38,7 @@ function GmailInboxSection() {
 // beserta fungsinya; detail tiap aplikasi dibuka di halaman yang sama lewat
 // ?app=<id> supaya tombol Kembali browser & tautan balik dari Composio jalan.
 
-type AppId = 'gmail' | 'googlecalendar' | 'googlesheets' | 'notion' | 'slack' | 'mcp';
+type AppId = 'gmail' | 'googlecalendar' | 'googlesheets' | 'notion' | 'mcp';
 
 type AppInfo = {
   id: AppId;
@@ -120,23 +118,6 @@ const APPS: Record<AppId, AppInfo> = {
       'Hubungkan Notion & bagikan halaman tujuan.',
       'Pilih halaman tujuan di Leosiqra.',
       'Tulis sekarang, atau nyalakan otomatis tiap awal bulan.',
-    ],
-  },
-  slack: {
-    id: 'slack',
-    name: 'Slack',
-    icon: Hash,
-    tile: 'bg-violet-50 text-violet-600',
-    tagline: 'Ketik pengeluaran di channel Slack, jadi usulan transaksi.',
-    bullets: [
-      'Hanya satu channel pilihanmu yang dibaca',
-      '"makan 45rb pakai BCA" → diusulkan di Kotak Masuk',
-      'Kamu yang menyetujui — tidak ada yang tercatat otomatis',
-    ],
-    steps: [
-      'Hubungkan Slack.',
-      'Pilih channel catatan keuangan (sebaiknya channel pribadi).',
-      'Kirim pesan pengeluaran/pemasukan, lalu cek Kotak Masuk.',
     ],
   },
   mcp: {
@@ -273,6 +254,7 @@ function Hub({ open }: { open: (id: AppId) => void }) {
   const teks = useTeks();
   const { tr } = teks;
   const { apps } = useComposioApps();
+  const gmailLama = apps.items.gmail?.connected || Boolean(apps.access?.gmail?.until);
   const composioNote = apps.state === 'error' ? apps.error : undefined;
   return (
     <div className="space-y-8">
@@ -320,7 +302,7 @@ function Hub({ open }: { open: (id: AppId) => void }) {
         <h2 className="mb-1 fs-18 font-bold text-slate-900">{tr('Otomatis dari aplikasimu')}</h2>
         <p className="mb-4 fs-14 text-slate-500">
           {tr(
-            'Lewat mitra koneksi Composio — kamu masuk di situs Google, Notion atau Slack langsung, Leosiqra tidak pernah melihat kata sandimu.',
+            'Lewat mitra koneksi Composio — kamu masuk di situs Google atau Notion langsung, Leosiqra tidak pernah melihat kata sandimu.',
           )}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -331,13 +313,16 @@ function Hub({ open }: { open: (id: AppId) => void }) {
             disabledNote={composioNote}
             price={priceLabel(teks, apps.access?.googlecalendar)}
           />
-          <AppCard
-            app={APPS.gmail}
-            connected={apps.items.gmail?.connected}
-            onOpen={() => open('gmail')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.gmail)}
-          />
+          {/* Sambungan Gmail baru sudah ditutup (diganti email yang diteruskan); pemakai lama masih bisa mengaturnya. */}
+          {gmailLama && (
+            <AppCard
+              app={APPS.gmail}
+              connected={apps.items.gmail?.connected}
+              onOpen={() => open('gmail')}
+              disabledNote={composioNote}
+              price={priceLabel(teks, apps.access?.gmail)}
+            />
+          )}
           <AppCard
             app={APPS.googlesheets}
             connected={apps.items.googlesheets?.connected}
@@ -352,13 +337,6 @@ function Hub({ open }: { open: (id: AppId) => void }) {
             disabledNote={composioNote}
             price={priceLabel(teks, apps.access?.notion)}
           />
-          <AppCard
-            app={APPS.slack}
-            connected={apps.items.slack?.connected}
-            onOpen={() => open('slack')}
-            disabledNote={composioNote}
-            price={priceLabel(teks, apps.access?.slack)}
-          />
         </div>
       </section>
 
@@ -372,6 +350,14 @@ function Hub({ open }: { open: (id: AppId) => void }) {
       <section>
         <h2 className="mb-4 fs-18 font-bold text-slate-900">{tr('Catat lebih cepat')}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <LinkCard
+            href="/dashboard?pengaturan=notif-reader"
+            icon={Mail}
+            tile="bg-rose-50 text-rose-600"
+            title={tr('Notifikasi & email bank')}
+            desc={tr('Transaksi dari bank dan e-wallet masuk ke Kotak Masuk, tanpa aplikasi lain.')}
+            action={tr('Atur')}
+          />
           <LinkCard
             href="/input-cepat"
             icon={Zap}
@@ -435,10 +421,6 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
         <div className="min-w-0 rounded-[24px] bg-white p-4 ring-1 ring-slate-100 md:p-6">
           {id === 'mcp' ? (
             <McpConnectCard />
-          ) : id === 'slack' ? (
-            <ComposioAppView toolkit="slack">
-              <SlackInboxCard />
-            </ComposioAppView>
           ) : id === 'notion' ? (
             <ComposioAppView toolkit="notion">
               <NotionReportCard />

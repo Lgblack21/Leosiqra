@@ -849,15 +849,7 @@ export const KAMUS = {
     'Get free LSQ: invite friends with your code →',
     '免费获得 LSQ：用你的邀请码邀请好友 →',
   ],
-  'Usulan transaksi dari notifikasi bank, email & Slack. Tidak ada yang tercatat sebelum kamu menekan Simpan.': [
-    'Suggested transactions from bank notifications, email & Slack. Nothing is recorded until you press Save.',
-    '来自银行通知、邮件和 Slack 的交易建议。按“保存”之前不会记录任何内容。',
-  ],
   'Kotak Masuk kosong': ['Your inbox is empty', '收件箱为空'],
-  'Usulan baru muncul di sini setelah email atau pesan Slack dibaca.': [
-    'New suggestions show up here after emails or Slack messages are read.',
-    '读取邮件或 Slack 消息后，新建议会显示在这里。',
-  ],
   'Catat uang keluarga atau patungan bareng — terpisah dari keuangan pribadimu.': [
     'Track family money or shared costs together, separate from your personal finances.',
     '一起记录家庭或分摊费用，与个人财务分开。',
@@ -1439,6 +1431,47 @@ export const KAMUS = {
   'Selesai & dijeda': ['Finished & paused', '已完成与已暂停'],
   'Transaksi disimpan.': ['Transaction saved.', '交易已保存。'],
   'Gagal mengabaikan.': ['Couldn’t dismiss it.', '忽略失败。'],
+  'Lewat mitra koneksi Composio — kamu masuk di situs Google atau Notion langsung, Leosiqra tidak pernah melihat kata sandimu.':
+    [
+      'Through our connection partner Composio. You sign in on the Google or Notion site directly, and Leosiqra never sees your password.',
+      '通过连接合作伙伴 Composio，你直接在 Google 或 Notion 网站登录，Leosiqra 绝不会看到你的密码。',
+    ],
+  'Notifikasi & email bank': ['Bank notifications & email', '银行通知与邮件'],
+  'Transaksi dari bank dan e-wallet masuk ke Kotak Masuk, tanpa aplikasi lain.': [
+    'Bank and e-wallet transactions go to your Inbox, no other app needed.',
+    '银行和电子钱包的交易会进入收件箱，无需其他应用。',
+  ],
+  'Transaksi dari bank jadi usulan di Kotak Masuk': [
+    'Bank transactions become suggestions in your Inbox',
+    '银行交易会变成收件箱中的建议',
+  ],
+  'Usulan transaksi dari notifikasi dan email bankmu. Simpan yang benar, abaikan sisanya — tidak ada yang tercatat tanpa persetujuanmu.':
+    [
+      'Suggested transactions from your bank notifications and email. Save the right ones, ignore the rest. Nothing is recorded without your approval.',
+      '来自银行通知和邮件的交易建议。正确的保存，其余忽略。未经你同意不会记录任何内容。',
+    ],
+  'Usulan baru muncul di sini setelah Leosiqra membaca notifikasi atau email bankmu.': [
+    'New suggestions appear here after Leosiqra reads your bank notifications or email.',
+    'Leosiqra 读取你的银行通知或邮件后，新建议会显示在这里。',
+  ],
+  'Usulan transaksi dari notifikasi dan email bank. Tidak ada yang tercatat sebelum kamu menekan Simpan.': [
+    'Suggested transactions from bank notifications and email. Nothing is recorded until you press Save.',
+    '来自银行通知和邮件的交易建议。按“保存”之前不会记录任何内容。',
+  ],
+  'Usulan baru muncul di sini setelah notifikasi atau email bank dibaca.': [
+    'New suggestions show up here after a bank notification or email is read.',
+    '读取银行通知或邮件后，新建议会显示在这里。',
+  ],
+  'Google, Notion, Claude & ChatGPT': ['Google, Notion, Claude & ChatGPT', 'Google、Notion、Claude 与 ChatGPT'],
+  'Usulan transaksi dari notifikasi & email bank': [
+    'Transaction suggestions from bank notifications & email',
+    '来自银行通知与邮件的交易建议',
+  ],
+  'Gmail tidak menerima sambungan baru. Pakai email bank yang diteruskan di Pembaca Notifikasi, gratis.': [
+    'Gmail no longer accepts new connections. Use forwarded bank email in Notification Reader, free.',
+    'Gmail 不再接受新的连接。请在“通知读取”中使用转发的银行邮件，免费。',
+  ],
+  'Sisa masa aktif dikembalikan': ['Unused days refunded', '退还未使用天数'],
   'Pesan Slack': ['Slack message', 'Slack 消息'],
   'Email pembayaran': ['Payment email', '付款邮件'],
   'Belum ada kategori': ['No category yet', '还没有类别'],
@@ -1463,8 +1496,6 @@ export const KAMUS = {
     'AI is unavailable right now, the rest will be retried later',
     'AI 暂不可用，其余稍后重试',
   ],
-  '{n} pesan baru': ['{n} new message(s)', '{n} 条新消息'],
-  'tidak ada pesan baru': ['no new messages', '没有新消息'],
   '{n} dilewati': ['{n} skipped', '跳过 {n} 条'],
   'Belum ada sumber. Hubungkan Gmail atau Slack supaya usulan transaksi masuk ke sini.': [
     'No sources yet. Connect Gmail or Slack so transaction suggestions arrive here.',
@@ -4633,15 +4664,6 @@ export const KAMUS = {
       'Connect the Gmail registered with your bank. Transaction emails go to your Inbox, read by AI, and you just approve them.',
       '连接在银行登记的 Gmail。交易邮件会进入收件箱，由 AI 读取，你只需确认。',
     ],
-  'Memakai LSQ, gratis di paket PRO dan MAX. Biayanya tampil lagi sebelum kamu mengaktifkan.': [
-    'Uses LSQ, free on the PRO and MAX plans. The cost is shown again before you activate.',
-    '需使用 LSQ，PRO 和 MAX 套餐免费。启用前会再次显示费用。',
-  ],
-  'Gratis dengan paketmu.': ['Free with your plan.', '你的套餐可免费使用。'],
-  '{a} LSQ untuk {n} hari, gratis di paket PRO dan MAX. Tidak dipotong otomatis.': [
-    '{a} LSQ for {n} days, free on the PRO and MAX plans. Never charged automatically.',
-    '{a} LSQ，可用 {n} 天，PRO 和 MAX 套餐免费。不会自动扣除。',
-  ],
   'Ganti alamat?': ['Change the address?', '更换地址？'],
   'Alamat lama langsung mati. Kamu perlu mengulang pengaturan di Gmail dengan alamat baru.': ['The old address stops working right away. You will need to redo the Gmail setup with the new one.', '旧地址会立即失效。你需要用新地址重新设置 Gmail。'],
   'Ganti alamat': ['Change address', '更换地址'],
@@ -5081,13 +5103,8 @@ export const KAMUS = {
   ],
   'Coba kata lain, atau tanya lewat Bantuan.': ['Try another word, or ask via Help.', '换个词试试，或通过帮助咨询。'],
   'Berlaku di semua halaman': ['Applies to every page', '应用于所有页面'],
-  'Gmail, Slack, Google, Notion, Claude & ChatGPT': [
-    'Gmail, Slack, Google, Notion, Claude & ChatGPT',
-    'Gmail、Slack、Google、Notion、Claude 与 ChatGPT',
-  ],
   'PDF, Excel, CSV, dan tangkapan layar': ['PDF, Excel, CSV and screenshots', 'PDF、Excel、CSV 和截图'],
   '{a} usulan menunggu ditinjau': ['{a} suggestions waiting for review', '{a} 条建议待审核'],
-  'Usulan transaksi dari email & Slack': ['Transaction suggestions from email & Slack', '来自邮件与 Slack 的交易建议'],
   'Catat dari layar utama HP, suara & foto struk': [
     'Record from your home screen, by voice & receipt photo',
     '从手机主屏幕、语音与收据照片记账',
@@ -5396,10 +5413,6 @@ export const KAMUS = {
     'Last month’s report has been written to Notion.',
     '上个月的报告已写入 Notion。',
   ],
-  'Tidak ada pesan baru': ['No new messages', '没有新消息'],
-  '{n} dilewati (bot/tanpa angka)': ['{n} skipped (bot/no amount)', '{n} 条已跳过（机器人/无金额）'],
-  'Otomatis sekitar 13.00 & 21.00 WIB': ['Automatic around 13:00 & 21:00 WIB', '每天约 13:00 和 21:00（WIB）自动读取'],
-  '. Hasilnya masuk Kotak Masuk.': ['. Results go to your Inbox.', '。结果会进入收件箱。'],
   'Sudah sama — {n} transaksi.': ['Already up to date — {n} transaction(s).', '已是最新 — {n} 笔交易。'],
   'Spreadsheet dibuat': ['Spreadsheet created', '表格已创建'],
   '{n} transaksi disalin.': ['{n} transaction(s) copied.', '已复制 {n} 笔交易。'],
@@ -5498,10 +5511,6 @@ export const KAMUS = {
   'Hubungkan aplikasi yang sudah kamu pakai — asisten AI, pencatatan cepat dari HP, dan aplikasi lain yang menyusul.': [
     'Connect the apps you already use — AI assistants, quick input from your phone, and more to come.',
     '连接你已在使用的应用：AI 助手、手机快速记账，以及更多即将推出的应用。',
-  ],
-  'Hubungkan akun Gmail lewat mitra koneksi Composio. Pencatatan otomatis dari email menyusul.': [
-    'Connect your Gmail account through our connection partner Composio. Automatic recording from email is coming.',
-    '通过连接合作伙伴 Composio 连接 Gmail 账户。邮件自动记账即将推出。',
   ],
   'Transaksi rutin & jatuh tempo kartu kredit otomatis muncul di kalendermu.': [
     'Recurring transactions & credit card due dates appear in your calendar automatically.',
@@ -5610,28 +5619,6 @@ export const KAMUS = {
   'Pilih halaman Notion': ['Choose a Notion page', '选择 Notion 页面'],
   'Tulis laporan bulan lalu': ['Write last month’s report', '写入上个月的报告'],
   'Buka laporan terakhir': ['Open the latest report', '打开最近的报告'],
-  'Gagal membaca channel Slack.': ['Couldn’t read your Slack channels.', '无法读取 Slack 频道。'],
-  'Gagal memeriksa Slack.': ['Couldn’t check Slack.', '无法检查 Slack。'],
-  'Catat dari pesan channel': ['Record from channel messages', '从频道消息记账'],
-  'Pilih channel yang kamu pakai untuk catatan keuangan.': [
-    'Choose the channel you use for money notes.',
-    '选择你用来记账的频道。',
-  ],
-  'Baca pesan channel otomatis': ['Read channel messages automatically', '自动读取频道消息'],
-  'Contoh pesan: “makan siang 45rb pakai BCA” atau “gaji masuk 8jt”. Hanya pesan setelah channel dipilih yang dibaca.':
-    [
-      'Example messages: “lunch 45000 with BCA” or “salary in 8000000”. Only messages sent after you choose the channel are read.',
-      '消息示例：“午餐 45000 用 BCA”或“工资收入 8000000”。只会读取选择频道之后发送的消息。',
-    ],
-  'Cari nama channel': ['Search channel name', '搜索频道名称'],
-  'Channel tidak ditemukan. Coba cari dengan nama lain.': [
-    'Channel not found. Try another name.',
-    '未找到频道。请换个名称搜索。',
-  ],
-  'belum bergabung': ['not joined', '未加入'],
-  'Tutup daftar': ['Close list', '关闭列表'],
-  'Ganti channel': ['Change channel', '更换频道'],
-  'Pilih channel': ['Choose a channel', '选择频道'],
   'Gagal menyalin.': ['Couldn’t copy.', '复制失败。'],
   'Salinan transaksi': ['Transaction copy', '交易副本'],
   'Belum ada spreadsheet — dibuat saat pertama kali disalin.': [
@@ -5710,10 +5697,6 @@ export const KAMUS = {
     '付款邮件会成为收件箱中的建议',
   ],
   Slack: ['Slack', 'Slack'],
-  'Ketik pengeluaran di channel, jadi usulan transaksi': [
-    'Type an expense in a channel, it becomes a suggested transaction',
-    '在频道中输入支出，即可生成交易建议',
-  ],
   'Suara, tangkapan layar & SMS bank': ['Voice, screenshots & bank SMS', '语音、截图和银行短信'],
   Beta: ['Beta', '测试版'],
   'Biar Leosiqra kerja sendiri.': ['Let Leosiqra do the work.', '让 Leosiqra 自动工作。'],
@@ -5723,11 +5706,6 @@ export const KAMUS = {
       '连接你已在使用的应用。Leosiqra 可以把财务日程放进日历、读取付款邮件，并通过 AI 助手回答你的财务问题。',
     ],
   'Otomatis dari aplikasimu': ['Automatic from your apps', '来自应用的自动化'],
-  'Lewat mitra koneksi Composio — kamu masuk di situs Google, Notion atau Slack langsung, Leosiqra tidak pernah melihat kata sandimu.':
-    [
-      'Through our connection partner Composio — you sign in on the Google, Notion or Slack site directly, and Leosiqra never sees your password.',
-      '通过连接合作伙伴 Composio，你直接在 Google、Notion 或 Slack 网站登录，Leosiqra 绝不会看到你的密码。',
-    ],
   'Catat lebih cepat': ['Record faster', '更快记账'],
   'Koneksi dijaga Composio (SOC 2 Type II). Leosiqra tidak pernah melihat kata sandimu, dan kamu bisa memutus aplikasi kapan saja.':
     [
@@ -5770,11 +5748,6 @@ export const KAMUS = {
     [
       'Leosiqra reads payment emails (banks, e-wallets, stores) from the last 3 days, then AI suggests them as transactions in your Inbox — nothing is recorded until you press Save. Email content isn’t stored; only the subject, sender & suggestion are.',
       'Leosiqra 会读取最近 3 天的付款邮件（银行、电子钱包、商店），再由 AI 在收件箱中生成交易建议。在你点击“保存”之前不会记录任何内容。邮件正文不会保存，只保存主题、发件人和建议。',
-    ],
-  'Leosiqra membaca pesan baru di SATU channel pilihanmu (mis. #catatan-keuangan), lalu AI mengusulkannya sebagai transaksi di Kotak Masuk — tidak ada yang tercatat sebelum kamu menekan Simpan. Pesan lama & channel lain tidak dibaca; pesan yang jadi usulan diberi reaksi ✅.':
-    [
-      'Leosiqra reads new messages in ONE channel you choose (e.g. #money-notes), then AI suggests them as transactions in your Inbox — nothing is recorded until you press Save. Old messages & other channels aren’t read; messages that become suggestions get a ✅ reaction.',
-      'Leosiqra 只读取你选择的一个频道中的新消息（例如 #记账），再由 AI 在收件箱中生成交易建议。在你点击“保存”之前不会记录任何内容。不会读取旧消息和其他频道；生成建议的消息会加上 ✅ 表情。',
     ],
   'Leosiqra menulis laporan keuangan bulanan (pemasukan, pengeluaran, kategori terbesar, anggaran) sebagai halaman baru di bawah halaman Notion pilihanmu. Saat login Notion, bagikan halaman tujuan ke Leosiqra — halaman lain tidak bisa dibaca.':
     [
@@ -5883,28 +5856,6 @@ export const KAMUS = {
   'Tulis sekarang, atau nyalakan otomatis tiap awal bulan.': [
     'Write it now, or turn on automatic writing each month.',
     '立即写入，或开启每月初自动写入。',
-  ],
-  'Ketik pengeluaran di channel Slack, jadi usulan transaksi.': [
-    'Type an expense in a Slack channel, it becomes a suggested transaction.',
-    '在 Slack 频道中输入支出，即可生成交易建议。',
-  ],
-  'Hanya satu channel pilihanmu yang dibaca': ['Only the one channel you choose is read', '只读取你选择的一个频道'],
-  '"makan 45rb pakai BCA" → diusulkan di Kotak Masuk': [
-    '"lunch 45000 with BCA" → suggested in your Inbox',
-    '“午餐 45000 用 BCA” → 收件箱中的建议',
-  ],
-  'Kamu yang menyetujui — tidak ada yang tercatat otomatis': [
-    'You approve them — nothing is recorded automatically',
-    '由你确认，不会自动记录',
-  ],
-  'Hubungkan Slack.': ['Connect Slack.', '连接 Slack。'],
-  'Pilih channel catatan keuangan (sebaiknya channel pribadi).': [
-    'Choose a channel for money notes (ideally a private one).',
-    '选择记账频道（建议使用私人频道）。',
-  ],
-  'Kirim pesan pengeluaran/pemasukan, lalu cek Kotak Masuk.': [
-    'Send an expense/income message, then check your Inbox.',
-    '发送支出/收入消息，然后查看收件箱。',
   ],
   'Tanya & catat keuangan langsung dari asisten AI favoritmu.': [
     'Ask about & record your finances right from your favourite AI assistant.',
@@ -6144,16 +6095,6 @@ export const KAMUS = {
   Anomali: ['Anomaly', '异常'],
   'Proyeksi anggaran': ['Budget forecast', '预算预测'],
   'Tren bulanan': ['Monthly trend', '月度趋势'],
-  'Usulan transaksi dari email pembayaran & pesan Slack-mu. Simpan yang benar, abaikan sisanya — tidak ada yang tercatat tanpa persetujuanmu.':
-    [
-      'Suggested transactions from your payment emails & Slack messages. Save the right ones, ignore the rest. Nothing is recorded without your approval.',
-      '来自付款邮件和 Slack 消息的交易建议。正确的保存，其余忽略。未经你同意不会记录任何内容。',
-    ],
-  'Usulan baru muncul di sini setelah Leosiqra membaca email pembayaran atau pesan Slack (otomatis, atau tekan Periksa sekarang).':
-    [
-      'New suggestions appear here after Leosiqra reads a payment email or Slack message (automatically, or tap Check now).',
-      'Leosiqra 读取付款邮件或 Slack 消息后，新建议会显示在这里（自动读取，或点“立即检查”）。',
-    ],
   'Bantu kami bikin Leosiqra lebih baik. Setiap masukan dibaca langsung oleh tim, dan balasannya muncul di riwayat di bawah.':
     [
       'Help us make Leosiqra better. The team reads every message, and replies appear in the history below.',
@@ -11993,7 +11934,6 @@ export const KAMUS = {
     'Manual checks are limited to 3 per day. Automatic checks still run around 13:00 and 21:00 WIB.',
     '每天最多手动检查 3 次。约 13:00 和 21:00（WIB）仍会自动检查。',
   ],
-  'Baru saja diperiksa. Coba lagi sebentar lagi.': ['Just checked. Try again shortly.', '刚刚检查过。请稍后再试。'],
   'Baru saja disinkron. Coba lagi 2 menit lagi.': ['Just synced. Try again in 2 minutes.', '刚刚同步过。请 2 分钟后再试。'],
   'Batas dompet bersama aktif untuk paketmu sudah tercapai.': ['You\'ve reached the active shared wallet limit for your plan.', '你已达到套餐的共享钱包上限。'],
   'Batas minimum tidak valid.': ['The minimum isn\'t valid.', '最低值无效。'],
@@ -12028,7 +11968,6 @@ export const KAMUS = {
   'Cerita tidak ditemukan.': ['Story not found.', '未找到故事。'],
   'Cetakan tidak dikenal.': ['Unknown printing.', '未知版本。'],
   'Cetakan tidak tersedia untuk kartu ini.': ['That printing isn\'t available for this card.', '此卡没有该版本。'],
-  'Channel tidak valid.': ['The channel isn\'t valid.', '频道无效。'],
   'DP tidak valid.': ['The down payment isn\'t valid.', '定金无效。'],
   'Daftar jualan belum aktif. Coba lagi nanti.': ['The sale list isn\'t active yet. Try again later.', '出售列表尚未启用。请稍后再试。'],
   'Daftar subkategori tidak valid (1–30 nama).': ['The subcategory list isn\'t valid (1–30 names).', '子类别列表无效（1–30 个名称）。'],
@@ -12078,8 +12017,6 @@ export const KAMUS = {
   'Foto tidak ada.': ['The photo doesn\'t exist.', '照片不存在。'],
   'Foto tidak terbaca.': ['The photo can\'t be read.', '无法读取照片。'],
   'Foto wajib dikirim.': ['A photo is required.', '必须上传照片。'],
-  'Gagal membaca channel Slack. Coba hubungkan ulang.': ['Couldn\'t read the Slack channels. Try reconnecting.', '无法读取 Slack 频道。请重新连接。'],
-  'Gagal membaca channel. Pastikan kamu masih anggota channel itu, atau hubungkan ulang Slack.': ['Couldn\'t read the channel. Make sure you\'re still a member, or reconnect Slack.', '无法读取频道。请确认你仍是该频道成员，或重新连接 Slack。'],
   'Gagal membaca halaman Notion. Coba hubungkan ulang.': ['Couldn\'t read the Notion pages. Try reconnecting.', '无法读取 Notion 页面。请重新连接。'],
   'Gagal mencari saham.': ['Couldn\'t search stocks.', '搜索股票失败。'],
   'Gagal mengambil harga saham.': ['Couldn\'t get the stock price.', '获取股价失败。'],
@@ -12290,7 +12227,6 @@ export const KAMUS = {
   'Peta Belanja belum aktif (menunggu pembaruan database).': ['The Spending Map isn\'t active yet (waiting for a database update).', '“消费地图”尚未启用（等待数据库更新）。'],
   'Pilih 1–12 bulan.': ['Choose 1–12 months.', '请选择 1–12 个月。'],
   'Pilih anggota tim.': ['Choose a team member.', '请选择团队成员。'],
-  'Pilih channel dulu.': ['Choose a channel first.', '请先选择频道。'],
   'Pilih halaman Notion dulu.': ['Choose a Notion page first.', '请先选择 Notion 页面。'],
   'Pilih harian, mingguan, atau bulanan.': ['Choose daily, weekly, or monthly.', '请选择每日、每周或每月。'],
   'Pilih jenis masukan.': ['Choose a feedback type.', '请选择反馈类型。'],

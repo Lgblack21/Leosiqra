@@ -272,6 +272,9 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - Isi email tidak disimpan, dan email berisi OTP atau kode dibuang. Email yang formatnya belum dikenal dibaca AI,
   maksimal 10 email per hari. Selebihnya tetap masuk dan kamu isi sendiri.
 - Pengaturan di Gmail dilakukan sekali lewat komputer. Yahoo Mail gratis belum bisa, karena tidak bisa meneruskan email.
+- **Slack dihentikan.** Sisa hari yang sudah kamu bayar dikembalikan otomatis dalam LSQ. Usulan dan transaksi dari Slack
+  yang sudah ada tetap tersimpan.
+- Sambungan Gmail langsung tidak menerima pengguna baru. Yang sudah memakainya masih bisa lanjut untuk sementara.
 
 ## 4.70.0 — 2026-12-27 — Baca notifikasi bank & e-wallet di HP Android
 

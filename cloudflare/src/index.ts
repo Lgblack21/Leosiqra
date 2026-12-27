@@ -18202,12 +18202,12 @@ async function handlePublicFeed(request: Request, env: Env, pathname: string) {
   return new Response(body, { headers: { ...baseHeaders, "content-type": "text/calendar; charset=utf-8" } });
 }
 
-// ── Aplikasi terhubung via Composio (Gmail, Calendar, Sheets, Notion, Slack) ─
+// ── Aplikasi terhubung via Composio (Gmail, Calendar, Sheets, Notion) ───────
 // Composio menyimpan & menyegarkan token OAuth tiap user (auth Composio-
 // managed); Leosiqra hanya memegang COMPOSIO_API_KEY (secret Worker) dan
-// memakai users.id sebagai user_id Composio. Tidak ada token Google/Notion/
-// Slack yang disimpan di D1.
-const COMPOSIO_TOOLKITS = ["gmail", "googlecalendar", "googlesheets", "notion", "slack"] as const;
+// memakai users.id sebagai user_id Composio. Tidak ada token Google/Notion yang
+// disimpan di D1.
+const COMPOSIO_TOOLKITS = ["gmail", "googlecalendar", "googlesheets", "notion"] as const;
 type ComposioToolkit = (typeof COMPOSIO_TOOLKITS)[number];
 
 // Pemeriksaan koneksi = satu panggilan baca-saja per toolkit, hasilnya
@@ -18272,7 +18272,7 @@ const pastikanBolehSinkron = async (env: Env, userId: string) => {
   if (!(await statusSinkronStmt(env, userId).first())) throw new SinkronDihentikan();
 };
 // Baca catatan sinkron + status sekaligus.
-const bacaSinkronAktif = async <T extends object>(env: Env, userId: string, kunci: "calendarSync" | "sheetsSync" | "slackInbox"): Promise<Partial<T>> => {
+const bacaSinkronAktif = async <T extends object>(env: Env, userId: string, kunci: "calendarSync" | "sheetsSync"): Promise<Partial<T>> => {
   const row = await env.DB.prepare(
     "SELECT status, CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, ?) END AS v FROM users WHERE id = ?"
   )
@@ -18798,7 +18798,6 @@ const APP_ACTIVATION: Partial<Record<ComposioToolkit, { price: number; days: num
   googlesheets: { price: 200, days: 30, beta: false, name: "Google Sheets" },
   notion: { price: 200, days: 30, beta: false, name: "Notion" },
   gmail: { price: 500, days: 30, beta: false, name: "Gmail" },
-  slack: { price: 200, days: 30, beta: false, name: "Slack" },
 };
 type AppAccess = { active: boolean; reason: "pro" | "beta" | "coins" | null; until: string | null; price: number; days: number };
 
@@ -18874,6 +18873,88 @@ const remindAppActivationExpiry = async (env: Env) => {
         console.error("Pengingat aktivasi aplikasi gagal:", error instanceof Error ? error.message : error);
       }
     }
+  }
+};
+
+// ── Aplikasi yang dihentikan: cabut sambungan & kembalikan LSQ sisa hari ────
+// Tiap aktivasi yang dibayar membeli `hari` hari dan masa aktifnya bersambung, jadi sisa waktu
+// dihitung mundur dari pembayaran terakhir dengan harga yang benar-benar dibayar saat itu.
+// Dibulatkan ke atas, tidak pernah lebih dari yang dibayar.
+type AplikasiDitutup = { toolkit: string; nama: string; hari: number; kotak: string };
+const SLACK_DITUTUP: AplikasiDitutup = { toolkit: "slack", nama: "Slack", hari: 30, kotak: "slackInbox" };
+
+const hitungLsqSisa = (sampai: string | null, hari: number, dibayar: number[], sekarang = Date.now()) => {
+  const akhir = Date.parse(sampai ?? "");
+  let sisa = Number.isFinite(akhir) ? (akhir - sekarang) / 86_400_000 : 0;
+  let total = 0;
+  for (const harga of dibayar) {
+    if (sisa <= 0) break;
+    total += (Math.min(sisa, hari) / hari) * harga;
+    sisa -= hari;
+  }
+  return Math.ceil(total - 1e-6);
+};
+
+// Satu user per proses (jatah Workers Free). Pengembalian dan penghapusan masa aktif jalan dalam
+// satu batch, kunci ledger-nya per masa aktif: cron yang tumpang tindih tidak membayar dua kali.
+const tutupAplikasiLama = async (env: Env, app: AplikasiDitutup) => {
+  const aktif = `$.appActive.${app.toolkit}`;
+  const kotak = `$.${app.kotak}`;
+  try {
+    const user = await env.DB.prepare(
+      `SELECT id, json_extract(metadata_json, ?1) AS sampai, json_extract(metadata_json, ?2 || '.enabled') AS dipakai
+         FROM users
+        WHERE json_valid(metadata_json)
+          AND (json_type(metadata_json, ?1) IS NOT NULL OR json_type(metadata_json, ?2) IS NOT NULL)
+        LIMIT 1`
+    )
+      .bind(aktif, kotak)
+      .first<{ id: string; sampai: string | null; dipakai: number | null }>();
+    if (!user) return;
+
+    const { results } = await env.DB.prepare(
+      "SELECT -amount AS harga FROM coin_ledger WHERE user_id = ? AND kind = 'app_activation' AND idem_key LIKE ? AND amount < 0 ORDER BY created_at DESC LIMIT 24"
+    )
+      .bind(user.id, `app:${app.toolkit}:%`)
+      .all<{ harga: number }>();
+    const kembali = hitungLsqSisa(user.sampai, app.hari, (results ?? []).map((r) => Number(r.harga)));
+
+    const setup = composioClient(env);
+    if (!("error" in setup)) {
+      try {
+        const akun = await setup.client.connectedAccounts.list({ userIds: [user.id], toolkitSlugs: [app.toolkit] });
+        for (const a of akun.items) await setup.client.connectedAccounts.delete(a.id);
+      } catch (error) {
+        // LSQ tetap dikembalikan; sisa sambungannya bisa dihapus dari dasbor Composio.
+        console.error(`Cabut sambungan ${app.nama} gagal (user ${user.id}):`, error instanceof Error ? error.message : error);
+      }
+    }
+
+    const hapus = env.DB.prepare(
+      `UPDATE users SET metadata_json = json_remove(metadata_json, ?1, ?2, ?3, ?4)
+        WHERE id = ?5 AND json_valid(metadata_json) AND json_extract(metadata_json, ?1) IS ?6`
+    ).bind(aktif, kotak, `$.appRemind.${app.toolkit}`, `$.cekManual_${app.kotak}`, user.id, user.sampai);
+    let dibayarkan = false;
+    if (kembali > 0) {
+      const [kredit] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO coin_ledger (id, user_id, amount, kind, cashable, idem_key, note, created_at)
+           SELECT ?1, id, ?2, 'app_activation_refund', 0, ?3, ?4, ?5 FROM users
+            WHERE id = ?6 AND json_valid(metadata_json) AND json_extract(metadata_json, ?7) IS ?8`
+        ).bind(generateId(), coinAmount(kembali), `refund:app:${app.toolkit}:${user.id}:${user.sampai}`, `Sisa masa aktif ${app.nama}`, nowIso(), user.id, aktif, user.sampai),
+        hapus,
+      ]);
+      dibayarkan = kredit.meta.changes > 0;
+    } else {
+      await hapus.run();
+    }
+    if (dibayarkan) {
+      await sendWebPushToUser(env, user.id, `${app.nama} sudah dihentikan`, `Sisa masa aktifmu dikembalikan: ${fmtLsq(kembali)}. Catat otomatis sekarang lewat notifikasi atau email bank.`, "/dashboard?pengaturan=notif-reader");
+    } else if (user.dipakai && kembali === 0) {
+      await sendWebPushToUser(env, user.id, `${app.nama} sudah dihentikan`, "Catat otomatis sekarang lewat notifikasi atau email bank. Transaksi yang sudah tersimpan tetap ada.", "/dashboard?pengaturan=notif-reader");
+    }
+  } catch (error) {
+    console.error(`Penutupan ${app.nama} gagal:`, error instanceof Error ? error.message : error);
   }
 };
 
@@ -19043,13 +19124,13 @@ const processGmailInbox = async (env: Env, client: InstanceType<typeof Composio>
   return stats;
 };
 
-// ── Cek otomatis Gmail & Slack: 2× sehari ──────────────────────────────────
+// ── Cek otomatis Gmail: 2× sehari ──────────────────────────────────
 // Tiap panggilan Composio berbayar di luar jatah bulanan yang dipakai bersama, jadi email/pesan
 // dicek 13:00 & 21:00 WIB (jam ramai dan akhir hari), bukan terus-menerus.
 const CEK_OTOMATIS_JAM_UTC = [6, 14]; // 13:00 & 21:00 WIB
 const CEK_MANUAL_MAKS = 3; // tombol "Periksa sekarang", per aplikasi per hari (WIB)
 const CEK_KANDIDAT = 5;
-type KunciKotak = "gmailInbox" | "slackInbox";
+type KunciKotak = "gmailInbox";
 
 // Awal jadwal terakhir yang sudah lewat (ISO). Yang belum diklaim sejak itu = giliran dicek.
 const awalJadwalCek = (now = new Date()) => {
@@ -19123,137 +19204,7 @@ const klaimCekManual = async (env: Env, userId: string, kunci: KunciKotak) => {
 };
 const CEK_MANUAL_HABIS = `Cek manual maksimal ${CEK_MANUAL_MAKS} kali sehari. Cek otomatis tetap jalan sekitar 13.00 dan 21.00 WIB.`;
 
-// ── Slack (Composio): pesan di satu channel → usulan di Kotak Masuk ────────
-// User memilih satu channel (sebaiknya pribadi, khusus catatan keuangan).
-// Hanya pesan SETELAH dinyalakan yang dibaca (lastTs), 2× sehari; pesan
-// bot/sistem & tanpa angka dilewati (hemat AI). Usulan masuk inbox_items
-// (source 'slack') — tidak pernah langsung jadi transaksi. Pesan yang jadi
-// usulan diberi reaksi ✅ di Slack sebagai tanda terbaca (best effort).
-type SlackInboxState = { enabled?: boolean; channelId?: string; channelName?: string; lastTs?: string; lastCheckAt?: string; lastAutoAt?: string };
-const SLACK_CHANNEL_RE = /^[CG][A-Z0-9]{6,20}$/;
-const SLACK_CHECK_COOLDOWN_MS = 30 * 1000;
-const SLACK_MAX_PER_RUN = 10;
-
-const readSlackInbox = async (env: Env, userId: string): Promise<SlackInboxState> => {
-  const row = await env.DB.prepare(
-    `SELECT CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.slackInbox') END AS v FROM users WHERE id = ?`
-  )
-    .bind(userId)
-    .first<{ v: string | null }>();
-  try {
-    const parsed = row?.v ? (JSON.parse(row.v) as SlackInboxState) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-const writeSlackInbox = (env: Env, userId: string, state: SlackInboxState | null) =>
-  state
-    ? env.DB.prepare(
-        `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.slackInbox', json(?)) WHERE id = ?`
-      )
-        .bind(JSON.stringify(state), userId)
-        .run()
-    : env.DB.prepare(`UPDATE users SET metadata_json = json_remove(metadata_json, '$.slackInbox') WHERE id = ? AND json_valid(metadata_json)`)
-        .bind(userId)
-        .run();
-
-// Bentuk balikan tool Slack tidak didokumentasikan rinci — baca beberapa bungkus.
-const slackList = (data: Record<string, unknown> | undefined, key: string) => {
-  const d = (data ?? {}) as Record<string, unknown> & { response_data?: Record<string, unknown> };
-  const v = d[key] ?? d.response_data?.[key] ?? d.results ?? d.response_data?.results;
-  return (Array.isArray(v) ? v : []) as Record<string, unknown>[];
-};
-const slackChannelsFrom = (data: Record<string, unknown> | undefined) =>
-  slackList(data, "channels")
-    .filter((c) => c.is_archived !== true && c.is_im !== true && c.is_mpim !== true)
-    .map((c) => ({ id: String(c.id ?? ""), name: String(c.name ?? c.name_normalized ?? ""), isPrivate: Boolean(c.is_private), isMember: c.is_member !== false }))
-    .filter((c) => SLACK_CHANNEL_RE.test(c.id) && c.name)
-    .sort((a, b) => Number(b.isMember) - Number(a.isMember) || a.name.localeCompare(b.name))
-    .slice(0, 50);
-
-const slackNowTs = () => (Date.now() / 1000).toFixed(6);
-// ts Slack ("1761500100.000200") dibandingkan sebagai teks rata — Number()
-// bisa kehilangan presisi di digit mikrodetik terakhir.
-const slackTsKey = (ts: string) => {
-  const [sec = "", frac = ""] = ts.split(".");
-  return `${sec.padStart(12, "0")}.${frac.padEnd(6, "0")}`;
-};
-
-const processSlackInbox = async (env: Env, client: InstanceType<typeof Composio>, userId: string) => {
-  const stats = { fetched: 0, suggested: 0, notTransaction: 0, skipped: 0, sisa: 0, aiStopped: false };
-  const session = await client.sessions.create(userId, { toolkits: ["slack"] });
-  const state = await bacaSinkronAktif<SlackInboxState>(env, userId, "slackInbox"); // tepat sebelum pesan dibaca
-  if (!state.channelId) return stats;
-  const oldest = state.lastTs ?? slackNowTs();
-  const res = await session.execute("SLACK_FETCH_CONVERSATION_HISTORY", { channel: state.channelId, oldest, limit: 50, inclusive: false });
-  if (res.resultType !== "completed") {
-    console.error(`Slack history gagal (logId ${res.logId}):`, res.error);
-    throw new Error("SLACK_FETCH_FAILED");
-  }
-  // Urut dari lama ke baru supaya lastTs maju dengan benar.
-  const messages = slackList(res.data, "messages")
-    .map((m) => ({ ts: String(m.ts ?? ""), text: String(m.text ?? ""), subtype: m.subtype ? String(m.subtype) : "", bot: Boolean(m.bot_id) }))
-    .filter((m) => /^\d+\.\d+$/.test(m.ts) && slackTsKey(m.ts) > slackTsKey(oldest))
-    .sort((a, b) => slackTsKey(a.ts).localeCompare(slackTsKey(b.ts)));
-  stats.fetched = messages.length;
-  stats.sisa = Math.max(0, messages.length - SLACK_MAX_PER_RUN);
-  let lastTs = oldest;
-  let boleh: boolean | null = null; // status terakhir; null = belum dicek sejak pesan diambil
-
-  // lastTs hanya maju setelah pesan selesai diproses; sisanya (>10) di putaran berikut.
-  for (const m of messages.slice(0, SLACK_MAX_PER_RUN)) {
-    if (m.bot || m.subtype || !/\d/.test(m.text)) {
-      stats.skipped++;
-      lastTs = m.ts;
-      continue;
-    }
-    const ref = `${state.channelId}:${m.ts}`;
-    const insert = async (status: "BARU" | "BUKAN", suggestion: unknown) => {
-      const [, cek] = await env.DB.batch([
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
-           VALUES (?, ?, 'slack', ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(generateId(), userId, ref, status, m.text.slice(0, 200), `Slack #${state.channelName ?? "channel"}`, suggestion ? JSON.stringify(suggestion) : null, new Date(Number(m.ts) * 1000).toISOString(), nowIso()),
-        statusSinkronStmt(env, userId),
-      ]);
-      boleh = Boolean(cek.results?.length);
-    };
-    if (boleh === null) await pastikanBolehSinkron(env, userId);
-    else if (!boleh) throw new SinkronDihentikan(); // isi pesan berikutnya tidak dikirim ke AI
-    const ai = await aiExtractTransaction(env, userId, { text: m.text.slice(0, 1000) });
-    if (ai.ok) {
-      stats.suggested++;
-      await insert("BARU", ai.suggestion);
-      if (!boleh) throw new SinkronDihentikan();
-      await session.execute("SLACK_ADD_REACTION_TO_AN_ITEM", { channel: state.channelId, timestamp: m.ts, name: "white_check_mark" }).catch(() => undefined);
-    } else if (aiSaysNotTransaction(ai)) {
-      stats.notTransaction++;
-      await insert("BUKAN", null);
-    } else {
-      // AI tidak tersedia: lastTs tidak maju, pesan ini dicoba lagi nanti.
-      stats.aiStopped = true;
-      break;
-    }
-    lastTs = m.ts;
-  }
-  // Tulis dua kolom ini saja: pengaturan yang diubah user selama proses tetap utuh.
-  await env.DB.prepare(
-    `UPDATE users SET metadata_json = json_set(metadata_json, '$.slackInbox.lastTs', ?, '$.slackInbox.lastCheckAt', ?)
-      WHERE id = ? AND json_valid(metadata_json) AND json_extract(metadata_json, '$.slackInbox.channelId') = ?`
-  )
-    .bind(lastTs, nowIso(), userId, state.channelId)
-    .run();
-  return stats;
-};
-
-const cekSlackOtomatis = (env: Env) =>
-  cekKotakOtomatis(env, "slackInbox", "slack", async (client, id) => {
-    const r = await processSlackInbox(env, client, id);
-    return !r.aiStopped && r.sisa > 0;
-  });
-
-// GET  /api/member/inbox                 → usulan BARU + status Gmail & Slack
+// GET  /api/member/inbox                 → usulan BARU + status Gmail & email diteruskan
 // POST /api/member/inbox/check           → baca email sekarang (cooldown 2 menit)
 // POST /api/member/inbox/notif           → { items } dari Pembaca Notifikasi (aplikasi Android)
 // GET  /api/member/inbox/email           → alamat penerusan email bank + konfirmasi Gmail yang menunggu
@@ -22286,9 +22237,8 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
           .bind(userId, new Date(Date.now() - 7 * 86400_000).toISOString()),
       ]);
       const items = susunInbox([...(baru.results ?? []), ...(disimpan.results ?? [])]);
-      const [state, slack, email] = await Promise.all([
+      const [state, email] = await Promise.all([
         readGmailInbox(env, userId),
-        readSlackInbox(env, userId),
         statusEmail(env.DB, userId).catch((error) => {
           if (tabelEmailBelumAda(error)) return null; // migrasi 0058 belum dijalankan
           throw error;
@@ -22298,7 +22248,6 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
         items,
         gmail: { enabled: Boolean(state.enabled), lastCheckAt: state.lastCheckAt ?? null },
         email: { aktif: Boolean(email?.alamat), terakhir: email?.terakhir ?? null },
-        slack: { configured: Boolean(slack.channelId), enabled: Boolean(slack.enabled), channelName: slack.channelName ?? null, lastCheckAt: slack.lastCheckAt ?? null },
       });
     }
 
@@ -22411,10 +22360,18 @@ async function handleMemberApps(request: Request, env: Env, pathname: string) {
   if (toolkitRaw && !(COMPOSIO_TOOLKITS as readonly string[]).includes(toolkitRaw)) return json({ error: "Aplikasi tidak dikenal." }, { status: 404 });
 
   try {
+    // Gmail lewat Composio diganti email yang diteruskan: hanya yang sudah pernah memakainya
+    // yang masih bisa menyambung/memperpanjang, sampai fitur ini dihapus.
+    if (toolkit === "gmail" && request.method === "POST" && (action === "connect" || action === "activate")) {
+      const [akses, kotak] = await Promise.all([readAppAccess(env, userId, toolkit), readGmailInbox(env, userId)]);
+      if (!akses.until && !kotak.enabled && !kotak.lastCheckAt) {
+        return json({ error: "Gmail tidak menerima sambungan baru. Pakai email bank yang diteruskan di Pembaca Notifikasi, gratis." }, { status: 410 });
+      }
+    }
     // Aktivasi koin tidak butuh sesi Composio (hemat satu panggilan API).
     if (action === "activate" && request.method === "POST") return await activateApp(env, userId, toolkit);
     // Hubungkan & sinkron butuh aplikasi aktif (PRO, beta, atau koin).
-    if (toolkitRaw && request.method === "POST" && (action === "connect" || action === "sync" || action === "report" || (toolkit === "slack" && action === "inbox"))) {
+    if (toolkitRaw && request.method === "POST" && (action === "connect" || action === "sync" || action === "report")) {
       const access = await readAppAccess(env, userId, toolkit);
       if (!access.active) return json({ error: "Aktifkan aplikasi ini dulu.", needActivation: true, access }, { status: 402 });
     }
@@ -22509,62 +22466,6 @@ async function handleMemberApps(request: Request, env: Env, pathname: string) {
       }
     }
 
-    if (toolkit === "slack" && action === "channels" && request.method === "GET") {
-      const query = (new URL(request.url).searchParams.get("q") ?? "").trim().replace(/^#/, "").slice(0, 80);
-      const res = query
-        ? await session.execute("SLACK_FIND_CHANNELS", { query, limit: 50, exclude_archived: true, types: "public_channel,private_channel" })
-        : await session.execute("SLACK_LIST_CONVERSATIONS", { limit: 200, exclude_archived: true, types: "public_channel,private_channel" });
-      if (res.resultType !== "completed") {
-        console.error(`Daftar channel Slack gagal (logId ${res.logId}):`, res.error);
-        return json({ error: "Gagal membaca channel Slack. Coba hubungkan ulang." }, { status: 502 });
-      }
-      return json({ channels: slackChannelsFrom(res.data) });
-    }
-
-    if (toolkit === "slack" && action === "inbox") {
-      if (request.method === "GET") {
-        const state = await readSlackInbox(env, userId);
-        return json({ enabled: Boolean(state.enabled), channelId: state.channelId ?? null, channelName: state.channelName ?? null, lastCheckAt: state.lastCheckAt ?? null });
-      }
-      if (request.method === "PUT") {
-        const payload = await parseJson<{ channelId?: unknown; channelName?: unknown; enabled?: unknown }>(request);
-        const state = await readSlackInbox(env, userId);
-        const next = { ...state };
-        if (payload.channelId !== undefined) {
-          if (typeof payload.channelId !== "string" || !SLACK_CHANNEL_RE.test(payload.channelId)) return json({ error: "Channel tidak valid." }, { status: 400 });
-          if (payload.channelId !== state.channelId) next.lastTs = slackNowTs(); // channel baru: mulai dari sekarang
-          next.channelId = payload.channelId;
-          next.channelName = String(payload.channelName ?? "").replace(/[^\p{L}\p{N}_.-]/gu, "").slice(0, 80) || "channel";
-        }
-        if (payload.enabled !== undefined) {
-          if (typeof payload.enabled !== "boolean") return json({ error: "Pilihan tidak valid." }, { status: 400 });
-          if (payload.enabled && !next.channelId) return json({ error: "Pilih channel dulu." }, { status: 400 });
-          // Baru dinyalakan: pesan lama tidak ikut dibaca.
-          if (payload.enabled && !state.enabled) next.lastTs = slackNowTs();
-          next.enabled = payload.enabled;
-        }
-        await writeSlackInbox(env, userId, next);
-        return json({ ok: true });
-      }
-      if (request.method === "POST") {
-        const state = await readSlackInbox(env, userId);
-        if (!state.channelId) return json({ error: "Pilih channel dulu." }, { status: 400 });
-        if (state.lastCheckAt && Date.now() - Date.parse(state.lastCheckAt) < SLACK_CHECK_COOLDOWN_MS) {
-          return json({ error: "Baru saja diperiksa. Coba lagi sebentar lagi." }, { status: 429 });
-        }
-        if (!(await klaimCekManual(env, userId, "slackInbox"))) return json({ error: CEK_MANUAL_HABIS }, { status: 429 });
-        try {
-          return json({ ok: true, ...(await processSlackInbox(env, composio, userId)) });
-        } catch (error) {
-          if (inboxTableMissing(error)) return json({ error: "Fitur Kotak Masuk belum aktif. Coba lagi nanti." }, { status: 503 });
-          if (error instanceof Error && error.message === "SLACK_FETCH_FAILED") {
-            return json({ error: "Gagal membaca channel. Pastikan kamu masih anggota channel itu, atau hubungkan ulang Slack." }, { status: 502 });
-          }
-          throw error;
-        }
-      }
-    }
-
     if (action === "sync" && toolkit === "googlesheets") {
       if (request.method === "GET") {
         const state = await readSheetsSync(env, userId);
@@ -22585,7 +22486,6 @@ async function handleMemberApps(request: Request, env: Env, pathname: string) {
     if (!action && request.method === "DELETE") {
       if (toolkit === "googlesheets") await writeSheetsSync(env, userId, null);
       if (toolkit === "notion") await writeNotionReport(env, userId, null);
-      if (toolkit === "slack") await writeSlackInbox(env, userId, null);
       if (toolkit === "googlecalendar") {
         // Bersihkan acara buatan Leosiqra dulu (selagi aksesnya masih ada).
         const state = await readCalendarSync(env, userId);
@@ -29742,7 +29642,8 @@ const worker = {
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
       // Kotak Masuk: 2× sehari per user, satu user per giliran, di menit yang tidak dipakai tugas lain.
       if (minute % 5 === 1 || minute % 5 === 3) ctx.waitUntil(cekGmailOtomatis(env));
-      if (minute % 5 === 4) ctx.waitUntil(cekSlackOtomatis(env));
+      // Slack sudah dihentikan (4.71.0): cabut sambungan & kembalikan LSQ sisa hari, satu user per giliran.
+      if (minute % 5 === 4) ctx.waitUntil(tutupAplikasiLama(env, SLACK_DITUTUP));
       // 07:00–07:09 WIB: ringkasan tagihan pinjaman (klaim per hari → tetap sekali walau jalan 10×).
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));
       // Gambar promo yang Bos unggah ke Discord #gambar-promo → analisis → posting (tiap menit, murah: 1 permintaan).

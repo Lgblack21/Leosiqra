@@ -16,8 +16,6 @@ import {
   Loader2,
   Mail,
   NotebookText,
-  Hash,
-  Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
@@ -171,18 +169,14 @@ export function AppsHub({ go }: { go: (v: AppsView) => void }) {
           'Hubungkan aplikasi yang sudah kamu pakai — asisten AI, pencatatan cepat dari HP, dan aplikasi lain yang menyusul.',
         )}
       </p>
-      {apps.state !== 'hidden' && apps.state !== 'loading' && (
+      {apps.items.gmail?.connected && (
         <AppCard
           icon={Mail}
           tile="bg-rose-50 text-rose-600"
           title={tr('Gmail')}
-          desc={
-            apps.state === 'error'
-              ? (apps.error ?? tr('Belum tersedia.'))
-              : tr('Hubungkan akun Gmail lewat mitra koneksi Composio. Pencatatan otomatis dari email menyusul.')
-          }
-          connected={Boolean(apps.items.gmail?.connected)}
-          action={apps.items.gmail?.connected ? tr('Atur') : tr('Hubungkan')}
+          desc={tr('Email pembayaran jadi usulan di Kotak Masuk')}
+          connected
+          action={tr('Atur')}
           onClick={() => go('app-gmail')}
         />
       )}
@@ -434,19 +428,13 @@ function FeedView({ kind }: { kind: 'sheets' | 'calendar' }) {
 
 // Layar satu aplikasi Composio: penjelasan & persetujuan → login di situs
 // aplikasinya → kembali ke sini, lalu periksa koneksi (panggilan baca-saja).
-export type ComposioToolkit = 'gmail' | 'googlecalendar' | 'googlesheets' | 'notion' | 'slack';
+export type ComposioToolkit = 'gmail' | 'googlecalendar' | 'googlesheets' | 'notion';
 const COMPOSIO_COPY: Record<ComposioToolkit, { name: string; provider: string; about: Teks }> = {
   gmail: {
     name: 'Gmail',
     provider: 'Google',
     about:
       'Leosiqra membaca email pembayaran (bank, e-wallet, toko) dari 3 hari terakhir, lalu AI mengusulkannya sebagai transaksi di Kotak Masuk — tidak ada yang tercatat sebelum kamu menekan Simpan. Isi email tidak disimpan; yang tersimpan hanya subjek, pengirim & usulannya.',
-  },
-  slack: {
-    name: 'Slack',
-    provider: 'Slack',
-    about:
-      'Leosiqra membaca pesan baru di SATU channel pilihanmu (mis. #catatan-keuangan), lalu AI mengusulkannya sebagai transaksi di Kotak Masuk — tidak ada yang tercatat sebelum kamu menekan Simpan. Pesan lama & channel lain tidak dibaca; pesan yang jadi usulan diberi reaksi ✅.',
   },
   notion: {
     name: 'Notion',
@@ -906,224 +894,6 @@ export function NotionReportCard() {
           className="flex items-center justify-center gap-1.5 fs-13 font-semibold text-indigo-600"
         >
           {tr('Buka laporan terakhir')} <ExternalLink size={13} />
-        </a>
-      )}
-    </div>
-  );
-}
-
-// Slack → Kotak Masuk: pilih satu channel, baca pesan baru 2× sehari.
-type SlackState = {
-  enabled: boolean;
-  channelId: string | null;
-  channelName: string | null;
-  lastCheckAt: string | null;
-};
-type SlackChannel = { id: string; name: string; isPrivate: boolean; isMember: boolean };
-type SlackCheck = { fetched: number; suggested: number; notTransaction: number; skipped: number; aiStopped: boolean };
-export function SlackInboxCard() {
-  const { tr, tgl } = useTeks();
-  const { toast } = useFeedback();
-  const [state, setState] = useState<SlackState | null>(null);
-  const [channels, setChannels] = useState<SlackChannel[] | null>(null);
-  const [query, setQuery] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState('');
-  const load = useCallback(async () => {
-    try {
-      setState(await cloudflareApi<SlackState>('/api/member/apps/slack/inbox'));
-    } catch {
-      setState(null);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const loadChannels = async (q = query) => {
-    setBusy(true);
-    try {
-      const r = await cloudflareApi<{ channels: SlackChannel[] }>(
-        `/api/member/apps/slack/channels${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`,
-      );
-      setChannels(r.channels);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Gagal membaca channel Slack.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const save = async (patch: Record<string, unknown>) => {
-    setBusy(true);
-    try {
-      await cloudflareApi('/api/member/apps/slack/inbox', { method: 'PUT', json: patch });
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const check = async () => {
-    setBusy(true);
-    setResult('');
-    try {
-      const s = await cloudflareApi<SlackCheck>('/api/member/apps/slack/inbox', { method: 'POST' });
-      setResult(
-        [
-          s.fetched ? tr('{n} pesan baru', { n: s.fetched }) : tr('Tidak ada pesan baru'),
-          s.suggested ? tr('{n} jadi usulan', { n: s.suggested }) : null,
-          s.notTransaction ? tr('{n} bukan transaksi', { n: s.notTransaction }) : null,
-          s.skipped ? tr('{n} dilewati (bot/tanpa angka)', { n: s.skipped }) : null,
-          s.aiStopped ? tr('AI sedang tidak tersedia, sisanya dicoba lagi nanti') : null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      );
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Gagal memeriksa Slack.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!state) return null;
-  const when = state.lastCheckAt
-    ? tgl(new Date(state.lastCheckAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-    : null;
-  return (
-    <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
-      <div className="flex items-center gap-3">
-        <Hash size={20} className="shrink-0 text-violet-600" />
-        <span className="min-w-0 flex-1">
-          <span className="block fs-15 font-semibold text-slate-900">
-            {state.channelId ? `#${state.channelName}` : tr('Catat dari pesan channel')}
-          </span>
-          <span className="block truncate fs-13 text-slate-500">
-            {state.channelId
-              ? `${tr('Otomatis sekitar 13.00 & 21.00 WIB')}${when ? ` · ${tr('terakhir {t}', { t: when })}` : ''}${tr('. Hasilnya masuk Kotak Masuk.')}`
-              : tr('Pilih channel yang kamu pakai untuk catatan keuangan.')}
-          </span>
-        </span>
-        {state.channelId && (
-          <button
-            type="button"
-            onClick={() => void save({ enabled: !state.enabled })}
-            disabled={busy}
-            aria-label={tr('Baca pesan channel otomatis')}
-            aria-pressed={state.enabled}
-            className={cn(
-              'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60',
-              state.enabled ? 'bg-emerald-500' : 'bg-slate-300',
-            )}
-          >
-            <span
-              className={cn(
-                'absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all',
-                state.enabled ? 'right-1' : 'left-1',
-              )}
-            />
-          </button>
-        )}
-      </div>
-      {state.channelId && (
-        <p className="px-1 fs-12 text-slate-500">
-          {tr(
-            'Contoh pesan: “makan siang 45rb pakai BCA” atau “gaji masuk 8jt”. Hanya pesan setelah channel dipilih yang dibaca.',
-          )}
-        </p>
-      )}
-
-      {channels && (
-        <div className="space-y-2 rounded-2xl bg-white p-2 ring-1 ring-slate-200">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void loadChannels();
-            }}
-            className="flex gap-2 p-1"
-          >
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={tr('Cari nama channel')}
-              className="min-w-0 flex-1 rounded-xl bg-slate-50 px-3 py-2 fs-14 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-xl bg-slate-900 px-3 fs-13 font-bold text-white disabled:opacity-60"
-            >
-              {tr('Cari')}
-            </button>
-          </form>
-          <div className="max-h-64 space-y-1 overflow-y-auto">
-            {channels.length === 0 ? (
-              <p className="p-3 fs-13 text-slate-500">{tr('Channel tidak ditemukan. Coba cari dengan nama lain.')}</p>
-            ) : (
-              channels.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    void save({ channelId: c.id, channelName: c.name, ...(state.channelId ? {} : { enabled: true }) });
-                    setChannels(null);
-                  }}
-                  className={cn(
-                    'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left fs-14 hover:bg-slate-100',
-                    state.channelId === c.id && 'bg-indigo-50 font-semibold text-indigo-700',
-                  )}
-                >
-                  {c.isPrivate ? (
-                    <Lock size={14} className="shrink-0 text-slate-400" />
-                  ) : (
-                    <Hash size={14} className="shrink-0 text-slate-400" />
-                  )}
-                  <span className="truncate">{c.name}</span>
-                  {!c.isMember && (
-                    <span className="ml-auto shrink-0 fs-11 text-slate-400">{tr('belum bergabung')}</span>
-                  )}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {result && (
-        <p className="rounded-2xl bg-white px-4 py-2.5 fs-13 text-slate-600 ring-1 ring-slate-200">{result}</p>
-      )}
-
-      <div className={cn('grid gap-2', state.channelId && 'sm:grid-cols-2')}>
-        <button
-          type="button"
-          onClick={() => (channels ? setChannels(null) : void loadChannels(''))}
-          disabled={busy}
-          className={cn(
-            'flex items-center justify-center gap-2 rounded-full py-3 fs-14 font-bold disabled:opacity-60',
-            state.channelId
-              ? 'bg-white text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100'
-              : 'bg-slate-900 text-white',
-          )}
-        >
-          {busy && !state.channelId ? <Loader2 size={15} className="animate-spin" /> : null}{' '}
-          {channels ? tr('Tutup daftar') : state.channelId ? tr('Ganti channel') : tr('Pilih channel')}
-        </button>
-        {state.channelId && (
-          <button
-            type="button"
-            onClick={() => void check()}
-            disabled={busy}
-            className="flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3 fs-14 font-bold text-white disabled:opacity-60"
-          >
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} {tr('Periksa sekarang')}
-          </button>
-        )}
-      </div>
-      {state.channelId && (
-        <a href="/kotak-masuk" className="flex items-center justify-center gap-1.5 fs-13 font-semibold text-indigo-600">
-          {tr('Buka Kotak Masuk')} <ChevronRight size={13} />
         </a>
       )}
     </div>
