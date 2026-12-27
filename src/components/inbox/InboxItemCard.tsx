@@ -25,10 +25,11 @@ const senderName = (s: string | null) =>
     .replace(/"/g, '')
     .trim() || 'Email';
 
-// Notifikasi bank selalu rupiah: rekening yang namanya cocok dengan aplikasinya, kalau tidak ada rekening rupiah pertama.
+// Notifikasi bank selalu rupiah: pilih rekening rupiah yang namanya cocok dengan aplikasinya. Tidak ada yang
+// cocok → dikosongkan, pengguna yang memilih (jangan menebak rekening untuk uang sungguhan).
 const rekeningNotif = (accounts: Account[], aplikasi: string | null) => {
   const rupiah = accounts.filter((a) => a.currency === 'IDR');
-  return matchAccount(namaUntukRekening(aplikasi ?? ''), rupiah)?.id ?? rupiah[0]?.id;
+  return matchAccount(namaUntukRekening(aplikasi ?? ''), rupiah)?.id ?? '';
 };
 
 export function InboxItemCard({
@@ -54,7 +55,9 @@ export function InboxItemCard({
   const [accountId, setAccountId] = useState(
     s?.account_id && accounts.some((a) => a.id === s.account_id)
       ? s.account_id
-      : (fromNotif && rekeningNotif(accounts, item.sender)) || accounts[0]?.id || '',
+      : fromNotif
+        ? rekeningNotif(accounts, item.sender)
+        : (accounts[0]?.id ?? ''),
   );
   const [category, setCategory] = useState(s?.category ?? '');
   const [subCategory, setSubCategory] = useState(s?.sub_category ?? '');
@@ -65,8 +68,7 @@ export function InboxItemCard({
 
   useEffect(() => {
     // Rekening dimuat setelah kartu dibuat → pilih default saat sudah ada.
-    if (!accountId && accounts[0]?.id)
-      setAccountId((fromNotif && rekeningNotif(accounts, item.sender)) || accounts[0].id);
+    if (!accountId && accounts[0]?.id) setAccountId(fromNotif ? rekeningNotif(accounts, item.sender) : accounts[0].id);
   }, [accounts, accountId, fromNotif, item.sender]);
 
   const account = accounts.find((a) => a.id === accountId);

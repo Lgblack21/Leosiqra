@@ -849,9 +849,9 @@ export const KAMUS = {
     'Get free LSQ: invite friends with your code →',
     '免费获得 LSQ：用你的邀请码邀请好友 →',
   ],
-  'Usulan transaksi dari email & Slack. Tidak ada yang tercatat sebelum kamu menekan Simpan.': [
-    'Suggested transactions from email & Slack. Nothing is recorded until you press Save.',
-    '来自邮件和 Slack 的交易建议。按“保存”之前不会记录任何内容。',
+  'Usulan transaksi dari notifikasi bank, email & Slack. Tidak ada yang tercatat sebelum kamu menekan Simpan.': [
+    'Suggested transactions from bank notifications, email & Slack. Nothing is recorded until you press Save.',
+    '来自银行通知、邮件和 Slack 的交易建议。按“保存”之前不会记录任何内容。',
   ],
   'Kotak Masuk kosong': ['Your inbox is empty', '收件箱为空'],
   'Usulan baru muncul di sini setelah email atau pesan Slack dibaca.': [
