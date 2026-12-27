@@ -11,7 +11,7 @@ const TAB_TO_VIEW: Record<string, string> = {
   keamanan: 'privasi',
   notifikasi: 'notifikasi',
   ai: 'ai',
-  lainnya: 'lainnya',
+  lainnya: 'reset',
 };
 
 export default function RedirectToSettings() {

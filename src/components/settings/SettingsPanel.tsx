@@ -12,7 +12,6 @@ import {
   History,
   LayoutGrid,
   Tags,
-  Users,
   LifeBuoy,
   Settings,
   ShieldCheck,
@@ -39,7 +38,6 @@ import {
   Inbox,
   Gift,
   Hash,
-  NotebookText,
   BellRing,
   FileSpreadsheet,
   Nfc,
@@ -129,6 +127,9 @@ export type View =
   | 'notifikasi'
   | 'ai'
   | 'lainnya'
+  | 'catat'
+  | 'data'
+  | 'reset'
   | 'referral'
   | 'koin'
   | 'koin-riwayat'
@@ -152,33 +153,29 @@ export type View =
   | 'tema'
   | 'izin'
   | 'ingatan';
+// Induk tiap tampilan = tempatnya di susunan menu (NAV di bawah). Dipakai tombol Kembali saat
+// panel dibuka langsung ke sub-menu, dan untuk menandai menu kiri yang sedang aktif.
 const PARENT: Partial<Record<View, View>> = {
-  fitur: 'menu',
-  target: 'umum',
-  rutin: 'umum',
-  periode: 'umum',
-  tag: 'umum',
-  'cara-catat': 'umum',
-  keyboard: 'umum',
-  shortcut: 'umum',
-  'notif-reader': 'umum',
-  impor: 'umum',
-  emoney: 'umum',
-  csv: 'umum',
-  pengingat: 'umum',
-  tema: 'umum',
+  'ubah-profil': 'profil',
+  kontak: 'profil',
   izin: 'privasi',
   ingatan: 'privasi',
-  'ubah-profil': 'profil',
+  reset: 'privasi',
+  'koin-riwayat': 'koin',
+  kawanan: 'referral',
   'kategori-detail': 'kategori',
   'kategori-baru': 'kategori',
   'mata-uang': 'umum',
-  kontak: 'profil',
-  notifikasi: 'umum',
-  referral: 'menu',
-  koin: 'menu',
-  'koin-riwayat': 'referral',
-  kawanan: 'referral',
+  periode: 'umum',
+  tag: 'umum',
+  'cara-catat': 'catat',
+  keyboard: 'catat',
+  lainnya: 'catat',
+  shortcut: 'catat',
+  impor: 'data',
+  emoney: 'data',
+  csv: 'data',
+  legal: 'bantuan',
   'app-mcp': 'ai',
   'app-sheets': 'ai',
   'app-calendar': 'ai',
@@ -348,72 +345,8 @@ const Group = ({ children, className }: { children: React.ReactNode; className?:
   </div>
 );
 
-const Tile = ({
-  icon: Icon,
-  title,
-  desc,
-  href,
-  onClick,
-  tint = 'bg-white text-slate-600 ring-1 ring-slate-200/80',
-  active,
-}: {
-  active?: boolean;
-  icon: React.ElementType;
-  title: string;
-  desc?: string;
-  href?: string;
-  onClick?: () => void;
-  tint?: string;
-}) => {
-  const inner = (
-    <>
-      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px]', tint)}>
-        <Icon size={19} strokeWidth={1.9} />
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate fs-15 font-semibold text-slate-900">{title}</span>
-        {desc && <span className="block truncate fs-13 text-slate-500">{desc}</span>}
-      </span>
-    </>
-  );
-  const cls = cn(
-    'flex items-center gap-3 rounded-[22px] px-3.5 py-3.5 text-left transition active:scale-[0.98]',
-    active ? 'bg-indigo-50 ring-2 ring-indigo-400' : 'bg-slate-50 ring-1 ring-slate-200/50 hover:bg-slate-100',
-  );
-  return href ? (
-    <Link href={href} className={cls}>
-      {inner}
-    </Link>
-  ) : (
-    <button type="button" onClick={onClick} className={cls}>
-      {inner}
-    </button>
-  );
-};
-
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">{children}</p>
-);
-
-// Ikon aplikasi bertumpuk di baris "Aplikasi terhubung".
-const AppStack = () => (
-  <span className="flex shrink-0 -space-x-2">
-    {[
-      [Mail, 'bg-rose-100 text-rose-600'],
-      [Hash, 'bg-violet-100 text-violet-600'],
-      [NotebookText, 'bg-slate-200 text-slate-800'],
-    ].map(([I, cls], i) => {
-      const Icon = I as React.ElementType;
-      return (
-        <span
-          key={i}
-          className={cn('flex h-8 w-8 items-center justify-center rounded-full ring-2 ring-slate-50', cls as string)}
-        >
-          <Icon size={14} strokeWidth={2} />
-        </span>
-      );
-    })}
-  </span>
 );
 
 // Perbandingan paket — hanya pembeda yang memang diterapkan di server (lihat src/lib/paket.ts).
@@ -675,7 +608,7 @@ export function SettingsPanel({
     scrollPos.current = {};
     setStack(['menu', next]);
   };
-  const act = (v: View) => wide && rightTop === v;
+  const act = (v: View) => wide && (rightTop === v || PARENT[rightTop] === v);
   useEffect(() => {
     if (!open) return;
     const el = scrollRef.current;
@@ -751,8 +684,8 @@ export function SettingsPanel({
     menu: 'Pengaturan',
     profil: 'Profil',
     paket: 'Paket',
-    bantuan: 'Bantuan',
-    umum: 'Preferensi',
+    bantuan: 'Bantuan & info',
+    umum: 'Mata uang, periode & tag',
     privasi: 'Privasi & keamanan',
     legal: 'Ketentuan & kebijakan',
     kategori: 'Kategori & Anggaran',
@@ -763,7 +696,10 @@ export function SettingsPanel({
     kontak: 'Kontak',
     notifikasi: 'Notifikasi',
     ai: 'Aplikasi terhubung',
-    lainnya: 'Input Cepat & reset data',
+    lainnya: 'Input Cepat',
+    catat: 'Cara mencatat',
+    data: 'Impor & ekspor',
+    reset: 'Atur ulang data',
     referral: 'Referral',
     koin: 'Leosiqra Coin',
     'koin-riwayat': 'Riwayat LSQ',
@@ -776,12 +712,12 @@ export function SettingsPanel({
     'cara-catat': 'Cara catat utama',
     keyboard: 'Keyboard nominal',
     shortcut: 'Shortcut iPhone',
-    'notif-reader': 'Pembaca Notifikasi',
+    'notif-reader': 'Notifikasi & email bank',
     impor: 'Impor mutasi',
     emoney: 'Kartu e-money',
     csv: 'Impor / ekspor CSV',
     pengingat: 'Pengingat',
-    tema: 'Tampilan',
+    tema: 'Tampilan & bahasa',
     izin: 'Izin',
     ingatan: 'Ingatan asisten',
     'app-mcp': 'Claude & ChatGPT',
@@ -803,7 +739,7 @@ export function SettingsPanel({
     {
       title: 'Tampilan & Tema',
       desc: 'Tema warna, mode gelap, ukuran teks',
-      keys: 'tema warna motif default pink ninja samudra batik angkasa singa kucing anjing astronot gelap dark terang teks huruf font',
+      keys: 'bahasa language english mandarin maskot leo musiman tema warna motif default pink ninja samudra batik angkasa singa kucing anjing astronot gelap dark terang teks huruf font',
       icon: Palette,
       tint: 'bg-indigo-100 text-indigo-600',
       run: () => nav('tema'),
@@ -892,8 +828,8 @@ export function SettingsPanel({
       run: () => nav('keyboard'),
     },
     {
-      title: 'Input Cepat & reset data',
-      keys: 'input cepat widget layar utama reset hapus data atur ulang',
+      title: 'Input Cepat',
+      keys: 'input cepat widget layar utama',
       icon: Zap,
       tint: 'bg-amber-100 text-amber-600',
       run: () => nav('lainnya'),
@@ -906,8 +842,9 @@ export function SettingsPanel({
       run: () => nav('shortcut'),
     },
     {
-      title: 'Pembaca Notifikasi',
-      keys: 'notifikasi sms email baca otomatis',
+      title: 'Notifikasi & email bank',
+      desc: 'Sumber usulan transaksi di Kotak Masuk',
+      keys: 'atur sumber pembaca notifikasi sms email gmail teruskan bank ewallet baca catat otomatis',
       icon: BellRing,
       tint: 'bg-rose-100 text-rose-600',
       run: () => nav('notif-reader'),
@@ -956,6 +893,14 @@ export function SettingsPanel({
       run: () => nav('privasi'),
     },
     {
+      title: 'Atur ulang data',
+      desc: 'Hapus semua catatan, akun tetap ada',
+      keys: 'reset hapus data atur ulang kosongkan',
+      icon: RotateCcw,
+      tint: 'bg-rose-100 text-rose-600',
+      run: () => nav('reset'),
+    },
+    {
       title: 'Izin',
       keys: 'izin kamera mikrofon',
       icon: Mic,
@@ -999,6 +944,13 @@ export function SettingsPanel({
       run: () => nav('bantuan'),
     },
     {
+      title: 'Ketentuan & kebijakan',
+      keys: 'ketentuan kebijakan privasi syarat terms privacy',
+      icon: FileText,
+      tint: 'bg-slate-200 text-slate-600',
+      run: () => nav('legal'),
+    },
+    {
       title: 'Pasang di ponsel',
       keys: 'pasang install android iphone apk aplikasi',
       icon: Smartphone,
@@ -1026,72 +978,193 @@ export function SettingsPanel({
       )
     : [];
 
-  // Menu kiri di layar lebar: semua kategori kelihatan sekaligus, tanpa gulir panjang.
+  // Susunan Pengaturan, satu sumber untuk dua tampilan: menu kiri di layar lebar dan menu utama di HP.
+  // Setiap pengaturan punya satu tempat. `diKartu` = sudah ada di kartu profil HP, jadi tidak diulang di sana.
   const NAV: {
     label: Teks;
-    items: { v?: View; href?: string; icon: React.ElementType; tint: string; t: Teks; badge?: number }[];
+    items: {
+      v?: View;
+      href?: string;
+      icon: React.ElementType;
+      tint: string;
+      t: Teks;
+      d: string;
+      badge?: number;
+      diKartu?: boolean;
+    }[];
   }[] = [
     {
       label: 'Akun',
       items: [
-        { v: 'profil', icon: PenLine, tint: 'bg-sky-100 text-sky-600', t: 'Profil & akun' },
-        { v: 'paket', icon: Sparkles, tint: 'bg-violet-100 text-violet-600', t: 'Paket' },
-        { v: 'koin', icon: Coins, tint: 'bg-amber-100 text-amber-600', t: 'Leosiqra Coin' },
-        { v: 'referral', icon: Gift, tint: 'bg-emerald-100 text-emerald-600', t: 'Referral' },
+        {
+          v: 'profil',
+          icon: PenLine,
+          tint: 'bg-sky-100 text-sky-600',
+          t: 'Profil & akun',
+          d: tr('Nama, foto, kontak, langganan'),
+        },
+        {
+          v: 'privasi',
+          icon: ShieldCheck,
+          tint: 'bg-emerald-100 text-emerald-600',
+          t: 'Privasi & keamanan',
+          d: tr('Kata sandi, 2 langkah, perangkat, hapus data'),
+        },
+        {
+          v: 'paket',
+          icon: Sparkles,
+          tint: 'bg-violet-100 text-violet-600',
+          t: 'Paket',
+          d: trBebas(TIER_LABEL[tier]),
+          diKartu: true,
+        },
+        {
+          v: 'koin',
+          icon: Coins,
+          tint: 'bg-amber-100 text-amber-600',
+          t: 'Leosiqra Coin',
+          d: tr('Saldo & riwayat LSQ'),
+          diKartu: true,
+        },
+        {
+          v: 'referral',
+          icon: Gift,
+          tint: 'bg-emerald-100 text-emerald-600',
+          t: 'Referral',
+          d: tr('Ajak teman'),
+          diKartu: true,
+        },
       ],
     },
     {
-      label: 'Tampilan & uang',
+      label: 'Catat transaksi',
+      items: [
+        {
+          v: 'notif-reader',
+          icon: BellRing,
+          tint: 'bg-rose-100 text-rose-600',
+          t: 'Notifikasi & email bank',
+          d: tr('Sumber usulan transaksi di Kotak Masuk'),
+        },
+        {
+          href: '/kotak-masuk',
+          icon: Inbox,
+          tint: 'bg-indigo-100 text-indigo-600',
+          t: 'Kotak Masuk',
+          d: inboxCount
+            ? tr('{a} usulan menunggu ditinjau', { a: inboxCount })
+            : tr('Usulan transaksi dari notifikasi & email bank'),
+          badge: inboxCount,
+        },
+        {
+          v: 'catat',
+          icon: Zap,
+          tint: 'bg-amber-100 text-amber-600',
+          t: 'Cara mencatat',
+          d: tr('Ketik, suara, foto, Input Cepat, Shortcut iPhone'),
+        },
+        {
+          v: 'data',
+          icon: UploadCloud,
+          tint: 'bg-sky-100 text-sky-600',
+          t: 'Impor & ekspor',
+          d: tr('Mutasi bank, CSV, kartu e-money'),
+        },
+        {
+          href: '/aplikasi',
+          icon: Bot,
+          tint: 'bg-violet-100 text-violet-600',
+          t: 'Aplikasi terhubung',
+          d: tr('Google, Claude & ChatGPT'),
+        },
+      ],
+    },
+    {
+      label: 'Keuangan',
+      items: [
+        {
+          v: 'kategori',
+          icon: Tags,
+          tint: 'bg-emerald-100 text-emerald-600',
+          t: 'Kategori & anggaran',
+          d: tr('Tambah & atur kategori, ikon, anggaran'),
+        },
+        {
+          v: 'target',
+          icon: Target,
+          tint: 'bg-rose-100 text-rose-600',
+          t: 'Target',
+          d: tr('Tabung otomatis untuk tujuanmu'),
+        },
+        {
+          v: 'rutin',
+          icon: Repeat,
+          tint: 'bg-sky-100 text-sky-600',
+          t: 'Transaksi rutin',
+          d: tr('Gaji, langganan, cicilan — dicatat otomatis'),
+        },
+        {
+          v: 'umum',
+          icon: Settings,
+          tint: 'bg-slate-200 text-slate-700',
+          t: 'Mata uang, periode & tag',
+          d: tr('Periode mulai tanggal {a}', { a: budgetStartDay }),
+        },
+      ],
+    },
+    {
+      label: 'Aplikasi',
       items: [
         {
           v: 'tema',
           icon: Palette,
           tint: 'bg-gradient-to-br from-indigo-500 to-violet-500 text-white',
-          t: 'Tema & tampilan',
+          t: 'Tampilan & bahasa',
+          d: `${temaInfo.emoji} ${trBebas(temaInfo.nama)} · ${tr(THEME_LABEL[theme])} · ${tr('Teks {a}', { a: trBebas(TEXT_SIZE_LABEL[textSize]) })}`,
         },
-        { v: 'umum', icon: Settings, tint: 'bg-slate-200 text-slate-700', t: 'Preferensi' },
-        { v: 'kategori', icon: Tags, tint: 'bg-emerald-100 text-emerald-600', t: 'Kategori & anggaran' },
-        { v: 'pengingat', icon: AlarmClock, tint: 'bg-amber-100 text-amber-600', t: 'Pengingat' },
-        { v: 'notifikasi', icon: Bell, tint: 'bg-rose-100 text-rose-600', t: 'Notifikasi' },
-      ],
-    },
-    {
-      label: 'Catat otomatis',
-      items: [
-        { v: 'impor', icon: UploadCloud, tint: 'bg-sky-100 text-sky-600', t: 'Impor' },
-        { v: 'lainnya', icon: Zap, tint: 'bg-amber-100 text-amber-600', t: 'Input Cepat' },
         {
-          href: '/kotak-masuk',
-          icon: Inbox,
+          v: 'notifikasi',
+          icon: Bell,
           tint: 'bg-rose-100 text-rose-600',
-          t: 'Kotak Masuk',
-          badge: inboxCount,
+          t: 'Notifikasi',
+          d: tr('Push, tutup hari, ringkasan & wawasan, email'),
         },
-        { href: '/aplikasi', icon: Bot, tint: 'bg-violet-100 text-violet-600', t: 'Aplikasi terhubung' },
-      ],
-    },
-    {
-      label: 'Lainnya',
-      items: [
-        { v: 'fitur', icon: LayoutGrid, tint: 'bg-indigo-100 text-indigo-600', t: 'Fitur' },
-        { v: 'privasi', icon: ShieldCheck, tint: 'bg-emerald-100 text-emerald-600', t: 'Privasi & keamanan' },
-        { v: 'bantuan', icon: LifeBuoy, tint: 'bg-sky-100 text-sky-600', t: 'Bantuan' },
-        { v: 'legal', icon: FileText, tint: 'bg-slate-200 text-slate-600', t: 'Ketentuan & kebijakan' },
-        { href: '/versi', icon: History, tint: 'bg-indigo-100 text-indigo-600', t: 'Riwayat versi' },
+        {
+          v: 'pengingat',
+          icon: AlarmClock,
+          tint: 'bg-amber-100 text-amber-600',
+          t: 'Pengingat',
+          d: tr('Tagihan & hal yang sering lupa, bisa berulang'),
+        },
+        {
+          v: 'fitur',
+          icon: LayoutGrid,
+          tint: 'bg-indigo-100 text-indigo-600',
+          t: 'Fitur',
+          d: tr('{a} aktif', { a: features.active.length }),
+        },
+        {
+          v: 'bantuan',
+          icon: LifeBuoy,
+          tint: 'bg-sky-100 text-sky-600',
+          t: 'Bantuan & info',
+          d: tr('Panduan, kontak, pasang di HP, versi'),
+        },
       ],
     },
   ];
+  const bukaNav = (it: (typeof NAV)[number]['items'][number]) => {
+    if (it.v === 'fitur') setEditingFeatures(false);
+    if (it.v) nav(it.v);
+    else if (it.href) go(it.href)();
+  };
   const navItem = (it: (typeof NAV)[number]['items'][number]) => {
     const on = !!it.v && act(it.v);
     return (
       <button
         key={it.t}
         type="button"
-        onClick={() => {
-          if (it.v === 'fitur') setEditingFeatures(false);
-          if (it.v) nav(it.v);
-          else if (it.href) go(it.href)();
-        }}
+        onClick={() => bukaNav(it)}
         aria-current={on ? 'page' : undefined}
         className={cn(
           'flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left transition-colors',
@@ -1360,114 +1433,26 @@ export function SettingsPanel({
                 <TemaStrip className="mt-3" />
               </div>
 
-              <SectionLabel>{tr('Catat otomatis')}</SectionLabel>
-              <Group>
-                <Row
-                  lead={<AppStack />}
-                  title={tr('Aplikasi terhubung')}
-                  desc={tr('Google, Claude & ChatGPT')}
-                  onClick={go('/aplikasi')}
-                />
-                <Row
-                  icon={UploadCloud}
-                  tint="bg-sky-100 text-sky-600"
-                  title={tr('Impor')}
-                  desc={tr('PDF, Excel, CSV, dan tangkapan layar')}
-                  active={act('impor')}
-                  onClick={() => nav('impor')}
-                />
-                <Row
-                  icon={Inbox}
-                  tint="bg-rose-100 text-rose-600"
-                  title={tr('Kotak Masuk')}
-                  desc={
-                    inboxCount
-                      ? tr('{a} usulan menunggu ditinjau', { a: inboxCount })
-                      : tr('Usulan transaksi dari notifikasi & email bank')
-                  }
-                  badge={inboxCount}
-                  onClick={go('/kotak-masuk')}
-                />
-                <Row
-                  icon={Zap}
-                  tint="bg-amber-100 text-amber-600"
-                  title={tr('Input Cepat')}
-                  desc={tr('Catat dari layar utama HP, suara & foto struk')}
-                  active={act('lainnya')}
-                  onClick={() => nav('lainnya')}
-                />
-              </Group>
-
-              <div className="grid grid-cols-2 gap-3">
-                <Tile
-                  icon={LayoutGrid}
-                  tint="bg-indigo-100 text-indigo-600"
-                  title={tr('Fitur')}
-                  desc={tr('{a} aktif', { a: features.active.length })}
-                  active={act('fitur')}
-                  onClick={() => {
-                    setEditingFeatures(false);
-                    nav('fitur');
-                  }}
-                />
-                <Tile
-                  icon={Tags}
-                  tint="bg-emerald-100 text-emerald-600"
-                  title={tr('Kategori')}
-                  desc={tr('& anggaran')}
-                  active={act('kategori')}
-                  onClick={() => nav('kategori')}
-                />
-                <Tile
-                  icon={Users}
-                  tint="bg-violet-100 text-violet-600"
-                  title={tr('Dompet Bersama')}
-                  desc={tr('Catat bareng')}
-                  onClick={go('/dompet-bersama')}
-                />
-                <Tile
-                  icon={LifeBuoy}
-                  tint="bg-sky-100 text-sky-600"
-                  title={tr('Bantuan')}
-                  desc={tr('Panduan & kontak')}
-                  active={act('bantuan')}
-                  onClick={() => nav('bantuan')}
-                />
-              </div>
-
-              <SectionLabel>{tr('Akun')}</SectionLabel>
-              <Group>
-                <Row
-                  icon={Settings}
-                  tint="bg-slate-200 text-slate-700"
-                  title={tr('Preferensi')}
-                  desc={tr('Uang, cara mencatat, tampilan, pengingat')}
-                  active={act('umum')}
-                  onClick={() => nav('umum')}
-                />
-                <Row
-                  icon={ShieldCheck}
-                  tint="bg-emerald-100 text-emerald-600"
-                  title={tr('Privasi & keamanan')}
-                  desc={tr('Kata sandi, verifikasi 2 langkah, perangkat')}
-                  active={act('privasi')}
-                  onClick={() => nav('privasi')}
-                />
-                <Row
-                  icon={FileText}
-                  tint="bg-slate-200 text-slate-600"
-                  title={tr('Ketentuan & kebijakan')}
-                  active={act('legal')}
-                  onClick={() => nav('legal')}
-                />
-                <Row
-                  icon={History}
-                  tint="bg-indigo-100 text-indigo-600"
-                  title={tr('Riwayat versi')}
-                  desc={tr('Leosiqra {a} · apa yang baru', { a: versi.label })}
-                  onClick={go('/versi')}
-                />
-              </Group>
+              {NAV.map((g) => (
+                <div key={g.label} className="space-y-2">
+                  <SectionLabel>{tr(g.label)}</SectionLabel>
+                  <Group>
+                    {g.items
+                      .filter((it) => !it.diKartu)
+                      .map((it) => (
+                        <Row
+                          key={it.t}
+                          icon={it.icon}
+                          tint={it.tint}
+                          title={tr(it.t)}
+                          desc={it.d}
+                          badge={it.badge}
+                          onClick={() => bukaNav(it)}
+                        />
+                      ))}
+                  </Group>
+                </div>
+              ))}
 
               <button
                 type="button"
@@ -1532,7 +1517,6 @@ export function SettingsPanel({
           <Group>
             <Row title={tr('Kontak (HP & alamat)')} onClick={() => setView('kontak')} />
             <Row title={tr('Kata sandi & 2 langkah')} onClick={() => setView('privasi')} />
-            <Row title={tr('Input Cepat & reset data')} onClick={() => setView('lainnya')} />
           </Group>
           <div className="pt-2">
             <CloudSyncSection />
@@ -1571,185 +1555,115 @@ export function SettingsPanel({
           />
           <Row icon={Mail} tint="bg-rose-100 text-rose-600" title={tr('Hubungi kami')} onClick={go('/bantuan')} />
           <Row icon={Lightbulb} tint="bg-amber-100 text-amber-600" title={tr('Usulkan fitur')} onClick={go('/saran')} />
+          <Row
+            icon={Smartphone}
+            tint="bg-slate-200 text-slate-700"
+            title={tr('Pasang di ponsel')}
+            value="iPhone · Android"
+            onClick={go('/install')}
+          />
+          <Row
+            icon={History}
+            tint="bg-indigo-100 text-indigo-600"
+            title={tr('Riwayat versi')}
+            desc={tr('Leosiqra {a} · apa yang baru', { a: versi.label })}
+            onClick={go('/versi')}
+          />
+          <Row
+            icon={FileText}
+            tint="bg-slate-200 text-slate-600"
+            title={tr('Ketentuan & kebijakan')}
+            onClick={() => setView('legal')}
+          />
         </Group>
       )}
 
       {view === 'umum' && (
-        <div className="space-y-4">
-          <p className="px-1 fs-14 text-slate-500">{tr('Uang')}</p>
-          <Group>
-            <Row
-              icon={Tags}
-              tint="bg-emerald-100 text-emerald-600"
-              title={tr('Kategori & Anggaran')}
-              onClick={() => setView('kategori')}
-            />
-            <Row
-              icon={Target}
-              tint="bg-rose-100 text-rose-600"
-              title={tr('Target')}
-              desc={tr('Tabung otomatis untuk tujuanmu')}
-              onClick={() => setView('target')}
-            />
-            <Row
-              icon={Repeat}
-              tint="bg-sky-100 text-sky-600"
-              title={tr('Transaksi rutin')}
-              desc={tr('Gaji, langganan, cicilan — dicatat otomatis')}
-              onClick={() => setView('rutin')}
-            />
-            <Row
-              icon={Coins}
-              tint="bg-amber-100 text-amber-600"
-              title={tr('Mata uang')}
-              value="IDR"
-              onClick={() => setView('mata-uang')}
-            />
-            <Row
-              icon={CalendarRange}
-              tint="bg-violet-100 text-violet-600"
-              title={tr('Awal periode anggaran')}
-              value={tr('Tanggal {a}', { a: budgetStartDay })}
-              onClick={() => setView('periode')}
-            />
-            <Row
-              icon={Hash}
-              tint="bg-slate-200 text-slate-700"
-              title={tr('Tag')}
-              value={tagsPref.enabled ? tr('{n} tag', { n: tagsPref.list.length }) : tr('Mati')}
-              onClick={() => setView('tag')}
-            />
-          </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Mencatat')}</p>
-          <Group>
-            <Row
-              icon={PlusCircle}
-              tint="bg-indigo-100 text-indigo-600"
-              title={tr('Cara catat utama')}
-              value={{ ketik: tr('Ketik'), suara: tr('Ucapkan'), foto: tr('Foto struk') }[recording.inputMode]}
-              onClick={() => setView('cara-catat')}
-            />
-            <Row
-              icon={Calculator}
-              tint="bg-slate-200 text-slate-700"
-              title={tr('Keyboard nominal')}
-              value={recording.amountKeypad === 'kalkulator' ? tr('Kalkulator') : tr('Standar')}
-              onClick={() => setView('keyboard')}
-            />
-            <Row
-              icon={Zap}
-              tint="bg-amber-100 text-amber-600"
-              title={tr('Input Cepat')}
-              desc={tr('Pasang di layar utama HP')}
-              onClick={() => setView('lainnya')}
-            />
-            <Row
-              icon={Smartphone}
-              tint="bg-slate-200 text-slate-700"
-              title={tr('Shortcut iPhone')}
-              value={tr('Suara, layar, SMS & notif')}
-              onClick={() => {
-                setShortcutFocus(null);
-                setView('shortcut');
-              }}
-            />
-            <Row
-              icon={BellRing}
-              tint="bg-rose-100 text-rose-600"
-              title={tr('Pembaca Notifikasi')}
-              value={tr('Notifikasi, SMS & email')}
-              onClick={() => setView('notif-reader')}
-            />
-            <Row
-              icon={Bot}
-              tint="bg-violet-100 text-violet-600"
-              title={tr('Aplikasi terhubung')}
-              desc={tr('Google, Claude & ChatGPT')}
-              onClick={go('/aplikasi')}
-            />
-          </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Impor & ekspor')}</p>
-          <Group>
-            <Row
-              icon={UploadCloud}
-              tint="bg-sky-100 text-sky-600"
-              title={tr('Impor mutasi bank/e-wallet')}
-              desc={tr('PDF, Excel, CSV, dan tangkapan layar')}
-              onClick={() => setView('impor')}
-            />
-            <Row
-              icon={Nfc}
-              tint="bg-sky-100 text-sky-600"
-              title={tr('Kartu e-money')}
-              value="NFC"
-              onClick={() => setView('emoney')}
-            />
-            <Row
-              icon={FileSpreadsheet}
-              tint="bg-emerald-100 text-emerald-600"
-              title={tr('Impor / ekspor CSV')}
-              desc={tr('Unduh atau kirim ke emailmu, template impor')}
-              onClick={() => setView('csv')}
-            />
-          </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Tampilan')}</p>
-          <Group>
-            <Row
-              icon={Palette}
-              tint="bg-gradient-to-br from-indigo-500 to-violet-500 text-white"
-              title={tr('Tema & tampilan')}
-              desc={`${temaInfo.emoji} ${trBebas(temaInfo.nama)} · ${tr(THEME_LABEL[theme])} · ${tr('Teks {a}', { a: trBebas(TEXT_SIZE_LABEL[textSize]) })}`}
-              onClick={() => setView('tema')}
-            />
-            <ToggleRow
-              icon={PawPrint}
-              title={tr('Tampilkan Leo')}
-              desc={tr('Singa Leosiqra di kartu Ringkasan & Profil.')}
-              on={leo.showMascot}
-              onChange={(v) => void leo.save({ showMascot: v })}
-            />
-            <ToggleRow
-              icon={Sparkles}
-              title={tr('Tema musiman')}
-              desc={
-                season
-                  ? tr('Sekarang: {a}', { a: trBebas(SEASON_INFO[season].desc) })
-                  : tr(
-                      'Leo berganti gaya di hari raya & tanggal merah Indonesia: Imlek, Nyepi, Lebaran, Paskah, Waisak, Idul Adha, 17 Agustus, Natal, Tahun Baru, dan lainnya.',
-                    )
-              }
-              on={leo.seasonal}
-              onChange={(v) => void leo.save({ seasonal: v })}
-            />
-          </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Perangkat lain')}</p>
-          <Group>
-            <Row
-              icon={Smartphone}
-              tint="bg-slate-200 text-slate-700"
-              title={tr('Pasang di ponsel')}
-              value="iPhone · Android"
-              onClick={go('/install')}
-            />
-          </Group>
-          <p className="px-1 pt-2 fs-14 text-slate-500">{tr('Pengingat & notifikasi')}</p>
-          <Group>
-            <Row
-              icon={AlarmClock}
-              tint="bg-amber-100 text-amber-600"
-              title={tr('Pengingat')}
-              desc={tr('Tagihan & hal yang sering lupa, bisa berulang')}
-              onClick={() => setView('pengingat')}
-            />
-            <Row
-              icon={Bell}
-              tint="bg-rose-100 text-rose-600"
-              title={tr('Notifikasi')}
-              desc={tr('Push, tutup hari, ringkasan & wawasan, email')}
-              onClick={() => setView('notifikasi')}
-            />
-          </Group>
-        </div>
+        <Group>
+          <Row
+            icon={Coins}
+            tint="bg-amber-100 text-amber-600"
+            title={tr('Mata uang')}
+            value="IDR"
+            onClick={() => setView('mata-uang')}
+          />
+          <Row
+            icon={CalendarRange}
+            tint="bg-violet-100 text-violet-600"
+            title={tr('Awal periode anggaran')}
+            value={tr('Tanggal {a}', { a: budgetStartDay })}
+            onClick={() => setView('periode')}
+          />
+          <Row
+            icon={Hash}
+            tint="bg-slate-200 text-slate-700"
+            title={tr('Tag')}
+            value={tagsPref.enabled ? tr('{n} tag', { n: tagsPref.list.length }) : tr('Mati')}
+            onClick={() => setView('tag')}
+          />
+        </Group>
+      )}
+
+      {view === 'catat' && (
+        <Group>
+          <Row
+            icon={PlusCircle}
+            tint="bg-indigo-100 text-indigo-600"
+            title={tr('Cara catat utama')}
+            value={{ ketik: tr('Ketik'), suara: tr('Ucapkan'), foto: tr('Foto struk') }[recording.inputMode]}
+            onClick={() => setView('cara-catat')}
+          />
+          <Row
+            icon={Calculator}
+            tint="bg-slate-200 text-slate-700"
+            title={tr('Keyboard nominal')}
+            value={recording.amountKeypad === 'kalkulator' ? tr('Kalkulator') : tr('Standar')}
+            onClick={() => setView('keyboard')}
+          />
+          <Row
+            icon={Zap}
+            tint="bg-amber-100 text-amber-600"
+            title={tr('Input Cepat')}
+            desc={tr('Pasang di layar utama HP')}
+            onClick={() => setView('lainnya')}
+          />
+          <Row
+            icon={Smartphone}
+            tint="bg-slate-200 text-slate-700"
+            title={tr('Shortcut iPhone')}
+            value={tr('Suara, layar, SMS & notif')}
+            onClick={() => {
+              setShortcutFocus(null);
+              setView('shortcut');
+            }}
+          />
+        </Group>
+      )}
+
+      {view === 'data' && (
+        <Group>
+          <Row
+            icon={UploadCloud}
+            tint="bg-sky-100 text-sky-600"
+            title={tr('Impor mutasi bank/e-wallet')}
+            desc={tr('PDF, Excel, CSV, dan tangkapan layar')}
+            onClick={() => setView('impor')}
+          />
+          <Row
+            icon={FileSpreadsheet}
+            tint="bg-emerald-100 text-emerald-600"
+            title={tr('Impor / ekspor CSV')}
+            desc={tr('Unduh atau kirim ke emailmu, template impor')}
+            onClick={() => setView('csv')}
+          />
+          <Row
+            icon={Nfc}
+            tint="bg-sky-100 text-sky-600"
+            title={tr('Kartu e-money')}
+            value="NFC"
+            onClick={() => setView('emoney')}
+          />
+        </Group>
       )}
 
       {view === 'privasi' && (
@@ -1785,7 +1699,7 @@ export function SettingsPanel({
           <AccountSection view="keamanan" />
           <button
             type="button"
-            onClick={() => setView('lainnya')}
+            onClick={() => setView('reset')}
             className="flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-5 fs-15 font-medium text-rose-600 hover:text-rose-700"
           >
             <RotateCcw size={16} /> {tr('Atur ulang data')}
@@ -1803,7 +1717,33 @@ export function SettingsPanel({
       {view === 'impor' && <ImportMutasi inPanel />}
       {view === 'emoney' && <EmoneyScanner />}
       {view === 'csv' && <CsvView openImport={() => setView('impor')} />}
-      {view === 'tema' && <AppearanceView />}
+      {view === 'tema' && (
+        <div className="space-y-4">
+          <AppearanceView />
+          <Group>
+            <ToggleRow
+              icon={PawPrint}
+              title={tr('Tampilkan Leo')}
+              desc={tr('Singa Leosiqra di kartu Ringkasan & Profil.')}
+              on={leo.showMascot}
+              onChange={(v) => void leo.save({ showMascot: v })}
+            />
+            <ToggleRow
+              icon={Sparkles}
+              title={tr('Tema musiman')}
+              desc={
+                season
+                  ? tr('Sekarang: {a}', { a: trBebas(SEASON_INFO[season].desc) })
+                  : tr(
+                      'Leo berganti gaya di hari raya & tanggal merah Indonesia: Imlek, Nyepi, Lebaran, Paskah, Waisak, Idul Adha, 17 Agustus, Natal, Tahun Baru, dan lainnya.',
+                    )
+              }
+              on={leo.seasonal}
+              onChange={(v) => void leo.save({ seasonal: v })}
+            />
+          </Group>
+        </div>
+      )}
       {view === 'izin' && <PermissionsView openNotifications={() => setView('notifikasi')} />}
       {view === 'ingatan' && <AssistantMemoryView />}
       {view === 'pengingat' && <RemindersView />}
@@ -1863,7 +1803,9 @@ export function SettingsPanel({
       )}
 
       {view === 'paket' && <PaketView user={user} onClose={onClose} />}
-      {(view === 'kontak' || view === 'notifikasi' || view === 'lainnya') && <AccountSection view={view} />}
+      {(view === 'kontak' || view === 'notifikasi' || view === 'lainnya' || view === 'reset') && (
+        <AccountSection view={view} />
+      )}
       {(view === 'ai' || view === 'app-mcp' || view === 'app-sheets' || view === 'app-calendar') && (
         <AppsSection view={view} go={setView} />
       )}

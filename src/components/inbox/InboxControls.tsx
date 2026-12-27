@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Inbox, Mail, ChevronRight } from 'lucide-react';
+import { BellRing, Inbox, Mail } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { INBOX_EVENT, NotifBank, sinkronNotifBank, statusNotifBank, useNotifBank } from '@/lib/notifBank';
@@ -130,9 +130,6 @@ export function InboxControls({ inbox }: { inbox: ReturnType<typeof useInbox> })
           </span>
         </div>
       )}
-      <a href={aturHref} className="inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600">
-        {tr('Atur sumber')} <ChevronRight size={14} />
-      </a>
     </div>
   );
 }

@@ -167,9 +167,9 @@ const sections: LegalSection[] = [
     content: (
       <p>
         Anda berhak mengakses, memperbaiki, atau meminta penghapusan data pribadi Anda kapan saja. Seluruh data keuangan
-        dapat Anda hapus sendiri lewat <strong>Pengaturan → Input Cepat &amp; reset data</strong>, dan akun bisa Anda
-        hapus sendiri (lihat <a href="#hapus-akun">Hapus akun</a>). Untuk permintaan lain, hubungi kami lewat halaman{' '}
-        <Link href="/hubungi-kami">Hubungi Kami</Link>.
+        dapat Anda hapus sendiri lewat <strong>Pengaturan → Privasi &amp; keamanan → Atur ulang data</strong>, dan akun
+        bisa Anda hapus sendiri (lihat <a href="#hapus-akun">Hapus akun</a>). Untuk permintaan lain, hubungi kami lewat
+        halaman <Link href="/hubungi-kami">Hubungi Kami</Link>.
       </p>
     ),
   },

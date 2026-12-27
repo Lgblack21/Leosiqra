@@ -8,7 +8,7 @@ import { NotificationReaderView } from '@/components/settings/NotificationReader
 import { WebViewFrame } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pembaca Notifikasi versi HP — komponen sama dengan Pengaturan › Pembaca Notifikasi di web:
+// Versi HP dari Pengaturan › Notifikasi & email bank di web, dibuka dari Profil:
 // pilih sumber catatan otomatis (notifikasi HP, email bank, atau dua-duanya).
 export default function AppCatatOtomatisPage() {
   const { tr } = useTeks();
@@ -28,7 +28,7 @@ export default function AppCatatOtomatisPage() {
           >
             <ArrowLeft size={18} />
           </button>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Pembaca Notifikasi')}</h1>
+          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Notifikasi & email bank')}</h1>
         </div>
       </FadeIn>
       <WebViewFrame>

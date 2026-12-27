@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-28 — 4.75.0 (web + satu kalimat notifikasi Worker), menunggu "gas": susunan Pengaturan dirapikan.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-d2zbx0`. 4.74.0 dipakai PR 106.
+  Susunan menunya satu sumber: `NAV` di `SettingsPanel.tsx`, dipakai menu kiri (layar lebar) dan menu utama HP. Sub-menu baru wajib punya induk di `PARENT` supaya menu kirinya tertandai. View baru: `catat`, `data`, `reset`; `umum` sekarang hanya mata uang, periode, tag. Semua `?pengaturan=<view>` lama tetap jalan.
+  "Pembaca Notifikasi" di layar jadi "Notifikasi & email bank" (id view tetap `notif-reader`); di `/app` dibuka dari Profil. Reset data ada di Privasi & keamanan → Atur ulang data; Kebijakan Privasi dan Hubungi Kami sudah disesuaikan.
+  Teruji: tsc, build, layar web & HP dengan API tiruan. Belum dicek di HP/tablet asli.
 - **2026-12-27 — 4.72.0 (web + Worker), di-"gas" Bos 27 Des (PR 103): kirim data transaksi (CSV) ke email akun.** Tanpa SQL, native tidak berubah.
   `POST /api/member/email-data` {from,to} → Resend, selalu ke email akun yang masuk. Jatah 2×/hari per user dan 25/hari untuk semua user, karena kode masuk memakai kuota Resend yang sama (gratis: 100/hari, 3.000/bulan). Klaimnya di `monthly_report_log` dengan period `data/<tanggal>/<n>`. Tombolnya `KirimDataEmail` (web: Impor / ekspor CSV; HP: Profil), rentang di `lib/rentangEkspor.ts`.
   Teruji di Worker lokal dengan Resend tiruan. Belum: email sungguhan (masuk inbox atau spam).

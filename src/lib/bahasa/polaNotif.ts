@@ -19,6 +19,12 @@ const TETAP: Pola[] = [
     '日历、Sheets 和银行邮件现在采用无需第三方的新方式。',
   ],
   [
+    'Gmail minta konfirmasi. Buka Notifikasi & email bank untuk menyelesaikan.',
+    'Gmail needs confirmation. Open Bank notifications & email to finish.',
+    'Gmail 需要确认。请打开“银行通知与邮件”完成设置。',
+  ],
+  // Nama lama, masih ada di riwayat notifikasi.
+  [
     'Gmail minta konfirmasi. Buka Pembaca Notifikasi untuk menyelesaikan.',
     'Gmail needs confirmation. Open Notification Reader to finish.',
     'Gmail 需要确认。请打开“通知读取”完成设置。',

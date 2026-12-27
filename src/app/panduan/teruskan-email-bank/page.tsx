@@ -70,9 +70,9 @@ export default function TeruskanEmailBankPage() {
         <li>Komputer, atau Chrome di tablet/HP dengan mode Situs desktop.</li>
         <li>
           Alamat khusus Anda dari Leosiqra. Di website buka{' '}
-          <Link href="/dashboard?pengaturan=notif-reader">Pengaturan → Pembaca Notifikasi</Link>, di aplikasi buka Kotak
-          Masuk → Atur sumber. Pilih <strong>Teruskan email bank</strong>, lalu <strong>Buat alamat email saya</strong>.
-          Jangan bagikan alamat ini.
+          <Link href="/dashboard?pengaturan=notif-reader">Pengaturan → Notifikasi &amp; email bank</Link>, di aplikasi
+          buka Profil → Notifikasi &amp; email bank. Pilih <strong>Teruskan email bank</strong>, lalu{' '}
+          <strong>Buat alamat email saya</strong>. Jangan bagikan alamat ini.
         </li>
       </ul>
 

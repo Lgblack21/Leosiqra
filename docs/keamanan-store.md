@@ -68,7 +68,7 @@ terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak
 
 **Langkah untuk reviewer (kolom App access, bersama akun demo):**
 
-> 1. Sign in with the demo account. 2. Open Settings (Pengaturan) > Pembaca Notifikasi. 3. Read the disclosure and tap
+> 1. Sign in with the demo account. 2. Open Settings (Pengaturan) > Notifikasi & email bank. 3. Read the disclosure and tap
 > "Setuju & buka izin Android", then enable access for Leosiqra. 4. Tick a bank or e-wallet app installed on the device
 > (tap "Bankku tidak ada di daftar" to pick any app). 5. When that app posts a transaction notification containing a
 > rupiah amount, Leosiqra shows its own notification; tap it to save or reject the transaction.
