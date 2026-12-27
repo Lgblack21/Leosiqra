@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/panduan/cara-mencatat-keuangan-di-hp',
     '/panduan/catatan-hutang-piutang',
     '/panduan/mcp',
+    '/panduan/teruskan-email-bank',
     '/panduan/cara-mencatat-uang-kas',
     '/panduan/bukti-lapor-spt-coretax',
     '/hubungi-kami',

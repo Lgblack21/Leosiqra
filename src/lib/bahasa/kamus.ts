@@ -1490,6 +1490,174 @@ export const KAMUS = {
       'Anyone with the calendar or spreadsheet link can read its contents, so don’t share it. You can turn it off anytime.',
       '任何持有日历或电子表格链接的人都能读取内容，请勿分享。你可以随时停用。',
     ],
+  'Buat filter': [
+    'Create filter',
+    '创建过滤器',
+  ],
+  'Buka setelan penerusan Gmail': [
+    'Open Gmail forwarding settings',
+    '打开 Gmail 转发设置',
+  ],
+  'Centang Teruskan ke, pilih alamat khususmu, lalu klik Buat filter.': [
+    'Tick Forward it to, choose your private address, then click Create filter.',
+    '勾选“转发给”，选择你的专属地址，然后点击“创建过滤器”。',
+  ],
+  'Jangan dilewat. Kalau dibiarkan menyala, semua email masukmu ikut diteruskan, bukan hanya dari bank.': [
+    'Don’t skip this. If it stays on, all your incoming email gets forwarded, not just bank email.',
+    '请勿跳过。如果保持开启，你收到的所有邮件都会被转发，而不只是银行邮件。',
+  ],
+  'Kalau ada tombol Tambahkan alamat penerusan': [
+    'If you see an Add a forwarding address button',
+    '如果有“添加转发地址”按钮',
+  ],
+  'Kalau yang ada kotak kosong': [
+    'If you see an empty box instead',
+    '如果看到的是空白框',
+  ],
+  'Kembali ke halaman ini dan tunggu beberapa menit. Kotak kuning Gmail minta konfirmasi akan muncul di atas. Buka halaman konfirmasinya, setujui, lalu ketuk Sudah dikonfirmasi.': [
+    'Come back to this page and wait a few minutes. A yellow Gmail needs confirmation box will appear above. Open the confirmation page, approve it, then tap Already confirmed.',
+    '返回此页面并等待几分钟。上方会出现黄色的 Gmail 确认提示框。打开确认页面并同意，然后点按“已确认”。',
+  ],
+  'Kepada': [
+    'To',
+    '收件人',
+  ],
+  'Klik ikon gerigi, Lihat semua setelan, lalu tab Penerusan dan POP/IMAP.': [
+    'Click the gear icon, See all settings, then the Forwarding and POP/IMAP tab.',
+    '点击齿轮图标、“查看所有设置”，然后打开“转发和 POP/IMAP”标签页。',
+  ],
+  'Klik tombolnya, tempel alamat tadi, lalu klik Berikutnya, Lanjutkan, dan OK.': [
+    'Click the button, paste the address above, then click Next, Proceed, and OK.',
+    '点击该按钮，粘贴上面的地址，然后依次点击“下一步”“继续”和“确定”。',
+  ],
+  'Langkah {a}: {b}': [
+    'Step {a}: {b}',
+    '第 {a} 步：{b}',
+  ],
+  'Lihat semua setelan': [
+    'See all settings',
+    '查看所有设置',
+  ],
+  'Masukkan alamat khususmu': [
+    'Enter your private address',
+    '输入你的专属地址',
+  ],
+  'Matikan penerusan semua email': [
+    'Turn off forwarding for all email',
+    '关闭所有邮件的转发',
+  ],
+  'Muat ulang setelan Gmail tadi, pilih Nonaktifkan, lalu Simpan Perubahan.': [
+    'Reload the Gmail settings, choose Disable forwarding, then Save Changes.',
+    '重新加载 Gmail 设置，选择“停用转发”，然后“保存更改”。',
+  ],
+  'Pakai komputer, atau Chrome di tablet/HP dengan mode Situs desktop. Aplikasi Gmail tidak punya setelan ini.': [
+    'Use a computer, or Chrome on a tablet/phone in Desktop site mode. The Gmail app doesn’t have this setting.',
+    '请使用电脑，或在平板/手机的 Chrome 中开启桌面版网站模式。Gmail 应用没有此设置。',
+  ],
+  'Penerusan dan POP/IMAP': [
+    'Forwarding and POP/IMAP',
+    '转发和 POP/IMAP',
+  ],
+  'Pilih Teruskan salinan email yang masuk ke, tempel alamat tadi, lalu klik Simpan Perubahan.': [
+    'Choose Forward a copy of incoming mail to, paste the address above, then click Save Changes.',
+    '选择“将收到的邮件的副本转发给”，粘贴上面的地址，然后点击“保存更改”。',
+  ],
+  'Punya beberapa akun Google? Pastikan yang terbuka Gmail yang terdaftar di bankmu. Lihat foto profil di kanan atas.': [
+    'Have several Google accounts? Make sure the open Gmail is the one registered with your bank. Check the profile photo at the top right.',
+    '有多个 Google 账号？请确认打开的是在银行登记的 Gmail。查看右上角的头像。',
+  ],
+  'Selesai. Filter hanya berlaku untuk email baru, jadi tunggu transaksi berikutnya. Usulannya muncul di Kotak Masuk, dan status di atas berubah jadi Aktif.': [
+    'Done. The filter only applies to new email, so wait for your next transaction. The suggestion shows up in your Inbox, and the status above changes to Active.',
+    '完成。过滤器只对新邮件生效，请等待下一笔交易。建议会出现在收件箱中，上方状态会变为已启用。',
+  ],
+  'Setujui konfirmasi dari Gmail': [
+    'Approve Gmail’s confirmation',
+    '同意 Gmail 的确认请求',
+  ],
+  'Tambahkan alamat penerusan': [
+    'Add a forwarding address',
+    '添加转发地址',
+  ],
+  'Telusuri email': [
+    'Search mail',
+    '搜索邮件',
+  ],
+  'Telusuri': [
+    'Search',
+    '搜索',
+  ],
+  'Teruskan ke Leosiqra': [
+    'Forward to Leosiqra',
+    '转发到 Leosiqra',
+  ],
+  'Teruskan ke': [
+    'Forward it to',
+    '转发给',
+  ],
+  'Teruskan salinan email yang masuk ke': [
+    'Forward a copy of incoming mail to',
+    '将收到的邮件的副本转发给',
+  ],
+  'Tutorial mengatur Gmail (sekali saja)': [
+    'Gmail setup tutorial (one time)',
+    'Gmail 设置教程（只需一次）',
+  ],
+  'Yahoo Mail gratis tidak bisa meneruskan email, harus Yahoo Mail Plus. Yang dibaca hanya transaksi rupiah.': [
+    'Free Yahoo Mail can’t forward email; it needs Yahoo Mail Plus. Only rupiah transactions are read.',
+    '免费版 Yahoo Mail 无法转发邮件，需要 Yahoo Mail Plus。仅读取印尼盾交易。',
+  ],
+  'Muncul tulisan Anda meneruskan email Anda ke alamat catat-…? Berarti sudah aktif. Lewati langkah 3 dan lanjut ke langkah 4.': [
+    'See a notice that you are forwarding your email to the catat-… address? Then it is already on. Skip step 3 and go to step 4.',
+    '看到“您正在将邮件转发到 catat-… 地址”的提示？说明已经启用。跳过第 3 步，直接进行第 4 步。',
+  ],
+  'Muncul pesan Alamat penerusan tidak valid? Kalau alamat catat-… sudah tertulis di setelan itu, artinya sudah tersimpan. Tekan Oke, muat ulang, lalu lanjut ke langkah 4.': [
+    'See an invalid forwarding address message? If the catat-… address already appears in that setting, it is saved. Press OK, reload, then go to step 4.',
+    '看到“转发地址无效”的消息？如果该设置中已显示 catat-… 地址，说明已保存。点击“确定”，重新加载，然后进行第 4 步。',
+  ],
+  'Kalau di Gmail sudah tertulis Anda meneruskan email Anda ke alamat catat-…, konfirmasinya bisa tidak muncul. Langsung lanjut ke langkah 4.': [
+    'If Gmail already says you are forwarding your email to the catat-… address, the confirmation may not appear. Go straight to step 4.',
+    '如果 Gmail 已显示您正在将邮件转发到 catat-… 地址，确认请求可能不会出现。请直接进行第 4 步。',
+  ],
+  'Pilih bank & e-wallet yang kamu pakai': [
+    'Pick the banks & e-wallets you use',
+    '选择你使用的银行和电子钱包',
+  ],
+  'Ketuk yang mengirim email transaksi ke Gmail-mu. Boleh lebih dari satu.': [
+    'Tap the ones that send transaction emails to your Gmail. You can pick more than one.',
+    '点选会向你的 Gmail 发送交易邮件的机构，可多选。',
+  ],
+  'Ini alamat pengirim dari bankmu. Ketuk Salin, lalu Lanjut.': [
+    'These are your bank’s sender addresses. Tap Copy, then Next.',
+    '这是你银行的发件地址。点击“复制”，然后继续。',
+  ],
+  'Belum ada yang dipilih.': [
+    'Nothing picked yet.',
+    '尚未选择。',
+  ],
+  'Tempel di pencarian Gmail': [
+    'Paste it into Gmail search',
+    '粘贴到 Gmail 搜索',
+  ],
+  'Pilih bankmu dulu di langkah 5.': [
+    'Pick your bank in step 5 first.',
+    '请先在第 5 步选择银行。',
+  ],
+  'Klik ikon opsi di ujung kanan kotak pencarian Gmail.': [
+    'Click the options icon at the right end of Gmail’s search box.',
+    '点击 Gmail 搜索框最右侧的选项图标。',
+  ],
+  'Tempel teks di atas ke kolom Dari. Kolom lain biarkan kosong.': [
+    'Paste the text above into From. Leave the other fields empty.',
+    '将上方文本粘贴到“发件人”，其他栏留空。',
+  ],
+  'Klik Buat filter.': [
+    'Click Create filter.',
+    '点击“创建过滤器”。',
+  ],
+  'Kolom Dari diisi alamat bank, bukan email kamu. Jadi hanya email dari bank yang diteruskan.': [
+    'From takes the bank’s address, not your own email. That way only bank emails are forwarded.',
+    '“发件人”填写银行地址，而不是你自己的邮箱。这样只会转发银行邮件。',
+  ],
   'Pesan Slack': ['Slack message', 'Slack 消息'],
   'Email pembayaran': ['Payment email', '付款邮件'],
   'Belum ada kategori': ['No category yet', '还没有类别'],
@@ -4684,17 +4852,9 @@ export const KAMUS = {
   'Sudah dikonfirmasi': ['Already confirmed', '已确认'],
   'Alamat khusus kamu (jangan dibagikan)': ['Your private address (don’t share it)', '你的专属地址（请勿分享）'],
   'Email bank terakhir {t}': ['Last bank email {t}', '最近的银行邮件 {t}'],
-  'Cara mengatur di Gmail (sekali saja)': ['How to set it up in Gmail (one time)', '如何在 Gmail 中设置（仅需一次）'],
-  'Tambahkan alamat tadi di Gmail': ['Add that address in Gmail', '在 Gmail 中添加该地址'],
-  'Di komputer: Setelan › Lihat semua setelan › Penerusan dan POP/IMAP › Tambahkan alamat penerusan. Biarkan penerusan otomatisnya nonaktif, supaya email lain tidak ikut.': ['On a computer: Settings › See all settings › Forwarding and POP/IMAP › Add a forwarding address. Leave automatic forwarding disabled so your other emails are not included.', '在电脑上：设置 › 查看所有设置 › 转发和 POP/IMAP › 添加转发地址。请保持自动转发为停用，以免其他邮件也被转发。'],
   'Buka setelan Gmail': ['Open Gmail settings', '打开 Gmail 设置'],
   'Konfirmasi': ['Confirm', '确认'],
-  'Gmail mengirim permintaan konfirmasi. Tombolnya muncul di halaman ini dalam beberapa menit.': ['Gmail sends a confirmation request. The button appears on this page within a few minutes.', 'Gmail 会发送确认请求。按钮会在几分钟内出现在此页面。'],
-  'Pilih bank & e-wallet, lalu buat filter': ['Pick your banks & e-wallets, then create a filter', '选择银行和电子钱包，然后创建过滤器'],
   'Bank lain: alamat pengirim emailnya': ['Other bank: its sender address', '其他银行：发件人地址'],
-  'Di kotak pencarian Gmail, buka opsi penelusuran, tempel teks tadi di kolom Dari, klik Buat filter, centang Teruskan ke, lalu pilih alamat khususmu.': ['In the Gmail search box, open the search options, paste that text into From, click Create filter, tick Forward it to, then choose your private address.', '在 Gmail 搜索框中打开搜索选项，将上述文字粘贴到“发件人”，点击“创建过滤器”，勾选“转发到”，然后选择你的专属地址。'],
-  'Cocokkan dulu dengan pengirim di salah satu email bankmu. Kalau berbeda, tulis alamatnya di kolom bank lain.': ['First check it against the sender of one of your bank’s emails. If it differs, enter that address in the other bank field.', '请先与银行邮件的发件人核对。如不同，请在其他银行栏中填写该地址。'],
-  'Google menyediakan pengaturan ini di komputer saja. Yahoo Mail gratis tidak bisa meneruskan email, harus Yahoo Mail Plus. Yang dibaca hanya transaksi rupiah.': ['Google offers this setting on a computer only. Free Yahoo Mail can’t forward emails; it needs Yahoo Mail Plus. Only rupiah transactions are read.', 'Google 仅在电脑上提供此设置。免费版 Yahoo Mail 无法转发邮件，需要 Yahoo Mail Plus。仅读取印尼盾交易。'],
   'AI hari ini: {a} dari {b} email. Lewat dari itu, emailnya tetap masuk dan kamu isi sendiri.': ['AI today: {a} of {b} emails. Beyond that, emails still arrive and you fill them in yourself.', '今日 AI：{a}/{b} 封邮件。超出后邮件仍会收到，由你自行填写。'],
   'Pilih sumbernya': ['Choose the source', '选择来源'],
   'Boleh salah satu, boleh dua-duanya. Transaksi yang sama dari dua sumber akan ditandai.': ['Use one or both. The same transaction from two sources gets flagged.', '可选其一，也可两者都用。两个来源的相同交易会被标记。'],
