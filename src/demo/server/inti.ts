@@ -63,7 +63,7 @@ const env = {
 const TIDAK_BISA: Array<[RegExp, () => string]> = [
   [/^\/api\/member\/ai\/transcribe$/, () => L('Input suara belum bisa dipakai di demo. Coba ketik saja ya.', 'Voice input does not work in the demo. Try typing instead.', '演示中无法使用语音输入，请改用文字。')],
   [
-    /^\/api\/(auth\/(?!me$|persetujuan$)|member\/(account\/delete|password|2fa|kunci-web|feedback|payments|request-access|push-subscription|native-push-token|apps\/|mcp\/|inbox\/check|sessions\/|email-report|feeds|coins\/(apply-code|withdraw|redeem-pro)|collectibles\/steam)|staff\/)/,
+    /^\/api\/(auth\/(?!me$|persetujuan$)|member\/(account\/delete|password|2fa|kunci-web|feedback|payments|request-access|push-subscription|native-push-token|apps\/|mcp\/|inbox\/(check|email)|sessions\/|email-report|feeds|coins\/(apply-code|withdraw|redeem-pro)|collectibles\/steam)|staff\/)/,
     () => L('Bagian ini butuh akun asli, jadi tidak jalan di demo.', 'This part needs a real account, so it is off in the demo.', '此功能需要真实账户，演示中不可用。'),
   ],
 ];

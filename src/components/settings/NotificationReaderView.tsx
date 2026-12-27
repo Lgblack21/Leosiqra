@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useTeks } from '@/lib/bahasa/teks';
 import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
+import { EmailMasukPanel } from '@/components/settings/EmailMasukPanel';
 import { useNotifBank } from '@/lib/notifBank';
 
 // Panel Pengaturan → Pembaca Notifikasi. Di aplikasi Android yang mendukung, NotifBankPanel
@@ -113,7 +114,7 @@ export function NotificationReaderView({
       id: 'email',
       icon: Mail,
       tint: 'bg-rose-500',
-      title: tr('Email bank & e-wallet'),
+      title: tr('Sambungkan Gmail langsung'),
       status: tr('Semua perangkat'),
       ok: true,
       biaya: biayaGmail,
@@ -154,6 +155,13 @@ export function NotificationReaderView({
         </div>
       </div>
 
+      <div className="px-1">
+        <p className="fs-15 font-bold text-slate-900">{tr('Pilih sumbernya')}</p>
+        <p className="fs-13 text-slate-500">
+          {tr('Boleh salah satu, boleh dua-duanya. Transaksi yang sama dari dua sumber akan ditandai.')}
+        </p>
+      </div>
+
       <NotifBankPanel />
 
       {!langsung && (
@@ -170,9 +178,7 @@ export function NotificationReaderView({
             </div>
             <p className="mt-0.5 fs-13 leading-snug text-slate-500">
               {platform === 'ios'
-                ? tr(
-                    'iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Pakai Gmail yang terdaftar di bankmu.',
-                  )
+                ? tr('iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Pakai email bank di bawah.')
                 : tr('Butuh aplikasi Leosiqra Android versi 1.2.0 ke atas, tidak bisa dari browser.')}
             </p>
             {platform === 'android' && (
@@ -188,8 +194,10 @@ export function NotificationReaderView({
         </div>
       )}
 
+      <EmailMasukPanel />
+
       <div className="space-y-3">
-        <p className="px-1 fs-14 text-slate-500">{tr('Jalur yang bisa dipakai')}</p>
+        <p className="px-1 fs-14 text-slate-500">{tr('Cara lain')}</p>
         {jalur.map((w) => (
           <div key={w.id} className="flex gap-3 rounded-[22px] bg-white p-4 ring-1 ring-slate-200">
             <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white', w.tint)}>

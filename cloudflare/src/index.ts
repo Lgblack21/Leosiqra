@@ -17,6 +17,7 @@ import { FEATURES as PROMO_FEATURES, OFFER as PROMO_OFFER, HANDLES as PROMO_HAND
 import { EMAIL_RESMI } from "../../src/lib/kontak";
 import { teksPerangkat } from "../../src/lib/bahasa/polaInti";
 import { cocokkanNotif } from "../../src/lib/bahasa/polaNotif";
+import { AKSI_EMAIL, statusEmail, tabelEmailBelumAda, terimaEmail, ubahEmail, type AksiEmail, type PesanEmail } from "./email-masuk";
 import { namaKategori } from "../../src/lib/bahasa/namaBawaan";
 import { METODE_BY_KEY } from "../../src/lib/olahraga/metode";
 import { GERAKAN, GERAKAN_BY_KEY } from "../../src/lib/olahraga/gerakan";
@@ -9266,6 +9267,7 @@ async function handleResetMemberData(request: Request, env: Env) {
   await deleteAllListingsForUser(env, user.id);
   // Kotak Masuk (migrasi 0019) — best effort, tabelnya bisa belum ada.
   await env.DB.prepare("DELETE FROM inbox_items WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
+  await env.DB.prepare("DELETE FROM email_masuk WHERE user_id = ?").bind(user.id).run().catch(() => undefined);
 
   return json({ ok: true });
 }
@@ -19254,6 +19256,8 @@ const cekSlackOtomatis = (env: Env) =>
 // GET  /api/member/inbox                 → usulan BARU + status Gmail & Slack
 // POST /api/member/inbox/check           → baca email sekarang (cooldown 2 menit)
 // POST /api/member/inbox/notif           → { items } dari Pembaca Notifikasi (aplikasi Android)
+// GET  /api/member/inbox/email           → alamat penerusan email bank + konfirmasi Gmail yang menunggu
+// POST /api/member/inbox/email           → { aksi: aktifkan | ganti | matikan | selesai }
 // PUT  /api/member/inbox/settings        → { enabled } baca otomatis tiap jam
 // POST /api/member/inbox/:id/claim       → kunci untuk disimpan (sekali saja)
 // POST /api/member/inbox/:id/link        → { transactionId } setelah transaksi dibuat
@@ -22227,6 +22231,47 @@ const simpanNotifInbox = async (env: Env, userId: string, items: NotifItem[]) =>
   );
 };
 
+// Email bank yang diteruskan user (email-masuk.ts), dipanggil handler email() di ujung file.
+const terimaEmailMasuk = (env: Env, pesan: PesanEmail) =>
+  terimaEmail(env.DB, pesan, {
+    htmlKeTeks: htmlToText,
+    bacaAi: async (userId, teks) => {
+      const ai = await aiExtractTransaction(env, userId, { text: teks });
+      return ai.ok ? ai : { ok: false, bukanTransaksi: aiSaysNotTransaction(ai) };
+    },
+    kabari: async (userId, judul, isi, url) => {
+      // Usulannya sudah tersimpan: push yang gagal tidak boleh membuat emailnya dikirim ulang.
+      await sendWebPushToUser(env, userId, judul, isi, url).catch((error) => console.error("Kabar email masuk:", error instanceof Error ? error.message : error));
+    },
+  });
+
+// Transaksi yang sama bisa datang dari dua sumber (notifikasi HP + email). Usulan dengan jenis & nominal
+// sama dari sumber lain dalam 3 jam ditandai, supaya user tidak menyimpannya dua kali.
+type BarisInbox = { id: string; source: string; status: string; title: string | null; sender: string | null; suggestion_json: string | null; received_at: string | null; created_at: string };
+const INBOX_KEMBAR_MS = 3 * 3600_000;
+const susunInbox = (baris: BarisInbox[]) => {
+  const semua = baris.map((r) => {
+    let suggestion: { type?: unknown; amount?: unknown } | null = null;
+    try {
+      suggestion = r.suggestion_json ? JSON.parse(r.suggestion_json) : null;
+    } catch {
+      suggestion = null;
+    }
+    return { r, suggestion, pada: Date.parse(r.received_at ?? r.created_at) };
+  });
+  return semua
+    .filter((x) => x.r.status === "BARU")
+    .map(({ r, suggestion, pada }) => {
+      const kembar = suggestion
+        ? semua.find((y) => y.r.source !== r.source && y.suggestion?.type === suggestion.type && y.suggestion?.amount === suggestion.amount && Math.abs(y.pada - pada) <= INBOX_KEMBAR_MS)
+        : undefined;
+      return {
+        id: r.id, source: r.source, title: r.title, sender: r.sender, receivedAt: r.received_at ?? r.created_at, suggestion,
+        kembar: kembar ? { source: kembar.r.source, tersimpan: kembar.r.status === "DISIMPAN" } : null,
+      };
+    });
+};
+
 async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   const authResult = await requireSession(env, request);
   if (authResult.error) return authResult.error;
@@ -22234,25 +22279,25 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   const [, , , , sub, action] = pathname.split("/");
   try {
     if (!sub && request.method === "GET") {
-      const rows = await env.DB.prepare(
-        `SELECT id, source, title, sender, suggestion_json, received_at, created_at FROM inbox_items
-          WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`
-      )
-        .bind(userId)
-        .all<{ id: string; source: string; title: string | null; sender: string | null; suggestion_json: string | null; received_at: string | null; created_at: string }>();
-      const items = (rows.results ?? []).map((r) => {
-        let suggestion: unknown = null;
-        try {
-          suggestion = r.suggestion_json ? JSON.parse(r.suggestion_json) : null;
-        } catch {
-          suggestion = null;
-        }
-        return { id: r.id, source: r.source, title: r.title, sender: r.sender, receivedAt: r.received_at ?? r.created_at, suggestion };
-      });
-      const [state, slack] = await Promise.all([readGmailInbox(env, userId), readSlackInbox(env, userId)]);
+      const kolom = "id, source, status, title, sender, suggestion_json, received_at, created_at";
+      const [baru, disimpan] = await env.DB.batch<BarisInbox>([
+        env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`).bind(userId),
+        env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'DISIMPAN' AND created_at > ? ORDER BY created_at DESC LIMIT 100`)
+          .bind(userId, new Date(Date.now() - 7 * 86400_000).toISOString()),
+      ]);
+      const items = susunInbox([...(baru.results ?? []), ...(disimpan.results ?? [])]);
+      const [state, slack, email] = await Promise.all([
+        readGmailInbox(env, userId),
+        readSlackInbox(env, userId),
+        statusEmail(env.DB, userId).catch((error) => {
+          if (tabelEmailBelumAda(error)) return null; // migrasi 0058 belum dijalankan
+          throw error;
+        }),
+      ]);
       return json({
         items,
         gmail: { enabled: Boolean(state.enabled), lastCheckAt: state.lastCheckAt ?? null },
+        email: { aktif: Boolean(email?.alamat), terakhir: email?.terakhir ?? null },
         slack: { configured: Boolean(slack.channelId), enabled: Boolean(slack.enabled), channelName: slack.channelName ?? null, lastCheckAt: slack.lastCheckAt ?? null },
       });
     }
@@ -22263,6 +22308,13 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
       const state = await readGmailInbox(env, userId);
       await writeGmailInbox(env, userId, { ...state, enabled: payload.enabled });
       return json({ ok: true, enabled: payload.enabled });
+    }
+
+    if (sub === "email" && !action && request.method === "GET") return json(await statusEmail(env.DB, userId));
+    if (sub === "email" && !action && request.method === "POST") {
+      const { aksi } = await parseJson<{ aksi?: unknown }>(request);
+      if (!(AKSI_EMAIL as readonly unknown[]).includes(aksi)) return json({ error: "Pilihan tidak valid." }, { status: 400 });
+      return json(await ubahEmail(env.DB, userId, aksi as AksiEmail));
     }
 
     if (sub === "notif" && !action && request.method === "POST") {
@@ -22329,6 +22381,7 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
     }
     return json({ error: "Not found" }, { status: 404 });
   } catch (error) {
+    if (tabelEmailBelumAda(error)) return json({ error: "Catat dari email belum aktif. Coba lagi nanti." }, { status: 503 });
     if (inboxTableMissing(error)) {
       console.error("Kotak Masuk: tabel inbox_items belum ada (migrasi 0019 belum diterapkan)");
       return json({ error: "Fitur Kotak Masuk belum aktif. Coba lagi nanti." }, { status: 503 });
@@ -29660,6 +29713,12 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     return applySecurityHeaders(request, await routeRequest(request, env));
+  },
+
+  // Cloudflare Email Routing, aturan catch-all leosiqra.com → Worker ini. Alamat tetap (support@, no-reply@,
+  // dst.) punya aturan sendiri yang didahulukan, jadi tidak lewat sini.
+  async email(message: PesanEmail, env: Env): Promise<void> {
+    await terimaEmailMasuk(env, message);
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {

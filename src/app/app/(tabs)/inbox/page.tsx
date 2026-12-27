@@ -47,7 +47,9 @@ function AppInbox() {
         <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Kotak Masuk')}</h1>
       </FadeIn>
       <p className="fs-13 text-slate-500 dark:text-slate-400">
-        {tr('Usulan transaksi dari notifikasi bank, email & Slack. Tidak ada yang tercatat sebelum kamu menekan Simpan.')}
+        {tr(
+          'Usulan transaksi dari notifikasi bank, email & Slack. Tidak ada yang tercatat sebelum kamu menekan Simpan.',
+        )}
       </p>
 
       <InboxControls inbox={inbox} />
@@ -69,7 +71,7 @@ function AppInbox() {
                 item={item}
                 accounts={accounts}
                 onDone={done}
-                awalTerbuka={i === 0 && item.source === 'notif'}
+                awalTerbuka={i === 0 && (item.source === 'notif' || item.source === 'email')}
               />
             ))}
           </ul>

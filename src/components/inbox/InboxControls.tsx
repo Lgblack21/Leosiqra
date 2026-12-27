@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Inbox, Hash, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
+import { BellRing, Inbox, Mail, Hash, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useFeedback } from '@/components/ui/Feedback';
@@ -22,6 +23,8 @@ export type InboxSuggestion = {
 export type InboxItem = {
   id: string;
   source?: string;
+  /** Usulan/catatan dengan nominal sama dari sumber lain dalam beberapa jam. */
+  kembar?: { source: string; tersimpan: boolean } | null;
   title: string | null;
   sender: string | null;
   receivedAt: string;
@@ -30,6 +33,7 @@ export type InboxItem = {
 export type InboxData = {
   items: InboxItem[];
   gmail: { enabled: boolean; lastCheckAt: string | null };
+  email?: { aktif: boolean; terakhir: string | null };
   slack?: { configured: boolean; enabled: boolean; channelName: string | null; lastCheckAt: string | null };
 };
 
@@ -166,6 +170,7 @@ export function InboxControls({
   const [result, setResult] = useState<string[]>([]);
   const { data } = inbox;
   const notif = useNotifBank();
+  const app = usePathname()?.startsWith('/app');
 
   if (inbox.error)
     return (
@@ -181,19 +186,22 @@ export function InboxControls({
   const showSlack = only !== 'gmail' && Boolean(slack?.configured);
 
   const showNotif = only !== 'gmail' && notif.aktif;
+  const showEmail = only !== 'gmail' && Boolean(data.email?.aktif);
+  const emailWhen = fmtWhen(data.email?.terakhir ?? null);
+  const aturHref = app ? '/app/catat-otomatis' : '/dashboard?pengaturan=notif-reader';
 
-  if (!showGmail && !showSlack && !showNotif) {
+  if (!showGmail && !showSlack && !showNotif && !showEmail) {
     return (
       <div className="flex items-center gap-3 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900">
         <Inbox size={20} className="shrink-0 text-slate-400" />
         <span className="min-w-0 flex-1 fs-14 text-slate-600 dark:text-slate-300">
-          {tr('Belum ada sumber. Hubungkan Gmail atau Slack supaya usulan transaksi masuk ke sini.')}
+          {tr('Belum ada sumber. Pilih notifikasi HP atau email bank supaya usulan transaksi masuk ke sini.')}
         </span>
         <a
-          href="/aplikasi"
+          href={aturHref}
           className="shrink-0 rounded-full bg-slate-900 px-4 py-2 fs-13 font-bold text-white dark:bg-white dark:text-slate-900"
         >
-          {tr('Hubungkan')}
+          {tr('Pilih sumber')}
         </a>
       </div>
     );
@@ -260,6 +268,19 @@ export function InboxControls({
           </span>
         </div>
       )}
+      {showEmail && (
+        <div className="flex items-center gap-3">
+          <Mail size={20} className="shrink-0 text-rose-500" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate fs-15 font-semibold text-slate-900 dark:text-white">
+              {tr('Email bank yang diteruskan')}
+            </span>
+            <span className="block fs-13 text-slate-500 dark:text-slate-400">
+              {emailWhen ? tr('Email bank terakhir {t}', { t: emailWhen }) : tr('Menunggu email pertama')}
+            </span>
+          </span>
+        </div>
+      )}
       {showGmail && (
         <SourceRow
           icon={Inbox}
@@ -285,6 +306,11 @@ export function InboxControls({
           onToggle={() => void toggle('slack')}
           saving={saving}
         />
+      )}
+      {only !== 'gmail' && (
+        <a href={aturHref} className="inline-flex items-center gap-1 fs-13 font-semibold text-indigo-600">
+          {tr('Atur sumber')} <ChevronRight size={14} />
+        </a>
       )}
       {result.length > 0 && (
         <div className="space-y-1 rounded-2xl bg-white px-4 py-2.5 fs-13 text-slate-600 ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:ring-slate-800">

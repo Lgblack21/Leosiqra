@@ -64,7 +64,7 @@ export default function KotakMasukPage() {
                 item={item}
                 accounts={accounts}
                 onDone={done}
-                awalTerbuka={i === 0 && item.source === 'notif'}
+                awalTerbuka={i === 0 && (item.source === 'notif' || item.source === 'email')}
               />
             ))}
           </ul>
