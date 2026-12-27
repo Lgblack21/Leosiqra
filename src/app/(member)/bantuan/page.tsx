@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MessageCircle, Mail, Headphones, Copy, Check, ArrowRight } from 'lucide-react';
 import { getPublicContact, PublicContact } from '@/lib/services/publicContactService';
+import { EMAIL_KEPERLUAN, EMAIL_RESMI } from '@/lib/kontak';
 import { useTeks } from '@/lib/bahasa/teks';
 
 export default function HubungiKamiPage() {
@@ -33,9 +34,8 @@ export default function HubungiKamiPage() {
   }, [settings?.whatsapp]);
 
   const copyEmail = async () => {
-    if (!settings?.billingEmail) return;
     try {
-      await navigator.clipboard.writeText(settings.billingEmail);
+      await navigator.clipboard.writeText(EMAIL_RESMI.support);
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
@@ -97,31 +97,41 @@ export default function HubungiKamiPage() {
             <div className="flex-1">
               <h2 className="text-lg font-black text-slate-900 tracking-tight">{tr('Email')}</h2>
               <p className="fs-13 font-bold text-slate-400 mt-1 break-all">
-                {settings?.billingEmail || tr('Belum diatur')}
+                {EMAIL_RESMI.support}
               </p>
             </div>
-            {settings?.billingEmail ? (
-              <div className="flex items-center gap-2">
-                <a
-                  href={`mailto:${settings.billingEmail}`}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-indigo-600 text-white rounded-xl text-sm font-black hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
-                >
-                  {tr('Kirim Email')}
-                </a>
-                <button
-                  onClick={copyEmail}
-                  title={tr('Salin alamat email')}
-                  className="p-3.5 rounded-xl bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all shrink-0"
-                >
-                  {copiedEmail ? <Check size={18} className="text-emerald-500" /> : <Copy size={18} />}
-                </button>
-              </div>
-            ) : (
-              <p className="fs-11 font-bold text-slate-300">{tr('Email belum diatur admin.')}</p>
-            )}
+            <div className="flex items-center gap-2">
+              <a
+                href={`mailto:${EMAIL_RESMI.support}`}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-indigo-600 text-white rounded-xl text-sm font-black hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+              >
+                {tr('Kirim Email')}
+              </a>
+              <button
+                onClick={copyEmail}
+                title={tr('Salin alamat email')}
+                className="p-3.5 rounded-xl bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all shrink-0"
+              >
+                {copiedEmail ? <Check size={18} className="text-emerald-500" /> : <Copy size={18} />}
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      <div className="bg-white p-6 md:p-8 rounded-[28px] border border-slate-50 shadow-sm">
+        <h2 className="text-lg font-black text-slate-900 tracking-tight">{tr('Email sesuai keperluan')}</h2>
+        <ul className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-5">
+          {EMAIL_KEPERLUAN.map((k) => (
+            <li key={k.email}>
+              <p className="fs-13 font-bold text-slate-400">{tr(k.label)}</p>
+              <a href={`mailto:${k.email}`} className="mt-1 inline-block break-all fs-13 font-black text-indigo-600 hover:underline">
+                {k.email}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
