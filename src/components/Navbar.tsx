@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { ArrowLeft, Menu, X } from 'lucide-react';
 import { useSignedInHome } from '@/lib/useSignedInHome';
 import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
+import { useDiToko } from '@/lib/useDiToko';
 import { Merek } from '@/components/situs/Merek';
 import { cn } from '@/lib/utils';
 import { useLangDokumen, useTeks, type Teks } from '@/lib/bahasa/teks';
@@ -43,6 +44,8 @@ export const Navbar = () => {
   const pathname = usePathname();
   // Sudah masuk → ganti Masuk/Daftar Gratis dengan tombol kembali ke menu utama.
   const homeHref = useSignedInHome();
+  // Bagian beranda website (harga dll.) tidak ditautkan dari aplikasi toko.
+  const bagian = useDiToko() ? [] : SECTIONS;
 
   // Scroll ke section di landing page tanpa nambah "#..." ke URL. Kalau
   // sedang di halaman lain (mis. /hubungi-kami), pindah dulu ke "/" lewat
@@ -68,7 +71,7 @@ export const Navbar = () => {
         <Merek tinggi={26} />
 
         <nav aria-label={tr('Menu utama')} className="hidden items-center gap-1 lg:flex">
-          {SECTIONS.map((s) => (
+          {bagian.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -123,7 +126,7 @@ export const Navbar = () => {
           aria-label={tr('Menu utama')}
           className="auth-enter max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-slate-100 bg-white px-4 pb-6 pt-2 sm:px-6 lg:hidden"
         >
-          {SECTIONS.map((s) => (
+          {bagian.map((s) => (
             <button
               key={s.id}
               type="button"

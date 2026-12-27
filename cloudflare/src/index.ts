@@ -22599,7 +22599,7 @@ async function handleAppOpened(request: Request, env: Env) {
 }
 
 // ===== Saran & kritik =====
-const FEEDBACK_CATEGORIES: Record<string, string> = { saran: "💡 Saran", kritik: "🗣️ Kritik", masalah: "🐞 Masalah", pujian: "❤️ Pujian" };
+const FEEDBACK_CATEGORIES: Record<string, string> = { saran: "💡 Saran", kritik: "🗣️ Kritik", masalah: "🐞 Masalah", pujian: "❤️ Pujian", ai: "🚩 Laporan AI" };
 const FEEDBACK_STATUSES = new Set(["baru", "dibaca", "selesai"]);
 const FEEDBACK_MAX_CHARS = 1000;
 const FEEDBACK_DAILY_LIMIT = 10;
@@ -22646,7 +22646,8 @@ async function handleCreateFeedback(request: Request, env: Env) {
     `<b>${FEEDBACK_CATEGORIES[category]} baru</b>${rating ? ` · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}` : ""}\n` +
       `Dari: ${escapeHtml(user.name || "-")} (${escapeHtml(samarkanEmail(user.email))})\n` +
       (page ? `Halaman: ${escapeHtml(page)} · ${platform}\n` : "") +
-      `\n${escapeHtml(message.length > 600 ? message.slice(0, 600) + "…" : message)}`
+      // Jawaban AI bisa memuat angka keuangan user, jadi isinya cukup dibaca di panel admin.
+      `\n${category === "ai" ? "Baca isinya di Admin › Saran." : escapeHtml(message.length > 600 ? message.slice(0, 600) + "…" : message)}`
   );
   return json({ ok: true, id }, { status: 201 });
 }

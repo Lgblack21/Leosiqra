@@ -327,7 +327,7 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="web-keep relative overflow-hidden rounded-[28px] bg-slate-950 p-6 text-white ring-1 ring-white/10">
             <div className="flex flex-col items-center text-center">
               <Gauge score={r?.score ?? null} />
@@ -430,7 +430,7 @@ export function CekKeuanganApp({ variant = 'web' }: { variant?: 'web' | 'app' })
 
         <div>
           <h2 className="mb-3 fs-16 font-black">{tr('Tujuh indikator')}</h2>
-          <div className="grid items-start gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
             {(r?.indicators ?? []).map((ind) => (
               <IndicatorCard key={ind.id} ind={ind} href={href} />
             ))}

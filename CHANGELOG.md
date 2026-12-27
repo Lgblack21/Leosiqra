@@ -257,6 +257,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.75.2 | 28 Des 2026 | Kotak Masuk lebih bersih |
 | 4.76.0 | 28 Des 2026 | Privasi, syarat, dan refund lebih jelas |
 | 4.76.1 | 28 Des 2026 | Info pengelola lebih ringkas |
+| 4.77.0 | 28 Des 2026 | Laporkan jawaban AI yang salah |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -270,6 +271,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.77.0 — 2026-12-28 — Laporkan jawaban AI yang salah
+
+- Jawaban, gambar, dan saran buatan AI sekarang punya tombol **Laporkan**. Kalau isinya salah, berbahaya, atau tidak pantas, kirim ke tim Leosiqra tanpa keluar dari aplikasi.
+- Di aplikasi Android dan iPhone, ajakan memasang aplikasi tidak muncul lagi karena aplikasinya sudah terpasang.
+- Warna dan ikon bilah status di aplikasi Android sekarang mengikuti tema.
+- Cek Keuangan tidak lagi melebar keluar layar HP.
 
 ## 4.76.1 — 2026-12-28 — Info pengelola lebih ringkas
 

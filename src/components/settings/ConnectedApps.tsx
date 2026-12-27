@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import {
   Bot,
   Sheet,
@@ -105,6 +106,7 @@ function AppCard({
 }
 
 export function AppsHub({ go }: { go: (v: AppsView) => void }) {
+  const aplikasiAsli = useAplikasiAsli();
   const { tr } = useTeks();
   const { feeds } = useFeeds();
   const mcp = useMcpStatus();
@@ -156,14 +158,14 @@ export function AppsHub({ go }: { go: (v: AppsView) => void }) {
         action={tr('Buka')}
         href="/input-cepat"
       />
-      <AppCard
+      {!aplikasiAsli && <AppCard
         icon={MonitorSmartphone}
         tile="bg-slate-100 text-slate-700"
         title={tr('Leosiqra di HP, Mac & PC')}
         desc={tr('Pasang sebagai aplikasi, buka langsung dari layar utama atau taskbar.')}
         action={tr('Pasang')}
         href="/install"
-      />
+      />}
       <p className="px-1 pt-2 fs-13 leading-relaxed text-slate-400">
         {tr('Leosiqra tidak pernah melihat kata sandi Google-mu. Memutuskan koneksi langsung mematikan tautannya.')}
       </p>

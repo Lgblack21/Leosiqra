@@ -28,6 +28,7 @@ import {
   type StoryMood,
   type StoryStyle,
 } from '@/lib/stories';
+import { LaporAi } from '@/components/ai/LaporAi';
 import { imageFileToBase64 } from '@/lib/quick/ai';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
@@ -306,6 +307,9 @@ export function TulisView({
             </span>
           )}
         </div>
+        {s?.has_ai && !(both && showOriginal) && (
+          <LaporAi sumber="Ilustrasi Cerita" isi={`Ilustrasi AI untuk cerita ${date}`} className="self-start" />
+        )}
         {canAi && (
           <div
             className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]"

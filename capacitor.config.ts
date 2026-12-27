@@ -13,10 +13,8 @@ const config: CapacitorConfig = {
     // under /membership that the browser/PWA still uses.
     url: "https://www.leosiqra.com/app",
     cleartext: false,
-    // Without this, Capacitor's WebView blocks/ejects navigation to any
-    // host other than the server.url origin — breaking the in-app
-    // "Login with Google" OAuth redirect flow.
-    allowNavigation: ["accounts.google.com", "*.googleusercontent.com"],
+    // Sengaja tanpa allowNavigation: aplikasi hanya memuat leosiqra.com, host lain dibuka di browser HP.
+    // Login Google tidak ditawarkan di aplikasi karena Google menolak WebView.
   },
   // Penanda di user agent:
   // - "LeosiqraApp/android|ios": request dari aplikasi asli. Dibaca Worker untuk aturan

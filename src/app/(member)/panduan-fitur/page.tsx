@@ -171,8 +171,8 @@ const sections: GuideSection[] = [
         desc: 'Kirim saran, kritik, laporan masalah, atau pujian langsung ke tim Leosiqra — lengkap dengan riwayat dan balasan dari kami.',
       },
       {
-        name: 'Hubungi Kami',
-        desc: 'Pilih paket Basic, PRO, atau MAX, lihat instruksi pembayaran (transfer bank/QRIS), dan konfirmasi pembayaran yang sudah dilakukan.',
+        name: 'Paket langganan',
+        desc: 'Lihat status paket dan saldo Leosiqra Coin (LSQ) kamu.',
       },
     ],
   },

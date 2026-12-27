@@ -5,6 +5,7 @@ import { MessageCircle, RefreshCw, Send, Sparkles, Star, UtensilsCrossed } from 
 import { mintaEvaluasi, mintaMenu, tanyaCoach, type CoachItem, type FitData } from '@/lib/olahraga/api';
 import { senin } from '@/lib/olahraga/program';
 import { useTampilFit } from '@/lib/olahraga/tampil';
+import { LaporAi } from '@/components/ai/LaporAi';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
@@ -100,6 +101,10 @@ export function CoachCard({
               <RefreshCw size={15} />{' '}
               {busy === 'ulang' ? tr('Menyusun…') : tr('Susun ulang ({n} LSQ)', { n: rp(data.prices.menu_ulang) })}
             </button>
+            <LaporAi
+              sumber="Arahan makan"
+              isi={[menu.result.pesan, ...menu.result.makan.map((m) => `${m.jam} ${m.isi}`), ...menu.result.tips].join('\n')}
+            />
           </div>
         ) : (
           <div className="mt-2">
@@ -160,6 +165,10 @@ export function CoachCard({
                   {e.result.mingguDepan ? (
                     <p className="fs-14 text-slate-700 dark:text-slate-300">{e.result.mingguDepan}</p>
                   ) : null}
+                  <LaporAi
+                    sumber="Evaluasi mingguan"
+                    isi={[...e.result.bagus, ...e.result.perbaiki, e.result.mingguDepan].join('\n')}
+                  />
                 </>
               );
             })()}
@@ -203,6 +212,7 @@ export function CoachCard({
                 <p className="max-w-[90%] whitespace-pre-line rounded-2xl rounded-bl-md bg-slate-100 px-3 py-2 fs-14 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   {a.result.jawaban}
                 </p>
+                <LaporAi sumber="Tanya coach" isi={`${a.q}\n${a.result.jawaban}`} />
               </li>
             ))}
           </ul>

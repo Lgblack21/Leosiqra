@@ -18,7 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.76.1 (web + Worker), menunggu "gas": kartu pengelola ringkas, diminta Bos 28 Des.** NIB dihapus dari tipe `Pengelola`, API publik, dan form admin. Nama, kota, dan email bawaan ada di `PENGELOLA_BAWAAN` (`src/lib/legal/pengelola.ts`); isian admin menggantikannya. Tanpa SQL, native tidak berubah.
+- **2026-12-28 — 4.77.0 (web + Worker) + Aplikasi 1.3.0 (native), menunggu "gas": persiapan Google Play.** Tanpa SQL. Branch `claude/project-thread-283692`.
+  **Lapor AI:** `components/ai/LaporAi.tsx` → `/api/member/feedback` kategori `ai` → Admin › Saran. Layar baru yang menampilkan teks/gambar AI wajib memakainya (aturan Play).
+  **Build toko:** `useDiToko()` menyembunyikan harga, cara bayar, unduhan APK; `JagaToko` mengalihkan `/` dan `/install` ke `/app`. `useAplikasiAsli()` menyembunyikan ajakan memasang di semua aplikasi native.
+  **Native:** izin lokasi (Peta Belanja, Jadwal Sholat), perangkat keras ditandai opsional, `allowNavigation` dihapus. `bilahSistem.ts`: plugin Capacitor jangan dikembalikan langsung dari Promise (dianggap thenable, `then()` "not implemented").
+  Teruji: semua layar /app dan web member di Chromium dengan jembatan Capacitor asli + plugin tiruan (UA Play), lapor AI sampai masuk D1 lokal. Belum: HP asli (lokasi, warna bilah status).
+- **2026-12-28 — 4.76.1 (web + Worker), di-"gas" Bos 28 Des (PR 111, deploy #351): kartu pengelola ringkas, diminta Bos 28 Des.** NIB dihapus dari tipe `Pengelola`, API publik, dan form admin. Nama, kota, dan email bawaan ada di `PENGELOLA_BAWAAN` (`src/lib/legal/pengelola.ts`); isian admin menggantikannya. Tanpa SQL, native tidak berubah.
 - **2026-12-28 — 4.76.0 (web + Worker), LIVE 28 Des (deploy #350): legal, privasi, dan hapus akun.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-0k3nw7`.
   **Izin:** `cloudflare/src/izin.ts` + `src/lib/persetujuan.ts`. Satu gerbang di `routeRequest` menolak rute AI/kesehatan (403 `butuh_izin`) sampai user setuju; klien menampilkan `LembarIzin` lalu mengulang permintaannya. **Rute AI atau kesehatan baru wajib ditambah di `izinUntukRute`.** Isi penjelasan berubah berarti → naikkan `VERSI_IZIN`. Semua user lama akan ditanya sekali.
   **Hapus akun/reset:** `cloudflare/src/hapus-akun.ts`. **Tabel atau folder R2 baru yang menyimpan data user wajib ditambah di daftarnya.** Pembayaran yang disetujui tinggal nominal, paket, tanggal di `admin_logs` (pembukuan).

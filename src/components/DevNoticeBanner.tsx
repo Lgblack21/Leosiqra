@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Hammer, X } from 'lucide-react';
+import { useDiToko } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
@@ -38,8 +39,9 @@ export default function DevNoticeBanner({
   );
   const [closed, setClosed] = useState(false);
   const pathname = usePathname() ?? '';
+  const diToko = useDiToko(); // aplikasi di toko harus tampil sebagai produk jadi
   // App HP: banner mengambang di atas tab bawah → hanya di Beranda, tidak menutupi halaman lain.
-  if (!eligible || closed || (variant === 'app' && pathname.replace(/\/+$/, '') !== '/app')) return null;
+  if (!eligible || closed || diToko || (variant === 'app' && pathname.replace(/\/+$/, '') !== '/app')) return null;
 
   const close = () => {
     try {

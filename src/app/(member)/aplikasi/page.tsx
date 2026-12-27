@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import {
   ArrowLeft,
   Bot,
@@ -182,6 +183,7 @@ const LinkCard = ({
 
 function Hub({ open }: { open: (id: AppId) => void }) {
   const { tr } = useTeks();
+  const aplikasiAsli = useAplikasiAsli();
   const { feeds } = useFeeds();
   const mcp = useMcpStatus();
   return (
@@ -271,14 +273,14 @@ function Hub({ open }: { open: (id: AppId) => void }) {
             desc={tr('Catat dari layar utama HP — ketik, suara, atau foto struk.')}
             action={tr('Buka')}
           />
-          <LinkCard
+          {!aplikasiAsli && <LinkCard
             href="/install"
             icon={MonitorSmartphone}
             tile="bg-slate-100 text-slate-700"
             title={tr('Leosiqra di HP, Mac & PC')}
             desc={tr('Pasang sebagai aplikasi, buka dari layar utama atau taskbar.')}
             action={tr('Pasang')}
-          />
+          />}
         </div>
       </section>
 

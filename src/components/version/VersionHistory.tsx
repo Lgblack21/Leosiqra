@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChevronDown, Flag, Globe, History, Rocket, Smartphone, Sparkles } from 'lucide-react';
+import { useDiToko } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
 import { APP_BUILD, APP_VERSION, NATIVE_VERSION } from '@/lib/version';
 import { useVersiPlatform } from '@/lib/useVersiPlatform';
@@ -77,6 +78,15 @@ function Inline({ text }: { text: string }) {
 
 const isMilestone = (v: string) => /\.0\.0$/.test(v);
 
+// Aplikasi dari toko: butir soal APK luar toko, harga, dan cara bayar tidak ditampilkan.
+const LUAR_TOKO = /\bapk\b|play protect|github|top ?up|qris|\bharga paket|langganan|\bbayar\b/i;
+const tanpaLuarToko = (e: ChangelogEntry): ChangelogEntry | null => {
+  if (LUAR_TOKO.test(e.title)) return null;
+  const items = e.items.filter((t) => !LUAR_TOKO.test(t));
+  const intro = e.intro.filter((t) => !LUAR_TOKO.test(t));
+  return items.length || intro.length ? { ...e, items, intro } : null;
+};
+
 // Dua jalur versi: Web (situs + PWA, CHANGELOG.md) dan Aplikasi (Android + iOS, CHANGELOG-APP.md).
 type Jalur = 'web' | 'app';
 
@@ -96,7 +106,9 @@ export function VersionHistory({
   // Belum memilih tab → di aplikasi Android/iOS langsung riwayat versi Aplikasi, selain itu Web.
   const [pilihan, setPilihan] = useState<Jalur | null>(null);
   const jalur: Jalur = pilihan ?? (native ? 'app' : 'web');
-  const entries = jalur === 'app' ? appEntries : webEntries;
+  const diToko = useDiToko();
+  const semua = jalur === 'app' ? appEntries : webEntries;
+  const entries = useMemo(() => (diToko ? semua.map(tanpaLuarToko).filter((e) => e !== null) : semua), [diToko, semua]);
   const majors = useMemo(() => [...new Set(entries.map((e) => e.major))], [entries]);
   const [era, setEra] = useState<number | 'all'>('all');
   // Kunci "jalur:versi" — nomor versi Web dan Aplikasi bisa sama (mis. 1.0.0).

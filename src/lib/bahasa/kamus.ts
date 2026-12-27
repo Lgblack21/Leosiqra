@@ -12353,6 +12353,21 @@ export const KAMUS = {
   'AI Leosiqra lagi istirahat sebentar karena kuota AI-nya habis. Tim kami sudah dikabari — coba lagi nanti ya, atau catat manual dulu.': ['Leosiqra AI is taking a short break because its AI quota is used up. Our team has been notified. Try again later, or record it yourself for now.', 'Leosiqra AI 的额度已用完，正在短暂休息。我们的团队已收到通知。请稍后再试，或先手动记录。'],
   'AI Leosiqra lagi istirahat sebentar karena kuota AI-nya habis. Tim kami sudah dikabari — coba lagi nanti ya, atau catat manual dulu. LSQ-mu sudah dikembalikan.': ['Leosiqra AI is taking a short break because its AI quota is used up. Our team has been notified and your LSQ has been returned. Try again later, or record it yourself for now.', 'Leosiqra AI 的额度已用完，正在短暂休息。我们的团队已收到通知，LSQ 已退还。请稍后再试，或先手动记录。'],
   'AI sedang gangguan. LSQ-mu sudah dikembalikan. Coba lagi sebentar lagi.': ['The AI is having problems. Your LSQ has been returned. Try again shortly.', 'AI 出现故障。LSQ 已退还。请稍后再试。'],
+  'Laporkan': ['Report', '举报'],
+  'Sudah dilaporkan': ['Reported', '已举报'],
+  'Laporkan hasil AI': ['Report AI output', '举报 AI 内容'],
+  'Laporan AI': ['AI report', 'AI 举报'],
+  'Tidak pantas atau menyinggung': ['Inappropriate or offensive', '不当或冒犯性内容'],
+  'Berbahaya': ['Harmful', '有害'],
+  'Salah atau menyesatkan': ['Wrong or misleading', '错误或误导'],
+  'Apa yang salah?': ['What is wrong?', '有什么问题？'],
+  'Kirim laporan': ['Send report', '提交举报'],
+  'Hasil AI yang kamu laporkan ikut terkirim supaya tim Leosiqra bisa memeriksanya.': ['The AI output you report is sent along so the Leosiqra team can check it.', '您举报的 AI 内容会一并发送，以便 Leosiqra 团队核查。'],
+  'Terima kasih. Laporanmu sudah masuk ke tim Leosiqra dan dipakai untuk memperbaiki jawaban AI.': ['Thank you. The Leosiqra team has your report and will use it to improve the AI.', '谢谢。Leosiqra 团队已收到您的举报，并会用于改进 AI。'],
+  'Status paket dan saldo Leosiqra Coin (LSQ) kamu.': ['Your plan status and Leosiqra Coin (LSQ) balance.', '您的套餐状态和 Leosiqra Coin (LSQ) 余额。'],
+  'Lihat status paket dan saldo Leosiqra Coin (LSQ) kamu.': ['See your plan status and Leosiqra Coin (LSQ) balance.', '查看您的套餐状态和 Leosiqra Coin (LSQ) 余额。'],
+  'Paket langganan': ['Subscription plan', '订阅套餐'],
+  'Catat kilat lewat ketik, suara, atau foto': ['Record fast by typing, voice, or photo', '通过打字、语音或照片快速记录'],
 } as const satisfies Record<string, readonly [en: string, zh: string]>;
 
 export type Teks = keyof typeof KAMUS;
