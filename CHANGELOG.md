@@ -256,6 +256,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.75.1 | 28 Des 2026 | Menu Kirim data ke email lebih gampang ditemukan |
 | 4.75.2 | 28 Des 2026 | Kotak Masuk lebih bersih |
 | 4.76.0 | 28 Des 2026 | Privasi, syarat, dan refund lebih jelas |
+| 4.76.1 | 28 Des 2026 | Info pengelola lebih ringkas |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -269,6 +270,10 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.76.1 — 2026-12-28 — Info pengelola lebih ringkas
+
+- Kartu pengelola di halaman legal dan kontak sekarang lebih ringkas: nama, kota, dan email. NIB dan alamat lengkap tidak ditampilkan.
 
 ## 4.76.0 — 2026-12-28 — Privasi, syarat, dan refund lebih jelas
 
