@@ -258,6 +258,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.76.0 | 28 Des 2026 | Privasi, syarat, dan refund lebih jelas |
 | 4.76.1 | 28 Des 2026 | Info pengelola lebih ringkas |
 | 4.77.0 | 28 Des 2026 | Laporkan jawaban AI yang salah |
+| 4.77.1 | 28 Des 2026 | Bukti pembayaran tersimpan lebih aman |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -271,6 +272,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.77.1 — 2026-12-28 — Bukti pembayaran tersimpan lebih aman
+
+- Foto bukti pembayaran sekarang disimpan langsung di penyimpanan Leosiqra, tidak lagi lewat layanan gambar pihak ketiga.
+- Kebijakan Privasi disesuaikan dengan perubahan ini.
 
 ## 4.77.0 — 2026-12-28 — Laporkan jawaban AI yang salah
 

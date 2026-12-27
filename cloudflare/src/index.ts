@@ -10,6 +10,7 @@ import {
 import { computeCardCycle, clampCycleDay, lastStatementDate, dueDateFor, daysBetween, type CardCycleSettings } from "../../src/lib/creditCycle";
 import { AKTIVITAS, KONDISI, METODE_KEYS, type FitProfile, type Gerakan, type Metode, type MetodeKey } from "../../src/lib/olahraga/types";
 import { hapusAkunTuntas, hapusDataCatatan, hapusDataKesehatan } from "./hapus-akun";
+import { alamatBuktiAdmin, bacaBukti, bersihkanBuktiYatim, idCloudinaryMilik, kunciBuktiMilik, pindahkanBuktiLama, simpanBukti } from "./bukti-bayar";
 import { catatIzin, izinKurang, jawabanButuhIzin, metadataDaftar, statusIzin } from "./izin";
 import { rapikanPengelola } from "../../src/lib/legal/pengelola";
 import { JENIS_IZIN, izinUntukRute, type JenisIzin } from "../../src/lib/persetujuan";
@@ -74,6 +75,7 @@ export interface Env {
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_API_KEY?: string;
   CLOUDINARY_API_SECRET?: string;
+  PINDAHKAN_BUKTI_LAMA?: string;
   OPENROUTER_MODEL?: string;
   // Model gambar untuk ilustrasi Cerita Hari Ini (opsional; bawaan google/gemini-2.5-flash-image).
   OPENROUTER_IMAGE_MODEL?: string;
@@ -10138,11 +10140,12 @@ async function handleCreateMemberPayment(request: Request, env: Env) {
     return json({ error: "Nominal transfer tidak valid." }, { status: 400 });
   }
 
-  // Bukti bayar hanya dari Cloudinary (tempat upload aplikasi) — URL lain
-  // bisa dipakai melacak atau menipu admin saat gambarnya dibuka.
+  // Bukti bayar = berkas R2 yang diunggah user ini (proof_id). Alamat Cloudinary hanya dari aplikasi yang
+  // belum memuat versi baru, dan harus di folder miliknya sendiri: URL lain bisa dipakai melacak admin.
   const proofRaw = payload.proof_image_url ?? payload.proofImageUrl;
-  const proofUrl = typeof proofRaw === "string" && proofRaw.trim() ? proofRaw.trim() : null;
-  if (proofUrl && !/^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\//.test(proofUrl)) {
+  const proofLama = typeof proofRaw === "string" && proofRaw.trim() ? proofRaw.trim() : null;
+  const proofUrl = payload.proof_id ? await kunciBuktiMilik(env, userId, payload.proof_id) : proofLama;
+  if (payload.proof_id ? !proofUrl : proofLama && !idCloudinaryMilik(env, userId, proofLama)) {
     return json({ error: "Bukti pembayaran tidak valid. Unggah ulang gambarnya." }, { status: 400 });
   }
 
@@ -11359,9 +11362,16 @@ async function handleAdminPayments(request: Request, env: Env) {
     `SELECT *
        FROM payments
       ORDER BY created_at DESC`
-  ).all();
+  ).all<Record<string, unknown>>();
 
-  return json({ items: rows.results });
+  return json({ items: rows.results.map((p) => ({ ...p, proof_image_url: alamatBuktiAdmin(String(p.id), p.proof_image_url) })) });
+}
+
+// GET /api/admin/payments/:id/bukti — foto bukti bayar, admin saja.
+async function handleAdminPaymentProof(request: Request, env: Env, paymentId: string) {
+  const authResult = await requireSession(env, request, "admin");
+  if (authResult.error) return authResult.error;
+  return (await bacaBukti(env, paymentId)) ?? json({ error: "Bukti pembayaran tidak ditemukan." }, { status: 404 });
 }
 
 // Tiket yang belum pernah disetujui. approved_at ikut dicek supaya tiket lama yang pernah
@@ -21403,6 +21413,19 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   }
 }
 
+// POST /api/member/uploads/bukti-bayar — body = isi gambar. Balasannya id untuk `proof_id` saat pembayaran dikirim.
+async function handleUploadBukti(request: Request, env: Env) {
+  const authResult = await requireSession(env, request);
+  if (authResult.error) return authResult.error;
+  const userId = authResult.session.user.id;
+  if (env.AI_PARSE_RATE_LIMITER) {
+    const { success } = await env.AI_PARSE_RATE_LIMITER.limit({ key: `upload-sign:user:${userId}` });
+    if (!success) return json({ error: "Terlalu banyak upload. Coba lagi sebentar." }, { status: 429 });
+  }
+  const hasil = await simpanBukti(env, userId, request);
+  return "id" in hasil ? json({ id: hasil.id }, { status: 201 }) : json({ error: hasil.galat }, { status: hasil.status });
+}
+
 async function handleSignedUpload(request: Request, env: Env) {
   const authResult = await requireSession(env, request);
   if (authResult.error) {
@@ -28573,6 +28596,10 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
         return await withAiQuota(request, env, "scan-if-image", () => handleParseTransaction(request, env));
       }
 
+      if (url.pathname === "/api/member/uploads/bukti-bayar" && request.method === "POST") {
+        return await handleUploadBukti(request, env);
+      }
+
       if (url.pathname === "/api/member/uploads/sign" && request.method === "POST") {
         return await handleSignedUpload(request, env);
       }
@@ -28603,6 +28630,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
 
       if (url.pathname.startsWith("/api/admin/payments/")) {
         const paymentId = url.pathname.slice("/api/admin/payments/".length);
+        if (request.method === "GET" && paymentId.endsWith("/bukti")) {
+          return await handleAdminPaymentProof(request, env, decodeURIComponent(paymentId.slice(0, -"/bukti".length)));
+        }
         if (request.method === "POST" && paymentId.endsWith("/batalkan")) {
           return await handleAdminCancelPayment(request, env, paymentId.slice(0, -"/batalkan".length));
         }
@@ -28747,6 +28777,9 @@ const worker = {
       // :25 perbarui harga paling basi, :45 push kalau harga melonjak/anjlok.
       if (minute === 25) ctx.waitUntil(refreshStaleCollectiblePrices(env).catch((error) => console.error("Harga koleksi:", error)));
       if (minute === 45) ctx.waitUntil(sendCollectiblePriceAlerts(env).catch((error) => console.error("Peringatan harga koleksi:", error)));
+      // Bukti bayar: tiap jam pindahkan yang lama, sekali sehari buang unggahan yang tidak jadi dikirim.
+      if (minute === 35) ctx.waitUntil(pindahkanBuktiLama(env).catch((error) => console.error("Pindah bukti bayar:", error)));
+      if (minute === 38 && new Date(event.scheduledTime).getUTCHours() === 20) ctx.waitUntil(bersihkanBuktiYatim(env).catch((error) => console.error("Bersihkan bukti bayar:", error)));
       // Tiap 10 menit (menit ke-7): cicil suara Alkitab ke R2 dalam batas gratis bulanan Google TTS.
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
       // Composio dihentikan: cabut sambungan lama & kembalikan LSQ sisa hari, satu user per giliran.
