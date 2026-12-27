@@ -26,6 +26,15 @@ ke Tower lewat `ArtifactData`) lebih dulu.
 
 ## Langkah harian
 
+### 0. Baca otak DULU (sebelum ukur, sebelum aksi apa pun)
+Urutan ini wajib — `kesalahan/ceo-jurnal-dibaca-telat` terjadi 3× (11-19, 12-24, 12-27)
+karena aksi dipilih/dikerjakan sebelum jurnal dibaca:
+1. `otak/ceo`, `kesalahan/*` tim `ceo`/`umum` yang belum `diperbaiki`.
+2. `jurnal/ceo-<tanggal>` 3 hari terakhir (query `jurnal` where `tim == "ceo"`, urut `-date`).
+   Salin `besokBeda` terbaru ke catatan kerja; itu batasan hari ini, bukan saran.
+3. Sebelum membuat branch/patch apa pun, cek ulang: apakah `besokBeda` melarangnya
+   (mis. "slot draf penuh → jangan bikin patch teknis baru")? Kalau ya, cukup verifikasi.
+
 ### 1. Ukur (nyata)
 ```bash
 # Clone routine sering shallow → git log --since / merge-base / merge-tree diam-diam kosong/gagal.
