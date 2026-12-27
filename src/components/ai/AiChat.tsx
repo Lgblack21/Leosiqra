@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUp, Check, Copy } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { aiChatService } from '@/lib/services/aiChatService';
+import { LaporAi } from '@/components/ai/LaporAi';
 import { AiMarkdown } from '@/components/ai/AiMarkdown';
 import { LeoMascot } from '@/components/mascot/LeoMascot';
 import { cn } from '@/lib/utils';
@@ -293,6 +294,7 @@ export function AiChat({
                           {copied === i ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                         </button>
                       )}
+                      {m.role === 'model' && <LaporAi sumber="Chat Leo" isi={m.text} />}
                     </div>
                     {i === lastModelIdx && i === messages.length - 1 && !thinking && (
                       <div className="mt-2 flex flex-wrap gap-2">

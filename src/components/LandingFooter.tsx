@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSignedInHome } from '@/lib/useSignedInHome';
+import { useDiToko } from '@/lib/useDiToko';
 import { Merek } from '@/components/situs/Merek';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
@@ -55,6 +56,11 @@ const KOLOM: Kolom[] = [
 export const LandingFooter = () => {
   const { b, tr } = useTeks(true);
   const homeHref = useSignedInHome();
+  // Aplikasi dari toko: tanpa harga, unduhan, dan cara bayar di luar toko.
+  const diToko = useDiToko();
+  const kolom = diToko
+    ? KOLOM.filter((k) => k.judul === 'Legal').map((k) => ({ ...k, isi: k.isi.filter(([, h]) => h !== '/payment-policy') }))
+    : KOLOM;
   const akses: Tautan[] = homeHref
     ? [['Kembali ke menu utama', homeHref]]
     : [
@@ -71,7 +77,7 @@ export const LandingFooter = () => {
               {tr('Aplikasi pencatat keuangan pribadi, investasi, dan usaha. Bisa dipakai di web, Android, dan iPhone.')}
             </p>
           </div>
-          {[...KOLOM, { judul: 'Akun', beda: undefined, isi: akses } satisfies Kolom].map((k) => (
+          {[...kolom, { judul: 'Akun', beda: undefined, isi: akses } satisfies Kolom].map((k) => (
             <div key={k.judul}>
               <h2 className="fs-14 font-bold text-white">{b !== 'id' && k.beda ? tr(k.beda) : tr(k.judul)}</h2>
               <ul className="mt-3">

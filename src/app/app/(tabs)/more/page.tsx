@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import Link from 'next/link';
 import { useFiturStatus } from '@/components/fitur/useFiturStatus';
 import { FITUR, isNew } from '@/lib/fiturCatalog';
@@ -318,6 +319,7 @@ const WEB_FEATURES: MenuItem[] = [
 const catalogOf = (href: string) => FITUR.find((f) => f.appHref === href || f.href === href);
 
 export default function AppMorePage() {
+  const aplikasiAsli = useAplikasiAsli();
   const { tr } = useTeks();
   const { status } = useFiturStatus();
   const [q, setQ] = useState('');
@@ -428,7 +430,7 @@ export default function AppMorePage() {
 
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           <Link
-            href="/input-cepat?install=1"
+            href={aplikasiAsli ? '/input-cepat' : '/input-cepat?install=1'}
             onClick={lightTap}
             className="flex items-center gap-3 px-4 py-3.5 active:bg-slate-50 dark:active:bg-slate-800"
           >
@@ -436,8 +438,8 @@ export default function AppMorePage() {
               <Zap size={18} fill="currentColor" />
             </span>
             <span className="flex-1">
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">{tr('Pasang Input Cepat')}</span>
-              <span className="block fs-11 text-slate-400">{tr('Catat kilat dari layar utama HP')}</span>
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">{aplikasiAsli ? tr('Input Cepat') : tr('Pasang Input Cepat')}</span>
+              <span className="block fs-11 text-slate-400">{aplikasiAsli ? tr('Catat kilat lewat ketik, suara, atau foto') : tr('Catat kilat dari layar utama HP')}</span>
             </span>
             <ChevronRight size={18} className="text-slate-300" />
           </Link>

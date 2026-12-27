@@ -1,6 +1,7 @@
 'use client';
 
 import { useTeks } from '@/lib/bahasa/teks';
+import { useDiToko } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
 
 // Sejak Aplikasi 1.2.0 APK memuat izin akses notifikasi (Pembaca Notifikasi bank), jadi Google
@@ -11,6 +12,7 @@ const APK_TANPA_NOTIF = 'https://github.com/Lgblack21/Leosiqra/releases/download
 // onWhite: dipakai di kartu yang selalu putih → tanpa warna dark:.
 export function BantuanBlokir({ className, onWhite = false }: { className?: string; onWhite?: boolean }) {
   const { tr } = useTeks();
+  if (useDiToko()) return null;
   return (
     <details
       className={cn(

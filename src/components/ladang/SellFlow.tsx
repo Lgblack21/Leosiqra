@@ -23,6 +23,7 @@ import { accountService } from '@/lib/services/accountService';
 import { addTransaction } from '@/lib/services/transactionService';
 import { isCreditAccountType } from '@/lib/creditCard';
 import type { Item } from '@/lib/itemValue';
+import { LaporAi } from '@/components/ai/LaporAi';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // "Sudah laku" = iklan & barang Barangku terjual + pemasukan, atomik di server.
@@ -343,6 +344,7 @@ export function SellFlow({
               {result.tips}
             </p>
           )}
+          <LaporAi sumber="Taksir harga" isi={[result.title, result.description, result.basis, result.tips].filter(Boolean).join('\n')} />
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

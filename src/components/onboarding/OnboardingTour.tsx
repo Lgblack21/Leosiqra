@@ -18,6 +18,7 @@ import {
   PartyPopper,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
 import { FeatureDemo, HowTo, type DemoKind } from '@/components/tour/FeatureDemo';
 import { BahasaSelalu, useTeks, type Teks } from '@/lib/bahasa/teks';
@@ -164,6 +165,7 @@ const STOPS: TourStop[] = [
 ];
 
 export const OnboardingTour = () => {
+  const aplikasiAsli = useAplikasiAsli();
   const { tr } = useTeks(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -260,7 +262,7 @@ export const OnboardingTour = () => {
         <FeatureDemo kind={stop.demo} />
         <p className="mt-3 mb-1.5 fs-10 font-black uppercase tracking-widest text-slate-400">{tr('Cara pakai')}</p>
         <HowTo steps={stop.how.map((s) => tr(s))} />
-        {isLast && (
+        {isLast && !aplikasiAsli && (
           <Link
             href="/install"
             onClick={finish}

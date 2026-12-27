@@ -1,6 +1,6 @@
 import { cloudflareApi } from '../cloudflare-api';
 
-export type FeedbackCategory = 'saran' | 'kritik' | 'masalah' | 'pujian';
+export type FeedbackCategory = 'saran' | 'kritik' | 'masalah' | 'pujian' | 'ai';
 export type FeedbackStatus = 'baru' | 'dibaca' | 'selesai';
 
 export interface FeedbackItem {

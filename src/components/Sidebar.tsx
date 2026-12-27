@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { usePathname } from 'next/navigation';
+import { useDiToko } from '@/lib/useDiToko';
 import { ChevronRight, X, ShieldCheck, Plus, Settings, Sparkles, LayoutGrid, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
@@ -194,6 +195,7 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
     );
   };
 
+  const diToko = useDiToko();
   const restricted = profile?.status === 'GUEST' || profile?.status === 'PENDING';
   const allFeatures = featuresFromIds(features.active);
   // Member Gratis: label PRO pada fitur yang jatahnya lebih besar di paket PRO.
@@ -346,12 +348,12 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
                       {tr('Menunggu konfirmasi…')}
                     </div>
                   )}
-                  <Link
+                  {!diToko && <Link
                     href="/pembayaran"
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-indigo-200 bg-white py-3 fs-14 font-bold text-indigo-600 hover:bg-indigo-50"
                   >
                     {tr('Lihat paket & bayar')} <ChevronRight size={15} />
-                  </Link>
+                  </Link>}
                 </div>
               </div>
               <div className="hidden justify-center pt-4 text-indigo-600 md:max-lg:flex" title={tr('Akses terbatas')}>

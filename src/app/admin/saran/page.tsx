@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2, MessageCircleReply, Send } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { feedbackService, type FeedbackItem, type FeedbackStatus } from '@/lib/services/feedbackService';
-import { CATEGORIES } from '@/components/feedback/Feedback';
+import { CATEGORIES, LAPORAN_AI } from '@/components/feedback/Feedback';
 import { cn } from '@/lib/utils';
 
 const FILTERS: { id: 'semua' | FeedbackStatus; label: string }[] = [
@@ -140,7 +140,7 @@ export default function AdminSaranPage() {
       ) : (
         <ul className="space-y-4">
           {shown.map((it) => {
-            const c = CATEGORIES.find((x) => x.id === it.category);
+            const c = it.category === 'ai' ? LAPORAN_AI : CATEGORIES.find((x) => x.id === it.category);
             return (
               <li key={it.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">

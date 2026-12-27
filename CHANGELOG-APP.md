@@ -31,6 +31,12 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.3.0 — 2026-12-28 — Lokasi di Peta Belanja dan Jadwal Sholat
+
+- **Peta Belanja dan Jadwal Sholat** bisa memakai lokasi HP. Android menanyakan izinnya saat kamu menekan tombol lokasi, dan lokasi tidak dibaca di latar belakang.
+- Tablet tanpa GPS atau kamera belakang sekarang bisa memasang Leosiqra.
+- Situs lain selalu dibuka di browser HP, bukan di dalam aplikasi.
+
 ## 1.2.0 — 2026-12-27 — Baca notifikasi bank & e-wallet
 
 - Leosiqra bisa membaca notifikasi transaksi dari bank dan e-wallet yang kamu pilih, lalu kamu simpan atau tolak.

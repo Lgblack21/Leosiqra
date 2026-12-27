@@ -229,12 +229,14 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="fsh-26 font-extrabold tracking-tight text-slate-900 dark:text-white md:fsh-30">
-            {tr('Paket & Top up')}
+            {noPurchase ? tr('Paket langganan') : tr('Paket & Top up')}
           </h1>
           <p className="fs-14 text-slate-500">
-            {tr(
-              'Pilih paket langganan atau top up Leosiqra Coin (LSQ). Bayar lewat transfer atau QRIS, admin memverifikasi maks. 1×24 jam.',
-            )}
+            {noPurchase
+              ? tr('Status paket dan saldo Leosiqra Coin (LSQ) kamu.')
+              : tr(
+                  'Pilih paket langganan atau top up Leosiqra Coin (LSQ). Bayar lewat transfer atau QRIS, admin memverifikasi maks. 1×24 jam.',
+                )}
           </p>
         </div>
         <div className="flex gap-2">

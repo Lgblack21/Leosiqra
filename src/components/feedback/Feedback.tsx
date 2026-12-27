@@ -12,6 +12,8 @@ import {
 import { cn } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
+// Laporan hasil AI (components/ai/LaporAi) ikut tampil di riwayat, tapi tidak dipilih dari formulir ini.
+export const LAPORAN_AI = { id: 'ai', emoji: '🚩', label: 'Laporan AI' } as const;
 export const CATEGORIES: { id: FeedbackCategory; emoji: string; label: string; hint: string; placeholder: string }[] = [
   {
     id: 'saran',
@@ -282,7 +284,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
         ) : (
           <ul className="space-y-3">
             {items.map((it, i) => {
-              const c = CATEGORIES.find((x) => x.id === it.category);
+              const c = it.category === 'ai' ? LAPORAN_AI : CATEGORIES.find((x) => x.id === it.category);
               const st = STATUS_LABEL[it.status] ?? STATUS_LABEL.baru;
               return (
                 <motion.li

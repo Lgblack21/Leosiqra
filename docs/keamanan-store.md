@@ -84,6 +84,26 @@ terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak
   [wajib akun organisasi](https://support.google.com/googleplay/android-developer/answer/13634885), jadi deskripsi
   toko jangan memberi kesan menyediakan jasa itu (mis. pinjaman di Usahaku = catatan milik pengguna).
 
+## Google Play — formulir dan aturan lain (dicek 28 Des 2026)
+
+- **Konten buatan AI:** wajib ada tombol lapor di dalam aplikasi
+  ([aturan](https://support.google.com/googleplay/android-developer/answer/13985936)). Komponennya
+  `src/components/ai/LaporAi.tsx`, hasilnya di Admin › Saran (kategori "Laporan AI"). **Layar baru yang menampilkan
+  teks atau gambar buatan AI wajib memakainya.**
+- **Financial features declaration** ([aturan](https://support.google.com/googleplay/android-developer/answer/13849271)):
+  wajib diisi semua aplikasi. Leosiqra pencatat, tidak menyediakan pinjaman, pembayaran, atau investasi.
+- **Health apps declaration** ([aturan](https://support.google.com/googleplay/android-developer/answer/14738291)):
+  pilih aktivitas & kebugaran serta nutrisi & berat badan (Olahragaku, Sehatku). Deskripsi toko wajib memuat
+  "Leosiqra is not a medical device and does not diagnose, treat, cure, or prevent any medical condition."
+  ([aturan](https://support.google.com/googleplay/android-developer/answer/16679511)).
+- **Lokasi:** izin COARSE + FINE sejak Aplikasi 1.3.0, hanya saat aplikasi dibuka (Peta Belanja, Jadwal Sholat).
+  Tidak ada izin latar belakang, jadi tidak perlu formulir lokasi latar belakang.
+- **ID iklan:** tidak dipakai. **Umur:** 18+, sesuai Syarat & Ketentuan.
+- **Akun pribadi baru:** 12 penguji ikut closed test 14 hari berturut-turut sebelum boleh rilis
+  ([aturan](https://support.google.com/googleplay/android-developer/answer/14151465)).
+- **Build toko** (`LeosiqraStore/play|ios` di user agent) tidak boleh menampilkan harga, cara bayar, atau unduhan APK.
+  Pakai `useDiToko()`; ajakan memasang aplikasi disembunyikan dengan `useAplikasiAsli()` (`src/lib/useDiToko.ts`).
+
 ## App Store — App Privacy
 
 - **Data Used to Track You:** tidak ada.

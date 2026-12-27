@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -99,6 +100,7 @@ type TabId = (typeof TABS)[number]['id'];
 // variant 'mandiri' = aplikasi Olahragaku terpisah (/olahragaku): tampilan HP, tanpa jalan ke menu Leosiqra.
 export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' }) {
   const { b, tr, trBebas } = useTeks();
+  const aplikasiAsli = useAplikasiAsli();
   const [pilihBahasa, setPilihBahasa] = useState(false);
   const mandiri = variant === 'mandiri';
   const app = variant !== 'web';
@@ -359,7 +361,7 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
                     <Globe size={15} /> {DAFTAR_BAHASA.find((x) => x.kode === b)?.nama}
                   </button>
                 </div>
-              ) : (
+              ) : aplikasiAsli ? null : (
                 <a
                   href="/olahragaku?install=1"
                   className="mt-2 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 fs-12 font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800"

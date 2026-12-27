@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import {
   Mail,
   Phone,
@@ -767,6 +768,7 @@ const NOTIFY_ROWS: { key: NotifyKey; icon: React.ElementType; title: Teks; desc:
 ];
 
 function InputCepatView() {
+  const aplikasiAsli = useAplikasiAsli();
   const { tr } = useTeks();
   return (
     <Group>
@@ -780,6 +782,7 @@ function InputCepatView() {
         </span>
         <ChevronRight size={18} className="text-slate-400" />
       </a>
+      {!aplikasiAsli && (
       <a href="/install" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
         <Download size={20} className="shrink-0 text-slate-500" />
         <span className="min-w-0 flex-1">
@@ -790,6 +793,7 @@ function InputCepatView() {
         </span>
         <ChevronRight size={18} className="text-slate-400" />
       </a>
+      )}
     </Group>
   );
 }

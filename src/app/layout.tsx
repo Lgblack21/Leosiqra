@@ -100,6 +100,7 @@ import { SPLASH_BOOT } from '@/lib/splashLanjut';
 import LogoUpdateBanner from '@/components/LogoUpdateBanner';
 import { InstallPromptCatcher } from '@/components/install/InstallPromptCatcher';
 import { InstallBanner } from '@/components/install/InstallBanner';
+import { JagaToko } from '@/components/install/JagaToko';
 import { ApkUpdatePrompt } from '@/components/install/ApkUpdatePrompt';
 import { WebAnalytics } from '@/components/privacy/WebAnalytics';
 import { SignupSourceCatcher } from '@/components/SignupSourceCatcher';
@@ -143,6 +144,7 @@ export default function RootLayout({
         <MaintenanceGuard>{children}</MaintenanceGuard>
         <InstallBanner />
         <ApkUpdatePrompt />
+        <JagaToko />
         <LembarIzin />
         <KunciAplikasi />
         <BilahDemo />
