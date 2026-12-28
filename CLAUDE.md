@@ -20,7 +20,7 @@ replace reading the code.
   Cloudflare rate-limit bindings. No Prisma, no ORM — raw `env.DB.prepare(...)` SQL.
 - **Server tests**: `npm run tes` (node:test + Miniflare, `cloudflare/tes/`) runs the real Worker
   against an empty local D1 with the network faked. Covers login/account security, transactions,
-  debts, accounts, budgets, import/export, payments, subscriptions, Usahaku (shops, loans, staff accounts), the admin AI key and access limits only. The UI and every other area have no tests, so those still
+  debts, accounts, budgets, import/export, payments, subscriptions, Usahaku (shops, loans, staff accounts), investments, savings, recurring transactions, the admin AI key and access limits only. The UI and every other area have no tests, so those still
   need a manual verification pass. `npm run cek:server` typechecks the Worker (root `tsc` skips it).
   "Definition of done": `npx tsc --noEmit`, `npm run cek:server`, `npm run tes`, `npm run build`,
   plus a runtime check for behavior the tests don't cover. Changing one of the covered areas means

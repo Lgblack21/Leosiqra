@@ -70,7 +70,7 @@ const hashSandi = (sandi) => {
 const HASH_SANDI = hashSandi(SANDI);
 
 export const siapkanServer = () => {
-  const s = { keluar: [] };
+  const s = { keluar: [], palsu: {} };
   let mf;
   let db;
   let nomor = 0;
@@ -112,6 +112,8 @@ export const siapkanServer = () => {
         if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" });
         if (s.openRouterHidup && permintaan.url === "https://openrouter.ai/api/v1/key") return Response.json({ data: { label: "tes", usage: 0 } });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
+        const palsu = Object.keys(s.palsu).find((awal) => permintaan.url.startsWith(awal));
+        if (palsu) return Response.json(s.palsu[palsu]);
         return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
       },
     }));
@@ -127,6 +129,8 @@ export const siapkanServer = () => {
   s.baris = async (q, ...nilai) => (await db.prepare(q).bind(...nilai).all()).results;
   s.satu = async (q, ...nilai) => db.prepare(q).bind(...nilai).first();
   s.ubah = async (q, ...nilai) => db.prepare(q).bind(...nilai).run();
+
+  s.simpanBerkas = async (nama, isi) => (await mf.getR2Bucket("FILES_BUCKET")).put(nama, JSON.stringify(isi));
 
   s.pengunjung = (kuki = {}, ip = `10.0.${(nomor >> 8) & 255}.${nomor++ & 255}`) => {
     const kirim = async (metode, jalur, isi, header = {}) => {
