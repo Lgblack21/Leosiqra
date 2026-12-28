@@ -15,6 +15,7 @@
 |---|---|
 | `lib/defaultCategories.ts` | `CATEGORY_TEMPLATE` di `uang/template-kategori.ts` |
 | `lib/features.ts` | `PREF_FEATURES` di `akun/preferensi.ts` |
+| `lib/kodeRahasia.ts` (aplikasi terlarang, pola kode) | `AplikasiTerlarang.java` dan `PembacaTransaksi.java` di `android/` |
 | `lib/temaBoot.ts` | daftar tema di `akun/preferensi.ts` |
 | `lib/indonesianBanks.ts`, `lib/subscriptionCatalog.ts` | domain logo di `dasar/logo.ts` dan `uang/logo-bank.ts` |
 | `lib/recurringIntervals.ts` | `RECURRING_INTERVALS` |

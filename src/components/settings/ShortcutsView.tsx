@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Mic, ScanLine, MessageSquareText, BellRing, Copy, Check, ChevronDown, ExternalLink } from 'lucide-react';
+import { Mic, ScanLine, BellRing, Copy, Check, ChevronDown, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
@@ -47,20 +47,6 @@ const ITEMS: Item[] = [
     ],
     url: (o) => `${o}/input-cepat?mulai=tempel`,
     urlLabel: 'Tautan tangkapan layar',
-  },
-  {
-    id: 'sms',
-    icon: MessageSquareText,
-    tint: 'bg-emerald-50 text-emerald-600',
-    title: 'SMS bank otomatis',
-    desc: 'Tiap SMS dari bank masuk, Leosiqra terbuka dengan isian dari pesannya.',
-    steps: [
-      'Pintasan › Automasi › + › Pesan → pilih pengirim (mis. BCA, BRI), centang "Jalankan Segera".',
-      'Tindakan "Buka URL": tempel tautan di bawah, lalu taruh variabel "Isi Pesan" tepat setelah teks=.',
-      'Saat SMS masuk, cek isiannya lalu ketuk Simpan.',
-    ],
-    url: (o) => `${o}/input-cepat?teks=`,
-    urlLabel: 'Tautan SMS (+ Isi Pesan)',
   },
   {
     id: 'notif',
@@ -165,7 +151,7 @@ export function ShortcutsView({ initialOpen = null }: { initialOpen?: string | n
                     ))}
                   </ol>
                   <CopyRow text={url} label={tr(it.urlLabel)} />
-                  {it.id !== 'sms' && it.id !== 'notif' && (
+                  {it.id !== 'notif' && (
                     <a
                       href={url}
                       className="inline-flex items-center gap-1.5 px-1 fs-13 font-semibold text-indigo-600 hover:underline"

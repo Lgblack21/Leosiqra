@@ -1,8 +1,10 @@
 package com.leosiqra.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -42,6 +44,8 @@ public class PembacaTransaksiTest {
         cek(false, "Pembayaran QRIS", "Pembayaran QRIS IDR 27,500.00 di WARUNG BU TINI berhasil", false, 27500, "WARUNG BU TINI");
         cek(false, "Info", "Saldo Anda Rp5.000.000. Pembayaran Rp75.000 ke PLN berhasil", false, 75000, "PLN");
         cek(false, "Top Up", "Top Up GoPay Rp50.000 berhasil", false, 50000, "");
+        cek(false, "QRIS", "Pembayaran Rp15.000 di TOKO ANI berhasil. Kode referensi 12345678", false, 15000, "TOKO ANI");
+        cek(false, "PLN", "Pembelian token listrik Rp100.000 berhasil", false, 100000, "");
         cek(false, "Tarik Tunai", "Tarik tunai Rp300.000 berhasil", false, 300000, "");
     }
 
@@ -51,6 +55,14 @@ public class PembacaTransaksiTest {
         buang("Livin", "123456 adalah kode verifikasi pembayaran Rp100.000. Berlaku 3 menit");
         buang("Bank", "Pembayaran Rp90.000. Jangan berikan kode 882211 kepada siapa pun");
         buang("Bank", "Your verification code is 443322 for payment IDR 20,000");
+        buang("BCA", "OTP123456 untuk transaksi Rp50.000");
+        buang("BCA", "O.T.P Anda 123456, transfer Rp50.000");
+        buang("BRI", "Kode: 123456. Pembayaran Rp50.000 di TOKOPEDIA");
+        buang("BNI", "Gunakan 765432 sebagai kode transfer Rp1.000.000");
+        buang("Bank", "Masukkan PIN untuk pembayaran Rp75.000");
+        buang("Bank", "TAC 445566 transfer Rp20.000");
+        buang("Bank", "443322 pembayaran Rp20.000, berlaku 5 menit");
+        buang("Bank", "PIN sementara 123456, transaksi Rp10.000");
         buang("Promo", "Cashback hingga Rp50.000 untuk pembayaran QRIS");
         buang("GoPay", "Yuk bayar tagihan, hemat Rp10.000!");
         buang("Bank", "Transfer Rp100.000 ke BUDI gagal");
@@ -59,6 +71,16 @@ public class PembacaTransaksiTest {
         buang("BCA", "Selamat pagi, ada fitur baru di aplikasi");
         buang("BCA", "Login berhasil dari perangkat baru");
         buang("BCA", "Saldo Anda Rp1.000.000");
+    }
+
+    @Test
+    public void aplikasiPribadiDiblokir() {
+        for (String[] a : new String[][] {{"com.google.android.apps.messaging", "Pesan"}, {"com.whatsapp", "WhatsApp"}, {"com.google.android.gm", "Gmail"},
+            {"com.google.android.apps.authenticator2", "Authenticator"}, {"x.y", "SMS Organizer"}, {"x.z", "Messages"}})
+            assertTrue(a[0], AplikasiTerlarang.dikenal(a[0], a[1]));
+        for (String[] a : new String[][] {{"com.bca", "BCA mobile"}, {"id.dana", "DANA"}, {"com.gojek.app", "Gojek"}, {"id.bmri.livin", "Livin' by Mandiri"},
+            {"com.shopee.id", "Shopee"}, {"ovo.id", "OVO"}, {"src.com.bni", "wondr by BNI"}, {"com.jago.digitalBanking", "Jago"}})
+            assertFalse(a[0], AplikasiTerlarang.dikenal(a[0], a[1]));
     }
 
     @Test

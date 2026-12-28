@@ -1,0 +1,21 @@
+{
+  "gaya": "sinema",
+  "nuansa": "biru",
+  "topic": "Target yang kamu bangun pelan-pelan",
+  "scenes": [
+    { "type": "koin", "text": ["Tiap bulan,", "uangnya datang lagi."], "say": "Tiap bulan, uangnya datang lagi." },
+    { "type": "wujud", "tulisan": ["Masuk", "Keluar", "Habis?"], "text": ["Lalu pergi,", "entah ke mana."], "say": "Lalu pergi, entah ke mana." },
+    { "type": "wujud", "wujud": "toga", "text": ["Padahal ada", "yang mau kamu kejar."], "say": "Padahal ada yang mau kamu kejar. Wisuda." },
+    { "type": "wujud", "wujud": "cincin", "text": ["Hari besar", "kalian berdua."], "say": "Hari besar kalian berdua." },
+    { "type": "wujud", "wujud": "mobil", "text": ["Atau pulang", "naik mobil sendiri."], "say": "Atau pulang, naik mobil sendiri." },
+    { "type": "kumpul", "text": ["Mulainya", "dari tahu arahnya."], "say": "Mulainya, dari tahu arahnya." },
+    { "type": "logo", "say": "Kenalin, ini Leosiqra." },
+    { "type": "laptop", "web": "jejak-uang", "text": ["Lihat uangmu", "pergi ke mana."], "say": "Di sini kamu bisa lihat, uangmu pergi ke mana aja." },
+    { "type": "laptop", "web": "tabungan", "text": ["Pasang targetnya."], "say": "Terus pasang targetnya, satu-satu." },
+    { "type": "hp", "shot": "savings", "text": ["Pantau dari HP."], "say": "Pantau juga dari HP, kapan pun kamu sempat." },
+    { "type": "berdua", "text": ["Pelan-pelan,", "sampai."], "say": "Pelan-pelan, sampai." },
+    { "type": "penutup", "text": ["Uangmu,", "arahmu."], "say": "Leosiqra. Uangmu, arahmu. Yuk, mulai di leosiqra.com." }
+  ],
+  "caption": "Wisuda, hari besar, atau mobil pertama. Semuanya mulai dari tahu uangmu pergi ke mana 💙 Target kamu tahun ini apa?",
+  "hashtags": ["#leosiqra", "#aturuang", "#catatkeuangan", "#nabung", "#aplikasikeuangan"]
+}

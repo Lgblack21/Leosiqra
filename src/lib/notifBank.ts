@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
+import { aplikasiPribadi } from '@/lib/kodeRahasia';
 
 export type StatusNotifBank = {
   tersedia: boolean;
@@ -50,6 +51,22 @@ export async function statusNotifBank(): Promise<StatusNotifBank | null> {
   }
 }
 
+export const daftarAplikasiBoleh = () =>
+  NotifBank.daftarAplikasi().then((r) => r.aplikasi.filter((a) => !aplikasiPribadi(a.paket, a.nama)));
+
+let sudahDilepas = false;
+async function lepasAplikasiPribadi(uid: string) {
+  if (sudahDilepas) return;
+  const { paket } = await NotifBank.status();
+  if (paket.length) {
+    const { aplikasi } = await NotifBank.daftarAplikasi();
+    const nama = new Map(aplikasi.map((a) => [a.paket, a.nama]));
+    const boleh = paket.filter((p) => !aplikasiPribadi(p, nama.get(p) ?? ''));
+    if (boleh.length < paket.length) await NotifBank.atur({ pemilik: uid, paket: boleh });
+  }
+  sudahDilepas = true;
+}
+
 let berjalan: Promise<void> | null = null;
 let ulangi = false;
 
@@ -69,6 +86,7 @@ export function sinkronNotifBank(): Promise<void> {
         await NotifBank.matikan();
         return;
       }
+      await lepasAplikasiPribadi(uid);
       const kirim = isi.slice(0, 50);
       if (!kirim.length) return;
       await cloudflareApi('/api/member/inbox/notif', { method: 'POST', json: { items: kirim } });

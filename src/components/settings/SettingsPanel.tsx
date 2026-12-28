@@ -822,7 +822,7 @@ export function SettingsPanel({
     {
       title: 'Notifikasi & email bank',
       desc: 'Sumber usulan transaksi di Kotak Masuk',
-      keys: 'atur sumber pembaca notifikasi sms email gmail teruskan bank ewallet baca catat otomatis',
+      keys: 'atur sumber pembaca notifikasi email gmail teruskan bank ewallet baca catat otomatis',
       icon: BellRing,
       tint: 'bg-rose-100 text-rose-600',
       run: () => nav('notif-reader'),
@@ -1616,7 +1616,7 @@ export function SettingsPanel({
             icon={Smartphone}
             tint="bg-slate-200 text-slate-700"
             title={tr('Shortcut iPhone')}
-            value={tr('Suara, layar, SMS & notif')}
+            value={tr('Suara, layar & notifikasi')}
             onClick={() => {
               setShortcutFocus(null);
               setView('shortcut');

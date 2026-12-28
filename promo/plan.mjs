@@ -4,8 +4,10 @@ import { promoFetch } from "./api.mjs";
 import { FORMATS, FORMAT_ORDER, FEATURES, FALLBACK_SCRIPTS, FALLBACK_CAPTION_TAIL, VALUE_CAPTION_TAIL, OFFER, HANDLES } from "./content.mjs";
 import { OPENAI_VOICES } from "./voice.mjs";
 import { SHOTS as REKAMAN } from "./record.mjs";
+import { readFileSync } from "node:fs";
 import { BENTUK, rencana } from "./jadwal.mjs";
 import { LATAR, glslLatar } from "./latar.mjs";
+import { namaWujud, pakaiSinema } from "./sinema/naskah.mjs";
 import { cekBeda } from "./beda.mjs";
 
 // RNG ber-seed (mulberry32) — seed dicetak di log supaya video bisa dibuat ulang persis.
@@ -241,7 +243,23 @@ export const enforceRealQuota = (scenes, recent, rng, promo = true) => {
   return out;
 };
 
+const rencanaSinema = (raw, { seed, history }) => {
+  const salah = cekBeda(raw, history);
+  if (salah.length) throw new Error(`naskah film sinema tidak lolos:\n- ${salah.join("\n- ")}`);
+  const voice = makeRng(seed).pick(["coral", "shimmer", "sage"]), nuansa = raw.nuansa ?? "biru";
+  return {
+    seed, date: new Date().toISOString(), sinema: true, nuansa, format: "fitur", fitur: raw.fitur, bentuk: "sinema", interaktif: false, topic: raw.topic, source: "claude", promo: true,
+    scenes: raw.scenes, wujud: raw.scenes.filter((s) => s.type === "wujud").map(namaWujud), shots: raw.scenes.flatMap((s) => [s.web, s.shot]).filter(Boolean),
+    caption: raw.caption + FALLBACK_CAPTION_TAIL, hashtags: raw.hashtags,
+    style: { palette: { name: `sinema-${nuansa}` }, background: "sinema", transition: "sinema", font: { head: "Plus Jakarta Sans" }, subtitle: "tanpa", voice },
+  };
+};
+
 export const buildPlan = async ({ seed, history, lessons = "" }) => {
+  if (process.env.PROMO_SCRIPT_FILE) {
+    const raw = JSON.parse(readFileSync(process.env.PROMO_SCRIPT_FILE, "utf8"));
+    if (pakaiSinema(raw)) return rencanaSinema(raw, { seed, history });
+  }
   const rng = makeRng(seed);
   const recent = history.slice(-60);
   const lastFormat = recent.at(-1)?.format;
@@ -259,7 +277,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   try {
     // PROMO_SCRIPT_FILE: pakai naskah dari file (uji tampilan tanpa memanggil AI).
     const raw = process.env.PROMO_SCRIPT_FILE
-      ? JSON.parse((await import("node:fs")).readFileSync(process.env.PROMO_SCRIPT_FILE, "utf8"))
+      ? JSON.parse(readFileSync(process.env.PROMO_SCRIPT_FILE, "utf8"))
       : await callAi({ format, topic: `${hariIni.fitur.name}: ${hariIni.fitur.masalah}`, lessons, hari: hariIni, avoidHooks: recent.slice(-15).map((h) => h.hook).filter(Boolean) });
     script = normalizeScript(raw);
     // Naskah dari file (mis. ditulis Claude Code) boleh menentukan format,
