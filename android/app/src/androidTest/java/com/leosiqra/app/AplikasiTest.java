@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -18,6 +19,8 @@ import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import org.junit.After;
 import org.junit.Test;
@@ -27,6 +30,7 @@ import java.io.FileInputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 @RunWith(AndroidJUnit4.class)
 public class AplikasiTest {
@@ -115,7 +119,7 @@ public class AplikasiTest {
 
     private boolean webViewCukupBaru(ActivityScenario<MainActivity> layar) {
         AtomicReference<Boolean> hasil = new AtomicReference<>(false);
-        layar.onActivity(a -> hasil.set(a.getBridge().isMinimumWebViewInstalled()));
+        diLayar(a -> hasil.set(a.getBridge().isMinimumWebViewInstalled()));
         return hasil.get();
     }
 
@@ -124,7 +128,7 @@ public class AplikasiTest {
         long batas = SystemClock.uptimeMillis() + detik * 1000L;
         while (SystemClock.uptimeMillis() < batas) {
             AtomicReference<String> alamat = new AtomicReference<>();
-            layar.onActivity(a -> {
+            diLayar(a -> {
                 WebView w = a.getBridge().getWebView();
                 if (w.getProgress() == 100) alamat.set(w.getUrl());
             });
@@ -149,12 +153,26 @@ public class AplikasiTest {
     private String jalankan(ActivityScenario<MainActivity> layar, String js) throws Exception {
         CountDownLatch selesai = new CountDownLatch(1);
         AtomicReference<String> hasil = new AtomicReference<>();
-        layar.onActivity(a -> a.getBridge().getWebView().evaluateJavascript(js, nilai -> {
+        diLayar(a -> a.getBridge().getWebView().evaluateJavascript(js, nilai -> {
             hasil.set(nilai);
             selesai.countDown();
         }));
         selesai.await(15, TimeUnit.SECONDS);
         return hasil.get();
+    }
+
+    private static void diLayar(Consumer<MainActivity> kerja) {
+        for (int i = 0; i < 60; i++) {
+            AtomicReference<MainActivity> tampil = new AtomicReference<>();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
+                    if (a instanceof MainActivity) tampil.set((MainActivity) a);
+                if (tampil.get() != null) kerja.accept(tampil.get());
+            });
+            if (tampil.get() != null) return;
+            SystemClock.sleep(500);
+        }
+        throw new AssertionError("Aplikasi tidak tampil");
     }
 
     private static void perintah(String cmd) throws Exception {
