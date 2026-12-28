@@ -18,10 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.6 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 5 (AI, lampiran struk, preferensi akun).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.7 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 6 (Olahragaku, Makanku, Sehatku).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+  19 berkas baru, sebagian besar di `cloudflare/src/{olahraga,makan,kesehatan}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `olahraga.test.mjs` (18 tes) dan `sehat.test.mjs` (12 tes, termasuk pengingat harian) dibuat dari kode lama.
+  Belum: jawaban AI sungguhan (di tes diganti jawaban palsu).
+  Berikutnya: cerita, kanvas, fokus, peta, dan sisanya. Tes dulu, baru dipisah.
+- **2026-12-28 — 4.77.6 (Worker saja), LIVE 28 Des (PR 119, deploy #358): `index.ts` dipecah, bagian 5 (AI, lampiran struk, preferensi akun).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   19 berkas baru, sebagian besar di `cloudflare/src/ai/`. Kode hanya dipindah. `ai.test.mjs` (11 tes) dibuat dari kode lama.
   Bug lama yang belum diperbaiki: dua chat Leo pertama yang dikirim bersamaan dari akun baru menjawab 500, dan `quick-transaction` tanpa kategori menjawab 500.
-  Berikutnya: olahraga, makan, dan kesehatan, lalu sisanya. Tes dulu, baru dipisah.
 - **2026-12-28 — 4.77.5 (Worker saja), LIVE 28 Des (PR 118, deploy #357): `index.ts` dipecah, bagian 4 (investasi, tabungan, jadwal rutin).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   16 berkas baru di `cloudflare/src/{investasi,tabungan,uang,promo,dasar}/`. Kode hanya dipindah. `investasi.test.mjs` (11 tes) dan `tabungan.test.mjs` (6 tes) dibuat dari kode lama.
 - **2026-12-28 — 4.77.4 (Worker saja), LIVE 28 Des (PR 117, deploy #356): `index.ts` dipecah, bagian 3 (Usahaku dan pinjaman).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.

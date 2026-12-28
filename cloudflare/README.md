@@ -11,7 +11,9 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/langganan/` | Harga paket, pembayaran member, koin LSQ, Langgananku |
 | `src/admin/` | Persetujuan pembayaran, log admin |
 | `src/ai/` | Chat Leo, baca struk dan teks, suara, pindai kartu, jatah harian, kunci OpenRouter |
-| `src/makan/` | Target kalori |
+| `src/makan/` | Makanku: catatan makan, analisis foto dan ketikan, target kalori |
+| `src/olahraga/` | Olahragaku: profil, program 4 minggu, coach, kebiasaan, pengingat jendela makan |
+| `src/kesehatan/` | Sehatku: biaya, cek kesehatan, polis, klaim, dan pengingatnya |
 | `src/notifikasi/` | Notifikasi push, Telegram, Discord |
 | `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar |
 | `src/tabungan/` | Setoran, penarikan, dan target tabungan |
@@ -51,7 +53,7 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Transaksi dan rekening dari kiriman harus dicek milik user yang login (`assertOwnAccounts`).
 - Mata uang impor ikut rekening, bukan dari kiriman. Impor tidak mengubah saldo.
 - Harga, paket, durasi, dan identitas pembayaran diambil dari server, bukan dari kiriman member.
-- Koin LSQ hanya berubah lewat `langganan/koin.ts` dan helper koin di `index.ts`, jangan `INSERT` ke `coin_ledger` langsung. LSQ tidak bisa dicairkan atau dikirim ke user lain.
+- Koin LSQ hanya berubah lewat `langganan/koin.ts`, `langganan/belanja-koin.ts`, dan helper koin di `index.ts`, jangan `INSERT` ke `coin_ledger` langsung. LSQ tidak bisa dicairkan atau dikirim ke user lain.
 - Langganan yang dibayar pakai LSQ tidak dapat bonus LSQ.
 - Transaksi setor/ambil Usahaku hanya diubah dari Usahaku › Kas supaya saldo usaha ikut menyesuaikan.
 - D1 membatasi 100 parameter per query.
@@ -69,4 +71,9 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Rute AI butuh izin Pemrosesan AI (`izinUntukRute` di `src/lib/persetujuan`) dan jatah harian diambil di SQL sebelum AI dipanggil. Jatah kembali kalau AI gagal, tapi tetap terpakai kalau fotonya ternyata bukan struk.
 - Pindai kartu hanya mengembalikan 4 digit terakhir. Foto dan jawaban AI-nya tidak disimpan dan tidak masuk log.
 - Kategori, rekening, dan tanggal dari AI hanya dipakai kalau cocok dengan data milik user.
+- LSQ dipotong sebelum AI dipanggil dan kembali kalau AI gagal. Untuk masukan bebas (foto, ketikan, pertanyaan) yang sudah dijawab AI tapi hasilnya tidak terpakai, LSQ dan jatah tidak kembali, supaya AI tidak bisa dipanggil gratis berulang kali.
+- Percobaan coach yang sudah dikembalikan LSQ-nya memakai nomor potongan baru (`fitCharge` di `olahraga/ai.ts`). Pakai nomor yang dikembalikan fungsi itu saat mengembalikan LSQ.
+- Kecocokan metode diet dan gerakan yang aman dihitung server (`statusMetode`, `gerakanAman`). Angka kalori dan protein tidak pernah diambil dari AI.
+- Menghapus catatan makan, cek, atau klaim tidak menghapus transaksinya, karena uangnya memang sudah bergerak.
+- Pengingat kesehatan mengklaim barisnya dalam satu `UPDATE … RETURNING` dan paling banyak 25 user sehari, karena Workers Free membatasi 50 query sekali jalan.
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
