@@ -19,6 +19,7 @@ import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { ClipboardList } from 'lucide-react';
 import { Target } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { Bot, MailCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -78,6 +79,12 @@ const GUIDES = [
     icon: ClipboardList,
     title: 'Cara Membuat Anggaran Bulanan',
     desc: 'Dari pengeluaran nyata ke batas per kategori, contoh gaji 4 juta, cek laju di tengah bulan.',
+  },
+  {
+    href: '/panduan/laporan-keuangan-pribadi',
+    icon: BarChart3,
+    title: 'Laporan Keuangan Pribadi',
+    desc: 'Contoh laporan arus kas bulanan dan kekayaan bersih, cara membacanya, dan kesalahan yang sering terjadi.',
   },
   {
     href: '/panduan/cara-melunasi-utang',
