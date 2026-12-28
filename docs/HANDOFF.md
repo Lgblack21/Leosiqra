@@ -21,6 +21,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 - **2026-12-29 — 4.83.2 (web) + Aplikasi 1.4.2 (native), menunggu "gas": Real-time dan Percakapan mati otomatis di izin notifikasi (diminta Bos).** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-rc93rg`. 4.83.1 dipakai PR 141.
   Manifest: `default_filter_types` dan `disabled_filter_types`. Aplikasi terlarang juga didaftarkan ke Android lewat `migrateNotificationFilter`. Langkah "Setelan terbatas" ada di `NotifBankPanel.tsx`.
   Belum: HP Samsung asli.
+- **2026-12-29 — 4.83.1 (web saja), menunggu "gas": kotak Masuk/Keluar/Net di Transaksi HP berlatar putih supaya kebaca di semua tema (foto Bos, tema oranye).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-rws2df`.
+  Warna hijau/merah jangan dipasang langsung di atas pita tema. Pakai `text-masuk`/`text-keluar` di atas latar putih. Belum: HP asli.
 - **2026-12-29 — 4.83.0 (web saja), di-"gas" Bos 29 Des (PR 139): info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
   Kode di `src/components/libur/`, isi artikel 16 hari libur di `src/lib/bahasa/artikelLibur.ts` (id/en/zh). Kalender lengkap tetap ada di tombol "Kalender setahun".
   Belum: HP asli, dan bahasa Mandarin belum dibaca penutur asli.
