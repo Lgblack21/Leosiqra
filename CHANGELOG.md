@@ -267,6 +267,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.80.1 | 29 Des 2026 | Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj |
 | 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
 | 4.82.0 | 29 Des 2026 | Permintaan masuk langsung muncul, pindah HP lebih cepat |
+| 4.83.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -280,6 +281,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.83.0 — 2026-12-29 — Tanggal merah sekarang ada ceritanya
+
+- **Kartu tanggal merah sekarang berisi cerita.** Ketuk kartunya dan kamu dapat artikel kecil tentang hari itu, satu fakta menarik, dan satu tips biar dompet aman. Tidak lagi langsung disodori daftar tanggal setahun.
+- **Tiap hari raya punya sampulnya sendiri,** dari lampion Imlek sampai lilin Nyepi. Kalau dua hari raya berdekatan, dua-duanya bisa dibaca di tempat yang sama.
+- **Mau intip libur sesudahnya?** Ketuk "Sesudah ini". Daftar lengkapnya tetap ada di "Kalender setahun".
+- Tersedia dalam bahasa Indonesia, Inggris, dan Mandarin, di aplikasi HP dan web.
 
 ## 4.82.0 — 2026-12-29 — Permintaan masuk langsung muncul, pindah HP lebih cepat
 

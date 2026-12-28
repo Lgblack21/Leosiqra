@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.83.0 (web saja), menunggu "gas": info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
+  Kode di `src/components/libur/`, isi artikel 16 hari libur di `src/lib/bahasa/artikelLibur.ts` (id/en/zh). Kalender lengkap tetap ada di tombol "Kalender setahun".
+  Belum: HP asli, dan bahasa Mandarin belum dibaca penutur asli.
 - **2026-12-29 — 4.82.0 (web + Worker), menunggu "gas": permintaan masuk langsung muncul di HP, pindah HP lebih cepat.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-3o6tk5`.
   Penyebab: `KunciAplikasi` ada di layout paling luar dan hanya menanyakan akun sekali saat aplikasi dibuka, sedangkan sesudah login halamannya cuma berpindah. Jadi permintaan masuk dan kunci aplikasi baru aktif setelah aplikasi ditutup. Sekarang login mengabari lewat `kabarkanMasuk()`.
   Belum: HP asli (notifikasi di atas layar dan pindah HP sungguhan).
