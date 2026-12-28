@@ -37,8 +37,9 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 - **Cetak dan bagikan** laporan, invoice, dan kartu langsung dari aplikasi.
 - Tekan lama ikon Leosiqra untuk langsung Catat transaksi, Scan struk, atau Catat pakai suara.
 - Kalau internet mati saat aplikasi dibuka, muncul halaman dengan tombol Coba lagi.
+- HP yang Android WebView-nya terlalu lama sekarang diminta memperbaruinya, tidak lagi berhenti di layar pembuka.
 - Isi aplikasi tidak terlihat di daftar aplikasi terakhir (Android 13 ke atas dan iPhone).
-- iPhone: lokasi untuk Peta Belanja dan Jadwal Sholat, warna bilah status ikut tema, dan geser dari tepi layar untuk kembali.
+- iPhone: lokasi untuk Peta Belanja dan Jadwal Sholat, warna bilah status ikut tema, dan geser dari tepi layar untuk kembali. Butuh iOS 16.4 ke atas.
 
 ## 1.3.0 — 2026-12-28 — Lokasi di Peta Belanja dan Jadwal Sholat
 

@@ -10,6 +10,7 @@ const config: CapacitorConfig = {
     errorPath: "galat.html",
   },
   android: {
+    minWebViewVersion: 111,
     appendUserAgent: process.env.LEOSIQRA_STORE === "play" ? "LeosiqraApp/android LeosiqraStore/play" : "LeosiqraApp/android",
   },
   ios: {

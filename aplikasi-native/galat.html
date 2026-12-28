@@ -31,22 +31,29 @@
 </main>
 <script>
   var TEKS = {
-    en: ["Can't open Leosiqra yet", "Check your internet, then try again. Your data is safe.", "Try again", "Opening…"],
-    zh: ["暂时无法打开 Leosiqra", "请检查网络后重试。你的数据是安全的。", "重试", "正在打开…"]
+    en: ["Can't open Leosiqra yet", "Check your internet, then try again. Your data is safe.", "Try again", "Opening…", "Leosiqra needs a newer Android WebView", "Update it on the Play Store, then open Leosiqra again. Your data is safe.", "Update"],
+    zh: ["暂时无法打开 Leosiqra", "请检查网络后重试。你的数据是安全的。", "重试", "正在打开…", "需要更新 Android WebView", "请在 Play 商店更新，然后重新打开 Leosiqra。你的数据是安全的。", "去更新"]
   };
-  var t = TEKS[(navigator.language || "id").slice(0, 2)] || ["Leosiqra belum bisa dibuka", "Cek internetmu, lalu coba lagi. Data kamu aman.", "Coba lagi", "Membuka…"];
+  var t = TEKS[(navigator.language || "id").slice(0, 2)] || ["Leosiqra belum bisa dibuka", "Cek internetmu, lalu coba lagi. Data kamu aman.", "Coba lagi", "Membuka…", "Android WebView di HP ini perlu diperbarui", "Perbarui di Play Store, lalu buka lagi Leosiqra. Data kamu aman.", "Perbarui"];
+  var hp = /Android (\d+)/.exec(navigator.userAgent);
+  var mesin = /Chrome\/(\d+)/.exec(navigator.userAgent);
+  var lama = !!hp && !!mesin && Number(mesin[1]) < 111;
   var tombol = document.getElementById("ulang");
-  document.getElementById("judul").textContent = t[0];
-  document.getElementById("isi").textContent = t[1];
-  tombol.textContent = t[2];
+  document.getElementById("judul").textContent = lama ? t[4] : t[0];
+  document.getElementById("isi").textContent = lama ? t[5] : t[1];
+  tombol.textContent = lama ? t[6] : t[2];
   function buka() {
+    if (lama) {
+      location.href = "https://play.google.com/store/apps/details?id=" + (Number(hp[1]) < 10 ? "com.android.chrome" : "com.google.android.webview");
+      return;
+    }
     tombol.disabled = true;
     tombol.textContent = t[3];
     location.replace("https://www.leosiqra.com/app");
     setTimeout(function () { tombol.disabled = false; tombol.textContent = t[2]; }, 12000);
   }
   tombol.addEventListener("click", buka);
-  window.addEventListener("online", buka);
+  if (!lama) window.addEventListener("online", buka);
   try { window.Capacitor.nativePromise("SplashScreen", "hide", {}); } catch (e) {}
 </script>
 </body>

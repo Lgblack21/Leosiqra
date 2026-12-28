@@ -3,6 +3,8 @@ package com.leosiqra.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Context;
 import android.content.Intent;
@@ -45,6 +47,7 @@ public class AplikasiTest {
         try (ActivityScenario<MainActivity> layar = ActivityScenario.launch(MainActivity.class)) {
             tungguAlamat(layar, "https://localhost/galat.html", 60);
             tungguHasil(layar, "document.querySelector('button')!==null", "true", 20);
+            if (!webViewCukupBaru(layar)) return;
             perintah("svc wifi enable");
             perintah("svc data enable");
             SystemClock.sleep(8000);
@@ -54,9 +57,19 @@ public class AplikasiTest {
     }
 
     @Test
+    public void webViewLamaDimintaPerbarui() throws Exception {
+        try (ActivityScenario<MainActivity> layar = ActivityScenario.launch(MainActivity.class)) {
+            assumeFalse(webViewCukupBaru(layar));
+            tungguAlamat(layar, "https://localhost/galat.html", 60);
+            tungguHasil(layar, "lama", "true", 20);
+        }
+    }
+
+    @Test
     public void simpanBerkasMasukFolderDownload() throws Exception {
         String nama = "uji-leosiqra-" + System.currentTimeMillis() + ".csv";
         try (ActivityScenario<MainActivity> layar = ActivityScenario.launch(MainActivity.class)) {
+            assumeTrue(webViewCukupBaru(layar));
             tungguAlamat(layar, "https://www.leosiqra.com/", 90);
             tungguHasil(layar, "typeof window.Capacitor?.nativePromise", "\"function\"", 60);
             jalankan(layar, "sessionStorage.removeItem('uji');window.Capacitor.nativePromise('Berkas','simpan',{nama:'" + nama + "',mime:'text/csv',data:'YSxiCjEsMgo='}).then(r=>sessionStorage.setItem('uji',r.cara),e=>sessionStorage.setItem('uji','galat '+e.message))");
@@ -74,6 +87,7 @@ public class AplikasiTest {
     public void pintasanIkonSampaiKeHalaman() throws Exception {
         Intent pintasan = new Intent(context, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse("leosiqra://buka/scan"));
         try (ActivityScenario<MainActivity> layar = ActivityScenario.launch(pintasan)) {
+            assumeTrue(webViewCukupBaru(layar));
             tungguAlamat(layar, "https://www.leosiqra.com/", 90);
             tungguHasil(layar, "typeof window.Capacitor?.nativePromise", "\"function\"", 60);
             jalankan(layar, "window.Capacitor.nativePromise('App','getLaunchUrl',{}).then(r=>sessionStorage.setItem('ujiAlamat',r.url))");
@@ -86,6 +100,12 @@ public class AplikasiTest {
         assertEquals("-..-rahasia.csv", BerkasPlugin.namaAman("../../rahasia.csv"));
         assertEquals("leosiqra", BerkasPlugin.namaAman("  "));
         assertEquals("a-b.png", BerkasPlugin.namaAman("a/b.png"));
+    }
+
+    private boolean webViewCukupBaru(ActivityScenario<MainActivity> layar) {
+        AtomicReference<Boolean> hasil = new AtomicReference<>(false);
+        layar.onActivity(a -> hasil.set(a.getBridge().isMinimumWebViewInstalled()));
+        return hasil.get();
     }
 
     private void tungguAlamat(ActivityScenario<MainActivity> layar, String awal, int detik) {

@@ -54,6 +54,7 @@
 - Splash native ditutup oleh `AppShell`, bukan otomatis.
 - Aplikasi memuat `https://www.leosiqra.com/app` langsung. Folder `aplikasi-native/` hanya berisi halaman saat internet mati (`galat.html`), dan halaman itu tidak boleh memakai berkas dari internet.
 - `capacitor.config.ts` sengaja tanpa `allowNavigation`, jadi situs lain dibuka di browser HP. Khusus iPhone, seluruh `www.leosiqra.com` diizinkan di `AppViewController.swift`. Tanpa itu halaman di luar `/app` terbuka di Safari.
+- Batas bawah aplikasi mengikuti hasil build Next.js dan Tailwind: Chrome/WebView 111 (`minWebViewVersion` dan `galat.html`) dan iOS 16.4. Kalau salah satu naik, ubah semuanya bersama.
 - `LeosiqraApp/…` di user agent dibaca Worker (1 HP per akun), dan `LeosiqraStore/…` dibaca `lib/storeBuild.ts`. Jangan diubah.
 - Unduhan, cetak, dan bagikan di aplikasi ditangani `lib/berkas.ts` lewat plugin `Berkas`. Untuk mencetak HTML pakai `cetakHtml`, jangan `window.open`.
 
