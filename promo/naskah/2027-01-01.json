@@ -1,0 +1,68 @@
+{
+  "fitur": "olahraga",
+  "bentuk": "sehari",
+  "format": "fitur",
+  "topic": "Olahragaku: hari pertama tahun baru, dari pagi sampai malam",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "hook",
+      "shot": "olahraga",
+      "text": "Resolusi olahraga, mulai hari ini",
+      "say": "Resolusinya olahraga lagi? Coba jalanin satu hari dulu."
+    },
+    {
+      "type": "device",
+      "shot": "olahraga",
+      "text": "Lihat latihan hari ini",
+      "say": "Pagi, buka Olahragaku. Programnya sudah ada, tinggal ikuti.",
+      "jam": "07.00",
+      "camera": "orbit",
+      "angkat": "MENU HARI INI"
+    },
+    {
+      "type": "device",
+      "shot": "makan",
+      "text": "Catat makan siang",
+      "say": "Siang, catat makananmu. Kalori dan biayanya ikut kelihatan.",
+      "jam": "12.30",
+      "camera": "push",
+      "focus": 0.4,
+      "angkat": "Oat pisang"
+    },
+    {
+      "type": "layar",
+      "shot": "olahraga",
+      "text": "21.00 · Cek target badan",
+      "jam": "21.00",
+      "mulai": 0.45,
+      "say": "Malam, cek lagi target dan kebiasaan yang sudah jalan.",
+      "angkat": "target 70"
+    },
+    {
+      "type": "cta",
+      "text": "Paling susah yang mana?",
+      "button": "Coba gratis 14 hari",
+      "say": "A atau B? Coba gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "⏰",
+          "teks": "Mulainya"
+        },
+        {
+          "emoji": "🔁",
+          "teks": "Rutinnya"
+        }
+      ]
+    }
+  ],
+  "caption": "Tidak usah mikirin setahun. Satu hari dulu 💪 Program latihan, makan, dan berat badan ada di satu aplikasi yang sama dengan catatan uangmu. Resolusimu apa?",
+  "hashtags": [
+    "#leosiqra",
+    "#keuanganpribadi",
+    "#aplikasikeuangan",
+    "#resolusi2027",
+    "#olahraga",
+    "#tahunbaru"
+  ]
+}

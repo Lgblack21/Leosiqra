@@ -1,0 +1,58 @@
+{
+  "fitur": "savings",
+  "bentuk": "kuis",
+  "format": "kuis",
+  "topic": "Tabungan: tebak berapa lama nabung Rp500 ribu sampai Rp6 juta",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "hook",
+      "text": "Nabung 500 ribu, kapan 6 juta?",
+      "emoji": "🐷",
+      "say": "Nabung lima ratus ribu sebulan. Kapan jadi enam juta?"
+    },
+    {
+      "type": "quiz",
+      "question": "Rp500rb per bulan jadi Rp6 juta?",
+      "options": [
+        "6 bulan",
+        "12 bulan",
+        "18 bulan"
+      ],
+      "answer": 1,
+      "say": "Enam bulan, dua belas, atau delapan belas? Jawabannya dua belas bulan. Pas setahun."
+    },
+    {
+      "type": "layar",
+      "shot": "savings",
+      "text": "Progres tiap target",
+      "say": "Di Tabungan, tiap target punya progres sendiri. Jadi kamu tahu kurang berapa lagi.",
+      "angkat": "Dana darurat"
+    },
+    {
+      "type": "cta",
+      "text": "Kamu nabung buat apa?",
+      "button": "Coba gratis 14 hari",
+      "say": "A atau B? Tulis di komentar, lalu coba gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "🏝️",
+          "teks": "Liburan"
+        },
+        {
+          "emoji": "🛟",
+          "teks": "Dana darurat"
+        }
+      ]
+    }
+  ],
+  "caption": "Rp500 ribu × 12 bulan = Rp6 juta 🐷 Kalau mulai bulan ini, akhir tahun sudah kumpul. Targetmu buat apa?",
+  "hashtags": [
+    "#leosiqra",
+    "#keuanganpribadi",
+    "#aplikasikeuangan",
+    "#nabung",
+    "#tabungan",
+    "#kuiskeuangan"
+  ]
+}

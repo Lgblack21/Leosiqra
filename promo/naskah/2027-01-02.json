@@ -1,0 +1,55 @@
+{
+  "fitur": "bersama",
+  "bentuk": "komentar",
+  "format": "fitur",
+  "topic": "Dompet Bersama: catat uang rumah tangga berdua",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "komentar",
+      "text": "Bisa nggak catat uang rumah berdua sama pasangan?",
+      "say": "Bisa nggak sih, catat uang rumah berdua sama pasangan?"
+    },
+    {
+      "type": "layar",
+      "shot": "bersama",
+      "text": "Satu dompet, diisi berdua",
+      "say": "Bisa. Bikin Dompet Bersama, undang pasanganmu, lalu isi bareng di dompet yang sama.",
+      "angkat": "Saldo bersama"
+    },
+    {
+      "type": "device",
+      "shot": "bersama",
+      "text": "Kelihatan siapa yang catat",
+      "say": "Belanja sabun, setoran bulanan, semuanya masuk satu daftar. Uang pribadimu tetap terpisah.",
+      "camera": "sweep",
+      "mulai": 0.5,
+      "angkat": false
+    },
+    {
+      "type": "cta",
+      "text": "Siapa yang lebih boros?",
+      "button": "Kirim ke pasanganmu",
+      "say": "Kirim video ini ke dia, terus coba gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "🙋",
+          "teks": "Aku"
+        },
+        {
+          "emoji": "👉",
+          "teks": "Dia"
+        }
+      ]
+    }
+  ],
+  "caption": "Uang rumah dipakai berdua, catatannya jangan di satu orang 🏠 Dompet Bersama bisa buat pasangan, keluarga, atau patungan kos. Tag orang yang mau kamu ajak.",
+  "hashtags": [
+    "#leosiqra",
+    "#keuanganpribadi",
+    "#aplikasikeuangan",
+    "#rumahtangga",
+    "#pasangan",
+    "#aturuang"
+  ]
+}

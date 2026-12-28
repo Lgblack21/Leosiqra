@@ -22,6 +22,7 @@ import { promoFetch } from "./api.mjs";
 import { renderMusic } from "./music.mjs";
 import { synthesizeVoice } from "./voice.mjs";
 import { recordClips } from "./record.mjs";
+import { pembuka, susunan } from "./beda.mjs";
 import { buildLessons, fetchPlaybook } from "./lessons.mjs";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
@@ -30,10 +31,11 @@ const STATE = join(DIR, "state");
 const HISTORY = join(STATE, "history.json");
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FPS = 30;
-const SEND = !process.argv.includes("--no-send");
+const SEND = !process.argv.includes("--no-send") && !process.argv.includes("--cuplik");
 
 // Durasi minimum tiap tipe scene (detik) — animasinya butuh waktu segini.
-const MIN_DUR = { hook: 2, number: 3, list: 3.4, mythfact: 3.6, quiz: 4.2, phone: 3.4, device: 4.2, cta: 3.4 };
+const MIN_DUR = { hook: 2, number: 3, list: 3.4, mythfact: 3.6, quiz: 4.2, phone: 3.4, device: 4.2, layar: 4.2, chat: 5, split: 4.6, komentar: 3, mozaik: 3.6, cta: 3.4 };
+const TAHAN_KARTU = 2.1;
 const CLIP_MAX_RATE = 1.7; // rekaman boleh dipercepat sampai segini
 const LEAD = 0.25; // voice mulai sedikit setelah scene masuk
 
@@ -147,7 +149,7 @@ const queuePosting = async (plan, videoPath, id) => {
   try {
     const up = await promoFetch(`/api/promo/upload?id=${id}`, { method: "PUT", headers: { "content-type": "video/mp4" }, body: readFileSync(videoPath) });
     if (!up.ok) throw new Error(`upload ${up.status}: ${(await up.text()).slice(0, 150)}`);
-    const hook = plan.scenes[0]?.text || plan.topic;
+    const hook = pembuka(plan.scenes[0]) || plan.topic;
     const res = await promoFetch("/api/promo/queue", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -165,7 +167,7 @@ const queuePosting = async (plan, videoPath, id) => {
 };
 
 const sendTelegram = async (plan, videoPath, coverPath, id, queued) => {
-  const hook = plan.scenes[0]?.text || plan.topic;
+  const hook = pembuka(plan.scenes[0]) || plan.topic;
   const fullCaption = `${plan.caption}\n\n${plan.hashtags.join(" ")}`;
   const text = `📋 <b>Caption</b> (tap untuk copy — sama untuk Reels &amp; Shorts):\n<pre>${escHtml(fullCaption)}</pre>\n\n📝 <b>Judul Shorts</b>:\n<pre>${escHtml(`${hook} #shorts`.slice(0, 95))}</pre>`;
   const messageId = await postTelegram({
@@ -185,32 +187,20 @@ const sendTelegram = async (plan, videoPath, coverPath, id, queued) => {
   return messageId;
 };
 
-// Rekaman → frame JPG (30 fps, lebar 600) untuk layar HP di stage.html.
-// Scene device yang tidak punya rekaman diganti ilustrasi fitur yang sama.
 const prepareClips = async (plan) => {
-  if (!plan.scenes.some((s) => s.type === "device")) return;
-  let clips = {};
-  try {
-    clips = await recordClips(join(OUT, "plan.json"), OUT, log);
-  } catch (error) {
-    log(`rekaman aplikasi gagal (${error.message.split("\n")[0]}) — pakai ilustrasi`);
-  }
+  if (!plan.scenes.some((s) => s.shot)) return;
+  const clips = await recordClips(plan.scenes, OUT, log);
+  const hilang = [];
   plan.scenes.forEach((sc, i) => {
-    if (sc.type !== "device") return;
-    const c = clips[i];
-    if (c) {
-      const dir = join(OUT, "frames", String(i));
-      mkdirSync(dir, { recursive: true });
-      run(FFMPEG, ["-y", "-hide_banner", "-loglevel", "error", "-ss", String(c.start), "-i", join(OUT, c.file), "-vf", `fps=${FPS},scale=600:-2`, "-q:v", "3", join(dir, "%04d.jpg")]);
-      const count = readdirSync(dir).filter((f) => f.endsWith(".jpg")).length;
-      if (count > FPS) {
-        sc.clip = { dir: `out/frames/${i}/`, count, fps: FPS, rate: 1 };
-        return;
-      }
-    }
-    log(`scene ${i} (${sc.shot}) tanpa rekaman → ilustrasi`);
-    Object.assign(sc, { type: "phone", screen: SHOT_TO_SCREEN[sc.shot] || "quick", say: sc.say });
+    if (!sc.shot) return;
+    if (clips[i]?.count > FPS) sc.clip = { ...clips[i], dir: `out/frames/${i}/`, lewati: Math.floor(clips[i].count * (sc.mulai ?? 0)) };
+    else if (sc.type === "hook") delete sc.shot;
+    else if (SHOT_TO_SCREEN[sc.shot]) {
+      log(`scene ${i} (${sc.shot}) tanpa rekaman → ilustrasi`);
+      Object.assign(sc, { type: "phone", screen: SHOT_TO_SCREEN[sc.shot], shot: undefined });
+    } else hilang.push(sc.shot);
   });
+  if (hilang.length) throw new Error(`rekaman ${hilang.join(", ")} gagal dan tidak punya ilustrasi. Video TIDAK dibuat, coba lagi.`);
 };
 
 // Bersihkan hasil render lama di out/, tapi JANGAN hapus catatan kerja routine
@@ -224,6 +214,55 @@ const cleanOut = () => {
     if (KEEP_IN_OUT.test(name)) continue;
     rmSync(join(OUT, name), { recursive: true, force: true });
   }
+};
+
+const pilihKartu = (sc, i, scenes) => {
+  if (sc.angkat === false || sc.type === "hook" || !sc.clip.kartu?.length) return null;
+  const bisa = sc.clip.kartu.filter((k) => k.f >= sc.clip.lewati);
+  if (typeof sc.angkat === "string") {
+    const cari = sc.angkat.toLowerCase();
+    const cocok = bisa.filter((k) => k.teks.toLowerCase().includes(cari)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    if (!cocok) log(`scene ${i}: kartu "${sc.angkat}" tidak ketemu. Ada: ${bisa.map((k) => k.teks.slice(0, 30)).join(" | ")}`);
+    return cocok ?? null;
+  }
+  const dipakai = new Set(scenes.slice(0, i).map((s) => s.kartu?.teks));
+  return bisa.filter((k) => !dipakai.has(k.teks)).sort((a, b) => b.nilai - a.nilai)[0] ?? null;
+};
+
+const aturKlip = (sc, i, scenes) => {
+  const { clip } = sc;
+  const sisa = (clip.count - clip.lewati) / clip.fps;
+  const kartu = pilihKartu(sc, i, scenes);
+  const tahan = kartu ? TAHAN_KARTU : 0;
+  sc.dur = +Math.max(sc.dur, Math.min(sisa / 1.6 + tahan + 0.3, 7.5)).toFixed(3);
+  const main = sc.dur - 0.3 - tahan;
+  clip.rate = +Math.min(kartu ? 2.4 : CLIP_MAX_RATE, Math.max(1, sisa / main)).toFixed(3);
+  const waktu = (f) => sc.start + 0.15 + (f - clip.lewati) / clip.fps / clip.rate;
+  if (kartu) {
+    const mulai = Math.min(Math.max(waktu(kartu.f), sc.start + 0.9), sc.start + sc.dur - tahan - 0.1);
+    sc.kartu = { ...kartu, src: `${clip.dir}${kartu.berkas}`, mulai: +mulai.toFixed(3), akhir: +(mulai + tahan).toFixed(3) };
+  }
+  sc.ketukan = (clip.ketukan ?? []).filter((k) => k.f >= clip.lewati).map((k) => {
+    const t = waktu(k.f);
+    return { ...k, t: +(sc.kartu && t > sc.kartu.mulai ? t + tahan : t).toFixed(3) };
+  }).filter((k) => k.t < sc.start + sc.dur - 0.3);
+};
+
+const suaraKosong = (plan) => {
+  const voice = plan.scenes.map((s, i) => {
+    let t = 0;
+    const words = String(s.say || "").split(" ").filter(Boolean).map((w) => {
+      const mulai = t;
+      t += 0.16 + w.length * 0.045 + (/[.,!?]$/.test(w) ? 0.22 : 0);
+      return [+mulai.toFixed(3), +(t - 0.04).toFixed(3), w];
+    });
+    if (!words.length) return { file: null, words: [] };
+    const file = `scene-${i}.wav`;
+    run(FFMPEG, ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", t.toFixed(2), join(OUT, file)]);
+    return { file, words };
+  });
+  writeFileSync(join(OUT, "voice.json"), JSON.stringify(voice));
+  return "tanpa suara";
 };
 
 const main = async () => {
@@ -261,8 +300,10 @@ const main = async () => {
   await prepareClips(plan);
   writeFileSync(join(OUT, "plan.json"), JSON.stringify(plan, null, 2));
 
+  const tanpaSuara = process.env.PROMO_TANPA_SUARA === "1";
+  if (tanpaSuara && SEND) throw new Error("PROMO_TANPA_SUARA hanya untuk --no-send");
   // 1) Voice-over per scene + waktu tiap kata (OpenAI, cadangan edge-tts).
-  const voiceName = await synthesizeVoice(join(OUT, "plan.json"), OUT, log);
+  const voiceName = tanpaSuara ? suaraKosong(plan) : await synthesizeVoice(join(OUT, "plan.json"), OUT, log);
   log(`suara ${voiceName}`);
   const voice = JSON.parse(readFileSync(join(OUT, "voice.json"), "utf8"));
 
@@ -278,10 +319,7 @@ const main = async () => {
     sc.dur = +Math.max(MIN_DUR[sc.type] ?? 3, lead + vDur + 0.45).toFixed(3);
     if (sc.type === "cta") sc.dur += 1.2; // tahan endcard sedikit lebih lama
     if (sc.clip) {
-      // Beri waktu rekaman tampil (maks 7,5 dtk), percepat sisanya.
-      const clipLen = sc.clip.count / sc.clip.fps;
-      sc.dur = +Math.max(sc.dur, Math.min(clipLen / 1.4 + 0.4, 7.5)).toFixed(3);
-      sc.clip.rate = +Math.min(CLIP_MAX_RATE, Math.max(1, clipLen / (sc.dur - 0.3))).toFixed(3);
+      aturKlip(sc, i, plan.scenes);
     }
     if (v.file) {
       voiceClips.push({ file: join(OUT, v.file), at: sc.start + lead });
@@ -300,6 +338,12 @@ const main = async () => {
     music: plan.style.music,
     transitions: plan.scenes.slice(1).map((s) => s.start),
     ctaAt: plan.scenes.at(-1).start,
+    efek: plan.scenes.flatMap((s) => [
+      ...(s.ketukan ?? []).map((k) => ({ t: k.t, jenis: "ketuk" })),
+      ...(s.kartu ? [{ t: s.kartu.mulai, jenis: "angkat" }] : []),
+      ...(s.type === "quiz" ? [{ t: s.start + Math.max(2.4, s.dur * 0.62), jenis: "benar" }] : []),
+      ...(s.pilih ? [{ t: s.start + 0.55, jenis: "ketuk" }, { t: s.start + 0.8, jenis: "ketuk" }] : []),
+    ]),
     outPath: musicPath,
   });
   const audioPath = join(OUT, "audio.wav");
@@ -339,6 +383,20 @@ const main = async () => {
     writeFileSync(join(OUT, "qa.json"), JSON.stringify({ stage: "layout", ok: false, issues: qaLayout }, null, 2));
     await browser.close();
     throw new Error(`QA tata letak gagal (${vLayout.heavy.length} masalah berat) — video TIDAK dirender/dikirim. Lihat out/qa.json; jalankan ulang dengan PROMO_SEED lain.`);
+  }
+
+  if (process.argv.includes("--cuplik")) {
+    const dir = join(OUT, "cuplik");
+    mkdirSync(dir, { recursive: true });
+    let n = 0;
+    for (const sc of plan.scenes) for (const k of [0.05, 0.2, 0.38, 0.56, 0.74, 0.92]) {
+      await page.evaluate((x) => window.renderAt(x), sc.start + sc.dur * k);
+      await page.screenshot({ path: join(dir, `${String(++n).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85 });
+    }
+    await browser.close();
+    run(FFMPEG, ["-y", "-loglevel", "error", "-i", join(dir, "%02d.jpg"), "-vf", `scale=360:640,tile=6x${Math.ceil(n / 6)}`, "-frames:v", "1", join(OUT, "cuplik.jpg")]);
+    log("--cuplik: lihat out/cuplik.jpg, video tidak dirender.");
+    return;
   }
 
   const coverPath = join(OUT, "cover.jpg");
@@ -402,11 +460,14 @@ const main = async () => {
     date: plan.date.slice(0, 10),
     format: plan.format,
     topic: plan.topic,
-    hook: plan.scenes[0]?.text,
+    hook: pembuka(plan.scenes[0]),
     palette: plan.style.palette.name,
     source: plan.source,
     promo: plan.promo,
     style: `${plan.style.background}/${plan.style.transition}/${plan.style.font.head}/${plan.style.subtitle}`,
+    fitur: plan.fitur,
+    bentuk: plan.bentuk,
+    susunan: susunan(plan.scenes),
     screens: plan.scenes.filter((s) => s.type === "phone").map((s) => s.screen),
     shots: plan.scenes.filter((s) => s.clip).map((s) => s.shot),
     kind: plan.scenes.some((s) => s.clip) ? "real" : "2d",

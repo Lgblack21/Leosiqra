@@ -1,0 +1,70 @@
+{
+  "fitur": "rapor",
+  "bentuk": "dulu-sekarang",
+  "format": "fitur",
+  "topic": "Rapor Keuangan: tutup tahun dengan nilai A sampai E",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "split",
+      "kiri": {
+        "judul": "Tutup tahun lalu",
+        "items": [
+          "Uang habis, tidak tahu ke mana",
+          "Kira-kira saja",
+          "Janji hemat, lupa"
+        ]
+      },
+      "kanan": {
+        "judul": "Tutup tahun ini",
+        "items": [
+          "Punya rapor keuangan",
+          "Ada nilai A sampai E",
+          "Tahu yang perlu dibenahi"
+        ]
+      },
+      "say": "Tahun lalu cuma kira-kira. Tahun ini, keuanganmu ada rapornya."
+    },
+    {
+      "type": "layar",
+      "shot": "rapor",
+      "text": "Nilainya dari catatanmu",
+      "say": "Rapor Keuangan menghitung nilai A sampai E dari catatanmu sendiri.",
+      "angkat": "Paling berdampak"
+    },
+    {
+      "type": "device",
+      "shot": "rapor",
+      "text": "Tujuh hal yang dinilai",
+      "say": "Ada tujuh hal yang dinilai, dari dana darurat sampai cicilan. Yang merah, itu dulu yang dibenahi.",
+      "camera": "float",
+      "mulai": 0.35,
+      "angkat": false
+    },
+    {
+      "type": "cta",
+      "text": "Tahun ini kamu tim mana?",
+      "button": "Coba gratis 14 hari",
+      "say": "Kamu A atau B? Cek rapormu di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "📈",
+          "teks": "Ada sisa"
+        },
+        {
+          "emoji": "📉",
+          "teks": "Selalu habis"
+        }
+      ]
+    }
+  ],
+  "caption": "Hari terakhir 2026. Sebelum bikin resolusi, lihat dulu nilai keuanganmu sekarang 📋 Kira-kira kamu dapat A, B, atau C?",
+  "hashtags": [
+    "#leosiqra",
+    "#keuanganpribadi",
+    "#aplikasikeuangan",
+    "#akhirtahun",
+    "#aturuang",
+    "#tipskeuangan"
+  ]
+}

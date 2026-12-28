@@ -21,30 +21,32 @@ ada dulu — tapi tetap maksimal 1 video terkirim per hari: kalau draft sudah
 sinkronisasi ke LGBLACK Tower (kantor 3D Bos). Setiap sesi WAJIB: baca otak
 tim → kerja → tulis pelajaran + status ke Tower.
 
-## Prinsip konten — FITUR + KONTEN MENARIK (arahan Bos 2026-11-04)
+## Prinsip konten — JELAS, BAGUS, BEDA TIAP HARI (arahan Bos 2026-12-28)
 
-Bos: "Masa videonya semua hitung-hitungan mulu, gak ada promosi app dan semua
-fitur" → lalu: "hitungan boleh, terus buat juga konten-konten bagus yang
-menarik juga". Aturan lama "NILAI DULU" (±2 dari 3 video tanpa fitur) DICABUT.
-- **SETIAP video menampilkan app** (`"promo": true`, minimal 1 scene `device`/`phone`).
-  Tidak ada lagi video tanpa fitur.
-- **Pola tiap 3 video** (cek riwayat; `format` di history):
-  - **≥2 video FITUR** (`"format": "fitur"`): kenalkan SATU fitur dari `FEATURES`
-    content.mjs (atau tur 2–3 fitur), demo 2–3 scene. Fitur bergiliran —
-    jangan ulang fitur dari 5 video terakhir; semua fitur harus kebagian.
-  - **≤1 video KONTEN MENARIK bebas format**: hitung-hitungan, studi kasus,
-    mitos vs fakta, kuis, POV, challenge, tren/momen (gajian, tanggal tua,
-    akhir tahun). Hitungan BOLEH, tapi jangan 2 video hitungan berturut, dan
-    tutup dengan 1–2 scene fitur yang relevan ("catat ini otomatis di …").
-- Demo fitur: scene `device` rekaman asli untuk fitur yang punya shot di
-  `record.mjs` (quick, ai, budget, savings, stats, recurring, transactions,
-  wallet); scene `phone` ilustrasi untuk scan, voice, debt, level, market, tax.
-  CTA "Coba gratis 14 hari" (+ `landing`/`install` sesekali).
-- **Menarik = bikin berhenti scroll**: hook 2 detik pertama situasi/emosi
-  spesifik ("Struk numpuk di dompet?", "Catat jajan sambil antre kopi"),
-  variasi gaya/palet/kamera, istilah gamer boleh (terbukti menaikkan views).
-  Cek 15 hook terakhir — jangan mirip. Penonton selesai menonton harus tahu
-  "app ini bisa apa dan cara pakainya".
+Bos: "suruh yang jelas buat kontennya, terus buat bagus juga, jangan yang sama terus dibuat, harus
+beda setiap harinya, apalagi kita banyak fitur". Bagian ini **mengalahkan** playbook R2, `otak/*`,
+kampanye mingguan, dan eksperimen lama kalau isinya bertentangan (termasuk pelajaran "istilah gamer
+menaikkan views"). Hapus aturan yang bertentangan dari playbook dan otak saat kamu menemukannya.
+
+1. **Jelas.** Satu video = satu fitur. Orang yang belum kenal Leosiqra harus bisa menjawab "ini fitur
+   apa dan gunanya apa" dari dua scene pertama. Pakai kata biasa. **Dilarang istilah game** (quest,
+   boss, debuff, patch notes, save game, party…) dan kiasan yang harus ditebak, kecuali untuk fitur
+   Level. Yang diucapkan harus sama dengan yang sedang tampil di layar.
+2. **Bagus.** Tunjukkan layar aplikasi asli (`device`, `layar`, atau `hook` dengan `shot`). Ilustrasi
+   `phone` hanya untuk fitur tanpa rekaman: voice, tax, level.
+3. **Beda tiap hari.** Fitur, bentuk, dan gaya sudah dijadwalkan: `node promo/jadwal.mjs` (hari ini) atau
+   `node promo/jadwal.mjs kalender` (sebulan). 31 fitur × 8 bentuk, kombinasinya baru berulang sesudah
+   248 hari. Ikuti jadwal. Boleh menukar fitur hanya kalau ada momen kuat atau catatan Bos, dan
+   `beda.mjs` tetap harus lolos.
+4. **Naskah siap pakai.** Kalau `promo/naskah/<tanggal>.json` ada, itu naskah hari ini: baca, perbaiki
+   yang kurang enak, jangan ganti fitur atau bentuknya. Kalau tidak ada, tulis sendiri dengan melihat
+   naskah di folder itu sebagai contoh kualitas.
+5. Hitungan boleh kalau membantu menjelaskan fiturnya, dan angkanya harus benar.
+
+`node promo/beda.mjs <naskah.json>` menolak naskah yang memakai istilah game, tidak menyebut fiturnya di
+dua scene pertama, tidak punya rekaman fiturnya, atau mirip riwayat (fitur 14 video, bentuk dan susunan
+4 video, warna 3 video, kalimat pembuka 45 video). `make.mjs` menjalankan pemeriksaan yang sama dan
+berhenti kalau gagal. Perbaiki naskahnya, jangan matikan pemeriksanya.
 
 ## Gambar promo (dibuat Bos, sejak 2026-12-27)
 
@@ -64,15 +66,14 @@ hasilnya di antrean (`GET /api/promo/queue`, item `jenis: "gambar"`) untuk anali
 - Bahasa Indonesia santai anak muda, sopan, tanpa SARA/politik/konten sensitif.
 - Musik tetap dari `music.mjs` (sintetis, bebas hak cipta). Jangan unduh musik/
   gambar/video dari internet — visual dibuat di `stage.html` + rekaman aplikasi
-  asli dari akun demo.
+  asli dari halaman demo publik `/contoh`.
 - Jangan commit/push apa pun, jangan ubah kode aplikasi (`src/`, `cloudflare/`),
   jangan menampilkan isi `PROMO_SECRET`, `OPENAI_API_KEY`, `DEMO_PASSWORD` di log/pesan.
-- Akun demo hanya untuk direkam: jangan ubah profil/password/data massal-nya.
-- JANGAN pernah mematikan/mengosongkan `OPENAI_API_KEY`, `DEMO_EMAIL`,
-  `DEMO_PASSWORD` (mis. `env -u …`) untuk "mempercepat" atau menghindari error.
-  Suara manusia & rekaman asli adalah inti video. Kalau OpenAI/rekaman gagal,
-  pipeline sudah otomatis pakai cadangan — biarkan, lalu laporkan penyebabnya
-  (pesan error dari log, tanpa nilai secret) di ringkasan.
+- Rekaman memakai `/contoh` (data contoh, tanpa login). Akun demo tidak dipakai lagi; jangan mencoba login.
+- JANGAN pernah mengosongkan `OPENAI_API_KEY` untuk "mempercepat" atau menghindari error, dan jangan
+  pakai `PROMO_TANPA_SUARA` untuk video yang dikirim (`make.mjs` menolaknya). Kalau suara OpenAI gagal,
+  pipeline otomatis pakai cadangan. Kalau rekaman gagal dua kali, `make.mjs` berhenti: baca lognya,
+  ganti shot atau coba lagi, dan laporkan penyebabnya di ringkasan.
 - Maksimal 1 video terkirim per hari.
 
 ## Alat bersama
@@ -95,14 +96,12 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
 1. Baca riwayat ±30 entri terakhir + `out/lessons.md` + playbook. **Rating dan
    catatan pemilik adalah sinyal terpenting** — ikuti yang 🔥, hindari pola 👎,
    patuhi catatannya.
-2. Tulis **5 ide** berbeda (format, topik, hook 2 detik pertama, fitur yang
-   dipamerkan, shot rekaman).
-3. Pakai topi **Tim Analisis**: beri skor 1–10 untuk tiap ide (kekuatan hook,
-   relevansi buat anak muda Indonesia, beda dari 3 video terakhir, cocok
-   dengan pelajaran rating). Pilih 1, tulis alasannya.
-4. Tentukan jenis video sesuai pola tiap 3 video (FITUR vs KONTEN MENARIK,
-   lihat Prinsip konten) dan fitur yang ditampilkan. Semua video `promo: true`;
-   `plan.mjs` memaksa minimal 1 `device` kalau naskah tidak punya.
+2. Jalankan `node promo/jadwal.mjs`: fitur, bentuk, dan gaya hari ini. Buka `promo/naskah/<tanggal>.json`
+   kalau ada.
+3. Kalau tidak ada naskah siap: tulis **5 sudut cerita** untuk fitur itu dalam bentuk hari ini (kalimat
+   pembuka, masalah sehari-hari, rekaman yang dipakai). Pakai topi **Tim Analisis**: skor 1–10 untuk
+   kejelasan, relevansi, dan beda dari 7 video terakhir. Pilih 1, tulis alasannya.
+4. Semua video `promo: true`, dengan `fitur` dan `bentuk` terisi.
 5. **Senin saja — Tim Promosi**: kampanye minggu ini (tema, seri 5 video,
    target views/rating) → simpan di draft `campaign` dan pakai sepanjang minggu
    (hari lain: baca `campaign` dari draft Senin, `draft-<tanggal Senin>`).
@@ -128,6 +127,7 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
    mengecek `hashtags`: huruf kecil, tanpa dobel, dan typo dari daftar baku
    (`HASHTAG_BAKU`, mis. #atururang → ❌). Peringatan "di luar daftar baku" =
    baca ulang ejaannya. Revisi sampai lolos.
+   Lalu `node promo/beda.mjs script.json` (butuh `PROMO_SECRET` supaya riwayat ikut dicek). Keduanya wajib lolos.
 3. Simpan draft `{stage: "naskah", …, script}`.
 4. **Tower**: `status/hari-ini` (stage 1) + perbarui `otak/konten` (pelajaran
    dari review: klaim/angka/hook yang diperbaiki).
@@ -168,15 +168,15 @@ mkdir -p ~/.fonts && cd ~/.fonts && curl -sS -A "Mozilla/4.0" \
 ```
 Log "font gagal dimuat" dari make.mjs tidak apa-apa selama font lokal di atas terpasang.
 
-`PROMO_SECRET`, `OPENAI_API_KEY`, `DEMO_EMAIL`, `DEMO_PASSWORD` sudah ada di
-environment. `OPENAI_API_KEY` boleh key OpenAI (`sk-proj-…`, pakai
+`PROMO_SECRET` dan `OPENAI_API_KEY` sudah ada di environment. `OPENAI_API_KEY` boleh key OpenAI (`sk-proj-…`, pakai
 gpt-4o-mini-tts) **atau key OpenRouter (`sk-or-…`, pakai openai/gpt-audio-mini)** —
-`voice.mjs` memilih sendiri. Tanpa key suara jatuh ke edge-tts; tanpa akun demo
-scene `device` jatuh ke ilustrasi — keduanya tercatat di log, sebut di ringkasan.
+`voice.mjs` memilih sendiri. Tanpa key suara jatuh ke edge-tts (tercatat di log, sebut di ringkasan).
+Rekaman mencoba www.leosiqra.com dulu, lalu alamat workers.dev. `DEMO_APP_URL` menimpanya.
 
 1. Ambil draft, tulis `draft.script` ke `promo/out/script.json`.
-2. Render uji:
+2. Lihat dulu tanpa render (±40 detik), lalu render uji:
 ```bash
+PROMO_SCRIPT_FILE=out/script.json node make.mjs --cuplik    # out/cuplik.jpg: 6 saat tiap scene, satu baris satu scene
 PROMO_SCRIPT_FILE=out/script.json node make.mjs --no-send   # catat angka "seed" di log
 F=${FFMPEG_PATH:-ffmpeg}
 $F -loglevel error -y -i out/leosiqra-promo.mp4 -vf "fps=1,scale=270:480,tile=8x4" -frames:v 1 out/sheet.jpg
@@ -227,34 +227,44 @@ curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan s
 
 ```json
 {
-  "format": "fitur", "topic": "…", "promo": true,
-  "style": { "palette": "sunset", "background": "studio", "transition": "flip", "subtitle": "karaoke", "font": "Poppins",
-             "music": { "bpm": 110 } },
+  "fitur": "langganan", "bentuk": "chat", "format": "fitur", "topic": "…", "promo": true,
   "scenes": [
-    { "type": "hook", "text": "maks 6 kata", "emoji": "🫠", "say": "…" },
-    { "type": "device", "shot": "quick|home|stats|budget|savings|ai|transactions|wallet|recurring|landing|install",
-      "camera": "orbit|push|tilt|float|sweep", "focus": 0.3, "text": "maks 4 kata", "say": "…" },
-    { "type": "number", "label": "…", "prefix": "Rp", "to": 9125000, "suffix": "", "say": "…" },
-    { "type": "list", "title": "…", "items": ["…", "…", "…"], "say": "…" },
-    { "type": "mythfact", "myth": "…", "fact": "…", "say": "…" },
+    { "type": "hook", "text": "maks 6 kata", "emoji": "🐷", "say": "…" },
+    { "type": "hook", "text": "maks 6 kata", "shot": "usahaku", "say": "…" },
+    { "type": "chat", "emoji": "😵", "chat": [{ "dari": "teman", "teks": "…" }, { "dari": "aku", "teks": "…" }], "say": "…" },
+    { "type": "komentar", "text": "pertanyaan umum, tanpa nama akun", "say": "…" },
+    { "type": "split", "kiri": { "judul": "Dulu", "items": ["…"] }, "kanan": { "judul": "Sekarang", "items": ["…"] }, "say": "…" },
+    { "type": "mozaik", "title": "…", "items": [{ "emoji": "🧾", "teks": "…" }], "say": "…" },
+    { "type": "layar", "shot": "inbox", "text": "maks 32 huruf", "mulai": 0.4, "say": "…" },
+    { "type": "device", "shot": "usahaku", "langkah": 1, "jam": "07.00", "camera": "orbit|push|tilt|float|sweep",
+      "focus": 0.3, "mulai": 0.2, "angkat": "Laba bersih", "text": "maks 4 kata", "say": "…" },
     { "type": "quiz", "question": "…", "options": ["…", "…", "…"], "answer": 1, "say": "…" },
-    { "type": "phone", "screen": "scan|voice|debt|level|market|tax|…", "text": "…", "say": "…" },
-    { "type": "cta", "text": "…", "button": "Simpan video ini", "say": "Simpan video ini… follow…" }
+    { "type": "number|list|mythfact|phone", "…": "seperti sebelumnya" },
+    { "type": "cta", "text": "pertanyaan pendek", "pilih": [{ "emoji": "😌", "teks": "…" }, { "emoji": "😵", "teks": "…" }],
+      "button": "Coba gratis 14 hari", "say": "Kamu A atau B? …" }
   ],
   "caption": "1–3 kalimat + emoji + ajakan komentar/simpan",
   "hashtags": ["#…", "…"]
 }
 ```
-- 4–6 scene, pertama `hook`, terakhir `cta`. `say` = yang diucapkan voice-over
-  (angka ditulis dengan kata, maks 25 kata/scene, total ≤ 75 kata).
+- `style` tidak perlu diisi: warna, latar, transisi, huruf, dan subtitle ikut jadwal.
+- 4–6 scene, terakhir `cta`, pembuka sesuai bentuknya. `say` = yang diucapkan voice-over (angka ditulis
+  dengan kata, maks 25 kata/scene, total ≤ 75 kata).
+- `mulai` (0–0,8) = rekaman dimulai dari bagian itu. Pakai supaya dua scene dengan `shot` sama tidak
+  memutar bagian yang sama. `langkah` memberi nomor. `jam` memberi jam dan ikut mengatur jam di dalam
+  rekaman.
 - `landing` / `install` = rekaman **situs publik** leosiqra.com (beranda) dan halaman /install (cara
   pasang PWA) — tanpa login, 390 px seperti HP asli. Pakai satu di tiap ±3 video supaya penonton
   tahu ke mana harus pergi; cocok untuk scene sebelum CTA.
-- `device` = rekaman aplikasi asli dari akun demo (`record.mjs` SHOTS: apa
-  yang "jari" lakukan per shot ada di sana) di HP 3D dengan gerak kamera;
-  `focus` = bagian layar yang didekati kamera `push` (0 atas … 1 bawah).
-  `phone` = ilustrasi — untuk fitur yang tidak bisa direkam (scan struk,
-  suara, hutang, level, pasar, pajak).
+- `angkat` = tulisan di dalam satu kartu di layar. Kartu itu keluar dari HP, membesar, lalu kembali.
+  Pilih kartu yang sedang dibicarakan. Kosong = dipilih otomatis, `false` = tidak ada. Kalau tulisannya
+  tidak ketemu, log menyebut kartu yang tersedia. Cek hasilnya di `--cuplik`.
+- Kamera mendekat dan riak muncul sendiri di tempat yang diketuk dalam rekaman. Bunyi ketuk ikut dibuat.
+- `pilih` di `cta` = dua jawaban A dan B supaya penonton menulis pilihannya di komentar. Pakai di tiap
+  video, pertanyaannya tentang kebiasaan mereka dan beda tiap hari. Jangan menampilkan hasil suara karangan.
+- Semua nama `shot` ada di `record.mjs` (`SHOTS`), termasuk apa yang "jari" lakukan. Tiap fitur di
+  `content.mjs` menyebut shot miliknya. `focus` = bagian layar yang didekati kamera `push` (0 atas … 1
+  bawah). Rekaman yang masih menampilkan merek lain ditolak otomatis: tambahkan gantinya di `MEREK`.
 - Suara: biarkan `plan.mjs` memilih acak (field `voice` dikosongkan) — 8 suara
   `coral|shimmer|sage|alloy|ash|ballad|echo|verse`, tidak sama dengan kemarin.
   Isi `voice` sendiri HANYA kalau rating/catatan pemilik jelas menyukai suara tertentu.

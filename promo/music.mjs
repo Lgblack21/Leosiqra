@@ -14,7 +14,7 @@ const PROGRESSIONS = [
 ];
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
-export const renderMusic = ({ duration, music, transitions, ctaAt, outPath }) => {
+export const renderMusic = ({ duration, music, transitions, ctaAt, efek = [], outPath }) => {
   const rng = makeRng(music.seed);
   const n = Math.ceil((duration + 0.5) * SR);
   const L = new Float32Array(n);
@@ -167,6 +167,27 @@ export const renderMusic = ({ duration, music, transitions, ctaAt, outPath }) =>
     for (let j = 0; j < 1.2 * SR; j++) {
       const tt = j / SR;
       both(i0 + j, Math.sin(2 * Math.PI * (38 + 40 * Math.exp(-tt * 8)) * tt) * Math.exp(-tt * 3) * 0.4);
+    }
+  }
+
+  for (const e of efek) {
+    const i0 = Math.floor(e.t * SR);
+    if (e.jenis === "ketuk") {
+      for (let j = 0; j < 0.07 * SR; j++) {
+        const tt = j / SR;
+        both(i0 + j, Math.sin(2 * Math.PI * (900 + 900 * Math.exp(-tt * 90)) * tt) * Math.exp(-tt * 75) * 0.3);
+      }
+    } else if (e.jenis === "angkat") {
+      let fase = 0;
+      for (let j = 0; j < 0.4 * SR; j++) {
+        const tt = j / SR;
+        fase += (2 * Math.PI * (260 + 900 * (tt / 0.4) ** 2)) / SR;
+        both(i0 + j, Math.sin(fase) * Math.sin(Math.PI * Math.min(1, tt / 0.4)) * 0.13);
+      }
+    } else {
+      [0, 4, 7, 12].forEach((iv, k) => {
+        for (let j = 0; j < 0.6 * SR; j++) both(i0 + Math.floor(k * 0.07 * SR) + j, Math.sin((2 * Math.PI * hz(base + 24 + iv) * j) / SR) * Math.exp((-j / SR) * 6) * 0.14);
+      });
     }
   }
 

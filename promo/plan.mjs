@@ -3,6 +3,9 @@
 import { promoFetch } from "./api.mjs";
 import { FORMATS, FORMAT_ORDER, FEATURES, FALLBACK_SCRIPTS, FALLBACK_CAPTION_TAIL, VALUE_CAPTION_TAIL, OFFER, HANDLES } from "./content.mjs";
 import { OPENAI_VOICES } from "./voice.mjs";
+import { SHOTS as REKAMAN } from "./record.mjs";
+import { BENTUK, rencana } from "./jadwal.mjs";
+import { cekBeda } from "./beda.mjs";
 
 // RNG ber-seed (mulberry32) — seed dicetak di log supaya video bisa dibuat ulang persis.
 export const makeRng = (seed) => {
@@ -50,20 +53,24 @@ export const FONTS = [
   { head: "Archivo Black", body: "Inter", weight: 400 },
   { head: "DM Serif Display", body: "Plus Jakarta Sans", weight: 400 },
 ];
-export const TRANSITIONS = ["slide", "zoom", "wipe", "flip", "blur", "whip", "rise", "spin"];
+export const TRANSITIONS = ["kubus", "tembus", "slide", "zoom", "wipe", "flip", "blur", "whip", "rise", "spin"];
+export const TEKS = ["sapu", "balik", "jatuh", "pop"];
 export const SUBTITLE_STYLES = ["pill", "karaoke", "bold"];
 const SCREENS = ["quick", "scan", "voice", "ai", "savings", "budget", "debt", "level", "stats", "market", "recurring", "tax"];
-const SCENE_TYPES = ["hook", "number", "list", "mythfact", "quiz", "phone", "device", "cta"];
+const SCENE_TYPES = ["hook", "chat", "split", "komentar", "mozaik", "number", "list", "mythfact", "quiz", "phone", "device", "layar", "cta"];
+const PEMBUKA = ["hook", "chat", "split", "komentar", "layar"];
 // Scene "device" = rekaman aplikasi asli (record.mjs SHOTS) di HP 3D.
-export const SHOTS = ["quick", "home", "stats", "budget", "savings", "ai", "transactions", "wallet", "recurring", "landing", "install"];
+export const SHOTS = Object.keys(REKAMAN);
 export const CAMERAS = ["orbit", "push", "tilt", "float", "sweep"];
 // Layar ilustrasi ↔ shot rekaman untuk fitur yang sama (cadangan dua arah).
 export const SCREEN_TO_SHOT = { quick: "quick", ai: "ai", savings: "savings", budget: "budget", stats: "stats", recurring: "recurring" };
-export const SHOT_TO_SCREEN = { quick: "quick", home: "stats", stats: "stats", budget: "budget", savings: "savings", ai: "ai", transactions: "quick", wallet: "stats", recurring: "recurring", landing: "quick", install: "quick" };
+export const SHOT_TO_SCREEN = { quick: "quick", scan: "scan", stats: "stats", budget: "budget", savings: "savings", ai: "ai", recurring: "recurring", hutang: "debt", investasi: "market" };
 // Bagian layar yang paling menarik per shot (0 = atas, 1 = bawah) untuk kamera "push".
 const SHOT_FOCUS = { quick: 0.28, home: 0.22, stats: 0.35, budget: 0.3, savings: 0.25, ai: 0.45, transactions: 0.3, wallet: 0.25, recurring: 0.3, landing: 0.25, install: 0.3 };
 
 const clip = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const angkatDari = (s) => (s.angkat === false ? false : clip(s.angkat, 40) || undefined);
+const mulaiDari = (s) => (s.mulai > 0 && s.mulai <= 0.8 ? Number(s.mulai) : undefined);
 const words = (s) => clip(s, 400).split(" ").filter(Boolean).length;
 
 // Normalisasi + validasi naskah (dari AI atau cadangan). Lempar error kalau
@@ -75,8 +82,8 @@ export const normalizeScript = (raw) => {
     if (!SCENE_TYPES.includes(s?.type)) continue;
     const base = { type: s.type, say: clip(s.say, 260), emoji: clip(s.emoji, 8) };
     if (!base.say || words(base.say) > 32) throw new Error(`say kosong/terlalu panjang: ${base.say}`);
-    if (s.type === "hook") scenes.push({ ...base, text: clip(s.text, 60) });
-    else if (s.type === "cta") scenes.push({ ...base, text: clip(s.text, 60), button: clip(s.button, 24) || undefined });
+    if (s.type === "hook") scenes.push({ ...base, text: clip(s.text, 60), shot: SHOTS.includes(s.shot) ? s.shot : undefined });
+    else if (s.type === "cta") scenes.push({ ...base, text: clip(s.text, 60), button: clip(s.button, 24) || undefined, pilih: Array.isArray(s.pilih) && s.pilih.length === 2 ? s.pilih.map((x) => ({ emoji: clip(x?.emoji, 8), teks: clip(x?.teks, 22) })) : undefined, tata: ["tengah", "kiri", "kartu"].includes(s.tata) ? s.tata : undefined });
     else if (s.type === "number") {
       const to = Number(s.to);
       if (!Number.isFinite(to) || to <= 0 || to > 1e13) throw new Error("angka tidak valid");
@@ -93,37 +100,57 @@ export const normalizeScript = (raw) => {
       const answer = Number(s.answer);
       if (options.length < 2 || !Number.isInteger(answer) || answer < 0 || answer >= options.length) throw new Error("kuis tidak valid");
       scenes.push({ ...base, question: clip(s.question, 70), options, answer });
+    } else if (s.type === "layar") {
+      if (!SHOTS.includes(s.shot)) throw new Error(`shot "${s.shot}" tidak dikenal`);
+      scenes.push({ ...base, shot: s.shot, text: clip(s.text, 32), jam: clip(s.jam, 5) || undefined, angkat: angkatDari(s), mulai: mulaiDari(s) });
+    } else if (s.type === "chat") {
+      const chat = (Array.isArray(s.chat) ? s.chat : []).map((c) => ({ dari: c?.dari === "aku" ? "aku" : "dia", teks: clip(c?.teks, 80) })).filter((c) => c.teks).slice(0, 4);
+      if (chat.length < 2) throw new Error("chat kurang dari 2 balon");
+      scenes.push({ ...base, chat });
+    } else if (s.type === "komentar") {
+      if (!s.text) throw new Error("komentar kosong");
+      scenes.push({ ...base, text: clip(s.text, 90) });
+    } else if (s.type === "split") {
+      const sisi = (x) => ({ judul: clip(x?.judul, 24), items: (Array.isArray(x?.items) ? x.items : []).map((i) => clip(i, 34)).filter(Boolean).slice(0, 3) });
+      const kiri = sisi(s.kiri), kanan = sisi(s.kanan);
+      if (kiri.items.length < 2 || kanan.items.length < 2) throw new Error("split kurang isi");
+      scenes.push({ ...base, kiri, kanan });
+    } else if (s.type === "mozaik") {
+      const items = (Array.isArray(s.items) ? s.items : []).map((i) => ({ emoji: clip(i?.emoji, 8), teks: clip(i?.teks, 18) })).filter((i) => i.teks).slice(0, 6);
+      if (items.length < 4) throw new Error("mozaik kurang dari 4 kotak");
+      scenes.push({ ...base, title: clip(s.title, 40), items });
     } else if (s.type === "phone") {
       scenes.push({ ...base, screen: SCREENS.includes(s.screen) ? s.screen : "quick", text: clip(s.text, 40) });
     } else if (s.type === "device") {
-      const shot = SHOTS.includes(s.shot) ? s.shot : "quick";
+      const { shot } = s;
+      if (!SHOTS.includes(shot)) throw new Error(`shot "${shot}" tidak dikenal`);
       const focus = Number(s.focus);
-      scenes.push({ ...base, shot, camera: CAMERAS.includes(s.camera) ? s.camera : undefined, focus: focus >= 0 && focus <= 1 ? focus : SHOT_FOCUS[shot], text: clip(s.text, 40) });
+      scenes.push({ ...base, shot, camera: CAMERAS.includes(s.camera) ? s.camera : undefined, focus: focus >= 0 && focus <= 1 ? focus : (SHOT_FOCUS[shot] ?? 0.3), text: clip(s.text, 40), langkah: Number(s.langkah) || undefined, jam: clip(s.jam, 5) || undefined, angkat: angkatDari(s), mulai: mulaiDari(s) });
     }
   }
   if (scenes.length < 3 || scenes.length > 7) throw new Error(`jumlah scene ${scenes.length}`);
-  if (scenes[0].type !== "hook") scenes.unshift({ type: "hook", text: clip(raw.title || "Keuanganmu", 60), say: "", emoji: "💸" });
+  if (!PEMBUKA.includes(scenes[0].type)) scenes.unshift({ type: "hook", text: clip(raw.title || "Keuanganmu", 60), say: "", emoji: "💸" });
   if (scenes[scenes.length - 1].type !== "cta") {
     scenes.push({ type: "cta", text: "Simpan biar nggak lupa", button: "Simpan video ini", say: "Simpan video ini, dan follow buat bagian berikutnya!", emoji: "" });
   }
   const total = scenes.reduce((n, s) => n + words(s.say), 0);
-  if (total > 95) throw new Error(`narasi terlalu panjang (${total} kata)`);
+  if (total > 90) throw new Error(`narasi terlalu panjang (${total} kata)`);
   const hashtags = (Array.isArray(raw.hashtags) ? raw.hashtags : [])
     .map((h) => "#" + String(h).replace(/[^\p{L}\p{N}_]/gu, ""))
     .filter((h) => h.length > 2)
     .slice(0, 8);
   if (!hashtags.includes("#leosiqra")) hashtags.push("#leosiqra");
-  return { scenes: scenes.filter((s) => s.say || s.type === "hook" || s.type === "device"), caption: clip(raw.caption, 600), hashtags };
+  return { scenes, caption: clip(raw.caption, 600), hashtags };
 };
 
 const SYSTEM_PROMPT = `Kamu content creator TikTok/Reels/Shorts untuk Leosiqra, aplikasi pencatat & pengatur keuangan pribadi berbahasa Indonesia.
 Tulis naskah video vertikal 15–25 detik yang bikin orang berhenti scroll DAN merasa dapat sesuatu: hook kuat di 2 detik pertama, bahasa santai anak muda Indonesia (boleh "gue/kamu", jangan terlalu baku), padat, tidak klise.
 
-PRINSIP UTAMA — NILAI DULU:
-- Video harus tetap berguna walaupun nama Leosiqra dihapus: penonton dapat angka, cara, atau pemahaman baru yang bisa langsung dipakai, dan pengin menyimpan/membagikannya.
-- Hook = situasi atau angka spesifik ("Gaji 5,4 juta, ngekos di Jakarta — ini pembagiannya"), BUKAN pertanyaan klise ("Uangmu habis ke mana?", "Belum punya dana darurat?").
-- Jangan ceramah, jangan menakut-nakuti, jangan menghakimi. Sebut asumsi angka dengan jujur.
-- Ikuti MODE di pesan pengguna: mode NILAI = jangan promosi sama sekali (tanpa scene device/phone, tanpa penawaran); mode PROMO = boleh 1 scene aplikasi + penawaran di CTA.
+PRINSIP UTAMA — JELAS DULU:
+- Satu video mengenalkan satu fitur. Penonton yang tidak kenal Leosiqra harus paham fiturnya apa dan gunanya apa hanya dari dua scene pertama.
+- Hook = masalah sehari-hari yang konkret dengan kata biasa. Sebut nama fitur atau masalahnya langsung.
+- DILARANG istilah game (quest, boss, debuff, patch notes, save game, loot, dan sejenisnya) dan kiasan yang harus ditebak.
+- Jangan ceramah, jangan menakut-nakuti, jangan menghakimi.
 
 ATURAN KETAT:
 - Hanya sebut fitur Leosiqra dari daftar FITUR yang diberikan, jangan mengarang fitur/harga/angka pengguna.
@@ -132,7 +159,7 @@ ATURAN KETAT:
 - Field "say" = kalimat yang DIUCAPKAN voice-over: tulis angka dengan kata atau bentuk yang enak diucapkan (mis. "dua puluh lima ribu", bukan "Rp25.000"), maks 25 kata per scene, total semua say maks 75 kata.
 - Field teks di layar (text/label/items/...) pendek & punchy, boleh pakai angka.
 - 4 sampai 6 scene. Scene pertama "hook", scene terakhir "cta".
-- CTA mode NILAI: ajakan simpan/komentar/follow ("Simpan buat gajian nanti", "Komen gaji kamu, aku bikinin versinya"), field "button" diisi teks tombol pendek mis. "Simpan video ini". CTA mode PROMO: ajak coba gratis, button "Coba gratis 14 hari".
+- CTA: ajak coba gratis, button "Coba gratis 14 hari".
 
 TIPE SCENE (pilih yang cocok, variasikan):
 {"type":"hook","text":"maks 6 kata","emoji":"1 emoji","say":"..."}
@@ -146,12 +173,10 @@ TIPE SCENE (pilih yang cocok, variasikan):
 
 Balas HANYA JSON: {"title":"...","scenes":[...],"caption":"caption IG/YouTube 1-3 kalimat + emoji, ajakan komentar/simpan","hashtags":["5-7 hashtag relevan tanpa spasi"]}`;
 
-const callAi = async ({ format, topic, avoidHooks, lessons, promo }) => {
+const callAi = async ({ format, topic, avoidHooks, lessons, hari }) => {
   const f = FORMATS[format];
   const user = [
-    promo
-      ? "MODE: PROMO — tetap beri nilai, boleh 1 scene aplikasi (device) + penawaran di CTA."
-      : "MODE: NILAI — 100% edukasi/hiburan bernilai. JANGAN pakai scene device/phone, jangan sebut fitur/harga/penawaran. Leosiqra cukup muncul di logo CTA.",
+    `FITUR HARI INI: ${hari.fitur?.name} — ${hari.fitur?.fact} Pakai shot: ${hari.fitur?.shots?.join(", ") || "scene phone"}.`,
     `FORMAT: ${f.label} — ${f.guide}`,
     `TOPIK: ${topic}`,
     `FITUR (hanya boleh ini):\n${FEATURES.map((x) => `- ${x.name} [screen: ${x.id}]: ${x.fact}`).join("\n")}`,
@@ -200,7 +225,7 @@ const callAi = async ({ format, topic, avoidHooks, lessons, promo }) => {
 // padanan rekaman diganti scene device; kalau tidak ada, sisipkan 1 shot.
 export const enforceRealQuota = (scenes, recent, rng, promo = true) => {
   // Video NILAI sengaja tanpa rekaman aplikasi.
-  if (!promo || scenes.some((s) => s.type === "device")) return scenes;
+  if (!promo || scenes.some((s) => s.shot)) return scenes;
   const twoD = recent.slice(-4).filter((h) => h.kind === "2d").length;
   if (twoD === 0) return scenes;
   const out = scenes.map((s) =>
@@ -223,6 +248,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   const usedTopics = new Set(recent.map((h) => h.topic));
   const fresh = FORMATS[format].topics.filter((t) => !usedTopics.has(t));
   const topic = rng.pick(fresh.length ? fresh : FORMATS[format].topics);
+  const hariIni = rencana(process.env.PROMO_TANGGAL || undefined);
   // Sejak 2026-11-04 (perintah Bos): semua video mengenalkan fitur app,
   // jadi selalu promo. Naskah routine tetap boleh menimpa lewat raw.promo.
   let promo = true;
@@ -233,16 +259,27 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
     // PROMO_SCRIPT_FILE: pakai naskah dari file (uji tampilan tanpa memanggil AI).
     const raw = process.env.PROMO_SCRIPT_FILE
       ? JSON.parse((await import("node:fs")).readFileSync(process.env.PROMO_SCRIPT_FILE, "utf8"))
-      : await callAi({ format, topic, lessons, promo, avoidHooks: recent.slice(-15).map((h) => h.hook).filter(Boolean) });
+      : await callAi({ format, topic: `${hariIni.fitur.name}: ${hariIni.fitur.masalah}`, lessons, hari: hariIni, avoidHooks: recent.slice(-15).map((h) => h.hook).filter(Boolean) });
     script = normalizeScript(raw);
     // Naskah dari file (mis. ditulis Claude Code) boleh menentukan format,
     // topik, dan sebagian gaya sendiri.
-    if (process.env.PROMO_SCRIPT_FILE) {
+    if (!process.env.PROMO_SCRIPT_FILE) {
+      script.fitur = hariIni.fitur.id;
+      script.topic = `${hariIni.fitur.name}: ${hariIni.fitur.masalah}`;
+      script.styleOverride = hariIni.style;
+    } else {
       source = "claude";
       if (typeof raw.format === "string") script.format = raw.format;
       if (typeof raw.topic === "string") script.topic = raw.topic;
       if (raw.style && typeof raw.style === "object") script.styleOverride = raw.style;
       if (typeof raw.promo === "boolean") promo = raw.promo;
+      script.fitur = raw.fitur;
+      script.bentuk = raw.bentuk;
+      script.styleOverride = { ...hariIni.style, ...(script.styleOverride || {}) };
+      const cta = script.scenes.at(-1);
+      cta.tata ??= BENTUK.find((b) => b.id === raw.bentuk)?.cta;
+      const salah = cekBeda({ ...raw, style: script.styleOverride }, history);
+      if (salah.length) throw new Error(`terlalu mirip atau kurang jelas:\n- ${salah.join("\n- ")}`);
     }
   } catch (error) {
     // Naskah dari file (ditulis routine) yang rusak harus dibetulkan, bukan diganti cadangan diam-diam.
@@ -261,7 +298,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   script.scenes.forEach((sc, i) => {
     if (sc.type === "device" && !sc.camera) sc.camera = CAMERAS[(i + seed) % CAMERAS.length];
   });
-  const hasDevice = script.scenes.some((sc) => sc.type === "device");
+  const hasDevice = script.scenes.some((sc) => sc.shot);
   // Suara bergiliran; jangan sama dengan video kemarin.
   const lastVoice = String(recent.at(-1)?.voice || "").replace(/^\w+:/, "");
   const voice = rng.pick(OPENAI_VOICES.filter((v) => v !== lastVoice));
@@ -275,6 +312,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
     font: rng.pick(FONTS),
     transition: rng.pick(TRANSITIONS),
     subtitle: rng.pick(SUBTITLE_STYLES),
+    teks: rng.pick(TEKS),
     voiceRate: rng.pick(["+6%", "+8%", "+10%", "+12%"]),
     music: {
       bpm: rng.int(92, 124),
@@ -291,6 +329,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   if (BACKGROUNDS.includes(o.background)) style.background = o.background;
   if (TRANSITIONS.includes(o.transition)) style.transition = o.transition;
   if (SUBTITLE_STYLES.includes(o.subtitle)) style.subtitle = o.subtitle;
+  if (TEKS.includes(o.teks)) style.teks = o.teks;
   if (typeof o.font === "string") style.font = FONTS.find((f) => f.head === o.font) || style.font;
   if (o.music && typeof o.music === "object") style.music = { ...style.music, ...o.music };
   if (OPENAI_VOICES.includes(o.voice)) style.voice = o.voice;
@@ -299,6 +338,8 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
     seed,
     date: new Date().toISOString(),
     format: script.format || format,
+    fitur: script.fitur,
+    bentuk: script.bentuk,
     topic: script.topic || topic,
     source,
     promo,
