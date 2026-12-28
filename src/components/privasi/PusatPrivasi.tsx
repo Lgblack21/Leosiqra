@@ -135,7 +135,7 @@ export function PusatPrivasi({
         </span>
         <div>
           <h2 className="fs-16 font-bold text-white">{tp('pusat')}</h2>
-          <p className="mt-0.5 fs-13 leading-relaxed text-slate-300">{tp('pusatDesk')}</p>
+          <p className="mt-0.5 fs-13 leading-relaxed text-white/70">{tp('pusatDesk')}</p>
         </div>
       </div>
 
