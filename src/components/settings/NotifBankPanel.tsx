@@ -20,6 +20,7 @@ export function NotifBankPanel() {
   const [semua, setSemua] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
   const [lewat, setLewat] = useState(false);
+  const [bantuan, setBantuan] = useState(false);
   const tp = useTeksPrivasi();
   const diizinkan = Boolean(status?.diizinkan);
   const aktif = diizinkan && paket.length > 0;
@@ -124,9 +125,10 @@ export function NotifBankPanel() {
         <div className="space-y-2">
           <button
             type="button"
-            onClick={() =>
-              void NotifBank.bukaIzin().catch(() => toast.error(tr('Pengaturan Android tidak bisa dibuka.')))
-            }
+            onClick={() => {
+              setBantuan(true);
+              void NotifBank.bukaIzin().catch(() => toast.error(tr('Pengaturan Android tidak bisa dibuka.')));
+            }}
             className="min-h-12 w-full rounded-full bg-slate-900 px-4 fs-14 font-bold text-white"
           >
             {tp('nrYa')}
@@ -147,17 +149,38 @@ export function NotifBankPanel() {
             {tp('nrPelajari')}
           </a>
           <p className="px-1 fs-12 leading-relaxed text-slate-500">
-            {tr(
-              'Tombol izinnya abu-abu? Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih “Izinkan setelan yang dibatasi”, lalu ulangi.',
-            )}{' '}
+            {tr('Di layar izin Android cukup centang Notifikasi dan Senyap. Real-time dan Percakapan tidak perlu.')}
+          </p>
+          <div className="rounded-2xl ring-1 ring-slate-200">
             <button
               type="button"
-              onClick={() => void NotifBank.bukaInfoAplikasi().catch(() => undefined)}
-              className="font-semibold text-indigo-600"
+              aria-expanded={bantuan}
+              onClick={() => setBantuan(!bantuan)}
+              className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-left fs-13 font-semibold text-slate-800"
             >
-              {tr('Buka Info aplikasi')}
+              {tr('Muncul tulisan “Setelan terbatas”?')}
+              <ChevronDown size={16} className={cn('shrink-0 text-slate-400', bantuan && 'rotate-180')} />
             </button>
-          </p>
+            {bantuan && (
+              <div className="space-y-3 px-4 pb-4 fs-13 leading-relaxed text-slate-600">
+                <p>{tr('Android menahan izin ini untuk aplikasi yang dipasang dari luar Play Store. Bukanya sekali saja:')}</p>
+                <ol className="list-decimal space-y-1.5 pl-5">
+                  <li>{tr('Di tulisan “Setelan terbatas”, ketuk Oke, lalu kembali ke sini.')}</li>
+                  <li>{tr('Ketuk tombol Buka Info aplikasi di bawah.')}</li>
+                  <li>{tr('Ketuk titik tiga di kanan atas, pilih “Izinkan setelan terbatas”, lalu masukkan PIN atau sidik jari.')}</li>
+                  <li>{tr('Kembali ke sini dan ketuk Aktifkan Notification Reader lagi.')}</li>
+                </ol>
+                <p>{tr('Titik tiganya tidak ada? Coba nyalakan izinnya dulu sampai tulisan “Setelan terbatas” muncul, baru buka Info aplikasi.')}</p>
+                <button
+                  type="button"
+                  onClick={() => void NotifBank.bukaInfoAplikasi().catch(() => toast.error(tr('Pengaturan Android tidak bisa dibuka.')))}
+                  className="min-h-11 w-full rounded-full bg-slate-100 px-4 font-semibold text-slate-800"
+                >
+                  {tr('Buka Info aplikasi')}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-3">

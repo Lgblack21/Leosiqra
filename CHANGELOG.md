@@ -268,6 +268,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
 | 4.82.0 | 29 Des 2026 | Permintaan masuk langsung muncul, pindah HP lebih cepat |
 | 4.83.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
+| 4.83.2 | 29 Des 2026 | Izin baca notifikasi lebih gampang dinyalakan |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -281,6 +282,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.83.2 — 2026-12-29 — Izin baca notifikasi lebih gampang dinyalakan
+
+- Muncul tulisan "Setelan terbatas" waktu menyalakan pembaca notifikasi? Langkah bukanya sekarang ada di bawah tombolnya, satu per satu.
+- Kamu juga diberi tahu mana yang perlu dicentang: cukup Notifikasi dan Senyap.
 
 ## 4.83.0 — 2026-12-29 — Tanggal merah sekarang ada ceritanya
 

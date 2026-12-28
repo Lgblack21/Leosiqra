@@ -2,11 +2,15 @@ package com.leosiqra.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.provider.Telephony;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -30,6 +34,26 @@ final class AplikasiTerlarang {
 
     static boolean dikenal(String paket, String nama) {
         return PAKET.contains(paket) || NAMA.matcher(nama).find();
+    }
+
+    static List<String> terpasang(Context c) {
+        PackageManager pm = c.getPackageManager();
+        Set<String> calon = new HashSet<>(PAKET);
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
+            calon.add(r.activityInfo.packageName);
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:0")), 0))
+            calon.add(r.activityInfo.packageName);
+        List<String> hasil = new ArrayList<>();
+        for (String p : calon) {
+            if (p.equals(c.getPackageName())) continue;
+            try {
+                pm.getApplicationInfo(p, 0);
+            } catch (PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            if (diblokir(c, p)) hasil.add(p);
+        }
+        return hasil;
     }
 
     static boolean diblokir(Context c, String paket) {
