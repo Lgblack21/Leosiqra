@@ -6,10 +6,10 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 |---|---|
 | `src/index.ts` | Pintu masuk server dan API yang belum dipisah |
 | `src/dasar/` | Alat umum: jawaban HTTP, tanggal, kripto, batas percobaan, paket, bahasa |
-| `src/akun/` | Login, sesi, Google, 2FA, lupa sandi, perangkat, kunci aplikasi, preferensi |
-| `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs |
-| `src/langganan/` | Harga paket, pembayaran member, koin LSQ, Langgananku |
-| `src/admin/` | Persetujuan pembayaran, log admin |
+| `src/akun/` | Login, sesi, Google, 2FA, sandi, perangkat, kunci aplikasi, preferensi, profil, setup awal, privasi, reset dan hapus akun |
+| `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs, kategori, mata uang |
+| `src/langganan/` | Harga paket, pembayaran member, koin LSQ, kode teman, Langgananku |
+| `src/admin/` | Persetujuan pembayaran, pengguna, koin, pengaturan, log admin |
 | `src/ai/` | Chat Leo, baca struk dan teks, suara, pindai kartu, jatah harian, kunci OpenRouter |
 | `src/makan/` | Makanku: catatan makan, analisis foto dan ketikan, target kalori |
 | `src/olahraga/` | Olahragaku: profil, program 4 minggu, coach, kebiasaan, pengingat jendela makan |
@@ -104,4 +104,12 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Alat MCP yang mengubah uang butuh izin tulis dan akun PRO. `add_transaction` memakai `idempotency_key` supaya panggilan ulang tidak dobel.
 - Kode OAuth atau refresh token yang dipakai dua kali memutus sambungannya. `redirect_uri` harus sama persis dengan yang didaftarkan, dan kalau tidak cocok jangan dialihkan ke sana.
 - Nama aplikasi AI bisa diisi siapa saja, jadi tanda resmi dilihat dari domain `redirect_uri`.
+- Paket, status, dan masa aktif tidak bisa diubah lewat profil. Hanya lewat persetujuan pembayaran atau admin.
+- Tabel atau folder R2 baru yang menyimpan data user wajib ditambah di `hapus-akun.ts`.
+- Menonaktifkan dan mengaktifkan lagi akun sama-sama mencabut sesi, token AI, dan tautan feed, dalam satu `batch` dengan perubahan statusnya.
+- Data verifikasi untuk admin tidak memuat sandi, PIN, kode, saldo, atau nominal transaksi.
+- Hadiah koin dicairkan saat halaman koin dibuka dan aman diulang karena `idem_key`. Hadiah kode teman hanya satu tingkat.
+- Profil developer dan identitas pengelola hanya bisa diubah superadmin.
+- Ganti nama kategori mengubah transaksi, budget, dan jadwal rutin dalam satu `batch`. Nama sistem (hutang, transfer, tabungan, investasi) tidak boleh dipakai.
+- `CATEGORY_TEMPLATE` di `uang/template-kategori.ts` harus sama dengan `src/lib/defaultCategories.ts`, dan hanya menambah, tidak pernah mengubah kategori yang sudah ada.
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
