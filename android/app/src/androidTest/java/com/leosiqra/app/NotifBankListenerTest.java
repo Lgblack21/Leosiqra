@@ -77,6 +77,7 @@ public class NotifBankListenerTest {
     @Before
     public void siap() throws Exception {
         NotifBankSimpanan.hapusSemua(c);
+        c.getSystemService(NotificationManager.class).cancelAll();
         sh("pm grant " + c.getPackageName() + " android.permission.POST_NOTIFICATIONS");
         sh("cmd notification allow_listener " + c.getPackageName() + "/" + NotifBankListener.class.getName());
         Thread.sleep(3000);

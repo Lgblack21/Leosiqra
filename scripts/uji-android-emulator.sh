@@ -7,7 +7,7 @@ sed -i '/_filter_types/d' "$manifes"
 ./gradlew --no-daemon :app:assembleDebug
 cp /tmp/manifes-baru.xml "$manifes"
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb shell cmd notification allow_listener com.leosiqra.app/com.leosiqra.app.NotifBankListener || true
+adb shell cmd notification allow_listener com.leosiqra.app/com.leosiqra.app.NotifBankListener
 
 (while sleep 15; do adb emu sms send 5550100 "Kode OTP 482913 untuk transfer Rp99.000" >/dev/null 2>&1 || true; done) &
 sms=$!
