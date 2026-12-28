@@ -135,7 +135,7 @@ export function captionThreads(caption: string): { teks: string; topik?: string 
   const blok = caption.trim().split(/\n{2,}/);
   let tagar: string[] = [];
   if (/^(#\S+\s*)+$/.test(blok.at(-1) ?? "")) tagar = (blok.pop() ?? "").trim().split(/\s+/);
-  const situs = blok.findLastIndex((b) => /https:\/\/www\.leosiqra\.com\//.test(b));
+  const situs = blok.map((b) => /https:\/\/www\.leosiqra\.com\//.test(b)).lastIndexOf(true);
   const ajakan = situs > 0 ? blok.splice(situs, 1)[0].replace(/utm_source=[^&\s]+/, "utm_source=threads") : "";
   const ekor = ajakan && panjangThreads(ajakan) < THREADS_MAKS / 2 ? `\n\n${ajakan}` : "";
   const teks = potong(blok.join("\n\n"), THREADS_MAKS - panjangThreads(ekor)) + ekor;

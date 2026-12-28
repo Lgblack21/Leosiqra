@@ -138,7 +138,7 @@ export const bersihkanBuktiYatim = async (env: EnvBukti) => {
   const batas = Date.now() - 2 * HARI_MS;
   let cursor: string | undefined;
   do {
-    const hal: R2Objects = await bucket.list({ prefix: `${FOLDER_BUKTI}/`, cursor });
+    const hal: Awaited<ReturnType<R2Bucket["list"]>> = await bucket.list({ prefix: `${FOLDER_BUKTI}/`, cursor });
     // "lama-" = salinan pindahkanBuktiLama yang barisnya mungkin belum diarahkan; jangan disentuh.
     const buang = hal.objects.filter((o) => o.uploaded.getTime() < batas && !dipakai.has(o.key) && !o.key.includes("/lama-")).map((o) => o.key);
     if (buang.length) await bucket.delete(buang);

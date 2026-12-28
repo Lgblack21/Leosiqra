@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
 // Bahasa untuk layar depan aplikasi (layar kunci, layar masuk, halaman kata sandi).
 // Tahap pertama: hanya layar-layar ini. Isi aplikasi lainnya masih bahasa Indonesia
 // (menerjemahkan seluruh aplikasi = pekerjaan terpisah yang lebih besar).
-export type Bahasa = 'id' | 'en' | 'zh';
+import type { Bahasa } from './bahasa/jenis';
+export type { Bahasa };
 export const DAFTAR_BAHASA: { kode: Bahasa; label: string; nama: string }[] = [
   { kode: 'id', label: 'ID', nama: 'Bahasa Indonesia' },
   { kode: 'en', label: 'EN', nama: 'English' },

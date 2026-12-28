@@ -2957,7 +2957,7 @@ async function handlePromoTelegram(request: Request, env: Env) {
   if (video instanceof File) {
     if (video.size > PROMO_MAX_VIDEO_BYTES) return json({ error: "Video terlalu besar." }, { status: 413 });
     const out = new FormData();
-    out.append("chat_id", env.TELEGRAM_CHAT_ID);
+    out.append("chat_id", env.TELEGRAM_CHAT_ID as string);
     out.append("supports_streaming", "true");
     if (PROMO_ID_RE.test(id)) {
       const rows = [PROMO_RATINGS.map((label, n) => ({ text: label, callback_data: `r:${id}:${n + 1}` }))];
@@ -21283,7 +21283,7 @@ const terimaEmailMasuk = (env: Env, pesan: PesanEmail) =>
       // Tanpa izin AI, email yang formatnya belum dikenal masuk Kotak Masuk kosong untuk diisi sendiri.
       if (await izinKurang(env.DB, userId, ["ai"])) return { ok: false, bukanTransaksi: false };
       const ai = await aiExtractTransaction(env, userId, { text: teks });
-      return ai.ok ? ai : { ok: false, bukanTransaksi: aiSaysNotTransaction(ai) };
+      return ai.ok ? { ok: true, suggestion: { ...ai.suggestion, date: ai.suggestion.date ?? null } } : { ok: false, bukanTransaksi: aiSaysNotTransaction(ai) };
     },
     kabari: async (userId, judul, isi, url) => {
       // Usulannya sudah tersimpan: push yang gagal tidak boleh membuat emailnya dikirim ulang.
@@ -21326,12 +21326,12 @@ async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   try {
     if (!sub && request.method === "GET") {
       const kolom = "id, source, status, title, sender, suggestion_json, received_at, created_at";
-      const [baru, disimpan] = await env.DB.batch<BarisInbox>([
+      const [baru, disimpan] = await env.DB.batch([
         env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`).bind(userId),
         env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'DISIMPAN' AND created_at > ? ORDER BY created_at DESC LIMIT 100`)
           .bind(userId, new Date(Date.now() - 7 * 86400_000).toISOString()),
       ]);
-      const items = susunInbox([...(baru.results ?? []), ...(disimpan.results ?? [])]);
+      const items = susunInbox([...(baru.results ?? []), ...(disimpan.results ?? [])] as BarisInbox[]);
       const email = await statusEmail(env.DB, userId).catch((error) => {
         if (tabelEmailBelumAda(error)) return null; // migrasi 0058 belum dijalankan
         throw error;

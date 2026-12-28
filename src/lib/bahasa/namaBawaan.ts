@@ -1,4 +1,4 @@
-import type { Bahasa } from '@/lib/bahasaDepan';
+import type { Bahasa } from './jenis';
 
 // Nama yang dibuat Leosiqra sendiri: kategori template (lib/defaultCategories.ts), kategori otomatis
 // dari fitur, dan nama tanggal merah. Dipakai HANYA untuk tampilan. Transaksi menyimpan nama kategori
