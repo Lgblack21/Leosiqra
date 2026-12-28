@@ -29,19 +29,9 @@
     },
     {
       "type": "cta",
-      "text": "Nyatet pengeluaran?",
+      "text": "Biar catatannya jalan",
       "button": "Coba gratis 14 hari",
-      "say": "Kamu A atau B? Coba gratis di leosiqra titik com.",
-      "pilih": [
-        {
-          "emoji": "✍️",
-          "teks": "Rajin manual"
-        },
-        {
-          "emoji": "😴",
-          "teks": "Sering lupa"
-        }
-      ]
+      "say": "Coba gratis di leosiqra titik com."
     }
   ],
   "caption": "Tidak ada yang tercatat sebelum kamu tekan Simpan ✅ Kotak Masuk membaca email bank yang kamu teruskan, lalu menyiapkan catatannya. Di Android bisa juga dari notifikasi.",

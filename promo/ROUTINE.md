@@ -21,32 +21,37 @@ ada dulu — tapi tetap maksimal 1 video terkirim per hari: kalau draft sudah
 sinkronisasi ke LGBLACK Tower (kantor 3D Bos). Setiap sesi WAJIB: baca otak
 tim → kerja → tulis pelajaran + status ke Tower.
 
-## Prinsip konten — JELAS, BAGUS, BEDA TIAP HARI (arahan Bos 2026-12-28)
+## Prinsip konten — MIKIR SENDIRI, JELAS, BAGUS, BEDA TIAP HARI (arahan Bos 2026-12-28)
 
-Bos: "suruh yang jelas buat kontennya, terus buat bagus juga, jangan yang sama terus dibuat, harus
-beda setiap harinya, apalagi kita banyak fitur". Bagian ini **mengalahkan** playbook R2, `otak/*`,
-kampanye mingguan, dan eksperimen lama kalau isinya bertentangan (termasuk pelajaran "istilah gamer
-menaikkan views"). Hapus aturan yang bertentangan dari playbook dan otak saat kamu menemukannya.
+Bos: "buat bot nya pintar bisa mikir sendiri buat konten nya, jangan terpaku dari gua harus beri
+perintah". Dan sebelumnya: "suruh yang jelas, buat bagus juga, harus beda setiap harinya, apalagi kita
+banyak fitur". Bagian ini **mengalahkan** playbook R2, `otak/*`, kampanye mingguan, dan eksperimen lama
+kalau isinya bertentangan (termasuk pelajaran "istilah gamer menaikkan views"). Hapus aturan yang
+bertentangan dari playbook dan otak saat kamu menemukannya.
 
-1. **Jelas.** Satu video = satu fitur. Orang yang belum kenal Leosiqra harus bisa menjawab "ini fitur
+1. **Mikir sendiri.** Kamu yang memutuskan fitur, sudut cerita, bentuk, naskah, dan gaya setiap hari.
+   Jangan menunggu perintah, jangan bertanya, dan jangan melewatkan hari karena tidak ada arahan. Catatan
+   dan rating Bos adalah masukan yang harus dipatuhi kalau ada, bukan syarat untuk mulai. Tidak ada
+   jadwal fitur atau naskah jadi: `node promo/jadwal.mjs` hanya memberi bahan.
+2. **Jelas.** Satu video = satu fitur. Orang yang belum kenal Leosiqra harus bisa menjawab "ini fitur
    apa dan gunanya apa" dari dua scene pertama. Pakai kata biasa. **Dilarang istilah game** (quest,
    boss, debuff, patch notes, save game, party…) dan kiasan yang harus ditebak, kecuali untuk fitur
    Level. Yang diucapkan harus sama dengan yang sedang tampil di layar.
-2. **Bagus.** Tunjukkan layar aplikasi asli (`device`, `layar`, atau `hook` dengan `shot`). Ilustrasi
-   `phone` hanya untuk fitur tanpa rekaman: voice, tax, level.
-3. **Beda tiap hari.** Fitur, bentuk, dan gaya sudah dijadwalkan: `node promo/jadwal.mjs` (hari ini) atau
-   `node promo/jadwal.mjs kalender` (sebulan). 31 fitur × 8 bentuk, kombinasinya baru berulang sesudah
-   248 hari. Ikuti jadwal. Boleh menukar fitur hanya kalau ada momen kuat atau catatan Bos, dan
-   `beda.mjs` tetap harus lolos.
-4. **Naskah siap pakai.** Kalau `promo/naskah/<tanggal>.json` ada, itu naskah hari ini: baca, perbaiki
-   yang kurang enak, jangan ganti fitur atau bentuknya. Kalau tidak ada, tulis sendiri dengan melihat
-   naskah di folder itu sebagai contoh kualitas.
-5. Hitungan boleh kalau membantu menjelaskan fiturnya, dan angkanya harus benar.
+3. **Bagus.** Tunjukkan layar aplikasi asli (`device`, `layar`, atau `hook` dengan `shot`). Ilustrasi
+   `phone` hanya untuk fitur tanpa rekaman: voice, tax, level. Latar harus hidup dan cocok dengan
+   ceritanya, lihat "Latar". Bos menolak latar polos dan bola atau cincin melayang.
+4. **Beda tiap hari.** Pilih yang lama tidak tampil. Boleh membuat bentuk baru dengan nama sendiri dan
+   susunan scene sendiri; 8 bentuk di `jadwal.mjs` hanya titik awal. Usahakan minimal satu bentuk
+   baru tiap minggu.
+5. **Interaktif hanya pada harinya: Rabu, Jumat, Minggu** (`HARI_INTERAKTIF` di `jadwal.mjs`). Hari itu
+   boleh memakai pertanyaan A/B (`pilih`), kuis, dan efek ketukan. Hari lain tutup dengan ajakan biasa.
+6. Hitungan boleh kalau membantu menjelaskan fiturnya, dan angkanya harus benar.
 
 `node promo/beda.mjs <naskah.json>` menolak naskah yang memakai istilah game, tidak menyebut fiturnya di
-dua scene pertama, tidak punya rekaman fiturnya, atau mirip riwayat (fitur 14 video, bentuk dan susunan
-4 video, warna 3 video, kalimat pembuka 45 video). `make.mjs` menjalankan pemeriksaan yang sama dan
-berhenti kalau gagal. Perbaiki naskahnya, jangan matikan pemeriksanya.
+dua scene pertama, tidak punya rekaman fiturnya, memakai `pilih` atau kuis di luar hari interaktif, atau
+mirip riwayat (fitur 14 video, latar 5, bentuk dan susunan 4, warna 3, kalimat pembuka 45).
+`make.mjs` menjalankan pemeriksaan yang sama dan berhenti kalau gagal. Perbaiki naskahnya, jangan
+matikan pemeriksanya.
 
 ## Gambar promo (dibuat Bos, sejak 2026-12-27)
 
@@ -96,11 +101,15 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
 1. Baca riwayat ±30 entri terakhir + `out/lessons.md` + playbook. **Rating dan
    catatan pemilik adalah sinyal terpenting** — ikuti yang 🔥, hindari pola 👎,
    patuhi catatannya.
-2. Jalankan `node promo/jadwal.mjs`: fitur, bentuk, dan gaya hari ini. Buka `promo/naskah/<tanggal>.json`
-   kalau ada.
-3. Kalau tidak ada naskah siap: tulis **5 sudut cerita** untuk fitur itu dalam bentuk hari ini (kalimat
-   pembuka, masalah sehari-hari, rekaman yang dipakai). Pakai topi **Tim Analisis**: skor 1–10 untuk
-   kejelasan, relevansi, dan beda dari 7 video terakhir. Pilih 1, tulis alasannya.
+2. Sesudah `npm ci` di `promo/`, jalankan `node promo/jadwal.mjs` (dengan `PROMO_SECRET`): apakah hari ini interaktif, fitur yang paling
+   lama tidak tampil, bentuk, warna, dan latar yang belum lama dipakai, serta 10 video terakhir.
+3. Cari ide sendiri. Tulis **8 ide** dari minimal 5 fitur berbeda, masing-masing dengan kalimat pembuka,
+   masalah sehari-hari yang konkret, rekaman yang dipakai, bentuk, dan suasana visualnya. Sumber ide:
+   fitur yang lama tidak tampil, momen kalender yang dekat (gajian, akhir bulan, libur, lapor pajak,
+   awal tahun), kebiasaan uang yang sering dialami orang, dan pola dari video yang views atau
+   ratingnya bagus. Pakai topi **Tim Analisis**: skor 1–10 untuk kejelasan, relevansi, daya tarik dua
+   detik pertama, dan beda dari 10 video terakhir. Buang ide yang bisa dipakai aplikasi lain tanpa
+   diubah. Pilih 1, tulis alasannya di draft. Ide kedua disimpan sebagai cadangan hari ini.
 4. Semua video `promo: true`, dengan `fitur` dan `bentuk` terisi.
 5. **Senin saja — Tim Promosi**: kampanye minggu ini (tema, seri 5 video,
    target views/rating) → simpan di draft `campaign` dan pakai sepanjang minggu
@@ -118,8 +127,10 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
 
 ## Sesi 2 — 11:30 Naskah & Review
 
-1. Ambil draft. Tulis naskah lengkap (format di bawah), termasuk caption &
-   hashtag.
+1. Ambil draft. Tulis naskah lengkap (format di bawah), termasuk `style`, caption &
+   hashtag. Tulis dua versi kalimat pembuka, pakai yang lebih jelas. `promo/naskah/contoh/` berisi 7 naskah
+   untuk melihat mutu dan format. Jangan menyalinnya; pakai langsung hanya kalau sesi ide atau naskah
+   gagal dan waktunya habis.
 2. Review kritis sebagai Tim Analisis: klaim hanya dari `content.mjs`,
    matematika benar, tanpa merek lain, `say` enak diucapkan (angka pakai kata),
    hook ≤ 6 kata, total narasi ≤ 75 kata — dicek dengan
@@ -227,7 +238,8 @@ curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan s
 
 ```json
 {
-  "fitur": "langganan", "bentuk": "chat", "format": "fitur", "topic": "…", "promo": true,
+  "fitur": "langganan", "bentuk": "nama bentuk, boleh baru", "format": "fitur", "topic": "…", "promo": true,
+  "style": { "palette": "ocean", "background": "pita", "transition": "kubus", "font": "Poppins", "subtitle": "pill", "teks": "sapu" },
   "scenes": [
     { "type": "hook", "text": "maks 6 kata", "emoji": "🐷", "say": "…" },
     { "type": "hook", "text": "maks 6 kata", "shot": "usahaku", "say": "…" },
@@ -240,14 +252,15 @@ curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan s
       "focus": 0.3, "mulai": 0.2, "angkat": "Laba bersih", "text": "maks 4 kata", "say": "…" },
     { "type": "quiz", "question": "…", "options": ["…", "…", "…"], "answer": 1, "say": "…" },
     { "type": "number|list|mythfact|phone", "…": "seperti sebelumnya" },
-    { "type": "cta", "text": "pertanyaan pendek", "pilih": [{ "emoji": "😌", "teks": "…" }, { "emoji": "😵", "teks": "…" }],
-      "button": "Coba gratis 14 hari", "say": "Kamu A atau B? …" }
+    { "type": "cta", "text": "ajakan pendek", "button": "Coba gratis 14 hari", "say": "…" }
   ],
   "caption": "1–3 kalimat + emoji + ajakan komentar/simpan",
   "hashtags": ["#…", "…"]
 }
 ```
-- `style` tidak perlu diisi: warna, latar, transisi, huruf, dan subtitle ikut jadwal.
+- `style` kamu yang pilih sesuai cerita. Yang tidak diisi otomatis memakai pilihan yang paling lama tidak
+  dipakai. `palette` boleh nama dari `PALETTES` atau warna sendiri: `{ "name", "bg1", "bg2", "accent",
+  "pop", "text", "card", "ink" }`, semua `#rrggbb`.
 - 4–6 scene, terakhir `cta`, pembuka sesuai bentuknya. `say` = yang diucapkan voice-over (angka ditulis
   dengan kata, maks 25 kata/scene, total ≤ 75 kata).
 - `mulai` (0–0,8) = rekaman dimulai dari bagian itu. Pakai supaya dua scene dengan `shot` sama tidak
@@ -259,17 +272,52 @@ curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan s
 - `angkat` = tulisan di dalam satu kartu di layar. Kartu itu keluar dari HP, membesar, lalu kembali.
   Pilih kartu yang sedang dibicarakan. Kosong = dipilih otomatis, `false` = tidak ada. Kalau tulisannya
   tidak ketemu, log menyebut kartu yang tersedia. Cek hasilnya di `--cuplik`.
-- Kamera mendekat dan riak muncul sendiri di tempat yang diketuk dalam rekaman. Bunyi ketuk ikut dibuat.
-- `pilih` di `cta` = dua jawaban A dan B supaya penonton menulis pilihannya di komentar. Pakai di tiap
-  video, pertanyaannya tentang kebiasaan mereka dan beda tiap hari. Jangan menampilkan hasil suara karangan.
+- Di hari interaktif, kamera mendekat dan riak muncul sendiri di tempat yang diketuk dalam rekaman, lengkap
+  dengan bunyinya. Di hari lain efek itu mati sendiri.
+- `pilih` di `cta`, hanya Rabu, Jumat, Minggu: `"pilih": [{ "emoji": "😌", "teks": "…" }, { "emoji": "😵", "teks": "…" }]`,
+  dua jawaban A dan B supaya penonton menulis pilihannya di komentar. Pertanyaannya tentang kebiasaan
+  mereka dan beda tiap kali. Jangan menampilkan hasil suara karangan.
 - Semua nama `shot` ada di `record.mjs` (`SHOTS`), termasuk apa yang "jari" lakukan. Tiap fitur di
   `content.mjs` menyebut shot miliknya. `focus` = bagian layar yang didekati kamera `push` (0 atas … 1
   bawah). Rekaman yang masih menampilkan merek lain ditolak otomatis: tambahkan gantinya di `MEREK`.
 - Suara: biarkan `plan.mjs` memilih acak (field `voice` dikosongkan) — 8 suara
   `coral|shimmer|sage|alloy|ash|ballad|echo|verse`, tidak sama dengan kemarin.
   Isi `voice` sendiri HANYA kalau rating/catatan pemilik jelas menyukai suara tertentu.
-- Gaya lain ada di `plan.mjs` (`PALETTES`, `BACKGROUNDS` termasuk latar 3D
-  `studio`/`bokeh`, `FONTS`, `TRANSITIONS`, `SUBTITLE_STYLES`).
+- Pilihan gaya lain ada di `plan.mjs` (`PALETTES`, `FONTS`, `TRANSITIONS`, `SUBTITLE_STYLES`, `TEKS`).
+
+## Latar
+
+Pilih latar yang mendukung cerita, semuanya bergerak dan mengikuti warna video:
+
+| Nama | Isi | Cocok untuk |
+|---|---|---|
+| `sutra` | kain sutra berlipat | tenang, tabungan, rapor |
+| `pita` | pita 3D melengkung | ringan, banyak langkah |
+| `lorong` | lorong lampu menjauh | cepat, scan, input cepat |
+| `samudra` | gelombang titik 3D | data, statistik, pasar |
+| `gunung` | pegunungan dan matahari | target, rencana, olahraga |
+| `kota` | kota malam dengan jendela menyala | usaha, belanja, gajian |
+| `kertas` | lapisan kertas potong | catatan, pajak, cerita |
+| `kaca` | kaca bergaris dengan cahaya di belakangnya | modern, AI, rekening |
+| `cahaya` | sorot cahaya dari sudut | pengumuman, perubahan |
+| `balok` | dinding balok isometrik | barang, budget, menyusun |
+
+**Bikin latar sendiri** kalau ada ide yang lebih pas (dianjurkan minimal sekali seminggu). Tulis di naskah,
+jadi ikut tersimpan di draft dan tidak perlu mengubah kode:
+
+```json
+"style": { "palette": "ocean", "latar": { "nama": "hujan koin", "glsl": "vec3 latar(vec2 p, float t){ vec3 c = mix(B, A, smoothstep(-0.8, 0.6, p.y)); return c; }" } }
+```
+
+- Isinya GLSL WebGL 1 dengan fungsi `vec3 latar(vec2 p, float t)`. `p.x` dari -0,5 (kiri) sampai 0,5, `p.y`
+  dari -0,89 (bawah) sampai 0,89, `t` dalam detik. Fungsi bantu lain boleh ditulis sebelum `latar`.
+- Yang tersedia: warna `A` (bg1), `B` (bg2), `C` (accent), `D` (pop), `terang` (1 = warna terang),
+  `adegan` (naik 1 tiap ganti scene), `irama` (1 ke 0 tiap ketukan musik), `acak(vec2)`, `derau(vec2)`,
+  `awan(vec2)`, `putar(sudut)`. Contoh yang bagus ada di `latar.mjs`.
+- Beri kedalaman, cahaya, dan gerak. Jangan polos, jangan bola atau cincin melayang, jangan tulisan.
+- Bagian atas diredupkan otomatis supaya judul terbaca. `make.mjs` menolak kalau kontrasnya kurang atau
+  GLSL-nya salah, dan menyebut barisnya. Dua kali gagal: ganti ke latar bernama.
+- Selalu lihat hasilnya di `out/cuplik.jpg` sebelum render penuh.
 
 ## Menambah sesuatu yang baru (dianjurkan, di sesi 3)
 

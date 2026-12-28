@@ -28,19 +28,9 @@
     },
     {
       "type": "cta",
-      "text": "Siapa yang lebih boros?",
+      "text": "Ajak dia catat bareng",
       "button": "Kirim ke pasanganmu",
-      "say": "Kirim video ini ke dia, terus coba gratis di leosiqra titik com.",
-      "pilih": [
-        {
-          "emoji": "🙋",
-          "teks": "Aku"
-        },
-        {
-          "emoji": "👉",
-          "teks": "Dia"
-        }
-      ]
+      "say": "Kirim video ini ke dia, terus coba gratis di leosiqra titik com."
     }
   ],
   "caption": "Uang rumah dipakai berdua, catatannya jangan di satu orang 🏠 Dompet Bersama bisa buat pasangan, keluarga, atau patungan kos. Tag orang yang mau kamu ajak.",

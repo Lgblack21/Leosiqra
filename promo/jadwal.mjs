@@ -1,4 +1,6 @@
 import { FEATURES } from "./content.mjs";
+import { fiturDari } from "./fitur.mjs";
+import { LATAR } from "./latar.mjs";
 
 export const BENTUK = [
   { id: "chat", label: "Obrolan dua teman", hook: "chat", cta: "kartu", susunan: ["chat", "device", "device", "cta"],
@@ -25,38 +27,73 @@ export const URUTAN = [
   "makan", "voice", "wallet", "recurring", "level", "stats", "tax", "offline",
 ];
 
+export const HARI_INTERAKTIF = ["Rabu", "Jumat", "Minggu"];
+const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const PALET = ["cream", "sunset", "ocean", "mint", "indigo", "rose", "emerald", "neon", "grape", "midnight"];
-const LATAR = ["dots", "studio", "waves", "blobs", "bokeh", "grid", "rays"];
 const TRANSISI = ["tembus", "kubus", "flip", "whip", "zoom", "rise", "wipe", "slide", "blur", "spin"];
 const TEKS = ["sapu", "balik", "jatuh", "pop"];
 const HURUF = ["Bricolage Grotesque", "Plus Jakarta Sans", "Archivo Black", "Poppins", "Space Grotesk", "DM Serif Display"];
 const SUBTITEL = ["pill", "karaoke", "bold"];
-const AWAL = Date.UTC(2026, 11, 29);
 const HARI = 86_400_000;
 
 export const tanggalWIB = (d = new Date()) => new Date(d.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-const ambil = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];
 
-export const rencana = (tanggal = tanggalWIB()) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || Number.isNaN(Date.parse(`${tanggal}T00:00:00Z`))) throw new Error(`tanggal tidak valid: ${tanggal}`);
-  const n = Math.round((Date.parse(`${tanggal}T00:00:00Z`) - AWAL) / HARI);
-  const bentuk = ambil(BENTUK, n);
+const waktu = (tanggal) => {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? Date.parse(`${tanggal}T00:00:00Z`) : NaN;
+  if (Number.isNaN(t)) throw new Error(`tanggal tidak valid: ${tanggal}`);
+  return t;
+};
+export const namaHari = (tanggal) => NAMA_HARI[new Date(waktu(tanggal)).getUTCDay()];
+export const hariInteraktif = (tanggal = tanggalWIB()) => HARI_INTERAKTIF.includes(namaHari(tanggal));
+export const latarDari = (h) => h.latar ?? h.style?.split?.("/")[0];
+
+const palingLama = (pilihan, riwayat, baca, n) => {
+  const terakhir = new Map();
+  riwayat.forEach((h, i) => [baca(h)].flat().forEach((x) => terakhir.set(x, i)));
+  return pilihan
+    .map((x, i) => ({ x, lalu: terakhir.get(x) ?? -1, i: (i - (n % pilihan.length) + pilihan.length) % pilihan.length }))
+    .sort((a, b) => a.lalu - b.lalu || a.i - b.i)
+    .map((y) => y.x);
+};
+
+export const bahan = (tanggal = tanggalWIB(), riwayat = []) => {
+  const n = Math.round(waktu(tanggal) / HARI);
+  const lama = riwayat.filter((h) => h && typeof h === "object");
+  const interaktif = hariInteraktif(tanggal);
+  const potong = (i) => (h) => (h.style?.split?.("/") ?? [])[i];
   return {
     tanggal,
-    fitur: FEATURES.find((f) => f.id === ambil(URUTAN, n)),
-    bentuk,
-    style: { palette: ambil(PALET, n), background: ambil(LATAR, n), transition: ambil(TRANSISI, n), font: ambil(HURUF, n), subtitle: ambil(SUBTITEL, n), teks: ambil(TEKS, n) },
+    hari: namaHari(tanggal),
+    interaktif,
+    fitur: palingLama(URUTAN, lama, fiturDari, n).map((id) => FEATURES.find((f) => f.id === id)),
+    bentuk: palingLama(BENTUK.map((b) => b.id), lama, (h) => h.bentuk, n).map((id) => BENTUK.find((b) => b.id === id)).filter((b) => interaktif || b.id !== "kuis"),
+    palette: palingLama(PALET, lama, (h) => h.palette, n),
+    background: palingLama(Object.keys(LATAR), lama, latarDari, n),
+    transition: palingLama(TRANSISI, lama, potong(1), n),
+    font: palingLama(HURUF, lama, potong(2), n),
+    subtitle: palingLama(SUBTITEL, lama, potong(3), n),
+    teks: palingLama(TEKS, lama, (h) => h.teks, n),
   };
 };
 
-export const kalender = (dari = tanggalWIB(), jumlah = 31) =>
-  Array.from({ length: jumlah }, (_, i) => rencana(new Date(Date.parse(`${dari}T00:00:00Z`) + i * HARI).toISOString().slice(0, 10)));
+export const rencana = (tanggal, riwayat) => {
+  const b = bahan(tanggal, riwayat);
+  const { palette, background, transition, font, subtitle, teks } = b;
+  const style = Object.fromEntries(Object.entries({ palette, background, transition, font, subtitle, teks }).map(([k, v]) => [k, v[0]]));
+  return { tanggal: b.tanggal, interaktif: b.interaktif, fitur: b.fitur[0], bentuk: b.bentuk[0], style };
+};
 
 if (process.argv[1] === import.meta.filename) {
-  const [a, b] = process.argv.slice(2);
-  if (a === "kalender") for (const r of kalender(b || undefined)) console.log(`${r.tanggal}  ${r.bentuk.label.padEnd(26)} ${r.fitur.name}`);
-  else {
-    const r = rencana(a);
-    console.log(JSON.stringify({ tanggal: r.tanggal, fitur: r.fitur, bentuk: r.bentuk, style: r.style }, null, 2));
-  }
+  const { ambilRiwayat } = await import("./api.mjs");
+  const riwayat = process.env.PROMO_SECRET ? await ambilRiwayat() : [];
+  if (!process.env.PROMO_SECRET) console.log("PROMO_SECRET tidak ada: riwayat tidak ikut dihitung.\n");
+  const b = bahan(process.argv[2], riwayat);
+  console.log(`${b.hari} ${b.tanggal}: ${b.interaktif ? "HARI INTERAKTIF, boleh pakai pilih A/B dan kuis" : "video biasa, tanpa pilih A/B dan kuis"} (hari interaktif: ${HARI_INTERAKTIF.join(", ")})\n`);
+  console.log("Fitur, dari yang paling lama tidak tampil:");
+  for (const f of b.fitur) console.log(`- ${f.id}: ${f.name}. ${f.fact} Masalah: ${f.masalah} Rekaman: ${f.shots.join(", ") || "belum ada, pakai phone"}`);
+  console.log("\nBentuk yang sudah ada (boleh bikin bentuk baru):");
+  for (const x of b.bentuk) console.log(`- ${x.id} (${x.susunan.join(" > ")}): ${x.guide}`);
+  for (const k of ["palette", "background", "transition", "font", "subtitle", "teks"]) console.log(`\n${k}, dari yang paling lama tidak dipakai: ${b[k].join(", ")}`);
+  console.log("\n10 video terakhir:");
+  for (const h of riwayat.slice(-10)) console.log(`- ${h.date} ${fiturDari(h).join("+") || h.topic} | ${h.bentuk ?? h.format} | ${h.palette} | ${latarDari(h) ?? "-"} | "${h.hook ?? ""}"${h.rating ? ` | rating ${h.rating}` : ""}`);
 }
