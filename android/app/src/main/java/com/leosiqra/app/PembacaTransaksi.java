@@ -33,7 +33,6 @@ final class PembacaTransaksi {
         return Pattern.compile(re, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
-    // "Kode" yang wajar ada di notifikasi transaksi, bukan kode rahasia.
     private static final String KODE_BIASA =
         "(?!\\s+(?:transaksi|referensi|ref|pembayaran|bayar|booking|pesanan|merchant|toko|bank|voucher|promo|swift|billing|va|pelanggan|reference)\\b)";
     private static final Pattern RAHASIA = p(

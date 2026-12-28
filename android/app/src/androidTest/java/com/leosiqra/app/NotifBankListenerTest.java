@@ -117,7 +117,6 @@ public class NotifBankListenerTest {
         assertNotNull("Emulator tanpa aplikasi SMS", sms);
         assertTrue(sms, AplikasiTerlarang.diblokir(c, sms));
         assertFalse(AplikasiTerlarang.diblokir(c, BANK));
-        // Aplikasi SMS apa pun, walau namanya tidak dikenal.
         for (ResolveInfo r : c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:0")), 0))
             assertTrue(r.activityInfo.packageName, AplikasiTerlarang.diblokir(c, r.activityInfo.packageName));
     }

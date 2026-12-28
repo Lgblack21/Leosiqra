@@ -61,7 +61,6 @@ public class NotifBankListener extends NotificationListenerService {
         Context c = getApplicationContext();
         String paket = sbn.getPackageName();
         if (paket.equals(c.getPackageName()) || !NotifBankSimpanan.paket(c).contains(paket)) return;
-        // Diperiksa sebelum isinya dibuka, juga untuk pilihan yang tersimpan dari versi lama.
         if (AplikasiTerlarang.diblokir(c, paket)) return;
         if (sbn.getPostTime() < NotifBankSimpanan.sejak(c)) return;
         Notification n = sbn.getNotification();

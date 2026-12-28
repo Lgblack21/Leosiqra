@@ -89,7 +89,6 @@ public class NotifBankPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= 24 && tersedia() && diizinkan()) NotificationListenerService.requestRebind(service());
     }
 
-    // Pilihan dari versi lama bisa memuat aplikasi SMS atau chat.
     private void lepasYangDiblokir() {
         Context c = getContext();
         Set<String> semua = NotifBankSimpanan.paket(c);
