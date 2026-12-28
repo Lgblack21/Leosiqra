@@ -11,6 +11,7 @@ import { rakitSkema } from "../../scripts/rakit-skema.mjs";
 
 const AKAR = fileURLToPath(new URL("../../", import.meta.url));
 const ALAMAT = "https://www.leosiqra.com";
+export const RAHASIA_PROMO = "rahasia-promo-khusus-tes-32-karakter";
 const RAHASIA = "rahasia-khusus-tes";
 const LAMA = "2026-01-01T00:00:00.000Z";
 export const SANDI = "Rahasia#123";
@@ -94,6 +95,7 @@ export const siapkanServer = () => {
       serviceBindings: { ASSETS: () => new Response("aset", { status: 404 }) },
       bindings: {
         APP_NAME: "Leosiqra",
+        PROMO_SECRET: RAHASIA_PROMO,
         APP_ENV: "production",
         APP_URL: ALAMAT,
         SESSION_COOKIE_NAME: "leosiqra_session",

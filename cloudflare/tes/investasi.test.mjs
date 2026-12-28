@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { hariIni, siapkanServer } from "./alat.mjs";
+import { RAHASIA_PROMO, hariIni, siapkanServer } from "./alat.mjs";
 
 const s = siapkanServer();
 const JALUR = "/api/member/investments";
@@ -165,6 +165,22 @@ describe("nilai pasar", () => {
     assert.deepEqual(await t.uang(), sebelum);
     assert.equal((await t.orang.post(`${JALUR}/refresh-prices`, { force: true })).data.cached, true);
     assert.equal((await t.orang.put(`${JALUR}/gold-buyback`, { price: 5 })).status, 400);
+  });
+
+  test("kiriman harga harian dijaga kuncinya dan dipakai penyegaran harian", async () => {
+    const t = await siapkan();
+    const dana = (await dibuat(t.barang({ name: "Dana Harian", category: "Reksa Dana", unit: "unit", quantity: 1_000, price_per_unit: 1_000, stock_code: "500", exchange_code: "RD" }))).id;
+    const daftar = (jumlah) => ({ items: Array.from({ length: jumlah }, (_, i) => ({ i: String(i + 201), n: `Dana ${i}`, v: 1_100, d: "", t: "", c: "IDR", m: "", s: 1 })) });
+    const kirim = (isi, kunci = RAHASIA_PROMO) => s.pengunjung().post("/api/promo/market-data?kind=funds", isi, { "x-promo-secret": kunci });
+    assert.equal((await kirim(daftar(300), "salah")).status, 401);
+    assert.equal((await kirim(daftar(299))).status, 422);
+    assert.equal((await kirim(daftar(300))).data.count, 300);
+    assert.equal((await t.orang.get("/api/member/market/funds")).data.items.length, 300);
+    const sebelum = await t.uang();
+    await s.cron("0 3 * * *");
+    const { current_value, amount_invested } = await t.baris(dana);
+    assert.deepEqual([current_value, amount_invested], [1_100_000, 1_000_000]);
+    assert.deepEqual(await t.uang(), sebelum);
   });
 
   test("harga dan pencarian saham butuh login dan gagal dengan rapi", async () => {
