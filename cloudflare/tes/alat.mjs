@@ -36,9 +36,30 @@ const lambat = (env) => ({
     },
   },
 });
+const DateAsli = Date;
+let geser = 0;
+globalThis.Date = class extends DateAsli {
+  constructor(...isi) {
+    if (isi.length) super(...isi);
+    else super(DateAsli.now() + geser);
+  }
+  static now() {
+    return DateAsli.now() + geser;
+  }
+};
+const khususTes = async (permintaan, env) => {
+  const isi = await permintaan.json();
+  if ("jam" in isi) {
+    geser = isi.jam ? DateAsli.parse(isi.jam) - DateAsli.now() : 0;
+    return Response.json({});
+  }
+  let ditolak = null;
+  await worker.email({ from: isi.dari, to: isi.ke, raw: new Response(isi.mentah).body, setReject: (alasan) => (ditolak = alasan) }, lambat(env));
+  return Response.json({ ditolak });
+};
 export { RealtimeRoom };
 export default {
-  fetch: (permintaan, env, ctx) => worker.fetch(permintaan, lambat(env), ctx),
+  fetch: (permintaan, env, ctx) => (new URL(permintaan.url).hostname === "khusus.tes" ? khususTes(permintaan, env) : worker.fetch(permintaan, lambat(env), ctx)),
   scheduled: (acara, env, ctx) => worker.scheduled(acara, lambat(env), ctx),
 };
 `;
@@ -112,7 +133,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
         if (permintaan.url === "https://openidconnect.googleapis.com/v1/userinfo") {
           return Response.json({ email: permintaan.headers.get("authorization").slice(7), email_verified: true, name: "Orang Google" });
         }
-        if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" });
+        if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" }, { status: s.resendMati ? 500 : 200 });
         if (s.openRouterHidup && permintaan.url === "https://openrouter.ai/api/v1/key") return Response.json({ data: { label: "tes", usage: 0 } });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
         const palsu = Object.keys(s.palsu).find((awal) => permintaan.url.startsWith(awal));
@@ -210,6 +231,13 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
     return jawaban.data.id;
   };
 
+  s.catat = async (orang, type, amount, category, date, lain = {}) => {
+    orang.rekeningTes ??= await s.rekening(orang);
+    const isi = { id: randomUUID(), user_id: orang.id, type, amount, category, account_id: orang.rekeningTes, date, status: "VERIFIED", created_at: date, updated_at: date, ...lain };
+    const kolom = Object.keys(isi);
+    await s.ubah(`INSERT INTO transactions (${kolom.join(", ")}) VALUES (${kolom.map(() => "?").join(", ")})`, ...Object.values(isi));
+  };
+
   s.usaha = async (pemilik, { jenis, saldo = 1_000_000 } = {}) => {
     const id = (await pemilik.post("/api/member/shops", { name: "Usaha Tes" })).data.id;
     const jalur = `/api/member/shops/${id}`;
@@ -222,6 +250,11 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
   s.emailUntuk = (alamat) => s.keluar.filter((k) => k.url.startsWith("https://api.resend.com/") && k.isi.includes(alamat)).at(-1);
   s.kodeDariEmail = (alamat) => /\b\d{6}\b/.exec(JSON.parse(s.emailUntuk(alamat).isi).text)[0];
   s.saldo = async (id) => (await s.satu("SELECT balance FROM accounts WHERE id = ?", id)).balance;
+  const khusus = async (isi) => (await mf.dispatchFetch("https://khusus.tes/", { method: "POST", body: JSON.stringify(isi) })).json();
+  s.jam = (waktu) => khusus({ jam: waktu });
+  s.kirimEmail = (dari, ke, mentah) => khusus({ dari, ke, mentah });
+  s.notif = async (orang) =>
+    (await s.baris("SELECT title, body, url FROM notifications WHERE user_id = ? ORDER BY rowid", orang.id)).map((n) => ({ ...n, title: n.title.replaceAll("\u00a0", " "), body: n.body.replaceAll("\u00a0", " ") }));
   s.cron = async (cron, waktu = new Date()) => (await mf.getWorker()).scheduled({ cron, scheduledTime: waktu });
 
   return s;

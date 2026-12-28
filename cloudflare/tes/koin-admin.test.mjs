@@ -82,6 +82,7 @@ describe("admin", () => {
     const request_id = randomUUID();
     assert.deepEqual((await status([ubah(500, { request_id }), ubah(500, { request_id })])).sort(), [201, 409]);
     assert.deepEqual((await status([ubah(-400), ubah(-400)])).sort(), [201, 409]);
+    await s.ubah("DROP TRIGGER coin_ledger_no_overdraft");
     assert.equal((await ubah(-101)).status, 409);
     assert.deepEqual(await status([ubah(0), ubah(1.5), ubah(5, { note: "" }), ubah(5, { user_id: randomUUID() })]), [400, 400, 400, 404]);
     const buku = (await admin.get(`/api/admin/coins/ledger?user=${orang.id}`)).data.items;
