@@ -1,0 +1,24 @@
+name: Suara video perkenalan
+on:
+  push:
+    branches: [claude/project-thread-434yi8]
+    paths: [.github/workflows/suara-perkenalan.yml]
+permissions:
+  contents: read
+jobs:
+  suara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+    steps:
+      - run: |
+          cat > s.mjs <<'J'
+          const kerja = [["n-Aoede-0", "Aoede", "Namanya Leosiqra. Coba aja sekarang.", 1], ["n-Aoede-1", "Aoede", "Namanya Leosikra. Coba aja sekarang.", 1], ["n-Aoede-2", "Aoede", "Namanya Leo Sikra. Coba aja sekarang.", 1], ["n-Aoede-3", "Aoede", "Namanya Leosikrah. Coba aja sekarang.", 1], ["n-Aoede-4", "Aoede", "Namanya Leosik-ra. Coba aja sekarang.", 1], ["n-Leda-0", "Leda", "Namanya Leosiqra. Coba aja sekarang.", 1], ["n-Leda-1", "Leda", "Namanya Leosikra. Coba aja sekarang.", 1], ["n-Leda-2", "Leda", "Namanya Leo Sikra. Coba aja sekarang.", 1], ["n-Leda-3", "Leda", "Namanya Leosikrah. Coba aja sekarang.", 1], ["n-Leda-4", "Leda", "Namanya Leosik-ra. Coba aja sekarang.", 1], ["n-Achernar-0", "Achernar", "Namanya Leosiqra. Coba aja sekarang.", 1], ["n-Achernar-1", "Achernar", "Namanya Leosikra. Coba aja sekarang.", 1], ["n-Achernar-2", "Achernar", "Namanya Leo Sikra. Coba aja sekarang.", 1], ["n-Achernar-3", "Achernar", "Namanya Leosikrah. Coba aja sekarang.", 1], ["n-Achernar-4", "Achernar", "Namanya Leosik-ra. Coba aja sekarang.", 1], ["n-Despina-0", "Despina", "Namanya Leosiqra. Coba aja sekarang.", 1], ["n-Despina-1", "Despina", "Namanya Leosikra. Coba aja sekarang.", 1], ["n-Despina-2", "Despina", "Namanya Leo Sikra. Coba aja sekarang.", 1], ["n-Despina-3", "Despina", "Namanya Leosikrah. Coba aja sekarang.", 1], ["n-Despina-4", "Despina", "Namanya Leosik-ra. Coba aja sekarang.", 1], ["n-Vindemiatrix-0", "Vindemiatrix", "Namanya Leosiqra. Coba aja sekarang.", 1], ["n-Vindemiatrix-1", "Vindemiatrix", "Namanya Leosikra. Coba aja sekarang.", 1], ["n-Vindemiatrix-2", "Vindemiatrix", "Namanya Leo Sikra. Coba aja sekarang.", 1], ["n-Vindemiatrix-3", "Vindemiatrix", "Namanya Leosikrah. Coba aja sekarang.", 1], ["n-Vindemiatrix-4", "Vindemiatrix", "Namanya Leosik-ra. Coba aja sekarang.", 1], ["n-Kore-0", "Kore", "Namanya Leosiqra. Coba aja sekarang.", 1], ["n-Kore-1", "Kore", "Namanya Leosikra. Coba aja sekarang.", 1], ["n-Kore-2", "Kore", "Namanya Leo Sikra. Coba aja sekarang.", 1], ["n-Kore-3", "Kore", "Namanya Leosikrah. Coba aja sekarang.", 1], ["n-Kore-4", "Kore", "Namanya Leosik-ra. Coba aja sekarang.", 1]];
+          for (const [nama, suara, text, speakingRate] of kerja) {
+            const r = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": process.env.GOOGLE_TTS_API_KEY }, body: JSON.stringify({ input: { text }, voice: { languageCode: "id-ID", name: `id-ID-Chirp3-HD-${suara}` }, audioConfig: { audioEncoding: "OGG_OPUS", sampleRateHertz: 48000, speakingRate } }) });
+            if (!r.ok) { console.log("TOLAK", nama, r.status); continue; }
+            console.log(`MULAI ${nama}\n${(await r.json()).audioContent.match(/.{1,4000}/g).join("\n")}\nSELESAI`);
+          }
+          J
+          node s.mjs
