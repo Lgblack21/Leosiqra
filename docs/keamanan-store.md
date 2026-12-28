@@ -64,7 +64,8 @@ terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak
 > (Notification Reader) feature uses notification access to detect transaction alerts from the bank and e-wallet
 > apps that the user selects, so the user does not have to type each transaction. The notification text is
 > processed on the device only and is never uploaded. Notifications from apps the user did not select are ignored,
-> and notifications containing one-time passwords or codes are discarded. Only the amount, direction, merchant or
+> SMS, phone, chat, email and authenticator apps are blocked and cannot be selected, and notifications recognised as
+> containing one-time passwords, PINs or codes are discarded on the device. Only the amount, direction, merchant or
 > counterparty name, app name and time are sent to the user's own account as a suggestion. Nothing is recorded until
 > the user taps Save; the user can also reject it. The app remains fully usable without this permission. Leosiqra does
 > not provide loans, payments, banking or investment services and does not move money.
@@ -73,7 +74,7 @@ terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak
 
 > 1. Sign in with the demo account. 2. Open Settings (Pengaturan) > Notifikasi & email bank. 3. Read the disclosure and tap
 > "Aktifkan Notification Reader", then enable access for Leosiqra. 4. Tick a bank or e-wallet app installed on the device
-> (tap "Bankku tidak ada di daftar" to pick any app). 5. When that app posts a transaction notification containing a
+> (tap "Bankku tidak ada di daftar" to pick another app; SMS, chat and email apps are not listed). 5. When that app posts a transaction notification containing a
 > rupiah amount, Leosiqra shows its own notification; tap it to save or reject the transaction.
 
 - **Video:** siapkan rekaman layar langkah 2–5 dari HP asli (nama, nomor rekening, saldo ditutup) kalau diminta.

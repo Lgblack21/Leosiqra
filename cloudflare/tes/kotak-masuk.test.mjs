@@ -96,7 +96,24 @@ describe("email bank yang diteruskan", () => {
     const orang = await s.member();
     const alamat = await nyalakan(orang);
     await s.kirimEmail("notifikasi@bca.co.id", alamat, surat("Kode OTP adalah 123456 untuk Rp 50.000", { judul: "Kode OTP" }));
+    for (const isi of [
+      "OTP123456 untuk transaksi Rp 50.000",
+      "O.T.P: 123456. Transaksi Rp 50.000",
+      "Gunakan 765432 sebagai kode transaksi Rp 1.000.000",
+      "Masukkan kode berikut:\n882211\nuntuk pembayaran Rp 75.000",
+      "TAC 445566 untuk transfer Rp 20.000",
+      "PIN sementara: 123456. Limit Rp 5.000.000",
+    ])
+      await s.kirimEmail("notifikasi@bca.co.id", alamat, surat(isi, { judul: "Informasi transaksi" }));
     assert.deepEqual(await isiKotak(orang), []);
+    assert.equal(s.keluar.filter((k) => k.url.includes("openrouter")).length, 0);
+  });
+
+  test("imbauan OTP dan kode referensi tidak membuang email transaksi", async () => {
+    const orang = await s.member();
+    const alamat = await nyalakan(orang);
+    await s.kirimEmail("notifikasi@bca.co.id", alamat, surat(`${BELANJA}\nKode referensi: 12345678\nJangan berikan PIN atau kode OTP kepada siapa pun.`));
+    assert.equal((await isiKotak(orang)).length, 1);
   });
 
   test("email yang tidak dikenal hanya dibaca AI kalau diizinkan", async () => {

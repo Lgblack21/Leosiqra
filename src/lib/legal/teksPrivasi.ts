@@ -164,6 +164,31 @@ const T = {
     'Notifications are read on your phone, even when Leosiqra is closed. Only the apps you choose are read, and notifications with an OTP or code are skipped. The original text is never sent. Only the amount, type, shop or recipient name, app name, and time reach your account. The list of apps on your phone is shown only so you can choose.',
     '通知在手机上读取，Leosiqra 关闭时也会读取。只读取您选择的应用，含 OTP 或验证码的通知会跳过。原文不会发送。进入您账户的只有金额、类型、商户或收款人名称、应用名称和时间。手机上的应用列表仅用于供您选择。',
   ],
+  nrSms: [
+    'SMS tidak dibaca. Aplikasi SMS, telepon, chat, email, dan pembuat kode diblokir, jadi tidak bisa dipilih.',
+    'SMS is not read. SMS, phone, chat, email, and code generator apps are blocked, so they cannot be chosen.',
+    '不读取短信。短信、电话、聊天、邮件和验证码生成类应用已被屏蔽，无法选择。',
+  ],
+  nrOtp: [
+    'OTP tidak diambil. Notifikasi dari bank yang berisi OTP, PIN, atau kode dikenali di HP lalu langsung dibuang. Tidak disimpan dan tidak dikirim.',
+    'OTPs are not taken. Bank notifications with an OTP, PIN, or code are recognised on your phone and discarded right away. They are not stored or sent.',
+    '不获取 OTP。含 OTP、PIN 或验证码的银行通知会在手机上识别后立即丢弃，不保存也不发送。',
+  ],
+  nrAwas: [
+    'Android memberi izin ini untuk semua notifikasi, dan Leosiqra yang menyaringnya. Penyaringnya ketat, tapi kode dengan kalimat yang tidak biasa bisa saja tidak dikenali. Kalau ragu, biarkan mati dan catat sendiri.',
+    'Android grants this permission for all notifications, and Leosiqra does the filtering. The filter is strict, but a code in unusual wording might not be recognised. If in doubt, leave it off and record things yourself.',
+    'Android 授予的是所有通知的权限，由 Leosiqra 进行过滤。过滤很严格，但措辞特殊的验证码可能无法识别。如有疑虑，请保持关闭并手动记账。',
+  ],
+  erOtp: [
+    'Email berisi OTP, PIN, atau kode dikenali di server lalu langsung dibuang. Tidak disimpan, tidak ditampilkan, dan tidak dikirim ke AI.',
+    'Emails with an OTP, PIN, or code are recognised on our server and discarded right away. They are not stored, shown, or sent to AI.',
+    '含 OTP、PIN 或验证码的邮件会在服务器上识别后立即丢弃，不保存、不显示，也不发送给 AI。',
+  ],
+  erAwas: [
+    'Teruskan hanya email transaksi dari bank, jangan semua email. Bank yang mengirim kode lewat alamat yang sama ikut diteruskan sebelum dibuang. Kalau tidak nyaman, biarkan mati dan catat sendiri.',
+    'Forward only transaction emails from your bank, not all email. If a bank sends codes from the same address, those are forwarded too before being discarded. If you are not comfortable, leave it off and record things yourself.',
+    '只转发银行的交易邮件，不要转发所有邮件。如果银行用同一地址发送验证码，这些邮件也会先被转发再丢弃。如不放心，请保持关闭并手动记账。',
+  ],
   nrYa: ['Aktifkan Notification Reader', 'Turn on Notification Reader', '开启 Notification Reader'],
   nrTidak: ['Tidak Sekarang', 'Not Now', '暂不'],
   nrPelajari: ['Pelajari Privasi', 'Learn About Privacy', '了解隐私'],

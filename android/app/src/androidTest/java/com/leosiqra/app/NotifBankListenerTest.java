@@ -3,13 +3,17 @@ package com.leosiqra.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.provider.Telephony;
 import android.service.notification.StatusBarNotification;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -105,6 +109,17 @@ public class NotifBankListenerTest {
         // Pindah akun → antrean akun lama dibuang.
         NotifBankSimpanan.atur(c, "u2", Collections.singleton(BANK));
         assertEquals(0, NotifBankSimpanan.antrean(c).length());
+    }
+
+    @Test
+    public void aplikasiSmsDiblokir() throws Exception {
+        String sms = Telephony.Sms.getDefaultSmsPackage(c);
+        assertNotNull("Emulator tanpa aplikasi SMS", sms);
+        assertTrue(sms, AplikasiTerlarang.diblokir(c, sms));
+        assertFalse(AplikasiTerlarang.diblokir(c, BANK));
+        // Aplikasi SMS apa pun, walau namanya tidak dikenal.
+        for (ResolveInfo r : c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:0")), 0))
+            assertTrue(r.activityInfo.packageName, AplikasiTerlarang.diblokir(c, r.activityInfo.packageName));
     }
 
     @Test

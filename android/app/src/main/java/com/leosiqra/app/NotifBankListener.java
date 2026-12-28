@@ -26,7 +26,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 // Pembaca notifikasi bank/e-wallet. Android memberi izin "Akses notifikasi" untuk SEMUA
-// aplikasi, jadi saringannya di sini: nama paket diperiksa lebih dulu, dan isi notifikasi
+// aplikasi, jadi saringannya di sini: aplikasi SMS, chat, email, dan pembuat kode diblokir, nama paket diperiksa lebih dulu, dan isi notifikasi
 // dari aplikasi yang tidak dipilih pengguna tidak pernah dibuka. Transaksi yang terbaca
 // masuk antrean di HP, lalu Leosiqra memberi notifikasi sendiri; pengguna yang
 // menyimpan atau menolaknya di Kotak Masuk.
@@ -61,6 +61,8 @@ public class NotifBankListener extends NotificationListenerService {
         Context c = getApplicationContext();
         String paket = sbn.getPackageName();
         if (paket.equals(c.getPackageName()) || !NotifBankSimpanan.paket(c).contains(paket)) return;
+        // Diperiksa sebelum isinya dibuka, juga untuk pilihan yang tersimpan dari versi lama.
+        if (AplikasiTerlarang.diblokir(c, paket)) return;
         if (sbn.getPostTime() < NotifBankSimpanan.sejak(c)) return;
         Notification n = sbn.getNotification();
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || sbn.isOngoing()) return;
