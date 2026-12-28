@@ -164,6 +164,12 @@ const GUIDES = [
     desc: 'Kolom wajib, contoh tabel, mencatat cicilan dan pelunasan, dan kesalahan yang membuat sisa salah.',
   },
   {
+    href: '/panduan/catatan-tabungan',
+    icon: PiggyBank,
+    title: 'Catatan Tabungan',
+    desc: 'Kolom wajib, contoh catatan harian dan bulanan, dan cara menghitung setoran untuk mencapai target.',
+  },
+  {
     href: '/panduan/teruskan-email-bank',
     icon: MailCheck,
     title: 'Teruskan Email Bank ke Leosiqra',

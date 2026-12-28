@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/panduan/cara-mengatur-gaji-2-juta',
     '/panduan/cara-mencatat-keuangan-di-hp',
     '/panduan/catatan-hutang-piutang',
+    '/panduan/catatan-tabungan',
     '/panduan/mcp',
     '/panduan/teruskan-email-bank',
     '/panduan/cara-mencatat-uang-kas',
