@@ -263,6 +263,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
+| 4.82.0 | 29 Des 2026 | Permintaan masuk langsung muncul, pindah HP lebih cepat |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -276,6 +277,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.82.0 — 2026-12-29 — Permintaan masuk langsung muncul, pindah HP lebih cepat
+
+- **Permintaan masuk langsung muncul.** Dulu, sesudah masuk akun di aplikasi, angka persetujuan baru muncul setelah aplikasinya ditutup dan dibuka lagi. Sekarang muncul sendiri, dan notifikasinya tampil di atas layar.
+- Kalau aplikasinya sedang terkunci, layar kunci memberi tahu ada yang mau masuk. Buka kuncinya untuk mengizinkan atau menolak.
+- **Pindah HP lebih cepat.** Begitu diizinkan, HP baru langsung masuk dan HP lama langsung keluar.
 
 ## 4.79.1 — 2026-12-29 — Batas paket mengikuti masa aktif, cadangan data tiap malam
 

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, Check, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
 import { AppAuthLayout, appField, appInput, appLink, appPrimaryBtn } from '@/components/app/AppAuthLayout';
 import { Kaya } from '@/components/situs/Kaya';
-import { cloudflareApi } from '@/lib/cloudflare-api';
+import { cloudflareApi, kabarkanMasuk } from '@/lib/cloudflare-api';
 import { tandaiSyaratDibaca } from '@/components/privasi/KabarSyarat';
 import { sanitizeNext, withNext } from '@/lib/authNext';
 import { readSignupSource } from '@/lib/signupSource';
@@ -51,6 +51,7 @@ export default function AppDaftarPage() {
         },
       });
       tandaiSyaratDibaca();
+      kabarkanMasuk();
       setDone(true);
       setTimeout(() => router.replace(next), 900);
     } catch (err) {

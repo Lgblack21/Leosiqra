@@ -1,11 +1,13 @@
 import { Capacitor } from '@capacitor/core';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import { bacaBahasa } from '@/lib/bahasaDepan';
 
 export const PUSH_EVENT = 'leosiqra:push';
 export type ForegroundPush = { title: string; body: string; url: string | null };
 
 let listeners: Promise<void> | null = null;
 let registeredFor: string | null = null;
+let tokenTertunda: string | null = null;
 let openUrlHandler: (url: string) => void = () => undefined;
 
 const pushAvailable = () =>
@@ -13,14 +15,43 @@ const pushAvailable = () =>
   Capacitor.getPlatform() === 'android' &&
   Capacitor.isPluginAvailable('PushNotifications');
 
+const kirimToken = async (token: string) => {
+  try {
+    await cloudflareApi('/api/member/native-push-token', {
+      method: 'POST',
+      json: { token, platform: Capacitor.getPlatform() },
+    });
+    tokenTertunda = null;
+  } catch (error) {
+    tokenTertunda = token;
+    console.warn('Gagal mendaftarkan token push:', error);
+  }
+};
+
+export const kirimTokenTertunda = () => {
+  if (tokenTertunda) void kirimToken(tokenTertunda);
+};
+
+const KANAL_MASUK = 'masuk';
+const NAMA_KANAL = { id: 'Permintaan masuk', en: 'Login requests', zh: '登录请求' };
+
+const daftarkan = async () => {
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  await PushNotifications.createChannel({
+    id: KANAL_MASUK,
+    name: NAMA_KANAL[bacaBahasa()],
+    importance: 4,
+    visibility: 0,
+    vibration: true,
+  }).catch((error) => console.warn('Saluran notifikasi masuk gagal dibuat:', error));
+  await PushNotifications.register();
+};
+
 const addListenersOnce = () => {
   listeners ??= (async () => {
     const { PushNotifications } = await import('@capacitor/push-notifications');
     await PushNotifications.addListener('registration', ({ value }) => {
-      void cloudflareApi('/api/member/native-push-token', {
-        method: 'POST',
-        json: { token: value, platform: Capacitor.getPlatform() },
-      }).catch((error) => console.warn('Gagal mendaftarkan token push:', error));
+      void kirimToken(value);
     });
     await PushNotifications.addListener('registrationError', (error) => {
       console.warn('Pendaftaran push native gagal:', error);
@@ -54,7 +85,7 @@ export async function initNativePush(userId: string, openUrl: (url: string) => v
       permission = await PushNotifications.requestPermissions();
     }
     if (permission.receive !== 'granted') return;
-    await PushNotifications.register();
+    await daftarkan();
   } catch (error) {
     registeredFor = null;
     console.warn('Push native tidak aktif:', error);
@@ -79,7 +110,7 @@ export async function requestNativePush(): Promise<Awaited<ReturnType<typeof nat
     const { PushNotifications } = await import('@capacitor/push-notifications');
     const { receive } = await PushNotifications.requestPermissions();
     if (receive !== 'granted') return receive === 'denied' ? 'denied' : 'prompt';
-    await PushNotifications.register();
+    await daftarkan();
     return 'granted';
   } catch (error) {
     console.warn('Push native tidak aktif:', error);

@@ -17,6 +17,8 @@ export class GagalJaringan extends TypeError {
 }
 
 export const KUNCI_EVENT = 'leosiqra:kunci';
+export const MASUK_EVENT = 'leosiqra:masuk';
+export const kabarkanMasuk = () => window.dispatchEvent(new Event(MASUK_EVENT));
 
 const defaultBaseUrl = process.env.NEXT_PUBLIC_CLOUDFLARE_API_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? '';
 

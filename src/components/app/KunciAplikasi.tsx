@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import { App as CapacitorApp } from '@capacitor/app';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff, Loader2, MapPin, ShieldCheck, Smartphone, X } from 'lucide-react';
-import { cloudflareApi, GagalJaringan, KUNCI_EVENT } from '@/lib/cloudflare-api';
+import { cloudflareApi, GagalJaringan, KUNCI_EVENT, MASUK_EVENT } from '@/lib/cloudflare-api';
 import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged, type User } from '@/lib/cf-auth';
 import { refreshAllData } from '@/lib/cf-firestore';
@@ -35,12 +36,18 @@ import {
   tempatKunci,
   type JenisBio,
 } from '@/lib/kunciAplikasi';
+import { PUSH_EVENT, kirimTokenTertunda } from '@/lib/nativePush';
 import { cn } from '@/lib/utils';
 
-type StatusKunci = { aktif: boolean; bio: boolean; terkunci: boolean; hp: string | null; nama?: string; label?: string; wajib?: boolean };
+type StatusKunci = { aktif: boolean; bio: boolean; terkunci: boolean; hp: string | null; nama?: string; label?: string; wajib?: boolean; adaPermintaan?: boolean };
 const TAWAR_BIO_KEY = 'leosiqra_tawar_bio_v1';
 type Permintaan = { id: string; pilihan: number[]; target: 'web' | 'app'; label: string | null; lokasi: string | null; createdAt: string };
 const INFO_KEY = 'leosiqra_info_keamanan_v1';
+
+const DI_PINTU = /^\/(masuk|mulai|auth)(\/|$)/;
+const JEDA_CEK_MS = 5_000;
+const JEDA_PINDAH_MS = 1_000;
+const LAMA_PINDAH_MS = 20_000;
 
 const tanpaLangganan = () => () => {};
 export default function KunciAplikasi() {
@@ -58,16 +65,22 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
   const [pindah, setPindah] = useState<string | null>(null);
   const [permintaan, setPermintaan] = useState<Permintaan | null>(null);
   const [info, setInfo] = useState(false);
+  const [sedangPindah, setSedangPindah] = useState(false);
+  const [adaPermintaan, setAdaPermintaan] = useState(false);
+  const pathname = usePathname();
+  const userRef = useRef<User | null>(null);
+  const baruMasuk = useRef(false);
   const latarSejak = useRef<number | null>(null);
   const awal = useRef(true);
   const adaCatatanAwal = useRef(Boolean(bacaKunci()) && !lanjutan);
   const [tawarBio, setTawarBio] = useState<InfoBio | null>(null);
   const tertunda = useRef<{ secret: string } | null>(null);
 
-  useEffect(
+  const tanyaAkun = useCallback(
     () =>
       onAuthStateChanged(auth, (u) => {
-        setUser(u);
+        userRef.current = u;
+        setUser((lama) => (lama && lama.uid === u?.uid ? lama : u));
         if (!u) setTerkunci(false);
         const k = bacaKunci();
         if (u && k && k.uid !== u.uid) {
@@ -77,6 +90,38 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
       }),
     [],
   );
+
+  useEffect(() => {
+    if (userRef.current && !DI_PINTU.test(pathname)) return;
+    return tanyaAkun();
+  }, [pathname, tanyaAkun]);
+
+  useEffect(() => {
+    let batal = () => {};
+    const tanya = () => {
+      batal();
+      batal = tanyaAkun();
+    };
+    const masuk = () => {
+      awal.current = false;
+      baruMasuk.current = true;
+      setPindah(null);
+      setSedangPindah(false);
+      tanya();
+    };
+    const cobaLagi = () => {
+      if (!userRef.current && document.visibilityState === 'visible' && !DI_PINTU.test(window.location.pathname)) tanya();
+    };
+    window.addEventListener(MASUK_EVENT, masuk);
+    window.addEventListener('online', cobaLagi);
+    document.addEventListener('visibilitychange', cobaLagi);
+    return () => {
+      batal();
+      window.removeEventListener(MASUK_EVENT, masuk);
+      window.removeEventListener('online', cobaLagi);
+      document.removeEventListener('visibilitychange', cobaLagi);
+    };
+  }, [tanyaAkun]);
 
   const kunciSekarang = useCallback(() => {
     setTerkunci(true);
@@ -96,7 +141,7 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
         const s = await cloudflareApi<StatusKunci>('/api/member/app-lock', { cache: 'no-store', tanpaSalinan: true });
         setStatus(s);
         const u = auth.currentUser;
-        if (!localStorage.getItem(INFO_KEY)) setInfo(true);
+        if (!baruMasuk.current && !localStorage.getItem(INFO_KEY)) setInfo(true);
         if (!s.aktif) {
           if (bacaKunci()) await hapusKunciLokal();
           setTerkunci(false);
@@ -242,16 +287,49 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     }
   }, []);
   useEffect(() => {
-    if (pwa || !user || !status || terkunci) return;
+    if (pwa || !user || !status || terkunci || pindah) return;
     const segera = setTimeout(cekPermintaan, 0);
-    const t = setInterval(cekPermintaan, 10_000);
+    const t = setInterval(cekPermintaan, sedangPindah ? JEDA_PINDAH_MS : JEDA_CEK_MS);
     document.addEventListener('visibilitychange', cekPermintaan);
+    window.addEventListener(PUSH_EVENT, cekPermintaan);
     return () => {
       clearTimeout(segera);
       clearInterval(t);
       document.removeEventListener('visibilitychange', cekPermintaan);
+      window.removeEventListener(PUSH_EVENT, cekPermintaan);
     };
-  }, [pwa, user, status, terkunci, cekPermintaan]);
+  }, [pwa, user, status, terkunci, pindah, sedangPindah, cekPermintaan]);
+
+  useEffect(() => {
+    if (!sedangPindah) return;
+    const t = setTimeout(() => setSedangPindah(false), LAMA_PINDAH_MS);
+    return () => clearTimeout(t);
+  }, [sedangPindah]);
+
+  useEffect(() => {
+    if (pwa || !user || !terkunci || pindah) return;
+    let berhenti = false;
+    const cek = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const s = await cloudflareApi<StatusKunci>('/api/member/app-lock', { cache: 'no-store', tanpaSalinan: true });
+        if (!berhenti) setAdaPermintaan(Boolean(s.adaPermintaan));
+      } catch {
+      }
+    };
+    const segera = setTimeout(cek, 0);
+    const t = setInterval(cek, JEDA_CEK_MS);
+    document.addEventListener('visibilitychange', cek);
+    window.addEventListener(PUSH_EVENT, cek);
+    return () => {
+      berhenti = true;
+      clearTimeout(segera);
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', cek);
+      window.removeEventListener(PUSH_EVENT, cek);
+      setAdaPermintaan(false);
+    };
+  }, [pwa, user, terkunci, pindah]);
 
   const lokal = bacaKunci();
   const nama = status?.nama || lokal?.nama || user?.displayName || '';
@@ -262,6 +340,7 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
       {terkunci && (user || lokal) && (
         <LayarKunci
           pwa={pwa}
+          adaPermintaan={adaPermintaan}
           nama={nama}
           label={label}
           bioAktif={Boolean(status?.bio ?? lokal?.bio)}
@@ -272,7 +351,10 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
             if (cara === 'sandi' && !pwa && !status?.bio && !localStorage.getItem(TAWAR_BIO_KEY)) {
               void bioTersedia().then((x) => x.ada && setTawarBio(x));
             }
-            if (!t) void refreshAllData().catch(() => undefined);
+            if (!t) {
+              kirimTokenTertunda();
+              void refreshAllData().catch(() => undefined);
+            }
           }}
         />
       )}
@@ -287,7 +369,7 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
           }}
         />
       )}
-      {!terkunci && !pindah && permintaan && <SheetPermintaan p={permintaan} onSelesai={() => setPermintaan(null)} />}
+      {!terkunci && !pindah && permintaan && <SheetPermintaan key={permintaan.id} p={permintaan} onPindah={() => setSedangPindah(true)} onSelesai={() => setPermintaan(null)} />}
       {!terkunci && !pindah && !permintaan && !tawarBio && info && (
         <InfoSekali
           onTutup={() => {
@@ -313,12 +395,14 @@ async function keluarLalu(tujuan: string): Promise<boolean> {
 
 function LayarKunci({
   pwa,
+  adaPermintaan,
   nama,
   label,
   bioAktif,
   onTerbuka,
 }: {
   pwa: boolean;
+  adaPermintaan: boolean;
   nama: string;
   label: string;
   bioAktif: boolean;
@@ -449,6 +533,11 @@ function LayarKunci({
       <p className="fs-14 font-medium text-slate-600 dark:text-slate-300">{t(b, 'halo')}</p>
       <p className="mt-0.5 max-w-xs text-center fs-17 font-extrabold uppercase leading-tight tracking-wide text-slate-800 dark:text-white">{namaBesar}</p>
       {label && <p className="mt-0.5 fs-13 font-semibold tracking-wider text-slate-500 dark:text-slate-400">{label}</p>}
+      {adaPermintaan && (
+        <p role="status" className="mt-3 flex max-w-sm items-start gap-2 rounded-2xl bg-white px-4 py-3 text-left fs-13 font-semibold leading-snug text-[#1E3A8A] shadow-sm ring-1 ring-blue-100 dark:bg-white/10 dark:text-blue-100 dark:ring-white/10">
+          <Smartphone size={18} className="shrink-0" /> {t(b, 'adaPermintaan')}
+        </p>
+      )}
     </>
   );
 
@@ -580,7 +669,7 @@ function Dikeluarkan({ pesan }: { pesan: string }) {
 const jam = (iso: string) =>
   new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
 
-function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => void }) {
+function SheetPermintaan({ p, onSelesai, onPindah }: { p: Permintaan; onSelesai: () => void; onPindah: () => void }) {
   const { tr, trBebas } = useTeks(true);
   const [sibuk, setSibuk] = useState(false);
   const [hasil, setHasil] = useState<{ ok: boolean; teks: string } | null>(null);
@@ -592,6 +681,7 @@ function SheetPermintaan({ p, onSelesai }: { p: Permintaan; onSelesai: () => voi
         method: 'POST',
         json: { setuju, angka },
       });
+      if (r.status === 'disetujui' && p.target === 'app') onPindah();
       setHasil(
         r.status === 'disetujui'
           ? { ok: true, teks: p.target === 'app' ? tr('Diizinkan. Akunmu pindah ke HP baru, HP ini akan keluar.') : tr('Diizinkan. Perangkat itu sekarang bisa masuk.') }

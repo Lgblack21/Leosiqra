@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.82.0 (web + Worker), menunggu "gas": permintaan masuk langsung muncul di HP, pindah HP lebih cepat.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-3o6tk5`.
+  Penyebab: `KunciAplikasi` ada di layout paling luar dan hanya menanyakan akun sekali saat aplikasi dibuka, sedangkan sesudah login halamannya cuma berpindah. Jadi permintaan masuk dan kunci aplikasi baru aktif setelah aplikasi ditutup. Sekarang login mengabari lewat `kabarkanMasuk()`.
+  Belum: HP asli (notifikasi di atas layar dan pindah HP sungguhan).
 - **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
   Batas Dompet Bersama, akun tim, dan alat uang MCP dihitung dengan `tierOf`; `limitTier` dihapus. Cadangan di `cloudflare/src/cadangan.ts` (02.22 WIB, coba ulang 02.32, dicek 02.42) ke bucket R2 `leosiqra-cadangan-db` yang sudah dibuat, privat, hapus otomatis 28 hari. Cara mengembalikan ada di `cloudflare/README.md`.
   Belum: cadangan pertama di produksi (cek bucket sesudah 02.22 WIB) dan latihan mengembalikan ke D1 sungguhan.
