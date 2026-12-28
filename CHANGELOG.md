@@ -301,7 +301,6 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Ketuk Total saldo** untuk membuka semua rekeningmu dalam bentuk kartu ATM. Ketuk kartunya untuk melihat isinya.
 - **Ketuk Masuk atau Keluar hari ini** untuk melihat transaksinya, lalu ketuk satu transaksi kalau mau mengubah atau menghapusnya.
 - **Hijau dan merah di Transaksi lebih terang**, jadi uang masuk dan keluar lebih gampang dibedakan, juga di mode gelap.
-
 ## 4.80.1 — 2026-12-29 — Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj
 
 - Leo di kartu atas Ringkasan (web) sekarang duduk di tepi bawah kartu, tidak melayang di tengah gambar.
