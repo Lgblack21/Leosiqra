@@ -18,10 +18,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — tes otomatis server + bersih-bersih repo, menunggu "gas" (merge saja, tidak perlu deploy).** Tanpa SQL, native tidak berubah, versi tidak dinaikkan karena tidak ada yang terlihat user. Branch `claude/project-thread-a94loa`.
-  `npm run tes` menjalankan Worker asli di Miniflare (D1 kosong, internet dipalsukan): 49 tes untuk login, transaksi, pembayaran, langganan, batas akses. `npm run cek:server` = typecheck Worker. Keduanya jalan di `tes.yml` (tiap PR) dan di Deploy main sebelum deploy: **tes gagal = deploy berhenti.** Alat bersama di `cloudflare/tes/alat.mjs`; skema databasenya dari `scripts/rakit-skema.mjs` (dipakai demo juga).
-  Dihapus karena tidak dipakai: `nano.14213.save`, `shots/`, `sample_currencies.csv`, `CLOUDFLARE_FULLSTACK_PROMPT.md`, `firestore.rules`, `middleware.ts`, dan 10 berkas `src/` yang tidak diimpor mana pun.
-  Berikutnya: `index.ts` dipecah per bagian, satu PR per bagian, komentar penjelasan ikut dibuang (diminta Bos 28 Des).
+- **2026-12-28 — 4.77.2 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 1 (alat umum + akun).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG karena tidak ada yang terlihat user. Branch `claude/project-thread-a94loa`.
+  23 berkas baru di `cloudflare/src/{dasar,akun,notifikasi,admin,mcp}/`, tanpa komentar penjelasan (diminta Bos 28 Des). Kode hanya dipindah. **PR lain yang mengubah bagian login di `index.ts` harus dipindah ke berkas barunya.** Aturan yang dulu ada di komentar sekarang di `cloudflare/README.md`.
+  `akun.test.mjs` (11 tes: Google, 2FA, kode cadangan, persetujuan HP, kunci aplikasi, Input Cepat, perangkat, push). 60 tes lulus di kode lama dan baru.
+  Belum: login Google sungguhan dan push ke HP asli. Kalau bermasalah: revert PR ini lalu deploy, tidak ada data yang berubah bentuk.
+  Berikutnya: bagian lain, satu PR per bagian; yang belum punya tes dibuatkan tes dulu.
+- **2026-12-28 — tes otomatis server + bersih-bersih repo (PR 114, sudah digabung).** `npm run tes` dan `npm run cek:server` jalan di tiap PR dan sebelum deploy: **tes gagal = deploy berhenti.** Alat bersama di `cloudflare/tes/alat.mjs`, skema dari `scripts/rakit-skema.mjs`.
 - **2026-12-28 — 4.77.1 (web + Worker), di-"gas" Bos 28 Des (PR 113): bukti pembayaran pindah ke R2.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-8c08wr`.
   Kode di `cloudflare/src/bukti-bayar.ts`. Unggah: `POST /api/member/uploads/bukti-bayar` (isi gambar mentah, maks 5 MB, 20 per hari) → R2 `bukti/<userId>/<id>` → `proof_id` saat pembayaran dikirim. `payments.proof_image_url` berisi kunci R2; admin membukanya lewat `GET /api/admin/payments/:id/bukti`. Unggahan yang tidak jadi dikirim dibuang setelah 2 hari (cron 20:38 UTC). Hapus akun ikut menghapusnya, atur ulang data tidak.
   Bukti lama: `PINDAHKAN_BUKTI_LAMA` di `wrangler.toml`. `"1"` = tiap jam menit ke-35 disalin ke R2, aslinya dihapus dari Cloudinary, lalu barisnya diarahkan ke R2. Bos menyetujui pemindahan dan penghapusan aslinya 28 Des, jadi nilainya `"1"`. Gambar di luar folder pemiliknya tidak disentuh.

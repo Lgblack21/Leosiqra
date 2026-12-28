@@ -10,15 +10,9 @@ const pernahMasuk = async (akun) => {
   const orang = s.pengunjung();
   const tunda = await masuk(orang, akun);
   assert.equal(tunda.status, 202);
-  const selesai = await orang.post("/api/auth/kode", { code: kodeDariEmail(akun.email) });
+  const selesai = await orang.post("/api/auth/kode", { code: s.kodeDariEmail(akun.email) });
   assert.equal(selesai.status, 200, selesai.teks);
   return orang;
-};
-const emailUntuk = (alamat) => s.keluar.filter((k) => k.url.startsWith("https://api.resend.com/") && k.isi.includes(alamat)).at(-1);
-const kodeDariEmail = (alamat) => {
-  const kode = /\b\d{6}\b/.exec(JSON.parse(emailUntuk(alamat).isi).text);
-  assert.ok(kode, "email berisi kode 6 angka");
-  return kode[0];
 };
 
 describe("daftar akun", () => {
@@ -71,7 +65,7 @@ describe("masuk", () => {
     assert.equal(orang.kuki.leosiqra_session, undefined);
     assert.equal((await orang.get("/api/member/profile")).status, 401);
 
-    const kode = kodeDariEmail(akun.email);
+    const kode = s.kodeDariEmail(akun.email);
     const salah = String((Number(kode) + 1) % 1_000_000).padStart(6, "0");
     assert.equal((await orang.post("/api/auth/kode", { code: salah })).status, 401);
     assert.equal((await orang.post("/api/auth/kode", { code: kode })).status, 200);
@@ -151,7 +145,7 @@ describe("lupa sandi", () => {
     const perangkat = await pernahMasuk(akun);
     const orang = s.pengunjung();
     assert.equal((await orang.post("/api/auth/password/forgot", { email: akun.email })).status, 200);
-    const token = decodeURIComponent(/reset-password\?token=([^\s"&\\]+)/.exec(emailUntuk(akun.email).isi)[1]);
+    const token = decodeURIComponent(/reset-password\?token=([^\s"&\\]+)/.exec(s.emailUntuk(akun.email).isi)[1]);
     assert.equal((await orang.post("/api/auth/password/reset", { token, password: "SandiBaru#456" })).status, 200);
     assert.equal((await orang.post("/api/auth/password/reset", { token, password: "SandiKedua#789" })).status, 400);
     assert.equal((await perangkat.get("/api/member/profile")).status, 401);
