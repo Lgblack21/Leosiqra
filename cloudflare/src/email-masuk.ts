@@ -22,7 +22,7 @@ export type UsulanEmail = {
   note: string | null;
   confidence: "high" | "medium" | "low";
   account_id?: string | null;
-  date: string | null;
+  date?: string | null;
   mungkin_transfer?: boolean;
 };
 type HasilAi = { ok: true; suggestion: UsulanEmail } | { ok: false; bukanTransaksi: boolean };

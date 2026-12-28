@@ -20,7 +20,9 @@
     "cap:ios": "cap open ios",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
-    "versi": "node scripts/versi.mjs"
+    "versi": "node scripts/versi.mjs",
+    "tes": "node --test \"cloudflare/tes/*.test.mjs\"",
+    "cek:server": "tsc -p cloudflare/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^1.0.2",
