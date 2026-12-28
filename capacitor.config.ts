@@ -13,10 +13,20 @@ const config: CapacitorConfig = {
     // under /membership that the browser/PWA still uses.
     url: "https://www.leosiqra.com/app",
     cleartext: false,
-    // Without this, Capacitor's WebView blocks/ejects navigation to any
-    // host other than the server.url origin — breaking the in-app
-    // "Login with Google" OAuth redirect flow.
-    allowNavigation: ["accounts.google.com", "*.googleusercontent.com"],
+    // Sengaja tanpa allowNavigation: aplikasi hanya memuat leosiqra.com, host lain dibuka di browser HP.
+    // Login Google tidak ditawarkan di aplikasi karena Google menolak WebView.
+  },
+  // Penanda di user agent:
+  // - "LeosiqraApp/android|ios": request dari aplikasi asli. Dibaca Worker untuk aturan
+  //   1 HP per akun & kunci PIN/sidik jari (cloudflare/src/index.ts, APP_UA_RE).
+  // - "LeosiqraStore/play|appstore": build toko (dibaca src/lib/storeBuild.ts). Diisi
+  //   saat `cap sync` oleh workflow release-play.yml (LEOSIQRA_STORE=play); APK GitHub
+  //   tidak memberi penanda toko. iOS hanya lewat App Store → selalu.
+  android: {
+    appendUserAgent: process.env.LEOSIQRA_STORE === "play" ? "LeosiqraApp/android LeosiqraStore/play" : "LeosiqraApp/android",
+  },
+  ios: {
+    appendUserAgent: "LeosiqraApp/ios LeosiqraStore/appstore",
   },
   plugins: {
     // Android tidak menampilkan notifikasi FCM saat aplikasi sedang dibuka;

@@ -17,12 +17,13 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PAID_TIERS, TIER_LABEL, tierOfUser, type PaidTier, type Tier } from '@/lib/paket';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStatCard } from '@/components/admin/AdminStatCard';
 import { FeedbackProvider, useFeedback } from '@/components/ui/Feedback';
 
-// Admin › Koin: ekonomi koin (1 koin = Rp 1, tidak bisa dicairkan).
+// Admin › Leosiqra Coin: ekonomi LSQ (1 LSQ = Rp 1, tidak bisa dicairkan).
 // Data dari /api/admin/coins/* (Worker: handleAdminCoins).
 
 type Group = 'beli' | 'hadiah' | 'pakai' | 'tarik' | 'admin';
@@ -39,13 +40,16 @@ type Summary = {
   pendingTopups: { count: number; amount: number };
   rules: Record<string, number>;
   packages: { id: string; name: string; price: number; coins: number }[];
-  aiLimits: Record<string, { FREE: number; PRO: number }>;
+  aiLimits: Record<string, Partial<Record<Tier, number>>>;
+  tierPrices?: Record<PaidTier, number | null>;
+  subBonusPct?: number;
 };
 type CoinUser = {
   id: string;
   name: string | null;
   email: string;
   plan: string | null;
+  paket?: string | null;
   expired_at: string | null;
   balance: number;
   last_at: string | null;
@@ -81,14 +85,26 @@ const KIND: Record<string, { label: string; group: Group }> = {
   ref_active: { label: 'Referral aktif', group: 'hadiah' },
   ref_active_referee: { label: 'Bonus diundang', group: 'hadiah' },
   ref_pro: { label: 'Referral PRO', group: 'hadiah' },
+  sub_bonus: { label: 'Bonus langganan', group: 'hadiah' },
   streak: { label: 'Streak', group: 'hadiah' },
   story_ai_refund: { label: 'Refund ilustrasi AI', group: 'pakai' },
   redeem_pro: { label: 'Tukar PRO', group: 'pakai' },
   story_ai: { label: 'Ilustrasi AI', group: 'pakai' },
+  meal_ai: { label: 'Analisis makanan', group: 'pakai' },
+  meal_ai_refund: { label: 'Refund analisis makanan', group: 'pakai' },
   app_activation: { label: 'Aktivasi app', group: 'pakai' },
+  app_activation_refund: { label: 'Refund aktivasi app', group: 'pakai' },
   withdraw: { label: 'Tarik tunai', group: 'tarik' },
   withdraw_refund: { label: 'Refund tarik tunai', group: 'tarik' },
   admin_adjust: { label: 'Penyesuaian admin', group: 'admin' },
+  fit_program: { label: 'Program Olahragaku', group: 'pakai' },
+  fit_program_refund: { label: 'Refund program Olahragaku', group: 'pakai' },
+  fit_menu: { label: 'Menu ulang Olahragaku', group: 'pakai' },
+  fit_menu_refund: { label: 'Refund menu ulang', group: 'pakai' },
+  fit_eval: { label: 'Evaluasi mingguan', group: 'pakai' },
+  fit_eval_refund: { label: 'Refund evaluasi', group: 'pakai' },
+  fit_ask: { label: 'Tanya coach', group: 'pakai' },
+  fit_ask_refund: { label: 'Refund tanya coach', group: 'pakai' },
 };
 const GROUPS: { id: Group; label: string; tone: string }[] = [
   { id: 'beli', label: 'Dibeli', tone: 'bg-sky-50 text-sky-700' },
@@ -113,8 +129,8 @@ const when = (iso: string) =>
   }).format(new Date(iso));
 const monthName = (key: string) =>
   new Date(`${key}-01T00:00:00Z`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const isPro = (u: Pick<CoinUser, 'plan' | 'expired_at'>) =>
-  u.plan === 'PRO' && (!u.expired_at || u.expired_at > new Date().toISOString());
+const userTier = (u: Pick<CoinUser, 'plan' | 'paket' | 'expired_at'>) =>
+  tierOfUser({ plan: u.plan, paket: u.paket, expiredAt: u.expired_at });
 const uuid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -153,10 +169,7 @@ function LedgerList({ rows, showUser = true }: { rows: LedgerRow[]; showUser?: b
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={cn(
-                  'rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide',
-                  groupTone(r.kind),
-                )}
+                className={cn('rounded-full px-2 py-0.5 fs-10 font-black uppercase tracking-wide', groupTone(r.kind))}
               >
                 {kindLabel(r.kind)}
               </span>
@@ -198,13 +211,13 @@ function SummaryTab({ s, goTab }: { s: Summary; goTab: (t: Tab) => void }) {
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 via-orange-400 to-rose-400 p-6 text-white shadow-lg shadow-orange-200/60 md:p-8">
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/15" />
         <div className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-white/10" />
-        <p className="text-xs font-black uppercase tracking-widest text-white/80">Koin beredar</p>
+        <p className="text-xs font-black uppercase tracking-widest text-white/80">LSQ beredar</p>
         <p className="mt-1 text-4xl font-black tracking-tight md:text-5xl">{num(s.circulating)}</p>
         <p className="mt-1 text-sm font-semibold text-white/85">
           ≈ {rp(s.circulating)} nilai pakai · dipegang {num(s.holders)} pengguna
         </p>
-        <p className="mt-4 inline-flex rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold">
-          1 koin = Rp 1 · tidak bisa dicairkan
+        <p className="mt-4 inline-flex rounded-full bg-white/20 px-3 py-1 fs-11 font-bold">
+          1 LSQ = Rp 1 · tidak bisa dicairkan
         </p>
       </div>
 
@@ -272,7 +285,7 @@ function SummaryTab({ s, goTab }: { s: Summary; goTab: (t: Tab) => void }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <p className="text-sm font-black text-slate-900">Asal koin (sepanjang waktu)</p>
+          <p className="text-sm font-black text-slate-900">Asal LSQ (sepanjang waktu)</p>
           <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-100">
             {flows.map((f) => (
               <div key={f.label} className={f.color} style={{ width: `${(f.value / inTotal) * 100}%` }} />
@@ -297,14 +310,14 @@ function SummaryTab({ s, goTab }: { s: Summary; goTab: (t: Tab) => void }) {
         <Card>
           <p className="text-sm font-black text-slate-900">Per jenis transaksi</p>
           {kinds.length === 0 ? (
-            <Empty>Belum ada transaksi koin.</Empty>
+            <Empty>Belum ada transaksi LSQ.</Empty>
           ) : (
             <div className="mt-3 divide-y divide-slate-100">
               {kinds.map((k) => (
                 <div key={k.kind} className="flex items-center gap-2 py-2.5 text-sm">
                   <span
                     className={cn(
-                      'rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide',
+                      'rounded-full px-2 py-0.5 fs-10 font-black uppercase tracking-wide',
                       groupTone(k.kind),
                     )}
                   >
@@ -383,7 +396,7 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
     }
     const delta = dir * value;
     const ok = await confirm({
-      title: `${dir > 0 ? 'Tambah' : 'Kurangi'} ${num(value)} koin?`,
+      title: `${dir > 0 ? 'Tambah' : 'Kurangi'} ${num(value)} LSQ?`,
       message: `${sel.name || sel.email} — saldo ${num(sel.balance)} → ${num(sel.balance + delta)}. Alasan: ${note.trim()}`,
       confirmLabel: dir > 0 ? 'Tambahkan' : 'Kurangi',
       danger: dir < 0,
@@ -395,7 +408,7 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
         method: 'POST',
         json: { user_id: sel.id, amount: delta, note: note.trim(), request_id: reqId },
       });
-      toast.success(`Saldo baru: ${num(res.balance)} koin.`);
+      toast.success(`Saldo baru: ${num(res.balance)} LSQ.`);
       const next = { ...sel, balance: res.balance, last_at: new Date().toISOString() };
       setUsers((list) => list.map((x) => (x.id === sel.id ? next : x)));
       await openUser(next);
@@ -443,9 +456,9 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-bold text-slate-900">
                     {u.name || '—'}
-                    {isPro(u) && (
-                      <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-black text-indigo-600">
-                        PRO
+                    {userTier(u) !== 'FREE' && (
+                      <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 fs-9 font-black text-indigo-600">
+                        {TIER_LABEL[userTier(u)]}
                       </span>
                     )}
                   </p>
@@ -453,7 +466,7 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-black tabular-nums text-slate-900">{num(u.balance)}</p>
-                  <p className="text-[10px] text-slate-400">{u.last_at ? when(u.last_at) : 'belum ada'}</p>
+                  <p className="fs-10 text-slate-400">{u.last_at ? when(u.last_at) : 'belum ada'}</p>
                 </div>
               </button>
             ))}
@@ -469,7 +482,7 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
             </div>
             <p className="mt-3 text-sm font-bold text-slate-700">Pilih pengguna</p>
             <p className="mt-1 text-xs text-slate-400">
-              Lihat riwayat koin dan tambah/kurangi saldo (kompensasi, koreksi top up).
+              Lihat riwayat LSQ dan tambah/kurangi saldo (kompensasi, koreksi top up).
             </p>
           </Card>
         ) : (
@@ -489,9 +502,9 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
               </button>
             </div>
             <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 p-4">
-              <p className="text-[11px] font-black uppercase tracking-widest text-orange-500">Saldo</p>
+              <p className="fs-11 font-black uppercase tracking-widest text-orange-500">Saldo</p>
               <p className="text-3xl font-black tabular-nums text-slate-900">
-                {num(sel.balance)} <span className="text-sm font-bold text-slate-400">koin</span>
+                {num(sel.balance)} <span className="text-sm font-bold text-slate-400">LSQ</span>
               </p>
             </div>
 
@@ -520,7 +533,7 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
                 inputMode="numeric"
                 value={value ? num(value) : ''}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="Jumlah koin"
+                placeholder="Jumlah LSQ"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold tabular-nums outline-none focus:border-amber-400"
               />
               <div className="flex flex-wrap gap-1.5">
@@ -554,7 +567,7 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
                   dir > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700',
                 )}
               >
-                {busy ? 'Menyimpan…' : `${dir > 0 ? 'Tambah' : 'Kurangi'} ${value ? num(value) : ''} koin`}
+                {busy ? 'Menyimpan…' : `${dir > 0 ? 'Tambah' : 'Kurangi'} ${value ? num(value) : ''} LSQ`}
               </button>
             </div>
 
@@ -636,26 +649,41 @@ function LedgerTab() {
 }
 
 // ── Aturan ──────────────────────────────────────────────────────────────────
+const TIERS: Tier[] = ['FREE', 'BASIC', 'PRO', 'MAX'];
 function RulesTab({ s }: { s: Summary }) {
   const r = s.rules;
   const rows: { label: string; value: string; note?: string }[] = [
-    { label: 'Bonus daftar', value: `${num(r.signup)} koin` },
+    { label: 'Bonus daftar', value: `${num(r.signup)} LSQ` },
     {
       label: 'Referral aktif (pengundang)',
-      value: `${num(r.refActiveReferrer)} koin`,
+      value: `${num(r.refActiveReferrer)} LSQ`,
       note: `Teman ≥ ${r.activeMinTx} transaksi di ≥ ${r.activeMinDays} hari, dalam ${r.refWindowDays} hari · maks ${r.refActiveMonthlyCap}/bulan`,
     },
-    { label: 'Referral aktif (yang diundang)', value: `${num(r.refActiveReferee)} koin` },
-    { label: 'Referral jadi PRO', value: `${num(r.refPro)} koin` },
-    { label: 'Streak', value: `${num(r.streak)} koin` },
-    { label: 'Tukar PRO', value: `${num(r.proMonthCost)} koin / bulan` },
+    { label: 'Referral aktif (yang diundang)', value: `${num(r.refActiveReferee)} LSQ` },
+    { label: 'Referral jadi pelanggan', value: `${num(r.refPro)} LSQ` },
+    { label: 'Streak', value: `${num(r.streak)} LSQ` },
+    ...PAID_TIERS.filter((t) => s.tierPrices?.[t]).map((t) => ({
+      label: `Tukar paket ${TIER_LABEL[t]}`,
+      value: `${num(s.tierPrices?.[t] ?? 0)} LSQ / bulan`,
+      note: 'Ikut harga 1 bulan di Pengaturan › Daftar paket',
+    })),
+    {
+      label: 'Bonus langganan',
+      value: `${s.subBonusPct ?? 0}% dari harga`,
+      note: 'Tiap pembayaran langganan yang disetujui. Tukar LSQ tidak dapat bonus.',
+    },
     {
       label: 'Ilustrasi AI Cerita',
-      value: `${num(r.storyAiPrice)} koin`,
+      value: `${num(r.storyAiPrice)} LSQ`,
       note: `PRO dapat ${r.storyAiFreePro} gratis per bulan`,
     },
   ];
-  const AI_LABEL: Record<string, string> = { chat: 'Chat Leo', scan: 'Scan struk', voice: 'Catat lewat suara' };
+  const AI_LABEL: Record<string, string> = {
+    chat: 'Chat Leo',
+    scan: 'Scan struk',
+    voice: 'Catat lewat suara',
+    meal: 'Analisis makanan',
+  };
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
@@ -679,7 +707,7 @@ function RulesTab({ s }: { s: Summary }) {
             {s.packages.map((p) => (
               <div key={p.id} className="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
                 <p className="text-lg font-black text-slate-900">{num(p.coins)}</p>
-                <p className="text-xs text-slate-500">koin · {rp(p.price)}</p>
+                <p className="text-xs text-slate-500"> LSQ · {rp(p.price)}</p>
               </div>
             ))}
           </div>
@@ -687,16 +715,22 @@ function RulesTab({ s }: { s: Summary }) {
         <Card>
           <p className="text-sm font-black text-slate-900">Kuota AI harian</p>
           <div className="mt-3 overflow-hidden rounded-xl border border-slate-100">
-            <div className="grid grid-cols-3 bg-slate-50 px-3 py-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+            <div className="grid grid-cols-[1.6fr_repeat(4,1fr)] bg-slate-50 px-3 py-2 fs-11 font-black uppercase tracking-widest text-slate-400">
               <span>Fitur</span>
-              <span className="text-right">FREE</span>
-              <span className="text-right">PRO</span>
+              {TIERS.map((t) => (
+                <span key={t} className="text-right normal-case tracking-normal">
+                  {TIER_LABEL[t]}
+                </span>
+              ))}
             </div>
             {Object.entries(s.aiLimits).map(([k, v]) => (
-              <div key={k} className="grid grid-cols-3 border-t border-slate-100 px-3 py-2 text-sm">
+              <div key={k} className="grid grid-cols-[1.6fr_repeat(4,1fr)] border-t border-slate-100 px-3 py-2 text-sm">
                 <span className="text-slate-600">{AI_LABEL[k] ?? k}</span>
-                <span className="text-right font-bold">{v.FREE}</span>
-                <span className="text-right font-bold text-indigo-600">{v.PRO}</span>
+                {TIERS.map((t) => (
+                  <span key={t} className="text-right font-bold">
+                    {v[t] ?? '–'}
+                  </span>
+                ))}
               </div>
             ))}
           </div>
@@ -745,13 +779,13 @@ function WithdrawTab({ onChanged }: { onChanged: () => void }) {
       });
       if (!ok) return;
     } else {
-      note = window.prompt('Alasan penolakan (dilihat member):', 'Penarikan koin sudah ditutup — koin dikembalikan');
+      note = window.prompt('Alasan penolakan (dilihat member):', 'Penarikan LSQ sudah ditutup — LSQ dikembalikan');
       if (note === null) return;
     }
     setBusy(row.id);
     try {
       await cloudflareApi(`/api/admin/coin-withdrawals/${row.id}`, { method: 'PATCH', json: { status, note } });
-      toast.success(status === 'DIBAYAR' ? 'Ditandai dibayar.' : 'Ditolak — koin dikembalikan.');
+      toast.success(status === 'DIBAYAR' ? 'Ditandai dibayar.' : 'Ditolak — LSQ dikembalikan.');
       await load();
       onChanged();
     } catch (e) {
@@ -764,7 +798,7 @@ function WithdrawTab({ onChanged }: { onChanged: () => void }) {
   return (
     <Card>
       <p className="mb-2 text-xs text-slate-400">
-        Penarikan koin sudah ditutup untuk member. Pengajuan lama yang masih menunggu diproses di sini.
+        Penarikan LSQ sudah ditutup untuk member. Pengajuan lama yang masih menunggu diproses di sini.
       </p>
       {loading ? (
         <Empty>Memuat…</Empty>
@@ -781,7 +815,7 @@ function WithdrawTab({ onChanged }: { onChanged: () => void }) {
                   {r.user_name || '—'} <span className="font-medium text-slate-400">· {r.user_email}</span>
                 </p>
                 <p className="text-sm text-slate-600">
-                  <span className="font-bold">{rp(r.amount_idr)}</span> ({num(r.coins)} koin) → {r.method}{' '}
+                  <span className="font-bold">{rp(r.amount_idr)}</span> ({num(r.coins)} LSQ) → {r.method}{' '}
                   <span className="font-mono">{r.account_number}</span> a.n. {r.account_name}
                 </p>
                 <p className="text-xs text-slate-400">
@@ -838,7 +872,7 @@ function AdminKoinContent() {
       setSummary(res);
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat ringkasan koin.');
+      setError(e instanceof Error ? e.message : 'Gagal memuat ringkasan LSQ.');
     }
   }, []);
   useEffect(() => {
@@ -848,7 +882,7 @@ function AdminKoinContent() {
         if (alive) setSummary(res);
       })
       .catch((e) => {
-        if (alive) setError(e instanceof Error ? e.message : 'Gagal memuat ringkasan koin.');
+        if (alive) setError(e instanceof Error ? e.message : 'Gagal memuat ringkasan LSQ.');
       });
     return () => {
       alive = false;
@@ -859,8 +893,8 @@ function AdminKoinContent() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 pb-16">
       <AdminPageHeader
-        title="Koin"
-        description="Ekonomi koin Leosiqra: saldo pengguna, riwayat, penyesuaian manual, dan aturan hadiah."
+        title="Leosiqra Coin (LSQ)"
+        description="Ekonomi Leosiqra Coin (LSQ): saldo pengguna, riwayat, penyesuaian manual, dan aturan hadiah."
       />
 
       <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
@@ -887,7 +921,7 @@ function AdminKoinContent() {
               <Icon size={15} />
               {t.label}
               {t.id === 'tarik' && (summary?.pendingWithdrawals ?? 0) > 0 && (
-                <span className="rounded-full bg-orange-500 px-1.5 text-[10px] text-white">
+                <span className="rounded-full bg-orange-500 px-1.5 fs-10 text-white">
                   {summary?.pendingWithdrawals}
                 </span>
               )}

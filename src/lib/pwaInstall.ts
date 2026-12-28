@@ -65,6 +65,17 @@ export function detectPlatform(): Platform {
   // iPadOS 13+ mengaku sebagai Mac — kenali dari layar sentuh.
   if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
   if (/android/i.test(ua)) return 'android';
+  // Chrome di tablet Android (mis. Galaxy Tab) default "situs desktop": UA-nya
+  // jadi "X11; Linux x86_64" tanpa kata Android. Kenali dari layar sentuh
+  // (Chromebook mengaku "CrOS", jadi tidak ikut).
+  if (
+    /Linux/.test(ua) &&
+    !/CrOS/.test(ua) &&
+    navigator.maxTouchPoints > 0 &&
+    window.matchMedia?.('(pointer: coarse)').matches
+  ) {
+    return 'android';
+  }
   return 'desktop';
 }
 

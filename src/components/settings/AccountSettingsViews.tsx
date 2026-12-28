@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAplikasiAsli } from '@/lib/useDiToko';
 import {
   Mail,
   Phone,
@@ -31,6 +32,7 @@ import {
   Target,
   Repeat,
   Layers,
+  HandCoins,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { auth, db } from '@/lib/cf-client';
@@ -39,22 +41,27 @@ import { doc, setDoc, refreshAllData, getLastSyncAt, DATA_SYNCED_EVENT } from '@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeUserProfile } from '@/lib/services/userService';
 import { ChangePasswordModal } from '@/components/modals/ChangePasswordModal';
-import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { Modal } from '@/components/ui/Modal';
+import { HapusAkunButton } from '@/components/settings/HapusAkun';
+import { DuaLangkahPengaturan, type AksiDuaLangkah } from '@/components/settings/DuaLangkahPengaturan';
+import { KunciAplikasiPengaturan } from '@/components/settings/KunciAplikasiPengaturan';
 import { useFeedback } from '@/components/ui/Feedback';
 import {
   isPushSupported,
   isIosNeedsInstall,
-  getExistingSubscription,
+  syncPushSubscription,
   subscribeToPush,
   unsubscribeFromPush,
 } from '@/lib/pushNotifications';
+import { isNativeApp } from '@/lib/pwaInstall';
+import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 // Bagian akun di panel Pengaturan: Kontak, Keamanan (password, 2FA, perangkat),
-// Notifikasi, Aplikasi terhubung (MCP), dan Input Cepat & reset data.
+// Notifikasi, Aplikasi terhubung (MCP), Input Cepat, dan Atur ulang data.
 
-export type AccountView = 'kontak' | 'keamanan' | 'notifikasi' | 'ai' | 'lainnya';
+export type AccountView = 'kontak' | 'keamanan' | 'notifikasi' | 'ai' | 'lainnya' | 'reset';
 
 // Jam pengingat tutup hari: tiap 30 menit 18:00–23:00 (cron tiap 10 menit di Worker).
 const REMINDER_TIMES = Array.from(
@@ -79,7 +86,7 @@ const Group = ({ children, className }: { children: React.ReactNode; className?:
 );
 
 const Label = ({ children }: { children: React.ReactNode }) => (
-  <p className="px-1 pb-2 pt-1 text-[14px] text-slate-500">{children}</p>
+  <p className="px-1 pb-2 pt-1 fs-14 text-slate-500">{children}</p>
 );
 
 function Toggle({
@@ -133,8 +140,8 @@ function Row({
       <div className="flex items-center gap-4">
         <Icon size={20} className="shrink-0 text-slate-500" strokeWidth={1.8} />
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-medium text-slate-900">{title}</p>
-          {desc && <p className="text-[13px] leading-snug text-slate-500">{desc}</p>}
+          <p className="fs-16 font-medium text-slate-900">{title}</p>
+          {desc && <p className="fs-13 leading-snug text-slate-500">{desc}</p>}
         </div>
         {action}
       </div>
@@ -144,7 +151,7 @@ function Row({
 }
 
 const pill =
-  'shrink-0 rounded-full bg-white px-4 py-2 text-[14px] font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-60';
+  'shrink-0 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-60';
 
 // Profil yang dibutuhkan bagian ini (email, HP, alamat, status 2FA).
 function useAccountProfile() {
@@ -181,6 +188,7 @@ function useAccountProfile() {
 }
 
 function KontakView() {
+  const { tr } = useTeks();
   const { toast } = useFeedback();
   const { user, profile, setProfile } = useAccountProfile();
   const [saving, setSaving] = useState(false);
@@ -194,29 +202,29 @@ function KontakView() {
         { phone: profile.phone, address: profile.address, updatedAt: new Date() },
         { merge: true },
       );
-      toast.success('Kontak disimpan.');
+      toast.success(tr('Kontak disimpan.'));
     } catch (e) {
       console.error(e);
-      toast.error('Gagal menyimpan. Coba lagi.');
+      toast.error(tr('Gagal menyimpan. Coba lagi.'));
     } finally {
       setSaving(false);
     }
   };
   const input =
-    'mt-1.5 w-full rounded-2xl bg-white px-4 py-3 text-[16px] ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400';
+    'mt-1.5 w-full rounded-2xl bg-white px-4 py-3 fs-16 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-400';
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
         <label className="block">
-          <span className="flex items-center gap-1.5 px-1 text-[14px] text-slate-500">
-            <Mail size={14} /> Email
+          <span className="flex items-center gap-1.5 px-1 fs-14 text-slate-500">
+            <Mail size={14} /> {tr('Email')}
           </span>
           <input value={profile.email} disabled className={cn(input, 'text-slate-400')} />
-          <span className="mt-1 block px-1 text-[12px] text-slate-400">Email tidak bisa diubah.</span>
+          <span className="mt-1 block px-1 fs-12 text-slate-400">{tr('Email tidak bisa diubah.')}</span>
         </label>
         <label className="block">
-          <span className="flex items-center gap-1.5 px-1 text-[14px] text-slate-500">
-            <Phone size={14} /> Nomor HP
+          <span className="flex items-center gap-1.5 px-1 fs-14 text-slate-500">
+            <Phone size={14} /> {tr('Nomor HP')}
           </span>
           <input
             value={profile.phone}
@@ -227,14 +235,14 @@ function KontakView() {
           />
         </label>
         <label className="block">
-          <span className="flex items-center gap-1.5 px-1 text-[14px] text-slate-500">
-            <MapPin size={14} /> Alamat
+          <span className="flex items-center gap-1.5 px-1 fs-14 text-slate-500">
+            <MapPin size={14} /> {tr('Alamat')}
           </span>
           <textarea
             rows={3}
             value={profile.address}
             onChange={(e) => setProfile((p) => ({ ...p, address: e.target.value }))}
-            placeholder="Jl. …"
+            placeholder={tr('Jl. …')}
             className={cn(input, 'resize-none')}
           />
         </label>
@@ -243,23 +251,20 @@ function KontakView() {
         type="button"
         onClick={save}
         disabled={saving || !user}
-        className="w-full rounded-full bg-slate-900 py-3.5 text-[16px] font-bold text-white disabled:opacity-60"
+        className="w-full rounded-full bg-slate-900 py-3.5 fs-16 font-bold text-white disabled:opacity-60"
       >
-        {saving ? 'Menyimpan…' : 'Simpan'}
+        {saving ? tr('Menyimpan…') : tr('Simpan')}
       </button>
     </div>
   );
 }
 
 function KeamananView() {
+  const { tr, tgl } = useTeks();
   const { toast, confirm } = useFeedback();
   const { user, profile, setProfile } = useAccountProfile();
   const [showPassword, setShowPassword] = useState(false);
-  const [show2FASetup, setShow2FASetup] = useState(false);
-  const [show2FADisable, setShow2FADisable] = useState(false);
-  const [disablePw, setDisablePw] = useState('');
-  const [disableErr, setDisableErr] = useState('');
-  const [disableLoading, setDisableLoading] = useState(false);
+  const [aksi2FA, setAksi2FA] = useState<AksiDuaLangkah | null>(null);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [revoking, setRevoking] = useState<string | null>(null);
@@ -273,9 +278,9 @@ function KeamananView() {
 
   const revoke = async (id: string) => {
     const ok = await confirm({
-      title: 'Keluarkan perangkat ini?',
-      message: 'Perangkat tersebut harus masuk lagi untuk memakai Leosiqra.',
-      confirmLabel: 'Keluarkan',
+      title: tr('Keluarkan perangkat ini?'),
+      message: tr('Perangkat tersebut harus masuk lagi untuk memakai Leosiqra.'),
+      confirmLabel: tr('Keluarkan'),
       danger: true,
     });
     if (!ok) return;
@@ -284,97 +289,66 @@ function KeamananView() {
       await cloudflareApi(`/api/member/sessions/${id}`, { method: 'DELETE' });
       setSessions((prev) => prev.filter((s) => s.id !== id));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal mengeluarkan perangkat.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal mengeluarkan perangkat.'));
     } finally {
       setRevoking(null);
     }
   };
 
-  const enable2FA = async (secret: string) => {
-    try {
-      await cloudflareApi('/api/member/2fa', { method: 'PATCH', json: { secret } });
-      setProfile((p) => ({ ...p, twoFactorEnabled: true }));
-      setShow2FASetup(false);
-    } catch (e) {
-      console.error(e);
-      return false;
-    }
-  };
-
-  const disable2FA = async () => {
-    if (!disablePw) {
-      setDisableErr('Masukkan password saat ini.');
-      return;
-    }
-    setDisableLoading(true);
-    setDisableErr('');
-    try {
-      await cloudflareApi('/api/member/2fa', { method: 'PATCH', json: { disable: true, currentPassword: disablePw } });
-      setProfile((p) => ({ ...p, twoFactorEnabled: false }));
-      setShow2FADisable(false);
-      setDisablePw('');
-    } catch (e) {
-      setDisableErr(e instanceof Error ? e.message : 'Gagal menonaktifkan 2FA.');
-    } finally {
-      setDisableLoading(false);
-    }
-  };
-
   const fmt = (iso: string) =>
-    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-      new Date(iso),
-    );
+    tgl(new Date(iso), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="space-y-4">
-      <Label>Masuk & akses</Label>
+      <KunciAplikasiPengaturan />
+      <Label>{tr('Masuk & akses')}</Label>
       <Group>
         <Row
           icon={Lock}
-          title="Kata sandi"
+          title={tr('Kata sandi')}
           desc={
             user?.hasPassword === false
-              ? 'Akun ini masuk dengan Google — buat kata sandi agar bisa masuk dengan email juga.'
-              : 'Mengganti kata sandi memutus semua koneksi AI.'
+              ? tr('Akun ini masuk dengan Google — buat kata sandi agar bisa masuk dengan email juga.')
+              : tr('Mengganti kata sandi memutus semua koneksi AI.')
           }
           action={
             <button type="button" onClick={() => setShowPassword(true)} className={pill}>
-              {user?.hasPassword === false ? 'Buat' : 'Ganti'}
+              {user?.hasPassword === false ? tr('Buat') : tr('Ganti')}
             </button>
           }
         />
         <Row
           icon={KeyRound}
-          title="Verifikasi 2 langkah"
+          title={tr('Verifikasi 2 langkah')}
           desc={
             profile.twoFactorEnabled
-              ? 'Aktif — kode authenticator diminta tiap masuk.'
-              : 'Belum aktif — tambahkan kode authenticator saat masuk.'
+              ? tr('Aktif — kode authenticator diminta tiap masuk.')
+              : tr('Belum aktif — tambahkan kode authenticator saat masuk.')
           }
           action={
             profile.twoFactorEnabled ? (
-              <button type="button" onClick={() => setShow2FADisable(true)} className={pill}>
-                Nonaktifkan
+              <button type="button" onClick={() => setAksi2FA('matikan')} className={pill}>
+                {tr('Nonaktifkan')}
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => setShow2FASetup(true)}
-                className="shrink-0 rounded-full bg-slate-900 px-4 py-2 text-[14px] font-semibold text-white"
+                onClick={() => setAksi2FA('mulai')}
+                className="shrink-0 rounded-full bg-slate-900 px-4 py-2 fs-14 font-semibold text-white"
               >
-                Aktifkan
+                {tr('Aktifkan')}
               </button>
             )
           }
         />
       </Group>
 
-      <Label>Perangkat yang masuk</Label>
+      <Label>{tr('Perangkat yang masuk')}</Label>
       <Group>
         {sessionsLoading ? (
-          <p className="px-5 py-4 text-[14px] text-slate-400">Memuat…</p>
+          <p className="px-5 py-4 fs-14 text-slate-400">{tr('Memuat…')}</p>
         ) : sessions.length === 0 ? (
-          <p className="px-5 py-4 text-[14px] text-slate-500">Tidak ada sesi aktif.</p>
+          <p className="px-5 py-4 fs-14 text-slate-500">{tr('Tidak ada sesi aktif.')}</p>
         ) : (
           sessions.map((s) => (
             <div key={s.id} className="flex items-center gap-4 px-5 py-3.5">
@@ -384,20 +358,20 @@ function KeamananView() {
                 <Monitor size={20} className="shrink-0 text-slate-500" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium text-slate-900">
+                <p className="truncate fs-15 font-medium text-slate-900">
                   {s.device}
                   {s.isCurrent && (
-                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                      Perangkat ini
+                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 fs-11 font-semibold text-emerald-700">
+                      {tr('Perangkat ini')}
                     </span>
                   )}
                   {s.isPermanent && (
-                    <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
-                      Aplikasi
+                    <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 fs-11 font-semibold text-indigo-700">
+                      {tr('Aplikasi')}
                     </span>
                   )}
                 </p>
-                <p className="text-[13px] text-slate-500">Aktif terakhir {fmt(s.lastSeenAt)}</p>
+                <p className="fs-13 text-slate-500">{tr('Aktif terakhir {t}', { t: fmt(s.lastSeenAt) })}</p>
               </div>
               {!s.isCurrent && (
                 <button
@@ -406,7 +380,8 @@ function KeamananView() {
                   disabled={revoking === s.id}
                   className={cn(pill, 'flex items-center gap-1.5 hover:text-rose-600')}
                 >
-                  {revoking === s.id ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />} Keluarkan
+                  {revoking === s.id ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}{' '}
+                  {tr('Keluarkan')}
                 </button>
               )}
             </div>
@@ -414,60 +389,40 @@ function KeamananView() {
         )}
       </Group>
 
+      <Label>{tr('Hapus akun')}</Label>
+      <div className="space-y-3 rounded-[22px] bg-rose-50 p-4">
+        <p className="fs-13 leading-relaxed text-rose-700/90">
+          {tr('Menghapus akun beserta semua data, saldo LSQ, dan masa PRO secara permanen. Tidak bisa dibatalkan.')}
+        </p>
+        <HapusAkunButton />
+      </div>
+
       <ChangePasswordModal
         isOpen={showPassword}
         onClose={() => setShowPassword(false)}
         hasPassword={user?.hasPassword}
       />
-      <TwoFactorModal
-        isOpen={show2FASetup}
-        onClose={() => setShow2FASetup(false)}
-        mode="setup"
+      <DuaLangkahPengaturan
+        aksi={aksi2FA}
+        setAksi={setAksi2FA}
         email={profile.email || user?.email || ''}
-        onVerify={enable2FA}
+        hasPassword={user?.hasPassword !== false}
+        onChange={(aktif) => setProfile((p) => ({ ...p, twoFactorEnabled: aktif }))}
       />
-      <Modal
-        isOpen={show2FADisable}
-        onClose={() => {
-          setShow2FADisable(false);
-          setDisablePw('');
-          setDisableErr('');
-        }}
-        title="Nonaktifkan 2FA"
-        maxWidth="max-w-sm"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-slate-500">
-            Menonaktifkan 2FA mengurangi keamanan akun. Masukkan kata sandi saat ini untuk melanjutkan.
-          </p>
-          {disableErr && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{disableErr}</p>}
-          <input
-            type="password"
-            value={disablePw}
-            onChange={(e) => setDisablePw(e.target.value)}
-            placeholder="Kata sandi saat ini"
-            className="w-full rounded-xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-indigo-300"
-          />
-          <button
-            type="button"
-            onClick={disable2FA}
-            disabled={disableLoading}
-            className="w-full rounded-full bg-rose-600 py-3 text-sm font-bold text-white disabled:bg-slate-300"
-          >
-            {disableLoading ? 'Memproses…' : 'Nonaktifkan 2FA'}
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }
 
 function NotifikasiView() {
+  const { tr } = useTeks();
   const [supported, setSupported] = useState(true);
   const [iosNeedsInstall, setIosNeedsInstall] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const [pushLoading, setPushLoading] = useState(false);
   const [pushError, setPushError] = useState('');
+  const [blocked, setBlocked] = useState(false);
+  // Aplikasi native (tablet pakai tampilan ini): push lewat FCM, bukan web push.
+  const [native, setNative] = useState<Awaited<ReturnType<typeof nativePushStatus>> | null>(null);
   const [reminder, setReminder] = useState<{ on: boolean; time: string } | null>(null);
   const [reminderSaving, setReminderSaving] = useState(false);
   const [reminderError, setReminderError] = useState('');
@@ -483,9 +438,18 @@ function NotifikasiView() {
   useEffect(() => {
     setSupported(isPushSupported());
     setIosNeedsInstall(isIosNeedsInstall());
-    getExistingSubscription()
-      .then((sub) => setPushOn(Boolean(sub)))
-      .catch(() => setPushOn(false));
+    if (isNativeApp()) {
+      void nativePushStatus().then((s) => {
+        setNative(s);
+        setPushOn(s === 'granted');
+      });
+    } else {
+      // Izin sudah "granted" → langganan dipasang otomatis di sini.
+      void syncPushSubscription().then((s) => {
+        setPushOn(s === 'aktif');
+        setBlocked(s === 'diblokir');
+      });
+    }
     cloudflareApi<{ item: { reminder: { on: boolean; time: string }; notify?: Record<NotifyKey, boolean> } }>(
       '/api/member/preferences',
     )
@@ -501,6 +465,7 @@ function NotifikasiView() {
           warranty: true,
           subscriptions: true,
           collectibles: true,
+          loans: true,
           ...(res.item.notify ?? {}),
         });
       })
@@ -518,7 +483,11 @@ function NotifikasiView() {
     setPushError('');
     setPushLoading(true);
     try {
-      if (pushOn) {
+      if (native) {
+        const s = await requestNativePush();
+        setNative(s);
+        setPushOn(s === 'granted');
+      } else if (pushOn) {
         await unsubscribeFromPush();
         setPushOn(false);
       } else {
@@ -526,7 +495,8 @@ function NotifikasiView() {
         setPushOn(true);
       }
     } catch (e) {
-      setPushError(e instanceof Error ? e.message : 'Gagal mengubah notifikasi.');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setBlocked(true);
+      setPushError(e instanceof Error ? e.message : tr('Gagal mengubah notifikasi.'));
     } finally {
       setPushLoading(false);
     }
@@ -542,7 +512,7 @@ function NotifikasiView() {
       );
       setReminder(res.item.reminder);
     } catch (e) {
-      setReminderError(e instanceof Error ? e.message : 'Gagal menyimpan pengingat.');
+      setReminderError(e instanceof Error ? e.message : tr('Gagal menyimpan pengingat.'));
     } finally {
       setReminderSaving(false);
     }
@@ -559,7 +529,7 @@ function NotifikasiView() {
       });
       setNotify(res.item.notify);
     } catch (e) {
-      setNotifyError(e instanceof Error ? e.message : 'Gagal menyimpan pilihan notifikasi.');
+      setNotifyError(e instanceof Error ? e.message : tr('Gagal menyimpan pilihan notifikasi.'));
     } finally {
       setNotifySaving(null);
     }
@@ -575,7 +545,7 @@ function NotifikasiView() {
       });
       setReportOn(res.enabled);
     } catch (e) {
-      setReportError(e instanceof Error ? e.message : 'Gagal mengubah laporan bulanan.');
+      setReportError(e instanceof Error ? e.message : tr('Gagal mengubah laporan bulanan.'));
     } finally {
       setReportLoading(false);
     }
@@ -583,40 +553,66 @@ function NotifikasiView() {
 
   return (
     <div className="space-y-4">
-      <Label>Pengingat & laporan</Label>
+      <Label>{tr('Pengingat & laporan')}</Label>
       <Group>
         <Row
           icon={Bell}
-          title="Notifikasi push"
-          desc="Pengingat & ringkasan ke HP atau browser ini."
+          title={tr('Notifikasi push')}
+          desc={tr('Pengingat & ringkasan ke HP atau browser ini.')}
           action={
-            iosNeedsInstall ? (
-              <span className="text-[12px] font-semibold text-amber-600">Pasang dulu</span>
+            native ? (
+              native === 'granted' ? (
+                <span className="fs-12 font-semibold text-emerald-600">{tr('Aktif')}</span>
+              ) : native === 'prompt' ? (
+                <Toggle on={false} onClick={togglePush} label={tr('Notifikasi push')} disabled={pushLoading} />
+              ) : (
+                <span className="fs-12 text-slate-400">
+                  {native === 'denied' ? tr('Diblokir') : tr('Tidak didukung')}
+                </span>
+              )
+            ) : iosNeedsInstall ? (
+              <span className="fs-12 font-semibold text-amber-600">{tr('Pasang dulu')}</span>
             ) : !supported ? (
-              <span className="text-[12px] text-slate-400">Tidak didukung</span>
+              <span className="fs-12 text-slate-400">{tr('Tidak didukung')}</span>
             ) : (
-              <Toggle on={pushOn} onClick={togglePush} label="Notifikasi push" disabled={pushLoading} />
+              <Toggle on={pushOn} onClick={togglePush} label={tr('Notifikasi push')} disabled={pushLoading} />
             )
           }
         >
           {iosNeedsInstall && (
-            <p className="text-[12px] text-slate-500">
-              Di iPhone, tambahkan Leosiqra ke Home Screen dulu: Share di Safari → &quot;Add to Home Screen&quot;, lalu
-              buka dari ikon itu.
+            <p className="fs-12 text-slate-500">
+              {tr(
+                'Di iPhone, tambahkan Leosiqra ke Home Screen dulu: Share di Safari → "Add to Home Screen", lalu buka dari ikon itu.',
+              )}
             </p>
           )}
-          {pushError && <p className="text-[12px] text-rose-600">{pushError}</p>}
+          {native === 'denied' && (
+            <p className="fs-12 text-slate-500">
+              {tr('Izinkan di Pengaturan HP → Aplikasi → Leosiqra → Notifikasi, lalu buka halaman ini lagi.')}
+            </p>
+          )}
+          {!native && blocked && (
+            <p className="fs-12 text-slate-500">
+              {tr(
+                'Notifikasi diblokir di browser ini. Buka ikon gembok/pengaturan situs di samping alamat → Notifikasi → Izinkan, lalu buka halaman ini lagi; push langsung aktif sendiri.',
+              )}
+            </p>
+          )}
+          {pushError && !blocked && <p className="fs-12 text-rose-600">{pushError}</p>}
         </Row>
         {reminder && (
           <Row
             icon={Clock}
-            title="Pengingat tutup hari"
-            desc={`Tiap malam jam ${reminder.time}; tidak dikirim kalau hari itu sudah ada catatan. Butuh notifikasi push aktif.`}
+            title={tr('Pengingat tutup hari')}
+            desc={tr(
+              'Tiap malam jam {t}; tidak dikirim kalau hari itu sudah ada catatan. Butuh notifikasi push aktif.',
+              { t: reminder.time },
+            )}
             action={
               <Toggle
                 on={reminder.on}
                 onClick={() => saveReminder({ ...reminder, on: !reminder.on })}
-                label="Pengingat tutup hari"
+                label={tr('Pengingat tutup hari')}
                 disabled={reminderSaving}
               />
             }
@@ -626,8 +622,8 @@ function NotifikasiView() {
                 value={reminder.time}
                 disabled={reminderSaving}
                 onChange={(e) => saveReminder({ on: true, time: e.target.value })}
-                aria-label="Jam pengingat"
-                className="rounded-xl bg-white px-3 py-2 text-[14px] text-slate-800 ring-1 ring-slate-200"
+                aria-label={tr('Jam pengingat')}
+                className="rounded-xl bg-white px-3 py-2 fs-14 text-slate-800 ring-1 ring-slate-200"
               >
                 {[...new Set([...REMINDER_TIMES, reminder.time])].sort().map((t) => (
                   <option key={t} value={t}>
@@ -636,49 +632,59 @@ function NotifikasiView() {
                 ))}
               </select>
             )}
-            {reminderError && <p className="text-[12px] text-rose-600">{reminderError}</p>}
+            {reminderError && <p className="fs-12 text-rose-600">{reminderError}</p>}
           </Row>
         )}
         <Row
           icon={Mail}
-          title="Laporan bulanan via email"
-          desc="Ringkasan pemasukan, pengeluaran & anggaran tiap awal bulan."
+          title={tr('Laporan bulanan via email')}
+          desc={tr('Ringkasan pemasukan, pengeluaran & anggaran tiap awal bulan.')}
           action={
             !reportAvailable && !reportOn && !reportLoading ? (
-              <span className="text-[12px] text-slate-400">Segera</span>
+              <span className="fs-12 text-slate-400">{tr('Segera hadir')}</span>
             ) : (
-              <Toggle on={reportOn} onClick={toggleReport} label="Laporan bulanan via email" disabled={reportLoading} />
+              <Toggle
+                on={reportOn}
+                onClick={toggleReport}
+                label={tr('Laporan bulanan via email')}
+                disabled={reportLoading}
+              />
             )
           }
         >
-          {reportError && <p className="text-[12px] text-rose-600">{reportError}</p>}
+          {reportOn && (
+            <p className="fs-12 text-slate-500">
+              {tr('Laporannya tidak kelihatan? Cek folder spam, lalu tandai "Bukan spam".')}
+            </p>
+          )}
+          {reportError && <p className="fs-12 text-rose-600">{reportError}</p>}
         </Row>
       </Group>
       {notify && (
         <>
-          <Label>Kirim notifikasi push untuk</Label>
+          <Label>{tr('Kirim notifikasi push untuk')}</Label>
           <Group>
             {NOTIFY_ROWS.map((r) => (
               <Row
                 key={r.key}
                 icon={r.icon}
-                title={r.title}
-                desc={r.desc}
+                title={tr(r.title)}
+                desc={tr(r.desc)}
                 action={
                   <Toggle
                     on={notify[r.key]}
                     onClick={() => void toggleNotify(r.key)}
-                    label={r.title}
+                    label={tr(r.title)}
                     disabled={notifySaving !== null}
                   />
                 }
               />
             ))}
           </Group>
-          {notifyError && <p className="px-1 text-[12px] text-rose-600">{notifyError}</p>}
+          {notifyError && <p className="px-1 fs-12 text-rose-600">{notifyError}</p>}
           {!pushOn && (
-            <p className="px-1 text-[12px] text-slate-500">
-              Pilihan ini berlaku setelah notifikasi push dinyalakan di atas.
+            <p className="px-1 fs-12 text-slate-500">
+              {tr('Pilihan ini berlaku setelah notifikasi push dinyalakan di atas.')}
             </p>
           )}
         </>
@@ -696,8 +702,9 @@ type NotifyKey =
   | 'bills'
   | 'warranty'
   | 'subscriptions'
-  | 'collectibles';
-const NOTIFY_ROWS: { key: NotifyKey; icon: React.ElementType; title: string; desc: string }[] = [
+  | 'collectibles'
+  | 'loans';
+const NOTIFY_ROWS: { key: NotifyKey; icon: React.ElementType; title: Teks; desc: Teks }[] = [
   {
     key: 'reminders',
     icon: AlarmClock,
@@ -752,9 +759,47 @@ const NOTIFY_ROWS: { key: NotifyKey; icon: React.ElementType; title: string; des
     title: 'Harga koleksi',
     desc: 'Saat harga kartu Pokémon / item Steam di Koleksiku naik atau turun ≥ 20%.',
   },
+  {
+    key: 'loans',
+    icon: HandCoins,
+    title: 'Tagihan pinjaman (Usahaku)',
+    desc: 'Jam 07:00 WIB: berapa peminjam yang harus ditagih hari ini dan siapa yang nunggak.',
+  },
 ];
 
-function LainnyaView() {
+function InputCepatView() {
+  const aplikasiAsli = useAplikasiAsli();
+  const { tr } = useTeks();
+  return (
+    <Group>
+      <a href="/input-cepat" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
+        <Smartphone size={20} className="shrink-0 text-slate-500" />
+        <span className="min-w-0 flex-1">
+          <span className="block fs-16 font-medium text-slate-900">{tr('Buka Input Cepat')}</span>
+          <span className="block fs-13 text-slate-500">
+            {tr('Catat dari HP — tambahkan ke layar utama biar tinggal tap.')}
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-slate-400" />
+      </a>
+      {!aplikasiAsli && (
+      <a href="/install" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
+        <Download size={20} className="shrink-0 text-slate-500" />
+        <span className="min-w-0 flex-1">
+          <span className="block fs-16 font-medium text-slate-900">{tr('Pasang Leosiqra di HP')}</span>
+          <span className="block fs-13 text-slate-500">
+            {tr('Buka langsung dari layar utama, tanpa Play Store.')}
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-slate-400" />
+      </a>
+      )}
+    </Group>
+  );
+}
+
+function AturUlangView() {
+  const { tr } = useTeks();
   const { user } = useAccountProfile();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState('');
@@ -767,11 +812,11 @@ function LainnyaView() {
   const reset = async () => {
     setError('');
     if (user?.hasPassword !== false && !pw) {
-      setError('Masukkan kata sandi saat ini.');
+      setError(tr('Masukkan kata sandi saat ini.'));
       return;
     }
     if (confirmText.trim().toUpperCase() !== RESET_CONFIRM_WORD) {
-      setError(`Ketik persis "${RESET_CONFIRM_WORD}" untuk konfirmasi.`);
+      setError(tr('Ketik persis "{a}" untuk konfirmasi.', { a: RESET_CONFIRM_WORD }));
       return;
     }
     setLoading(true);
@@ -784,10 +829,10 @@ function LainnyaView() {
       // Muat ulang penuh supaya cache data di klien ikut bersih.
       setTimeout(() => {
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = '/membership/dashboard';
+        window.location.href = '/dashboard';
       }, 2000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal mereset data. Coba lagi.');
+      setError(e instanceof Error ? e.message : tr('Gagal mereset data. Coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -795,41 +840,24 @@ function LainnyaView() {
 
   return (
     <div className="space-y-4">
-      <Label>Input Cepat</Label>
-      <Group>
-        <a href="/input-cepat" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
-          <Smartphone size={20} className="shrink-0 text-slate-500" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-medium text-slate-900">Buka Input Cepat</span>
-            <span className="block text-[13px] text-slate-500">
-              Catat dari HP — tambahkan ke layar utama biar tinggal tap.
-            </span>
-          </span>
-          <ChevronRight size={18} className="text-slate-400" />
-        </a>
-        <a href="/install" className="flex items-center gap-4 px-5 py-4 hover:bg-slate-100/70">
-          <Download size={20} className="shrink-0 text-slate-500" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-medium text-slate-900">Pasang Leosiqra di HP</span>
-            <span className="block text-[13px] text-slate-500">Buka langsung dari layar utama, tanpa Play Store.</span>
-          </span>
-          <ChevronRight size={18} className="text-slate-400" />
-        </a>
-      </Group>
-
-      <Label>Zona berbahaya</Label>
+      <Label>{tr('Zona berbahaya')}</Label>
       <div className="space-y-3 rounded-[22px] bg-rose-50 p-4">
-        <p className="text-[13px] leading-relaxed text-rose-700/90">
-          Menghapus permanen semua transaksi, rekening, anggaran, investasi, tabungan, kategori, mata uang, transaksi
-          rutin, dan riwayat chat AI. Akun (login, paket, riwayat pembayaran) tidak terhapus.
+        <p className="fs-13 leading-relaxed text-rose-700/90">
+          {tr(
+            'Menghapus permanen semua transaksi, rekening, anggaran, investasi, tabungan, kategori, mata uang, transaksi rutin, dan riwayat chat AI. Akun (login, paket, riwayat pembayaran) tidak terhapus.',
+          )}
         </p>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-rose-600 py-3 text-[15px] font-bold text-white hover:bg-rose-700"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-rose-600 py-3 fs-15 font-bold text-white hover:bg-rose-700"
         >
-          <Trash2 size={16} /> Reset semua data
+          <Trash2 size={16} /> {tr('Reset semua data')}
         </button>
+        <p className="pt-1 fs-12 leading-relaxed text-rose-700/80">
+          {tr('Mau hapus akun sekalian? Ada di')} <strong>{tr('Privasi & keamanan → Hapus akun')}</strong>
+          {tr('.')}
+        </p>
       </div>
 
       <Modal
@@ -841,25 +869,28 @@ function LainnyaView() {
           setError('');
           setDone(false);
         }}
-        title="Reset Semua Data"
+        title={tr('Reset Semua Data')}
         maxWidth="max-w-md"
       >
         {done ? (
           <p className="rounded-xl bg-emerald-50 p-5 text-center text-sm text-emerald-700">
-            Semua data berhasil dihapus. Mengalihkan ke Ringkasan…
+            {tr('Semua data berhasil dihapus. Mengalihkan ke Ringkasan…')}
           </p>
         ) : (
           <div className="space-y-4">
             <div className="flex items-start gap-3 rounded-xl bg-rose-50 p-4">
               <AlertTriangle size={18} className="mt-0.5 shrink-0 text-rose-500" />
               <p className="text-xs leading-relaxed text-rose-600">
-                Tindakan ini <strong>permanen dan tidak bisa dibatalkan</strong>. Akun login tetap ada.
+                {tr('Tindakan ini')} <strong>{tr('permanen dan tidak bisa dibatalkan')}</strong>
+                {tr('. Akun login tetap ada.')}
               </p>
             </div>
-            {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{error}</p>}
+            {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600"><TeksBebas isi={error} /></p>}
             {user?.hasPassword === false ? (
-              <p className="rounded-xl bg-slate-50 p-4 text-[12px] leading-relaxed text-slate-500">
-                Akun ini masuk pakai Google — sesi yang aktif jadi bukti identitas. Ketik frasa konfirmasi di bawah.
+              <p className="rounded-xl bg-slate-50 p-4 fs-12 leading-relaxed text-slate-500">
+                {tr(
+                  'Akun ini masuk pakai Google — sesi yang aktif jadi bukti identitas. Ketik frasa konfirmasi di bawah.',
+                )}
               </p>
             ) : (
               <div className="relative">
@@ -867,21 +898,21 @@ function LainnyaView() {
                   type={showPw ? 'text' : 'password'}
                   value={pw}
                   onChange={(e) => setPw(e.target.value)}
-                  placeholder="Kata sandi saat ini"
+                  placeholder={tr('Kata sandi saat ini')}
                   className="w-full rounded-xl bg-slate-50 px-4 py-3 pr-11 text-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-rose-200"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  aria-label={showPw ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 >
                   {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
             )}
-            <label className="block text-[12px] text-slate-500">
-              Ketik &quot;{RESET_CONFIRM_WORD}&quot; untuk konfirmasi
+            <label className="block fs-12 text-slate-500">
+              {tr('Ketik "{a}" untuk konfirmasi', { a: RESET_CONFIRM_WORD })}
               <input
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
@@ -896,10 +927,10 @@ function LainnyaView() {
               className="flex w-full items-center justify-center gap-2 rounded-full bg-rose-600 py-3.5 text-sm font-bold text-white disabled:bg-slate-300"
             >
               {loading ? (
-                'Menghapus…'
+                tr('Menghapus…')
               ) : (
                 <>
-                  <Trash2 size={16} /> Hapus semua data permanen
+                  <Trash2 size={16} /> {tr('Hapus semua data permanen')}
                 </>
               )}
             </button>
@@ -913,6 +944,7 @@ function LainnyaView() {
 // Sinkron cloud: semua data sudah tersimpan di server saat dicatat; tombol
 // ini mengambil ulang data terbaru (mis. dari app HP / Shortcut) ke layar ini.
 export function CloudSyncSection() {
+  const { tr, tgl } = useTeks();
   const { toast } = useFeedback();
   const [last, setLast] = useState<number | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -926,32 +958,29 @@ export function CloudSyncSection() {
     setSyncing(true);
     try {
       await refreshAllData();
-      toast.success('Data sudah yang terbaru.');
+      toast.success(tr('Data sudah yang terbaru.'));
     } catch (e) {
       console.error(e);
-      toast.error('Gagal sinkron — cek koneksi internet lalu coba lagi.');
+      toast.error(tr('Gagal sinkron — cek koneksi internet lalu coba lagi.'));
     } finally {
       setSyncing(false);
     }
   };
-  const fmt = (t: number) =>
-    new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-      new Date(t),
-    );
+  const fmt = (t: number) => tgl(new Date(t), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return (
     <>
-      <Label>Cloud</Label>
+      <Label>{tr('Cloud')}</Label>
       <Group>
         <Row
           icon={Cloud}
-          title="Sinkronkan data ke cloud"
-          desc={last ? `Terakhir sinkron ${fmt(last)}` : 'Semua catatan tersimpan langsung di server.'}
+          title={tr('Sinkronkan data ke cloud')}
+          desc={last ? tr('Terakhir sinkron {t}', { t: fmt(last) }) : tr('Semua catatan tersimpan langsung di server.')}
           action={
             <button
               type="button"
               onClick={sync}
               disabled={syncing}
-              aria-label="Sinkronkan sekarang"
+              aria-label={tr('Sinkronkan sekarang')}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-60"
             >
               <RefreshCw size={17} className={cn(syncing && 'animate-spin')} />
@@ -965,6 +994,7 @@ export function CloudSyncSection() {
 
 // Simpan foto struk hasil scan AI sebagai lampiran transaksi (prefs di server).
 export function AttachmentPrefSection() {
+  const { tr } = useTeks();
   const { toast } = useFeedback();
   const [on, setOn] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -983,21 +1013,26 @@ export function AttachmentPrefSection() {
       });
       setOn(res.item.saveAttachments);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      toast.error(e instanceof Error ? e.message : tr('Gagal menyimpan.'));
     } finally {
       setSaving(false);
     }
   };
   return (
     <>
-      <Label>Preferensi</Label>
+      <Label>{tr('Preferensi')}</Label>
       <Group>
         <Row
           icon={Paperclip}
-          title="Simpan file lampiran"
-          desc="Matikan untuk membaca foto struk tanpa menyimpannya di Leosiqra."
+          title={tr('Simpan file lampiran')}
+          desc={tr('Matikan untuk membaca foto struk tanpa menyimpannya di Leosiqra.')}
           action={
-            <Toggle on={Boolean(on)} onClick={toggle} label="Simpan file lampiran" disabled={on === null || saving} />
+            <Toggle
+              on={Boolean(on)}
+              onClick={toggle}
+              label={tr('Simpan file lampiran')}
+              disabled={on === null || saving}
+            />
           }
         />
       </Group>
@@ -1016,6 +1051,8 @@ export function AccountSection({ view }: { view: AccountView }) {
     case 'ai':
       return <McpConnectCard />;
     case 'lainnya':
-      return <LainnyaView />;
+      return <InputCepatView />;
+    case 'reset':
+      return <AturUlangView />;
   }
 }

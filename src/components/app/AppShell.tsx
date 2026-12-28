@@ -7,13 +7,24 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapacitorApp } from '@capacitor/app';
 import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged } from '@/lib/cf-auth';
-import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { ThemeProvider, readResolvedTheme, useTheme } from '@/context/ThemeContext';
+import { useTema } from '@/lib/tema';
+import { StatusBarShield, usePitaColor } from '@/components/app/AppTopBand';
+import { APP_BAR, applyBarColor } from '@/lib/themeColor';
+import { ENTRANCE_BAR } from '@/components/app/AppEntrance';
+import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
+import { teruskanSplash } from '@/lib/splashLanjut';
 import { AppTour } from '@/components/app/AppTour';
 import { reportAppOpened } from '@/lib/appUsage';
-import { BrandSplash } from '@/components/app/BrandSplash';
+import { BrandSplash, sisaSplashMs } from '@/components/app/BrandSplash';
 import { initNativePush } from '@/lib/nativePush';
-import { isNativeTablet } from '@/lib/device';
+import { mulaiNotifBank } from '@/lib/notifBank';
+import { syncPushSubscription } from '@/lib/pushNotifications';
+import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
+import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
+import { useLangDokumen } from '@/lib/bahasa/teks';
+import { isAppMode } from '@/lib/authNext';
 
 // Native splash (drawable/splash.png) cuma nyala sekilas selama Android/iOS
 // nyiapin Activity — begitu WebView aktif dia langsung ilang, dan APK ini
@@ -35,7 +46,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   // Sekali per pemasangan AppShell: daftar ulang token push walau user sama
-  // (logout → /mulai → login lagi = sesi baru).
+  // (logout → /masuk → login lagi = sesi baru).
   const pushBoundRef = useRef(false);
   pathnameRef.current = pathname;
 
@@ -58,6 +69,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Tautan ke halaman web member di komponen bersama → versi /app-nya.
+  useAppLinkGuard(true);
+
   // Layar pembuka web (BrandSplash, terang + logo) sudah tampil begitu halaman
   // ini ter-render, jadi splash native (yang versi dark-mode-nya gelap) cukup
   // sampai di sini — tidak perlu menunggu cek sesi selesai.
@@ -74,18 +88,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     // selesai (network macet, dll), splash jangan nyangkut permanen; blank
     // putih masih lebih baik daripada splash yang gak bisa hilang.
     const safetyTimer = setTimeout(hideSplash, 8000);
+    let pindahTimer: ReturnType<typeof setTimeout> | undefined;
 
     const unsub = onAuthStateChanged(auth, (user) => {
       clearTimeout(safetyTimer);
       if (!user) {
-        router.replace(`${Capacitor.isNativePlatform() ? '/masuk' : '/mulai'}?next=${encodeURIComponent(pathname)}`);
+        // Dibuka sebagai aplikasi (APK atau PWA terpasang) → layar masuk aplikasi;
+        // /app di browser biasa tetap ke perkenalan /mulai.
+        // Logo pembuka tetap terlihat sebentar dulu (sama seperti saat sudah masuk), baru pindah.
+        const tujuan = `${isAppMode() ? '/masuk' : '/mulai'}?next=${encodeURIComponent(pathname)}`;
         hideSplash();
+        clearTimeout(pindahTimer);
+        pindahTimer = setTimeout(() => router.replace(tujuan), sisaSplashMs());
         return;
       }
-      // Tablet (aplikasi native, layar ≥ 600dp): pakai tampilan web lengkap
-      // /membership yang dirancang untuk layar lebar; HP tetap /app.
-      if (isNativeTablet()) {
-        window.location.replace('/membership/dashboard');
+      // Tablet (layar sentuh ≥ 600dp — APK, PWA, atau browser): pakai tampilan
+      // web lengkap web member yang dirancang untuk layar lebar; HP tetap /app.
+      if (prefersWebLayout()) {
+        teruskanSplash(); // halaman web melanjutkan splash yang sama, bukan layar kosong
+        window.location.replace(webPathFor(pathname));
         return;
       }
       reportAppOpened('leosiqra');
@@ -94,6 +115,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const forcePush = !pushBoundRef.current;
       pushBoundRef.current = true;
       void initNativePush(user.uid, (url) => openAppNotificationUrl(url, router.push), forcePush);
+      mulaiNotifBank(() => router.push('/app/inbox'));
+      // Web/PWA: izin notifikasi sudah diberi → langganan push dipasang otomatis.
+      if (!Capacitor.isNativePlatform()) void syncPushSubscription(user.uid);
       setUserName(user.displayName ?? null);
       setLoading(false);
       hideSplash();
@@ -101,14 +125,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       unsub();
       clearTimeout(safetyTimer);
+      clearTimeout(pindahTimer);
     };
   }, [router, pathname]);
 
   return (
     <>
       <BrandSplash ready={!loading} greetingName={userName} />
+      {loading && <SplashStatusBar />}
       {!loading && (
-        <ThemeProvider>
+        <ThemeProvider barColors={APP_BAR} withTema>
           <ThemedShell>{children}</ThemedShell>
         </ThemeProvider>
       )}
@@ -117,14 +143,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 // Kelas .dark diterapkan di div pembungkus ini, bukan <html> root — supaya
-// dark mode terisolasi penuh dari /membership/* yang berbagi root layout,
+// dark mode terisolasi penuh dari /* yang berbagi root layout,
 // tanpa perlu menyentuh file itu sama sekali.
 function ThemedShell({ children }: { children: React.ReactNode }) {
   const { resolvedTheme } = useTheme();
+  const pita = usePitaColor();
+  useLangDokumen();
   return (
     <div className={resolvedTheme === 'dark' ? 'dark' : ''}>
+      <StatusBarShield color={pita} />
       {children}
       <AppTour />
     </div>
   );
+}
+
+/** Bilah status selama splash: iPhone PWA (jam putih) diberi warna pita, selain itu menyatu dengan latar splash. */
+function SplashStatusBar() {
+  const { info } = useTema();
+  const ios = useIosStandaloneShield();
+  useEffect(() => applyBarColor(ENTRANCE_BAR), []);
+  return ios ? <StatusBarShield color={info.pita[readResolvedTheme()]} className="z-[10000]" /> : null;
 }

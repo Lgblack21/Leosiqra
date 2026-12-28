@@ -24,11 +24,11 @@ replace reading the code.
   manual verification pass (see Testing below), not a unit-test suite that doesn't
   exist. Don't claim "tests pass" when there are none to run.
 - **No CI on PRs/pushes.** Deploy goes through the manual workflow
-  `.github/workflows/deploy-main.yml` (tsc + build → deploy → Telegram report):
+  `.github/workflows/deploy-main.yml` (tsc + build → deploy → report ke Discord `#deploy`):
   after the user says "gas", fast-forward push to `main`, then dispatch that
   workflow with input `konfirmasi: gas`. D1 migrations are applied by the user
   in the D1 Console (the GitHub token has no D1 permission).
-- **Two frontends, one backend**: the full web app under `src/app/membership/*`
+- **Two frontends, one backend**: the full web app under `src/app/(member)/*` (route group — URLs are `/dashboard`, `/jejak-uang`, …; old `/membership/*` links 301 via `public/_redirects`)
   (desktop + PWA), and a separate, deliberately leaner mobile UI under `src/app/app/*`
   for the Capacitor-wrapped Android/iOS app (`capacitor.config.ts`, `android/`, `ios/`).
   They share the same Cloudflare Worker API and D1 data — don't assume a change to one
@@ -112,10 +112,32 @@ Treat this as a live app with real users. Before a deploy:
   feature, mass migrations) always need explicit confirmation first — stop and ask.
 - **Deploys need explicit confirmation.** State that a deploy is ready and wait —
   the user confirms with "gas". Don't deploy proactively just because a build succeeded.
-- **Versioning**: one product version in `package.json` (shown in-app via
-  `src/lib/version.ts`, never hardcoded). Before asking for "gas", bump it with
-  `npm run versi -- patch|minor|major "…"` and fill the entry in `CHANGELOG.md`
-  (rules + history v1→v3 are at the top of that file). Deploy main tags the release.
+- **Versioning** (two tracks since 4.13.0, never hardcoded, see `src/lib/version.ts`):
+  **Web** = `"version"` in `package.json` (site + PWA + `/app` content), notes in `CHANGELOG.md`,
+  tag `web-vX.Y.Z`; **Aplikasi** = `"appVersion"` (native shell: APK/Play/App Store), notes in
+  `CHANGELOG-APP.md`, tag `app-vX.Y.Z`, APK asset `leosiqra-android-X.Y.Z.apk`, versionCode =
+  100000000 + version×10. In-app label follows how it's opened (Web/PWA/Android/iOS,
+  `useVersiPlatform`). Before asking for "gas", bump web with `npm run versi -- patch|minor|major "…"`;
+  if native files changed (android/, ios/, capacitor.config.ts, @capacitor deps) ALSO bump
+  `npm run versi -- app patch|minor|major "…"` — Deploy main builds the APK only when `app-v<appVersion>` doesn't exist yet.
+  The release notes are also rendered in-app (`/versi`, `/app/versi`, parsed
+  from CHANGELOG.md at build time) — write them for users, keep the `## X.Y.Z — date — title` format.
+
+## How to think (Bos's mental models)
+
+`docs/otak/cara-berpikir.md` holds the decision & learning models Bos wants every session to use
+(first principles, working backwards, one-way vs two-way doors, inversion, leverage, asymmetric
+bets). Use them to weigh choices — they never override the priority order or the hard rules above.
+In short: two-way doors (UI, copy) move fast; one-way doors (D1 migrations, money data, removing
+features, pricing) go slow, verified, and ask first.
+
+## How to write (Bos's writing style)
+
+`docs/otak/gaya-tulis.md` is the house writing style for content, articles, in-app copy, routine
+reports and chat replies: no AI tells, conversational, specific & practitioner-like, trustworthy not
+promotional, confident with character, reflective. Guardrails win: claims only true (promo claims
+from `promo/content.mjs`), never invent experiences/testimonials/numbers, no guaranteed results, and
+legal/security/money-error text stays precise.
 
 ## Handoff between sessions (two Claude Code accounts)
 

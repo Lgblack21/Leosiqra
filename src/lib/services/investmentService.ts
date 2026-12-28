@@ -249,6 +249,15 @@ export const investmentService = {
   },
 
   // Harga live saham (via proksi Yahoo Finance di backend, lihat handleStockPrice).
+  /** Perbarui nilai sekarang emas/saham/kripto dari harga pasar (server membatasi: paling sering tiap 3 jam, force tiap 10 menit). */
+  async refreshPrices(force = false) {
+    return cloudflareApi<PriceRefresh>('/api/member/investments/refresh-prices', { method: 'POST', json: { force } });
+  },
+  /** Harga buyback Antam per gram yang diisi sendiri (null = kembali ke harga emas dunia). */
+  async setGoldBuyback(price: number | null) {
+    return cloudflareApi<PriceRefresh>('/api/member/investments/gold-buyback', { method: 'PUT', json: { price } });
+  },
+
   async getStockPrice(symbol: string, exchangeCode: string) {
     return cloudflareApi<{ price: number; currency: string; changePercent: number }>(
       `/api/member/stock-price?symbol=${encodeURIComponent(symbol)}&exchange=${encodeURIComponent(exchangeCode || 'IDX')}`,
@@ -291,6 +300,28 @@ export interface InvestmentPositionInput {
   taxPercentage?: number;
   targetDate?: string; // YYYY-MM-DD
   maturityAction?: 'cairkan' | 'aro_bunga' | 'aro_full';
+  // SBR/ST (exchangeCode 'SBN'): kupon (desimal) & jatuh tempo dari bukti beli.
+  sbn?: { kupon: number; jatuhTempo?: string; mengambang?: boolean };
+}
+
+// Daftar reksa dana (NAB) & obligasi/SBN dari data pasar harian (diringkas di GitHub Actions, disimpan di R2).
+// Disaring di perangkat; disimpan di memori 30 menit supaya ketik-cari tidak memanggil server berulang.
+export type MarketFund = { i: string; n: string; v: number; d: string; t: string; c: string; m: string; s: number };
+export type MarketBond = { c: string; n: string; r: number | null; k: string; f: string; m: string; p: number | null; d: string | null; cur: string; g: number; s: number };
+const marketCache: { funds?: { at: number; p: Promise<MarketFund[]> }; bonds?: { at: number; p: Promise<MarketBond[]> } } = {};
+export function loadMarket(kind: 'funds'): Promise<MarketFund[]>;
+export function loadMarket(kind: 'bonds'): Promise<MarketBond[]>;
+export function loadMarket(kind: 'funds' | 'bonds'): Promise<MarketFund[] | MarketBond[]> {
+  const hit = marketCache[kind];
+  if (hit && Date.now() - hit.at < 30 * 60e3) return hit.p;
+  const p = cloudflareApi<{ items?: unknown[] }>(`/api/member/market/${kind}`)
+    .then((r) => (Array.isArray(r.items) ? r.items : []))
+    .catch((e) => {
+      delete marketCache[kind];
+      throw e;
+    });
+  marketCache[kind] = { at: Date.now(), p } as never;
+  return p as Promise<MarketFund[] | MarketBond[]>;
 }
 
 const positionToApi = (p: InvestmentPositionInput) => ({
@@ -316,6 +347,7 @@ const positionToApi = (p: InvestmentPositionInput) => ({
   tax_percentage: p.taxPercentage,
   target_date: p.targetDate,
   maturity_action: p.maturityAction,
+  ...(p.sbn ? { sbn: { kupon: p.sbn.kupon, jatuh_tempo: p.sbn.jatuhTempo, mengambang: p.sbn.mengambang === true } } : {}),
 });
 
 // Posisi investasi mengubah saldo rekening, riwayat transaksi & ringkasan.
@@ -331,3 +363,17 @@ export interface StockSearchResult {
   exchangeCode: string;
   logoUrl: string;
 }
+
+export type PriceRefresh = {
+  ok: boolean;
+  updated: number;
+  at: string;
+  cached?: boolean;
+  gold: {
+    count: number;
+    perGram: number | null;
+    source: 'buyback' | 'dunia';
+    worldPerGram: number | null;
+    buyback: { price: number; date: string } | null;
+  };
+};

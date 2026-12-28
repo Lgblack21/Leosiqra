@@ -1,4 +1,5 @@
 import { cloudflareApi } from '../cloudflare-api';
+import { kirimSusulan } from '../offline/antrean';
 
 // Lampiran foto struk (lihat Worker: handleAttachmentRoutes). Foto disimpan
 // server saat AI membaca struk; di sini cuma menautkan & menampilkan.
@@ -8,7 +9,7 @@ export const attachmentService = {
   async link(attachmentId: string | null | undefined, transactionId: string | null | undefined) {
     if (!attachmentId || !transactionId) return;
     try {
-      await cloudflareApi(`/api/member/attachments/${attachmentId}/link`, { method: 'POST', json: { transactionId } });
+      await kirimSusulan(transactionId, `/api/member/attachments/${attachmentId}/link`, 'POST', { transactionId });
     } catch (e) {
       console.warn('Lampiran struk tidak tertaut:', e);
     }

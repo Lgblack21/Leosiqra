@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, CalendarDays } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
+import { CatatanBahasa } from '@/components/situs/BahasaSitus';
 import { Reveal } from '@/components/landing/Reveal';
 
 export interface GuideFaq {
@@ -37,30 +38,53 @@ export function GuideLayout({
     })),
   };
 
+  const jejakJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: 'https://www.leosiqra.com' },
+      { '@type': 'ListItem', position: 2, name: 'Panduan', item: 'https://www.leosiqra.com/panduan' },
+      { '@type': 'ListItem', position: 3, name: title },
+    ],
+  };
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f8fb] text-slate-900">
+    <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([faqJsonLd, jejakJsonLd]).replace(/</g, '\\u003c') }}
       />
       <Navbar />
 
-      <header className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
+      <main className="flex-1">
+      <div className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
         <div aria-hidden className="hero-aurora" />
         <div aria-hidden className="dot-grid" />
         <div className="relative mx-auto max-w-3xl">
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-indigo-600">{eyebrow}</p>
+          <CatatanBahasa className="mb-6" />
+          <nav aria-label="Jejak halaman" className="mb-5 fs-14 text-slate-600">
+            <Link href="/" className="inline-flex min-h-6 items-center font-semibold hover:text-brand-blue">
+              Beranda
+            </Link>
+            <span aria-hidden className="mx-2 text-slate-400">
+              /
+            </span>
+            <Link href="/panduan" className="inline-flex min-h-6 items-center font-semibold hover:text-brand-blue">
+              Panduan
+            </Link>
+          </nav>
+          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">{eyebrow}</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-6xl">{title}</h1>
           <p className="mt-6 text-lg leading-relaxed text-slate-600">{lead}</p>
           <p className="mt-5 flex items-center gap-2 text-sm text-slate-400">
             <CalendarDays size={15} /> Diperbarui {updated}
           </p>
         </div>
-      </header>
+      </div>
 
-      <main className="relative flex-1 px-5 pb-24 sm:px-6">
+      <div className="relative px-5 pb-24 sm:px-6">
         <div className="mx-auto max-w-3xl space-y-8">
-          <article className="guide-body lp-card rounded-[28px] p-7 text-[16px] leading-relaxed text-slate-600 sm:p-10">
+          <article className="guide-body lp-card rounded-[28px] p-7 fs-16 leading-relaxed text-slate-600 sm:p-10">
             {children}
           </article>
 
@@ -92,7 +116,7 @@ export function GuideLayout({
                     </span>
                     {f.q}
                   </summary>
-                  <p className="mt-3 pl-5 text-[15px] leading-relaxed text-slate-600">{f.a}</p>
+                  <p className="mt-3 pl-5 fs-15 leading-relaxed text-slate-600">{f.a}</p>
                 </details>
               ))}
             </div>
@@ -105,6 +129,7 @@ export function GuideLayout({
             </Link>
           </p>
         </div>
+      </div>
       </main>
 
       <LandingFooter />

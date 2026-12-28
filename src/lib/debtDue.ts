@@ -2,6 +2,7 @@
 // { date: "YYYY-MM-DD" } sekali bayar, atau { day: 1–31 } tiap bulan (cicilan).
 // Rumus tanggal berikutnya sama dengan nextDebtDue di Worker (pengingat H-3/H-1).
 import { toLocalDateString } from '@/lib/utils';
+import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
 export type DebtDue = { date: string } | { day: number };
 
@@ -33,24 +34,26 @@ const DAY = 86400e3;
 export const daysUntil = (dateStr: string, today = toLocalDateString()) =>
   Math.round((Date.parse(`${dateStr}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
 
-const short = (dateStr: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${dateStr}T00:00:00Z`),
-  );
-
 /** Teks singkat untuk daftar/detail, mis. "Jatuh tempo besok (5 Des)". */
 export const dueLabel = (
   due: DebtDue,
   today = toLocalDateString(),
+  { tr, tgl }: AlatTeks = teksId,
 ): { text: string; urgent: boolean; overdue: boolean } => {
+  const short = (dateStr: string) =>
+    tgl(new Date(`${dateStr}T00:00:00Z`), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const next = nextDueDate(due, today);
   if (!next)
-    return { text: `Lewat jatuh tempo (${short((due as { date: string }).date)})`, urgent: true, overdue: true };
+    return {
+      text: tr('Lewat jatuh tempo ({t})', { t: short((due as { date: string }).date) }),
+      urgent: true,
+      overdue: true,
+    };
   const n = daysUntil(next, today);
-  const when = n === 0 ? 'hari ini' : n === 1 ? 'besok' : n <= 7 ? `${n} hari lagi` : short(next);
-  const prefix = 'day' in due ? `Tiap tgl ${due.day} · ` : '';
+  const when = n === 0 ? tr('hari ini') : n === 1 ? tr('besok') : n <= 7 ? tr('{n} hari lagi', { n }) : short(next);
+  const prefix = 'day' in due ? `${tr('Tiap tgl {d}', { d: due.day })} · ` : '';
   return {
-    text: `${prefix}Jatuh tempo ${when}${n >= 1 && n <= 7 ? ` (${short(next)})` : ''}`,
+    text: `${prefix}${tr('Jatuh tempo {t}', { t: when })}${n >= 1 && n <= 7 ? ` (${short(next)})` : ''}`,
     urgent: n <= 3,
     overdue: false,
   };

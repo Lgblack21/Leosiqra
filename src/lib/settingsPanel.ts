@@ -1,8 +1,8 @@
 import type { View } from '@/components/settings/SettingsPanel';
 
-// Buka panel Pengaturan dari mana pun di /membership (mis. tautan "Atur
+// Buka panel Pengaturan dari mana pun di web member (mis. tautan "Atur
 // anggaran" di Ringkasan). Halaman lain/di luar layout cukup menaut ke
-// /membership/dashboard?pengaturan=<view> — layout membaca parameter itu.
+// /dashboard?pengaturan=<view> — layout membaca parameter itu.
 export const OPEN_SETTINGS_EVENT = 'leosiqra:open-settings';
 
 export const openSettings = (view: View = 'menu') => {
@@ -23,6 +23,9 @@ export const SETTINGS_VIEWS_FROM_URL = [
   'notifikasi',
   'ai',
   'lainnya',
+  'catat',
+  'data',
+  'reset',
   'referral',
   'koin',
   'fitur',
@@ -37,6 +40,7 @@ export const SETTINGS_VIEWS_FROM_URL = [
   'impor',
   'emoney',
   'csv',
+  'kirim-email',
   'pengingat',
   'tema',
   'izin',

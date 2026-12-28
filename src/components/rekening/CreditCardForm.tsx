@@ -14,6 +14,7 @@ import { CARD_COLOR_OPTIONS } from '@/lib/cardColors';
 import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
 import { imageFileToBase64 } from '@/lib/quick/ai';
 import { cn, formatMoney } from '@/lib/utils';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 // Form khusus kartu kredit (tambah & ubah) — menggantikan form rekening umum
 // untuk jenis "Credit Card". Pratinjau kartu ikut berubah saat diisi; "Pindai
@@ -205,6 +206,7 @@ export function CreditCardForm({
   initialData?: Account | null;
   onDeleted?: () => void;
 }) {
+  const { tr, trBebas } = useTeks();
   const { toast, confirm } = useFeedback();
   const [f, setF] = useState<Form>(emptyForm);
   const [picker, setPicker] = useState<'statement' | 'due' | null>(null);
@@ -276,10 +278,10 @@ export function CreditCardForm({
         return next;
       });
       setScanned(found);
-      toast.success(found.length ? `Terbaca: ${found.join(' · ')}` : 'Kartu terbaca.');
+      toast.success(found.length ? tr('Terbaca: {a}', { a: found.join(' · ') }) : tr('Kartu terbaca.'));
     } catch (e) {
       console.error(e);
-      toast.error(e instanceof Error && e.message ? e.message : 'Kartu tidak terbaca. Isi manual ya.');
+      toast.error(e instanceof Error && e.message ? e.message : tr('Kartu tidak terbaca. Isi manual ya.'));
     } finally {
       setScanning(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -289,10 +291,10 @@ export function CreditCardForm({
   const save = async () => {
     setError('');
     const name = f.name.trim();
-    if (!name) return setError('Isi nama kartu.');
-    if (f.last4 && !/^\d{4}$/.test(f.last4)) return setError('4 digit terakhir harus tepat 4 angka.');
+    if (!name) return setError(tr('Isi nama kartu.'));
+    if (f.last4 && !/^\d{4}$/.test(f.last4)) return setError(tr('4 digit terakhir harus tepat 4 angka.'));
     if (f.statementDay && f.statementDay === f.dueDay)
-      return setError('Tanggal cetak dan jatuh tempo tidak boleh sama.');
+      return setError(tr('Tanggal cetak dan jatuh tempo tidak boleh sama.'));
     const used = Number(f.used) || 0;
     const fields = {
       name,
@@ -314,11 +316,11 @@ export function CreditCardForm({
     try {
       if (initialData?.id) await accountService.updateAccount(initialData.id, fields);
       else await accountService.createAccount({ userId, ...fields, initialBalance: used, baseValue: 0 });
-      toast.success(editing ? 'Kartu diperbarui.' : `Kartu ${name} ditambahkan.`);
+      toast.success(editing ? tr('Kartu diperbarui.') : tr('Kartu {a} ditambahkan.', { a: name }));
       onClose();
     } catch (e) {
       console.error(e);
-      setError(e instanceof Error && e.message ? e.message : 'Gagal menyimpan kartu. Coba lagi.');
+      setError(e instanceof Error && e.message ? e.message : tr('Gagal menyimpan kartu. Coba lagi.'));
     } finally {
       setSaving(false);
     }
@@ -327,21 +329,21 @@ export function CreditCardForm({
   const remove = async () => {
     if (!initialData?.id) return;
     const ok = await confirm({
-      title: `Hapus kartu ${initialData.name}?`,
-      message: 'Kartu hanya bisa dihapus kalau belum punya transaksi. Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus kartu',
+      title: tr('Hapus kartu {a}?', { a: initialData.name }),
+      message: tr('Kartu hanya bisa dihapus kalau belum punya transaksi. Tindakan ini tidak bisa dibatalkan.'),
+      confirmLabel: tr('Hapus kartu'),
       danger: true,
     });
     if (!ok) return;
     setSaving(true);
     try {
       await accountService.deleteAccount(initialData.id);
-      toast.success(`Kartu ${initialData.name} dihapus.`);
+      toast.success(tr('Kartu {a} dihapus.', { a: initialData.name }));
       onClose();
       onDeleted?.();
     } catch (e) {
       console.error(e);
-      toast.error(e instanceof Error && e.message ? e.message : 'Gagal menghapus kartu.');
+      toast.error(e instanceof Error && e.message ? e.message : tr('Gagal menghapus kartu.'));
     } finally {
       setSaving(false);
     }
@@ -350,17 +352,23 @@ export function CreditCardForm({
   const dueHint =
     f.statementDay && f.dueDay
       ? f.dueDay > f.statementDay
-        ? `Tagihan dicetak tgl ${f.statementDay}, bayar paling lambat tgl ${f.dueDay} bulan yang sama.`
-        : `Tagihan dicetak tgl ${f.statementDay}, bayar paling lambat tgl ${f.dueDay} bulan berikutnya.`
-      : 'Ada di lembar tagihan atau aplikasi bankmu. Tanpa ini, tagihan & pengingat tidak dihitung.';
+        ? tr('Tagihan dicetak tgl {a}, bayar paling lambat tgl {b} bulan yang sama.', {
+            a: f.statementDay,
+            b: f.dueDay,
+          })
+        : tr('Tagihan dicetak tgl {a}, bayar paling lambat tgl {b} bulan berikutnya.', {
+            a: f.statementDay,
+            b: f.dueDay,
+          })
+      : tr('Ada di lembar tagihan atau aplikasi bankmu. Tanpa ini, tagihan & pengingat tidak dihitung.');
 
   const section = 'space-y-2.5 rounded-[18px] bg-slate-50 p-3.5';
-  const label = 'text-[11px] font-semibold uppercase tracking-wide text-slate-400';
+  const label = 'fs-11 font-semibold uppercase tracking-wide text-slate-400';
   const input =
-    'w-full rounded-xl bg-white px-3 py-2 text-[14px] font-semibold text-slate-900 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-400 placeholder:font-normal placeholder:text-slate-400';
+    'w-full rounded-xl bg-white px-3 py-2 fs-14 font-semibold text-slate-900 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-400 placeholder:font-normal placeholder:text-slate-400';
   const chip = (active: boolean) =>
     cn(
-      'shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 transition-colors',
+      'shrink-0 rounded-full px-2.5 py-1 fs-12 font-semibold ring-1 transition-colors',
       active ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-100',
     );
 
@@ -368,7 +376,7 @@ export function CreditCardForm({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={editing ? 'Ubah kartu kredit' : 'Kartu kredit baru'}
+      title={editing ? tr('Ubah kartu kredit') : tr('Kartu kredit baru')}
       maxWidth="max-w-md"
     >
       <div className="space-y-3">
@@ -379,8 +387,12 @@ export function CreditCardForm({
             last4={f.last4}
             network={f.network}
             color={f.color}
-            chip={f.statementDay && f.dueDay ? `Cetak ${f.statementDay} · tempo ${f.dueDay}` : 'Belum ada tanggal'}
-            amountLabel="Tagihan saat ini"
+            chip={
+              f.statementDay && f.dueDay
+                ? tr('Cetak {a} · tempo {b}', { a: f.statementDay, b: f.dueDay })
+                : tr('Belum ada tanggal')
+            }
+            amountLabel={tr('Tagihan saat ini')}
             amount={formatMoney(Number(f.used) || 0, currency)}
             className="shadow-[0_18px_34px_-18px_rgba(15,23,42,0.7)]"
             overlay={
@@ -398,7 +410,7 @@ export function CreditCardForm({
                       animate={{ top: ['12%', '88%', '12%'] }}
                       transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
                     />
-                    <p className="relative text-[13px] font-semibold">Leo lagi baca kartumu…</p>
+                    <p className="relative fs-13 font-semibold">{tr('Leo lagi baca kartumu…')}</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -416,37 +428,37 @@ export function CreditCardForm({
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={scanning || saving}
-            aria-label="Pindai kartu dari foto"
-            className="absolute -bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-slate-900 shadow-[0_8px_20px_-8px_rgba(15,23,42,0.5)] ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-60"
+            aria-label={tr('Pindai kartu dari foto')}
+            className="absolute -bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 fs-12 font-bold text-slate-900 shadow-[0_8px_20px_-8px_rgba(15,23,42,0.5)] ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-60"
           >
             {scanning ? (
               <Loader2 size={14} className="animate-spin" />
             ) : (
               <ScanLine size={14} className="text-indigo-600" />
             )}{' '}
-            Pindai
+            {tr('Pindai')}
           </button>
         </div>
-        <p className="pt-1 text-center text-[11px] text-slate-400">
+        <p className="pt-1 text-center fs-11 text-slate-400">
           {scanned.length
-            ? `Terisi dari foto: ${scanned.join(' · ')}`
-            : 'Pindai foto depan kartu untuk isi otomatis · foto tidak disimpan'}
+            ? tr('Terisi dari foto: {a}', { a: scanned.join(' · ') })
+            : tr('Pindai foto depan kartu untuk isi otomatis · foto tidak disimpan')}
         </p>
 
         {error && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-600 ring-1 ring-rose-100">
-            {error}
+          <p className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-medium text-rose-600 ring-1 ring-rose-100">
+            <TeksBebas isi={error} />
           </p>
         )}
 
         <div className={section}>
           <div>
-            <span className={label}>Bank</span>
+            <span className={label}>{tr('Bank')}</span>
             <button
               type="button"
               onClick={() => setBankOpen((o) => !o)}
               aria-expanded={bankOpen}
-              aria-label={`Bank: ${f.bank || 'pilih bank penerbit'}`}
+              aria-label={`Bank: ${f.bank || tr('Pilih bank penerbit')}`}
               className={cn(
                 'mt-1 flex w-full items-center gap-2.5 rounded-xl bg-white px-2.5 py-1.5 text-left ring-1',
                 bankOpen ? 'ring-2 ring-indigo-400' : 'ring-slate-200',
@@ -461,11 +473,11 @@ export function CreditCardForm({
               </span>
               <span
                 className={cn(
-                  'min-w-0 flex-1 truncate text-[14px] font-semibold',
+                  'min-w-0 flex-1 truncate fs-14 font-semibold',
                   f.bank ? 'text-slate-900' : 'font-normal text-slate-400',
                 )}
               >
-                {f.bank || 'Pilih bank penerbit'}
+                {f.bank || tr('Pilih bank penerbit')}
               </span>
               <ChevronDown
                 size={16}
@@ -487,9 +499,9 @@ export function CreditCardForm({
                       <input
                         value={bankQuery}
                         onChange={(e) => setBankQuery(e.target.value)}
-                        placeholder="Cari bank…"
-                        aria-label="Cari bank"
-                        className="w-full bg-transparent py-1.5 text-[13px] outline-none"
+                        placeholder={tr('Cari bank…')}
+                        aria-label={tr('Cari bank')}
+                        className="w-full bg-transparent py-1.5 fs-13 outline-none"
                       />
                     </label>
                     <div className="mt-2 grid max-h-60 grid-cols-4 gap-1 overflow-y-auto sm:grid-cols-5">
@@ -513,7 +525,7 @@ export function CreditCardForm({
                             <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-slate-100 shadow-sm">
                               {b === OTHER_BANK ? <Plus size={16} className="text-slate-500" /> : <BankMark bank={b} />}
                             </span>
-                            <span className="line-clamp-1 w-full text-center text-[10.5px] font-semibold text-slate-700">
+                            <span className="line-clamp-1 w-full text-center fs-10.5 font-semibold text-slate-700">
                               {b.replace(/^Bank\s+/, '')}
                             </span>
                             {active && (
@@ -532,30 +544,30 @@ export function CreditCardForm({
           </div>
           <div className="flex gap-2">
             <label className="block min-w-0 flex-1">
-              <span className={label}>Nama kartu</span>
+              <span className={label}>{tr('Nama kartu')}</span>
               <input
                 ref={nameRef}
                 value={f.name}
                 onChange={(e) => set({ name: e.target.value })}
                 maxLength={60}
-                placeholder="mis. Kartu Kredit BCA"
+                placeholder={tr('mis. Kartu Kredit BCA')}
                 className={cn(input, 'mt-1')}
               />
             </label>
             <label className="block w-[92px] shrink-0">
-              <span className={label}>4 digit</span>
+              <span className={label}>{tr('4 digit')}</span>
               <input
                 inputMode="numeric"
                 value={f.last4}
                 onChange={(e) => set({ last4: e.target.value.replace(/\D/g, '').slice(0, 4) })}
                 placeholder="4821"
-                aria-label="4 digit terakhir"
+                aria-label={tr('4 digit terakhir')}
                 className={cn(input, 'mt-1 text-center font-mono tracking-[0.2em]')}
               />
             </label>
           </div>
           {f.bank && f.name === autoName(f.bank) && (
-            <p className="-mt-1 text-[11px] text-slate-400">Nama terisi otomatis dari bank — boleh diubah.</p>
+            <p className="-mt-1 fs-11 text-slate-400">{tr('Nama terisi otomatis dari bank — boleh diubah.')}</p>
           )}
         </div>
 
@@ -563,8 +575,8 @@ export function CreditCardForm({
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ['statement', 'Tgl cetak', f.statementDay],
-                ['due', 'Jatuh tempo', f.dueDay],
+                ['statement', tr('Tgl cetak'), f.statementDay],
+                ['due', tr('Jatuh tempo'), f.dueDay],
               ] as const
             ).map(([key, text, value]) => (
               <button
@@ -577,8 +589,12 @@ export function CreditCardForm({
                 )}
               >
                 <span className={label}>{text}</span>
-                <span className="flex items-center justify-between text-[14px] font-bold text-slate-900">
-                  {value ? `Tgl ${value}` : <span className="font-normal text-slate-400">Pilih</span>}
+                <span className="flex items-center justify-between fs-14 font-bold text-slate-900">
+                  {value ? (
+                    tr('Tgl {a}', { a: value })
+                  ) : (
+                    <span className="font-normal text-slate-400">{tr('Pilih')}</span>
+                  )}
                   <ChevronDown
                     size={15}
                     className={cn('text-slate-400 transition-transform', picker === key && 'rotate-180')}
@@ -610,7 +626,7 @@ export function CreditCardForm({
                           setPicker(picker === 'statement' && !f.dueDay ? 'due' : null);
                         }}
                         className={cn(
-                          'h-8 rounded-lg text-[12px] font-semibold transition-colors',
+                          'h-8 rounded-lg fs-12 font-semibold transition-colors',
                           active
                             ? 'bg-slate-900 text-white'
                             : other
@@ -626,10 +642,10 @@ export function CreditCardForm({
               </motion.div>
             )}
           </AnimatePresence>
-          <p className="text-[11px] text-slate-500">{dueHint}</p>
+          <p className="fs-11 text-slate-500">{dueHint}</p>
           <div className="flex items-center gap-2">
-            <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-500">
-              {f.reminder ? <Bell size={13} /> : <BellOff size={13} />} Ingatkan
+            <span className="flex shrink-0 items-center gap-1 fs-12 font-semibold text-slate-500">
+              {f.reminder ? <Bell size={13} /> : <BellOff size={13} />} {tr('Ingatkan')}
             </span>
             <div className="flex flex-1 rounded-full bg-slate-200/70 p-0.5">
               {REMINDERS.map((r) => (
@@ -638,11 +654,11 @@ export function CreditCardForm({
                   type="button"
                   onClick={() => set({ reminder: r.v })}
                   className={cn(
-                    'flex-1 rounded-full py-1 text-[12px] font-semibold transition-colors',
+                    'flex-1 rounded-full py-1 fs-12 font-semibold transition-colors',
                     f.reminder === r.v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
                   )}
                 >
-                  {r.label}
+                  {trBebas(r.label)}
                 </button>
               ))}
             </div>
@@ -652,7 +668,7 @@ export function CreditCardForm({
         <div className={section}>
           <div className="grid grid-cols-2 gap-2">
             <label className="block min-w-0">
-              <span className={label}>Tagihan saat ini</span>
+              <span className={label}>{tr('Tagihan saat ini')}</span>
               <NumberInput
                 value={f.used}
                 onChange={(v) => set({ used: v })}
@@ -661,7 +677,7 @@ export function CreditCardForm({
               />
             </label>
             <label className="block min-w-0">
-              <span className={label}>Limit · opsional</span>
+              <span className={label}>{tr('Limit · opsional')}</span>
               <NumberInput
                 value={f.limit}
                 onChange={(v) => set({ limit: v })}
@@ -671,19 +687,20 @@ export function CreditCardForm({
             </label>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-slate-400">Yang terpakai hari ini · 0 kalau lunas</p>
+            <p className="fs-11 text-slate-400">{tr('Yang terpakai hari ini · 0 kalau lunas')}</p>
             <button
               type="button"
               onClick={() => setShowMin((v) => !v)}
-              className="flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-indigo-600"
+              className="flex shrink-0 items-center gap-0.5 fs-12 font-bold text-indigo-600"
             >
-              Min. bayar <ChevronDown size={13} className={cn('transition-transform', showMin && 'rotate-180')} />
+              {tr('Min. bayar')}{' '}
+              <ChevronDown size={13} className={cn('transition-transform', showMin && 'rotate-180')} />
             </button>
           </div>
           {showMin && (
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
-                <span className={label}>Persen (%)</span>
+                <span className={label}>{tr('Persen (%)')}</span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -697,7 +714,7 @@ export function CreditCardForm({
                 />
               </label>
               <label className="block">
-                <span className={label}>Paling sedikit</span>
+                <span className={label}>{tr('Paling sedikit')}</span>
                 <NumberInput
                   value={f.minAmount}
                   onChange={(v) => set({ minAmount: v })}
@@ -728,7 +745,7 @@ export function CreditCardForm({
                 key={c.key}
                 type="button"
                 onClick={() => set({ color: c.key })}
-                aria-label={`Warna ${c.label}`}
+                aria-label={tr('Warna {a}', { a: c.label })}
                 aria-pressed={f.color === c.key}
                 className={cn(
                   'h-7 w-7 rounded-full transition-transform hover:scale-110',
@@ -744,18 +761,19 @@ export function CreditCardForm({
           type="button"
           onClick={() => void save()}
           disabled={saving || scanning}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-2.5 text-[14px] font-bold text-white disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-2.5 fs-14 font-bold text-white disabled:opacity-50"
         >
-          {saving && <Loader2 size={16} className="animate-spin" />} {editing ? 'Simpan perubahan' : 'Simpan kartu'}
+          {saving && <Loader2 size={16} className="animate-spin" />}{' '}
+          {editing ? tr('Simpan perubahan') : tr('Simpan kartu')}
         </button>
         {editing && (
           <button
             type="button"
             onClick={() => void remove()}
             disabled={saving}
-            className="flex w-full items-center justify-center gap-1.5 py-1 text-[12px] font-semibold text-rose-600 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-1.5 py-1 fs-12 font-semibold text-rose-600 disabled:opacity-50"
           >
-            <Trash2 size={13} /> Hapus kartu
+            <Trash2 size={13} /> {tr('Hapus kartu')}
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import { X, Sparkles } from 'lucide-react';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 
@@ -41,7 +42,9 @@ export default function LogoUpdateBanner() {
     }
   };
 
-  if (!eligible || dismissed) return null;
+  const pathname = usePathname();
+  // Layar masuk aplikasi: jangan tutupi form (pemasang baru sudah dapat logo baru).
+  if (!eligible || dismissed || pathname?.startsWith('/masuk')) return null;
 
   return (
     <div className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:max-w-sm z-[9998] animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -59,7 +62,7 @@ export default function LogoUpdateBanner() {
           </div>
           <div className="space-y-1.5">
             <h3 className="text-sm font-black">Logo Leosiqra baru!</h3>
-            <p className="text-[11px] font-medium text-indigo-100 leading-relaxed">
+            <p className="fs-11 font-medium text-indigo-100 leading-relaxed">
               Ikon di Home Screen kamu masih versi lama. Hapus ikonnya, lalu buka web ini lagi dan &quot;Add to Home
               Screen&quot; ulang untuk dapat logo terbaru.
             </p>

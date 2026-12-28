@@ -1,6 +1,6 @@
 # Deploy main ke produksi TANPA laptop: dipicu manual oleh Bos dari GitHub
 # (Actions → Deploy main → Run workflow, bisa dari aplikasi GitHub di HP).
-# Urutan: validasi konfirmasi → tsc + build → migrasi D1 yang dipilih → deploy → kabar Telegram.
+# Urutan: validasi konfirmasi → tsc + build → migrasi D1 yang dipilih → deploy → kabar tim (Discord, + Telegram selama NOTIFY_TELEGRAM ≠ "0").
 # Kalau build/migrasi gagal, deploy TIDAK dijalankan (situs tetap versi lama).
 #
 # Migrasi hanya dari daftar di bawah (ALLOWED) dan semuanya additive + IF NOT EXISTS,
@@ -25,9 +25,15 @@ on:
         description: "Migrasi D1 sebelum deploy, mis. 0010_mcp.sql (pisahkan spasi; kosong = tanpa migrasi). Token GitHub saat ini belum punya izin D1 — jalankan migrasi lewat Console D1 di dashboard."
         required: false
         default: ""
+      apk:
+        description: "APK Android: otomatis = dibuat kalau versi Aplikasi (appVersion) dinaikkan dan Release app-vX.Y.Z belum ada; ya = paksa build ulang; tidak = lewati"
+        type: choice
+        options: [otomatis, ya, tidak]
+        default: otomatis
 
 permissions:
-  contents: write # hanya untuk tag & GitHub Release vX.Y.Z setelah deploy sukses
+  contents: write # hanya untuk tag & GitHub Release web-vX.Y.Z setelah deploy sukses
+  actions: write # memicu "Rilis APK Android" (APK ditempel ke Release yang sama)
 
 concurrency:
   group: deploy-main
@@ -54,6 +60,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          fetch-depth: 0 # tag app-vX.Y.Z → cek bagian native berubah sejak APK terakhir
 
       - uses: actions/setup-node@v4
         with:
@@ -82,15 +89,48 @@ jobs:
             npx wrangler d1 execute membersite_leosiqra_db --remote --yes --file "cloudflare/migrations/$m"
           done
 
+      # Token bot Discord (GitHub Secret DISCORD_BOT_TOKEN) → secret Worker. Kosong = dilewati.
+      - name: Secret Discord ke Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          if [ -z "$DISCORD_BOT_TOKEN" ]; then echo "DISCORD_BOT_TOKEN kosong — dilewati"; exit 0; fi
+          printf %s "$DISCORD_BOT_TOKEN" | npx wrangler secret put DISCORD_BOT_TOKEN
+
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy cloudflare/src/index.ts
 
-      # Versi dari package.json (lihat CHANGELOG.md). Rilis dibuat sekali per versi;
-      # deploy ulang versi yang sama hanya menaikkan nomor build.
-      - name: Tag & Release versi
+      # Tombol Discord (rating, antrean, artikel, catatan) dikirim Discord ke endpoint ini.
+      # Discord mengetes endpoint (PING bertanda tangan) sebelum menyimpan, jadi harus SESUDAH deploy.
+      - name: Discord interactions endpoint
+        continue-on-error: true
+        env:
+          T: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          [ -n "$T" ] || exit 0
+          U="https://membersite-leosiqra.leowendry.workers.dev/api/promo/discord-interactions"
+          CUR=$(curl -sf -H "Authorization: Bot $T" https://discord.com/api/v10/applications/@me | jq -r '.interactions_endpoint_url // ""')
+          if [ "$CUR" = "$U" ]; then echo "sudah terpasang"; exit 0; fi
+          # Versi Worker baru butuh beberapa detik sampai menjawab PING Discord → ulangi.
+          for i in 1 2 3 4; do
+            sleep 10
+            GOT=$(curl -s -X PATCH -H "Authorization: Bot $T" -H "content-type: application/json" \
+              -d "{\"interactions_endpoint_url\":\"$U\"}" https://discord.com/api/v10/applications/@me | jq -r '.interactions_endpoint_url // .message // "?"')
+            echo "percobaan $i: $GOT"
+            [ "$GOT" = "$U" ] && exit 0
+          done
+          echo "::warning::Interactions Endpoint URL Discord belum tersimpan — tombol Discord tidak akan jalan"
+
+      # Versi Web dari "version" di package.json (lihat CHANGELOG.md). Rilis web-vX.Y.Z dibuat
+      # sekali per versi, HANYA kalau versinya punya catatan di CHANGELOG.md; deploy ulang versi yang sama hanya menaikkan nomor build. Versi sampai
+      # 4.12.0 memakai tag lama vX.Y.Z — dianggap sudah dirilis juga.
+      # --latest=false: label "Latest" di GitHub tetap di Release APK (app-v…), yang memang diunduh orang.
+      - name: Tag & Release versi Web
         id: rilis
         continue-on-error: true
         env:
@@ -98,27 +138,73 @@ jobs:
         run: |
           VERSI=$(node -p "require('./package.json').version")
           echo "versi=$VERSI" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSI" >/dev/null 2>&1; then
-            echo "status=sudah ada (versi belum dinaikkan)" >> "$GITHUB_OUTPUT"
+          if gh release view "web-v$VERSI" >/dev/null 2>&1 || gh release view "v$VERSI" >/dev/null 2>&1; then
+            echo "status=sudah ada (versi web belum dinaikkan)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Versi tanpa catatan di CHANGELOG.md = perubahan belakang layar (arahan Bos 2026-12-27):
+          # tidak dibuatkan tag/Release supaya tidak tampil sebagai rilis baru.
+          if ! grep -q "^## $VERSI " CHANGELOG.md; then
+            echo "status=tanpa Release (belakang layar, tidak ada catatan di CHANGELOG.md)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           awk -v v="$VERSI" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "Catatan rilis belum ditulis di CHANGELOG.md." > notes.md
-          gh release create "v$VERSI" --target "$GITHUB_SHA" --title "Leosiqra $VERSI" --notes-file notes.md
-          echo "status=rilis baru" >> "$GITHUB_OUTPUT"
+          JUDUL=$(grep -m1 "^## $VERSI " CHANGELOG.md | sed -E 's/^## [^ ]+ — [0-9-]+( — )?//' || true)
+          gh release create "web-v$VERSI" --target "$GITHUB_SHA" --title "Leosiqra Web $VERSI${JUDUL:+ — $JUDUL}" --notes-file notes.md --latest=false
+          echo "status=rilis web-v$VERSI" >> "$GITHUB_OUTPUT"
 
-      - name: Kabari Telegram (sukses)
+      # Versi Aplikasi ("appVersion", CHANGELOG-APP.md) terpisah dari versi Web. Aplikasi memuat
+      # www.leosiqra.com/app langsung, jadi update web tidak butuh APK baru. APK dibuat kalau
+      # appVersion dinaikkan (Release app-vX.Y.Z belum ada) atau dipilih "ya". Kalau bagian native
+      # berubah tapi appVersion lupa dinaikkan → tidak dibuat, Telegram mengingatkan.
+      # Aplikasi lalu menawarkan update sendiri (src/lib/apkUpdate.ts membaca GitHub Releases).
+      - name: APK Android
+        id: apk
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ inputs.apk || 'otomatis' }}
+        run: |
+          APPVER=$(node -p "require('./package.json').appVersion")
+          RUN=0
+          STATUS=""
+          case "$APK" in
+            tidak) STATUS="APK dilewati (dipilih tidak)" ;;
+            ya) RUN=1 ;;
+            *)
+              if ! gh release view "app-v$APPVER" >/dev/null 2>&1; then
+                RUN=1
+              else
+                CHANGED=$(git diff --name-only "app-v$APPVER" HEAD -- android ios capacitor.config.ts || true)
+                DEPS=$(git diff "app-v$APPVER" HEAD -- package.json | grep -E '^[+-] +"@capacitor' || true)
+                echo "APK terakhir: app-v$APPVER"; echo "$CHANGED"; echo "$DEPS"
+                if [ -n "$CHANGED$DEPS" ]; then
+                  STATUS="⚠️ bagian native berubah sejak Aplikasi $APPVER tapi appVersion belum dinaikkan (npm run versi -- app …) — APK tidak dibuat"
+                else
+                  STATUS="Aplikasi $APPVER: APK tidak perlu dibuat ulang"
+                fi
+              fi
+              ;;
+          esac
+          if [ "$RUN" = 1 ]; then
+            gh workflow run release-android.yml --ref main
+            STATUS="APK Aplikasi $APPVER sedang dibuat"
+          fi
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Kabari tim (sukses)
         if: success()
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
           VERSI: ${{ steps.rilis.outputs.versi }}
           STATUS_RILIS: ${{ steps.rilis.outputs.status }}
+          STATUS_APK: ${{ steps.apk.outputs.status }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string "text=✅ Deploy main LIVE: v${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}." "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=deploy --form-string "text=✅ Deploy main LIVE: Web ${VERSI:-?} · build $GITHUB_RUN_NUMBER ($(git rev-parse --short HEAD)) — ${STATUS_RILIS:-tag gagal dibuat, cek log}. Migrasi: ${MIGRASI:-tidak ada}. ${STATUS_APK:-APK: cek log}." "$API/api/promo/telegram"
 
-      - name: Kabari Telegram (gagal)
+      - name: Kabari tim (gagal)
         if: failure()
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" -F "text=❌ Deploy main GAGAL. Lihat log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=deploy -F "text=❌ Deploy main GAGAL. Lihat log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$API/api/promo/telegram"

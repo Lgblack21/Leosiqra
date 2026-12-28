@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Save, TrendingUp, TrendingDown, ChevronDown, RefreshCw } from 'lucide-react';
+import { usePlaceDraft } from '@/components/peta/PlaceDraft';
+import Link from 'next/link';
+import { X, TrendingUp, TrendingDown, RefreshCw, CalendarDays, ChevronDown } from 'lucide-react';
+import { AccountSelect } from './AccountSelect';
 import { Button } from './Button';
 import { Input } from './Input';
 import { NumberInput } from '@/components/ui/NumberInput';
@@ -9,12 +12,15 @@ import { AmountCalculatorButton } from '@/components/ui/AmountCalculator';
 import { CategorySelect } from './CategorySelect';
 import { CurrencySelect } from './CurrencySelect';
 import { transactionService, TransactionType } from '@/lib/services/transactionService';
+import { quickTxService } from '@/lib/services/quickTxService';
+import { hariIniWIB } from '@/lib/offline/antrean';
 import { updateMemberTotals } from '@/lib/services/userService';
 import { accountService, Account } from '@/lib/services/accountService';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
 import { cn, formatCurrency, toLocalDateString } from '@/lib/utils';
 import { useTags } from '@/lib/useTags';
 import { TagPicker } from '@/components/tags/TagPicker';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 interface AddTransactionModalProps {
   userId: string;
@@ -23,6 +29,7 @@ interface AddTransactionModalProps {
 }
 
 export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionModalProps) => {
+  const { tr, trBebas } = useTeks();
   const [type, setType] = useState<TransactionType>('pemasukan');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +38,6 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
   const [convertedAmount, setConvertedAmount] = useState<number>(0);
   const { tags: tagsPref } = useTags();
   const [tags, setTags] = useState<string[]>([]);
-
   const [formData, setFormData] = useState({
     date: toLocalDateString(),
     note: '',
@@ -45,10 +51,25 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
     totalInterest: '',
   });
 
+  // Lokasi opsional (Peta Belanja): otomatis kalau dinyalakan, atau ditandai manual.
+  const place = usePlaceDraft({ type, date: formData.date, active: isOpen });
+
   useEffect(() => {
     if (isOpen && userId) {
       setError('');
-      accountService.getUserAccounts(userId).then(setAccounts).catch(console.error);
+      accountService
+        .getUserAccounts(userId)
+        .then((list) => {
+          setAccounts(list);
+          // Rekening wajib: pilih otomatis rekening pertama (bukan kartu kredit) kalau belum ada
+          // yang terpilih. Mata uang ikut rekening — lihat catatan di pickAccount.
+          setFormData((prev) => {
+            if (prev.accountId && list.some((a) => a.id === prev.accountId)) return prev;
+            const first = list.find((a) => !a.creditLimit) ?? list[0];
+            return first ? { ...prev, accountId: first.id ?? '', currency: first.currency || prev.currency } : prev;
+          });
+        })
+        .catch(console.error);
       exchangeRateService.getLatestRates().then(setRates).catch(console.error);
     }
   }, [isOpen, userId]);
@@ -75,13 +96,36 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
 
     const amountNum = parseFloat(formData.amount);
     if (!formData.category) {
-      setError('Kategori wajib dipilih.');
+      setError(tr('Kategori wajib dipilih.'));
       return;
     }
     if (!amountNum || amountNum <= 0) {
-      setError('Nominal harus lebih dari 0.');
+      setError(tr('Nominal harus lebih dari 0.'));
       return;
     }
+    if (!formData.accountId) {
+      setError(tr('Pilih rekening dulu.'));
+      return;
+    }
+
+    const selesai = () => {
+      onClose();
+
+      setTags([]);
+      place.reset();
+      setFormData({
+        date: toLocalDateString(),
+        note: '',
+        currency: 'IDR',
+        amount: '',
+        category: '',
+        subCategory: '',
+        accountId: '',
+        installmentTenor: '',
+        monthlyInterest: '',
+        totalInterest: '',
+      });
+    };
 
     setLoading(true);
     try {
@@ -92,9 +136,34 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
       // menganggapnya nilai IDR final dan tidak akan dikoreksi lagi.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
 
+      // Transaksi + saldo + total dalam satu permintaan atomik; tanpa internet (PWA/APK) tersimpan di HP
+      // dan terkirim sendiri. Jalur lama di bawah tinggal untuk yang tidak didukung endpoint itu:
+      // tanggal di masa depan atau mata uang yang beda dari rekeningnya.
+      const rekening = accounts.find((a) => a.id === formData.accountId);
+      if (
+        (type === 'pemasukan' || type === 'pengeluaran') &&
+        rekening &&
+        (rekening.currency || 'IDR') === formData.currency &&
+        formData.date <= hariIniWIB()
+      ) {
+        const res = await quickTxService.create({
+          type,
+          amount: amountNum,
+          accountId: formData.accountId,
+          category: formData.category,
+          subCategory: formData.subCategory,
+          note: formData.note,
+          date: formData.date,
+          tags,
+        });
+        await place.commit(res.id, formData.note);
+        selesai();
+        return;
+      }
+
       // Penyimpanan inti — jika ini gagal, tidak ada apa pun yang tersimpan
       // dan aman untuk user mencoba lagi.
-      await transactionService.createTransaction({
+      const newId = await transactionService.createTransaction({
         userId,
         type: type === 'pemasukan' || type === 'pengeluaran' ? type : 'pemasukan',
         amount: amountNum,
@@ -112,6 +181,9 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
         tags,
       });
 
+      // Lokasi (Peta Belanja) non-fatal: transaksi sudah tersimpan walau lokasi gagal.
+      await place.commit(newId, formData.note);
+
       // Sinkronisasi lanjutan (ringkasan & saldo akun) bersifat non-fatal —
       // transaksinya sendiri sudah tersimpan, jadi kegagalan di sini tidak
       // boleh membuat modal terlihat "gagal total" dan memicu submit ulang
@@ -126,246 +198,267 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
         console.error('Transaksi tersimpan, tapi gagal sinkronisasi ringkasan/saldo:', syncErr);
       }
 
-      onClose();
-
-      setTags([]);
-      setFormData({
-        date: toLocalDateString(),
-        note: '',
-        currency: 'IDR',
-        amount: '',
-        category: '',
-        subCategory: '',
-        accountId: '',
-        installmentTenor: '',
-        monthlyInterest: '',
-        totalInterest: '',
-      });
+      selesai();
     } catch (err) {
       console.error('Error adding transaction:', err);
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan transaksi. Silakan coba lagi.');
+      setError(err instanceof Error ? trBebas(err.message) : tr('Gagal menyimpan transaksi. Silakan coba lagi.'));
     } finally {
       setLoading(false);
     }
   };
 
-  const types = [
-    { id: 'pemasukan', label: 'Income', icon: TrendingUp, color: 'text-green-500', bg: 'bg-green-500/10' },
-    { id: 'pengeluaran', label: 'Expense', icon: TrendingDown, color: 'text-red-500', bg: 'bg-red-500/10' },
-  ];
+  const isIncome = type === 'pemasukan';
+  const amountNum = parseFloat(formData.amount) || 0;
+  const today = toLocalDateString();
+  const yesterday = toLocalDateString(new Date(Date.now() - 86400000));
+  const pickAccount = (id: string) => {
+    const selectedAccount = accounts.find((acc) => acc.id === id);
+    setFormData((prev) => ({
+      ...prev,
+      accountId: id,
+      // Transaksi selalu dalam mata uang rekening yang dipilih — tanpa ini,
+      // currency picker (independen dari rekening) bisa ketinggalan di IDR
+      // meski rekeningnya USD/KHR/dll, bikin amount tersimpan seolah IDR
+      // padahal harusnya dikonversi (saldo rekening tetap benar terpotong,
+      // tapi laporan pengeluaran jadi salah besar).
+      currency: selectedAccount?.currency || prev.currency,
+    }));
+  };
+  const labelCls = 'mb-1.5 block fs-12 font-semibold text-slate-500';
+  const fieldCls =
+    'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 fs-13.5 font-semibold text-slate-800 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-900/5';
+  const chipCls = (active: boolean) =>
+    cn(
+      'rounded-full px-3 py-1.5 fs-12.5 font-semibold transition-colors',
+      active ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
+    );
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
+    <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6">
+      <div className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]" onClick={onClose} />
 
-      <div className="relative w-full max-w-2xl bg-white border border-slate-100 rounded-[40px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-        <div className="flex items-center justify-between p-8 border-b border-slate-50">
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Tambah Transaksi Harian</h2>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-slate-50 text-slate-400 hover:text-slate-900 transition-colors"
-          >
-            <X size={24} />
-          </button>
-        </div>
+      <div className="relative flex max-h-[92dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:rounded-[24px]">
+        <div className="shrink-0 px-5 pt-4">
+          <div className="flex items-center justify-between">
+            <h2 className="fs-16 font-extrabold tracking-tight text-slate-900">{tr('Catat transaksi')}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={tr('Tutup')}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X size={17} />
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
-          {error && (
-            <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 text-sm font-medium text-rose-600">
-              {error}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            {types.map((t) => {
-              const Icon = t.icon;
-              const isActive = type === t.id;
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
+            {(
+              [
+                { id: 'pemasukan', label: 'Pemasukan', icon: TrendingUp },
+                { id: 'pengeluaran', label: 'Pengeluaran', icon: TrendingDown },
+              ] as const
+            ).map((t) => {
+              const active = type === t.id;
               return (
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setType(t.id as TransactionType)}
                   className={cn(
-                    'flex items-center justify-center gap-3 p-4 rounded-2xl border transition-all',
-                    isActive
-                      ? t.id === 'pemasukan'
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
-                        : 'border-rose-500 bg-rose-50 text-rose-600'
-                      : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50 text-slate-400',
+                    'flex h-8 items-center justify-center gap-1.5 rounded-lg fs-13 font-bold transition-all',
+                    active
+                      ? cn('bg-white shadow-sm', t.id === 'pemasukan' ? 'text-emerald-600' : 'text-rose-600')
+                      : 'text-slate-500 hover:text-slate-700',
                   )}
                 >
-                  <Icon size={20} />
-                  <span className="text-sm font-black uppercase tracking-widest">{t.label}</span>
+                  <t.icon size={15} />
+                  {tr(t.label)}
                 </button>
               );
             })}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Tanggal</label>
-              <input
-                type="date"
-                value={formData.date}
-                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 mt-1 transition-all"
-                required
+          <div
+            className={cn(
+              'mt-3 flex items-center gap-2 rounded-2xl px-3 py-2.5 ring-1 transition-colors',
+              isIncome ? 'bg-emerald-50/70 ring-emerald-100' : 'bg-rose-50/70 ring-rose-100',
+            )}
+          >
+            <div className="shrink-0 [&_select]:rounded-lg [&_select]:border-slate-200 [&_select]:bg-white [&_select]:py-1.5 [&_select]:pl-2.5 [&_select]:pr-7 [&_select]:fs-12.5 [&_select]:font-bold">
+              <CurrencySelect
+                value={formData.currency}
+                onChange={(val) => setFormData({ ...formData, currency: val })}
+                compact
               />
             </div>
-            <Input
-              label="Deskripsi"
-              placeholder="Contoh: Makan Siang Kantor"
-              value={formData.note}
-              onChange={(e) => setFormData({ ...formData, note: e.target.value })}
+            <NumberInput
+              placeholder="0"
+              value={formData.amount}
+              onChange={(val) => setFormData({ ...formData, amount: val })}
               required
+              aria-label={tr('Nominal')}
+              className={cn(
+                'min-w-0 flex-1 border-0 bg-transparent p-0 text-right fsh-26 font-extrabold leading-tight tracking-tight outline-none placeholder:text-slate-300',
+                isIncome ? 'text-emerald-700' : 'text-rose-700',
+              )}
+            />
+            <AmountCalculatorButton
+              value={formData.amount}
+              onChange={(val) => setFormData((f) => ({ ...f, amount: val }))}
+              className="h-9 w-9 shrink-0 rounded-lg border-slate-200 bg-white text-slate-500 hover:text-slate-800"
             />
           </div>
+          {formData.currency !== 'IDR' && formData.amount ? (
+            <p className="mt-1.5 flex items-center justify-end gap-1.5 fs-12 font-medium text-slate-500">
+              <RefreshCw size={11} /> ≈ {formatCurrency(convertedAmount, 'IDR')} · {tr('kurs terkini')}
+            </p>
+          ) : null}
+        </div>
 
-          {tagsPref.enabled && (
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
-                Tag <span className="normal-case tracking-normal font-medium">(opsional)</span>
-              </label>
-              <TagPicker value={tags} onChange={setTags} />
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <CurrencySelect
-              label="Mata Uang"
-              value={formData.currency}
-              onChange={(val) => setFormData({ ...formData, currency: val })}
-            />
-            <div className="w-full space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Nominal</label>
-              <div className="flex items-center gap-2">
-                <NumberInput
-                  placeholder="0"
-                  value={formData.amount}
-                  onChange={(val) => setFormData({ ...formData, amount: val })}
-                  required
-                  className="flex w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-900 transition-all placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/5 disabled:cursor-not-allowed disabled:opacity-50 hover:border-slate-300"
-                />
-                <AmountCalculatorButton
-                  value={formData.amount}
-                  onChange={(val) => setFormData((f) => ({ ...f, amount: val }))}
-                  className="h-[54px] w-[54px] rounded-2xl"
-                />
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="custom-scrollbar min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 pb-4 pt-3.5">
+            {error && (
+              <div className="rounded-xl border border-rose-100 bg-rose-50 p-3 fs-12.5 font-semibold text-rose-600">
+                <TeksBebas isi={error} />
               </div>
-            </div>
-          </div>
+            )}
 
-          {formData.currency !== 'IDR' && formData.amount && (
-            <div className="bg-emerald-50/50 border border-emerald-100/50 rounded-2xl p-4 flex items-center justify-between animate-in slide-in-from-top-2">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white shrink-0">
-                  <RefreshCw size={14} />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">
-                    Terkonversi ke IDR
-                  </p>
-                  <p className="text-sm font-black text-slate-900 leading-none">
-                    ~ {formatCurrency(convertedAmount, 'IDR')}
-                  </p>
-                </div>
-              </div>
-              <span className="text-[10px] font-medium text-slate-400 italic">Live Rate</span>
+            <div>
+              <span className={labelCls}>{tr('Untuk apa?')}</span>
+              <input
+                value={formData.note}
+                onChange={(e) => setFormData({ ...formData, note: e.target.value })}
+                placeholder={isIncome ? tr('mis. Gaji November') : tr('mis. Makan siang kantor')}
+                required
+                className={fieldCls}
+              />
+              {!isIncome ? <div className="mt-1.5">{place.chip}</div> : null}
             </div>
-          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <CategorySelect
-              label="Kategori Utama"
+              label={tr('Kategori')}
+              size="sm"
+              showBadge={false}
               value={formData.category}
-              type={type === 'pemasukan' ? 'income' : 'expense'}
+              subValue={formData.subCategory}
+              type={isIncome ? 'income' : 'expense'}
               onChange={(val) => setFormData((prev) => ({ ...prev, category: val }))}
               onSubCategoryChange={(sub) => setFormData((prev) => ({ ...prev, subCategory: sub }))}
             />
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
-                Sub Kategori
-              </label>
-              <input
-                type="text"
-                placeholder="Otomatis dari kategori..."
-                value={formData.subCategory}
-                onChange={(e) => setFormData((prev) => ({ ...prev, subCategory: e.target.value }))}
-                className="w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 transition-all"
-              />
-            </div>
-          </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
-              Rekening / Wallet
-            </label>
-            <div className="relative mt-1">
-              <select
-                value={formData.accountId}
-                onChange={(e) => {
-                  const selectedAccount = accounts.find((acc) => acc.id === e.target.value);
-                  setFormData({
-                    ...formData,
-                    accountId: e.target.value,
-                    // Transaksi selalu dalam mata uang rekening yang dipilih —
-                    // tanpa ini, currency picker (independen dari rekening)
-                    // bisa ketinggalan di IDR meski rekeningnya USD/KHR/dll,
-                    // bikin amount tersimpan seolah IDR padahal harusnya
-                    // dikonversi (saldo rekening tetap benar terpotong, tapi
-                    // laporan pengeluaran jadi salah besar).
-                    currency: selectedAccount?.currency || formData.currency,
-                  });
-                }}
-                className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-5 text-sm font-bold text-slate-700 cursor-pointer transition-all"
-              >
-                <option value="">Pilih Rekening</option>
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} ({acc.currency})
-                  </option>
+            <div>
+              <span className={labelCls}>{tr('Tanggal')}</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { d: today, l: 'Hari ini' },
+                    { d: yesterday, l: 'Kemarin' },
+                  ] as const
+                ).map((o) => (
+                  <button
+                    key={o.l}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, date: o.d })}
+                    className={chipCls(formData.date === o.d)}
+                  >
+                    {tr(o.l)}
+                  </button>
                 ))}
-              </select>
-              <ChevronDown
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                size={16}
-              />
+                <label
+                  className={cn(
+                    chipCls(formData.date !== today && formData.date !== yesterday),
+                    'flex items-center gap-1.5',
+                  )}
+                >
+                  <CalendarDays size={13} />
+                  <input
+                    type="date"
+                    value={formData.date}
+                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                    required
+                    aria-label={tr('Pilih tanggal')}
+                    className="w-[112px] bg-transparent fs-12.5 font-semibold outline-none [color-scheme:light]"
+                  />
+                </label>
+              </div>
             </div>
+
+            <div>
+              <span className={labelCls}>{tr('Rekening')}</span>
+              {accounts.length ? (
+                <AccountSelect accounts={accounts} value={formData.accountId} onChange={pickAccount} />
+              ) : (
+                <p className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 fs-12.5 text-slate-500">
+                  {tr('Belum ada rekening.')}{' '}
+                  <Link href="/rekening" onClick={onClose} className="font-semibold text-slate-900 underline">
+                    {tr('Tambah rekening')}
+                  </Link>{' '}
+                  {tr('dulu supaya saldonya ikut tercatat.')}
+                </p>
+              )}
+            </div>
+
+            {tagsPref.enabled && (
+              <div>
+                <span className={labelCls}>
+                  {tr('Tag')} <span className="font-normal text-slate-400">{tr('(opsional)')}</span>
+                </span>
+                <TagPicker value={tags} onChange={setTags} />
+              </div>
+            )}
+
+            <details className="group rounded-xl px-3.5 py-2.5 ring-1 ring-slate-200">
+              <summary className="flex cursor-pointer list-none items-center justify-between fs-12.5 font-semibold text-slate-500">
+                {tr('Detail cicilan (opsional)')}
+                <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-2.5 grid grid-cols-3 gap-2">
+                <Input
+                  label={tr('Tenor (bln)')}
+                  placeholder="0"
+                  type="number"
+                  value={formData.installmentTenor}
+                  onChange={(e) => setFormData({ ...formData, installmentTenor: e.target.value })}
+                />
+                <Input
+                  label={tr('Bunga / bln')}
+                  placeholder="0"
+                  type="number"
+                  value={formData.monthlyInterest}
+                  onChange={(e) => setFormData({ ...formData, monthlyInterest: e.target.value })}
+                />
+                <Input
+                  label={tr('Total bunga')}
+                  placeholder="0"
+                  type="number"
+                  value={formData.totalInterest}
+                  onChange={(e) => setFormData({ ...formData, totalInterest: e.target.value })}
+                />
+              </div>
+            </details>
           </div>
 
-          <div className="grid grid-cols-3 gap-6 pt-4 border-t border-slate-50">
-            <Input
-              label="Tenor (Bln)"
-              placeholder="0"
-              type="number"
-              value={formData.installmentTenor}
-              onChange={(e) => setFormData({ ...formData, installmentTenor: e.target.value })}
-            />
-            <Input
-              label="Bunga / Bln"
-              placeholder="0"
-              type="number"
-              value={formData.monthlyInterest}
-              onChange={(e) => setFormData({ ...formData, monthlyInterest: e.target.value })}
-            />
-            <Input
-              label="Total Bunga"
-              placeholder="0"
-              type="number"
-              value={formData.totalInterest}
-              onChange={(e) => setFormData({ ...formData, totalInterest: e.target.value })}
-            />
-          </div>
-
-          <div className="flex gap-4 pt-6 border-t border-slate-50">
-            <Button variant="secondary" className="flex-1 font-bold h-14 rounded-2xl" type="button" onClick={onClose}>
-              Batal
+          <div className="flex shrink-0 gap-2 border-t border-slate-100 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+            <Button
+              variant="secondary"
+              className="h-11 rounded-xl px-4 fs-13.5 font-semibold"
+              type="button"
+              onClick={onClose}
+            >
+              {tr('Batal')}
             </Button>
             <Button
-              className="flex-1 font-bold h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-100"
+              className={cn(
+                'h-11 flex-1 rounded-xl fs-13.5 font-bold text-white',
+                isIncome ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700',
+              )}
               isLoading={loading}
             >
-              <Save size={18} className="mr-3" /> Simpan Transaksi
+              {amountNum > 0
+                ? tr('Simpan {a}', { a: formatCurrency(amountNum, formData.currency) })
+                : tr('Simpan transaksi')}
             </Button>
           </div>
         </form>

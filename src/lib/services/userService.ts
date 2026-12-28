@@ -1,5 +1,6 @@
 import { doc, getDoc, setDoc, onSnapshot, updateDoc, increment } from '@/lib/cf-firestore';
 import { db } from '../cf-client';
+import type { Tier } from '@/lib/paket';
 
 export interface UserProfile {
   uid: string;
@@ -8,6 +9,7 @@ export interface UserProfile {
   photoURL?: string;
   role: 'admin' | 'user';
   plan: 'FREE' | 'PRO';
+  tier?: Tier;
   status: 'AKTIF' | 'NONAKTIF' | 'GUEST' | 'PENDING';
   expiredAt?: string;
   createdAt: string;

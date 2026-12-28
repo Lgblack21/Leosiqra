@@ -1,6 +1,8 @@
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 import { attachmentService } from './attachmentService';
+import { accountService } from './accountService';
+import { batalkanAntrean, kirimCatatan, kirimSusulan } from '../offline/antrean';
 
 // Simpan pemasukan/pengeluaran lewat /api/member/quick-transaction (transaksi +
 // saldo + total dalam satu batch atomik), dan "Batalkan" lewat DELETE
@@ -17,10 +19,11 @@ export const quickTxService = {
     attachmentId?: string; // foto struk dari scan AI
     tags?: string[]; // label bebas (payload_json.tags), maks 5
   }) {
-    const res = await cloudflareApi<{ ok: boolean; id: string; matchedAccount: string; currency: string }>(
-      '/api/member/quick-transaction',
+    // Tanpa internet (PWA/APK) catatan disimpan di HP dan terkirim sendiri saat online.
+    const { id, jawaban } = await kirimCatatan<{ ok: boolean; id: string; matchedAccount?: string; currency?: string }>(
       {
-        method: 'POST',
+        jenis: 'cepat',
+        path: '/api/member/quick-transaction',
         json: {
           type: input.type,
           amount: input.amount,
@@ -32,12 +35,19 @@ export const quickTxService = {
         },
       },
     );
+    const rekening = accountService.cachedUserAccounts()?.find((a) => a.id === input.accountId);
+    const res = {
+      ok: true,
+      id,
+      matchedAccount: jawaban?.matchedAccount ?? rekening?.name ?? 'Rekening',
+      currency: jawaban?.currency ?? rekening?.currency ?? 'IDR',
+    };
     await attachmentService.link(input.attachmentId, res.id);
     // Tag disimpan setelah transaksi tercatat (PUT hanya menyentuh payload_json.tags,
     // bukan nominal/saldo). Gagal di sini tidak membatalkan transaksinya.
     if (input.tags?.length) {
-      await cloudflareApi(`/api/member/transactions/${res.id}`, { method: 'PUT', json: { tags: input.tags } }).catch(
-        (e) => console.warn('Tag gagal disimpan:', e),
+      await kirimSusulan(res.id, `/api/member/transactions/${res.id}`, 'PUT', { tags: input.tags }).catch((e) =>
+        console.warn('Tag gagal disimpan:', e),
       );
     }
     notifyCollectionChanged('transactions');
@@ -46,7 +56,9 @@ export const quickTxService = {
   },
 
   async undo(id: string) {
-    await cloudflareApi(`/api/member/transactions/${id}?reverse=1`, { method: 'DELETE' });
+    if (!(await batalkanAntrean(id))) {
+      await cloudflareApi(`/api/member/transactions/${id}?reverse=1`, { method: 'DELETE' });
+    }
     notifyCollectionChanged('transactions');
     notifyCollectionChanged('accounts');
   },

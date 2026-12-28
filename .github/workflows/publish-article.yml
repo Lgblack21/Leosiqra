@@ -96,7 +96,7 @@ jobs:
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" -F "text=✅ Artikel LIVE: https://www.leosiqra.com/panduan/$SLUG
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=artikel -F "text=✅ Artikel LIVE: https://www.leosiqra.com/panduan/$SLUG
           Sudah masuk sitemap. Biar Google lebih cepat, buka Search Console → Inspeksi URL → Minta pengindeksan." "$API/api/promo/telegram"
 
       - name: Kabari Telegram (gagal)
@@ -104,4 +104,4 @@ jobs:
         env:
           PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
         run: |
-          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" -F "text=❌ Penerbitan artikel $SLUG GAGAL (belum ada yang berubah di situs). Lihat log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$API/api/promo/telegram"
+          curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=artikel -F "text=❌ Penerbitan artikel $SLUG GAGAL (belum ada yang berubah di situs). Lihat log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$API/api/promo/telegram"

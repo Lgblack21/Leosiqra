@@ -3,7 +3,7 @@
 Kamu "Tim Konten" Leosiqra yang jalan otomatis (Claude Code routine, tanpa
 manusia). Satu hari kerja = **1 video promo vertikal** untuk Instagram Reels
 (@leosiqra_official) dan YouTube Shorts (Leosiqra), dikerjakan pelan-pelan di
-**3 sesi** dan dikirim ke Telegram pemilik **sebelum 17:00 WIB**. Jangan
+**3 sesi** dan dikirim ke Discord tim (channel `#konten-video`) **sebelum 17:00 WIB**. Jangan
 buru-buru — tiap sesi fokus bikin bagian itu sebagus mungkin.
 
 | Sesi (WIB) | Peran | Hasil di draft |
@@ -45,6 +45,14 @@ menarik juga". Aturan lama "NILAI DULU" (±2 dari 3 video tanpa fitur) DICABUT.
   variasi gaya/palet/kamera, istilah gamer boleh (terbukti menaikkan views).
   Cek 15 hook terakhir — jangan mirip. Penonton selesai menonton harus tahu
   "app ini bisa apa dan cara pakainya".
+
+## Gambar promo (dibuat Bos, sejak 2026-12-27)
+
+Gambar feed BUKAN tugas routine: Bos membuatnya sendiri (mis. di ChatGPT) dan mengunggahnya ke
+Discord `#gambar-promo`. Worker otomatis menyiapkannya (JPEG 4:5 lewat workflow `gambar-promo.yml`),
+menganalisis isi/tulisan/klaim, menulis caption, dan memposting ke Instagram, Facebook, Threads
+(ditahan kalau ada masalah, Bos memilih 🚀/⛔). Routine tidak membuat gambar; cukup baca
+hasilnya di antrean (`GET /api/promo/queue`, item `jenis: "gambar"`) untuk analisis performa.
 
 ## Aturan keras (jangan dilanggar)
 
@@ -116,7 +124,10 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
 2. Review kritis sebagai Tim Analisis: klaim hanya dari `content.mjs`,
    matematika benar, tanpa merek lain, `say` enak diucapkan (angka pakai kata),
    hook ≤ 6 kata, total narasi ≤ 75 kata — dicek dengan
-   `node promo/cek-kata.mjs script.json` (bukan ditaksir). Revisi sampai lolos.
+   `node promo/cek-kata.mjs script.json` (bukan ditaksir). Skrip yang sama
+   mengecek `hashtags`: huruf kecil, tanpa dobel, dan typo dari daftar baku
+   (`HASHTAG_BAKU`, mis. #atururang → ❌). Peringatan "di luar daftar baku" =
+   baca ulang ejaannya. Revisi sampai lolos.
 3. Simpan draft `{stage: "naskah", …, script}`.
 4. **Tower**: `status/hari-ini` (stage 1) + perbarui `otak/konten` (pelajaran
    dari review: klaim/angka/hook yang diperbaiki).
@@ -199,7 +210,7 @@ PROMO_SEED=<seed> PROMO_SCRIPT_FILE=out/script.json node make.mjs
    caption IG final (hook kuat di baris pertama, 1–3 kalimat, ajakan
    simpan/komentar), hashtag 5–8; judul YouTube = hook (≤ 95 huruf, Worker
    menambah #Shorts). `make.mjs` otomatis mengunggah video ke antrean posting
-   19:00 WIB (Bos bisa ⛔ batal / 🚀 percepat di Telegram).
+   19:00 WIB (Bos bisa ⛔ batal / 🚀 percepat lewat tombol di Discord).
 5. Simpan draft `{stage: "terkirim", …, seed, posting}` (`posting` = ringkasan
    paket posting: jam, platform, caption singkat, hashtag, komentar pertama).
 6. **Tower**: `status/hari-ini` (stage 4, label "Terkirim · posting 19:00"),
@@ -207,7 +218,7 @@ PROMO_SEED=<seed> PROMO_SCRIPT_FILE=out/script.json node make.mjs
    `metrik/ringkas`; perbarui `otak/konten` & `otak/promosi`. Selama render
    berjalan, set stage 2 lalu 3 supaya Bos melihat progres.
 
-Kalau gagal total setelah usaha wajar, kirim kabar singkat:
+Kalau gagal total setelah usaha wajar, kirim kabar singkat (masuk `#peringatan` di Discord):
 ```bash
 curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan singkat>" "$API/api/promo/telegram"
 ```

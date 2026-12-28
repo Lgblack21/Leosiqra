@@ -2,6 +2,8 @@
 // hanya punya implementasi native (di web semua method melempar "not
 // implemented"), jadi di browser/PWA pakai Web Speech API bawaan browser
 // (Chrome Android, Safari iOS 14.5+). Dipakai Input Cepat & asisten Voice.
+import { mintaIzin } from '@/lib/mintaIzin';
+import { KODE_BUTUH_IZIN } from '@/lib/persetujuan';
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeech } from '@capacitor-community/speech-recognition';
 
@@ -84,13 +86,19 @@ const nativeErrorText = (raw: string): string | null => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export const startSpeech = async (cb: SpeechCallbacks, lang = 'id-ID'): Promise<SpeechSession | null> => {
+const KODE_SUARA = { id: 'id-ID', en: 'en-US', zh: 'zh-CN' } as const;
+
+export const startSpeech = async (
+  cb: SpeechCallbacks,
+  bahasa: keyof typeof KODE_SUARA = 'id',
+): Promise<SpeechSession | null> => {
+  const lang = KODE_SUARA[bahasa];
   const support = speechSupport();
   if (!support) {
     cb.onError('Perangkat/browser ini belum mendukung input suara. Pakai ketik pintar saja.');
     return null;
   }
-  if (support === 'recorder') return startRecorder(cb);
+  if (support === 'recorder') return startRecorder(cb, bahasa);
 
   if (support === 'native') {
     // Plugin @capacitor-community/speech-recognition 7 di Android:
@@ -294,7 +302,7 @@ const encodeWav = (chunks: Float32Array[], inRate: number): Blob => {
   return new Blob([buf], { type: 'audio/wav' });
 };
 
-const startRecorder = async (cb: SpeechCallbacks): Promise<SpeechSession | null> => {
+const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUARA): Promise<SpeechSession | null> => {
   const AC =
     window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   // AudioContext dibuat sinkron di dalam ketukan (iOS mewajibkan gesture pengguna).
@@ -315,14 +323,14 @@ const startRecorder = async (cb: SpeechCallbacks): Promise<SpeechSession | null>
       // cukup izin mikrofon). Di browser tetap tampilkan pesan izin.
       if (Capacitor.isNativePlatform()) {
         recorderBroken = true;
-        return startSpeech(cb);
+        return startSpeech(cb, bahasa);
       }
       cb.onError('Izin mikrofon ditolak. Aktifkan izin mikrofon untuk Leosiqra di pengaturan HP.');
       return null;
     }
     // Perangkat/WebView tidak mendukung perekaman langsung → pakai mesin suara bawaan.
     recorderBroken = true;
-    return startSpeech(cb);
+    return startSpeech(cb, bahasa);
   }
   const src = ac.createMediaStreamSource(stream);
   const proc = ac.createScriptProcessor(4096, 1, 1);
@@ -353,13 +361,19 @@ const startRecorder = async (cb: SpeechCallbacks): Promise<SpeechSession | null>
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/member/ai/transcribe`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'audio/wav' },
-        body: encodeWav(chunks, rate),
-      });
-      const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
+      const wav = encodeWav(chunks, rate);
+      const kirim = async () => {
+        const res = await fetch(`${API_BASE}/api/member/ai/transcribe${bahasa === 'id' ? '' : `?bahasa=${bahasa}`}`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'audio/wav' },
+          body: wav,
+        });
+        return { res, data: (await res.json().catch(() => ({}))) as { text?: string; error?: string; code?: string } };
+      };
+      let { res, data } = await kirim();
+      // Rekaman pertama: minta izin AI dulu, lalu kirim rekaman yang sama.
+      if (data.code === KODE_BUTUH_IZIN && (await mintaIzin('ai'))) ({ res, data } = await kirim());
       if (!res.ok) {
         if (res.status === 503 || res.status === 404) recorderBroken = true; // server belum siap → pakai mesin bawaan berikutnya
         cb.onError(data.error ?? 'Pengenalan suara gagal. Coba lagi.');

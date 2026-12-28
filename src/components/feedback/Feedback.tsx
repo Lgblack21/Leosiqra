@@ -10,7 +10,10 @@ import {
   type FeedbackItem,
 } from '@/lib/services/feedbackService';
 import { cn } from '@/lib/utils';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
+// Laporan hasil AI (components/ai/LaporAi) ikut tampil di riwayat, tapi tidak dipilih dari formulir ini.
+export const LAPORAN_AI = { id: 'ai', emoji: '🚩', label: 'Laporan AI' } as const;
 export const CATEGORIES: { id: FeedbackCategory; emoji: string; label: string; hint: string; placeholder: string }[] = [
   {
     id: 'saran',
@@ -70,10 +73,9 @@ const sameOriginReferrerPath = () => {
   }
 };
 
-const fmtDate = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
-
 export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
+  const { tr, trBebas, tgl } = useTeks();
+  const fmtDate = (iso: string) => tgl(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric' });
   const reduce = useReducedMotion();
   const [category, setCategory] = useState<FeedbackCategory>('saran');
   const [rating, setRating] = useState<number | null>(null);
@@ -111,7 +113,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
       setRating(null);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal mengirim. Coba lagi ya.');
+      setError(e instanceof Error ? e.message : tr('Gagal mengirim. Coba lagi ya.'));
     } finally {
       setSending(false);
     }
@@ -137,16 +139,18 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
               >
                 <Check size={30} strokeWidth={3} />
               </motion.span>
-              <h2 className="mt-4 text-xl font-black text-slate-900 dark:text-white">Terima kasih! 🙏</h2>
+              <h2 className="mt-4 text-xl font-black text-slate-900 dark:text-white">{tr('Terima kasih! 🙏')}</h2>
               <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-                Masukanmu sudah kami terima dan akan dibaca tim Leosiqra. Balasan kami akan muncul di riwayat di bawah.
+                {tr(
+                  'Masukanmu sudah kami terima dan akan dibaca tim Leosiqra. Balasan kami akan muncul di riwayat di bawah.',
+                )}
               </p>
               <button
                 type="button"
                 onClick={() => setSent(false)}
                 className="mt-5 rounded-full bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                Kirim masukan lain
+                {tr('Kirim masukan lain')}
               </button>
             </motion.div>
           ) : (
@@ -158,7 +162,9 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
               className="space-y-6"
             >
               <div>
-                <p className="mb-2.5 text-xs font-black uppercase tracking-widest text-slate-400">Jenis masukan</p>
+                <p className="mb-2.5 text-xs font-black uppercase tracking-widest text-slate-400">
+                  {tr('Jenis masukan')}
+                </p>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {CATEGORIES.map((c) => (
                     <button
@@ -174,9 +180,11 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
                       )}
                     >
                       <span className="text-2xl">{c.emoji}</span>
-                      <span className="mt-1 block text-sm font-black text-slate-900 dark:text-white">{c.label}</span>
-                      <span className="block text-[11px] leading-tight text-slate-500 dark:text-slate-400">
-                        {c.hint}
+                      <span className="mt-1 block text-sm font-black text-slate-900 dark:text-white">
+                        {trBebas(c.label)}
+                      </span>
+                      <span className="block fs-11 leading-tight text-slate-500 dark:text-slate-400">
+                        {trBebas(c.hint)}
                       </span>
                       {category === c.id && (
                         <motion.span
@@ -193,8 +201,8 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
 
               <div>
                 <p className="mb-2.5 text-xs font-black uppercase tracking-widest text-slate-400">
-                  Seberapa puas kamu dengan Leosiqra?{' '}
-                  <span className="normal-case tracking-normal text-slate-300">(opsional)</span>
+                  {tr('Seberapa puas kamu dengan Leosiqra?')}{' '}
+                  <span className="normal-case tracking-normal text-slate-300">{tr('(opsional)')}</span>
                 </p>
                 <div className="flex gap-2">
                   {MOODS.map((m) => (
@@ -202,7 +210,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
                       key={m.v}
                       type="button"
                       onClick={() => setRating(rating === m.v ? null : m.v)}
-                      aria-label={m.t}
+                      aria-label={trBebas(m.t)}
                       aria-pressed={rating === m.v}
                       className={cn(
                         'flex flex-1 flex-col items-center gap-1 rounded-2xl py-2.5 transition-all',
@@ -212,7 +220,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
                       )}
                     >
                       <span className={cn('text-2xl transition-transform', rating === m.v && 'scale-110')}>{m.e}</span>
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">{m.t}</span>
+                      <span className="fs-10 font-bold text-slate-500 dark:text-slate-400">{trBebas(m.t)}</span>
                     </button>
                   ))}
                 </div>
@@ -223,19 +231,21 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
                   htmlFor={`fb-msg-${platform}`}
                   className="mb-2.5 block text-xs font-black uppercase tracking-widest text-slate-400"
                 >
-                  Ceritakan {cat.label.toLowerCase()}mu
+                  {tr('Ceritakan {x}mu', { x: trBebas(cat.label).toLowerCase() })}
                 </label>
                 <textarea
                   id={`fb-msg-${platform}`}
                   value={message}
                   onChange={(e) => setMessage(e.target.value.slice(0, FEEDBACK_MAX_CHARS))}
                   rows={5}
-                  placeholder={cat.placeholder}
-                  className="w-full resize-none rounded-2xl border border-slate-100 bg-slate-50 p-4 text-[15px] font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-50 dark:border-slate-800 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-500/10"
+                  placeholder={trBebas(cat.placeholder)}
+                  className="w-full resize-none rounded-2xl border border-slate-100 bg-slate-50 p-4 fs-15 font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-50 dark:border-slate-800 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-500/10"
                 />
-                <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-400">
+                <div className="mt-1.5 flex justify-between fs-11 font-semibold text-slate-400">
                   <span>
-                    {tooShort && message.length > 0 ? 'Minimal 5 karakter' : 'Masukanmu dibaca langsung oleh tim kami'}
+                    {tooShort && message.length > 0
+                      ? tr('Minimal 5 karakter')
+                      : tr('Masukanmu dibaca langsung oleh tim kami')}
                   </span>
                   <span className={cn(message.length > FEEDBACK_MAX_CHARS * 0.9 && 'text-amber-500')}>
                     {message.length}/{FEEDBACK_MAX_CHARS}
@@ -245,7 +255,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
 
               {error && (
                 <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 dark:bg-rose-500/10">
-                  {error}
+                  <TeksBebas isi={error} />
                 </p>
               )}
 
@@ -256,7 +266,7 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 py-4 text-sm font-black text-white shadow-lg shadow-indigo-600/25 transition-all active:scale-[0.99] disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none dark:disabled:from-slate-700 dark:disabled:to-slate-700"
               >
                 {sending ? <Loader2 size={17} className="animate-spin" /> : <Send size={16} />}
-                {sending ? 'Mengirim…' : 'Kirim masukan'}
+                {sending ? tr('Mengirim…') : tr('Kirim masukan')}
               </button>
             </motion.div>
           )}
@@ -264,17 +274,17 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
       </div>
 
       <section>
-        <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">Riwayat masukanmu</h2>
+        <h2 className="mb-3 px-1 text-sm font-black text-slate-900 dark:text-white">{tr('Riwayat masukanmu')}</h2>
         {items === null ? (
           <div className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
         ) : items.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-400 dark:border-slate-700">
-            Belum ada masukan. Masukan pertamamu akan muncul di sini.
+            {tr('Belum ada masukan. Masukan pertamamu akan muncul di sini.')}
           </p>
         ) : (
           <ul className="space-y-3">
             {items.map((it, i) => {
-              const c = CATEGORIES.find((x) => x.id === it.category);
+              const c = it.category === 'ai' ? LAPORAN_AI : CATEGORIES.find((x) => x.id === it.category);
               const st = STATUS_LABEL[it.status] ?? STATUS_LABEL.baru;
               return (
                 <motion.li
@@ -286,18 +296,18 @@ export function FeedbackPanel({ platform }: { platform: 'web' | 'app' }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-black text-slate-700 dark:text-slate-200">
-                      {c?.emoji} {c?.label} {it.rating ? `· ${MOODS[it.rating - 1]?.e}` : ''}
+                      {c?.emoji} {trBebas(c?.label ?? '')} {it.rating ? `· ${MOODS[it.rating - 1]?.e}` : ''}
                     </span>
-                    <span className={cn('rounded-full px-2.5 py-1 text-[10px] font-black', st.tone)}>{st.text}</span>
+                    <span className={cn('rounded-full px-2.5 py-1 fs-10 font-black', st.tone)}>{trBebas(st.text)}</span>
                   </div>
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {it.message}
                   </p>
-                  <p className="mt-2 text-[11px] text-slate-400">{fmtDate(it.created_at)}</p>
+                  <p className="mt-2 fs-11 text-slate-400">{fmtDate(it.created_at)}</p>
                   {it.admin_reply && (
                     <div className="mt-3 rounded-2xl bg-indigo-50 p-3.5 dark:bg-indigo-500/10">
-                      <p className="flex items-center gap-1.5 text-[11px] font-black text-indigo-700 dark:text-indigo-300">
-                        <MessageCircleReply size={13} /> Balasan tim Leosiqra
+                      <p className="flex items-center gap-1.5 fs-11 font-black text-indigo-700 dark:text-indigo-300">
+                        <MessageCircleReply size={13} /> {tr('Balasan tim Leosiqra')}
                         {it.replied_at ? ` · ${fmtDate(it.replied_at)}` : ''}
                       </p>
                       <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-200">

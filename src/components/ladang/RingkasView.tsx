@@ -7,6 +7,7 @@ import { transactionService, type Transaction } from '@/lib/services/transaction
 import { debtRemaining, paidByDebt } from '@/lib/services/debtService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // "Cuan bulan ini" HANYA dari hasil Ladangku: penjualan Usahaku (related_type 'shop') + barang laku
 // (related_type 'item' atau sub kategori 'Jual Barang'). Gaji & pemasukan lain sengaja TIDAK ikut.
@@ -26,6 +27,7 @@ export function RingkasView({
   go: (t: Tab) => void;
   onToast: (m: string) => void;
 }) {
+  const { b, tr, trBebas, tgl } = useTeks();
   const [tx, setTx] = useState<Transaction[] | null>(null);
   const [shopCount, setShopCount] = useState(0);
   const [target, setTarget] = useState(0);
@@ -78,9 +80,9 @@ export function RingkasView({
       await cloudflareApi('/api/member/preferences', { method: 'PUT', json: { cuanTarget: n } });
       setTarget(n);
       setEditing(false);
-      onToast(n ? `Target cuan ${formatIDR(n)} per bulan.` : 'Target dihapus.');
+      onToast(n ? tr('Target cuan {a} per bulan.', { a: formatIDR(n) }) : tr('Target dihapus.'));
     } catch (e) {
-      onToast(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      onToast(trBebas(e instanceof Error ? e.message : 'Gagal menyimpan.'));
     } finally {
       setBusy(false);
     }
@@ -96,26 +98,29 @@ export function RingkasView({
     {
       id: 'usaha',
       icon: Store,
-      title: 'Usahaku',
+      title: tr('Usahaku'),
       sub: shopCount
-        ? `${shopCount} usaha · ${formatIDR(Math.round(shopTotal))} bulan ini`
-        : 'Jadikan keahlianmu usaha sampingan',
+        ? `${tr('{n} usaha', { n: shopCount })} · ${tr('{a} bulan ini', { a: formatIDR(Math.round(shopTotal)) })}`
+        : tr('Jadikan keahlianmu usaha sampingan'),
       tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
     },
     {
       id: 'jual',
       icon: Tag,
-      title: 'Jual barang',
+      title: tr('Jual barang'),
       sub: itemTotal
-        ? `${formatIDR(Math.round(itemTotal))} bulan ini`
-        : 'Barang nganggur jadi uang, harga dari iklan asli',
+        ? tr('{a} bulan ini', { a: formatIDR(Math.round(itemTotal)) })
+        : tr('Barang nganggur jadi uang, harga dari iklan asli'),
       tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
     },
     {
       id: 'tagih',
       icon: HandCoins,
-      title: 'Tagih',
-      sub: owed > 0.5 ? `${formatIDR(Math.round(owed))} belum kembali` : 'Ingatkan teman lewat WhatsApp, patungan',
+      title: tr('Tagih'),
+      sub:
+        owed > 0.5
+          ? tr('{a} belum kembali', { a: formatIDR(Math.round(owed)) })
+          : tr('Ingatkan teman lewat WhatsApp, patungan'),
       tone: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300',
     },
   ];
@@ -124,7 +129,7 @@ export function RingkasView({
     <div className="space-y-4">
       <section className="web-keep relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_140%_at_100%_0%,#047857_0%,#064e3b_35%,#0b1220_80%)] p-5 text-white md:p-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[13px] font-semibold text-white/60">Cuan bulan ini</p>
+          <p className="fs-13 font-semibold text-white/60">{tr('Cuan bulan ini')}</p>
           {!editing && (
             <button
               type="button"
@@ -132,26 +137,26 @@ export function RingkasView({
                 setDraft(target ? String(target) : '');
                 setEditing(true);
               }}
-              className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/80 hover:bg-white/20"
+              className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 fs-11 font-bold text-white/80 hover:bg-white/20"
             >
-              <Pencil size={11} /> {target ? 'Target' : 'Pasang target'}
+              <Pencil size={11} /> {target ? (b === 'id' ? 'Target' : tr('Target cuan')) : tr('Pasang target')}
             </button>
           )}
         </div>
-        <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular-nums md:text-[40px]">
+        <p className="mt-1 fsh-32 font-extrabold leading-none tracking-tight tabular-nums md:fsh-40">
           {formatIDR(Math.round(total))}
         </p>
         {editing ? (
           <div className="mt-3 flex gap-2">
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[14px] font-semibold">
+            <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 fs-14 font-semibold">
               <span className="text-white/50">Rp</span>
               <input
                 autoFocus
                 value={draft ? Number(draft).toLocaleString('id-ID') : ''}
                 onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 11))}
                 inputMode="numeric"
-                placeholder="Target per bulan"
-                aria-label="Target cuan per bulan"
+                placeholder={tr('Target per bulan')}
+                aria-label={tr('Target cuan per bulan')}
                 className="min-w-0 flex-1 bg-transparent tabular-nums text-white outline-none placeholder:text-white/40"
               />
             </span>
@@ -160,15 +165,15 @@ export function RingkasView({
                 type="button"
                 onClick={() => save(0)}
                 disabled={busy}
-                className="rounded-full bg-white/10 px-3 text-[12px] font-bold"
+                className="rounded-full bg-white/10 px-3 fs-12 font-bold"
               >
-                Hapus
+                {tr('Hapus')}
               </button>
             )}
             <button
               type="button"
               onClick={() => setEditing(false)}
-              aria-label="Batal"
+              aria-label={tr('Batal')}
               className="rounded-full bg-white/10 px-3"
             >
               <X size={15} />
@@ -177,7 +182,7 @@ export function RingkasView({
               type="button"
               onClick={() => save(Number(draft || '0'))}
               disabled={busy || !Number(draft)}
-              aria-label="Simpan target"
+              aria-label={tr('Simpan target')}
               className="rounded-full bg-white px-3 text-slate-900 disabled:opacity-40"
             >
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
@@ -185,10 +190,13 @@ export function RingkasView({
           </div>
         ) : target > 0 ? (
           <>
-            <p className="mt-2 text-[13px] text-white/60">
+            <p className="mt-2 fs-13 text-white/60">
               {total >= target
-                ? `🎉 Target ${formatIDR(target)} tercapai!`
-                : `dari target ${formatIDR(target)} · kurang ${formatIDR(Math.round(target - total))}`}
+                ? tr('🎉 Target {a} tercapai!', { a: formatIDR(target) })
+                : tr('dari target {a} · kurang {b}', {
+                    a: formatIDR(target),
+                    b: formatIDR(Math.round(target - total)),
+                  })}
             </p>
             <div
               className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/10"
@@ -196,7 +204,7 @@ export function RingkasView({
               aria-valuemin={0}
               aria-valuemax={target}
               aria-valuenow={Math.round(Math.min(total, target))}
-              aria-label="Progres target cuan"
+              aria-label={tr('Progres target cuan')}
             >
               <div
                 className={cn(
@@ -208,8 +216,8 @@ export function RingkasView({
             </div>
           </>
         ) : (
-          <p className="mt-2 text-[13px] text-white/60">
-            Dari penjualan Usahaku & barang yang laku — gaji tidak dihitung.
+          <p className="mt-2 fs-13 text-white/60">
+            {tr('Dari penjualan Usahaku & barang yang laku — gaji tidak dihitung.')}
           </p>
         )}
       </section>
@@ -231,8 +239,8 @@ export function RingkasView({
                 <Icon size={20} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-extrabold text-slate-900 dark:text-white">{w.title}</span>
-                <span className="block text-[12px] text-slate-500 dark:text-slate-400">{w.sub}</span>
+                <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">{w.title}</span>
+                <span className="block fs-12 text-slate-500 dark:text-slate-400">{w.sub}</span>
               </span>
               <ChevronRight size={18} className="shrink-0 text-slate-300 md:hidden" />
             </button>
@@ -241,10 +249,10 @@ export function RingkasView({
       </section>
 
       <section className={cn(card, 'p-4')}>
-        <h3 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Uang masuk bulan ini</h3>
+        <h3 className="fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Uang masuk bulan ini')}</h3>
         {month.length === 0 ? (
-          <p className="py-5 text-center text-[13px] text-slate-500 dark:text-slate-400">
-            Belum ada. Catat penjualan pertamamu di Usahaku, atau jual barang nganggur.
+          <p className="py-5 text-center fs-13 text-slate-500 dark:text-slate-400">
+            {tr('Belum ada. Catat penjualan pertamamu di Usahaku, atau jual barang nganggur.')}
           </p>
         ) : (
           <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
@@ -261,16 +269,14 @@ export function RingkasView({
                   {t.relatedType === 'shop' ? <Store size={16} /> : <Tag size={16} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-bold text-slate-900 dark:text-white">
-                    {(t.note || '').replace(/^\[([^\]]+)\]\s*(.*)$/, '$2 · $1') || 'Penjualan'}
+                  <span className="block truncate fs-13 font-bold text-slate-900 dark:text-white">
+                    {(t.note || '').replace(/^\[([^\]]+)\]\s*(.*)$/, '$2 · $1') || tr('Penjualan')}
                   </span>
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                    {new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }).format(
-                      new Date(t.date),
-                    )}
+                  <span className="block fs-11 text-slate-500 dark:text-slate-400">
+                    {tgl(new Date(t.date), { weekday: 'short', day: 'numeric', month: 'short' })}
                   </span>
                 </span>
-                <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="shrink-0 fs-13 font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{formatIDR(Math.round(amt(t)))}
                 </span>
               </li>

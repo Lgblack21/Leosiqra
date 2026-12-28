@@ -6,6 +6,7 @@ import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged } from '@/lib/cf-auth';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 interface CurrencySelectProps {
   value: string;
@@ -17,6 +18,7 @@ interface CurrencySelectProps {
 }
 
 export const CurrencySelect = ({ value, onChange, className, label, compact }: CurrencySelectProps) => {
+  const { tr } = useTeks();
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -47,20 +49,20 @@ export const CurrencySelect = ({ value, onChange, className, label, compact }: C
 
   return (
     <div className={cn('space-y-2', className)}>
-      {label && <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">{label}</label>}
+      {label && <label className="fs-10 font-black text-slate-400 uppercase tracking-widest pl-1">{label}</label>}
       <div className="relative">
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={loading}
-          aria-label="Mata uang"
+          aria-label={tr('Mata uang')}
           className={cn(
             'w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 text-sm font-bold text-slate-700 cursor-pointer transition-all disabled:opacity-50',
-            compact ? 'h-full rounded-2xl py-3.5 pl-4 pr-9 text-[15px]' : 'rounded-xl py-3.5 px-5',
+            compact ? 'h-full rounded-2xl py-3.5 pl-4 pr-9 fs-15' : 'rounded-xl py-3.5 px-5',
           )}
         >
           {loading ? (
-            <option>Memuat...</option>
+            <option>{tr('Memuat...')}</option>
           ) : (
             options.map((c) => (
               <option key={c.code} value={c.code}>
