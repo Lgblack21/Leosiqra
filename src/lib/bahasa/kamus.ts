@@ -2565,6 +2565,10 @@ export const KAMUS = {
     '{a} today, higher than your daily average of {b}.',
     '今天花了 {a}，高于你的日均 {b}。',
   ],
+  'Hari ini {a}, di atas rata-rata harianmu {b}.': [
+    '{a} today, above your daily average of {b}.',
+    '今天花了 {a}，超过你的日均 {b}。',
+  ],
   'Harta, utang & penghasilan setahun': ['Assets, debts & a year of income', '全年资产、债务与收入'],
   'Hutang lain': ['Other debts', '其他债务'],
   Investasiku: ['My Investments', '我的投资'],
