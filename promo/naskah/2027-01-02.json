@@ -14,7 +14,8 @@
       "type": "layar",
       "shot": "bersama",
       "text": "Satu dompet, diisi berdua",
-      "say": "Bisa. Bikin Dompet Bersama, undang pasanganmu, lalu isi bareng di dompet yang sama."
+      "say": "Bisa. Bikin Dompet Bersama, undang pasanganmu, lalu isi bareng di dompet yang sama.",
+      "angkat": "Saldo bersama"
     },
     {
       "type": "device",
@@ -22,13 +23,24 @@
       "text": "Kelihatan siapa yang catat",
       "say": "Belanja sabun, setoran bulanan, semuanya masuk satu daftar. Uang pribadimu tetap terpisah.",
       "camera": "sweep",
-      "mulai": 0.5
+      "mulai": 0.5,
+      "angkat": false
     },
     {
       "type": "cta",
-      "text": "Ajak pasanganmu",
+      "text": "Siapa yang lebih boros?",
       "button": "Kirim ke pasanganmu",
-      "say": "Kirim video ini ke dia, terus coba gratis di leosiqra titik com."
+      "say": "Kirim video ini ke dia, terus coba gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "🙋",
+          "teks": "Aku"
+        },
+        {
+          "emoji": "👉",
+          "teks": "Dia"
+        }
+      ]
     }
   ],
   "caption": "Uang rumah dipakai berdua, catatannya jangan di satu orang 🏠 Dompet Bersama bisa buat pasangan, keluarga, atau patungan kos. Tag orang yang mau kamu ajak.",

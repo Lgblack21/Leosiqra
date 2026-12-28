@@ -30,20 +30,32 @@
       "camera": "push",
       "focus": 0.2,
       "text": "Semua langganan di sini",
-      "say": "Di Leosiqra, total sebulan dan setahunnya langsung kelihatan. Semua langgananmu ada di satu layar."
+      "say": "Di Leosiqra, total sebulan dan setahunnya langsung kelihatan. Semua langgananmu ada di satu layar.",
+      "angkat": "per bulan"
     },
     {
       "type": "layar",
       "shot": "langganan",
       "text": "Tagihan 30 hari ke depan",
       "say": "Yang mau ditagih berikutnya juga ada tanggalnya. Jadi bisa kamu stop sebelum kepotong.",
-      "mulai": 0.38
+      "mulai": 0.38,
+      "angkat": "30 hari ke depan"
     },
     {
       "type": "cta",
-      "text": "Cek langgananmu malam ini",
+      "text": "Langgananmu ada berapa?",
       "button": "Coba gratis 14 hari",
-      "say": "Coba gratis empat belas hari di leosiqra titik com."
+      "say": "Kamu A atau B? Tulis di komentar, lalu cek gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "😌",
+          "teks": "Masih hafal"
+        },
+        {
+          "emoji": "😵",
+          "teks": "Udah lupa"
+        }
+      ]
     }
   ],
   "caption": "Langganan kecil-kecil itu gampang lupa, apalagi yang bayarnya otomatis 😵 Di Langgananku, semuanya kelihatan: total sebulan, setahun, dan mana yang ditagih berikutnya. Kamu lagi langganan berapa? Tulis di komentar.",

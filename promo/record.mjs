@@ -183,9 +183,9 @@ const waktuRekam = (jam) => {
   return new Date(`${hari}T${m[1].padStart(2, "0")}:${m[2]}:00+07:00`);
 };
 
-const bukaKonteks = async (browser, base, shot, tinggi, jam) => {
+const bukaKonteks = async (browser, base, shot, tinggi, jam, rapat) => {
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: tinggi }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    viewport: { width: 390, height: tinggi }, deviceScaleFactor: rapat, isMobile: true, hasTouch: true,
     locale: "id-ID", timezoneId: "Asia/Jakarta", userAgent: UA, serviceWorkers: "block", ignoreHTTPSErrors: true,
   });
   const asal = new URL(base).origin;
@@ -205,8 +205,47 @@ const bukaKonteks = async (browser, base, shot, tinggi, jam) => {
   return { ctx, page };
 };
 
-const alat = (ctx, page, simpan) => {
+const cariKartu = (page) => page.evaluate(() => {
+  const hasil = [];
+  for (const el of document.body.querySelectorAll("div, section, article, button, a, li")) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 150 || r.width > innerWidth - 8 || r.height < 54 || r.height > 300) continue;
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight - 96) continue;
+    const g = getComputedStyle(el);
+    const sudut = parseFloat(g.borderTopLeftRadius) || 0;
+    if (sudut < 12) continue;
+    const warna = g.backgroundColor.match(/[\d.]+/g) ?? [];
+    const isi = g.backgroundImage !== "none" || (warna.length && (warna.length < 4 || Number(warna[3]) > 0.03) && g.backgroundColor !== "transparent");
+    if (!isi) continue;
+    const teks = (el.innerText || "").replace(/\s+/g, " ").trim();
+    if (teks.length < 6) continue;
+    let tetap = false;
+    for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === "fixed") tetap = true;
+    if (tetap) continue;
+    const terlihat = [[0.5, 0.5], [0.1, 0.8], [0.9, 0.8], [0.5, 0.94]].every(([x, y]) => {
+      const t = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+      return t && (el.contains(t) || t.contains(el));
+    });
+    if (!terlihat) continue;
+    const besar = Math.max(...[...el.querySelectorAll("*")].filter((e) => /\d/.test(e.textContent) && !e.children.length).map((e) => parseFloat(getComputedStyle(e).fontSize)), 0);
+    const nilai = (/Rp\s?\d/.test(teks) ? 30 : 0) + besar + (r.width > 280 ? 12 : 0) + (g.backgroundImage !== "none" ? 10 : 0) - teks.length / 12;
+    hasil.push({ x: r.left, y: r.top, w: r.width, h: r.height, sudut: Math.min(sudut, r.height / 2), teks: teks.slice(0, 160), nilai: Math.round(nilai) });
+  }
+  return hasil.sort((a, b) => b.nilai - a.nilai).slice(0, 6);
+});
+
+const alat = (ctx, page, simpan, simpanKartu) => {
   let n = 0;
+  const ketukan = [];
+  const kartu = [];
+  const potret = async () => {
+    if (!simpanKartu || !n || kartu.some((k) => n - k.f < 6)) return;
+    for (const c of await cariKartu(page)) {
+      const berkas = `kartu-${kartu.length}.png`;
+      await simpanKartu(page, berkas, { x: c.x, y: c.y, width: c.w, height: c.h });
+      kartu.push({ ...c, f: n, berkas });
+    }
+  };
   const f = async (kali = 1) => {
     for (let i = 0; i < kali; i++) {
       await page.clock.runFor(Math.round(STEP));
@@ -234,6 +273,7 @@ const alat = (ctx, page, simpan) => {
     d.style.left = `${x}px`; d.style.top = `${y}px`; d.style.opacity = o; d.style.transform = `scale(${s})`;
   }, [x, y, o, s]);
   const ketuk = async (el, ganti) => {
+    await potret();
     await el.waitFor({ state: "visible" });
     await el.evaluate((e) => {
       const r = e.getBoundingClientRect();
@@ -242,6 +282,7 @@ const alat = (ctx, page, simpan) => {
     const r = await el.boundingBox();
     const x = r.x + r.width / 2, y = r.y + r.height / 2;
     for (const [o, s] of [[0.3, 1.5], [0.6, 1.3], [1, 1.1], [1, 0.9]]) { await titik(x, y, o, s); await f(); }
+    ketukan.push({ f: n, x, y });
     if (ganti) await ganti();
     else await page.touchscreen.tap(x, y);
     for (const o of [1, 0.8, 0.5, 0.2, 0]) { await titik(x, y, o, 1.1); await f(); }
@@ -251,6 +292,7 @@ const alat = (ctx, page, simpan) => {
     for (const h of isi) { await page.keyboard.type(h); await f(2); }
   };
   const gulir = async (jarak, kali) => {
+    await potret();
     const awal = await page.evaluate(() => scrollY);
     for (let i = 1; i <= kali; i++) {
       const t = i / kali;
@@ -258,13 +300,13 @@ const alat = (ctx, page, simpan) => {
       await f();
     }
   };
-  return { ctx, page, f, ketuk, ketik, gulir, jumlah: () => n };
+  return { ctx, page, f, ketuk, ketik, gulir, potret, ketukan, kartu, jumlah: () => n };
 };
 
-export const rekam = async (browser, base, nama, simpan, { tinggi = 844, jam } = {}) => {
+export const rekam = async (browser, base, nama, simpan, { tinggi = 844, jam, rapat = 2, simpanKartu } = {}) => {
   const shot = SHOTS[nama];
   if (!shot) throw new Error(`shot "${nama}" tidak dikenal`);
-  const { ctx, page } = await bukaKonteks(browser, base, shot, tinggi, jam);
+  const { ctx, page } = await bukaKonteks(browser, base, shot, tinggi, jam, rapat);
   try {
     await page.goto(`${base}${shot.path}`, { waitUntil: "load", timeout: 30000 });
     if (!shot.publik) {
@@ -273,16 +315,17 @@ export const rekam = async (browser, base, nama, simpan, { tinggi = 844, jam } =
     }
     for (let i = 0; i < 9; i++) { await page.clock.runFor(700); await page.waitForTimeout(160); }
     await page.getByLabel("Memuat Leosiqra").waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
-    const k = alat(ctx, page, simpan);
+    const k = alat(ctx, page, simpan, simpanKartu);
     if (shot.siap) await shot.siap(k);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
     await k.f(shot.awal ?? 24);
     await shot.aksi(k);
+    await k.potret();
     const tujuan = new URL(page.url()).pathname;
     if (/\/(auth|masuk|onboarding)/.test(tujuan)) throw new Error(`diarahkan ke ${tujuan}`);
     const bocor = (await page.evaluate(() => document.body.innerText)).match(BOCOR);
     if (bocor) throw new Error(`merek lain masih tampil: "${bocor[0]}"`);
-    return k.jumlah();
+    return { count: k.jumlah(), ketukan: k.ketukan, kartu: k.kartu };
   } finally {
     await ctx.close().catch(() => {});
   }
@@ -304,8 +347,11 @@ export const recordClips = async (scenes, out, log = console.log) => {
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
         try {
-          const count = await rekam(browser, base, s.shot, (page, n) => page.screenshot({ path: join(dir, `${String(n).padStart(4, "0")}.jpg`), type: "jpeg", quality: 90 }), { tinggi: TINGGI[s.type], jam: s.jam });
-          hasil[i] = { dir: `${dir}/`, count, fps: 30, rate: 1 };
+          const { count, ketukan, kartu } = await rekam(browser, base, s.shot, (page, n) => page.screenshot({ path: join(dir, `${String(n).padStart(4, "0")}.jpg`), type: "jpeg", quality: 90 }), {
+            tinggi: TINGGI[s.type], jam: s.jam, rapat: s.type === "layar" ? 2.5 : 2,
+            simpanKartu: s.type === "hook" ? null : (page, nama, clip) => page.screenshot({ path: join(dir, nama), clip }),
+          });
+          hasil[i] = { dir: `${dir}/`, count, fps: 30, rate: 1, tinggi: TINGGI[s.type] ?? 844, ketukan, kartu };
           log(`rekam scene ${i} (${s.shot}) ✓ ${count} frame`);
         } catch (error) {
           log(`rekam scene ${i} (${s.shot}) gagal (${coba}/2): ${error.message.split("\n")[0]}`);

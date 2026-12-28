@@ -35,6 +35,7 @@ const SEND = !process.argv.includes("--no-send") && !process.argv.includes("--cu
 
 // Durasi minimum tiap tipe scene (detik) — animasinya butuh waktu segini.
 const MIN_DUR = { hook: 2, number: 3, list: 3.4, mythfact: 3.6, quiz: 4.2, phone: 3.4, device: 4.2, layar: 4.2, chat: 5, split: 4.6, komentar: 3, mozaik: 3.6, cta: 3.4 };
+const TAHAN_KARTU = 2.1;
 const CLIP_MAX_RATE = 1.7; // rekaman boleh dipercepat sampai segini
 const LEAD = 0.25; // voice mulai sedikit setelah scene masuk
 
@@ -215,6 +216,38 @@ const cleanOut = () => {
   }
 };
 
+const pilihKartu = (sc, i, scenes) => {
+  if (sc.angkat === false || sc.type === "hook" || !sc.clip.kartu?.length) return null;
+  const bisa = sc.clip.kartu.filter((k) => k.f >= sc.clip.lewati);
+  if (typeof sc.angkat === "string") {
+    const cari = sc.angkat.toLowerCase();
+    const cocok = bisa.filter((k) => k.teks.toLowerCase().includes(cari)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    if (!cocok) log(`scene ${i}: kartu "${sc.angkat}" tidak ketemu. Ada: ${bisa.map((k) => k.teks.slice(0, 30)).join(" | ")}`);
+    return cocok ?? null;
+  }
+  const dipakai = new Set(scenes.slice(0, i).map((s) => s.kartu?.teks));
+  return bisa.filter((k) => !dipakai.has(k.teks)).sort((a, b) => b.nilai - a.nilai)[0] ?? null;
+};
+
+const aturKlip = (sc, i, scenes) => {
+  const { clip } = sc;
+  const sisa = (clip.count - clip.lewati) / clip.fps;
+  const kartu = pilihKartu(sc, i, scenes);
+  const tahan = kartu ? TAHAN_KARTU : 0;
+  sc.dur = +Math.max(sc.dur, Math.min(sisa / 1.6 + tahan + 0.3, 7.5)).toFixed(3);
+  const main = sc.dur - 0.3 - tahan;
+  clip.rate = +Math.min(kartu ? 2.4 : CLIP_MAX_RATE, Math.max(1, sisa / main)).toFixed(3);
+  const waktu = (f) => sc.start + 0.15 + (f - clip.lewati) / clip.fps / clip.rate;
+  if (kartu) {
+    const mulai = Math.min(Math.max(waktu(kartu.f), sc.start + 0.9), sc.start + sc.dur - tahan - 0.1);
+    sc.kartu = { ...kartu, src: `${clip.dir}${kartu.berkas}`, mulai: +mulai.toFixed(3), akhir: +(mulai + tahan).toFixed(3) };
+  }
+  sc.ketukan = (clip.ketukan ?? []).filter((k) => k.f >= clip.lewati).map((k) => {
+    const t = waktu(k.f);
+    return { ...k, t: +(sc.kartu && t > sc.kartu.mulai ? t + tahan : t).toFixed(3) };
+  }).filter((k) => k.t < sc.start + sc.dur - 0.3);
+};
+
 const suaraKosong = (plan) => {
   const voice = plan.scenes.map((s, i) => {
     let t = 0;
@@ -286,10 +319,7 @@ const main = async () => {
     sc.dur = +Math.max(MIN_DUR[sc.type] ?? 3, lead + vDur + 0.45).toFixed(3);
     if (sc.type === "cta") sc.dur += 1.2; // tahan endcard sedikit lebih lama
     if (sc.clip) {
-      // Beri waktu rekaman tampil (maks 7,5 dtk), percepat sisanya.
-      const clipLen = (sc.clip.count - sc.clip.lewati) / sc.clip.fps;
-      sc.dur = +Math.max(sc.dur, Math.min(clipLen / 1.4 + 0.4, 7.5)).toFixed(3);
-      sc.clip.rate = +Math.min(CLIP_MAX_RATE, Math.max(1, clipLen / (sc.dur - 0.3))).toFixed(3);
+      aturKlip(sc, i, plan.scenes);
     }
     if (v.file) {
       voiceClips.push({ file: join(OUT, v.file), at: sc.start + lead });
@@ -308,6 +338,12 @@ const main = async () => {
     music: plan.style.music,
     transitions: plan.scenes.slice(1).map((s) => s.start),
     ctaAt: plan.scenes.at(-1).start,
+    efek: plan.scenes.flatMap((s) => [
+      ...(s.ketukan ?? []).map((k) => ({ t: k.t, jenis: "ketuk" })),
+      ...(s.kartu ? [{ t: s.kartu.mulai, jenis: "angkat" }] : []),
+      ...(s.type === "quiz" ? [{ t: s.start + Math.max(2.4, s.dur * 0.62), jenis: "benar" }] : []),
+      ...(s.pilih ? [{ t: s.start + 0.55, jenis: "ketuk" }, { t: s.start + 0.8, jenis: "ketuk" }] : []),
+    ]),
     outPath: musicPath,
   });
   const audioPath = join(OUT, "audio.wav");
@@ -353,7 +389,7 @@ const main = async () => {
     const dir = join(OUT, "cuplik");
     mkdirSync(dir, { recursive: true });
     let n = 0;
-    for (const sc of plan.scenes) for (const k of [0.12, 0.5, 0.88]) {
+    for (const sc of plan.scenes) for (const k of [0.05, 0.2, 0.38, 0.56, 0.74, 0.92]) {
       await page.evaluate((x) => window.renderAt(x), sc.start + sc.dur * k);
       await page.screenshot({ path: join(dir, `${String(++n).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85 });
     }

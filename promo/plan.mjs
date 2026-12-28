@@ -53,7 +53,8 @@ export const FONTS = [
   { head: "Archivo Black", body: "Inter", weight: 400 },
   { head: "DM Serif Display", body: "Plus Jakarta Sans", weight: 400 },
 ];
-export const TRANSITIONS = ["slide", "zoom", "wipe", "flip", "blur", "whip", "rise", "spin"];
+export const TRANSITIONS = ["kubus", "tembus", "slide", "zoom", "wipe", "flip", "blur", "whip", "rise", "spin"];
+export const TEKS = ["sapu", "balik", "jatuh", "pop"];
 export const SUBTITLE_STYLES = ["pill", "karaoke", "bold"];
 const SCREENS = ["quick", "scan", "voice", "ai", "savings", "budget", "debt", "level", "stats", "market", "recurring", "tax"];
 const SCENE_TYPES = ["hook", "chat", "split", "komentar", "mozaik", "number", "list", "mythfact", "quiz", "phone", "device", "layar", "cta"];
@@ -68,6 +69,7 @@ export const SHOT_TO_SCREEN = { quick: "quick", scan: "scan", stats: "stats", bu
 const SHOT_FOCUS = { quick: 0.28, home: 0.22, stats: 0.35, budget: 0.3, savings: 0.25, ai: 0.45, transactions: 0.3, wallet: 0.25, recurring: 0.3, landing: 0.25, install: 0.3 };
 
 const clip = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const angkatDari = (s) => (s.angkat === false ? false : clip(s.angkat, 40) || undefined);
 const mulaiDari = (s) => (s.mulai > 0 && s.mulai <= 0.8 ? Number(s.mulai) : undefined);
 const words = (s) => clip(s, 400).split(" ").filter(Boolean).length;
 
@@ -81,7 +83,7 @@ export const normalizeScript = (raw) => {
     const base = { type: s.type, say: clip(s.say, 260), emoji: clip(s.emoji, 8) };
     if (!base.say || words(base.say) > 32) throw new Error(`say kosong/terlalu panjang: ${base.say}`);
     if (s.type === "hook") scenes.push({ ...base, text: clip(s.text, 60), shot: SHOTS.includes(s.shot) ? s.shot : undefined });
-    else if (s.type === "cta") scenes.push({ ...base, text: clip(s.text, 60), button: clip(s.button, 24) || undefined, tata: ["tengah", "kiri", "kartu"].includes(s.tata) ? s.tata : undefined });
+    else if (s.type === "cta") scenes.push({ ...base, text: clip(s.text, 60), button: clip(s.button, 24) || undefined, pilih: Array.isArray(s.pilih) && s.pilih.length === 2 ? s.pilih.map((x) => ({ emoji: clip(x?.emoji, 8), teks: clip(x?.teks, 22) })) : undefined, tata: ["tengah", "kiri", "kartu"].includes(s.tata) ? s.tata : undefined });
     else if (s.type === "number") {
       const to = Number(s.to);
       if (!Number.isFinite(to) || to <= 0 || to > 1e13) throw new Error("angka tidak valid");
@@ -100,7 +102,7 @@ export const normalizeScript = (raw) => {
       scenes.push({ ...base, question: clip(s.question, 70), options, answer });
     } else if (s.type === "layar") {
       if (!SHOTS.includes(s.shot)) throw new Error(`shot "${s.shot}" tidak dikenal`);
-      scenes.push({ ...base, shot: s.shot, text: clip(s.text, 32), jam: clip(s.jam, 5) || undefined, mulai: mulaiDari(s) });
+      scenes.push({ ...base, shot: s.shot, text: clip(s.text, 32), jam: clip(s.jam, 5) || undefined, angkat: angkatDari(s), mulai: mulaiDari(s) });
     } else if (s.type === "chat") {
       const chat = (Array.isArray(s.chat) ? s.chat : []).map((c) => ({ dari: c?.dari === "aku" ? "aku" : "dia", teks: clip(c?.teks, 80) })).filter((c) => c.teks).slice(0, 4);
       if (chat.length < 2) throw new Error("chat kurang dari 2 balon");
@@ -123,7 +125,7 @@ export const normalizeScript = (raw) => {
       const { shot } = s;
       if (!SHOTS.includes(shot)) throw new Error(`shot "${shot}" tidak dikenal`);
       const focus = Number(s.focus);
-      scenes.push({ ...base, shot, camera: CAMERAS.includes(s.camera) ? s.camera : undefined, focus: focus >= 0 && focus <= 1 ? focus : (SHOT_FOCUS[shot] ?? 0.3), text: clip(s.text, 40), langkah: Number(s.langkah) || undefined, jam: clip(s.jam, 5) || undefined, mulai: mulaiDari(s) });
+      scenes.push({ ...base, shot, camera: CAMERAS.includes(s.camera) ? s.camera : undefined, focus: focus >= 0 && focus <= 1 ? focus : (SHOT_FOCUS[shot] ?? 0.3), text: clip(s.text, 40), langkah: Number(s.langkah) || undefined, jam: clip(s.jam, 5) || undefined, angkat: angkatDari(s), mulai: mulaiDari(s) });
     }
   }
   if (scenes.length < 3 || scenes.length > 7) throw new Error(`jumlah scene ${scenes.length}`);
@@ -310,6 +312,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
     font: rng.pick(FONTS),
     transition: rng.pick(TRANSITIONS),
     subtitle: rng.pick(SUBTITLE_STYLES),
+    teks: rng.pick(TEKS),
     voiceRate: rng.pick(["+6%", "+8%", "+10%", "+12%"]),
     music: {
       bpm: rng.int(92, 124),
@@ -326,6 +329,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   if (BACKGROUNDS.includes(o.background)) style.background = o.background;
   if (TRANSITIONS.includes(o.transition)) style.transition = o.transition;
   if (SUBTITLE_STYLES.includes(o.subtitle)) style.subtitle = o.subtitle;
+  if (TEKS.includes(o.teks)) style.teks = o.teks;
   if (typeof o.font === "string") style.font = FONTS.find((f) => f.head === o.font) || style.font;
   if (o.music && typeof o.music === "object") style.music = { ...style.music, ...o.music };
   if (OPENAI_VOICES.includes(o.voice)) style.voice = o.voice;

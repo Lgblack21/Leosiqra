@@ -26,13 +26,24 @@
       "type": "layar",
       "shot": "savings",
       "text": "Progres tiap target",
-      "say": "Di Tabungan, tiap target punya progres sendiri. Jadi kamu tahu kurang berapa lagi."
+      "say": "Di Tabungan, tiap target punya progres sendiri. Jadi kamu tahu kurang berapa lagi.",
+      "angkat": "Dana darurat"
     },
     {
       "type": "cta",
-      "text": "Target pertamamu apa?",
+      "text": "Kamu nabung buat apa?",
       "button": "Coba gratis 14 hari",
-      "say": "Tulis targetmu di komentar, lalu coba gratis di leosiqra titik com."
+      "say": "A atau B? Tulis di komentar, lalu coba gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "🏝️",
+          "teks": "Liburan"
+        },
+        {
+          "emoji": "🛟",
+          "teks": "Dana darurat"
+        }
+      ]
     }
   ],
   "caption": "Rp500 ribu × 12 bulan = Rp6 juta 🐷 Kalau mulai bulan ini, akhir tahun sudah kumpul. Targetmu buat apa?",

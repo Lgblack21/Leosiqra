@@ -29,7 +29,8 @@
       "type": "layar",
       "shot": "rapor",
       "text": "Nilainya dari catatanmu",
-      "say": "Rapor Keuangan menghitung nilai A sampai E dari catatanmu sendiri."
+      "say": "Rapor Keuangan menghitung nilai A sampai E dari catatanmu sendiri.",
+      "angkat": "Paling berdampak"
     },
     {
       "type": "device",
@@ -37,13 +38,24 @@
       "text": "Tujuh hal yang dinilai",
       "say": "Ada tujuh hal yang dinilai, dari dana darurat sampai cicilan. Yang merah, itu dulu yang dibenahi.",
       "camera": "float",
-      "mulai": 0.35
+      "mulai": 0.35,
+      "angkat": false
     },
     {
       "type": "cta",
-      "text": "Nilaimu apa tahun ini?",
+      "text": "Tahun ini kamu tim mana?",
       "button": "Coba gratis 14 hari",
-      "say": "Cek rapormu di leosiqra titik com."
+      "say": "Kamu A atau B? Cek rapormu di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "📈",
+          "teks": "Ada sisa"
+        },
+        {
+          "emoji": "📉",
+          "teks": "Selalu habis"
+        }
+      ]
     }
   ],
   "caption": "Hari terakhir 2026. Sebelum bikin resolusi, lihat dulu nilai keuanganmu sekarang 📋 Kira-kira kamu dapat A, B, atau C?",

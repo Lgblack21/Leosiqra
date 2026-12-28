@@ -27,7 +27,8 @@ export const URUTAN = [
 
 const PALET = ["cream", "sunset", "ocean", "mint", "indigo", "rose", "emerald", "neon", "grape", "midnight"];
 const LATAR = ["dots", "studio", "waves", "blobs", "bokeh", "grid", "rays"];
-const TRANSISI = ["rise", "slide", "flip", "whip", "zoom", "wipe", "blur", "spin"];
+const TRANSISI = ["tembus", "kubus", "flip", "whip", "zoom", "rise", "wipe", "slide", "blur", "spin"];
+const TEKS = ["sapu", "balik", "jatuh", "pop"];
 const HURUF = ["Bricolage Grotesque", "Plus Jakarta Sans", "Archivo Black", "Poppins", "Space Grotesk", "DM Serif Display"];
 const SUBTITEL = ["pill", "karaoke", "bold"];
 const AWAL = Date.UTC(2026, 11, 29);
@@ -44,7 +45,7 @@ export const rencana = (tanggal = tanggalWIB()) => {
     tanggal,
     fitur: FEATURES.find((f) => f.id === ambil(URUTAN, n)),
     bentuk,
-    style: { palette: ambil(PALET, n), background: ambil(LATAR, n), transition: ambil(TRANSISI, n), font: ambil(HURUF, n), subtitle: ambil(SUBTITEL, n) },
+    style: { palette: ambil(PALET, n), background: ambil(LATAR, n), transition: ambil(TRANSISI, n), font: ambil(HURUF, n), subtitle: ambil(SUBTITEL, n), teks: ambil(TEKS, n) },
   };
 };
 

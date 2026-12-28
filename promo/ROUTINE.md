@@ -176,7 +176,7 @@ Rekaman mencoba www.leosiqra.com dulu, lalu alamat workers.dev. `DEMO_APP_URL` m
 1. Ambil draft, tulis `draft.script` ke `promo/out/script.json`.
 2. Lihat dulu tanpa render (±40 detik), lalu render uji:
 ```bash
-PROMO_SCRIPT_FILE=out/script.json node make.mjs --cuplik    # out/cuplik.jpg: 3 saat tiap scene
+PROMO_SCRIPT_FILE=out/script.json node make.mjs --cuplik    # out/cuplik.jpg: 6 saat tiap scene, satu baris satu scene
 PROMO_SCRIPT_FILE=out/script.json node make.mjs --no-send   # catat angka "seed" di log
 F=${FFMPEG_PATH:-ffmpeg}
 $F -loglevel error -y -i out/leosiqra-promo.mp4 -vf "fps=1,scale=270:480,tile=8x4" -frames:v 1 out/sheet.jpg
@@ -237,10 +237,11 @@ curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan s
     { "type": "mozaik", "title": "…", "items": [{ "emoji": "🧾", "teks": "…" }], "say": "…" },
     { "type": "layar", "shot": "inbox", "text": "maks 32 huruf", "mulai": 0.4, "say": "…" },
     { "type": "device", "shot": "usahaku", "langkah": 1, "jam": "07.00", "camera": "orbit|push|tilt|float|sweep",
-      "focus": 0.3, "mulai": 0.2, "text": "maks 4 kata", "say": "…" },
+      "focus": 0.3, "mulai": 0.2, "angkat": "Laba bersih", "text": "maks 4 kata", "say": "…" },
     { "type": "quiz", "question": "…", "options": ["…", "…", "…"], "answer": 1, "say": "…" },
     { "type": "number|list|mythfact|phone", "…": "seperti sebelumnya" },
-    { "type": "cta", "text": "…", "button": "Coba gratis 14 hari", "say": "…" }
+    { "type": "cta", "text": "pertanyaan pendek", "pilih": [{ "emoji": "😌", "teks": "…" }, { "emoji": "😵", "teks": "…" }],
+      "button": "Coba gratis 14 hari", "say": "Kamu A atau B? …" }
   ],
   "caption": "1–3 kalimat + emoji + ajakan komentar/simpan",
   "hashtags": ["#…", "…"]
@@ -255,6 +256,12 @@ curl -s -H "$H" --form-string "text=⚠️ Video promo hari ini gagal: <alasan s
 - `landing` / `install` = rekaman **situs publik** leosiqra.com (beranda) dan halaman /install (cara
   pasang PWA) — tanpa login, 390 px seperti HP asli. Pakai satu di tiap ±3 video supaya penonton
   tahu ke mana harus pergi; cocok untuk scene sebelum CTA.
+- `angkat` = tulisan di dalam satu kartu di layar. Kartu itu keluar dari HP, membesar, lalu kembali.
+  Pilih kartu yang sedang dibicarakan. Kosong = dipilih otomatis, `false` = tidak ada. Kalau tulisannya
+  tidak ketemu, log menyebut kartu yang tersedia. Cek hasilnya di `--cuplik`.
+- Kamera mendekat dan riak muncul sendiri di tempat yang diketuk dalam rekaman. Bunyi ketuk ikut dibuat.
+- `pilih` di `cta` = dua jawaban A dan B supaya penonton menulis pilihannya di komentar. Pakai di tiap
+  video, pertanyaannya tentang kebiasaan mereka dan beda tiap hari. Jangan menampilkan hasil suara karangan.
 - Semua nama `shot` ada di `record.mjs` (`SHOTS`), termasuk apa yang "jari" lakukan. Tiap fitur di
   `content.mjs` menyebut shot miliknya. `focus` = bagian layar yang didekati kamera `push` (0 atas … 1
   bawah). Rekaman yang masih menampilkan merek lain ditolak otomatis: tambahkan gantinya di `MEREK`.

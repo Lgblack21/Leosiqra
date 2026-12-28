@@ -169,13 +169,45 @@
   .hook-layar { position: absolute; left: 60px; right: 60px; top: 250px; }
   .hook-layar .hook-text { font-size: 108px; }
   .hook-hp { position: absolute; left: 50%; top: 660px; width: 620px; height: 1300px; margin-left: -310px; border-radius: 92px; padding: 18px; background: #101114; box-shadow: 0 50px 110px rgba(0,0,0,.5), inset 0 0 0 4px #4b5563; }
-  .hook-hp div { width: 100%; height: 100%; border-radius: 76px; overflow: hidden; background: #f8fafc; }
+  .hook-hp > div:first-child { width: 100%; height: 100%; border-radius: 76px; overflow: hidden; background: #f8fafc; }
   .hook-hp img { width: 100%; display: block; }
   .nomor { position: absolute; left: 64px; top: 246px; display: flex; align-items: center; gap: 26px; right: 64px; text-align: left; }
   .nomor b { min-width: 118px; height: 118px; padding: 0 26px; border-radius: 36px; background: var(--pop); color: var(--on-pop); display: grid; place-items: center; font-size: 66px; flex: none; font-variant-numeric: tabular-nums; }
   .nomor span { font-size: 66px; }
   .contoh { position: absolute; right: 64px; top: 118px; font-size: 26px; font-weight: 700; z-index: 6; }
   .contoh i { font-style: normal; background: rgba(15,23,42,.72); color: #fff; padding: 8px 22px; border-radius: 999px; }
+
+  .kata { display: inline-block; white-space: nowrap; }
+  .kata i { display: inline-block; font-style: normal; }
+  .sapu .kata { overflow: hidden; padding: .06em .02em .12em; margin-bottom: -.1em; vertical-align: top; }
+  .sapu .tanda { position: relative; color: var(--on-pop); padding-left: .16em; padding-right: .16em; }
+  .sapu .tanda::before { content: ""; position: absolute; inset: .02em 0 .04em; background: var(--pop); border-radius: .16em; transform: scaleX(var(--isi, 0)); transform-origin: left; }
+  .sapu .tanda i { position: relative; }
+  #benda, #depan { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #depan { z-index: 30; }
+  .benda { position: absolute; }
+  .bola { border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fff 0, color-mix(in srgb, var(--c) 55%, #fff) 14%, var(--c) 46%, color-mix(in srgb, var(--c) 55%, #000) 100%); box-shadow: 0 40px 60px rgba(0,0,0,.22), inset -12px -18px 40px rgba(0,0,0,.25); }
+  .cincin { border-radius: 50%; background: conic-gradient(from 210deg, color-mix(in srgb, var(--c) 50%, #000), var(--c), #fff, var(--c), color-mix(in srgb, var(--c) 50%, #000)); -webkit-mask: radial-gradient(closest-side, transparent 62%, #000 63.5%); mask: radial-gradient(closest-side, transparent 62%, #000 63.5%); }
+  .pil { border-radius: 999px; background: linear-gradient(100deg, #fff -10%, color-mix(in srgb, var(--c) 70%, #fff) 14%, var(--c) 50%, color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 40px 60px rgba(0,0,0,.2); }
+  .angkat { position: absolute; display: block; transform-origin: 0 0; backface-visibility: hidden; }
+  .riak { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 10px solid var(--sorot); box-shadow: 0 0 40px color-mix(in srgb, var(--sorot) 60%, transparent), inset 0 0 24px color-mix(in srgb, var(--sorot) 40%, transparent); opacity: 0; pointer-events: none; }
+  .penuh-rig { position: absolute; left: 50px; top: 350px; width: 980px; height: 1540px; transform-style: preserve-3d; }
+  .penuh-rig .penuh { left: 0; top: 0; }
+  .mengetik { display: flex; gap: 14px; position: absolute; padding: 30px 38px; border-radius: 40px; background: #fff; }
+  .mengetik i { width: 20px; height: 20px; border-radius: 50%; background: #94a3b8; }
+  .remah { position: absolute; width: 22px; height: 34px; border-radius: 6px; left: 540px; top: 900px; }
+  .scene.ab { padding-top: 210px; }
+  .ab-tanya { font-size: 104px; margin-bottom: 54px; }
+  .ab-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; width: 940px; position: relative; perspective: 1800px; }
+  .ab-dua > div { border-radius: 52px; padding: 40px 26px 46px; background: var(--card); color: var(--ink); box-shadow: 0 34px 70px rgba(0,0,0,.32); font-size: 48px; font-weight: 800; line-height: 1.15; min-height: 400px; }
+  .ab-dua b { display: grid; place-items: center; width: 108px; height: 108px; border-radius: 34px; margin: 0 auto 20px; font-size: 64px; background: var(--pop); color: var(--on-pop); }
+  .ab-dua span { display: block; font-size: 96px; line-height: 1.1; margin-bottom: 14px; }
+  .ab-jari { position: absolute; font-size: 130px; left: 0; top: 0; }
+  .ab-ajak { font-size: 50px; font-weight: 800; margin-top: 92px; }
+  .ab-kaki { position: absolute; left: 0; right: 0; top: 1560px; display: flex; gap: 30px; align-items: center; justify-content: center; }
+  .ab-kaki .cta-logo { width: 130px; height: 130px; border-radius: 34px; margin: 0; }
+  .ab-kaki .cta-btn { font-size: 46px; padding: 26px 48px; }
+  .ab-situs { position: absolute; left: 0; right: 0; top: 1716px; font-size: 44px; font-weight: 800; }
 
   /* ── Subtitle ── */
   .chunk.terang .chunk-inner { background: rgba(9,12,20,.86); color: #fff; text-shadow: none; padding: 18px 36px; border-radius: 28px; }
@@ -195,7 +227,9 @@
 <body>
 <div id="stage">
   <div id="bg"></div>
+  <div id="benda"></div>
   <div id="scenes"></div>
+  <div id="depan"></div>
   <div id="subs"></div>
   <div id="brand"></div>
 </div>
@@ -312,6 +346,8 @@ function enter(el, kind, s) {
     whip: [{ transform: "translateX(900px) skewX(-14deg)", filter: "blur(26px)", opacity: 0 }, { transform: "none", filter: "blur(0)", opacity: 1 }],
     rise: [{ transform: "translateY(520px) scale(.92)", filter: "blur(18px)", opacity: 0 }, { transform: "none", filter: "blur(0)", opacity: 1 }],
     spin: [{ transform: "rotate(-9deg) scale(.55)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    kubus: [{ transform: "perspective(2400px) translateX(1080px) rotateY(88deg)", transformOrigin: "0% 50%", opacity: 1 }, { transform: "perspective(2400px) translateX(0) rotateY(0deg)", transformOrigin: "0% 50%", opacity: 1 }],
+    tembus: [{ transform: "scale(.25)", filter: "blur(14px)", opacity: 0 }, { transform: "scale(1)", filter: "blur(0)", opacity: 1 }],
   };
   A(el, map[kind] || map.zoom, s, 0.5, kind === "whip" || kind === "rise" ? "cubic-bezier(.16,1,.3,1)" : EASE, "both");
 }
@@ -325,24 +361,108 @@ function exit(el, kind, e) {
     whip: [{ transform: "none", filter: "blur(0)", opacity: 1 }, { transform: "translateX(-900px) skewX(14deg)", filter: "blur(26px)", opacity: 0 }],
     rise: [{ transform: "none", filter: "blur(0)", opacity: 1 }, { transform: "translateY(-420px) scale(1.06)", filter: "blur(18px)", opacity: 0 }],
     spin: [{ transform: "none", opacity: 1 }, { transform: "rotate(8deg) scale(1.35)", opacity: 0 }],
+    kubus: [{ transform: "perspective(2400px) translateX(0) rotateY(0deg)", transformOrigin: "100% 50%", opacity: 1 }, { transform: "perspective(2400px) translateX(-760px) rotateY(-62deg)", transformOrigin: "100% 50%", opacity: 1, offset: 0.7 }, { transform: "perspective(2400px) translateX(-1080px) rotateY(-88deg)", transformOrigin: "100% 50%", opacity: 0 }],
+    tembus: [{ transform: "scale(1)", filter: "blur(0)", opacity: 1 }, { transform: "scale(3.4)", filter: "blur(22px)", opacity: 0 }],
   };
+  if (kind === "kubus") return A(el, map.kubus, e - 0.12, 0.5, EASE, "forwards");
   // Selesai sedikit SETELAH scene berikutnya mulai masuk (crossfade), supaya
   // tidak ada frame kosong di pergantian scene.
   A(el, map[kind] || map.zoom, e - 0.22, 0.34, "ease-in", "forwards");
 }
 
-// Kata-kata judul muncul bergantian + kata terakhir diberi warna aksen.
+let gayaTeks = "pop";
 function popWords(container, text, s, gap = 0.1) {
-  const ws = String(text).split(" ");
-  container.innerHTML = ws.map((w, i) => `<span class="${i === ws.length - 1 ? "accent" : ""}">${esc(w)}</span>`).join(" ");
-  [...container.children].forEach((sp, i) => A(sp, [{ transform: "scale(0) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], s + i * gap, 0.45, POP));
+  const ws = String(text).split(" ").filter(Boolean);
+  if (gayaTeks === "pop") {
+    container.innerHTML = ws.map((w, i) => `<span class="${i === ws.length - 1 ? "accent" : ""}">${esc(w)}</span>`).join(" ");
+    [...container.children].forEach((sp, i) => A(sp, [{ transform: "scale(0) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], s + i * gap, 0.45, POP));
+    return;
+  }
+  const huruf = gayaTeks !== "sapu";
+  container.classList.add(gayaTeks);
+  container.innerHTML = ws.map((w, i) => `<span class="kata ${i === ws.length - 1 ? (huruf ? "accent" : "tanda") : ""}">${huruf ? [...w].map((c) => `<i>${esc(c)}</i>`).join("") : `<i>${esc(w)}</i>`}</span>`).join(" ");
+  const hs = [...container.querySelectorAll("i")];
+  const jeda = huruf ? Math.min(0.03, 0.7 / hs.length) : gap;
+  hs.forEach((x, i) => {
+    const m = s + i * jeda;
+    if (gayaTeks === "sapu") A(x, [{ transform: "translateY(120%) rotate(6deg)" }, { transform: "none" }], m, 0.5);
+    else if (gayaTeks === "balik") A(x, [{ transform: "perspective(500px) rotateX(-95deg) translateY(40%)", opacity: 0 }, { transform: "perspective(500px) rotateX(0deg)", opacity: 1 }], m, 0.5, POP);
+    else A(x, [{ transform: `translateY(-90px) scale(2.2) rotate(${i % 2 ? 14 : -14}deg)`, opacity: 0, filter: "blur(10px)" }, { transform: "none", opacity: 1, filter: "blur(0)" }], m, 0.4, "cubic-bezier(.2,1.3,.4,1)");
+  });
+  const tanda = container.querySelector(".tanda");
+  if (tanda) T((t) => tanda.style.setProperty("--isi", String(easeOut((t - s - (ws.length - 1) * gap + 0.05) / 0.35))));
 }
 
-function putarKlip(img, clip, s, d) {
+const halus = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const denyut = (t, mulai, naik = 0.35, tahan = 0.45, turun = 0.5) => halus((t - mulai) / naik) * (1 - halus((t - mulai - naik - tahan) / turun));
+const waktuKlip = (sc, t) => {
+  const k = sc.kartu;
+  const jalan = !k || t < k.mulai ? t : t < k.akhir ? k.mulai : t - (k.akhir - k.mulai);
+  return Math.max(0, jalan - sc.start - 0.15);
+};
+const besarKartu = (t, k) => (k ? halus((t - k.mulai) / 0.5) * (1 - halus((t - k.akhir + 0.35) / 0.35)) : 0);
+const tarikKartu = (t, k) => (k ? easeOut((t - k.mulai) / 0.65) * (1 - halus((t - k.akhir + 0.35) / 0.35)) : 0);
+
+function pasangKartu(wadah, sc, dasar, tuju, z = 150) {
+  const k = sc.kartu;
+  if (!k) return () => {};
+  const el = h(`<img class="angkat" src="${esc(k.src)}">`);
+  const w = k.w * dasar.k, tinggi = k.h * dasar.k;
+  const x0 = dasar.x + k.x * dasar.k, y0 = dasar.y + k.y * dasar.k;
+  const besar = Math.min(tuju.lebar / w, tuju.tinggi / tinggi);
+  el.style.cssText = `width:${w}px;height:${tinggi}px;border-radius:${k.sudut * dasar.k}px;left:0;top:0`;
+  wadah.appendChild(el);
+  return (t, miring = 0) => {
+    const p = tarikKartu(t, k);
+    const u = t - k.mulai;
+    el.style.opacity = u < 0 || p <= 0.001 ? "0" : "1";
+    if (u < 0) return;
+    const s = 1 + (besar - 1) * p;
+    const lentur = Math.sin(Math.PI * clamp01(u / 0.65)) * 60;
+    const cx = x0 + w / 2 + (tuju.x - x0 - w / 2) * p, cy = y0 + tinggi / 2 + (tuju.y - y0 - tinggi / 2) * p - lentur + Math.sin(u * 2.2) * 9 * p;
+    el.style.transform = `translate3d(${cx}px, ${cy}px, ${z * p + 4}px) rotateY(${miring * p + Math.sin(u * 1.7) * 5 * p}deg) rotateX(${Math.cos(u * 1.5) * 4 * p}deg) scale(${s}) translate(-50%, -50%)`;
+    el.style.boxShadow = `0 ${46 * p}px ${90 * p}px rgba(2,6,23,${0.5 * p}), 0 0 0 ${5 * p / s}px rgba(255,255,255,${0.9 * p})`;
+  };
+}
+
+function pasangRiak(wadah, sc, dasar) {
+  for (const k of sc.ketukan ?? []) for (const jeda of [0, 0.14]) {
+    const el = h(`<div class="riak" style="left:${dasar.x + k.x * dasar.k}px;top:${dasar.y + k.y * dasar.k}px"></div>`);
+    wadah.appendChild(el);
+    A(el, [{ transform: "translateZ(12px) scale(.2)", opacity: 1 }, { opacity: 0.9, offset: 0.3 }, { transform: "translateZ(12px) scale(2.6)", opacity: 0 }], k.t + jeda, 0.75, "cubic-bezier(.1,.7,.3,1)");
+  }
+}
+
+function buildBenda(style, total, scenes) {
+  const belakang = document.getElementById("benda"), depan = document.getElementById("depan");
+  const jenis = [
+    ["bola", 190, 190, -60, 520, "--accent", 0.7], ["cincin", 260, 260, 985, 640, "--pop", 0.9], ["pil", 96, 270, -36, 1090, "--pop", 1.1],
+    ["bola", 120, 120, 930, 1130, "--pop", 1.3], ["cincin", 150, 150, -70, 800, "--accent", 1.2], ["pil", 80, 210, 1020, 1420, "--accent", 0.8],
+  ];
+  const beat = 60 / (style.music?.bpm || 110);
+  const buat = (wadah, [kelas, w, tg, x, y, c, laju], i, kabur) => {
+    const el = h(`<div class="benda ${kelas}" style="width:${w}px;height:${tg}px;left:${x}px;top:${y}px;--c:${c === "--accent" ? "color-mix(in srgb, var(--accent) 62%, #fff)" : `var(${c})`};${kabur ? `filter:blur(${kabur}px);` : ""}"></div>`);
+    wadah.appendChild(el);
+    T((t) => {
+      const ke = scenes.reduce((n, sc, j) => n + (j ? halus((t - sc.start + 0.3) / 0.8) : 0), 0);
+      const lompat = scenes.reduce((n, sc, j) => n + (j ? Math.sin(Math.PI * clamp01((t - sc.start + 0.3) / 0.8)) : 0), 0);
+      const ketuk = Math.exp(-((t % beat) / beat) * 5) * 0.05;
+      const dx = Math.sin(t * 0.7 * laju + i * 1.9) * 34, dy = Math.cos(t * 0.9 * laju + i) * 46 - lompat * 230 * laju * (i % 2 ? 1 : -1);
+      el.style.transform = `translate(${dx}px, ${dy}px) rotate(${i * 37 + ke * 130 * (i % 2 ? 1 : -1) + t * 14 * laju}deg) scale(${1 + ketuk + lompat * 0.25})`;
+    });
+  };
+  const geser = Math.round(total * 10) % jenis.length;
+  jenis.forEach((b, i) => { if ((i + geser) % jenis.length !== 5) buat(belakang, b, i, i % 3 === 0 ? 5 : 0); });
+  buat(depan, ["bola", 330, 330, -210, 1720, "--accent", 1.5], 7, 16);
+  buat(depan, ["cincin", 380, 380, 880, 1760, "--pop", 1.4], 8, 12);
+}
+
+function putarKlip(img, sc) {
+  const { clip, start: s, dur: d } = sc;
   if (!clip) return;
   T((t) => {
     if (t < s - 0.25 || t > s + d + 0.4) return;
-    const idx = Math.min(clip.count, 1 + (clip.lewati || 0) + Math.floor(Math.max(0, t - s - 0.1) * clip.fps * clip.rate));
+    const idx = Math.min(clip.count, 1 + (clip.lewati || 0) + Math.floor(waktuKlip(sc, t) * clip.fps * clip.rate));
     const src = `${clip.dir}${String(idx).padStart(4, "0")}.jpg`;
     if (img.getAttribute("src") === src) return;
     img.setAttribute("src", src);
@@ -350,10 +470,42 @@ function putarKlip(img, clip, s, d) {
   });
 }
 
+function hujanKertas(el, mulai, x, y) {
+  const warna = ["var(--pop)", "var(--accent)", "#fff", "#34d399", "#fbbf24"];
+  for (let i = 0; i < 34; i++) {
+    const k = h(`<div class="remah" style="left:${x}px;top:${y}px;background:${warna[i % 5]}"></div>`);
+    el.appendChild(k);
+    const sudut = (i / 34) * Math.PI * 2, jauh = 340 + ((i * 97) % 380);
+    const gx = Math.cos(sudut) * jauh, gy = Math.sin(sudut) * jauh - 260;
+    A(k, [{ transform: "translate(0,0) scale(0)", opacity: 1 }, { transform: `translate(${gx}px, ${gy}px) rotate3d(1,1,0,${200 + i * 40}deg)`, opacity: 1, offset: 0.4, easing: "ease-in" }, { transform: `translate(${gx * 1.25}px, ${gy + 760}px) rotate3d(1,1,0,${620 + i * 60}deg)`, opacity: 0 }], mulai, 1.7, "cubic-bezier(.1,.8,.3,1)");
+  }
+}
+
 const SCENES = {
   chat(el, sc) {
     el.innerHTML = `<div class="obrolan"><div class="obrolan-atas"><i class="emoji">${esc(sc.emoji || "🙂")}</i><div>Teman kantor</div></div><div class="obrolan-isi">${sc.chat.map((c) => `<div class="balon ${c.dari}">${esc(c.teks)}</div>`).join("")}</div></div>`;
+    const kotak = el.querySelector(".obrolan");
+    el.style.perspective = "2200px";
     const jarak = Math.max(0.7, (sc.dur - 1.1) / sc.chat.length);
+    T((t) => {
+      const u = t - sc.start;
+      if (u < -0.3 || u > sc.dur + 0.5) return;
+      const getar = sc.chat.reduce((n, _, i) => { const v = u - 0.2 - i * jarak; return n + (i && v > 0 && v < 0.45 ? Math.sin(v * 60) * (0.45 - v) * 9 : 0); }, 0);
+      const p = halus(u / sc.dur);
+      kotak.style.transform = `translate(${getar}px, ${Math.sin(u * 1.4) * 10}px) rotateY(${-13 + 20 * p}deg) rotateX(${8 - 7 * p}deg) scale(${1 + 0.09 * p})`;
+    });
+    const isi = el.querySelector(".obrolan-isi");
+    isi.style.position = "relative";
+    sc.chat.forEach((c, i) => {
+      if (!i) return;
+      const titik = h('<div class="mengetik"><i></i><i></i><i></i></div>');
+      const b = el.querySelectorAll(".balon")[i];
+      titik.style.cssText = `top:${b.offsetTop}px;${c.dari === "aku" ? "right:36px;background:#2563eb" : "left:36px"}`;
+      isi.appendChild(titik);
+      const m = sc.start + 0.2 + i * jarak;
+      A(titik, [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], m - Math.min(0.75, jarak * 0.7), Math.min(0.75, jarak * 0.7), "linear");
+      [...titik.children].forEach((d, n) => T((t) => { d.style.transform = `translateY(${-10 * Math.max(0, Math.sin(t * 13 - n * 0.9))}px)`; }));
+    });
     el.querySelectorAll(".balon").forEach((b, i) => {
       const kanan = b.classList.contains("aku");
       if (i === 0) return A(b, [{ transform: "scale(.9)" }, { transform: "none" }], sc.start, 0.35, POP);
@@ -362,7 +514,8 @@ const SCENES = {
   },
   komentar(el, sc) {
     el.innerHTML = `<div class="tanya"><small>Sering ditanya</small><div class="head">${esc(sc.text)}</div></div><div class="jawab">Jawabannya ada di layar ini 👇</div>`;
-    A(el.querySelector(".tanya"), [{ transform: "scale(.85) rotate(-3deg)" }, { transform: "rotate(-1.5deg)" }], sc.start, 0.5, POP);
+    A(el.querySelector(".tanya"), [{ transform: "perspective(1600px) rotateY(-38deg) rotateX(14deg) scale(.8)" }, { transform: "perspective(1600px) rotateY(-6deg) rotateX(3deg) scale(1)" }], sc.start, 0.7, POP);
+    A(el.querySelector(".tanya"), [{ transform: "perspective(1600px) rotateY(-6deg) rotateX(3deg) scale(1)" }, { transform: "perspective(1600px) rotateY(8deg) rotateX(-2deg) scale(1.06)" }], sc.start + 0.7, Math.max(0.5, sc.dur - 0.7), "ease-in-out", "forwards");
     A(el.querySelector(".jawab"), [{ opacity: 0, transform: "translateY(50px)" }, { opacity: 1, transform: "none" }], sc.start + Math.min(1.4, sc.dur * 0.5), 0.4, POP);
   },
   split(el, sc) {
@@ -371,8 +524,8 @@ const SCENES = {
     const [lama, baru] = el.querySelectorAll(".sisi");
     const tengah = sc.start + sc.dur * 0.45;
     A(lama, [{ transform: "translateX(-120px)" }, { transform: "none" }], sc.start, 0.45, POP);
-    A(lama, [{ opacity: 1, transform: "none" }, { opacity: 0.62, transform: "scale(.94)" }], tengah, 0.4, EASE, "forwards");
-    A(baru, [{ opacity: 0, transform: "translateY(300px) scale(.9)" }, { opacity: 1, transform: "none" }], tengah, 0.5, POP);
+    A(lama, [{ opacity: 1, transform: "none", filter: "none" }, { opacity: 0.62, transform: "perspective(1400px) rotateX(28deg) rotateZ(-3deg) scale(.86)", filter: "grayscale(.8)" }], tengah, 0.5, EASE, "forwards");
+    A(baru, [{ opacity: 0, transform: "perspective(1400px) translateY(380px) rotateX(-60deg) scale(.8)" }, { opacity: 1, transform: "perspective(1400px) translateY(-20px) rotateX(0deg) scale(1.04)" }], tengah, 0.65, POP);
     lama.querySelectorAll("p").forEach((p, i) => A(p, [{ opacity: 0, transform: "translateX(-60px)" }, { opacity: 1, transform: "none" }], sc.start + 0.15 + i * 0.35, 0.35, POP));
     baru.querySelectorAll("p").forEach((p, i) => A(p, [{ opacity: 0, transform: "translateX(60px)" }, { opacity: 1, transform: "none" }], tengah + 0.3 + i * 0.35, 0.35, POP));
   },
@@ -384,15 +537,31 @@ const SCENES = {
   },
   layar(el, sc) {
     el.style.padding = "0";
-    el.innerHTML = `<div class="penuh"><img></div>${sc.text ? `<div class="tunjuk head">${esc(sc.text)}</div>` : ""}<div class="contoh"><i>Data contoh</i></div>`;
-    const img = el.querySelector("img");
-    putarKlip(img, sc.clip, sc.start, sc.dur);
-    A(img, [{ transform: "scale(1)" }, { transform: "scale(1.06)" }], sc.start, sc.dur, "ease-in-out");
+    el.style.perspective = "2400px";
+    el.innerHTML = `<div class="penuh-rig"><div class="penuh"><img></div></div>${sc.text ? '<div class="tunjuk head"></div>' : ""}<div class="contoh"><i>Data contoh</i></div>`;
+    const rig = el.querySelector(".penuh-rig"), kaca = el.querySelector(".penuh"), img = el.querySelector("img");
+    putarKlip(img, sc);
+    const k = 980 / 390;
+    pasangRiak(rig, sc, { x: 0, y: 0, k });
+    const kartu = pasangKartu(rig, sc, { x: 0, y: 0, k }, { x: 490, y: 610, lebar: 1010, tinggi: 620 }, 90);
+    const arah = Math.round(sc.start * 10) % 2 ? 1 : -1;
+    T((t) => {
+      const u = t - sc.start;
+      if (u < -0.3 || u > sc.dur + 0.5) return;
+      const masuk = easeOut((u + 0.05) / 0.9), a = besarKartu(t, sc.kartu);
+      let dekat = 0, ox = 490, oy = 500;
+      for (const x of sc.ketukan ?? []) { const v = denyut(t, x.t - 0.3) * (1 - a); if (v > dekat) { dekat = v; ox = x.x * k; oy = 0; } }
+      const goyang = Math.sin(u * 0.9) * 2.2 * arah;
+      rig.style.transform = `translateY(${(1 - masuk) * 260}px) rotateX(${(1 - masuk) * 32 + 9 * a}deg) rotateY(${(1 - masuk) * 24 * arah + goyang}deg) scale(${0.8 + 0.2 * masuk - 0.05 * a + 0.13 * dekat})`;
+      rig.style.transformOrigin = `${490 + (ox - 490) * Math.min(1, dekat * 6)}px ${600 + (oy - 600) * Math.min(1, dekat * 6)}px`;
+      img.style.filter = a > 0.01 ? `brightness(${1 - 0.4 * a}) blur(${5 * a}px)` : "none";
+      kartu(t, -goyang);
+    });
     const tunjuk = el.querySelector(".tunjuk");
     if (tunjuk) {
+      popWords(tunjuk, sc.text, sc.start + 0.1, 0.08);
       let ukuran = 68;
       while (tunjuk.scrollWidth > 980 && ukuran > 40) tunjuk.style.fontSize = `${(ukuran -= 4)}px`;
-      A(tunjuk, [{ opacity: 0, transform: "translateY(60px) scale(.9)" }, { opacity: 1, transform: "none" }], sc.start + 0.15, 0.45, POP);
     }
   },
   hook(el, sc) {
@@ -400,8 +569,12 @@ const SCENES = {
       el.style.padding = "0";
       el.innerHTML = `<div class="hook-layar"><div class="hook-text head"></div></div><div class="hook-hp"><div><img></div></div><div class="contoh"><i>Data contoh</i></div>`;
       const hp = el.querySelector(".hook-hp");
-      putarKlip(hp.querySelector("img"), sc.clip, sc.start, sc.dur);
-      A(hp, [{ transform: "perspective(2400px) translateY(160px) rotateX(18deg)" }, { transform: "perspective(2400px) rotateX(4deg)" }], sc.start, 0.8);
+      putarKlip(hp.querySelector("img"), sc);
+      hp.style.transformStyle = "preserve-3d";
+      hp.style.transformOrigin = "50% 0";
+      pasangRiak(hp, sc, { x: 18, y: 18, k: 584 / 390 });
+      A(hp, [{ transform: "perspective(2400px) translateY(240px) rotateX(38deg) rotateZ(-7deg) scale(.86)" }, { transform: "perspective(2400px) translateY(0) rotateX(6deg) rotateZ(0deg) scale(1)" }], sc.start, 0.9);
+      A(hp, [{ transform: "perspective(2400px) translateY(0) rotateX(6deg) rotateZ(0deg) scale(1)" }, { transform: "perspective(2400px) translateY(0) rotateX(2deg) rotateY(-9deg) scale(1.05)" }], sc.start + 0.9, Math.max(0.5, sc.dur - 0.9), "ease-in-out", "forwards");
       return popWords(el.querySelector(".hook-text"), sc.text, sc.start, 0.08);
     }
     el.innerHTML = `${sc.emoji ? `<div class="hook-emoji emoji">${esc(sc.emoji)}</div>` : ""}<div class="hook-text head"></div>`;
@@ -478,6 +651,7 @@ const SCENES = {
       arc.setAttribute("stroke-dashoffset", String(276.5 * p));
       txt.textContent = p >= 1 ? "✓" : String(Math.max(1, Math.ceil(3 * (1 - p))));
     });
+    hujanKertas(el, reveal, 540, 1000);
     opts.forEach((o, i) => {
       if (i === sc.answer) {
         A(o, [{ background: "color-mix(in srgb, var(--card) 94%, transparent)", color: "var(--ink)", transform: "none" }, { background: "#059669", color: "#ffffff", transform: "scale(1.06)" }], reveal, 0.35, POP, "forwards");
@@ -506,14 +680,22 @@ const SCENES = {
       el.querySelector(".dev-cap").remove();
       el.insertAdjacentHTML("afterbegin", `<div class="nomor"><b class="head">${esc(sc.jam || sc.langkah)}</b><span class="head">${esc(sc.text)}</span></div>`);
       A(el.querySelector(".nomor b"), [{ transform: "scale(0) rotate(-30deg)" }, { transform: "none" }], sc.start + 0.1, 0.5, POP);
-      A(el.querySelector(".nomor span"), [{ opacity: 0, transform: "translateX(80px)" }, { opacity: 1, transform: "none" }], sc.start + 0.25, 0.45, POP);
-    } else popWords(el.querySelector(".dev-cap"), sc.text || "", sc.start + 0.15, 0.09);
+      popWords(el.querySelector(".nomor span"), sc.text, sc.start + 0.25, 0.08);
+    } else {
+      const judul = el.querySelector(".dev-cap");
+      judul.style.whiteSpace = "nowrap";
+      popWords(judul, sc.text || "", sc.start + 0.15, 0.09);
+      for (let u = 74; judul.scrollWidth > 940 && u > 46; ) judul.style.fontSize = `${(u -= 4)}px`;
+    }
     const cam = el.querySelector(".cam");
     const img = el.querySelector(".scr img");
     const glare = el.querySelector(".glare");
     const shadow = el.querySelector(".floor-shadow");
-    const clip = sc.clip;
     const s = sc.start, d = sc.dur;
+    const dasar = { x: 18, y: 80, k: 524 / 390 };
+    pasangRiak(el.querySelector(".device"), sc, dasar);
+    const kartu = pasangKartu(cam, sc, dasar, { x: 280, y: 560, lebar: 900, tinggi: 520 }, 190);
+    putarKlip(img, sc);
     const focus = typeof sc.focus === "number" ? sc.focus : 0.3;
     const ease = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
     // Preset kamera: rotasi (derajat), geser (px), skala sepanjang scene.
@@ -533,24 +715,47 @@ const SCENES = {
       // "push": dekati bagian layar yang penting (focus = posisi vertikal 0..1).
       const pushY = c.push ? (0.5 - focus) * 1180 * (c.k - 1) : 0;
       const y = c.y + (1 - intro) * 900 + pushY;
-      const ry = c.ry + (1 - intro) * -40;
-      cam.style.transform = `translateY(${y}px) rotateX(${c.rx}deg) rotateY(${ry}deg) rotateZ(${c.rz}deg) scale(${c.k})`;
+      const ry = c.ry + (1 - intro) * -140;
+      const a = besarKartu(t, sc.kartu);
+      let dekat = 0, tx = 0, ty = 0;
+      for (const x of sc.ketukan ?? []) { const v = denyut(t, x.t - 0.3) * (1 - a); if (v > dekat) { dekat = v; tx = 280 - (dasar.x + x.x * dasar.k); ty = 590 - (dasar.y + x.y * dasar.k); } }
+      cam.style.transform = `translate(${tx * 0.4 * dekat}px, ${y + (130 + Math.min(0, ty) * 0.2) * dekat}px) rotateX(${c.rx * (1 - 0.5 * dekat)}deg) rotateY(${ry * (1 - 0.6 * dekat) * (1 - 0.35 * a)}deg) rotateZ(${c.rz}deg) scale(${c.k * (1 + 0.24 * dekat - 0.06 * a)})`;
+      img.style.filter = a > 0.01 ? `brightness(${1 - 0.4 * a}) blur(${3 * a}px)` : "none";
+      kartu(t, -ry * 0.5);
       cam.style.opacity = String(clamp01(intro * 1.6));
       glare.style.transform = `translateX(${-ry * 9}px)`;
       shadow.style.transform = `translateY(${-y * 0.1}px) scaleX(${1 - Math.abs(ry) / 120})`;
       shadow.style.opacity = String(intro * 0.9);
-      if (!clip || t < s - 0.2 || t > s + d + 0.4) return;
-      // Frame rekaman: dipercepat sampai 1.7x kalau klip lebih panjang dari
-      // scene, ditahan di frame terakhir kalau lebih pendek.
-      const local = Math.max(0, t - s - 0.15);
-      const idx = Math.min(clip.count, 1 + (clip.lewati || 0) + Math.floor(local * clip.fps * clip.rate));
-      const src = `${clip.dir}${String(idx).padStart(4, "0")}.jpg`;
-      if (img.getAttribute("src") === src) return;
-      img.setAttribute("src", src);
-      return img.decode().catch(() => {});
     });
   },
   cta(el, sc) {
+    if (sc.pilih) {
+      el.classList.add("ab");
+      el.innerHTML = `<div class="ab-tanya head"></div><div class="ab-dua">${sc.pilih.map((x, i) => `<div><b class="head">${"AB"[i]}</b><span class="emoji">${esc(x.emoji)}</span>${esc(x.teks)}</div>`).join("")}<i class="ab-jari emoji" style="font-style:normal">👆</i></div>
+        <div class="ab-ajak">Tulis A atau B di komentar</div><div class="ab-kaki"><div class="cta-logo"><img src="${LOGO}"></div><div class="cta-btn">${esc(sc.button || "Coba gratis 14 hari")}</div></div><div class="ab-situs">leosiqra.com</div>`;
+      popWords(el.querySelector(".ab-tanya"), sc.text, sc.start + 0.05, 0.08);
+      const [a, b] = el.querySelectorAll(".ab-dua > div");
+      const jari = el.querySelector(".ab-jari");
+      const daur = 1.5, awal = sc.start + 0.9;
+      T((t) => {
+        const u = t - awal;
+        const masuk = (j) => easeOut((t - sc.start - 0.3 - j * 0.15) / 0.55);
+        const posisi = u < 0 ? 0 : (() => { const x = (u / daur) % 2; return x < 1 ? halus((x - 0.65) / 0.35) : 1 - halus((x - 1.65) / 0.35); })();
+        const tekan = u < 0 ? 0 : Math.max(0, Math.sin(Math.PI * clamp01((((u / daur) % 1) - 0.12) / 0.3)));
+        [a, b].forEach((x, j) => {
+          const p = masuk(j), pilih = (j ? posisi : 1 - posisi) * (u < 0 ? 0 : 1);
+          x.style.opacity = String(p);
+          x.style.transform = `translateX(${(1 - p) * (j ? 500 : -500)}px) translateY(${-22 * pilih}px) rotateY(${(1 - p) * (j ? -70 : 70) + (j ? -7 : 7) * (1 - pilih)}deg) scale(${1 + 0.06 * pilih - 0.05 * tekan * pilih})`;
+          x.style.outline = `${10 * pilih}px solid var(--pop)`;
+        });
+        jari.style.opacity = String(clamp01((t - awal + 0.3) / 0.3));
+        jari.style.transform = `translate(${260 + 490 * posisi}px, ${330 - 26 * tekan}px) rotate(-14deg) scale(${1 - 0.12 * tekan})`;
+      });
+      A(el.querySelector(".ab-ajak"), [{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], sc.start + 0.9, 0.4, POP);
+      A(el.querySelector(".ab-kaki"), [{ opacity: 0, transform: "translateY(120px)" }, { opacity: 1, transform: "none" }], sc.start + 1.1, 0.5, POP);
+      A(el.querySelector(".ab-situs"), [{ opacity: 0 }, { opacity: 1 }], sc.start + 1.4, 0.4);
+      return;
+    }
     if (sc.tata) el.classList.add(sc.tata);
     el.innerHTML = `<div class="cta-kartu"><div class="cta-logo"><img src="${LOGO}"></div><div class="cta-text head"></div><div class="cta-btn"></div><div class="cta-site">leosiqra.com</div>
       <div class="socials"><div class="soc">${IG}<span>@leosiqra_official</span></div><div class="soc">${YT}<span>Leosiqra</span></div></div></div>`;
@@ -722,7 +927,9 @@ window.build = (plan) => {
   root.setProperty("--head-font", `"${st.font.head}"`);
   root.setProperty("--body-font", `"${st.font.body}"`);
   root.setProperty("--head-weight", String(st.font.weight));
+  gayaTeks = st.teks || "pop";
   buildBackground(st, plan.total);
+  buildBenda(st, plan.total, plan.scenes);
   buildBrand(plan, plan.total);
   const wrap = document.getElementById("scenes");
   plan.scenes.forEach((sc, i) => {
@@ -730,6 +937,7 @@ window.build = (plan) => {
     wrap.appendChild(el);
     SCENES[sc.type](el, sc);
     enter(el, i === 0 ? "zoom" : st.transition, i === 0 ? sc.start : sc.start - 0.12);
+    T((t) => { el.style.visibility = t < sc.start - 0.3 || (i < plan.scenes.length - 1 && t > sc.start + sc.dur + (st.transition === "kubus" ? 0.38 : 0.12)) ? "hidden" : ""; });
     if (i < plan.scenes.length - 1) exit(el, st.transition, sc.start + sc.dur);
   });
   // Kilatan cahaya di tiap pergantian scene + progress bar tipis di atas.

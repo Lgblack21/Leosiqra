@@ -17,7 +17,8 @@
       "text": "Buka toko kamu",
       "say": "Pertama, bikin tokomu di Usahaku. Uangnya terpisah dari uang pribadi.",
       "langkah": 1,
-      "camera": "sweep"
+      "camera": "sweep",
+      "angkat": "Kopi Senja"
     },
     {
       "type": "device",
@@ -27,7 +28,8 @@
       "langkah": 2,
       "camera": "push",
       "focus": 0.25,
-      "mulai": 0.18
+      "mulai": 0.18,
+      "angkat": "Laba bersih"
     },
     {
       "type": "device",
@@ -36,13 +38,24 @@
       "say": "Ketiga, cek produk mana yang paling laku, biar stoknya aman.",
       "langkah": 3,
       "camera": "tilt",
-      "mulai": 0.6
+      "mulai": 0.6,
+      "angkat": "Produk terlaris"
     },
     {
       "type": "cta",
-      "text": "Buka tokomu di Leosiqra",
+      "text": "Catat usaha di mana?",
       "button": "Coba gratis 14 hari",
-      "say": "Coba gratis empat belas hari di leosiqra titik com."
+      "say": "Kamu A atau B? Coba gratis di leosiqra titik com.",
+      "pilih": [
+        {
+          "emoji": "📓",
+          "teks": "Buku tulis"
+        },
+        {
+          "emoji": "🧠",
+          "teks": "Ingatan"
+        }
+      ]
     }
   ],
   "caption": "Laris belum tentu untung. Di Usahaku, omzet, laba, dan produk terlaris kelihatan sendiri, terpisah dari uang pribadimu ☕ Kamu jualan apa? Tulis di komentar.",
