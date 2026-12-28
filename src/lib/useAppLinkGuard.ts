@@ -4,12 +4,6 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { appHrefFor } from '@/lib/appUrl';
 
-/**
- * Tautan ke halaman web member yang diketuk di tampilan HP (komponen bersama dengan
- * web, mis. "Lihat halaman Anggaran" → /budget) dibelokkan ke versi /app-nya.
- * Capture di window supaya jalan sebelum handler <Link> milik Next. Rute yang belum
- * punya versi HP (lihat daftar di lib/appUrl) dibiarkan ke web.
- */
 export function useAppLinkGuard(enabled: boolean) {
   const router = useRouter();
   useEffect(() => {

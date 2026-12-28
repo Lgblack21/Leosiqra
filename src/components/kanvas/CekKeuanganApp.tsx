@@ -10,9 +10,6 @@ import { computeRapor, gradeOf, labelNilai, simulate, WEIGHTS, type Indicator, t
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Rapor Keuangan: nilai 0–100 + huruf, tujuh indikator yang bisa dibuka, tren 6 bulan,
-// simulasi "bagaimana kalau", dan rencana perbaikan berurutan. Semua dari catatan user sendiri.
-
 const APP: Record<string, string> = {
   '/kekayaan': '/app/wallet',
   '/recurring': '/app/recurring',

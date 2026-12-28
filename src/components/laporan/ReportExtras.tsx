@@ -8,10 +8,6 @@ import { categoryVisual } from '@/lib/categoryEmoji';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Bagian tambahan Laporan: kalender gelembung (bulanan), pola mingguan, dan
-// podium pengeluaran terbesar. Semua menerima daftar pengeluaran periode yang
-// sudah disaring halaman (tanpa transfer/investasi), nominal dalam IDR.
-
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
 const shortId = (n: number) =>
   n >= 1e6
@@ -19,12 +15,11 @@ const shortId = (n: number) =>
     : n >= 1e3
       ? `${Math.round(n / 1e3)}rb`
       : `${Math.round(n)}`;
-// Nominal pendek di grafik: `short` tanpa "Rp", `rp` dengan "Rp".
 const nominal = ({ b, ringkas }: AlatTeks) => {
   const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(Number(n.toPrecision(3))).replace(/^Rp\s?/, ''));
   return { short, rp: (n: number) => `Rp${short(n)}` };
 };
-const dayIdx = (d: Date) => (d.getDay() + 6) % 7; // Senin = 0
+const dayIdx = (d: Date) => (d.getDay() + 6) % 7;
 
 export function BubbleCalendar({
   spend,
@@ -113,7 +108,7 @@ export function BubbleCalendar({
             const v = totals[d];
             const future = d > lastDay;
             const today = isCurMonth && d === lastDay;
-            const size = v > 0 ? 14 + Math.sqrt(v / max) * 30 : 0; // px, maks 44
+            const size = v > 0 ? 14 + Math.sqrt(v / max) * 30 : 0;
             const hotDay = avg > 0 && v > avg * 1.5;
             return (
               <button
@@ -212,7 +207,6 @@ export function WeekdayPattern({ spend }: { spend: Transaction[] }) {
       sum[i] += idr(t);
       daysSeen[i].add(toLocalDateString(d));
     }
-    // Rata-rata per hari yang ada belanjanya di hari itu.
     return sum.map((s, i) => (daysSeen[i].size ? s / daysSeen[i].size : 0));
   }, [spend]);
   const max = Math.max(1, ...data);
@@ -350,11 +344,6 @@ export function TopExpenses({ spend }: { spend: Transaction[] }) {
   );
 }
 
-// Tiap bulan: total keluar, batang dibanding rata-rata, dan cincin "% ditabung"
-// ((masuk − keluar) / masuk). 👑 bulan terhemat, 🔥 bulan terboros. Ketuk →
-// Laporan bulanan bulan itu. `all` = pengeluaran & pemasukan (tanpa
-// transfer/investasi) dari halaman.
-
 export function YearMonths({
   all,
   year,
@@ -394,7 +383,6 @@ export function YearMonths({
   const totalOut = active.reduce((s, m) => s + m.spend, 0);
   const savedPct = totalIn > 0 ? Math.round(((totalIn - totalOut) / totalIn) * 100) : null;
 
-  // Kategori yang paling naik: bulan terakhir vs bulan sebelumnya (yang ada datanya).
   const riser = (() => {
     if (withSpend.length < 2) return null;
     const cur = withSpend[withSpend.length - 1];
@@ -408,7 +396,6 @@ export function YearMonths({
   })();
 
   if (active.length === 0) return null;
-  // Mulai dari bulan pertama yang ada catatannya (bulan sebelum pakai Leosiqra tidak ditampilkan).
   const firstIdx = active[0].i;
   const R = 15;
   const C = 2 * Math.PI * R;

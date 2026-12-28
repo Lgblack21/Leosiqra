@@ -17,7 +17,6 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-/** Input angka desimal ("4.5", "1250000") — keyboard numerik di HP. */
 export function NumberField({
   value,
   onChange,
@@ -30,7 +29,6 @@ export function NumberField({
   ariaLabel: string;
 }) {
   return (
-    // Angka besar tampil dengan pemisah ribuan (1,500,000) supaya tidak salah ketik nol; nilai tetap angka polos.
     <NumberInput
       value={value}
       onChange={onChange}

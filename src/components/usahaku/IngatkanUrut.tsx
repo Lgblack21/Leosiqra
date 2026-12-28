@@ -5,8 +5,6 @@ import { Check, MessageCircle } from 'lucide-react';
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Ingatkan semua yang telat, satu per satu: WhatsApp tidak mengizinkan kirim massal dari luar, jadi tiap ketukan membuka
-// chat orang berikutnya dengan pesan yang sudah terisi. Yang sudah dibuka hari ini diingat di perangkat ini.
 export type OrangTelat = { id: string; nama: string; wa: string | null; ket: string; tagihan: number; pesan: string };
 const nomor = (wa: string | null) => {
   const n = (wa ?? '').replace(/\D/g, '').replace(/^0/, '62');
@@ -30,7 +28,6 @@ export function IngatkanUrut({ kunci, list, onDone }: { kunci: string; list: Ora
     try {
       localStorage.setItem(simpanan, JSON.stringify({ kunci, id: baru }));
     } catch {
-      /* penyimpanan penuh → cukup di layar ini */
     }
   };
   const bisa = list.filter((o) => nomor(o.wa));

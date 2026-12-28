@@ -1,16 +1,11 @@
 import { bacaJawaban, daftarAntrean, uidSekarang, type ItemAntrean } from './simpanan';
 
-// Catatan yang masih menunggu internet ditempelkan ke daftar transaksi & saldo rekening yang dibaca
-// aplikasi, jadi layar tampil sama seperti sudah tersimpan. Hanya tampilan: angka sebenarnya tetap
-// dihitung server saat catatan itu terkirim, lalu daftar dimuat ulang.
 type Baris = Record<string, unknown>;
 const angka = (v: unknown) => Number(v) || 0;
 const teks = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const AKHIRAN_MASUK = '-masuk';
-/** Baris "Masuk" dari transfer yang belum terkirim memakai id sementara; kembalikan ke id catatannya. */
 export const idCatatan = (id: string) => (id.endsWith(AKHIRAN_MASUK) ? id.slice(0, -AKHIRAN_MASUK.length) : id);
 
-// Sama dengan debtBalanceDelta di Worker.
 const deltaHutang = (j: Baris) =>
   j.category === 'Piutang'
     ? -angka(j.amount)
@@ -96,7 +91,6 @@ const barisDari = (item: ItemAntrean, rekening: Baris[], kurs: (mataUang: string
   ];
 };
 
-/** Nominal yang masuk ke rekening tujuan; null = beda mata uang dan kursnya belum diketahui. */
 const masukTransfer = (item: ItemAntrean, dari: string, ke: string, kurs: (m: string) => number | null) => {
   const amount = angka(item.json?.amount);
   if (dari === ke) return amount;
@@ -119,7 +113,6 @@ export async function tempelkan<T>(path: string, data: T): Promise<T> {
   const salinan = async (p: string) => ((await bacaJawaban(p))?.data as { items?: Baris[] } | undefined)?.items ?? [];
   const transaksi = dasarPath === TRANSAKSI ? items : await salinan(`${TRANSAKSI}?limit=2000`);
   const rekening = dasarPath === REKENING ? items : await salinan(REKENING);
-  // Kurs perkiraan = transaksi terakhir dengan mata uang yang sama.
   const kurs = (m: string) => {
     if (m === 'IDR') return 1;
     const t = transaksi.find((x) => x.currency === m && angka(x.amount) > 0 && angka(x.amount_idr) > 0);

@@ -1,6 +1,5 @@
 import { metaSitus } from '@/lib/metaSitus';
 
-// Mode contoh: aplikasi dengan data rekaan, tanpa akun, bukan halaman konten.
 export const metadata = metaSitus({
   title: 'Demo Aplikasi | Leosiqra',
   description:

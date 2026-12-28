@@ -10,7 +10,6 @@ interface FabProps {
   isOpen?: boolean;
 }
 
-// Tombol Catat di tengah bilah bawah: kotak belah ketupat (diputar 45°), ikon tetap tegak.
 export function Fab({ onClick, isOpen = false }: FabProps) {
   const { tr } = useTeks();
   return (

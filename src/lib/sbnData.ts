@@ -1,11 +1,3 @@
-// Angka resmi untuk tab SBN & Belajar di Investasiku. DIPERBARUI MANUAL —
-// ubah AS_OF + angkanya saat BI-Rate/LPS/seri SBN berubah (lihat sumber).
-// Halaman menampilkan peringatan kalau AS_OF sudah lebih dari STALE_DAYS.
-//
-// Sumber: Bank Indonesia (BI-Rate), LPS (tingkat bunga penjaminan), DJPPR
-// Kemenkeu (kupon SBN ritel). Kupon ORI/SR tetap sampai jatuh tempo; kupon
-// SBR/ST mengambang = BI-Rate + spread, dengan kupon awal sebagai batas bawah.
-
 export const AS_OF = '2026-10-29';
 export const STALE_DAYS = 45;
 
@@ -34,7 +26,6 @@ export type SbnSeries = {
   maturity?: string;
 };
 
-// Seri ritel yang beredar & tercatat per AS_OF (urut kupon tertinggi).
 export const SBN_RETAIL: SbnSeries[] = [
   { code: 'ST016T4', kind: 'ST', coupon: 7.25, tenorYears: 4, floating: true },
   { code: 'ST016T2', kind: 'ST', coupon: 7.05, tenorYears: 2, floating: true },
@@ -59,11 +50,9 @@ export const SBN_SOURCES = [
   { name: 'LPS', what: 'Tingkat bunga penjaminan', url: LPS.source },
 ];
 
-// Pajak final (PP 91/2021 untuk kupon SBN; bunga deposito 20%).
 export const TAX_SBN = 10;
 export const TAX_DEPOSITO = 20;
 
-/** Hasil bersih per bulan dari nominal tertentu. */
 export const monthlyNet = (amount: number, couponPct: number, taxPct: number) =>
   Math.round((amount * (couponPct / 100) * (1 - taxPct / 100)) / 12);
 

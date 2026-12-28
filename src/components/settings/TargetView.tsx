@@ -12,12 +12,6 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { PER_MONTH, INTERVAL_LABEL } from '@/lib/recurringIntervals';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Target. Target = baris recurring bertipe Tabungan dengan
-// targetAmount (+ ikon, warna, tanggal) di payload_json; progres dari setoran
-// tabungan per kategori (GET /api/member/savings-goals). Setoran otomatis
-// opsional. Menghapus target hanya menghapus jadwalnya; riwayat setoran tetap ada.
-
-// Nama = kategori tabungan bawaan (SAVING_GOALS) supaya setoran lama ikut terhitung.
 export const TARGET_SUGGESTIONS: (TargetPreset & { name: string; targetAmount: number; icon: string })[] = [
   { name: 'Dana Darurat', icon: '🛟', color: '#0ea5e9', targetAmount: 15_000_000 },
   { name: 'Liburan', icon: '🏝️', color: '#14b8a6', targetAmount: 8_000_000 },
@@ -27,7 +21,6 @@ export const TARGET_SUGGESTIONS: (TargetPreset & { name: string; targetAmount: n
   { name: 'Pendidikan', icon: '🎓', color: '#6366f1', targetAmount: 20_000_000 },
 ];
 
-// Perkiraan bulan sampai target tercapai dari setoran rutin.
 const monthsLeft = (g: SavingsGoal) => {
   if (!g.targetAmount || g.status === 'PAUSED' || g.monthlyAmount <= 0) return null;
   const remaining = g.targetAmount - g.currentTotal;

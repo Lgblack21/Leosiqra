@@ -6,9 +6,6 @@ import { useRecordingPrefs, type InputMode, type AmountKeypad } from '@/lib/useR
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Cara catat utama & Keyboard nominal. Pilihan langsung
-// tersimpan (prefs.inputMode / prefs.amountKeypad), berlaku di semua perangkat.
-
 type Option<T> = { id: T; title: Teks; desc: Teks; icon: React.ElementType; tint: string };
 
 function OptionCards<T extends string>({

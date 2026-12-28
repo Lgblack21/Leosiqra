@@ -13,8 +13,6 @@ export interface AssetPickerOption {
   category: 'Kripto' | 'Emas';
 }
 
-// Produk emas/perak umum di Indonesia — tidak ada logo resmi per produk,
-// jadi cukup ikon generik (LogoImage fallback ke fallbackIcon).
 const GOLD_OPTIONS: AssetPickerOption[] = [
   { name: 'Emas Antam', unit: 'Gram', logoUrl: '', category: 'Emas' },
   { name: 'Emas UBS', unit: 'Gram', logoUrl: '', category: 'Emas' },
@@ -42,10 +40,9 @@ export const AssetCombobox = ({ value, onChange, onSelect, disabled, placeholder
 
   const q = value.trim();
 
-  // Kolom kosong -> tampilkan daftar koin populer (sekali per sesi, dari cache).
   useEffect(() => {
     if (!open || q) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- indikator loading untuk fetch async yang dipicu efek ini sendiri
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     loadPopularCoins().then((coins) => {
       setCryptoOptions(
@@ -60,16 +57,14 @@ export const AssetCombobox = ({ value, onChange, onSelect, disabled, placeholder
     });
   }, [open, q]);
 
-  // Ada ketikan -> cari lintas seluruh koin CoinGecko (debounce 400ms), bukan
-  // cuma difilter dari daftar populer, supaya koin apa pun bisa ditemukan.
   useEffect(() => {
     if (!open || !q) return;
     const seq = ++requestSeq.current;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- indikator loading untuk fetch async yang dipicu efek ini sendiri
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     const timer = setTimeout(() => {
       searchCoins(q).then((coins) => {
-        if (requestSeq.current !== seq) return; // hasil basi, sudah ada ketikan baru
+        if (requestSeq.current !== seq) return;
         setCryptoOptions(
           coins.map((c) => ({
             name: `${c.name} (${c.symbol})`,

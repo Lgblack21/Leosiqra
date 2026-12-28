@@ -14,11 +14,9 @@ interface TabItem {
   label: Teks;
   icon: React.ElementType;
   href: string;
-  /** Rute lain yang membuat tab ini aktif (halaman di dalam menu tab tsb). */
   also?: string[];
 }
 
-// 4 tab + tombol + (Fab) di tengah — kolom ke-3 sengaja kosong untuk Fab.
 const LEFT: TabItem[] = [
   { key: 'home', label: 'Beranda', icon: Home, href: '/app' },
   { key: 'transactions', label: 'Transaksi', icon: ListOrdered, href: '/app/transactions' },
@@ -65,7 +63,6 @@ function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
       )}
     >
       <span className="relative flex h-8 w-12 items-center justify-center">
-        {/* Kilau di belakang ikon aktif, meluncur antar tab (shared layout). */}
         {active && (
           <motion.span
             layoutId="tab-pill"
@@ -92,7 +89,6 @@ export function BottomTabBar() {
   const pathname = usePathname();
   const color = usePitaColor();
   return (
-    // Bilah bawah berwarna penuh dengan sudut atas membulat (pola aplikasi bank); tombol + di tengah.
     <nav
       data-bottom-bar
       style={{ backgroundColor: color }}

@@ -1,4 +1,3 @@
-// Video YouTube per gerakan (dikurasi & diverifikasi oEmbed 2026-11-09). null = belum ada video yang cocok → tombol cari YouTube.
 export type VideoGerakan = { id: string; judul: string; kanal: string; bahasa: 'id' | 'en' };
 export const VIDEO_GERAKAN: Record<string, VideoGerakan | null> = {
   'jalan-kaki': {
@@ -21,7 +20,7 @@ export const VIDEO_GERAKAN: Record<string, VideoGerakan | null> = {
   },
   'march-duduk': { id: 'xxf93bq9-vA', judul: 'Seated March', kanal: 'Institute of Sports and Spines', bahasa: 'en' },
   'sepeda-statis': { id: 'rlOOqDgDU3U', judul: 'How to Set Up Exercise Bike', kanal: "DICK'S", bahasa: 'en' },
-  'naik-turun-tangga': null, // dikosongkan: variasi di video belum pasti sama (2026-11-10)
+  'naik-turun-tangga': null,
   'step-touch': {
     id: 'Jr0fQlcAadU',
     judul: 'Step touch. Basic fitness steps - HOW TO DO? What for?',
@@ -115,7 +114,7 @@ export const VIDEO_GERAKAN: Record<string, VideoGerakan | null> = {
     kanal: 'PartnerMD',
     bahasa: 'en',
   },
-  'wall-sit': null, // dikosongkan: variasi di video belum pasti sama (2026-11-10)
+  'wall-sit': null,
   'row-dumbbell': {
     id: '4YpqVbvjCXo',
     judul: 'Dumbbell Row Tutorial',

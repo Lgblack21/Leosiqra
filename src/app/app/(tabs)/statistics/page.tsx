@@ -41,7 +41,7 @@ export default function StatisticsPage() {
       const d = new Date(t.date);
       return (
         t.type === type &&
-        !isInvestmentFlow(t) && // beli/jual investasi = pindah dana, bukan belanja/penghasilan
+        !isInvestmentFlow(t) &&
         d.getFullYear() === selectedMonth.getFullYear() &&
         d.getMonth() === selectedMonth.getMonth()
       );

@@ -15,8 +15,6 @@ export const emptyCardCycleForm: CardCycleFormValues = {
   minPaymentAmount: '',
 };
 
-// Nilai form → field Account. String kosong = tidak diatur (dikirim null ke
-// API, jadi pengaturan lama ikut terhapus saat dikosongkan).
 export const cardCycleFromForm = (v: CardCycleFormValues) => {
   const num = (s: string) => (s.trim() === '' || !Number.isFinite(Number(s)) ? undefined : Number(s));
   return {
@@ -44,8 +42,6 @@ const inputClass =
   'w-full bg-slate-50 border-none focus:ring-2 focus:ring-indigo-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all';
 const labelClass = 'fs-10 font-black text-slate-400 uppercase tracking-widest pl-1';
 
-// Pengaturan siklus tagihan kartu kredit (opsional). Tanpa tanggal cetak &
-// jatuh tempo, fitur tagihan periode/jatuh tempo/pengingat tidak aktif.
 export function CardCycleFields({
   value,
   onChange,

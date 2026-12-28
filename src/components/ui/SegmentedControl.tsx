@@ -1,7 +1,5 @@
 import { cn } from '@/lib/utils';
 
-// Pilihan filter berbentuk chip — semua opsi kelihatan sekaligus (gak
-// perlu buka dropdown), scroll horizontal kalau layar sempit.
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -15,7 +13,6 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
   className?: string;
   ariaLabel?: string;
-  /** Teks yang ditampilkan untuk sebuah opsi (mis. terjemahannya); nilainya tetap opsi itu sendiri. */
   labelOf?: (opt: T) => string;
 }) {
   return (

@@ -13,7 +13,6 @@ interface CurrencySelectProps {
   onChange: (value: string) => void;
   className?: string;
   label?: string;
-  /** Ringkas: cuma kode mata uang (mis. di samping input nominal). */
   compact?: boolean;
 }
 
@@ -39,8 +38,6 @@ export const CurrencySelect = ({ value, onChange, className, label, compact }: C
     return () => unsubAuth();
   }, []);
 
-  // IDR & nilai terpilih selalu ada di pilihan — kalau daftar mata uang user
-  // kosong, select bisa menampilkan "-- Pilih --" walau nilainya IDR.
   const options = [...currencies.map((c) => ({ code: c.code, name: c.name }))];
   for (const code of ['IDR', value]) {
     if (code && !options.some((o) => o.code === code))

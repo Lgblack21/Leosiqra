@@ -1,7 +1,5 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// "BASE64URL_STRING" -> Uint8Array, format yang diminta PushManager.subscribe
-// buat applicationServerKey (VAPID public key).
 const urlBase64ToUint8Array = (base64Url: string) => {
   const padding = '='.repeat((4 - (base64Url.length % 4)) % 4);
   const base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -18,16 +16,11 @@ export const isPushSupported = () =>
 
 const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-// Dipakai juga di luar file ini (login) buat minta sesi permanen saat berjalan
-// sebagai PWA ter-install, bukan cuma tab browser biasa.
 export const isStandaloneDisplay = () =>
   typeof window !== 'undefined' &&
   (window.matchMedia?.('(display-mode: standalone)').matches ||
-    // Properti lama khusus Safari iOS — belum ada tipe standar di lib.dom.
     (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
-// iOS Safari cuma bisa terima Web Push kalau situsnya sudah di-"Add to Home
-// Screen" (berjalan sebagai PWA standalone) — tab Safari biasa tidak bisa.
 export const isIosNeedsInstall = () => isIos() && !isStandaloneDisplay();
 
 export const getExistingSubscription = async (): Promise<PushSubscription | null> => {
@@ -72,19 +65,15 @@ export const subscribeToPush = async (): Promise<void> => {
     },
   });
   setPushOptOut(false);
-  // Status sinkron ikut jadi "aktif" (tanpa kirim ulang di pemanggil berikutnya).
   synced = { userId: synced?.userId ?? '', run: Promise.resolve<PushState>('aktif') };
 };
 
-// User mematikan push sendiri di Pengaturan → jangan dinyalakan otomatis lagi
-// walau izin browser masih "granted".
 const OPT_OUT_KEY = 'leosiqra:push-mati';
 const setPushOptOut = (off: boolean) => {
   try {
     if (off) localStorage.setItem(OPT_OUT_KEY, '1');
     else localStorage.removeItem(OPT_OUT_KEY);
   } catch {
-    /* mode privat: abaikan */
   }
 };
 const pushOptedOut = () => {
@@ -97,11 +86,6 @@ const pushOptedOut = () => {
 
 export type PushState = 'aktif' | 'perlu-ketuk' | 'diblokir' | 'pasang-dulu' | 'tidak-didukung';
 
-// Izin notifikasi sudah "granted" tapi belum ada langganan (mis. izin diberi
-// dari pengaturan browser, atau langganan hilang setelah SW/browser update)
-// → pasang langganan diam-diam, tanpa user perlu mengetuk apa-apa. Langganan
-// yang sudah ada juga dikirim ulang (upsert di Worker) supaya pasti terikat ke
-// akun yang sedang login. Sekali per user per buka halaman.
 let synced: { userId: string; run: Promise<PushState> } | null = null;
 export const syncPushSubscription = (userId = ''): Promise<PushState> => {
   if (synced && (!userId || synced.userId === userId)) return synced.run;
@@ -115,7 +99,7 @@ export const syncPushSubscription = (userId = ''): Promise<PushState> => {
     await subscribeToPush();
     return 'aktif';
   })().catch((error): PushState => {
-    synced = null; // coba lagi di pemanggilan berikutnya
+    synced = null;
     console.warn('Langganan push gagal disinkronkan:', error);
     return 'perlu-ketuk';
   });

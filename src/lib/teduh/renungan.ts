@@ -1,13 +1,7 @@
-// Renungan harian Teduh — ayat hari ini + bahan renungan + satu langkah kecil untuk keuangan.
-// Teks kitab & tafsir diambil dari sumbernya (tanpa diubah); bahan renungan di bawah ini tulisan tim
-// Leosiqra (bukan tafsir) — sengaja berupa pertanyaan & ajakan, bukan pengajaran doktrin.
-// Catatan pribadi hanya disimpan di perangkat (UU PDP: data keyakinan = data pribadi spesifik).
-
 export type BahanRenungan = { renung: string[]; langkah: { teks: string; href?: string; app?: string }[] };
 
 const B = (renung: string[], langkah: BahanRenungan['langkah']): BahanRenungan => ({ renung, langkah });
 
-/** Bahan per id tema (tema Al-Qur'an & Alkitab memakai id yang sebagian sama). */
 export const BAHAN: Record<string, BahanRenungan> = {
   rezeki: B(
     [
@@ -131,14 +125,12 @@ const UMUM: BahanRenungan = B(
   [{ teks: 'Tulis satu kalimat syukur di catatan renungan di bawah.' }],
 );
 const dayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400_000);
-/** Bahan untuk tema & tanggal tertentu: pertanyaan & langkah bergilir tiap hari. */
 export function bahanHariIni(temaId: string, d = new Date()) {
   const b = BAHAN[temaId] ?? UMUM;
   const n = dayNumber(d);
   return { renung: b.renung[n % b.renung.length], langkah: b.langkah[n % b.langkah.length] };
 }
 
-// ── Catatan pribadi (renungan per hari & catatan per ayat), hanya di perangkat ──
 const KEY = 'leosiqra-teduh-catatan';
 type Store = { hari: Record<string, string>; ayat: Record<string, string> };
 const subs = new Set<() => void>();
@@ -160,7 +152,6 @@ const read = (): Store => {
           ayat: v.ayat && typeof v.ayat === 'object' ? v.ayat : {},
         };
     } catch {
-      /* rusak */
     }
     cache = { raw, val };
   }
@@ -170,7 +161,6 @@ const write = (s: Store) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
-    /* penuh / diblokir */
   }
   subs.forEach((l) => l());
 };

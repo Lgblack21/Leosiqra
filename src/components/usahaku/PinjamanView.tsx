@@ -54,14 +54,11 @@ import { IngatkanUrut } from './IngatkanUrut';
 import { BarisTagihan, BatangLancar, CariSaring, cocok, KartuPegang, ChipStatus, DeretAngka, KepalaTagihan, Kosong, KotakAngsuran, PanelUtama, panelCls } from './PinjamanUi';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Usahaku › jenis Pinjaman: Ringkasan · Tagihan hari ini · Pinjaman · Peminjam (Kas pakai BerandaUsaha view kas).
-// Rancangan & ACC Bos: docs/rancangan/usahaku-pinjaman.md.
 export type PinjamanTab = 'ringkasan' | 'tagihan' | 'pinjaman' | 'peminjam';
 
 const money = (v: string) => Number(v.replace(/\D/g, '').slice(0, 11) || '0');
 const moneyText = (n: number) => (n ? n.toLocaleString('id-ID') : '');
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-/** Tanggal yang sama bulan depan (tgl 29–31 → akhir bulan kalau bulannya lebih pendek). */
 const addMonths = (s: string, n: number) => {
   const d = parseYmd(s);
   const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
@@ -114,9 +111,7 @@ export function PinjamanView({
   const [notReady, setNotReady] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [semuaLevel, setSemuaLevel] = useState(false);
-  // Di HP & tablet panel level terlipat dulu supaya daftar anggota langsung terlihat.
   const [levelTerbuka] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
-  // Cari & saring, terpisah per menu (tidak ikut terbawa saat pindah menu).
   const [cari, setCari] = useState<Record<string, string>>({});
   const [saring, setSaring] = useState<Record<string, string>>({});
   const q = cari[view] ?? '';
@@ -126,7 +121,6 @@ export function PinjamanView({
   );
   const petugas = usePetugas();
   const plan = usePlan(Boolean(petugas));
-  // Petugas: paket PRO pemilik dicek di server; sejak 2026-11-28 Petugas juga boleh mencairkan pinjaman baru.
   const isPro = petugas ? true : plan;
   useSyncExternalStore(liburStore.subscribe, liburStore.versi, liburStore.versi);
   useEffect(() => {
@@ -146,7 +140,7 @@ export function PinjamanView({
     }
   }, [shop.id]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data pinjaman saat toko dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     return subscribeToCollectionChanges('shop_book', load);
   }, [load]);
@@ -154,7 +148,6 @@ export function PinjamanView({
   const today = data?.today || book.range.to;
   const borrowerById = useMemo(() => new Map((data?.borrowers ?? []).map((b) => [b.id, b])), [data]);
   const aktif = useMemo(() => (data?.loans ?? []).filter((l) => l.status === 'aktif'), [data]);
-  // Level & poin anggota (dari riwayat bayar) — dipakai di menu Anggota & Hadiah.
   const poin = useMemo(() => (data ? poinAnggota(data.loans, data.payments, data.bunga, data.today || book.range.to) : new Map<string, PoinAnggota>()), [data, book.range.to]);
   const rows = useMemo(
     () =>
@@ -189,7 +182,6 @@ export function PinjamanView({
       {tr('Membuat pinjaman baru khusus')} <b>PRO</b>. {tr('Pinjaman yang sudah berjalan tetap bisa ditagih.')}
     </p>
   );
-  // Petugas juga boleh mencairkan pinjaman (kas & tanggal dikunci server ke kas Petugas, hari ini).
   const newLoanBtn = (gelap = false) => (
     <button
       type="button"
@@ -213,14 +205,12 @@ export function PinjamanView({
     </button>
   );
 
-  // ── Uang dipisah: admin (pendapatan), cicilan (pokok kembali + jasa), simpanan (milik peminjam) ──
   const uangTerpisah = () => {
     const month = `${today.slice(0, 8)}01`;
     const inMonth = (d: string) => d >= month && d <= today;
     const adminTotal = data.loans.reduce((a, l) => a + l.adminFee, 0) + data.bunga.reduce((a, b) => a + b.admin, 0);
     const bungaBulan = data.bunga.filter((b) => inMonth(b.date)).reduce((a, b) => a + b.amount, 0);
     const bungaTotal = data.bunga.reduce((a, b) => a + b.amount, 0);
-    // Cicilan bulan ini dipecah pokok/jasa secara proporsional (sama dengan hitungan pendapatan jasa).
     const pend = pendapatan(data.loans, data.payments, month, today, data.bunga, data.dendas);
     const adminBulan = pend.admin;
     const bayarBulan = data.payments.filter((p) => inMonth(p.date));
@@ -285,7 +275,6 @@ export function PinjamanView({
     );
   };
 
-  // ── Ringkasan ──
   const ringkasan = () => {
     const month = `${today.slice(0, 8)}01`;
     const pend = pendapatan(data.loans, data.payments, month, today, data.bunga, data.dendas);
@@ -380,7 +369,6 @@ export function PinjamanView({
     );
   };
 
-  // ── Tagihan hari ini ──
   const telatRows = tagihanRows.filter((r) => r.st.telat > 0);
   const tagihan = () => {
     const tampil = tagihanRows.filter((r) => cocok(q, r.b?.name, r.b?.memberNo, r.b?.wa) && (f === 'semua' || (f === 'telat') === r.st.telat > 0));
@@ -462,7 +450,6 @@ export function PinjamanView({
     );
   };
 
-  // ── Pinjaman ──
   const pinjaman = () => {
     const cari1 = (l: Loan) => {
       const b = borrowerById.get(l.borrowerId);
@@ -557,8 +544,6 @@ export function PinjamanView({
     );
   };
 
-  // ── Peminjam ──
-  // ── Level & hadiah: anggota paling lancar di atas, hadiah/THR terakhir, tombol beri hadiah (pemilik) ──
   const levelHadiah = (list: Borrower[]) => {
     const peringkat = list
       .map((b) => ({ b, p: poin.get(b.id) }))
@@ -904,7 +889,6 @@ export function PinjamanView({
   );
 }
 
-// ── Form: anggota mengambil tabungan (kas keluar) ─────────────────────────────────
 function TarikForm({ shop, b, kas, onDone }: { shop: Shop; b: Borrower; kas: ShopBook['accounts']; onDone: (m?: string) => void }) {
   const { b: bahasa, tr, trBebas } = useTeks();
   const bisa = Math.max(0, b.savings - b.savingsLocked);
@@ -954,7 +938,6 @@ function TarikForm({ shop, b, kas, onDone }: { shop: Shop; b: Borrower; kas: Sho
   );
 }
 
-// ── Hadiah / THR anggota: kas keluar, dicatat sebagai biaya "Hadiah anggota" ───────────
 function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: PoinAnggota; kas: ShopBook['accounts']; onDone: (m?: string) => void }) {
   const { b: bahasa, tr, trBebas } = useTeks();
   const [jenis, setJenis] = useState<'hadiah' | 'thr'>('hadiah');
@@ -1024,7 +1007,6 @@ function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: 
   );
 }
 
-// ── Form: peminjam ─────────────────────────────────────────────────────────────
 function BorrowerForm({ shop, b, onDone }: { shop: Shop; b?: Borrower; onDone: (m?: string) => void }) {
   const { tr, trBebas } = useTeks();
   const petugas = usePetugas();
@@ -1085,7 +1067,6 @@ function BorrowerForm({ shop, b, onDone }: { shop: Shop; b?: Borrower; onDone: (
   );
 }
 
-// ── Form: pinjaman baru (pratinjau jadwal) ─────────────────────────────────────
 function LoanForm({
   shop,
   data,
@@ -1105,7 +1086,6 @@ function LoanForm({
   const tgl = useTglJadwal();
   const petugas = usePetugas();
   const busyIds = new Set(data.loans.filter((l) => l.status === 'aktif').map((l) => l.borrowerId));
-  // Fitur anggota aktif → hanya anggota terdaftar lengkap yang boleh diberi pinjaman (keputusan Bos 2026-11-16).
   const free = data.borrowers.filter((b) => !b.archived && !busyIds.has(b.id) && (!data.memberReady || b.registered));
   const belumLengkap = data.memberReady ? data.borrowers.filter((b) => !b.archived && !busyIds.has(b.id) && !b.registered).length : 0;
   const [borrowerId, setBorrowerId] = useState(initialBorrower ?? '');
@@ -1113,16 +1093,13 @@ function LoanForm({
   const [newWa, setNewWa] = useState('');
   const [principal, setPrincipal] = useState(0);
   const [adminInput, setAdmin] = useState(0);
-  // 'tanpa' = pinjaman tanpa biaya admin (disimpan sebagai admin 0, mode potong).
   const [adminMode, setAdminMode] = useState<'potong' | 'terpisah' | 'tanpa'>('potong');
   const admin = adminMode === 'tanpa' ? 0 : adminInput;
   const [frequency, setFrequency] = useState<Frekuensi>('harian');
-  // Cara isi: angsuran per kali (lama), total kembali (mis. 1,1 jt), atau jasa % (bulanan: per bulan).
   const [cara, setCara] = useState<'angsuran' | 'total' | 'persen'>('angsuran');
   const [installmentIn, setInstallment] = useState(0);
   const [totalIn, setTotalIn] = useState(0);
   const [jasaPct, setJasaPct] = useState('');
-  // Simpanan peminjam (opsional, seperti admin): dipotong saat cair, milik peminjam, dengan peruntukannya.
   const [adaSimpanan, setAdaSimpanan] = useState<'tanpa' | 'ada'>('tanpa');
   const [savingsIn, setSavings] = useState(0);
   const [savingsPolicy, setSavingsPolicy] = useState<PeruntukanSimpanan>('lunas');
@@ -1210,7 +1187,6 @@ function LoanForm({
         ...(savings > 0 ? { savings, savingsPolicy } : {}),
         ...(jaminan.on ? { collateral: { jenis: jaminan.jenis, ket: jaminan.ket.trim(), nilai: jaminan.nilai || null } } : {}),
       });
-      // Foto jaminan diunggah setelah pinjaman tercatat. Gagal → pinjaman tetap tercatat, foto bisa ditambah dari detail.
       let fotoGagal = '';
       if (jaminan.on) {
         for (let i = 0; i < jaminan.photos.length; i++) {
@@ -1508,7 +1484,6 @@ function LoanForm({
   );
 }
 
-// ── Form: terima angsuran ───────────────────────────────────────────────────────
 function PayForm({
   shop,
   loan,
@@ -1528,21 +1503,17 @@ function PayForm({
   st: StatusPinjaman;
   kas: ShopBook['accounts'];
   today: string;
-  /** Akun Petugas: kas & tanggal ditentukan server (kas pilihan pemilik, hari ini). */
   petugas?: { kasName: string | null } | null;
-  /** Saldo simpanan peminjam — bisa dipakai bayar angsuran (khusus pemilik). */
   simpanan?: number;
   onDone: (m?: string) => void;
 }) {
   const { b: bahasa, tr, trBebas } = useTeks();
   const tgl = useTglJadwal();
   const [amountIn, setAmount] = useState(st.tagihan || Math.min(loan.installment, st.sisa));
-  // Bayar lunas: bayar seluruh sisa sekaligus, boleh dengan potongan (khusus pemilik, maks sebesar jasa).
   const bisaSimpanan = !petugas && simpanan > 0;
   const [mode, setMode] = useState<'biasa' | 'lunas' | 'simpanan' | 'bunga'>(
     bisaSimpanan && loan.savingsPolicy === 'akhir' && st.sisa <= simpanan ? 'simpanan' : 'biasa',
   );
-  // Bayar bunga saja (bulanan): sisa tetap, jadwal yang belum dibayar mundur 1 bulan — seperti pinjam ulang.
   const bisaBunga = loan.frequency === 'bulanan' && loan.status === 'aktif';
   const bungaPerBulan = Math.max(0, Math.round((loan.total - loan.principal) / Math.max(1, loan.count)));
   const [bungaIn, setBungaIn] = useState(bungaPerBulan);
@@ -1561,7 +1532,6 @@ function PayForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
-  // Denda telat (kalau dinyalakan): di luar angsuran, hanya untuk uang yang benar-benar diterima di kas.
   const saranDenda = hitungDenda(loan, denda, dendas, date);
   const [dendaIn, setDendaIn] = useState<number | null>(null);
   const dendaBayar = saranDenda.nominal > 0 && (mode === 'biasa' || mode === 'lunas') ? (dendaIn ?? saranDenda.nominal) : 0;
@@ -1757,7 +1727,6 @@ function PayForm({
   );
 }
 
-// ── Detail pinjaman: jadwal, angsuran, hapus ─────────────────────────────────────
 function LoanDetail({
   shop,
   loan,
@@ -1777,7 +1746,6 @@ function LoanDetail({
   data: LoanBook;
   today: string;
   onPay: (st: StatusPinjaman) => void;
-  /** Tidak ada untuk Petugas (khusus pemilik). */
   onGeser?: () => void;
   petugas?: boolean;
   onToast: (m: string) => void;
@@ -1794,7 +1762,6 @@ function LoanDetail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const covered = Math.floor(loan.paid / Math.max(1, loan.installment));
-  // Hapus bayar bunga: hanya yang terbaru; jadwal kembali seperti sebelum bayar bunga.
   const removeBunga = async (id: string, amount: number) => {
     if (!window.confirm(tr('Hapus bayar bunga {a}? Kas dikurangi lagi dan jadwal kembali maju 1 bulan.', { a: formatIDR(amount) }))) return;
     setBusy(true);
@@ -1977,19 +1944,15 @@ function LoanDetail({
   );
 }
 
-// ── Geser jadwal: yang sudah dibayar tetap, sisanya disusun ulang dari tanggal baru ────────
 function GeserForm({ shop, loan, today, onDone }: { shop: Shop; loan: Loan; today: string; onDone: (m?: string) => void }) {
   const { b: bahasa, tr, trBebas } = useTeks();
   const tgl = useTglJadwal();
   const tertutup = Math.min(loan.dueDates.length, Math.floor(loan.paid / Math.max(1, loan.installment)));
-  // Semua = koreksi salah input: susun ulang SELURUH jadwal (termasuk yang sudah dibayar). Uang tidak berubah.
   const [semua, setSemua] = useState(false);
   const covered = semua ? 0 : tertutup;
   const kept = loan.dueDates.slice(0, covered);
   const firstOld = loan.dueDates[covered] ?? today;
   const lastKept = kept[kept.length - 1] ?? null;
-  // Boleh ke tanggal mana pun mulai tanggal pinjaman (hari yang sama boleh) & setelah angsuran terakhir yang tetap —
-  // termasuk tanggal yang sudah lewat (mis. salah input 18 padahal 17). Tanggal yang sudah lewat langsung jadi tagihan.
   const minStart = [lastKept ? addDays(lastKept, 1) : loan.disbursedOn, loan.disbursedOn].sort().pop() as string;
   const [mode, setMode] = useState<'mundur' | 'maju' | 'mulai'>(firstOld < today ? 'mulai' : 'mundur');
   const [days, setDays] = useState(loan.frequency === 'harian' ? 3 : loan.frequency === 'bulanan' ? 30 : 7);

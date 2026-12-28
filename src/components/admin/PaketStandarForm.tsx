@@ -15,7 +15,6 @@ const field =
   'w-full px-3 py-2.5 bg-white border border-slate-100 rounded-lg text-sm font-bold focus:ring-2 focus:ring-indigo-100 outline-none';
 const label = 'fs-10 font-black text-slate-400 uppercase tracking-widest';
 
-/** Isi harga bulanan & diskon → bikin 12 paket (3 paket × 1/3/6/12 bulan) dan langsung simpan. */
 export function PaketStandarForm({
   onApply,
   packages,

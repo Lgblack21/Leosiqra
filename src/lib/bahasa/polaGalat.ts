@@ -1,8 +1,5 @@
 import { buatPencocok, type Pola } from './polaInti';
 
-// Pesan galat server yang memuat nama/angka, jadi tidak bisa dicari utuh di KAMUS. Urutan: [id, en, zh].
-// `{a}` menangkap bagian yang berubah dan disalin apa adanya. Diunduh bersama kamus (lihat teks.ts).
-// Kalimat yang lebih khusus ditaruh lebih dulu.
 const POLA: Pola[] = [
   [
     'Batas baca AI hari ini ({a} halaman/gambar) sudah habis. Coba lagi besok, atau pakai CSV/Excel.',
@@ -195,5 +192,4 @@ const POLA: Pola[] = [
   ],
 ];
 
-/** Terjemahan pesan yang cocok dengan salah satu pola, atau null. `i`: 0 = en, 1 = zh. */
 export const cocokkanPola = buatPencocok(() => POLA);

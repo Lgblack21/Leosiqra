@@ -1,5 +1,3 @@
-// Jam yang bisa digeser: data contoh dicatat lewat API asli seolah-olah pada tanggalnya sendiri.
-// Modul ini harus di-import paling awal, sebelum kode Worker membaca Date.
 const DateAsli = globalThis.Date;
 let geserMs = 0;
 
@@ -11,7 +9,6 @@ globalThis.Date = new Proxy(DateAsli, {
 });
 
 export const waktuAsli = () => DateAsli.now();
-/** Setel jam ke waktu tertentu; `null` = kembali ke jam perangkat. */
 export const setelJam = (ms: number | null) => {
   geserMs = ms === null ? 0 : ms - DateAsli.now();
 };
@@ -23,5 +20,4 @@ export const jamWIB = (ms = waktuAsli()) => {
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 };
 export const geserHari = (tgl: string, n: number) => new DateAsli(DateAsli.parse(`${tgl}T00:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
-/** Epoch ms untuk `tgl` pada menit ke-`menit` (WIB). */
 export const saatWIB = (tgl: string, menit: number) => DateAsli.parse(`${tgl}T00:00:00Z`) - WIB + menit * 60_000;

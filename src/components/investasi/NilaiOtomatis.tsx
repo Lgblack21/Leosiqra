@@ -8,9 +8,6 @@ import { NumberInput } from '@/components/ui/NumberInput';
 import { cn, formatIDR } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Nilai emas, saham, kripto (3.42) + reksa dana & obligasi (3.47) ikut harga pasar. Dipanggil saat halaman investasi dibuka — server sendiri
-// yang membatasi (paling sering tiap 3 jam; tombol perbarui tiap 10 menit). Emas: harga dunia per gram (perkiraan)
-// atau harga buyback Antam yang diisi sendiri.
 const jam = (iso: string) =>
   iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
 
@@ -42,7 +39,6 @@ export function NilaiOtomatis({ tone = 'light', className }: { tone?: 'light' | 
     try {
       apply(await investmentService.refreshPrices(true));
     } catch {
-      /* diam — coba lagi nanti */
     } finally {
       setBusy(false);
     }

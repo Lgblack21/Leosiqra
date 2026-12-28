@@ -1,6 +1,5 @@
 import { metaSitus } from '@/lib/metaSitus';
 
-// Layar sambutan aplikasi (sebelum daftar), bukan halaman konten, jadi tidak diindeks.
 export const metadata = metaSitus({
   title: 'Mulai | Leosiqra',
   description:

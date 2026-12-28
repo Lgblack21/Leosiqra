@@ -8,9 +8,6 @@ import { feedbackService, FEEDBACK_MAX_CHARS } from '@/lib/services/feedbackServ
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Laporkan hasil AI yang tidak pantas atau salah, tanpa keluar dari aplikasi. Diwajibkan kebijakan
-// AI-Generated Content Google Play (support.google.com/googleplay/android-developer/answer/13985936):
-// setiap layar baru yang menampilkan teks/gambar buatan AI perlu tombol ini. Masuk ke Admin > Saran.
 const ALASAN = ['Tidak pantas atau menyinggung', 'Berbahaya', 'Salah atau menyesatkan', 'Lainnya'] as const;
 
 export function LaporAi({ sumber, isi, className }: { sumber: string; isi: string; className?: string }) {

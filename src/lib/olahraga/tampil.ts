@@ -6,15 +6,11 @@ import type { JadwalItem } from './jadwal';
 import { HABIT_TEMPLATES } from './kebiasaan';
 import type { Gerakan } from './types';
 
-// Bentuk tampilan Olahragaku per bahasa. Yang disimpan (nama kebiasaan bawaan, label shift, isi program) dan hasil
-// hitungan di lib ini tetap bahasa Indonesia; terjemahannya hanya di sini, saat ditampilkan.
-
 const NAMA_BAWAAN = new Set(HABIT_TEMPLATES.map((h) => h.name));
 const SATUAN_BAWAAN = new Set(HABIT_TEMPLATES.flatMap((h) => h.unit ?? []));
 const SHIFT_BAWAAN = new Set(['Pagi', 'Sore', 'Malam']);
 
 const buat = ({ b, tr, trBebas, angka }: AlatTeks) => {
-  /** "08:00" / "08.00" → pemisah sesuai bahasa. */
   const jam = (s: string) => (b === 'id' ? s.replace(':', '.') : s.replace('.', ':'));
   const jumlahSatuan = (satuan: string, n: number) =>
     satuan === 'menit'
@@ -25,7 +21,6 @@ const buat = ({ b, tr, trBebas, angka }: AlatTeks) => {
           ? `${n} ulang`
           : tr('{n} ulangan', { n });
   const shift = (label: string) => (b !== 'id' && SHIFT_BAWAAN.has(label) ? trBebas(`Shift ${label}`) : label);
-  /** Baris latihan dari jadwal.ts: "🚶 Jalan santai 20 menit", "💪 Squat 3×10 ulang". */
   const baris = (s: string) => {
     const m = b === 'id' ? null : /^(\S+) (.+?) (?:(\d+)×)?(\d+) (ulang|detik|menit)$/.exec(s);
     if (!m) return trBebas(s);
@@ -50,14 +45,12 @@ const buat = ({ b, tr, trBebas, angka }: AlatTeks) => {
       .join(' · ');
   return {
     jam,
-    /** Dosis satu gerakan: "2 set × 10×", "15 menit". */
     dosis: (g: Pick<Gerakan, 'satuan'>, it: { set: number; jumlah: number }) => {
       if (g.satuan === 'menit' && it.set === 1) return tr('{n} menit', { n: it.jumlah });
       const satu = g.satuan === 'ulang' && b === 'id' ? `${it.jumlah}×` : jumlahSatuan(g.satuan, it.jumlah);
       return `${tr('{n} set', { n: it.set })} × ${satu}`;
     },
     shift,
-    /** "Pagi (05.00–15.00)", "Libur", "Jam kerja biasa (08.00–17.00)". */
     shiftHari: (s: string) => {
       if (b === 'id') return s;
       if (s === 'Libur') return tr('Libur kerja');
@@ -65,7 +58,6 @@ const buat = ({ b, tr, trBebas, angka }: AlatTeks) => {
       if (!m) return s;
       return `${m[1] === 'Jam kerja biasa' ? tr('Jam kerja biasa') : shift(m[1])} (${jam(m[2])}–${jam(m[3])})`;
     },
-    /** Kebiasaan dari contoh bawaan ikut bahasa; nama buatan sendiri tidak diubah. */
     kebiasaan: (nama: string) => (NAMA_BAWAAN.has(nama) ? trBebas(nama) : nama),
     satuan: (u: string | null | undefined) => (u && SATUAN_BAWAAN.has(u) ? trBebas(u) : (u ?? '')),
     jadwal: (it: JadwalItem): JadwalItem =>
@@ -79,7 +71,6 @@ const buat = ({ b, tr, trBebas, angka }: AlatTeks) => {
             tempat: it.tempat && tempat(it.tempat),
             detail: it.detail?.map(baris),
           },
-    /** Kalimat hasil hitungan yang berisi angka kalori (hitung.ts, jadwal.ts). */
     kalimat: (s: string) => {
       if (b === 'id') return s;
       const batas = /^Kalori tidak diturunkan di bawah ([\d.]+) kkal\/hari/.exec(s);
@@ -95,14 +86,11 @@ const buat = ({ b, tr, trBebas, angka }: AlatTeks) => {
         });
       return trBebas(s);
     },
-    /** Angka ketikan: Indonesia "3.000" & "2,5"; Inggris/Mandarin "3,000" & "2.5". */
     baca: (s: string) => Number(b === 'id' ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')) || 0,
-    /** Angka tersimpan → isi kolom ketikan (kebalikan `baca`). */
     tulis: (n: number) => (b === 'id' ? String(n).replace('.', ',') : String(n)),
   };
 };
 
-/** Alat tampilan Olahragaku, dipakai bersama useTeks(). */
 export function useTampilFit() {
   const alat = useTeks();
   return useMemo(() => buat(alat), [alat]);

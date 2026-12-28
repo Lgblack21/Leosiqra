@@ -18,8 +18,6 @@ import { SavingsSheet, SavingsMode } from '@/components/app/savings/SavingsSheet
 import { targetIcon, targetColor, monthsUntil, neededPerMonth } from '@/lib/targets';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Saldo tabungan = akumulasi semua setoran − penarikan (amountIDR), sama
-// dengan halaman web Tabungan & kartu Tabungan di Dashboard.
 const toIdr = (s: Saving) => Number(s.amountIDR) || Number(s.amount) || 0;
 const signed = (s: Saving) => (s.transactionType === 'Penarikan' ? -toIdr(s) : toIdr(s));
 
@@ -76,8 +74,6 @@ export default function AppSavingsPage() {
     }
     return map;
   }, [all]);
-  // Pos = kategori bersaldo + target yang belum ada setorannya (sama dengan web).
-  // Target (ikon & warna) di depan, lalu pos lain menurut saldo.
   const pos = useMemo(() => {
     const keys = new Set<string>();
     for (const [k, v] of goalBalances) if (Math.abs(v) >= 1) keys.add(k);
@@ -96,7 +92,6 @@ export default function AppSavingsPage() {
   const monthOut = thisMonth.filter((s) => s.transactionType === 'Penarikan').reduce((a, s) => a + toIdr(s), 0);
 
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name || (id && id !== 'General' ? id : '—');
-  // Target tanpa setoran otomatis (nominal 0) tidak masuk daftar setoran otomatis.
   const autoGoals = goals.filter((g) => g.monthlyAmount > 0);
   const targetFor = (category: string) => goals.find((g) => g.category === category && g.targetAmount);
 

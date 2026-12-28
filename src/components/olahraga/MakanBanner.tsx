@@ -8,8 +8,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Di atas tab Makan saat program aktif: status jendela makan sekarang + kalori & protein hari ini vs target.
-
 type Meal = { time: string; kcal: number | null; protein: number | null };
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.replace('.', ':').split(':').map(Number);

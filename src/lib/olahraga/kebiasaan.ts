@@ -1,7 +1,3 @@
-// Olahragaku › Kebiasaan (habit tracker ala lembar "Habit Tracker" bulanan). Dipakai web, app HP, dan Worker.
-// Satu kebiasaan = cek (ya/tidak) atau angka dengan target harian (mis. jalan 3.000 langkah). Target bulanan =
-// berapa hari dalam sebulan kebiasaan itu mau dicapai (kolom GOALS). Semua hitungan di sini, tanpa AI.
-
 export type HabitKind = 'cek' | 'angka';
 
 export type Habit = {
@@ -9,16 +5,16 @@ export type Habit = {
   name: string;
   emoji: string;
   kind: HabitKind;
-  target: number | null; // 'angka' saja
-  unit: string | null; // 'angka' saja
-  goalDays: number; // 1..31, dipotong ke jumlah hari bulan itu
+  target: number | null;
+  unit: string | null;
+  goalDays: number;
   sort: number;
 };
 
 export type HabitLog = { habitId: string; date: string; value: number };
 
 export const HABIT_MAX = 30;
-export const HABIT_LOG_BACK_DAYS = 62; // tanggal paling lama yang masih boleh diubah (≈ bulan ini + bulan lalu)
+export const HABIT_LOG_BACK_DAYS = 62;
 
 const str = (v: unknown, max: number) =>
   typeof v === 'string'
@@ -29,7 +25,6 @@ const str = (v: unknown, max: number) =>
         .slice(0, max)
     : '';
 
-/** Bersihkan input kebiasaan (klien & Worker). null = tidak valid. */
 export function sanitizeHabit(raw: unknown): Omit<Habit, 'id' | 'sort'> | null {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const name = str(r.name, 40);
@@ -44,7 +39,6 @@ export function sanitizeHabit(raw: unknown): Omit<Habit, 'id' | 'sort'> | null {
   return { name, emoji, kind, target: Math.round(t * 100) / 100, unit: str(r.unit, 16) || null, goalDays };
 }
 
-/** Nilai catatan harian: cek → 0/1, angka → 0..1 juta (2 desimal). null = tidak valid. */
 export function sanitizeHabitValue(kind: HabitKind, v: unknown): number | null {
   const n = typeof v === 'boolean' ? (v ? 1 : 0) : Number(v);
   if (!Number.isFinite(n) || n < 0) return null;
@@ -55,7 +49,6 @@ export function sanitizeHabitValue(kind: HabitKind, v: unknown): number | null {
 export const habitDone = (h: Pick<Habit, 'kind' | 'target'>, value: number | undefined) =>
   value !== undefined && (h.kind === 'cek' ? value >= 1 : value >= (h.target ?? Infinity));
 
-// Contoh siap pakai (diambil dari kebiasaan sehat yang umum; user bebas ubah angkanya).
 export const HABIT_TEMPLATES: Omit<Habit, 'id' | 'sort'>[] = [
   { name: 'Jalan kaki', emoji: '🚶', kind: 'angka', target: 3000, unit: 'langkah', goalDays: 27 },
   { name: 'Minum air putih', emoji: '💧', kind: 'angka', target: 8, unit: 'gelas', goalDays: 30 },
@@ -72,7 +65,6 @@ export const HABIT_TEMPLATES: Omit<Habit, 'id' | 'sort'>[] = [
   { name: 'Kurangi scroll medsos', emoji: '📵', kind: 'cek', target: null, unit: null, goalDays: 25 },
 ];
 
-// ── Tanggal (string YYYY-MM-DD, tanpa zona waktu) ───────────────────────────────
 export const daysInMonth = (month: string) => {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -89,17 +81,16 @@ export const shiftDay = (date: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Minggu
+export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
-// ── Statistik bulanan (padanan kolom SELESAI/TERSISA/TARGET, progres mingguan, Top 10) ──
 export type HabitStat = {
   habit: Habit;
-  goal: number; // goalDays dipotong ke jumlah hari bulan
+  goal: number;
   done: number;
   left: number;
-  pct: number; // 0..100 terhadap goal
-  streak: number; // hari beruntun sampai hari ini (atau kemarin kalau hari ini belum)
-  best: number; // streak terpanjang di bulan ini
+  pct: number;
+  streak: number;
+  best: number;
 };
 
 export type MonthStats = {
@@ -109,8 +100,8 @@ export type MonthStats = {
   target: number;
   left: number;
   pct: number;
-  daily: { date: string; done: number; pct: number }[]; // % kebiasaan selesai per hari
-  weeks: { label: string; done: number; target: number; pct: number }[]; // minggu ke-1..5 (tgl 1–7, 8–14, …)
+  daily: { date: string; done: number; pct: number }[];
+  weeks: { label: string; done: number; target: number; pct: number }[];
   top: HabitStat[];
 };
 

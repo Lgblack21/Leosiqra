@@ -1,8 +1,3 @@
-// Persetujuan khusus (AI, data kesehatan) dan versi Syarat & Ketentuan yang disetujui.
-// Disimpan di users.metadata_json:
-//   $.persetujuan.ai / $.persetujuan.kesehatan = { v, setuju, pada }
-//   $.persetujuan.ketentuan = { v, pada }
-//   $.persetujuan.riwayat = [{ jenis, v, setuju, pada }, ...] (bukti, 40 terakhir)
 import { JENIS_IZIN, KODE_BUTUH_IZIN, VERSI_IZIN, VERSI_KETENTUAN, type CatatanIzin, type JenisIzin, type StatusIzin } from "../../src/lib/persetujuan";
 
 const MAKS_RIWAYAT = 40;
@@ -29,7 +24,6 @@ export const statusIzin = async (db: D1Database, userId: string): Promise<Status
   return Object.fromEntries(JENIS_IZIN.map((j) => [j, { setuju: berlaku(t[j], j), pada: t[j]?.pada ?? null }])) as StatusIzin;
 };
 
-/** Izin pertama yang belum ada, atau null kalau semuanya sudah diberikan. */
 export const izinKurang = async (db: D1Database, userId: string, perlu: JenisIzin[]): Promise<JenisIzin | null> => {
   if (!perlu.length) return null;
   const t = await bacaTersimpan(db, userId);
@@ -58,5 +52,4 @@ export const catatIzin = async (db: D1Database, userId: string, jenis: JenisIzin
     .run();
 };
 
-/** metadata_json awal akun baru: versi ketentuan yang tampil saat mendaftar. */
 export const metadataDaftar = () => JSON.stringify({ persetujuan: { ketentuan: { v: VERSI_KETENTUAN, pada: new Date().toISOString() } } });

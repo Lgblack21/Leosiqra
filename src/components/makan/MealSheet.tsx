@@ -108,7 +108,6 @@ export function MealSheet({
       setRecord(accounts.length > 0);
     }
   };
-  // Tanpa foto (atau AI salah tebak): ketik menunya, Leo hitung gizinya.
   const [textBusy, setTextBusy] = useState(false);
   const analyzeText = async () => {
     const t = name.trim();
@@ -124,7 +123,6 @@ export function MealSheet({
     }
   };
 
-  // Foto baru: perkecil → pratinjau → minta Leo menaksir. Gagal → tetap bisa isi manual.
   useEffect(() => {
     if (!file) return;
     let cancelled = false;
@@ -149,7 +147,7 @@ export function MealSheet({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali per foto
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file]);
 
   const priceNum = Number(price.replace(/\D/g, '')) || 0;
@@ -265,7 +263,7 @@ export function MealSheet({
           {img || analyzing ? (
             <div className="relative flex items-center gap-4 rounded-3xl bg-gradient-to-br from-orange-50 to-rose-50 p-4 dark:from-orange-500/10 dark:to-rose-500/10">
               {img ? (
-                // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / foto pribadi lewat API
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={img}
                   alt=""

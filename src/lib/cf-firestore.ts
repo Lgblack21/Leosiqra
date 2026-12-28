@@ -2,19 +2,13 @@ import { cloudflareApi, clearApiCache } from '@/lib/cloudflare-api';
 import { auth } from '@/lib/cf-client';
 import { kirimAntrean } from '@/lib/offline/antrean';
 
-// onSnapshot di bawah cuma fetch sekali, bukan live subscription beneran —
-// bus ini menyambungkan tiap mutasi ke listener aktif supaya auto-refetch.
 const changeListeners = new Map<string, Set<() => void>>();
 
 const runLocalListeners = (collectionName: string) => {
-  // Data berubah → jawaban GET yang tersimpan sementara tidak berlaku lagi.
   clearApiCache();
   changeListeners.get(collectionName)?.forEach((fn) => fn());
 };
 
-// Bus di atas cuma hidup di satu tab. BroadcastChannel meneruskan sinyal
-// "koleksi berubah" ke tab lain di browser yang sama, supaya input di satu
-// tab langsung tampil di tab lain tanpa F5.
 const syncChannel =
   typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('leosiqra-data-sync') : null;
 syncChannel?.addEventListener('message', (event: MessageEvent<{ collection?: string }>) => {
@@ -26,10 +20,6 @@ export const notifyCollectionChanged = (collectionName: string) => {
   syncChannel?.postMessage({ collection: collectionName });
 };
 
-// Perubahan dari perangkat lain (app HP, Shortcut iOS, cron recurring) tidak
-// lewat bus mana pun — ambil ulang semua data yang sedang ditampilkan setiap
-// tab/app kembali aktif. Dibatasi sekali per 5 detik supaya pindah-pindah
-// jendela tidak membanjiri API.
 const FOCUS_REFRESH_MIN_INTERVAL_MS = 5000;
 let lastFocusRefresh = Date.now();
 const runAllListeners = () => {
@@ -43,18 +33,14 @@ const refreshAllOnFocus = () => {
   runAllListeners();
 };
 
-// "Sinkron" = kirim catatan yang masih menunggu internet (lib/offline), lalu ambil ulang semua data
-// yang sedang tampil dari server.
 export const DATA_SYNCED_EVENT = 'leosiqra:data-synced';
 export const getLastSyncAt = () => lastFocusRefresh;
 export const refreshAllData = async () => {
-  // Cek koneksi & sesi dulu supaya gagal sinkron terlihat, bukan diam-diam.
   clearApiCache();
   await cloudflareApi('/api/auth/me', { tanpaSalinan: true });
   await kirimAntrean();
   runAllListeners();
 };
-/** Ambil ulang semua data yang sedang tampil (mis. setelah internet tersambung lagi). */
 export const reloadAllData = () => runAllListeners();
 if (typeof window !== 'undefined') {
   window.addEventListener('focus', refreshAllOnFocus);
@@ -166,7 +152,6 @@ const isDateKey = (key: string) =>
     'updatedAt',
     'expiredAt',
     'nextDate',
-    // Tanpa dua ini, dateInvested/targetDate tampil salah di halaman yang baca lewat onSnapshot.
     'date_invested',
     'target_date',
     'dateInvested',
@@ -197,18 +182,9 @@ const normalize = (input: unknown): unknown => {
     if (key.includes('_')) {
       const camel = key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
       result[camel] = normalized;
-      // Kapitalisasi non-standar: app memakai `photoURL` (URL kapital), sedangkan
-      // camelCase generik dari `photo_url` menghasilkan `photoUrl` — tanpa alias ini
-      // foto profil terbaca undefined saat reload dan avatar hilang.
       if (camel === 'photoUrl') {
         result['photoURL'] = normalized;
       }
-      // Sama untuk akhiran `_idr` (amount_idr, current_value_idr, dst) — app
-      // memakai `amountIDR`/`currentValueIDR` (IDR kapital semua), sedangkan
-      // camelCase generik cuma menghasilkan `amountIdr`. Tanpa alias ini,
-      // halaman yang baca langsung lewat onSnapshot (bukan lewat service
-      // wrapper) salah membaca nilai IDR-nya jadi undefined dan diam-diam
-      // fallback ke amount mentah (bug nilai asing tampil seolah IDR 1:1).
       if (/Idr$/.test(camel)) {
         result[camel.replace(/Idr$/, 'IDR')] = normalized;
       }

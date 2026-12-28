@@ -5,18 +5,12 @@ import { useTheme } from '@/context/ThemeContext';
 import { useTema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
-/** Warna pita kepala & bilah bawah aplikasi HP untuk tema + mode aktif. */
 export function usePitaColor() {
   const { info } = useTema();
   const { resolvedTheme } = useTheme();
   return info.pita[resolvedTheme];
 }
 
-/**
- * Pita kepala berwarna di atas halaman tab /app (pola aplikasi bank): judul + tombol di kanan,
- * isi tambahan (saldo, bulan) di bawahnya. Bilah status HP ikut warna pita selama halaman ini
- * terbuka, lalu kembali ke warna latar saat pindah halaman.
- */
 export function AppTopBand({
   title,
   actions,
@@ -30,20 +24,12 @@ export function AppTopBand({
   actions?: ReactNode;
   children?: ReactNode;
   className?: string;
-  /**
-   * Bagian yang tetap di atas saat halaman di-scroll (seperti aplikasi bank):
-   * - 'judul': hanya baris judul + tombol kanan (Beranda).
-   * - 'semua': seluruh pita + `bawah` (Rekening, Lainnya, Transaksi); isi lembar saja yang bergulir.
-   */
   diam?: 'judul' | 'semua';
-  /** Baris tambahan di bawah pita yang ikut diam (mis. filter Transaksi). Hanya untuk diam='semua'. */
   bawah?: ReactNode;
-  /** Lebar & jarak tepi isi pita (bawaan selebar HP; Input Cepat melebar di tablet). */
   wadah?: string;
 }) {
   const color = usePitaColor();
   const { setBarOverride } = useTheme();
-  // Bilah status HP = warna pita yang sama persis (hex dari lib/tema), lewat ThemeProvider.
   useEffect(() => {
     setBarOverride(color);
     return () => setBarOverride(null);
@@ -92,7 +78,6 @@ export function AppTopBand({
         {children}
       </div>
       {diam === 'semua' && (
-        // Sudut atas lembar ikut diam, jadi isi bergulir "masuk" ke bawah lengkungan.
         <div aria-hidden className="app-lembar absolute inset-x-0 bottom-0 h-7 rounded-t-[28px]" />
       )}
     </div>
@@ -114,7 +99,6 @@ export function AppTopBand({
   return <header>{pita}</header>;
 }
 
-/** Garis lengkung tipis — sedikit saja, supaya pita terasa hidup tanpa ramai. */
 function GarisPita() {
   return (
     <svg
@@ -151,11 +135,9 @@ function GarisPita() {
   );
 }
 
-/** Lembar isi yang menumpuk di atas pita (sudut atas membulat). */
 export function AppSheet({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className="app-lembar relative -mt-7 min-h-[60vh] overflow-hidden rounded-t-[28px]">
-      {/* Dua garis tipis warna tema di latar lembar (jarang, hanya di bagian atas). */}
       <svg
         aria-hidden
         className="app-garis pointer-events-none absolute inset-x-0 top-0 h-[1100px] w-full"
@@ -177,12 +159,6 @@ export function AppSheet({ children, className }: { children: ReactNode; classNa
   );
 }
 
-/**
- * Latar area jam iPhone. PWA iOS dipasang dengan status bar "black-translucent" (lihat
- * app/app/layout.tsx; Input Cepat sama): halaman tembus sampai ke belakang jam dan teks jam selalu putih,
- * jadi area itu kita isi warna pita tema sendiri. Tingginya env(safe-area-inset-top), yang
- * bernilai 0 di Android/APK/tab browser biasa — di sana elemen ini praktis tidak ada.
- */
 export function StatusBarShield({ color, className }: { color: string; className?: string }) {
   return (
     <div

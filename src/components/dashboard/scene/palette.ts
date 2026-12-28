@@ -1,7 +1,6 @@
 import type { SkyPeriod } from '../SkyScene';
 import type { HolidayTheme } from './theme';
 
-// Warna pemandangan per waktu. Hex (bukan kelas slate/indigo) supaya tidak ikut dibalik mode gelap.
 export type ScenePalette = {
   hills: string;
   city: string;
@@ -13,7 +12,6 @@ export type ScenePalette = {
   forestFront: string;
   window: string;
   windowOn: number;
-  // Lapis gunung jauh → dekat, puncak yang kena cahaya (rim light ala anime).
   mtnFar: string;
   mtnNear: string;
   rim: string;
@@ -132,8 +130,6 @@ export const PALETTE: Record<SkyPeriod, ScenePalette> = {
   },
 };
 
-// Hari raya dengan langit berwarna kuat: pemandangan ikut diwarnai supaya tidak bentrok
-// (kota ungu di langit merah Imlek, gunung biru di langit hijau Lebaran). Malam tetap gelap.
 const TINT: Partial<Record<HolidayTheme, Partial<ScenePalette>>> = {
   imlek: {
     hills: '#ffb38a',

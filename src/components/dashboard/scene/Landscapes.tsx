@@ -1,12 +1,5 @@
 'use client';
 
-// Lima lokasi latar kartu sapaan (ganti tiap hari, lihat theme.ts).
-// - FarLayer: lapis jauh (gunung, kota jauh), bingkai 1200×200, dasar = cakrawala.
-// - NearLayer: lapis dekat, bingkai "0 190 1200 210" (GROUND = 322). Di HP yang
-//   kelihatan cuma tengah (±x 230–970) dan di desktop bagian atas terpotong
-//   sampai ±y 226 — taruh yang penting di tengah, yang tinggi di FarLayer.
-// `ground` = hiasan hari raya di antara lapis belakang & depan (masjid, pohon Natal),
-// `front` = di atas segalanya (salju di tanah).
 import type { ReactNode } from 'react';
 import type { SkyPeriod } from '../SkyScene';
 import type { ScenePalette } from './palette';
@@ -14,7 +7,6 @@ import type { Place } from './theme';
 
 export const GROUND = 322;
 
-// Gedung: [x, lebar, tinggi]. Tetap (bukan acak) supaya tidak berubah tiap render.
 const BUILDINGS: [number, number, number][] = [
   [10, 46, 96],
   [60, 38, 140],
@@ -40,22 +32,18 @@ const BUILDINGS: [number, number, number][] = [
   [1114, 44, 118],
   [1160, 40, 90],
 ];
-// Tinggi gedung diskalakan ke bidang kota yang lebih pendek (atap tidak terpotong, siluet naik-turun).
 const CITY = BUILDINGS.map(([x, w, h]) => [x, w, Math.round(h * 0.5) + 8] as [number, number, number]);
-// Lapis kota jauh (lebih kecil & pucat), digeser pelan → kesan kedalaman.
 export const FAR: [number, number, number][] = Array.from({ length: 30 }, (_, i) => [
   i * 40 + ((i * 13) % 9),
   26 + ((i * 7) % 4) * 6,
   40 + ((i * 29) % 7) * 14,
 ]);
-// Mobil di jalan: [jalur, durasi detik, jeda, arah balik?]
 const CARS: [number, number, number, boolean][] = [
   [0, 16, 0, false],
   [0, 22, -9, false],
   [1, 19, -4, true],
   [1, 27, -15, true],
 ];
-// Pohon: [x, skala, jenis] — 0 cemara, 1 rindang.
 const TREES_BACK: [number, number, 0 | 1][] = Array.from({ length: 34 }, (_, i) => [
   i * 36 + ((i * 17) % 13),
   0.8 + ((i * 7) % 5) * 0.1,
@@ -82,7 +70,6 @@ export const Tree = ({ x, s, kind, base, color }: { x: number; s: number; kind: 
     </g>
   );
 
-// Pohon kelapa: batang melengkung + 6 pelepah.
 const Palm = ({ x, base, h, lean, color }: { x: number; base: number; h: number; lean: number; color: string }) => {
   const tx = x + lean;
   const ty = base - h;
@@ -101,7 +88,6 @@ const Palm = ({ x, base, h, lean, color }: { x: number; base: number; h: number;
   );
 };
 
-// Rumah kecil berjendela (lampu menyala sore/malam).
 const House = ({ x, base, w, h, pal, lit }: { x: number; base: number; w: number; h: number; pal: ScenePalette; lit: boolean }) => (
   <g>
     <rect x={x} y={base - h} width={w} height={h} fill={pal.wall} />
@@ -126,10 +112,8 @@ const Fireflies = ({ count, y0, y1 }: { count: number; y0: number; y1: number })
   </g>
 );
 
-// ── Lapis jauh ─────────────────────────────────────────────────────────────
 export function FarLayer({ place, pal, night }: { place: Place; pal: ScenePalette; night: boolean }) {
   if (place === 'kota' || place === 'kereta') {
-    // Kota jauh: dua salinan berdampingan, digeser setengah lebar → putaran mulus.
     return (
       <div className="absolute inset-x-0 bottom-[20%] h-[22%] overflow-hidden md:bottom-[24%] md:h-[24%]" style={{ opacity: night ? 0.9 : 0.55 }}>
         <div className="sky-drift flex h-full w-[200%]">
@@ -152,7 +136,6 @@ export function FarLayer({ place, pal, night }: { place: Place; pal: ScenePalett
   }
   if (place === 'pantai') return null;
 
-  // Gunung: sawah = gunung api berasap; danau = deretan pegunungan.
   const volcano = place === 'sawah';
   return (
     <svg
@@ -168,7 +151,6 @@ export function FarLayer({ place, pal, night }: { place: Place; pal: ScenePalett
       {volcano ? (
         <g>
           <path d="M420 200 L568 92 Q600 82 632 92 L800 200 Z" fill={pal.mtnNear} />
-          {/* Sisi yang kena cahaya + kawah */}
           <path d="M568 92 Q600 82 632 92 L682 134 Q636 122 614 142 Q600 114 568 92 Z" fill={pal.rim} opacity={night ? 0.18 : 0.35} />
           <path d="M574 94 Q600 100 626 94" stroke={pal.waterDeep} strokeWidth="3" fill="none" opacity="0.5" />
           {[0, 1, 2].map((i) => (
@@ -201,7 +183,6 @@ export function FarLayer({ place, pal, night }: { place: Place; pal: ScenePalett
   );
 }
 
-// ── Lapis dekat ────────────────────────────────────────────────────────────
 export function NearLayer({
   place,
   pal,
@@ -282,7 +263,6 @@ function Kota({ pal, night, dusk, ground }: P) {
           </g>
         ))}
       </g>
-      {/* Tepi atap yang kena cahaya (rim light). */}
       <g fill={pal.rim} opacity={night ? 0.12 : 0.28}>
         {CITY.map(([x, w, hgt], i) => (
           <rect key={i} x={x + w - 5} y={GROUND - hgt} width="5" height={hgt} rx="2" />
@@ -308,7 +288,6 @@ function Kota({ pal, night, dusk, ground }: P) {
           ),
         )}
       </g>
-      {/* Jalan kota + lampu jalan + mobil lewat. */}
       <rect x="0" y={GROUND + 2} width="1200" height="18" fill={pal.road} />
       <g fill={pal.lamp} opacity={dusk ? 0.9 : 0.35}>
         {Array.from({ length: 13 }, (_, i) => (
@@ -337,14 +316,12 @@ function Kota({ pal, night, dusk, ground }: P) {
 }
 
 function Pantai({ pal, night, dusk, ground }: P) {
-  const HZ = 290; // cakrawala laut
+  const HZ = 290;
   return (
     <g>
-      {/* Pulau-pulau jauh di cakrawala */}
       <path d={`M160 ${HZ} Q220 ${HZ - 26} 290 ${HZ - 10} Q330 ${HZ - 22} 380 ${HZ} Z`} fill={pal.mtnFar} />
       <path d={`M760 ${HZ} Q820 ${HZ - 18} 880 ${HZ - 6} Q930 ${HZ - 30} 990 ${HZ} Z`} fill={pal.mtnFar} opacity="0.85" />
       <rect x="0" y={HZ} width="1200" height={400 - HZ} fill="url(#sceneWater)" />
-      {/* Kilau ombak */}
       <g fill={pal.shimmer}>
         {Array.from({ length: 26 }, (_, i) => (
           <rect
@@ -359,13 +336,11 @@ function Pantai({ pal, night, dusk, ground }: P) {
           />
         ))}
       </g>
-      {/* Perahu layar */}
       <g className="sky-boat">
         <path d={`M0 ${HZ + 14} h44 l-7 8 h-30 Z`} fill={night ? '#0b1030' : '#3b2a6b'} />
         <path d={`M22 ${HZ + 13} V${HZ - 30} L46 ${HZ + 8} Z`} fill={night ? '#c7d2fe' : '#ffffff'} opacity={night ? 0.6 : 0.95} />
         <path d={`M20 ${HZ + 11} L4 ${HZ + 10} L20 ${HZ - 18} Z`} fill={pal.roof} opacity="0.9" />
       </g>
-      {/* Tanjung kecil + mercusuar (tengah, celah antara kolom teks & gelembung Leo) */}
       <path d={`M500 ${HZ + 8} Q540 ${HZ - 14} 600 ${HZ - 18} Q660 ${HZ - 16} 700 ${HZ + 8} Z`} fill={pal.forestBack} />
       <g transform={`translate(600 ${HZ - 14}) scale(0.62)`}>
         <path d="M-15 0 L-9 -66 H9 L15 0 Z" fill={pal.wall} />
@@ -374,11 +349,9 @@ function Pantai({ pal, night, dusk, ground }: P) {
         <path d="M-15 -80 L0 -94 L15 -80 Z" fill={pal.roof} />
         {dusk && <path className="sky-beam" d="M0 -73 L-420 -120 L-420 -30 Z" fill={pal.lamp} opacity="0.18" />}
       </g>
-      {/* Pantai pasir + buih */}
       <path d={`M0 352 C 220 336, 460 360, 700 346 S 1060 350, 1200 340 V400 H0 Z`} fill={pal.sand} />
       <path className="sky-foam" d={`M0 352 C 220 336, 460 360, 700 346 S 1060 350, 1200 340`} stroke="#ffffff" strokeOpacity={night ? 0.3 : 0.75} strokeWidth="3" fill="none" />
       {ground}
-      {/* Kelapa depan */}
       <Palm x={70} base={400} h={120} lean={22} color={pal.forestFront} />
       <Palm x={150} base={400} h={92} lean={-14} color={pal.forestFront} />
       <Palm x={1120} base={400} h={110} lean={-26} color={pal.forestFront} />
@@ -389,7 +362,6 @@ function Pantai({ pal, night, dusk, ground }: P) {
 }
 
 function Sawah({ pal, night, dusk, ground }: P) {
-  // Terasering: pita berlapis bergelombang dengan tepi terang.
   const bands = [
     { y: 286, c: pal.fieldLight, a: 10 },
     { y: 304, c: pal.field, a: 14 },
@@ -408,14 +380,12 @@ function Sawah({ pal, night, dusk, ground }: P) {
           </g>
         );
       })}
-      {/* Air sawah memantulkan langit */}
       {!night &&
         [
           [180, 318, 120],
           [700, 338, 160],
           [980, 312, 110],
         ].map(([x, y, w], i) => <ellipse key={i} cx={x} cy={y} rx={w / 2} ry="4" fill="#ffffff" opacity="0.28" />)}
-      {/* Saung + kelapa */}
       <g>
         <rect x="604" y="296" width="3" height="24" fill={pal.roof} />
         <rect x="642" y="296" width="3" height="24" fill={pal.roof} />
@@ -438,12 +408,10 @@ function Danau({ pal, night, dusk, ground }: P) {
   const SHORE = 300;
   return (
     <g>
-      {/* Tepi seberang + pepohonan */}
       <path d={`M0 ${SHORE} Q 300 ${SHORE - 12} 600 ${SHORE - 4} T 1200 ${SHORE - 8} V${SHORE + 6} H0 Z`} fill={pal.forestBack} />
       {TREES_BACK.map(([x, s], i) => (
         <Tree key={i} x={x} s={s * 0.5} kind={0} base={SHORE + 2} color={pal.forestBack} />
       ))}
-      {/* Danau + pantulan */}
       <rect x="0" y={SHORE + 4} width="1200" height={400 - SHORE} fill="url(#sceneWater)" />
       <g opacity="0.35">
         {TREES_BACK.map(([x, s], i) => (
@@ -468,7 +436,6 @@ function Danau({ pal, night, dusk, ground }: P) {
           />
         ))}
       </g>
-      {/* Pondok + dermaga kayu */}
       <House x={740} base={SHORE + 2} w={40} h={22} pal={pal} lit={dusk} />
       {dusk && <rect x="748" y={SHORE + 8} width="6" height="22" fill={pal.lamp} opacity="0.25" />}
       <g fill={pal.roof}>
@@ -478,7 +445,6 @@ function Danau({ pal, night, dusk, ground }: P) {
         ))}
       </g>
       {ground}
-      {/* Tepi depan berumput + cemara */}
       <path d={`M0 368 Q 200 352 380 372 T 760 376 T 1200 360 V400 H0 Z`} fill={pal.forestFront} />
       {[30, 90, 140, 1060, 1110, 1170].map((x, i) => (
         <Tree key={x} x={x} s={0.9 + (i % 3) * 0.2} kind={0} base={400} color={pal.forestFront} />
@@ -493,14 +459,12 @@ function Kereta({ pal, night, dusk, ground }: P) {
   return (
     <g>
       <path d={`M0 ${GROUND - 40} C 240 ${GROUND - 100}, 520 ${GROUND - 50}, 760 ${GROUND - 90} S 1100 ${GROUND - 50}, 1200 ${GROUND - 70} V400 H0 Z`} fill={pal.hills} opacity={night ? 0.5 : 0.35} />
-      {/* Jembatan lengkung */}
       <g fill={pal.city}>
         <rect x="0" y={RAIL} width="1200" height="8" />
         {Array.from({ length: 13 }, (_, i) => (
           <path key={i} d={`M${i * 96} ${RAIL + 8} h96 v40 h-10 a38 30 0 0 0 -76 0 h-10 Z`} />
         ))}
       </g>
-      {/* Kereta lewat (5 gerbong) */}
       <g className="sky-train">
         {Array.from({ length: 5 }, (_, c) => (
           <g key={c} transform={`translate(${c * 62} 0)`}>
@@ -512,7 +476,6 @@ function Kereta({ pal, night, dusk, ground }: P) {
           </g>
         ))}
       </g>
-      {/* Rumah-rumah */}
       {[
         [40, 52, 34],
         [110, 44, 28],
@@ -530,7 +493,6 @@ function Kereta({ pal, night, dusk, ground }: P) {
       ))}
       {ground}
       <path d={`M0 ${GROUND + 38} H1200 V400 H0 Z`} fill={pal.forestBack} />
-      {/* Tiang & kabel listrik — khas anime */}
       <g stroke={pal.forestFront} fill="none">
         {[120, 520, 920].map((x) => (
           <g key={x}>

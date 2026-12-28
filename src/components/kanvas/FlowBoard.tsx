@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { categoryVisual } from '@/lib/categoryEmoji';
 
-// "Dari catatanmu": uang masuk → rekening → kategori pengeluaran, tebal garis = besar uang.
 const FLOW_W = 230;
 const NARROW_W = 166;
 const FLOW_H = 78;
@@ -40,14 +39,12 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
     [tx, accounts, period, teks],
   );
   useEffect(() => {
-    // Periode berganti → susunan baru, pas di layar.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset posisi seret saat data periode berganti
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMoved({});
     const t = setTimeout(() => board.current?.fit(), 60);
     return () => clearTimeout(t);
   }, [flow, narrow]);
 
-  // "Rp1200万 94%" tidak muat di kartu HP: persennya pindah ke baris nama.
   const pctDiNama = narrow && teks.b === 'zh';
   const nodes: BoardNode[] = [];
   const edges: BoardEdge[] = [];
@@ -61,7 +58,6 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
       'from-rose-50 to-white ring-rose-200 dark:from-rose-500/10',
     ];
     const totals = [flow.income, 0, flow.expense];
-    // Layar lebar: 3 kolom kiri→kanan. HP: 3 pita atas→bawah, 2 kartu per baris (tetap terbaca tanpa zoom kecil).
     const W = narrow ? NARROW_W : FLOW_W;
     const layout: Record<string, [number, number]> = {};
     const heads = ['h-in', 'h-acc', 'h-out'];
@@ -81,7 +77,6 @@ export function FlowBoard({ tx, accounts }: { tx: Transaction[] | null; accounts
       });
       layout.sisa = [FLOW_COLX[2] + FLOW_W + 60, 70];
     }
-    // Lingkaran "Uang masuk" di depan kolom pemasukan.
     layout.mulai = narrow
       ? [W + 6 - 85, -190]
       : [

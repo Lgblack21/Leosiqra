@@ -3,9 +3,6 @@ import { CICILAN_RE, isIncome, isSpend, namaBulan, rp, type Metrics } from '@/li
 import { teksId, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 
-// Rapor Keuangan: tujuh indikator dari catatan & Kekayaan user sendiri, dinilai 0–100 lalu digabung
-// menjadi satu nilai dan huruf. Batas memakai pedoman umum perencanaan keuangan (bukan nasihat pribadi).
-
 export type MonthRow = {
   key: string;
   label: string;
@@ -19,11 +16,11 @@ export type IndicatorId = 'arus' | 'tabung' | 'darurat' | 'cicilan' | 'utang' | 
 export type Indicator = {
   id: IndicatorId;
   label: string;
-  value: string; // angka utama, mis. "18%"
-  target: string; // mis. "minimal 10%"
-  detail: string; // rumus dengan angka asli
-  score: number | null; // 0–100, null = belum bisa dihitung
-  history?: (number | null)[]; // nilai per bulan (lama → baru) untuk indikator berbasis arus
+  value: string;
+  target: string;
+  detail: string;
+  score: number | null;
+  history?: (number | null)[];
   why: string;
   fix: string;
   href: string;
@@ -44,14 +41,13 @@ export type Rapor = {
 };
 export type Grade = {
   letter: 'A' | 'B' | 'C' | 'D' | 'E';
-  label: Teks; // teks Indonesia; tampilkan lewat labelNilai()
+  label: Teks;
   tone: 'emerald' | 'teal' | 'amber' | 'orange' | 'rose';
 };
 
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const clamp = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
-// Skor naik linear dari `bad` (0) ke `good` (100). Untuk "makin kecil makin baik", isi bad > good.
 const lin = (x: number, bad: number, good: number) => clamp(((x - bad) / (good - bad)) * 100);
 
 export const gradeOf = (s: number): Grade =>
@@ -65,7 +61,6 @@ export const gradeOf = (s: number): Grade =>
           ? { letter: 'D', label: 'Perlu perhatian', tone: 'orange' }
           : { letter: 'E', label: 'Waspada', tone: 'rose' };
 
-/** "Waspada" di kamus dipakai untuk imbauan ("Be alert"); di rapor artinya kondisi rawan. */
 export const labelNilai = (g: Grade, t: AlatTeks) =>
   g.letter === 'E' && t.b !== 'id' ? t.tr('Kondisi rawan') : t.tr(g.label);
 
@@ -254,7 +249,6 @@ export function computeRapor(tx: Transaction[], m: Metrics, now = new Date(), te
     };
     basis = teks.tr('Rata-rata {n} bulan penuh terakhir', { n });
   } else if (cur.income || cur.expense) {
-    // Belum ada bulan penuh: perkiraan dari bulan berjalan, pengeluaran disetahunkan ke sebulan penuh.
     mode = 'perkiraan';
     const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const f = dim / Math.max(1, now.getDate());
@@ -268,7 +262,6 @@ export function computeRapor(tx: Transaction[], m: Metrics, now = new Date(), te
   const daysLogged = new Set(tx.map((t) => toLocalDateString(new Date(t.date))).filter((d) => d >= since)).size;
   const ind = indicators(flow, m, rows, mode === 'penuh', daysLogged, teks);
   const score = overall(ind);
-  // Nilai bulan lalu (hanya indikator berbasis arus + aset hari ini) untuk panah naik/turun.
   let prevScore: number | null = null;
   const prevRows = rows.slice(0, -1).filter((r) => r.income || r.expense);
   if (mode === 'penuh' && prevRows.length >= 2) {
@@ -296,7 +289,6 @@ export function computeRapor(tx: Transaction[], m: Metrics, now = new Date(), te
   };
 }
 
-// Simulasi "bagaimana kalau": pangkas pengeluaran p (0–0.5) dan tambah pemasukan x per bulan.
 export function simulate(r: Rapor, m: Metrics, cut: number, extra: number) {
   const income = r.income + extra;
   const expense = r.expense * (1 - cut);

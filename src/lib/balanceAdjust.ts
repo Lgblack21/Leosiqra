@@ -1,11 +1,7 @@
 import type { Transaction } from '@/lib/services/transactionService';
 
-// Hitungan bersama untuk "Sesuaikan saldo" (web AccountDetail + HP AdjustBalanceSheet).
-// Harus sejalan dengan handleAdjustAccountToActual / adjustAsDailyTransactions di Worker.
-
 export const ADJ_MAX_DAYS = 60;
 
-// Tanggal transaksi dalam WIB (sama dengan cara server mencari "transaksi terakhir").
 export const wibDay = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export const newAdjustRequestId = () =>
@@ -13,11 +9,9 @@ export const newAdjustRequestId = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-/** Selisih saldo sebenarnya − tercatat, dibulatkan ke sen. null kalau input kosong/tidak valid. */
 export const adjustDelta = (actual: number | null, balance: number) =>
   actual !== null && Number.isFinite(actual) ? Math.round((actual - (balance || 0)) * 100) / 100 : null;
 
-/** Pratinjau "catat harian": sehari setelah transaksi terakhir rekening ini s.d. hari ini (maks 60 hari). */
 export function adjustDailyPlan(accountId: string, currency: string, delta: number, transactions: Transaction[]) {
   const today = wibDay(new Date());
   const last = transactions

@@ -10,10 +10,8 @@ import { useTeks } from '@/lib/bahasa/teks';
 const angka = (v: string, max = 9) => Number(v.replace(/\D/g, '').slice(0, max) || '0');
 const teks = (n: number) => (n ? n.toLocaleString('id-ID') : '');
 
-/** Baris denda di form terima angsuran (pemilik & tim): usulan yang boleh diubah atau dibebaskan. */
 export function DendaIsian({ saran, nilai, onUbah }: { saran: { nominal: number; ket: string }; nilai: number; onUbah: (n: number) => void }) {
   const { b: bahasa, tr } = useTeks();
-  // Keterangan hitungan datang jadi ("5 hari telat × 2.000, dibatasi maksimal"); hanya kata-katanya yang ganti bahasa.
   const urai = /^(\d+) (angsuran|hari) telat × ([\d.,]+)(, dibatasi maksimal)?$/.exec(saran.ket);
   const ket =
     bahasa === 'id' || !urai
@@ -35,7 +33,6 @@ export function DendaIsian({ saran, nilai, onUbah }: { saran: { nominal: number;
   );
 }
 
-/** Pengaturan › Denda (khusus pemilik). Mati sampai dinyalakan. */
 export function PengaturanDenda({ shopId, onToast }: { shopId: string; onToast: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const [d, setD] = useState<DendaSetting | null>(null);
@@ -84,7 +81,6 @@ export function PengaturanDenda({ shopId, onToast }: { shopId: string; onToast: 
       ))}
     </div>
   );
-  // Contoh: angsuran Rp50.000 yang telat 5 hari, supaya aturannya langsung kebayang.
   const satu = d.satuan === 'persen' ? Math.round((50000 * d.nilai) / 100) : d.nilai;
   const contoh = d.toleransi >= 5 ? 0 : d.per === 'hari' ? (5 - d.toleransi) * satu : satu;
   return (

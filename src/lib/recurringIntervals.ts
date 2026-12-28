@@ -1,4 +1,3 @@
-// Pilihan selang transaksi rutin — harus sama dengan RECURRING_INTERVALS di Worker.
 export const RECURRING_INTERVALS = [
   'Harian',
   'Mingguan',
@@ -20,7 +19,6 @@ export const INTERVAL_LABEL: Record<RecurringInterval, string> = {
   Tahunan: 'Tiap tahun',
 };
 
-// Berapa kali per bulan (untuk perkiraan total bulanan).
 export const PER_MONTH: Record<string, number> = {
   Harian: 30,
   Mingguan: 52 / 12,
@@ -31,7 +29,6 @@ export const PER_MONTH: Record<string, number> = {
   Tahunan: 1 / 12,
 };
 
-// Sama dengan advanceNextDate di Worker (tanggal 31 → akhir bulan tujuan).
 export const advanceDate = (d: Date, interval: string): Date => {
   const n = new Date(d);
   if (interval === 'Harian') n.setDate(n.getDate() + 1);

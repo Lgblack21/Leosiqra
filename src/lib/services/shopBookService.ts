@@ -1,21 +1,14 @@
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 
-// Usahaku › Buku usaha (Worker /api/member/shops/:id/{book,accounts,transfer,entries}, migrasi 0045).
-// Uang usaha terpisah dari keuangan pribadi: kas usaha sendiri, penjualan & biaya tidak masuk statistik
-// pribadi. Setor modal / ambil uang = transfer di sisi pribadi (bukan pemasukan/pengeluaran).
-
 export type SaleBookInput = {
   channel: string;
   channelType: 'langsung' | 'marketplace';
   payMethod: string | null;
   fees: { label: string; amount: number }[];
   reseller: boolean;
-  /** Marketplace: false = belum cair (belum masuk kas). Jualan langsung selalu langsung masuk kas. */
   settled: boolean;
-  /** Bon / bayar nanti (jualan langsung): tanpa kas, nama pelanggan wajib. */
   bon?: { party: string; wa?: string; due?: string };
-  /** Kas usaha tujuan (wajib kalau sudah cair / jualan langsung). */
   accountId: string | null;
 };
 
@@ -49,15 +42,12 @@ export type BookEntry = {
   product: string | null;
   byName: string | null;
   createdAt: string;
-  /** R3 (migrasi 0047): pembayaran bon → penjualan asal; jatuh tempo; nama pelanggan; WA pelanggan. */
   refId: string | null;
   dueDate: string | null;
   party: string | null;
   wa: string | null;
-  /** Foto nota pada catatan biaya (kunci berkas; berubah kalau fotonya diganti). */
   nota: string | null;
 };
-/** omzet sudah dikurangi retur; selisih = uang lebih/kurang dari tutup kasir. */
 export type BookSum = { omzet: number; fee: number; biaya: number; selisih: number; nota: number };
 export type ShopBook = {
   accounts: ShopAccount[];
@@ -65,13 +55,10 @@ export type ShopBook = {
   pending: BookEntry[];
   today: BookSum;
   month: BookSum;
-  /** Ringkasan rentang yang ditarik (from–to). */
   period: BookSum;
   range: { from: string; to: string };
   truncated: boolean;
-  /** Bon pelanggan aktif (kolom 0047 sudah ada). */
   bonReady: boolean;
-  /** Sudah dibayar per bon (id penjualan → rupiah), untuk bon yang belum lunas. */
   paid: Record<string, number>;
 };
 
@@ -92,7 +79,6 @@ export const entryFromRow = (r: Row): BookEntry => {
     const v = typeof r.payload_json === 'string' ? JSON.parse(r.payload_json) : null;
     if (v && typeof v === 'object') p = v as Row;
   } catch {
-    /* abaikan */
   }
   return {
     id: String(r.id),
@@ -134,7 +120,6 @@ const changed = () => {
 };
 
 export const shopBookService = {
-  /** Pesanan & DP (PRO): belum omzet; DP (opsional) masuk kas. */
   async createOrder(
     shopId: string,
     input: {
@@ -173,7 +158,6 @@ export const shopBookService = {
     });
     changed();
   },
-  /** Pesanan diambil → penjualan (DP jadi pembayaran). Sisa yang tidak dibayar sekarang jadi bon. */
   async orderAmbil(shopId: string, orderId: string, input: { payNow: number; accountId: string | null; due?: string; requestId: string }) {
     const r = await cloudflareApi<{ ok: boolean; id: string; sisa: number }>(`/api/member/shops/${shopId}/entries/${orderId}/ambil`, {
       method: 'POST',
@@ -190,7 +174,6 @@ export const shopBookService = {
     changed();
     return r;
   },
-  /** Terima bayaran bon pelanggan (sebagian/lunas). Ditolak server kalau melebihi sisa. */
   async payBon(shopId: string, entryId: string, input: { amount: number; accountId: string; date?: string; requestId: string }) {
     const r = await cloudflareApi<{ ok: boolean; lunas: boolean }>(`/api/member/shops/${shopId}/entries/${entryId}/pay`, {
       method: 'POST',
@@ -238,7 +221,6 @@ export const shopBookService = {
     await cloudflareApi(`/api/member/shops/${shopId}/accounts/${accountId}`, { method: 'DELETE' });
     changed();
   },
-  /** setor = rekening pribadi → kas usaha; ambil = kas usaha → rekening pribadi; pindah = antar kas usaha. */
   async transfer(
     shopId: string,
     input: {
@@ -269,7 +251,6 @@ export const shopBookService = {
     notifyCollectionChanged('transactions');
     notifyCollectionChanged('accounts');
   },
-  /** Penjualan marketplace cair → masuk kas; net boleh beda dari perkiraan (selisih jadi potongan). */
   async settle(shopId: string, entryId: string, input: { accountId: string; net: number }) {
     await cloudflareApi(`/api/member/shops/${shopId}/entries/${entryId}/settle`, {
       method: 'POST',
@@ -284,7 +265,6 @@ export const shopBookService = {
     notifyCollectionChanged('transactions');
     notifyCollectionChanged('accounts');
   },
-  /** Omzet & biaya buku usaha per bulan (semua usaha) — Pajak Center. */
   async omzet(year: number): Promise<{ month: number; omzet: number; biaya: number }[]> {
     try {
       const r = await cloudflareApi<{ months: Row[] }>(`/api/member/shops/omzet?year=${year}`);

@@ -22,9 +22,7 @@ interface CategorySelectProps {
   onChange: (categoryId: string) => void;
   onSubCategoryChange?: (subCategory: string) => void;
   showBadge?: boolean;
-  /** Sub-kategori terpilih, ditampilkan di tombol (mis. hasil isi otomatis). */
   subValue?: string;
-  /** Versi ringkas (form catat transaksi). */
   size?: 'md' | 'sm';
 }
 
@@ -44,8 +42,6 @@ export const CategorySelect = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // auth.currentUser baru terisi setelah /api/auth/me selesai — saat halaman baru dibuka
-    // komponen ini bisa mount lebih dulu dan daftarnya kosong selamanya. Tunggu user dulu.
     let unsub: (() => void) | undefined;
     let alive = true;
     const start = (uid: string) => {
@@ -82,19 +78,13 @@ export const CategorySelect = ({
     };
   }, []);
 
-  // Satu entri per nama kategori. Kategori yang jenisnya tersimpan berlawanan
-  // (mis. Gaji saat mencatat pengeluaran) disembunyikan; yang belum punya
-  // jenis atau sedang terpilih tetap tampil.
   const kinds = useCategoryKinds();
-  useCategoryStyles(); // gambar ulang saat ikon kategori pilihan user dimuat
+  useCategoryStyles();
   const wantKind = type === 'income' ? 'pemasukan' : 'pengeluaran';
   const uniqueMainCategories = Array.from(new Map(categories.map((c) => [c.category, c])).values()).filter(
     (c) => c.category === value || !kinds[c.category] || kinds[c.category] === wantKind,
   );
 
-  // Sub-kategori bisa berasal dari beberapa baris kategori dengan nama yang sama,
-  // atau (data lama) satu baris dengan sub-kategori digabung tanda koma. Kumpulkan
-  // semua opsi unik supaya user bisa MEMILIH satu, bukan menerima gabungan mentah.
   const getSubCategoryOptions = (categoryName: string) => {
     const options = categories
       .filter((c) => c.category === categoryName)
@@ -106,8 +96,6 @@ export const CategorySelect = ({
 
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
-  // `value` menyimpan NAMA kategori (bukan id) agar konsisten dengan data yang
-  // dikirim ke transaksi/laporan lain, yang membandingkan berdasarkan nama.
   const selectedCategory = categories.find((c) => c.category === value);
 
   useEffect(() => {
@@ -124,7 +112,6 @@ export const CategorySelect = ({
   const handleSelectCategory = (cat: CategoryData) => {
     const subOptions = getSubCategoryOptions(cat.category);
     if (subOptions.length > 1) {
-      // Ada lebih dari satu sub-kategori: minta user memilih salah satu dulu.
       setExpandedCategory(cat.category);
       return;
     }

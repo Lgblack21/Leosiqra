@@ -8,8 +8,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
 
-// Rekap kesehatan setahun untuk persiapan SPT. Biaya kesehatan & premi asuransi pribadi TIDAK
-// mengurangi PPh orang pribadi — rekap ini untuk catatan; polis bernilai tunai masuk daftar harta.
 export function PajakKesehatan({ year }: { year: number }) {
   const { tr, trBebas, kat } = useTeks();
   const [data, setData] = useState<HealthSummary | null>(null);

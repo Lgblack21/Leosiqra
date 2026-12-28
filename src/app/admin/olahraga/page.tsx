@@ -5,8 +5,6 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { GERAKAN } from '@/lib/olahraga/gerakan';
 
-// Admin › Olahragaku: buat ilustrasi 40 gerakan × 4 frame lewat model gambar (sama dengan Cerita), disimpan di R2.
-// Satu permintaan per gambar, berurutan; yang sudah ada dilewati. Perkiraan biaya ±Rp650 per gambar.
 const FRAMES = 4;
 
 export default function AdminOlahragaPage() {

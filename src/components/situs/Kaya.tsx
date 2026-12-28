@@ -1,9 +1,5 @@
 import Link from 'next/link';
 
-/**
- * Kalimat terjemahan yang berisi tautan atau penekanan: "Buka [halaman daftar](/auth/register) atau **masuk**".
- * Ditulis utuh di kamus supaya urutan katanya bebas di tiap bahasa.
- */
 export function Kaya({
   teks,
   isi,
@@ -12,10 +8,8 @@ export function Kaya({
   tabBaru,
 }: {
   teks: string;
-  /** Pengganti {x} yang isinya boleh berisi tanda * atau [ (mis. email yang disamarkan). */
   isi?: Record<string, string>;
   tautan?: string;
-  /** Kelas untuk bagian **…**; tanpa ini jadi huruf tebal biasa. */
   tebal?: string;
   tabBaru?: boolean;
 }) {

@@ -17,11 +17,9 @@ import { reloadCategoryPrefs } from '../categoryEmoji';
 export interface Category {
   id?: string;
   userId: string;
-  category: string; // e.g. Makanan, Transport
-  subCategory: string; // e.g. Makan Siang, Bensin
+  category: string;
+  subCategory: string;
   status: 'VERIFIED' | 'PENDING';
-  // Urutan tampil subkategori di dalam grup kategorinya (drag-to-reorder di
-  // halaman Nama Akun) — lebih kecil tampil lebih dulu.
   sortOrder?: number;
   createdAt: Date;
 }
@@ -38,8 +36,6 @@ export const categoryService = {
     return newDoc.id;
   },
 
-  // Satu kategori + semua subkategorinya dalam SATU request (satu batch D1 di
-  // Worker) dan satu kali "koleksi berubah" — bukan satu request per subkategori.
   async createCategoryGroup(category: string, subCategories: string[]) {
     const res = await cloudflareApi<{ ids?: string[] }>('/api/member/categories', {
       method: 'POST',
@@ -72,8 +68,6 @@ export const categoryService = {
     await deleteDoc(docRef);
   },
 
-  // Simpan urutan baru hasil drag-and-drop sekaligus untuk satu grup kategori
-  // — index tiap id di array jadi sort_order barunya.
   async reorderCategories(ids: string[]) {
     await cloudflareApi('/api/member/categories/reorder', {
       method: 'PUT',
@@ -82,8 +76,6 @@ export const categoryService = {
     notifyCollectionChanged(COLLECTION_NAME);
   },
 
-  // Ganti nama satu grup kategori di semua tempat sekaligus (server):
-  // subkategori, transaksi, anggaran, transaksi berulang, ikon & jenis.
   async renameGroup(from: string, to: string) {
     const res = await cloudflareApi<{ ok: boolean; name: string; transactions: number }>(
       '/api/member/categories/rename',

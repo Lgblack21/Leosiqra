@@ -27,7 +27,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .finally(() => setLoading(false));
   }, [router]);
 
-  // Jika belum authorized, kita kembalikan null agar tidak ada bocoran konten.
   if (loading || !authorized) return null;
 
   return (

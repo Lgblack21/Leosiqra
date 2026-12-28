@@ -13,18 +13,15 @@ interface CategoryBreakdownChartProps {
   data: CategorySlice[];
 }
 
-// Palet kategorikal 8-slot tervalidasi dari skill dataviz (urutan tetap,
-// jangan diacak/di-cycle) — dipakai sama di light & dark, cukup kontras di
-// keduanya (dicek manual, bukan cuma diasumsikan).
 const CATEGORY_COLORS = [
-  '#2a78d6', // blue
-  '#eb6834', // orange
-  '#1baf7a', // aqua
-  '#eda100', // yellow
-  '#e87ba4', // magenta
-  '#008300', // green
-  '#4a3aa7', // violet
-  '#e34948', // red (dipakai buat slot "Lainnya" kalau ada)
+  '#2a78d6',
+  '#eb6834',
+  '#1baf7a',
+  '#eda100',
+  '#e87ba4',
+  '#008300',
+  '#4a3aa7',
+  '#e34948',
 ];
 
 const formatFullIDR = (n: number) =>
@@ -46,9 +43,6 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
   );
 }
 
-// Bar horizontal (bukan pie) — untuk data part-to-whole dengan nama kategori
-// yang bisa panjang (Bahasa Indonesia), bar chart lebih terbaca di layar
-// sempit daripada pie/donut (lihat dataviz skill: choosing-a-form.md).
 export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
   const { kat, ringkas } = useTeks();
   const height = Math.max(data.length * 44, 120);

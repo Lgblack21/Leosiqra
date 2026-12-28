@@ -55,7 +55,6 @@ export default function AppDebtsPage() {
   const paid = useMemo(() => paidByDebt(all), [all]);
   const debts = useMemo(() => all.filter((t) => t.type === 'debt'), [all]);
 
-  // Sisa dalam IDR (rasio amountIDR/amount saat dicatat) untuk ringkasan lintas mata uang.
   const remainingIdr = (t: Transaction) => {
     const r = debtRemaining(t, paid);
     const ratio = t.amount > 0 && Number(t.amountIDR) > 0 ? Number(t.amountIDR) / t.amount : 1;
@@ -72,8 +71,6 @@ export default function AppDebtsPage() {
         debtRemaining(b, paid) - debtRemaining(a, paid) || new Date(b.date).getTime() - new Date(a.date).getTime(),
     );
 
-  // Ambil versi terbaru dari daftar (bukan salinan saat di-tap) supaya sisa &
-  // riwayat di sheet ikut ter-update setelah pembayaran.
   const selected = debts.find((d) => d.id === selectedId) ?? null;
   const selectedPayments = selected ? all.filter((t) => t.relatedType === 'debt' && t.relatedId === selected.id) : [];
 

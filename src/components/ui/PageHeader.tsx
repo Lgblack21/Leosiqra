@@ -1,7 +1,5 @@
 import { cn } from '@/lib/utils';
 
-// Judul halaman standar web member: ikon + judul + subjudul di kiri,
-// aksi (picker, tombol) di kanan; menumpuk vertikal di mobile.
 export function PageHeader({
   icon,
   title,

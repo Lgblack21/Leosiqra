@@ -21,10 +21,8 @@ import {
 import { SubLogo } from '@/components/langganan/SubLogo';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Deteksi = lib/subscriptions radarScan (lokal, tanpa AI). Kelas dark: untuk /app; web memakai .web-dark.
-
 const STEP_MS = 85;
-const CELL = 38; // px per sel
+const CELL = 38;
 const GAP = 6;
 const fmtShortAlat =
   ({ tgl }: AlatTeks) =>
@@ -48,7 +46,6 @@ export function RadarScan({
   const from = addDaysStr(today, -(RADAR_DAYS - 1));
   const hits = useMemo(() => radarScan(transactions, subs, today), [transactions, subs, today]);
 
-  // Peta tanggal → kandidat (logo pertama yang tampil di sel itu).
   const byDay = useMemo(() => {
     const m = new Map<string, RadarHit[]>();
     for (const h of hits) for (const d of h.dates) m.set(d, [...(m.get(d) ?? []), h]);
@@ -56,8 +53,7 @@ export function RadarScan({
   }, [hits]);
   const firstSeen = useMemo(() => new Map(hits.map((h) => [h.id, daysBetween(from, h.dates[0])])), [hits, from]);
 
-  // Grid: kolom mulai Senin minggu `from`.
-  const lead = (new Date(`${from}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 = Senin
+  const lead = (new Date(`${from}T00:00:00Z`).getUTCDay() + 6) % 7;
   const columns = Math.ceil((lead + RADAR_DAYS) / 7);
   const cells = Array.from({ length: columns * 7 }, (_, i) => {
     const col = Math.floor(i / 7);

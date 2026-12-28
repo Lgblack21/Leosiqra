@@ -31,10 +31,9 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
   const [fxRates, setFxRates] = useState<ExchangeRates>({});
   const leo = useLeoPrefs();
   const [hidden, toggleHidden] = useBalanceVisibility();
-  // Jam diisi di klien saja (static export) — sebelum itu langit siang.
   const [clock, setClock] = useState<Date | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- jam perangkat, baru ada di klien (static export)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setClock(new Date());
     const id = window.setInterval(() => setClock(new Date()), 5 * 60_000);
     return () => window.clearInterval(id);
@@ -52,14 +51,11 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
     0,
   );
 
-  // Bulan berjalan — sama seperti kartu ringkasan di dashboard web.
   const now = new Date();
   const monthTx = transactions.filter((t) => {
     const d = new Date(t.date);
     return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   });
-  // Pemasukan/pengeluaran riil (sama dengan dashboard web): transfer antar
-  // rekening sendiri & beli/jual investasi tidak dihitung.
   const income = monthTx
     .filter((t) => t.type === 'pemasukan' && !isInvestmentFlow(t))
     .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
@@ -67,8 +63,6 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
     .filter((t) => t.type === 'pengeluaran' && !isInvestmentFlow(t))
     .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
 
-  // Latar sama persis dengan kartu sapaan Ringkasan web: ilustrasi tema bulan / tanggal merah
-  // (public/hero), langit ikut jam, matahari/bulan bergerak.
   const at = clock ?? new Date(2026, 0, 15, 12);
   const holiday = clock && leo.seasonal ? currentHoliday(clock) : null;
   const month = monthTheme(at);
@@ -77,7 +71,6 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
   const sky = skyGradient(skyPeriod(at.getHours()), theme);
 
   return (
-    // Kartu rekening utama: langit ikut jam di atas, ringkasan bulan & pintasan di bawah.
     <div className="overflow-hidden rounded-3xl bg-white shadow-[0_18px_40px_-18px_rgba(15,23,42,0.55)] ring-1 ring-white/20 dark:bg-slate-900 dark:ring-white/10">
       <div className={cn('relative min-h-[164px] overflow-hidden bg-gradient-to-b px-5 pb-12 pt-4 text-white', sky)}>
         <SkyScene now={clock} place={month.place} theme={theme} image={clock ? heroImg : null} />

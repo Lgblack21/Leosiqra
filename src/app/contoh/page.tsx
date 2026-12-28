@@ -25,12 +25,9 @@ import { mulaiDemo } from '@/lib/demo/sesi';
 import { FITUR, GOALS, type GoalId } from '@/lib/fiturCatalog';
 import { cn } from '@/lib/utils';
 
-// Pintu masuk demo. Aplikasinya sendiri yang asli (/dashboard, /app), dengan data rekaan yang hidup
-// di tab ini saja. Lihat src/demo (server demo) dan lib/demo/sesi.ts.
 type Tampilan = 'web' | 'hp';
 type Menu = { key: string; label: string; sub: string; href: string; appHref?: string; icon: LucideIcon; goal: GoalId };
 
-// Halaman yang tidak ada di katalog fitur (dibuka dari menu utama atau dari dalam fitur lain).
 const TAMBAHAN: Menu[] = [
   { key: 'kartu', label: 'Kartu kredit', sub: 'Tagihan dan sisa limit', href: '/cards', appHref: '/app/cards', icon: CreditCard, goal: 'catat' },
   { key: 'hutang', label: 'Hutang & piutang', sub: 'Cicilan dan yang belum dibayar', href: '/transactions/debt', appHref: '/app/debts', icon: HandCoins, goal: 'catat' },

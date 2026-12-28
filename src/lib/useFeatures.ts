@@ -4,17 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { cloudflareApi } from './cloudflare-api';
 import { DEFAULT_FEATURES, normalizeFeatures, type FeatureId } from './features';
 
-// Fitur aktif user (urutan = urutan di menu samping). Disimpan di server
-// ($.prefs.features); satu salinan di memori dibagi Sidebar & panel Fitur
-// supaya perubahan langsung terlihat di keduanya tanpa muat ulang.
-
 const EVENT = 'leosiqra:features-changed';
 let shared: FeatureId[] | null = null;
 let loading: Promise<FeatureId[]> | null = null;
 
 const load = () => {
   loading ??= cloudflareApi<{ item?: { features?: FeatureId[] | null } }>('/api/member/preferences')
-    // Id fitur yang sudah dihapus (mis. 'kartu') dibuang & 'hutang' → Kekayaan, supaya hitungan & menu pas.
     .then((r) => (shared = normalizeFeatures(r.item?.features ?? DEFAULT_FEATURES)))
     .catch(() => {
       loading = null;
@@ -23,9 +18,6 @@ const load = () => {
   return loading;
 };
 
-// Ambil ulang dari server (panel Fitur dibuka / tab aktif lagi) — perubahan
-// dari perangkat atau tab lain tidak tertinggal. Tidak menimpa saat ada simpan
-// yang sedang berjalan.
 let saving = 0;
 const refresh = async () => {
   if (saving) return;
@@ -36,7 +28,6 @@ const refresh = async () => {
     loading = Promise.resolve(ids);
     if (!shared || ids.join() !== shared.join()) publish(ids);
   } catch {
-    /* offline — pakai yang ada */
   }
 };
 
@@ -69,7 +60,6 @@ export function useFeatures() {
     };
   }, []);
 
-  // Optimistis: menu langsung berubah, dikembalikan kalau server menolak.
   const save = useCallback(async (next: FeatureId[]) => {
     const before = shared ?? DEFAULT_FEATURES;
     publish(next);

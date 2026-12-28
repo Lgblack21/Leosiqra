@@ -5,7 +5,6 @@ import { LanggananView } from '@/components/langganan/LanggananView';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Langgananku — memantau langganan (Netflix, Spotify, internet, …) + Radar.
 export default function LanggananPage() {
   const { tr } = useTeks();
   const { toast } = useFeedback();

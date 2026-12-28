@@ -48,10 +48,6 @@ import {
 import { DOKUMEN, DEFAULT_SETTINGS, loadTaxSettings, saveTaxSettings, type TaxSettings } from '@/lib/pajak/settings';
 import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Pajak Center (3.25.0): estimasi PPh orang pribadi yang benar-benar bisa dipakai — PPh final UMKM 0,5%
-// dari omzet Usahaku, asisten SPT Tahunan (karyawan/usaha/campuran), kalender tenggat, harta & utang,
-// setelan tersimpan di akun. Estimasi, bukan nasihat pajak resmi.
-
 type TabId = 'ringkasan' | 'umkm' | 'spt' | 'harta' | 'kalender';
 const TABS: { id: TabId; label: Teks; icon: typeof LayoutDashboard }[] = [
   { id: 'ringkasan', label: 'Ringkasan', icon: LayoutDashboard },
@@ -64,7 +60,6 @@ const TABS: { id: TabId; label: Teks; icon: typeof LayoutDashboard }[] = [
 const amt = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
 const pad = (n: number) => String(n).padStart(2, '0');
 const TGL = { day: 'numeric', month: 'long', year: 'numeric' } as const;
-// Judul tenggat dirakit ulang saat tampil; lib/pajak & berkas Excel tetap Indonesia.
 const judulTenggat = (t: Tenggat, { tr, trBebas, tgl }: AlatTeks) =>
   t.kind === 'umkm'
     ? tr('Setor PPh final UMKM masa {a}', { a: tgl(new Date(2000, Number(t.key.slice(5)) - 1, 1), { month: 'long' }) })
@@ -104,7 +99,6 @@ export function PajakCenter() {
       .catch(() => {});
   }, []);
 
-  // Setelan per tahun pajak.
   useEffect(() => {
     let alive = true;
     loadedYear.current = null;
@@ -138,7 +132,6 @@ export function PajakCenter() {
     [year],
   );
 
-  // Data transaksi tahun ini + posisi harta/utang (sama dengan versi lama).
   useEffect(() => {
     const subs: (() => void)[] = [];
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -185,8 +178,6 @@ export function PajakCenter() {
     };
   }, [year]);
 
-  // Buku usaha Usahaku (kas usaha terpisah, 3.28.0+) tidak lagi masuk transaksi pribadi → ambil omzet bruto
-  // & biaya per bulan dari buku usaha lalu dijumlahkan dengan catatan lama.
   const [bookMonths, setBookMonths] = useState<{ month: number; omzet: number; biaya: number }[]>([]);
   useEffect(() => {
     let alive = true;
@@ -196,7 +187,6 @@ export function PajakCenter() {
     };
   }, [year]);
 
-  // ── Angka otomatis dari catatan
   const auto = useMemo(() => {
     const omzet = Array(12).fill(0) as number[];
     let gaji = 0;
@@ -247,7 +237,6 @@ export function PajakCenter() {
     [s, gajiBruto, omzetSetahun, auto.biayaUsaha, zakat],
   );
 
-  // ── Harta & utang (posisi terkini, IDR)
   const toIDR = useCallback((n: number, cur?: string) => exchangeRateService.convert(n, cur || 'IDR', 'IDR', fx), [fx]);
   const harta = useMemo(
     () => [
@@ -321,7 +310,6 @@ export function PajakCenter() {
     <div className="pajak-root mx-auto max-w-6xl px-4 pb-24 pt-5 md:px-8 md:pt-8">
       <style>{`@media print { .pajak-noprint { display: none !important; } .pajak-root { padding: 0 !important; max-width: none !important; } }`}</style>
 
-      {/* Kepala */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="fs-12 font-bold uppercase tracking-[0.16em] text-indigo-500">{tr('Pajak Center')}</p>
@@ -362,7 +350,6 @@ export function PajakCenter() {
         <p className="mt-2 fs-12 font-semibold text-rose-600">{tr('Excel gagal dibuat. Coba lagi.')}</p>
       )}
 
-      {/* Hero */}
       <motion.section
         initial={reduce ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -440,7 +427,6 @@ export function PajakCenter() {
         </div>
       </motion.section>
 
-      {/* Tab */}
       <nav className="pajak-noprint no-scrollbar sticky top-0 z-10 -mx-4 mt-5 flex gap-1 overflow-x-auto bg-[#f6f7fb]/95 px-4 py-2 md:mx-0 md:rounded-full md:bg-white md:p-1.5 md:shadow-sm md:ring-1 md:ring-slate-200">
         {TABS.map((t) => (
           <button
@@ -1006,7 +992,6 @@ export function PajakCenter() {
   );
 }
 
-// ── Komponen kecil
 function Chip({ tone, children }: { tone: 'amber' | 'emerald' | 'slate'; children: React.ReactNode }) {
   const c = {
     amber: 'bg-amber-100 text-amber-800',
@@ -1341,7 +1326,6 @@ function Disclaimer() {
 function CopyBox({ spt, s }: { spt: ReturnType<typeof hitungSpt>; s: TaxSettings }) {
   const { tr } = useTeks();
   const [done, setDone] = useState(false);
-  // Sengaja tetap Indonesia: ditempel ke formulir Coretax yang berbahasa Indonesia.
   const text = [
     `Status PTKP: ${s.status}/${s.tanggungan}`,
     s.karyawan ? `Penghasilan bruto: ${spt.brutoGaji}` : null,

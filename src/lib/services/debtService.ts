@@ -4,12 +4,8 @@ import { notifyCollectionChanged } from '../cf-firestore';
 import type { Transaction } from './transactionService';
 import type { DebtDue } from '@/lib/debtDue';
 
-// Jenis hutang disimpan di sub_category — Dashboard memakai "Kartu Kredit"
-// untuk memisahkan tagihan kartu dari hutang lainnya (sama dengan DebtModal web).
 export const DEBT_KINDS = ['Kartu Kredit', 'Pinjol', 'Paylater', 'Bank / KTA', 'Perorangan', 'Lainnya'] as const;
 
-// Sisa tagihan = pokok − total pembayaran yang ditautkan (related_type 'debt').
-// Rumus yang sama dengan halaman web Hutang & Piutang.
 export const paidByDebt = (transactions: Transaction[]) => {
   const map = new Map<string, number>();
   for (const t of transactions) {
@@ -27,7 +23,6 @@ export const debtRemaining = (debt: Transaction, paid: Map<string, number>) => {
 export type SplitResult = { ids: string[]; shares: { name: string; amount: number }[]; myShare: number };
 
 export const debtService = {
-  /** Patungan: satu tagihan → piutang per orang (+ bagianku), atomik di server. */
   async split(input: {
     requestId: string;
     total: number;
@@ -60,9 +55,6 @@ export const debtService = {
     return res;
   },
 
-  // Bayar cicilan / lunasi lewat endpoint server (atomik; server menghitung
-  // sisa & memotong nominal yang melebihi sisa). accountId hanya wajib untuk
-  // catatan lama yang tidak punya rekening valid (server membalas needAccount).
   async pay(debtId: string, input: { amount: number; accountId?: string; date?: string }) {
     const result = await cloudflareApi<{ ok: boolean; paid: number; remaining: number; settled: boolean }>(
       `/api/member/debts/${debtId}/pay`,
@@ -80,22 +72,18 @@ export const debtService = {
     return result;
   },
 
-  // Catat hutang/piutang baru (belum lunas). Saldo rekening langsung ikut
-  // berubah di server (piutang keluar, hutang tunai masuk; kartu kredit/
-  // paylater tidak), sama seperti DebtModal web.
   async create(input: {
     isHutang: boolean;
     kind: string;
     lenderName: string;
     amount: number;
     accountId: string;
-    date: string; // YYYY-MM-DD
+    date: string;
     note?: string;
     currency?: string;
     due?: DebtDue | null;
   }) {
     const category = input.isHutang ? 'Hutang' : 'Piutang';
-    // Tanpa internet (PWA/APK) disimpan di HP dan terkirim sendiri saat online.
     const result = await kirimCatatan({
       jenis: 'transaksi',
       path: '/api/member/transactions',

@@ -12,9 +12,6 @@ interface MonthPickerProps {
   className?: string;
 }
 
-// Dropdown kustom (bukan <input type="month"> native) supaya tampilannya konsisten
-// dengan desain aplikasi, bukan kalender bawaan OS/browser — lihat juga YearPicker
-// yang dipakai sebagai referensi gaya.
 export const MonthPicker = ({ value, onChange, className }: MonthPickerProps) => {
   const { tr, tgl } = useTeks();
   const [isOpen, setIsOpen] = useState(false);

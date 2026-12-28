@@ -17,7 +17,6 @@ import { cn } from '@/lib/utils';
 import { Tebal } from '@/components/peta/Tebal';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Lokasi & privasi Peta Belanja. Setelan otomatis & zona privat tersimpan HANYA di perangkat ini.
 export function LocationSettings({
   items,
   onClose,
@@ -43,7 +42,6 @@ export function LocationSettings({
       setAuto(false);
       return;
     }
-    // Minta izin lokasi sekarang, supaya saat mencatat tidak tiba-tiba muncul pop-up.
     setBusy(true);
     try {
       await currentPosition();

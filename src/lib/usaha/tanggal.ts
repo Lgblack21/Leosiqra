@@ -4,13 +4,11 @@ import { parseYmd } from '@/lib/hariLibur';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-/** "22 Des" (tahun hanya kalau bukan tahun ini), selalu bahasa Indonesia. */
 export const fmtDay = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);
   return `${d} ${BULAN[(m || 1) - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ''}`;
 };
 
-/** fmtDay mengikuti bahasa aktif. */
 export function useFmtDay(): (s: string) => string {
   const { b, tgl } = useTeks();
   return useMemo(
@@ -31,7 +29,6 @@ export function useFmtDay(): (s: string) => string {
 
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-/** Tanggal jadwal pinjaman: "Sen, 22 Des" / "22 Des" (tahun hanya kalau bukan tahun ini), mengikuti bahasa aktif. */
 export function useTglJadwal(): (s: string, hari?: boolean) => string {
   const { b, tgl } = useTeks();
   return useMemo(

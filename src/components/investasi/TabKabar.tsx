@@ -25,9 +25,6 @@ import { cn, formatIDR } from '@/lib/utils';
 import type { InvestTab } from '@/components/investasi/InvestShell';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Berita dari RSS lewat Worker (/api/member/kabar, sudah disaring); judul & cuplikan asli, tidak ditulis ulang.
-// "Buat kamu" dihitung dari lib/sbnData (angka resmi), bukan dari berita.
-
 export type KabarItem = {
   id: string;
   title: string;
@@ -52,8 +49,6 @@ const TOPIC: Record<string, { label: Teks; icon: typeof Percent; tone: string }>
   waspada: { label: 'Waspada', icon: ShieldAlert, tone: 'bg-rose-50 text-rose-700' },
   ekonomi: { label: 'Ekonomi', icon: TrendingUp, tone: 'bg-emerald-50 text-emerald-700' },
 };
-// Bagian keuangan pribadi yang biasanya tersentuh topik ini (umum, bukan
-// tafsiran isi berita).
 const AFFECTS: Record<string, Teks[]> = {
   bunga: ['Tabungan', 'Deposito', 'Cicilan'],
   sbn: ['Investasi', 'Pendapatan pasif'],
@@ -65,7 +60,6 @@ const AFFECTS: Record<string, Teks[]> = {
   waspada: ['Keamanan uangmu'],
   ekonomi: ['Belanja harian'],
 };
-// Skor dari Worker → 1..5 titik relevansi.
 const level = (score = 0) => Math.max(1, Math.min(5, Math.ceil(score / 3)));
 const HARI_BULAN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 const shortId = (n: number) =>

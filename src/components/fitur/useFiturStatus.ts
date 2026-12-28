@@ -18,8 +18,6 @@ type Sub = { amount: number; currency?: string; cycle: string; status?: string }
 const PER_MONTH: Record<string, number> = { mingguan: 52 / 12, bulanan: 1, '3bulan': 1 / 3, tahunan: 1 / 12 };
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-// Status singkat per fitur dari data user sendiri. Semua sumber opsional: yang gagal dimuat
-// cukup kembali ke subjudul biasa, halaman tetap tampil.
 export function useFiturStatus() {
   const fin = useFinance();
   const [canvases, setCanvases] = useState<CanvasMeta[] | null>(null);
@@ -145,7 +143,6 @@ export function useFiturStatus() {
     }
     if (subs) {
       const aktif = subs.filter((x) => x.status !== 'batal');
-      // Langganan mata uang asing dikonversi ke Rupiah (kurs belum ada → tidak dihitung, bukan dianggap Rp).
       const per = aktif.reduce(
         (s, x) => s + (subAmountIDR(Number(x.amount) || 0, x.currency || 'IDR', rates) ?? 0) * (PER_MONTH[x.cycle] ?? 1),
         0,

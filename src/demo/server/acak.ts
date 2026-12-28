@@ -1,4 +1,3 @@
-/** Angka acak yang selalu sama untuk kunci yang sama, jadi isi demo konsisten untuk tanggal yang sama. */
 export const acak = (kunci: string) => {
   let h = 1779033703 ^ kunci.length;
   for (let i = 0; i < kunci.length; i++) {

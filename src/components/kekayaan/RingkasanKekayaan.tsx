@@ -42,9 +42,7 @@ import { cn, formatIDR } from '@/lib/utils';
 import type { KekayaanTab } from '@/components/kekayaan/KekayaanShell';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Semua angka dari lib/netWorth (rumus sama dengan Rekening, Investasiku & panel Hutang).
-
-const HIDE_KEY = 'leosiqra-hide-balance'; // sama dengan halaman Rekening
+const HIDE_KEY = 'leosiqra-hide-balance';
 const RANGES = [
   { id: 30, label: '1B' },
   { id: 90, label: '3B' },
@@ -107,10 +105,9 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- preferensi lokal baru terbaca setelah hydrate (static export)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setHidden(localStorage.getItem(HIDE_KEY) === '1');
     } catch {
-      /* storage diblokir */
     }
     exchangeRateService.getLatestRates().then(setFx).catch(console.error);
     let alive = true;
@@ -139,7 +136,6 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
         .then((v) => alive && setGoals(v))
         .catch(() => alive && setGoals([]));
     };
-    // Barangku (migrasi 0023) — gagal/tabel belum ada = dianggap kosong, ringkasan tetap tampil.
     const loadItems = () =>
       itemService
         .list()
@@ -178,7 +174,6 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
       try {
         localStorage.setItem(HIDE_KEY, h ? '0' : '1');
       } catch {
-        /* abaikan */
       }
       return !h;
     });
@@ -689,7 +684,7 @@ export function RingkasanKekayaan({ go, onAddAccount }: { go: (t: KekayaanTab) =
                   onClick={() => go('koleksi')}
                   icon={
                     marketImage(c) ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- kartu TCGdex
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img src={marketImage(c) ?? ''} alt="" className="h-full w-auto rounded-sm object-contain" />
                     ) : (
                       <Layers size={18} className="text-violet-600" />
@@ -1127,7 +1122,6 @@ function Empty({ text, onAdd, label }: { text: string; onAdd: () => void; label:
 }
 
 function Gauge({ ratio, reduce }: { ratio: number; reduce: boolean }) {
-  // Setengah lingkaran: 0% (kiri) … 100%+ (kanan). Warna ikut ambang yang sama dengan teks saran.
   const p = Math.min(1, Math.max(0, ratio));
   const color = ratio > 0.5 ? '#f43f5e' : ratio > 0.3 ? '#f59e0b' : '#10b981';
   const L = Math.PI * 40;

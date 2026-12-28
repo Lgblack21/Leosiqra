@@ -55,9 +55,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 type AuthState = 'loading' | 'ok' | 'unauth';
 type TxType = 'pengeluaran' | 'pemasukan';
 
-// "50000.5" -> "50,000.5" (koma ribuan, titik desimal — gaya internasional,
-// supaya nominal mata uang asing seperti USD "4.5" gampang diketik apa
-// adanya). Input disimpan sebagai angka polos; format hanya untuk tampilan.
 const groupDigits = (raw: string) => {
   if (!raw) return raw;
   const [intPart, decPart] = raw.split('.');
@@ -70,8 +67,6 @@ const groupDigits = (raw: string) => {
 export default function InputCepatPage() {
   const { tr, trBebas, kat, tgl, b } = useTeks();
   const [authState, setAuthState] = useState<AuthState>('loading');
-  // ?mulai=suara|foto|tempel dari tombol + (Cara catat utama) atau Shortcut
-  // iPhone; ?teks=… = teks dikte / SMS bank dari Shortcut.
   const [autoStart] = useState<'suara' | 'foto' | 'tempel' | undefined>(() => {
     if (typeof window === 'undefined') return undefined;
     const m = new URLSearchParams(window.location.search).get('mulai');
@@ -87,56 +82,41 @@ export default function InputCepatPage() {
   const me = useMyAvatar();
 
   const [type, setType] = useState<TxType>('pengeluaran');
-  const [amount, setAmount] = useState(''); // digit murni
+  const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState('');
   const [category, setCategory] = useState('');
   const [subCategory, setSubCategory] = useState('');
   const [note, setNote] = useState('');
-  // null = hari ini (tanggal ditentukan server, WIB).
   const [date, setDate] = useState<string | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [hint, setHint] = useState<{ source: DraftSource; text?: string } | null>(null);
-  // Foto struk dari scan AI (disimpan server) — ditautkan setelah transaksi tersimpan.
   const [attachmentId, setAttachmentId] = useState<string | undefined>();
-  // Peta Belanja: tempat dari struk + lokasi transaksi (otomatis/manual).
   const [struk, setStruk] = useState<StrukPlace>(null);
   const place = usePlaceDraft({ type, date: date ?? undefined, struk });
   const [undoItem, setUndoItem] = useState<UndoItem | null>(null);
   const [uid, setUid] = useState('');
-  // Masuk lewat Input Cepat = sesi khusus input: tanpa jalan ke beranda/profil/rekening
-  // (server juga menolak semua selain mencatat).
   const [khususInput, setKhususInput] = useState(false);
-  // Nominal "meletup" sebentar saat terisi dari ketik pintar / suara / struk.
   const amountControls = useAnimationControls();
 
-  // Tombol kembali: menu utama sesuai perangkat (HP → /app, tablet/komputer → web).
   const [homeHref, setHomeHref] = useState('/app');
   useEffect(() => {
     setHomeHref(homePathForDevice());
   }, []);
-  // Tautan lain ikut perangkat yang sama: HP (PWA/APK) ke halaman /app, tablet/komputer ke web.
   const diHp = homeHref.startsWith('/app');
-  // Di HP, tautan ke halaman web (mis. "Lihat halaman Anggaran") dibuka versi HP-nya.
   useAppLinkGuard(diHp);
   const linkProfil = diHp ? '/app/profile' : '/dashboard?pengaturan=profil';
   const linkRekening = diHp ? '/app/wallet' : '/rekening';
-  // Kategori dikelola di sheet di halaman ini sendiri — tidak keluar dari PWA Input Cepat.
   const [kelolaKategori, setKelolaKategori] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // Popup notifikasi auto-tutup — sukses lebih cepat (form sudah siap dipakai
-  // lagi buat input cepat berikutnya), gagal lebih lama supaya sempat dibaca.
   useEffect(() => {
     if (!feedback) return;
     const timer = setTimeout(() => setFeedback(null), feedback.ok ? 1800 : 5000);
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  // Pakai onAuthStateChanged (bukan panggil /api/auth/me langsung) supaya
-  // auth.currentUser terisi — dibutuhkan CategorySelect (kategori yang sama
-  // dengan Input Harian) untuk query kategori milik user.
   useEffect(() => {
     let unsubProfile: (() => void) | undefined;
     let unsubAcc: (() => void) | undefined;
@@ -161,8 +141,6 @@ export default function InputCepatPage() {
           .catch(() => setAccounts([]));
       loadAccounts();
 
-      // Transaksi dipakai untuk menghitung sisa limit kartu kredit/paylater —
-      // lihat lib/creditCard.ts, kolom `balance` kartu kredit bukan saldo kas.
       const loadTransactions = () =>
         transactionService
           .getUserTransactions(u.uid)
@@ -172,9 +150,6 @@ export default function InputCepatPage() {
 
       unsubProfile = subscribeUserProfile(u.uid, setProfile);
 
-      // getUserAccounts/getUserTransactions cuma fetch sekali — refetch manual
-      // tiap ada tambah rekening/transaksi baru/hapus di mana pun (termasuk
-      // dari halaman ini sendiri) supaya tidak perlu reload manual.
       unsubAcc = subscribeToCollectionChanges('accounts', loadAccounts);
       unsubTrx = subscribeToCollectionChanges('transactions', loadTransactions);
     });
@@ -200,9 +175,6 @@ export default function InputCepatPage() {
 
   const selectedAccount = useMemo(() => accounts.find((a) => a.id === accountId), [accounts, accountId]);
 
-  // Kartu kredit/paylater dimodelkan sebagai limit, bukan saldo kas — jadi
-  // tampilkan sisa limit (dihitung dari transaksi) alih-alih kolom `balance`
-  // mentah (yang memang 0 untuk kartu kredit), sama seperti halaman Rekening.
   const creditUsageByAccount = useMemo(() => {
     const map = new Map<string, ReturnType<typeof computeCreditUsage>>();
     accounts
@@ -214,13 +186,8 @@ export default function InputCepatPage() {
   }, [accounts, transactions]);
 
   const amountNumber = Number(amount || '0');
-  // category wajib — kolom transactions.category di D1 punya constraint
-  // NOT NULL, submit tanpa kategori gagal di server dengan error generik.
   const canSubmit = amountNumber > 0 && Boolean(selectedAccount) && category.trim().length > 0 && !submitting;
 
-  // Transaksi hari ini (kalender lokal), dipisah per jenis — daftar ini yang
-  // dipakai BAIK buat kartu total maupun daftar rincian pas diklik, supaya
-  // angka total dan daftarnya dijamin selalu sinkron (satu sumber data).
   const todayTransactions = useMemo(() => {
     const now = new Date();
     const pengeluaran: Transaction[] = [];
@@ -264,7 +231,6 @@ export default function InputCepatPage() {
     return toLocalDateString(d);
   })();
 
-  // Isi form dari ketik pintar / suara / foto struk — tidak langsung disimpan.
   const applyDraft = (draft: QuickDraft, source: DraftSource, info?: string) => {
     if (draft.type) setType(draft.type);
     if (draft.amount) {
@@ -290,7 +256,6 @@ export default function InputCepatPage() {
 
   const saved = (id: string, label: string) => {
     setUndoItem({ id, label });
-    // Reset field yang berubah-ubah; sisakan type/akun/kategori untuk input cepat berikutnya.
     setAmount('');
     setNote('');
     setDate(null);
@@ -306,8 +271,6 @@ export default function InputCepatPage() {
     setFeedback(null);
     setSubmitting(true);
     try {
-      // quickTxService: transaksi + saldo atomik di server, lalu memberi tahu
-      // halaman lain (Rekening, Kartu Saya, dst) supaya langsung ter-update.
       const res = await quickTxService.create({
         type,
         amount: amountNumber,
@@ -368,7 +331,6 @@ export default function InputCepatPage() {
     <>
       <SplashScreen ready userName={profile?.name} userPhoto={profile?.photoURL} />
       <div className="app-page relative min-h-screen flex flex-col">
-        {/* Pita kepala berwarna tema — gaya yang sama dengan aplikasi HP (/app). */}
         <AppTopBand
           wadah="max-w-md md:max-w-5xl px-5 md:px-8"
           className="md:pb-14"
@@ -390,7 +352,6 @@ export default function InputCepatPage() {
                 className="flex items-center gap-3 min-w-0"
               >
                 <div className="w-10 h-10 rounded-full bg-white/20 shrink-0 overflow-hidden ring-2 ring-white/40">
-                  {/* Foto/avatar Leo dari profil terkini — sama dengan web & app HP. */}
                   {me ? (
                     <UserAvatar avatar={me.avatar} photoURL={me.photoURL} name={me.name || profile?.name} size={40} />
                   ) : (
@@ -426,7 +387,6 @@ export default function InputCepatPage() {
             </button>
           }
         >
-          {/* Ringkasan hari ini di atas pita (ketuk = rinciannya). */}
           <div className="mt-4 grid grid-cols-2 gap-2.5 md:max-w-md md:ml-auto">
             {(
               [
@@ -458,7 +418,6 @@ export default function InputCepatPage() {
         <div className="app-lembar relative -mt-7 flex-1 rounded-t-[28px]">
           <div className="stagger-in relative w-full max-w-md md:max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-8 pb-36 md:pb-12">
             <div className="grid gap-4 md:gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:items-start">
-              {/* Kolom kiri: ketik pintar + nominal */}
               <div className="space-y-4 min-w-0">
                 <div>
                   <SmartBar ctx={ctx} onDraft={applyDraft} autoStart={autoStart} initialText={initialText} />
@@ -534,7 +493,6 @@ export default function InputCepatPage() {
                         onChange={setAmount}
                         placeholder="0"
                         aria-label={tr('Nominal')}
-                        // Lebar mengikuti panjang angka supaya kode mata uang menempel di depannya.
                         style={{ width: `${Math.max(1, groupDigits(amount).length) + 0.5}ch` }}
                         className="max-w-[75%] min-w-0 text-[42px] md:text-6xl leading-none font-black bg-transparent outline-none text-white caret-white placeholder:text-white/40 tabular-nums text-left"
                       />
@@ -595,7 +553,6 @@ export default function InputCepatPage() {
                   )}
                 </div>
 
-                {/* Catatan terakhir hari ini — sumber data sama dengan total di header. */}
                 <div className="hidden md:block bg-white rounded-3xl border border-slate-100 shadow-sm p-4">
                   {(() => {
                     const list = (
@@ -654,7 +611,6 @@ export default function InputCepatPage() {
                 </div>
               </div>
 
-              {/* Kolom kanan: rekening, kategori, catatan, simpan */}
               <div className="space-y-4 min-w-0">
                 <div className="bg-white rounded-3xl border border-slate-100 shadow-sm divide-y divide-slate-100">
                   <div className="p-4">
@@ -676,7 +632,6 @@ export default function InputCepatPage() {
                         )}
                       </p>
                     ) : (
-                      // Rekening sebagai deretan kartu yang bisa digeser — pilih dengan satu ketukan.
                       <div className="-mx-4 px-4 flex gap-2 overflow-x-auto snap-x scroll-px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {accounts.map((a) => {
                           const isSelected = a.id === accountId;
@@ -728,8 +683,6 @@ export default function InputCepatPage() {
                     )}
                   </div>
 
-                  {/* Kategori — picker yang sama dengan Input Harian, supaya daftar
-                  kategori & sub-kategorinya konsisten di seluruh aplikasi. */}
                   <div className="p-4">
                     <CategorySelect
                       label={tr('Kategori')}
@@ -763,7 +716,6 @@ export default function InputCepatPage() {
                   {type === 'pengeluaran' ? <div className="px-4 py-3">{place.chip}</div> : null}
                 </div>
 
-                {/* Simpan: menempel di bawah layar HP, menyatu di kolom kanan di tablet/komputer. */}
                 <div className="qc-bawah fixed md:static bottom-0 inset-x-0 z-30 pt-6 md:pt-0 pb-[calc(env(safe-area-inset-bottom)+20px)] md:pb-0 px-5 md:px-0">
                   <div className="max-w-md md:max-w-none mx-auto">
                     <button
@@ -808,8 +760,6 @@ export default function InputCepatPage() {
 
         <UndoToast item={undoItem} onUndo={(item) => quickTxService.undo(item.id)} onDone={() => setUndoItem(null)} />
 
-        {/* Popup notifikasi hasil simpan — menggantikan banner inline supaya
-          lebih kelihatan di layar kecil dan tidak mendorong-dorong layout. */}
         <AnimatePresence>
           {feedback && (
             <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-5 pointer-events-none">
@@ -845,9 +795,6 @@ export default function InputCepatPage() {
           )}
         </AnimatePresence>
 
-        {/* Rincian transaksi hari ini — daftar ini dihitung dari sumber data yang
-          SAMA dengan kartu total di atas (todayTransactions), jadi angka total
-          dan daftarnya dijamin selalu cocok. */}
         <Modal
           isOpen={showTodayList}
           onClose={() => setShowTodayList(false)}

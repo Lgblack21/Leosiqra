@@ -1,16 +1,10 @@
-// Pengenalan suara lintas platform. Plugin @capacitor-community/speech-recognition
-// hanya punya implementasi native (di web semua method melempar "not
-// implemented"), jadi di browser/PWA pakai Web Speech API bawaan browser
-// (Chrome Android, Safari iOS 14.5+). Dipakai Input Cepat & asisten Voice.
 import { mintaIzin } from '@/lib/mintaIzin';
 import { KODE_BUTUH_IZIN } from '@/lib/persetujuan';
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeech } from '@capacitor-community/speech-recognition';
 
 export interface SpeechCallbacks {
-  /** Transkrip sementara/terbaru selama bicara. */
   onPartial: (text: string) => void;
-  /** Sesi selesai (berhenti sendiri atau dihentikan) — teks final. */
   onEnd: (text: string) => void;
   onError: (message: string) => void;
 }
@@ -47,9 +41,6 @@ const webCtor = (): WebRecognitionCtor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-// Perekam sendiri (mic → WAV → transkripsi di server) dipakai lebih dulu di semua platform:
-// mesin suara bawaan HP (Android/iOS) di dalam WebView/PWA terbukti sering hanya jalan
-// sekali per buka aplikasi. Kalau server/izin bermasalah, jatuh ke mesin bawaan.
 let recorderBroken = false;
 const recorderSupport = () =>
   typeof window !== 'undefined' &&
@@ -71,8 +62,6 @@ const WEB_ERRORS: Record<string, string> = {
   network: 'Pengenalan suara butuh koneksi internet.',
 };
 
-// Pesan error Android (teks dari plugin) → bahasa awam. null = bukan error
-// (mis. tidak ada kata yang dikenali) → sesi selesai dengan teks kosong.
 const NATIVE_ERRORS: [RegExp, string | null][] = [
   [/no match|didn't understand/i, null],
   [/no speech input/i, 'Tidak terdengar suara. Coba lagi lebih dekat ke mikrofon.'],
@@ -101,14 +90,6 @@ export const startSpeech = async (
   if (support === 'recorder') return startRecorder(cb, bahasa);
 
   if (support === 'native') {
-    // Plugin @capacitor-community/speech-recognition 7 di Android:
-    // - stop() tidak pernah resolve;
-    // - dengan partialResults:true, call start() langsung resolve sehingga error
-    //   recognizer berikutnya (busy/no match/client error) DIBUANG diam-diam —
-    //   di HP terlihat "mic nyala tapi tidak merekam" pada rekaman kedua.
-    // Karena itu dipakai mode partialResults:false: start() baru resolve saat
-    // hasil final ada (matches) atau reject dengan pesan error, tiap sesi punya
-    // promise sendiri. Teks muncul setelah selesai bicara (bukan per kata).
     try {
       const { available } = await NativeSpeech.available();
       if (!available) throw new Error('Perangkat ini tidak mendukung pengenalan suara.');
@@ -121,7 +102,6 @@ export const startSpeech = async (
     let done = false;
     let latest = '';
     let stopTimer: ReturnType<typeof setTimeout> | undefined;
-    // Pengaman: sesi tidak boleh menggantung lebih dari 30 detik.
     const capTimer = setTimeout(() => {
       NativeSpeech.stop().catch(() => {});
       stopTimer = setTimeout(() => finish(latest), 2500);
@@ -140,7 +120,6 @@ export const startSpeech = async (
       clearTimeout(stopTimer);
       cb.onError(message);
     };
-    // Sisa sesi lama (listener/recognizer) dibersihkan dulu; stop() tidak di-await.
     await NativeSpeech.removeAllListeners().catch(() => {});
     NativeSpeech.stop().catch(() => {});
     const run = async (attempt: number): Promise<void> => {
@@ -155,7 +134,6 @@ export const startSpeech = async (
       } catch (e) {
         if (done) return;
         const raw = e instanceof Error ? e.message : String(e ?? '');
-        // Recognizer Android kadang masih "sibuk" sesaat setelah sesi sebelumnya — coba sekali lagi.
         if (attempt === 0 && /busy|client side/i.test(raw)) {
           await sleep(450);
           if (!done) return run(1);
@@ -170,7 +148,6 @@ export const startSpeech = async (
     return {
       stop: () => {
         if (done) return;
-        // Android lalu mengirim hasil final lewat promise start(); kalau tidak datang, selesai sendiri.
         NativeSpeech.stop().catch(() => {});
         clearTimeout(stopTimer);
         stopTimer = setTimeout(() => finish(latest), 2500);
@@ -178,14 +155,10 @@ export const startSpeech = async (
     };
   }
 
-  // Web Speech API: hanya boleh ada satu sesi aktif. Sesi lama yang belum
-  // benar-benar lepas di-abort dulu; 'aborted' yang bukan karena kita sendiri
-  // dilaporkan sebagai error (dulu diabaikan → mic tampak nyala tapi diam).
   if (activeWebRec) {
     try {
       activeWebRec.abort();
     } catch {
-      /* sudah berhenti */
     }
     activeWebRec = null;
   }
@@ -239,26 +212,23 @@ export const startSpeech = async (
       try {
         rec.stop();
       } catch {
-        /* sudah berhenti */
       }
     },
   };
 };
 
-// Perekam sendiri: rekam PCM lewat Web Audio, berhenti otomatis saat diam, kirim WAV ke server.
 const API_BASE = process.env.NEXT_PUBLIC_CLOUDFLARE_API_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? '';
 const REC_RATE = 16000;
-const VOICE_RMS = 0.018; // ambang "ada suara"
-const SILENCE_MS = 1300; // berhenti setelah diam sekian lama sesudah bicara
-const NO_SPEECH_MS = 7000; // tidak bicara sama sekali → selesai
-const MAX_MS = 20000; // batas satu rekaman
+const VOICE_RMS = 0.018;
+const SILENCE_MS = 1300;
+const NO_SPEECH_MS = 7000;
+const MAX_MS = 20000;
 
 const encodeWav = (chunks: Float32Array[], inRate: number): Blob => {
   const total = chunks.reduce((n, c) => n + c.length, 0);
   const ratio = inRate / REC_RATE;
   const outLen = Math.floor(total / ratio);
   const pcm = new Int16Array(outLen);
-  // gabung + turunkan sample rate (rata-rata per jendela, cukup untuk ucapan)
   let ci = 0,
     off = 0,
     acc = 0,
@@ -305,7 +275,6 @@ const encodeWav = (chunks: Float32Array[], inRate: number): Blob => {
 const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUARA): Promise<SpeechSession | null> => {
   const AC =
     window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  // AudioContext dibuat sinkron di dalam ketukan (iOS mewajibkan gesture pengguna).
   const ac = new AC();
   void ac.resume?.();
   let stream: MediaStream;
@@ -317,10 +286,6 @@ const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUAR
     void ac.close().catch(() => {});
     const name = e instanceof DOMException ? e.name : '';
     if (name === 'NotAllowedError' || name === 'SecurityError') {
-      // Aplikasi Android: WebView Capacitor menolak getUserMedia kalau izin
-      // MODIFY_AUDIO_SETTINGS tidak ada di manifest APK (APK lama) walau izin
-      // mikrofon sudah diberikan → pakai pengenal suara bawaan HP (plugin native,
-      // cukup izin mikrofon). Di browser tetap tampilkan pesan izin.
       if (Capacitor.isNativePlatform()) {
         recorderBroken = true;
         return startSpeech(cb, bahasa);
@@ -328,7 +293,6 @@ const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUAR
       cb.onError('Izin mikrofon ditolak. Aktifkan izin mikrofon untuk Leosiqra di pengaturan HP.');
       return null;
     }
-    // Perangkat/WebView tidak mendukung perekaman langsung → pakai mesin suara bawaan.
     recorderBroken = true;
     return startSpeech(cb, bahasa);
   }
@@ -344,9 +308,8 @@ const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUAR
       proc.disconnect();
       src.disconnect();
     } catch {
-      /* sudah lepas */
     }
-    stream.getTracks().forEach((t) => t.stop()); // mic SELALU dilepas → rekaman berikutnya bisa jalan
+    stream.getTracks().forEach((t) => t.stop());
     void ac.close().catch(() => {});
   };
   const finish = async () => {
@@ -372,10 +335,9 @@ const startRecorder = async (cb: SpeechCallbacks, bahasa: keyof typeof KODE_SUAR
         return { res, data: (await res.json().catch(() => ({}))) as { text?: string; error?: string; code?: string } };
       };
       let { res, data } = await kirim();
-      // Rekaman pertama: minta izin AI dulu, lalu kirim rekaman yang sama.
       if (data.code === KODE_BUTUH_IZIN && (await mintaIzin('ai'))) ({ res, data } = await kirim());
       if (!res.ok) {
-        if (res.status === 503 || res.status === 404) recorderBroken = true; // server belum siap → pakai mesin bawaan berikutnya
+        if (res.status === 503 || res.status === 404) recorderBroken = true;
         cb.onError(data.error ?? 'Pengenalan suara gagal. Coba lagi.');
         return;
       }

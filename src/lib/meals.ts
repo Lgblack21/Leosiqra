@@ -1,7 +1,5 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// Makanku — catatan makan harian (Worker: /api/member/meals, migrasi 0037).
-
 export type MealSlot = 'sarapan' | 'siang' | 'malam' | 'camilan';
 export type MealItem = {
   name: string;
@@ -98,7 +96,6 @@ export const newRequestId = () =>
 
 export const mealService = {
   day: (date: string) => cloudflareApi<MealDay>(`/api/member/meals?date=${date}`, { cache: 'no-store' }),
-  // Dari foto (imageBase64) ATAU dari ketikan menu (text). Kuota "analisis makanan" yang sama.
   analyze: (input: { imageBase64?: string; text?: string }) =>
     cloudflareApi<MealAnalysis>('/api/member/meals/analyze', { method: 'POST', json: input }),
   create: (meal: NewMeal) =>

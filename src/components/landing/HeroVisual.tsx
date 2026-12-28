@@ -7,9 +7,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 const kartuKecil =
   'melayang absolute z-20 hidden items-center gap-3 rounded-2xl bg-white/95 py-2.5 pl-2.5 pr-4 shadow-[0_20px_40px_-16px_rgba(7,27,89,0.55)] ring-1 ring-white sm:flex';
 
-// Tampilan asli aplikasi (tema Astronot, data contoh) di laptop dan HP, di atas panel biru.
-// Tangkapan layarnya di public/images/situs, dalam beberapa ukuran (<img> biasa karena situs diekspor statis,
-// next/image tidak membuat ukuran kecil). Ukuran bingkai memakai cqw supaya proporsinya sama di semua lebar.
 export function HeroVisual() {
   const { tr } = useTeks();
   return (
@@ -20,7 +17,6 @@ export function HeroVisual() {
       </div>
 
       <div className="relative px-[6cqw] pb-[10.5cqw]">
-        {/* Laptop */}
         <div className="relative mr-[5cqw]">
           <div className="rounded-t-[2.4cqw] bg-[linear-gradient(160deg,#eef2f8,#9aa6ba_45%,#dfe5ee)] p-[0.35cqw] pb-0 shadow-[0_4cqw_7cqw_-3cqw_rgba(4,16,56,0.7)]">
             <div className="relative rounded-t-[2.1cqw] bg-[#0b0d13] p-[1.3cqw] pt-[2.1cqw]">
@@ -50,7 +46,6 @@ export function HeroVisual() {
           </div>
         </div>
 
-        {/* HP */}
         <div className="absolute bottom-[4.5cqw] right-[3.5cqw] z-10 w-[23.5cqw] rounded-[4cqw] bg-[linear-gradient(140deg,#f4f7fb,#8794aa_38%,#d9e0ea_70%,#77849a)] p-[0.35cqw] shadow-[0_5cqw_7cqw_-2cqw_rgba(4,16,56,0.75)]">
           <span aria-hidden className="absolute -right-[0.35cqw] top-[24%] h-[11%] w-[0.4cqw] rounded-r-full bg-[#8794aa]" />
           <div className="rounded-[3.7cqw] bg-[#0b0d13] p-[0.75cqw]">
@@ -71,7 +66,6 @@ export function HeroVisual() {
           </div>
         </div>
 
-        {/* Contoh yang terjadi di dalam aplikasi */}
         <div aria-hidden className={`${kartuKecil} bottom-[1.8cqw] left-[4cqw]`}>
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-blue text-white">
             <Mic size={19} />

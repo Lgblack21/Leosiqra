@@ -16,7 +16,6 @@ const ISI: Record<
   kesehatan: { icon: HeartPulse, warna: 'bg-rose-500', judul: 'sehatJudul', buka: 'sehatBuka', daftar: ['sehat1', 'sehat2', 'sehat3'], catatan: 'sehatTidak', ya: 'sehatYa' },
 };
 
-/** Lembar persetujuan AI & data kesehatan. Muncul saat fitur yang butuh izin dipakai pertama kali. */
 export default function LembarIzin() {
   const tp = useTeksPrivasi();
   const [jenis, setJenis] = useState<JenisIzin | null>(null);

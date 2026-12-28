@@ -84,8 +84,6 @@ export default function PublicHubungiKamiPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Normalisasi nomor WhatsApp jadi format internasional tanpa "+"/spasi/strip
-  // (dibutuhkan wa.me) — anggap nomor lokal Indonesia kalau diawali "0".
   const normalizedWhatsApp = useMemo(() => {
     const raw = contact?.whatsapp;
     if (!raw) return null;
@@ -102,8 +100,6 @@ export default function PublicHubungiKamiPage() {
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
-      // Diam-diam gagal (mis. browser tanpa izin clipboard) — tombol email
-      // masih tetap bisa diklik langsung sebagai mailto:.
     }
   };
 

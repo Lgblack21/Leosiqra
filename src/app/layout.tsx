@@ -10,7 +10,7 @@ const serifDisplay = DM_Serif_Display({
   subsets: ['latin'],
   variable: '--font-serif-display',
   display: 'swap',
-  preload: false, // hanya dipakai beberapa judul di area member, website memakai Jakarta
+  preload: false,
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -25,10 +25,6 @@ const SITE_DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.leosiqra.com'),
-  // Setiap halaman jadi canonical ke dirinya sendiri (via metadataBase) —
-  // Search Console sempat melaporkan leosiqra.com/http:// sebagai duplikat
-  // dari www.leosiqra.com/https:// karena tidak ada tag canonical eksplisit;
-  // ini melengkapi redirect di level Worker (lihat cloudflare/src/index.ts).
   alternates: {
     canonical: './',
   },
@@ -54,9 +50,6 @@ export const metadata: Metadata = {
     apple: '/images/ikon/leosiqra-180.png',
   },
   manifest: '/manifest.json',
-  // Diperlukan supaya "Add to Home Screen" di iOS jadi PWA standalone yang
-  // benar — Web Push di Safari cuma jalan lewat PWA yang sudah di-install
-  // seperti ini, tidak bisa langsung dari tab Safari biasa.
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -82,10 +75,6 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: themeColorFor(WEB_BAR),
-  // Sengaja TANPA viewport-fit=cover: halaman web (dashboard dkk.) tidak memberi jarak
-  // safe-area, jadi di APK (Capacitor SystemBars) dan PWA mereka harus tetap di dalam
-  // bilah status & navigasi, bukan full layar. Layout yang memang menangani env(safe-area-*)
-  // memasang cover sendiri: /app, /masuk, /tim, /olahragaku, /input-cepat.
 };
 
 import MaintenanceGuard from '@/components/MaintenanceGuard';
@@ -118,19 +107,11 @@ export default function RootLayout({
       lang="id"
       className={`h-full antialiased ${serifDisplay.variable} ${jakarta.variable}`}
       data-scroll-behavior="smooth"
-      // Halaman auth menulis data-daypart sebelum hydrate (lihat AuthScene).
       suppressHydrationWarning
     >
       <head>
-        {/* Next.js 16's `appleWebApp` metadata cuma nulis tag generik
-            "mobile-web-app-capable", bukan versi ber-prefix "apple-" yang
-            Safari iOS beneran cek buat mode standalone — tanpa ini, "Add to
-            Home Screen" cuma jadi bookmark biasa (bukan app standalone),
-            jadi navigator.standalone tetap false dan Web Push tidak jalan. */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        {/* Mode demo (/contoh): server & penyimpanan sementara dipasang sebelum skrip lain membaca data. */}
         <script dangerouslySetInnerHTML={{ __html: DEMO_BOOT }} />
-        {/* Ukuran teks tersimpan (Pengaturan → Tampilan) diterapkan sebelum halaman digambar. */}
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT + TEMA_BOOT + SPLASH_BOOT }} />
       </head>
       <body className="min-h-full flex flex-col">

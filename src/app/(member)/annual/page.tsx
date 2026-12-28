@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-// Laporan Tahunan dihapus — dobel dengan Laporan → mode Tahunan.
 export default function AnnualRedirect() {
   const router = useRouter();
   useEffect(() => {

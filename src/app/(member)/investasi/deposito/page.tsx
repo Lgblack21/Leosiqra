@@ -88,16 +88,10 @@ export default function DepositoPage() {
     return cat ? `${kat(cat.category)} - ${kat(cat.subCategory)}` : id ? trBebas(id) : '-';
   };
 
-  // Portofolio deposito bersifat all-time: penempatan lama tidak "hilang" saat berpindah bulan.
-  // Baris berstatus 'Planned' adalah peninggalan baris proyeksi "(Hasil Akhir)"
-  // yang dulu dibuat otomatis (sekarang estimasinya ditampilkan inline di baris
-  // Penempatan-nya sendiri, bukan baris terpisah) — disembunyikan dari tabel.
   const filteredInvestments = useMemo(() => investments.filter((i) => i.status !== 'Planned'), [investments]);
 
   const realInvestments = filteredInvestments;
 
-  // Total digabung lintas deposito yang bisa beda mata uang, jadi pakai
-  // amountIDR (sudah dikonversi saat disimpan).
   const totalDeposited = useMemo(() => {
     return realInvestments.reduce((s, i) => {
       const amt = Number(i.amountIDR) || i.amountInvested;
@@ -133,8 +127,6 @@ export default function DepositoPage() {
   const formatDate = (d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' });
   const formatTime = (d: Date) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
 
-  // Cairkan manual, bisa kapan saja (beda dari cron yang cuma jalan pas jatuh
-  // tempo) — kalau ditarik sebelum jatuh tempo, bunga hangus.
   const handleCairkan = async (inv: Investment) => {
     if (!user || !inv.id) return;
 
@@ -163,8 +155,6 @@ export default function DepositoPage() {
         );
     if (!window.confirm(confirmMsg)) return;
 
-    // Server mencairkan secara atomik: baris penarikan + tutup deposito +
-    // transaksi + saldo + ringkasan dalam satu batch (klik ganda hanya sekali).
     try {
       await investmentService.cairkan(inv.id);
     } catch (e) {

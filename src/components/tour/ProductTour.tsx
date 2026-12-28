@@ -8,13 +8,9 @@ import { FeatureDemo, HowTo, type DemoKind } from '@/components/tour/FeatureDemo
 import { useTeks } from '@/lib/bahasa/teks';
 
 export interface TourStep {
-  // CSS selector kalau step ini menyorot elemen nyata (mis. grup menu sidebar).
-  // Kalau kosong, tampil sebagai kartu di tengah layar (dipakai untuk step
-  // pembuka/penutup yang tidak menunjuk elemen tertentu).
   target?: string;
   title: string;
   content: string;
-  // Peraga animasi + langkah "cara pakai" (opsional) di kartu tur.
   demo?: DemoKind;
   how?: string[];
   link?: { href: string; label: string };
@@ -29,26 +25,17 @@ interface ProductTourProps {
   onFinish: () => void;
 }
 
-// Tur satu-halaman: overlay gelap dengan "lubang" sorotan di sekitar elemen
-// target (trik box-shadow raksasa, tanpa perlu SVG mask), plus kartu
-// penjelasan. Kalau elemen targetnya tidak ketemu/tidak terlihat (mis. sidebar
-// tersembunyi di layar mobile), otomatis jatuh ke kartu di tengah layar saja
-// tanpa sorotan — tetap informatif, cuma tidak menyorot apa pun.
 export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => {
   const { tr } = useTeks();
   const [stepIndex, setStepIndex] = useState(0);
   const [measured, setMeasured] = useState<DOMRect | null>(null);
 
-  // Tur ditutup → mulai lagi dari langkah pertama saat dibuka berikutnya.
-  // Disesuaikan saat render (bukan di effect) supaya tidak render dua kali.
   const [wasActive, setWasActive] = useState(isActive);
   if (wasActive !== isActive) {
     setWasActive(isActive);
     if (!isActive) setStepIndex(0);
   }
 
-  // Langkah tanpa target selalu tampil sebagai kartu di tengah, jadi sorotan
-  // sisa langkah sebelumnya diabaikan tanpa perlu di-reset lewat effect.
   const rect = steps[stepIndex]?.target ? measured : null;
 
   useEffect(() => {
@@ -63,8 +50,6 @@ export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => 
         return;
       }
       const r = el.getBoundingClientRect();
-      // Elemen ada di DOM tapi tak kelihatan (mis. sidebar mobile yang
-      // di-translate keluar layar) — anggap tidak ketemu.
       if (r.width === 0 || r.height === 0) {
         setMeasured(null);
         return;
@@ -99,8 +84,6 @@ export const ProductTour = ({ steps, isActive, onFinish }: ProductTourProps) => 
   const isLast = stepIndex === steps.length - 1;
   const isFirst = stepIndex === 0;
 
-  // Kartu di kanan sorotan (menu sidebar); kalau tidak muat, di bawahnya.
-  // Selalu dijaga tetap di dalam layar karena kartunya kini lebih tinggi.
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const cardH = Math.min(CARD_MAX_H, vh - 32);

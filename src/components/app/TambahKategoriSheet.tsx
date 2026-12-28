@@ -9,12 +9,6 @@ import { useTheme } from '@/context/ThemeContext';
 import { WebViewFrame, useMounted } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
 
-/**
- * "Tambah kategori" langsung dari sheet Catat transaksi di HP — tanpa keluar
- * dari catatan yang sedang diisi. Dipasang lewat portal ke body: sheet induknya
- * punya transform (animasi), dan `fixed` di dalam elemen ber-transform tidak
- * menutupi layar.
- */
 export function TambahKategoriSheet({
   open,
   onClose,
@@ -32,7 +26,6 @@ export function TambahKategoriSheet({
   const mounted = useMounted();
   const { resolvedTheme } = useTheme();
   if (!mounted) return null;
-  // Portal keluar dari pembungkus .dark milik AppShell → pasang .dark lagi di sini.
   return createPortal(
     <div className={resolvedTheme === 'dark' ? 'dark' : undefined}>
       <BottomSheet isOpen={open} onClose={onClose} title={tr('Kategori baru')}>
@@ -55,12 +48,6 @@ export function TambahKategoriSheet({
 
 type KategoriView = 'kategori' | 'kategori-detail' | 'kategori-baru';
 
-/**
- * Kelola kategori lengkap (daftar, detail, tambah) sebagai sheet — dipakai Input
- * Cepat supaya "Kelola kategori" tidak keluar ke versi web atau ke luar PWA-nya.
- * Pembungkus `dark web-dark`: kelas dark: milik BottomSheet + pemetaan .web-dark
- * untuk tampilan Pengaturan, karena portal keluar dari pembungkus tema halaman.
- */
 export function KelolaKategoriSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { tr } = useTeks();
   const mounted = useMounted();

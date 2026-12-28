@@ -1,9 +1,6 @@
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 
-// Usahaku › Stok bahan (Worker: handleShopStock, migrasi 0033). Stok berubah lewat
-// riwayat (masuk/pakai/opname manual, beli via catat biaya, jual via resep produk).
-
 export type StockMaterial = {
   id: string;
   shop_id: string;
@@ -52,7 +49,6 @@ export const MOVE_LABEL: Record<StockMove['kind'], string> = {
   opname: 'Hitung fisik',
 };
 
-/** Angka stok tampil rapi: 1.910,5 — maksimal 3 desimal. */
 export const fmtQty = (n: number) =>
   (Math.round(n * 1000) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 });
 export const isLow = (m: StockMaterial) => m.stock <= 0 || (m.min_stock != null && m.stock <= m.min_stock);

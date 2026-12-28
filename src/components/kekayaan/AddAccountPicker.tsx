@@ -12,8 +12,6 @@ import { institutionDomain, matchIndonesianInstitutionLogo } from '@/lib/indones
 import { cn, formatMoney } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Investasi & kripto sengaja tidak di sini — dicatat di Investasiku, bukan sebagai rekening.
-
 export type AccountPick = { name: string; type: string; logoUrl?: string; purpose?: Purpose } | 'kartu' | 'manual';
 type Purpose = 'belanja' | 'nabung';
 type Item = { name: string; type: 'Bank Account' | 'E-Wallet' | 'Cash'; emoji?: string; hint?: string };

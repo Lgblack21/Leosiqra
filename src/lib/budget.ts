@@ -1,10 +1,6 @@
 import type { Budget } from '@/lib/services/budgetService';
 import type { Transaction } from '@/lib/services/transactionService';
 
-// Realisasi budget = jumlah transaksi BERTIPE SAMA (pemasukan/pengeluaran) dan
-// berkategori sama di periode yang dioper pemanggil, dalam IDR (amountIDR) —
-// target budget selalu IDR. Tipe wajib dicek: pemasukan refund berkategori
-// "Makanan" tidak boleh menambah realisasi budget pengeluaran Makanan. Dipakai bersama halaman web Budget & versi mobile.
 export const budgetRealization = (budget: Budget, periodTransactions: Transaction[]) => {
   const category = budget.category.toLowerCase();
   const total = periodTransactions
@@ -14,17 +10,13 @@ export const budgetRealization = (budget: Budget, periodTransactions: Transactio
   return { total, percentage, isOver: percentage > 100 };
 };
 
-// Periode anggaran bulanan bisa mulai selain tanggal 1 (prefs.budgetStartDay, 1–28 — mis. tanggal
-// gajian). Periode dinamai menurut bulan MULAINYA: mulai 25 → "periode
-// Oktober" = 25 Okt s/d 24 Nov. Sama dengan budgetPeriodBounds di Worker.
-export type BudgetPeriod = { start: Date; end: Date }; // end eksklusif
+export type BudgetPeriod = { start: Date; end: Date };
 
 export const budgetPeriodStartingIn = (y: number, m: number, startDay: number): BudgetPeriod => ({
   start: new Date(y, m, startDay),
   end: new Date(y, m + 1, startDay),
 });
 
-// Bulan (y, m) tempat periode yang memuat `ref` dimulai.
 export const budgetPeriodMonthOf = (startDay: number, ref = new Date()) => {
   const d = new Date(ref.getFullYear(), ref.getMonth() - (ref.getDate() < startDay ? 1 : 0), 1);
   return { y: d.getFullYear(), m: d.getMonth() };
@@ -35,7 +27,6 @@ export const currentBudgetPeriod = (startDay: number, ref = new Date()): BudgetP
   return budgetPeriodStartingIn(y, m, startDay);
 };
 
-// Tanggal transaksi disimpan "YYYY-MM-DD…" — bandingkan per hari lokal.
 export const inBudgetPeriod = (date: string | Date, p: BudgetPeriod) => {
   const d =
     typeof date === 'string'

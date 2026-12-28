@@ -1,10 +1,3 @@
-// Sumber pendaftaran (first-touch): kunjungan pertama yang membawa
-// ?utm_source/utm_medium/utm_campaign atau referrer dari situs luar disimpan
-// di localStorage maks 30 hari, lalu dikirim saat register (email & Google)
-// supaya tim tahu member datang dari video, artikel, atau Google.
-// Worker menyaring ulang semua nilai (cloudflare/src/index.ts,
-// sanitizeSignupSource) — ini bukan batas kepercayaan.
-
 const KEY = 'leosiqra_signup_source';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -37,8 +30,6 @@ export const readSignupSource = (): SignupSource | null => {
   }
 };
 
-// Dipanggil sekali per halaman (root layout). First-touch: kalau sudah ada
-// sumber yang masih berlaku, tidak ditimpa.
 export const captureSignupSource = () => {
   try {
     if (readSignupSource()) return;
@@ -47,7 +38,6 @@ export const captureSignupSource = () => {
     let medium = clip(params.get('utm_medium'));
     const campaign = clip(params.get('utm_campaign'));
     if (!source && !medium && !campaign) {
-      // Tanpa UTM: pakai host referrer kalau dari situs lain (mis. google.com).
       let refHost = '';
       try {
         refHost = document.referrer ? new URL(document.referrer).hostname : '';
@@ -67,13 +57,9 @@ export const captureSignupSource = () => {
     };
     window.localStorage.setItem(KEY, JSON.stringify(entry));
   } catch {
-    // localStorage diblokir (mode privat dsb.) — abaikan, pendaftaran tetap jalan.
   }
 };
 
-// Kode referral dari tautan "Ajak teman" (?ref=KODE). Disimpan sampai user
-// masuk, lalu layout membership memakainya sekali (server tetap memvalidasi:
-// akun ≤30 hari, belum pernah pakai kode, bukan kode sendiri).
 const REF_KEY = 'leosiqra_ref_code';
 
 export const captureReferralCode = () => {
@@ -81,7 +67,6 @@ export const captureReferralCode = () => {
     const code = (new URLSearchParams(window.location.search).get('ref') ?? '').trim().toUpperCase();
     if (/^[A-Z0-9]{6}$/.test(code)) window.localStorage.setItem(REF_KEY, code);
   } catch {
-    // abaikan — kode tetap bisa diketik manual di Pengaturan → Referral.
   }
 };
 
@@ -97,13 +82,9 @@ export const clearReferralCode = () => {
   try {
     window.localStorage.removeItem(REF_KEY);
   } catch {
-    // abaikan
   }
 };
 
-// URL login/daftar Google + sumber (dibawa Worker lewat cookie singkat ke callback).
-// `src` dibaca di useEffect halaman (bukan saat render) supaya HTML hasil
-// static export dan render pertama di browser tetap sama.
 export const googleAuthHref = (next: string | null, src: SignupSource | null) => {
   const params = new URLSearchParams();
   if (next) params.set('next', next);

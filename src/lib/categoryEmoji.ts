@@ -1,9 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// Ikon emoji + warna latar untuk baris transaksi, ditebak dari nama kategori
-// (kategori user bebas diketik, jadi dicocokkan lewat kata kunci, bukan nama persis).
-
 const RULES: { keys: string[]; emoji: string; tile: string }[] = [
   { keys: ['kopi', 'coffee', 'cafe'], emoji: '☕', tile: 'bg-amber-50' },
   { keys: ['makan', 'minum', 'kuliner', 'resto', 'jajan', 'snack'], emoji: '🍛', tile: 'bg-orange-50' },
@@ -53,10 +50,6 @@ export function categoryVisual(category?: string, type?: string): { emoji: strin
   if (type === 'pemasukan') return { emoji: '💰', tile: 'bg-emerald-50' };
   return { emoji: '🧾', tile: 'bg-slate-100' };
 }
-
-// Ikon & warna pilihan user (disimpan di preferensi akun).
-// Komponen yang memakai categoryVisual memanggil useCategoryStyles() supaya
-// ikut tergambar ulang begitu gaya dimuat/diubah.
 
 export const CATEGORY_COLORS: Record<string, { tile: string; swatch: string }> = {
   blue: { tile: 'bg-blue-100', swatch: 'bg-blue-500' },
@@ -132,7 +125,6 @@ let loaded = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-// Petunjuk jenis kategori lama (sebelum disimpan di akun) — dipindah sekali ke server.
 const LEGACY_KIND_KEY = 'leosiqra-category-kind';
 const migrateLegacyKinds = () => {
   let legacy: Record<string, CategoryKind> = {};
@@ -143,7 +135,6 @@ const migrateLegacyKinds = () => {
   }
   const entries = Object.entries(legacy).filter(([, k]) => k === 'pengeluaran' || k === 'pemasukan');
   if (!entries.length) return;
-  // Nama di petunjuk lama huruf kecil; cocokkan ke nama asli yang sudah dikenal kalau ada.
   const merge = Object.fromEntries(
     entries.map(([n, k]) => [Object.keys(styles).find((s) => s.toLowerCase() === n) ?? n, k]),
   );
@@ -157,7 +148,6 @@ const migrateLegacyKinds = () => {
       try {
         localStorage.removeItem(LEGACY_KIND_KEY);
       } catch {
-        /* abaikan */
       }
     })
     .catch(() => undefined);
@@ -182,7 +172,6 @@ const load = () => {
     });
 };
 
-// Dipanggil setelah template kategori diterapkan server (ikon & jenis baru).
 export const reloadCategoryPrefs = () => fetchPrefs().catch(() => undefined);
 
 export function useCategoryKinds() {
@@ -199,7 +188,6 @@ export function useCategoryKinds() {
   );
 }
 
-// Simpan jenis satu kategori di akun (semua perangkat). Optimis.
 export async function setCategoryKind(name: string, kind: CategoryKind) {
   const prev = kinds;
   kinds = { ...kinds, [name]: kind };
@@ -213,8 +201,6 @@ export async function setCategoryKind(name: string, kind: CategoryKind) {
   }
 }
 
-// Jenis + ikon kategori baru dalam SATU PUT preferensi. Worker membaca-lalu-menulis
-// metadata akun, jadi dua PUT yang jalan bareng bisa saling menimpa. Optimis.
 export async function setCategoryKindAndStyle(name: string, kind: CategoryKind, style: CategoryStyle | null) {
   const prevKinds = kinds;
   const prevStyles = styles;
@@ -250,8 +236,6 @@ export function useCategoryStyles() {
 
 export const getCategoryStyle = (name: string): CategoryStyle | undefined => styles[name];
 
-// Simpan (atau hapus dengan null) gaya satu kategori. Optimis: langsung
-// tampil, dikembalikan kalau server menolak.
 export async function setCategoryStyle(name: string, style: CategoryStyle | null) {
   const prev = styles;
   const next = { ...styles };

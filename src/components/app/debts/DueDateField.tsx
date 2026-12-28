@@ -5,8 +5,6 @@ import { lightTap } from '@/lib/haptics';
 import type { DebtDue } from '@/lib/debtDue';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pilihan jatuh tempo hutang/piutang (opsional): tanpa, sekali (tanggal), atau
-// tiap bulan (tanggal 1–31, untuk cicilan). Dipakai form tambah & detail.
 const MODES = [
   ['none', 'Tanpa'],
   ['once', 'Sekali'],

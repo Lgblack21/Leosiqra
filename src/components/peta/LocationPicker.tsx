@@ -15,7 +15,6 @@ export type PickedPlace = {
   source: PlaceSource;
 };
 
-// Pilih lokasi satu transaksi: GPS sekali, cari nama tempat (tombol Cari), atau geser peta ke pin tengah.
 export function LocationPicker({
   title,
   defaultName,
@@ -24,7 +23,6 @@ export function LocationPicker({
   onClose,
   zone,
 }: {
-  /** Dipakai untuk memilih titik zona privat: tanpa kolom nama, teks disesuaikan. */
   zone?: boolean;
   title: string;
   defaultName: string;

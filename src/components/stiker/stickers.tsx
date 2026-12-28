@@ -6,9 +6,6 @@ import type { AlatTeks } from '@/lib/bahasa/teks';
 import { LeoFace } from '@/components/cerita/LeoFace';
 import { categoryVisual } from '@/lib/categoryEmoji';
 
-// Stiker Cerita — desain Leosiqra sendiri. Tiap stiker = komponen mandiri berlebar dasar `w`
-// (px) yang diskalakan editor. `hide` = sembunyikan nominal (yang tampil hanya jumlah & persen).
-
 export type StickerCtx = { s: StoryStats; hide: boolean; t: AlatTeks };
 export type StickerDef = {
   id: string;
@@ -34,7 +31,6 @@ const short = (c: StickerCtx, n: number) =>
 const money = (c: StickerCtx, n: number, compact = false) =>
   c.hide ? 'Rp•••' : compact ? `Rp${short(c, n)}` : rp(c, n);
 const emoji = (cat: string) => categoryVisual(cat, 'pengeluaran').emoji;
-// "{n} trx" di Usahaku berarti penjualan; di stiker jumlah transaksi.
 const trx = ({ s, t }: StickerCtx) => (t.b === 'id' ? `${s.count} trx` : t.tr('{n} trx singkat', { n: s.count }));
 const range = ({ s, t }: StickerCtx) =>
   s.past
@@ -74,7 +70,6 @@ const topCat = (s: StoryStats) => s.categories[0];
 const GRAD = 'linear-gradient(135deg,#FDBA74 0%,#F472B6 50%,#A78BFA 100%)';
 
 export const STICKERS: StickerDef[] = [
-  // ── Angka ──────────────────────────────────────────────────────────────
   {
     id: 'besar',
     name: 'Angka besar',
@@ -82,7 +77,6 @@ export const STICKERS: StickerDef[] = [
     w: 300,
     render: (c) => {
       const text = c.hide ? `${c.s.count}×` : money(c, c.s.total, true);
-      // Teks gradasi lewat SVG (background-clip:text tidak ikut saat diekspor ke gambar).
       const fs = Math.min(64, 300 / Math.max(3, text.length * 0.62));
       return (
         <div className="text-center" style={{ filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.35))' }}>
@@ -249,7 +243,6 @@ export const STICKERS: StickerDef[] = [
       </div>
     ),
   },
-  // ── Grafik ─────────────────────────────────────────────────────────────
   {
     id: 'batang',
     name: 'Batang',
@@ -409,7 +402,6 @@ export const STICKERS: StickerDef[] = [
       </div>
     ),
   },
-  // ── Leo ────────────────────────────────────────────────────────────────
   {
     id: 'leo-bilang',
     name: 'Leo bilang',
@@ -506,7 +498,6 @@ export const STICKERS: StickerDef[] = [
       </div>
     ),
   },
-  // ── Gaya ───────────────────────────────────────────────────────────────
   {
     id: 'struk',
     name: 'Struk',
@@ -656,7 +647,6 @@ export const STICKERS: StickerDef[] = [
     render: (c) => {
       const to = topCat(c.s);
       const code =
-        // Kode 3 huruf Latin: nama Mandarin tidak punya, jadi pakai nama aslinya.
         ((c.t.b === 'en' && to ? c.t.kat(to.name) : to?.name) ?? c.t.tr('NOL'))
           .replace(/[^A-Za-z]/g, '')
           .slice(0, 3)
@@ -783,7 +773,6 @@ export const STICKERS: StickerDef[] = [
       </div>
     ),
   },
-  // ── Label ──────────────────────────────────────────────────────────────
   {
     id: 'stempel',
     name: 'Stempel penilaian',

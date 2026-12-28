@@ -3,7 +3,6 @@ import { notifyCollectionChanged } from '../cf-firestore';
 import type { Subscription, SubStatus } from '@/lib/subscriptions';
 import type { SubCategory, SubCycle } from '@/lib/subscriptionCatalog';
 
-// Langgananku — /api/member/subscriptions (Worker, migrasi 0024).
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 const fromRow = (r: Row): Subscription => ({

@@ -9,8 +9,6 @@ import { cn, formatIDR } from '@/lib/utils';
 import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Jaminan pinjaman (opsional): jenis, keterangan, perkiraan nilai, 1–3 foto PRIVAT (R2), tanda dikembalikan.
-// Rancangan: docs/rancangan/usahaku-anggota-jaminan-tim.md bagian 4.
 export const JAMINAN_FOTO_MAX = 3;
 export const jenisLabel = (id: string) => JENIS_JAMINAN.find(([k]) => k === id)?.[1] ?? 'Lainnya';
 export type JaminanDraft = { on: boolean; jenis: string; ket: string; nilai: number; photos: string[] };
@@ -18,7 +16,6 @@ export const jaminanKosong = (): JaminanDraft => ({ on: false, jenis: 'bpkb_moto
 
 const money = (v: string) => Number(v.replace(/\D/g, '').slice(0, 11) || '0');
 
-/** Isian jaminan di form Pinjaman baru (foto disimpan dulu di perangkat, diunggah setelah pinjaman tercatat). */
 export function JaminanInput({ value, onChange }: { value: JaminanDraft; onChange: (v: JaminanDraft) => void }) {
   const { b: bahasa, kat, tr, trBebas } = useTeks();
   const [busy, setBusy] = useState(false);
@@ -57,7 +54,7 @@ export function JaminanInput({ value, onChange }: { value: JaminanDraft; onChang
           <div className="flex flex-wrap gap-2">
             {value.photos.map((p, i) => (
               <span key={i} className="relative h-20 w-20 overflow-hidden rounded-xl bg-slate-100">
-                {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p} alt={tr('Foto jaminan {n}', { n: i + 1 })} className="h-full w-full object-cover" />
                 <button type="button" onClick={() => set({ photos: value.photos.filter((_, j) => j !== i) })} aria-label={tr('Hapus foto')} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/70 text-white">
                   <X size={12} />
@@ -100,7 +97,6 @@ export function JaminanInput({ value, onChange }: { value: JaminanDraft; onChang
   );
 }
 
-/** Bagian Jaminan di detail pinjaman. */
 export function JaminanSection({ shop, loan, v, onToast, readOnly }: { shop: Shop; loan: Loan; v: number; onToast: (m: string) => void; readOnly?: boolean }) {
   const { b: bahasa, kat, tr, trBebas } = useTeks();
   const c = loan.collateral;
@@ -175,7 +171,7 @@ export function JaminanSection({ shop, loan, v, onToast, readOnly }: { shop: Sho
                 return (
                   <span key={i} className="relative h-24 w-24 overflow-hidden rounded-xl bg-slate-100">
                     <a href={url} target="_blank" rel="noopener noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- foto privat lewat endpoint berlogin */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url} alt={tr('Foto jaminan {n}', { n: i + 1 })} className="h-full w-full object-cover" />
                     </a>
                     {!readOnly && (

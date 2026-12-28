@@ -12,8 +12,6 @@ import { useFitHeight } from '@/lib/useFitHeight';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Cerita Hari Ini — layar penuh seperti Fokus/Ladangku: bar atas (kembali · judul · Leo AI)
-// + menu melayang (Tulis · Setahun · Kumpulan). Dipakai web (/cerita) & app (/app/cerita).
 type Tab = 'tulis' | 'kalender' | 'kumpulan';
 const TABS: { id: Tab; label: string; icon: typeof PenLine; title: string; sub: string }[] = [
   { id: 'tulis', label: 'Tulis', icon: PenLine, title: 'Cerita Hari Ini', sub: 'Satu halaman untuk hari ini' },
@@ -35,7 +33,6 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     () => false,
   );
   const { b, tr, trBebas } = useTeks();
-  // "Tulis" di layar lain berarti mengetik manual.
   const namaTab = (t: (typeof TABS)[number]) =>
     b !== 'id' && t.id === 'tulis' ? tr('Menulis cerita') : trBebas(t.label);
   const [tab, setTab] = useState<Tab>('tulis');
@@ -52,15 +49,13 @@ export function CeritaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       setData(d);
       setNotReady(d.ready === false);
     } catch {
-      /* biarkan data lama */
     }
   }, [year]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ambil data setahun dari server saat tahun berganti
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
   }, [refresh]);
 
-  // Halaman dikunci (satu layar) — pastikan tidak pernah tergulir (judul atas terpotong).
   const switchTab = (t: Tab) => {
     setTab(t);
     window.scrollTo(0, 0);

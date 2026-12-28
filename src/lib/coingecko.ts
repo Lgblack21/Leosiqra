@@ -5,9 +5,6 @@ export interface CoinOption {
   logoUrl: string;
 }
 
-// Koin populer ditampilkan sebagai daftar default saat kolom pencarian masih
-// kosong. Nama & logo asli tetap diambil live (bukan di-hardcode) supaya
-// tidak salah/kadaluarsa.
 const POPULAR_IDS = [
   'bitcoin',
   'ethereum',
@@ -27,8 +24,6 @@ const POPULAR_IDS = [
   'usd-coin',
 ];
 
-// Cache di level modul supaya tiap kali panel dibuka/ditutup tidak memicu
-// fetch baru ke CoinGecko — cukup sekali per sesi browser.
 let popularCache: CoinOption[] | null = null;
 let popularPromise: Promise<CoinOption[]> | null = null;
 
@@ -55,7 +50,6 @@ export async function loadPopularCoins(): Promise<CoinOption[]> {
       return options;
     } catch (e) {
       console.error('Gagal memuat daftar koin populer dari CoinGecko:', e);
-      // Tetap bisa dipilih (nama saja, tanpa logo) walau API sedang gagal/rate-limit.
       return POPULAR_IDS.map((id) => ({ id, name: id, symbol: id.toUpperCase(), logoUrl: '' }));
     } finally {
       popularPromise = null;
@@ -65,8 +59,6 @@ export async function loadPopularCoins(): Promise<CoinOption[]> {
   return popularPromise;
 }
 
-// Pencarian bebas mencakup ribuan koin di CoinGecko (bukan cuma daftar
-// populer di atas).
 const searchCache = new Map<string, CoinOption[]>();
 
 export async function searchCoins(query: string): Promise<CoinOption[]> {

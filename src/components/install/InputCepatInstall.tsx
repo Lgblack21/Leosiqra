@@ -10,9 +10,6 @@ import { useInstallPrompt, detectPlatform, isInAppBrowser, isStandaloneDisplay, 
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pemasangan Input Cepat HARUS dari halaman /input-cepat: dialog install
-// browser selalu memasang aplikasi milik halaman yang sedang dibuka
-// (manifest Input Cepat), bukan aplikasi Leosiqra utama.
 function InstallBody({ platform }: { platform: Platform }) {
   const { tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
@@ -77,8 +74,7 @@ export function InputCepatInstall() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // Hanya bisa dideteksi di browser (halaman diprerender statis).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi perangkat & mode standalone setelah hydrate
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlatform(detectPlatform() === 'ios' ? 'ios' : 'android');
     const standalone = isStandaloneDisplay();
     setHidden(standalone);

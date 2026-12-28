@@ -8,8 +8,6 @@ import { insightService, UserInsight } from '@/lib/services/insightService';
 import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// AI Leosiqra = ngobrol dengan Leo. Kolom utama chat; di desktop panel kanan
-// berisi insight proaktif dari backend (anomali, proyeksi budget, tren).
 const INSIGHT_LABEL: Record<string, Teks | undefined> = {
   anomaly: 'Anomali',
   budget_pace: 'Proyeksi anggaran',

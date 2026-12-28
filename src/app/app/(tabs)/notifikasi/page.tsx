@@ -12,10 +12,6 @@ import { RemindersView } from '@/components/settings/RemindersView';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Notifikasi & Pengingat versi HP — sama dengan lonceng web (riwayat dari
-// /api/member/notifications + RemindersView). Di aplikasi native belum ada
-// push, jadi di sinilah pengingat terlihat. ?tab=pengingat membuka tab kedua.
-// Layout /app tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 type Tab = 'notif' | 'pengingat';
 
 function AppNotifications() {
@@ -25,7 +21,6 @@ function AppNotifications() {
   const notif = useNotifications();
 
   useEffect(() => {
-    // Static export: baca query di klien (tanpa useSearchParams + Suspense).
     if (new URLSearchParams(window.location.search).get('tab') === 'pengingat') setTab('pengingat');
   }, []);
 

@@ -1,10 +1,6 @@
 import { useBahasa, type Bahasa } from '../bahasaDepan';
 
-// Teks Pusat Privasi, lembar izin, dan penjelasan pembaca notifikasi/email. Dipisah dari kamus besar karena
-// ini teks persetujuan: ketiga bahasanya harus selalu tersedia, juga sebelum kamus selesai diunduh.
-// Kalau isinya berubah berarti, naikkan VERSI_IZIN di lib/persetujuan.ts.
 const T = {
-  // Lembar izin AI
   aiJudul: ['Izinkan AI membaca data ini?', 'Allow AI to read this data?', '允许 AI 读取这些数据吗？'],
   aiBuka: [
     'Fitur ini memakai AI dari pihak ketiga. Data yang kamu kirim ke fitur AI diteruskan ke OpenRouter (Amerika Serikat), lalu ke penyedia modelnya, saat ini terutama Google.',
@@ -33,7 +29,6 @@ const T = {
     '此项为可选。不授权也可以手动记账并使用主要功能。您可随时在“隐私与安全”中撤回。',
   ],
   aiYa: ['Izinkan AI', 'Allow AI', '允许 AI'],
-  // Lembar izin kesehatan
   sehatJudul: ['Simpan data kesehatanmu?', 'Save your health data?', '保存您的健康数据吗？'],
   sehatBuka: [
     'Data kesehatan termasuk data pribadi yang dilindungi khusus, jadi kami minta izinmu secara terpisah.',
@@ -65,7 +60,6 @@ const T = {
   baca: ['Baca Kebijakan Privasi', 'Read the Privacy Policy', '阅读隐私政策'],
   gagal: ['Belum tersimpan. Periksa koneksi, lalu coba lagi.', 'Not saved. Check your connection and try again.', '未保存。请检查网络后重试。'],
 
-  // Pusat Privasi
   pusat: ['Pusat Privasi & Keamanan', 'Privacy & Security Center', '隐私与安全中心'],
   pusatDesk: [
     'Semua izin dan data yang bisa kamu atur sendiri, di satu tempat.',
@@ -150,7 +144,6 @@ const T = {
   ],
   mengerti: ['Mengerti', 'Got it', '知道了'],
 
-  // Notification Reader (teks wajib dari Bos, jangan diringkas)
   nr1: [
     'Leosiqra dapat membaca notifikasi perangkat Android yang Anda izinkan untuk membantu mendeteksi informasi transaksi dan menyusun pencatatan keuangan.',
     'Leosiqra can read the Android device notifications you allow, to help detect transaction information and prepare your financial records.',
@@ -187,7 +180,6 @@ const T = {
   ],
   nrHapusPilihan: ['Hapus pilihan & antrean', 'Delete choices & queue', '删除选择和队列'],
 
-  // Email Reader
   er1: [
     'Leosiqra menyediakan fitur pembacaan email secara opsional untuk membantu mendeteksi informasi transaksi, tagihan, dan pemberitahuan keuangan. Fitur ini tidak wajib, dan Anda dapat mencabut akses kapan saja.',
     'Leosiqra offers optional email reading to help detect transactions, bills, and financial notices. It is not required, and you can withdraw access at any time.',

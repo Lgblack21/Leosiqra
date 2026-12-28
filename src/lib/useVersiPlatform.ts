@@ -5,20 +5,12 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { APP_BUILD, APP_VERSION, NATIVE_CODE_BASE, PLATFORM_NAMA, type Platform } from '@/lib/version';
 
-// Versi yang muncul ke user, sesuai cara dia membuka Leosiqra:
-//   browser biasa      → "Web 4.13.0 · build 283"
-//   PWA terpasang      → "PWA 4.13.0 · build 283"
-//   APK / Play Store   → "Android 1.0.0"  (isi tampilan tetap ikut web 4.13.0)
-//   App Store          → "iOS 1.0.0"
-// Prerender/hidrasi selalu mulai sebagai "Web", lalu diganti setelah terpasang di klien.
 export type VersiPlatform = {
   platform: Platform;
-  nama: string; // Web | PWA | Android | iOS
-  versi: string; // nomor versi jalur yang sedang dipakai
-  label: string; // "Web 4.13.0 · build 283" / "Android 1.0.0"
-  // Hanya di aplikasi native: versi isi (web) yang sedang dimuat, mis. "4.13.0 · build 283".
+  nama: string;
+  versi: string;
+  label: string;
   isi?: string;
-  // APK lama sebelum versi dipisah (nomor versinya masih ikut web, mis. 4.10.0).
   lama?: boolean;
 };
 
@@ -44,7 +36,6 @@ export function isPwaStandalone(): boolean {
 const noopSubscribe = () => () => {};
 
 export function useVersiPlatform(): VersiPlatform {
-  // Server/prerender = false, klien = cek mode tampilan (hindari beda hasil saat hidrasi).
   const pwa = useSyncExternalStore(
     noopSubscribe,
     () => !Capacitor.isNativePlatform() && isPwaStandalone(),

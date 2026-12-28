@@ -60,11 +60,6 @@ import { HeaderSlot } from '@/components/Header';
 import { LiburCard } from '@/components/libur/LiburCard';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Ringkasan (dashboard member): kartu sapaan hari ini → catatan hari ini →
-// pengeluaran bulan terpilih per kategori + budget → transaksi terbaru →
-// kartu fitur (saldo, tabungan, investasi, tagihan kartu, hutang, pajak…).
-// Semua nominal dalam IDR (amountIDR yang dikonversi saat disimpan).
-
 const greeting = (h: number): Teks =>
   h >= 4 && h < 11
     ? 'Selamat pagi'
@@ -76,7 +71,6 @@ const greeting = (h: number): Teks =>
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const toIdrAmount = (t: { amount: number; amountIDR?: number }) => Number(t.amountIDR) || Number(t.amount) || 0;
-// Belanja & pemasukan riil: beli/jual investasi tidak ikut (lihat isInvestmentFlow).
 const isSpend = (t: Transaction) => t.type === 'pengeluaran' && !isInvestmentFlow(t);
 const isIncome = (t: Transaction) => t.type === 'pemasukan' && !isInvestmentFlow(t);
 const BAR_COLORS = [
@@ -92,19 +86,14 @@ const card = 'rounded-[24px] bg-white ring-1 ring-slate-100 shadow-[0_1px_2px_rg
 
 export default function MonthlyDashboard() {
   const { tr, trBebas, kat, libur, tgl, ringkas: short } = useTeks();
-  // Ikon/warna kategori pilihan user (Pengaturan → Kategori & Anggaran).
   useCategoryStyles();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  // Semua transaksi (tanpa filter bulan) — dipakai siklus tagihan kartu
-  // kredit, yang tanggal cetaknya bisa jatuh di bulan sebelumnya.
   const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [savings, setSavings] = useState<Saving[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  // Catatan Hutang "Kartu Kredit" yang belum lunas — dipakai untuk tagihan
-  // kartu yang dicatat cara lama (tanpa rekening kartu kredit).
   const [unpaidCardDebts, setUnpaidCardDebts] = useState<Transaction[]>([]);
   const [otherDebts, setOtherDebts] = useState(0);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -113,7 +102,6 @@ export default function MonthlyDashboard() {
   const [showAccountsModal, setShowAccountsModal] = useState(false);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
-  // Jam & tanggal dari perangkat, baru diketahui setelah hydrate (static export).
   const [now, setNow] = useState<Date | null>(null);
   const leo = useLeoPrefs();
   const holiday = now && leo.seasonal ? currentHoliday(now) : null;
@@ -121,7 +109,7 @@ export default function MonthlyDashboard() {
   const { openModal } = useModal();
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sapaan & "hari ini" mengikuti jam perangkat
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNow(new Date());
     const loadBudgets = () => budgetService.getUserBudgets('session').then(setBudgets).catch(console.error);
     loadBudgets();
@@ -132,8 +120,6 @@ export default function MonthlyDashboard() {
     return subscribeToCollectionChanges('budgets', loadBudgets);
   }, []);
 
-  // Saldo Bersih = total saldo semua rekening saat ini, tidak terikat bulan
-  // yang dipilih di MonthPicker (sama seperti "Total Saldo" di Profile).
   useEffect(() => {
     const loadAccounts = () =>
       accountService
@@ -143,9 +129,6 @@ export default function MonthlyDashboard() {
         .finally(() => setAccountsLoaded(true));
     loadAccounts();
     exchangeRateService.getLatestRates().then(setFxRates).catch(console.error);
-    // getUserAccounts cuma fetch sekali, bukan live subscription — refetch
-    // manual tiap ada tambah/edit/hapus rekening di mana pun (modal, halaman
-    // lain) supaya nggak perlu reload manual.
     return subscribeToCollectionChanges('accounts', loadAccounts);
   }, []);
 
@@ -169,8 +152,6 @@ export default function MonthlyDashboard() {
           setInvestments(allInvestments);
           setSavings(allSavings);
 
-          // Ringkasan hutang dihitung otomatis dari catatan Hutang yang belum lunas
-          // (jenisnya disimpan di subCategory oleh DebtModal): Kartu Kredit vs lainnya.
           const unpaidDebts = allTransactions.filter(
             (t) => t.type === 'debt' && t.category === 'Hutang' && t.paymentStatus !== 'lunas',
           );
@@ -191,9 +172,6 @@ export default function MonthlyDashboard() {
         });
     };
     loadTransactionsAndInvestments();
-    // getUserTransactions/getUserInvestments/getUserSavings cuma fetch sekali —
-    // refetch manual tiap ada input/hapus transaksi, investasi, atau tabungan
-    // di mana pun.
     const unsubTrx = subscribeToCollectionChanges('transactions', loadTransactionsAndInvestments);
     const unsubInv = subscribeToCollectionChanges('investments', loadTransactionsAndInvestments);
     const unsubSav = subscribeToCollectionChanges('savings', loadTransactionsAndInvestments);
@@ -217,7 +195,6 @@ export default function MonthlyDashboard() {
     () => investments.reduce((s, i) => s + (Number(i.amountIDR) || Number(i.amountInvested) || 0), 0),
     [investments],
   );
-  // Saldo Tabungan bersifat all-time (total setoran aktif di fitur Tabungan).
   const totalTabunganSaldo = useMemo(
     () =>
       savings.reduce((s, item) => {
@@ -235,9 +212,6 @@ export default function MonthlyDashboard() {
     [accounts, fxRates],
   );
 
-  // Tagihan Kartu Kredit = total terpakai semua rekening kartu kredit + catatan
-  // Hutang "Kartu Kredit" lama yang belum lunas & TIDAK menempel ke rekening
-  // kartu (supaya tidak terhitung dobel). Lihat lib/creditCard.ts.
   const creditCardBills = useMemo(() => {
     const creditAccounts = accounts.filter((a) => isCreditAccountType(a.type));
     const creditIds = new Set(creditAccounts.map((a) => a.id));
@@ -251,7 +225,6 @@ export default function MonthlyDashboard() {
     return cardsUsed + legacyDebts;
   }, [accounts, fxRates, unpaidCardDebts]);
 
-  // Jatuh tempo terdekat di antara kartu yang siklusnya diatur & masih punya tagihan.
   const nearestDue = useMemo(() => {
     const cycles = accounts
       .filter((a) => isCreditAccountType(a.type))
@@ -274,7 +247,6 @@ export default function MonthlyDashboard() {
   })();
 
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
-  // Arus kas saja — catatan hutang/piutang (type "debt") bukan transaksi kas.
   const cashFlow = useMemo(() => allTransactions.filter((t) => t.type !== 'debt'), [allTransactions]);
   const todays = useMemo(() => (now ? cashFlow.filter((t) => sameDay(new Date(t.date), now)) : []), [cashFlow, now]);
   const todaysSpend = todays.filter(isSpend);
@@ -291,8 +263,6 @@ export default function MonthlyDashboard() {
     [cashFlow],
   );
 
-  // "Biasanya jam segini": pengeluaran yang paling sering dicatat (createdAt)
-  // di jam yang sama (±1 jam) dalam 60 hari terakhir — pintasan untuk mencatat lagi.
   const usual = useMemo(() => {
     if (!now) return [];
     const since = now.getTime() - 60 * 86400e3;
@@ -314,12 +284,10 @@ export default function MonthlyDashboard() {
       .map(([title, c]) => ({ title, avg: Math.round(c.sum / c.n / 1000) * 1000 }));
   }, [cashFlow, now]);
 
-  // Bulan terpilih vs bulan sebelumnya (pengeluaran, IDR).
   const isCurrentMonth = now ? selectedMonth === now.getMonth() && selectedYear === now.getFullYear() : false;
   const monthLabel = tgl(new Date(selectedYear, selectedMonth), { month: 'long' });
   const prevMonthLabel = tgl(new Date(selectedYear, selectedMonth - 1), { month: 'long' });
 
-  // Ke mana uangmu: pengeluaran bulan terpilih per kategori + budget bulanan kategori itu.
   const categories = useMemo(() => {
     const byCat = new Map<string, number>();
     for (const t of transactions)
@@ -375,7 +343,6 @@ export default function MonthlyDashboard() {
   };
 
   const txTitle = (t: Transaction) => t.note || kat(t.subCategory || t.category);
-  // `date` cuma tanggal (YYYY-MM-DD); jam diambil dari waktu dicatat (createdAt).
   const txLine = (t: Transaction, withDate: boolean) => {
     const created = new Date(t.createdAt);
     const time = Number.isNaN(created.getTime()) ? '' : tgl(created, { hour: '2-digit', minute: '2-digit' });
@@ -385,8 +352,6 @@ export default function MonthlyDashboard() {
   };
   const TxRow = ({ t, withDate = false }: { t: Transaction; withDate?: boolean }) => {
     const incoming = isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
-    // Pindah dana antar rekening sendiri / ke tabungan & investasi (termasuk beli
-    // investasi yang dicatat sebagai pengeluaran): netral, bukan belanja.
     const transfer = !incoming && (t.type !== 'pengeluaran' || isInvestmentFlow(t));
     const visual = categoryVisual(t.category, t.type);
     return (
@@ -417,7 +382,6 @@ export default function MonthlyDashboard() {
   const firstName = auth.currentUser?.displayName?.split(' ')[0];
   const statsLoading = loading && allTransactions.length === 0;
 
-  // Skor kesehatan finansial: kas + tabungan vs pengeluaran, hutang & kartu, kebiasaan mencatat.
   const health = useMemo(() => {
     const nw = computeNetWorth({
       accounts,
@@ -453,13 +417,11 @@ export default function MonthlyDashboard() {
     [budgets],
   );
 
-  // Kumulatif pengeluaran per tanggal: bulan terpilih vs bulan sebelumnya.
   const pace = useMemo(() => {
     const days = new Date(selectedYear, selectedMonth + 1, 0).getDate();
     const pm = new Date(selectedYear, selectedMonth - 1, 1);
     const prevDays = new Date(pm.getFullYear(), pm.getMonth() + 1, 0).getDate();
     const curr = new Array<number>(days + 1).fill(0);
-    // Hanya kategori yang punya anggaran bulanan — untuk jatah harian.
     const budgeted = new Array<number>(days + 1).fill(0);
     const prev = new Array<number>(Math.max(days, prevDays) + 1).fill(0);
     for (const t of cashFlow) {
@@ -499,16 +461,12 @@ export default function MonthlyDashboard() {
   const spentToDate = pace.data[pace.lastDay - 1]?.now ?? 0;
   const paceDiff = spentToDate - pace.prevAtLastDay;
   const dailyAvg = isCurrentMonth && pace.lastDay > 1 ? Math.round(pace.beforeToday / (pace.lastDay - 1)) : 0;
-  // Jatah hari ini = sisa anggaran bulan ini (kategori beranggaran, sebelum
-  // hari ini) dibagi sisa hari. Dibandingkan dengan belanja hari ini di
-  // kategori yang sama — kategori tanpa anggaran tidak ikut dihitung.
   const dailyAllowance =
     isCurrentMonth && monthlyBudgetTotal > 0
       ? Math.max(0, Math.round((monthlyBudgetTotal - pace.budgetedBeforeToday) / (pace.days - pace.lastDay + 1)))
       : null;
   const budgetedToday = pace.budgetedToday;
 
-  // Segera: pengingat aktif ≤30 hari + tagihan kartu kredit yang tercetak.
   const upcoming = useMemo(() => {
     if (!now) return [];
     const start = new Date(now);
@@ -553,11 +511,9 @@ export default function MonthlyDashboard() {
           ? tr('besok')
           : tr('{n} hari lagi', { n: days });
 
-  // Kata-kata Leo — semua dari data asli, urut dari yang paling penting.
   const tips: LeoTip[] = (() => {
     if (statsLoading) return [{ id: 'load', text: tr('Bentar ya, aku hitung dulu keuanganmu…'), mood: 'watch' }];
     const list: LeoTip[] = [];
-    // Hari H hari raya: Leo menyapa duluan.
     if (holiday?.isDay)
       list.push({
         id: `raya-${holiday.season}`,
@@ -703,12 +659,7 @@ export default function MonthlyDashboard() {
     return list.slice(0, 5);
   })();
 
-  // Warna langit kartu sapaan ikut jam (hex, bukan kelas slate/indigo, supaya
-  // tidak ikut dibalik mode gelap). Atas gelap → cakrawala terang, teks putih
-  // tetap terbaca di bagian atas.
   const period = skyPeriod(now?.getHours() ?? 12);
-  // Latar: tema alam Indonesia per bulan; tanggal merah (H-7 s.d. H+2) punya tema sendiri
-  // (ikut tombol Tema musiman, sama seperti aksesoris Leo). Ilustrasi dipakai kalau sudah ada.
   const month = monthTheme(now ?? new Date(2026, 0, 15));
   const place = month.place;
   const theme = holidayTheme(holiday);
@@ -841,7 +792,6 @@ export default function MonthlyDashboard() {
           sky,
         )}
       >
-        {/* Matahari/bulan, awan, kota & hutan — tanpa blur (lihat SkyScene). */}
         <SkyScene now={now} place={place} theme={theme} image={heroImg} />
         {season && !theme && (
           <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
@@ -1276,7 +1226,6 @@ export default function MonthlyDashboard() {
         </div>
       </section>
 
-      {/* Pintasan fitur (saldo sudah di baris atas) — di HP cukup empat teratas */}
       <section>
         <h2 className="mb-3 px-1 fsh-20 font-extrabold tracking-tight text-slate-900 md:fsh-22">{tr('Fitur kamu')}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

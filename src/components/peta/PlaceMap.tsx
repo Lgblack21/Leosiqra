@@ -6,8 +6,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Peta MapLibre + gaya OpenFreeMap (gratis, data © kontributor OpenStreetMap). Pustaka dimuat
-// dinamis hanya di halaman peta. Gagal memuat gaya online → latar polos, pin tetap tampil.
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const FALLBACK = {
   version: 8 as const,
@@ -23,7 +21,6 @@ export type MapMarker = {
   emoji: string;
   label?: string;
   count?: number;
-  /** Nomor urut perhentian (Jejak) — selalu tampil di pojok pin. */
   order?: number;
   active?: boolean;
 };
@@ -39,15 +36,12 @@ export function PlaceMap({
   controls = true,
   className,
 }: {
-  /** Tombol +/− bawaan. Peta Belanja memakai tumpukan tombol sendiri (MapControls). */
   controls?: boolean;
   markers: MapMarker[];
   onMarker?: (key: string) => void;
   picker?: { onMove: (lat: number, lng: number) => void };
   focus?: { lat: number; lng: number; zoom?: number; seq: number } | null;
-  /** Ganti nilai ini untuk menyesuaikan ulang tampilan ke semua pin (mis. ganti hari di Jejak). */
   fitKey?: string;
-  /** Akses peta mentah (garis rute & animasi Jejak) setelah peta siap; dipanggil lagi tiap peta dibuat ulang. */
   onMapReady?: (map: MlMap, ml: MapLib) => void;
   className?: string;
 }) {
@@ -74,11 +68,8 @@ export function PlaceMap({
     let ro: ResizeObserver | null = null;
     (async () => {
       const ml = await import('maplibre-gl');
-      // Worker disalin ke public/ saat build (scripts/salin-maplibre-worker.mjs).
       ml.setWorkerUrl('/maplibre-gl-worker.mjs');
       if (!alive || !box.current) return;
-      // Ambil gaya peta dulu: kalau gagal (offline/diblokir) pakai latar polos. Error tile satu-satu
-      // setelahnya tidak mengganti peta — MapLibre cukup melewati tile itu.
       const style = await fetch(STYLE, { signal: AbortSignal.timeout(10000) })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .catch(() => null);
@@ -89,7 +80,6 @@ export function PlaceMap({
         style: style ?? FALLBACK,
         center: JAKARTA,
         zoom: 10,
-        // Kredit peta ditulis sendiri (kecil di pojok) — tetap wajib menurut lisensi OSM/OpenMapTiles.
         attributionControl: false,
       });
       if (controlsRef.current) m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
@@ -103,7 +93,6 @@ export function PlaceMap({
         pickerRef.current?.onMove(c.lat, c.lng);
       });
       map.current = m;
-      // Kotak peta bisa berubah ukuran setelah dibuat (grid/modal) → canvas ikut menyesuaikan.
       ro = new ResizeObserver(() => m?.resize());
       ro.observe(box.current);
     })();
@@ -115,7 +104,6 @@ export function PlaceMap({
     };
   }, []);
 
-  // Pin HTML (emoji kategori + jumlah kunjungan + label nominal).
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;

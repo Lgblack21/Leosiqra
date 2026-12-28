@@ -1,6 +1,3 @@
-// Terjemahan isi papan Kanvas (lib/kanvas/templates.ts): 'teks id': ['en', 'zh'].
-// Dipisah dari kamus.ts karena panjang dan hanya dibutuhkan Kanvas. Dimuat lewat useKamusKanvas() di teks.ts dan
-// dibaca lewat trBebas(); jangan diimpor langsung. Teks yang sudah ada di kamus.ts tidak perlu ditulis lagi.
 export const KAMUS_KANVAS: Record<string, readonly [en: string, zh: string]> = {
   'Persiapan Nikah': ['Getting Married', '筹备结婚'],
   'Tujuh bab menyiapkan keuangan sebelum menikah, berakhir di dua tabel keluarga': [

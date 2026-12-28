@@ -5,10 +5,8 @@ import { AlertCircle, Check, Eye, EyeOff, Lock, type LucideIcon } from 'lucide-r
 import { cn } from '@/lib/utils';
 import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Isian & tombol bersama halaman masuk, daftar, lupa sandi, dan reset sandi (website).
 const bungkus =
   'isian group flex min-h-[52px] items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 transition-[border-color,box-shadow] duration-200 hover:border-slate-300 focus-within:border-brand-blue focus-within:ring-4 focus-within:ring-brand-blue/15';
-// fs-16: di bawah 16px Safari iPhone memperbesar halaman saat kolom diketuk.
 const isian =
   'min-w-0 flex-1 bg-transparent py-3 fs-16 font-medium text-brand-ink outline-none placeholder:font-normal placeholder:text-slate-400';
 const ikon = 'shrink-0 text-slate-400 transition-colors group-focus-within:text-brand-blue';
@@ -68,7 +66,6 @@ export function KolomSandi({
         />
         <button
           type="button"
-          // Fokus tetap di kolom sandi saat tombol mata ditekan.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setLihat((v) => !v)}
           aria-label={lihat ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}
@@ -87,7 +84,6 @@ export function KolomSandi({
   );
 }
 
-// Yang diwajibkan server hanya minimal 8 karakter; sisanya saran supaya lebih kuat.
 export function KekuatanSandi({ sandi }: { sandi: string }) {
   const { tr, trBebas } = useTeks();
   const cek: { label: Teks; ok: boolean }[] = [
@@ -97,7 +93,6 @@ export function KekuatanSandi({ sandi }: { sandi: string }) {
     { label: 'Simbol', ok: /[^A-Za-z0-9]/.test(sandi) },
   ];
   const skor = cek.filter((c) => c.ok).length;
-  // Belum 8 karakter = belum diterima server, jadi tidak pernah disebut lebih dari "Lemah".
   const [nama, warna, teks] = !sandi
     ? ['', '', '']
     : !cek[0].ok || skor <= 1

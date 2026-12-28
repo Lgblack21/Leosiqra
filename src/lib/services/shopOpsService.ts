@@ -2,9 +2,6 @@ import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 import { formatIDR } from '../utils';
 
-// Usahaku › tutup kasir, retur, arus kas, biaya rutin (Worker handleShopOps). Bukan untuk usaha pinjaman.
-
-/** Hasil tutup kasir dalam kata-kata, dipakai pemilik & akun tim. */
 export const teksSelisih = (diff: number) =>
   diff === 0 ? 'Uangnya pas' : `${diff < 0 ? 'Kurang' : 'Lebih'} ${formatIDR(Math.abs(diff))}`;
 
@@ -19,9 +16,7 @@ const changed = () => {
 export type KasLaci = {
   id: string;
   name: string;
-  /** Saldo tercatat, termasuk QRIS/transfer yang ikut masuk kas ini. */
   balance: number;
-  /** Penjualan QRIS/transfer sejak tutup terakhir (uangnya tidak ada di laci). */
   nonTunai: number;
   lastAt: string | null;
   lastAmount: number | null;
@@ -181,7 +176,6 @@ export const shopOpsService = {
     await cloudflareApi(`/api/member/shops/${shopId}/rutin/${id}`, { method: 'DELETE' });
     changed();
   },
-  /** `due` = jatuh tempo yang dilihat di layar; server menolak kalau sudah dicatat dari tempat lain. */
   async catatRutin(shopId: string, id: string, input: { due: string; amount: number; accountId: string; date: string }) {
     await cloudflareApi(`/api/member/shops/${shopId}/rutin/${id}/catat`, {
       method: 'POST',

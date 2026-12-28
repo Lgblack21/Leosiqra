@@ -48,8 +48,6 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/context/ThemeContext';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Olahragaku — layar penuh (pola Sehatku): Program · Makan · Metode · Progres. Tab di hash.
-// Rancangan: docs/rancangan/olahragaku.md. Rilis 1 tanpa AI baru; Makan = Makanku (pindahan dari Sehatku).
 const TABS = [
   { id: 'program', label: 'Program', icon: Dumbbell, title: 'Olahragaku', sub: 'Angka tubuhmu & langkah berikutnya' },
   {
@@ -97,7 +95,6 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-// variant 'mandiri' = aplikasi Olahragaku terpisah (/olahragaku): tampilan HP, tanpa jalan ke menu Leosiqra.
 export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' }) {
   const { b, tr, trBebas } = useTeks();
   const aplikasiAsli = useAplikasiAsli();
@@ -138,7 +135,6 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
     try {
       window.history.replaceState(null, '', `${window.location.pathname}#${t}`);
     } catch {
-      /* abaikan */
     }
   };
   const label = (t: (typeof TABS)[number]) =>
@@ -188,7 +184,6 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
     <div
       className={cn(
         'mx-auto min-h-screen max-w-6xl px-4 pb-32 md:px-8',
-        // /app/olahraga di luar grup tab: latar sendiri supaya mode malam tidak tinggal terang di belakang kartu.
         app && 'bg-slate-50 dark:bg-slate-950',
         app ? 'pt-[calc(env(safe-area-inset-top)+16px)]' : 'pt-4 md:pt-6',
       )}
@@ -418,7 +413,6 @@ export function OlahragaApp({ variant }: { variant: 'web' | 'app' | 'mandiri' })
   );
 }
 
-// Tombol tema untuk aplikasi Olahragaku (hanya di varian mandiri, di dalam ThemeProvider milik OlahragakuShell).
 function TemaToggle() {
   const { tr } = useTeks();
   const { resolvedTheme, setTheme } = useTheme();

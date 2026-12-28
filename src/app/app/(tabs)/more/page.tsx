@@ -63,7 +63,6 @@ interface MenuItem {
 
 type GroupId = 'leo' | 'catat' | 'harta' | 'hidup' | 'usaha';
 
-// Kelompok per tujuan (sama dengan halaman Fitur lainnya di web), tiap kelompok satu kartu.
 const GROUPS: { id: GroupId; label: Teks; sub: Teks; order: Teks[] }[] = [
   {
     id: 'leo',
@@ -297,9 +296,6 @@ const IN_APP: MenuItem[] = [
   },
 ];
 
-// Fitur yang belum dipindah ke aplikasi — sementara dibuka di versi web lengkap
-// (tetap login dengan sesi yang sama). Pindahkan ke IN_APP begitu versi
-// mobile-nya selesai.
 const WEB_FEATURES: MenuItem[] = [
   {
     label: 'Pajak Center',
@@ -315,7 +311,6 @@ const WEB_FEATURES: MenuItem[] = [
   },
 ];
 
-// Status singkat & lencana "Baru" dari katalog fitur yang sama dengan halaman web.
 const catalogOf = (href: string) => FITUR.find((f) => f.appHref === href || f.href === href);
 
 export default function AppMorePage() {
@@ -340,7 +335,6 @@ export default function AppMorePage() {
   const tile = ({ label, href, icon: Icon, color }: MenuItem) => {
     const f = catalogOf(href);
     const st = f ? status[f.key] : undefined;
-    // Status hanya tampil kalau perlu perhatian — sisanya biar menu tetap bersih.
     const alert = st && (st.tone === 'warn' || st.tone === 'bad') ? st : undefined;
     return (
       <StaggerItem key={href}>

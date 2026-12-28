@@ -48,7 +48,6 @@ import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 type Butir = { icon: LucideIcon; judul: Teks; isi: Teks };
 
-// Semua klaim di halaman ini mengacu ke fitur yang benar-benar ada di aplikasi.
 const KATEGORI: Butir[] = [
   { icon: Wallet, judul: 'Keuangan Pribadi', isi: 'Rekening, kartu kredit, anggaran, tabungan, dan hutang.' },
   { icon: LineChart, judul: 'Investasi & Aset', isi: 'Saham, reksa dana, emas, kripto, dan deposito.' },
@@ -97,7 +96,6 @@ const PRINSIP: Butir[] = [
   },
 ];
 
-// Data terstruktur beranda. Harga = daftar paket standar yang juga tampil di #harga (langganan 1 bulan).
 const URL_SITUS = 'https://www.leosiqra.com';
 const DATA_TERSTRUKTUR = JSON.stringify({
   '@context': 'https://schema.org',
@@ -144,9 +142,6 @@ const judulBagian =
 
 export default function LandingPage() {
   const { tr } = useTeks();
-  // PWA terpasang (Add to Home Screen) memakai UI mobile /app. Termasuk
-  // instalasi lama yang start_url-nya masih "/" — tanpa ini mereka mendarat di
-  // landing page lalu masuk ke dashboard web desktop.
   useEffect(() => {
     if (isStandaloneDisplay()) window.location.replace('/app');
   }, []);
@@ -159,9 +154,6 @@ export default function LandingPage() {
       .catch(() => setDeveloper(null));
   }, []);
 
-  // Handoff dari Navbar saat link section diklik dari halaman lain (mis.
-  // /hubungi-kami) — target section disimpan di sessionStorage lalu di-scroll
-  // ke sini setelah landing page selesai render, tanpa pernah menyentuh URL.
   useEffect(() => {
     const target = sessionStorage.getItem('leosiqra-scroll-target');
     if (target) {

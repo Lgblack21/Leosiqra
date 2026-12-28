@@ -1,5 +1,3 @@
-// Gelombang biru halus (senada gelombang di lambang Leosiqra) untuk dasar panel navy.
-// Pola 1440 px digambar dua kali di lebar 200%, lalu digeser 50% → berulang tanpa sambungan.
 const LAPIS = [
   { d: 'M0 150C240 90 480 90 720 150S1200 210 1440 150 1920 90 2160 150 2640 210 2880 150V320H0Z', isi: '#0865e9', o: 0.35 },
   { d: 'M0 190C240 250 480 250 720 190S1200 130 1440 190 1920 250 2160 190 2640 130 2880 190V320H0Z', isi: '#0b4fc4', o: 0.55 },

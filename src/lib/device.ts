@@ -1,7 +1,5 @@
 import { Capacitor } from '@capacitor/core';
 
-// Pilihan tampilan manual lewat ?tampilan=hp|web|otomatis (tersimpan di perangkat):
-// 'hp' = selalu /app, 'web' = selalu web member, kosong = otomatis per layar.
 export const LAYOUT_PREF_KEY = 'leosiqra_tampilan';
 export type LayoutPref = 'hp' | 'web' | 'otomatis';
 
@@ -21,10 +19,6 @@ export function readLayoutPref(): LayoutPref {
   }
 }
 
-// Tablet = layar sentuh dengan sisi terpendek ≥ 600dp (batas "tablet" Android;
-// iPad mini = 744). screen.width/height dalam CSS px = dp dan tidak berubah saat
-// layar diputar. Laptop/desktop (pointer utama mouse) tidak dihitung tablet,
-// jadi /app di browser desktop tetap tampil versi HP (dipakai untuk pratinjau).
 export function isTabletScreen(): boolean {
   if (typeof window === 'undefined') return false;
   const shortest = Math.min(window.screen.width, window.screen.height);
@@ -34,8 +28,6 @@ export function isTabletScreen(): boolean {
   return Boolean(touch);
 }
 
-// /app di perangkat ini sebaiknya dialihkan ke tampilan web member?
-// Berlaku untuk APK, aplikasi PWA yang dipasang dari Chrome, dan browser biasa.
 export function prefersWebLayout(): boolean {
   const pref = readLayoutPref();
   if (pref === 'hp') return false;
@@ -43,7 +35,6 @@ export function prefersWebLayout(): boolean {
   return isTabletScreen();
 }
 
-// Halaman /app/x yang punya padanan /x — sisanya ke Ringkasan.
 const SAME_PATH = [
   'teduh',
   'sehat',
@@ -82,8 +73,6 @@ export function webPathFor(appPath: string): string {
   return '/dashboard';
 }
 
-// Menu utama untuk user yang sudah masuk, sesuai perangkat: HP → /app,
-// tablet & komputer → /dashboard (sama dengan pengalihan di AppShell).
 export function homePathForDevice(): string {
   if (typeof window === 'undefined') return '/dashboard';
   const pref = readLayoutPref();

@@ -37,9 +37,6 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
   const [editDue, setEditDue] = useState(false);
   const [dueDraft, setDueDraft] = useState<DebtDue | null>(null);
 
-  // Reset hanya saat catatan yang dibuka BERGANTI (id), bukan tiap objeknya
-  // diperbarui — setelah bayar, daftar di-refresh otomatis dan pesan sukses
-  // jangan ikut hilang.
   const debtId = debt?.id;
   const debtAccountId = debt?.accountId;
   useEffect(() => {
@@ -51,7 +48,6 @@ export function DebtDetailSheet({ debt, remaining, payments, accounts, onClose }
     setEditDue(false);
   }, [debtId]);
   useEffect(() => {
-    // Rekening catatan lama bisa tidak valid ("General") — minta pilih di depan.
     const valid = accounts.some((a) => a.id === debtAccountId);
     setNeedAccount(!valid);
     setAccountId((prev) =>

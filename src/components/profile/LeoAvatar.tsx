@@ -1,13 +1,9 @@
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
-// Avatar profil: singa Leo bergaya (warna bulu, aksesori, latar) atau foto
-// yang diunggah. Konfigurasinya disimpan di preferensi akun ($.prefs.avatar).
-
 export type AvatarConfig = { mode: 'leo' | 'photo'; fur: string; acc: string; bg: string };
 export const DEFAULT_AVATAR: AvatarConfig = { mode: 'leo', fur: 'kuning', acc: 'none', bg: 'krem' };
 
-// [surai, wajah, telinga dalam]
 export const AVATAR_FURS: Record<string, { label: string; mane: string; face: string; swatch: string }> = {
   kuning: { label: 'Kuning', mane: '#f5a623', face: '#ffe0a3', swatch: '#f5a623' },
   oranye: { label: 'Oranye', mane: '#ee7a2b', face: '#ffc98f', swatch: '#ee7a2b' },

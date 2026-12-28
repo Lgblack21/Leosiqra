@@ -26,8 +26,6 @@ import type { Item } from '@/lib/itemValue';
 import { LaporAi } from '@/components/ai/LaporAi';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// "Sudah laku" = iklan & barang Barangku terjual + pemasukan, atomik di server.
-
 const CONDITIONS = ['Seperti baru', 'Bagus', 'Ada pemakaian', 'Perlu servis'] as const;
 const SOURCES = ['OLX', 'Tokopedia', 'Shopee', 'Facebook Marketplace', 'Carousell', 'Bukalapak'];
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
@@ -92,7 +90,6 @@ export function SellFlow({
   const galRef = useRef<HTMLInputElement>(null);
   const existingPhoto = listing ? listingService.photoUrl(listing) : item?.hasPhoto ? itemService.photoUrl(item) : null;
 
-  // Foto → AI mengenali barang (isi nama/varian yang masih kosong). Foto yang sama ikut ke taksiran.
   const pickFile = async (file?: File) => {
     if (!file) return;
     let base64: string;
@@ -113,13 +110,11 @@ export function SellFlow({
       if (!variant.trim() && s.variant) setVariant(s.variant);
       setScanNote(full ? tr('AI mengenali: {a}', { a: `${full}${s.variant ? ` · ${s.variant}` : ''}` }) : '');
     } catch {
-      /* nama bisa diketik manual */
     } finally {
       setScanning(false);
     }
   };
 
-  // Ubah harga/judul/deskripsi → tersimpan otomatis ke iklan (jeda 800 ms).
   const firstSave = useRef(true);
   useEffect(() => {
     if (!listingId || !result || step !== 'result') return;
@@ -143,7 +138,6 @@ export function SellFlow({
     try {
       localStorage.setItem('leosiqra-ladang-area', area.trim());
     } catch {
-      /* abaikan */
     }
     try {
       const { appraisal: r, listingId: lid } = await itemService.appraise({
@@ -185,7 +179,6 @@ export function SellFlow({
     try {
       await navigator.share({ title, text: adText });
     } catch {
-      /* dibatalkan */
     }
   };
 
@@ -402,7 +395,7 @@ export function SellFlow({
       <div className="flex items-center gap-3 rounded-3xl bg-slate-50 p-3 dark:bg-slate-800/60">
         <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-slate-300 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
           {photo || existingPhoto ? (
-            // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / foto privat dari API
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={photo?.preview ?? existingPhoto ?? ''}
               alt={tr('Foto barang')}

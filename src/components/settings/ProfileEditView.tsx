@@ -18,11 +18,6 @@ import {
 } from '@/components/profile/LeoAvatar';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Ubah profil (panel Pengaturan): avatar singa Leo yang bisa didandani,
-// atau foto sendiri; plus nama & username. Satu-satunya tempat mengubah
-// nama/foto/username (halaman Profil lama hanya untuk kontak & keamanan). Nama & foto lewat /api/member/profile,
-// pilihan avatar lewat /api/member/preferences ($.prefs.avatar).
-
 export const PROFILE_UPDATED_EVENT = 'leosiqra:profile-updated';
 
 export function ProfileEditView({
@@ -50,7 +45,6 @@ export function ProfileEditView({
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Username tidak ada di /api/auth/me — ambil dari profil.
   useEffect(() => {
     let active = true;
     cloudflareApi<{ item?: { username?: string | null } | null }>('/api/member/profile')
@@ -123,7 +117,6 @@ export function ProfileEditView({
     } catch (e) {
       console.error(e);
       const msg = e instanceof Error ? e.message : '';
-      // Server membalas pesan jelas untuk username dipakai/tidak valid.
       if (/username/i.test(msg)) setUsernameError(msg);
       else toast.error(tr('Gagal menyimpan profil. Coba lagi.'));
     } finally {

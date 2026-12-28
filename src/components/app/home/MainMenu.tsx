@@ -5,7 +5,6 @@ import { BarChart3, LayoutGrid, MessageCircle, PiggyBank, ScanLine, Tags, Target
 import { lightTap } from '@/lib/haptics';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Menu utama Beranda (8 pintasan, 4 per baris) — ikon berbingkai .app-ikon, warna per fitur.
 const ITEMS = [
   {
     icon: MessageCircle,
@@ -44,7 +43,6 @@ const ITEMS = [
     color: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400',
   },
   {
-    // Hutang & Piutang tetap ada di Semua fitur (Lainnya).
     icon: Tags,
     label: 'Kategori',
     href: '/app/kategori',

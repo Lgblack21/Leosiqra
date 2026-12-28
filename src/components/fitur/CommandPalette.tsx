@@ -7,10 +7,8 @@ import { GOALS, TONE, markSeen, searchFitur, toneOf } from '@/lib/fiturCatalog';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Dibuka juga dari tombol "Cari fitur…" di Sidebar.
 export const OPEN_PALETTE_EVENT = 'leosiqra:open-palette';
 
-// Ctrl/⌘ + K dari halaman mana saja (web): cari fitur lalu Enter untuk membuka.
 export function CommandPalette() {
   const { tr, trBebas } = useTeks();
   const [open, setOpen] = useState(false);

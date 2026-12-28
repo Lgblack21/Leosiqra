@@ -35,8 +35,6 @@ import { cn } from '@/lib/utils';
 import { uangRingkas } from './uangRingkas';
 import { teksId, useTeks } from '@/lib/bahasa/teks';
 
-// Satu halaman cerita untuk satu tanggal. Mood tersimpan langsung saat diketuk; tulisan
-// tersimpan dengan tombol Simpan (atau otomatis saat pindah tanggal / membuat ilustrasi).
 export function TulisView({
   date,
   onDate,
@@ -57,13 +55,11 @@ export function TulisView({
   const [saved, setSaved] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [style, setStyle] = useState<StoryStyle>('anime');
-  // Ada foto & ilustrasi → bisa bergantian lihat Asli / Kartun.
   const [showOriginal, setShowOriginal] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const savedText = useRef('');
   const today = wibToday();
 
-  // Penjaga: jawaban untuk tanggal lama (pindah tanggal cepat) tidak menimpa tanggal sekarang.
   const dateRef = useRef(date);
   dateRef.current = date;
   const load = useCallback(async () => {
@@ -82,7 +78,6 @@ export function TulisView({
     }
   }, [date]);
   useEffect(() => {
-    // Kosongkan saat tanggal berganti, lalu muat.
     setDay(null);
     setAskDelete(false);
     setShowOriginal(false);
@@ -185,7 +180,6 @@ export function TulisView({
   };
   const share = async () => {
     const m = moodOf(mood);
-    // Teks yang dibagikan sengaja tetap Indonesia, sama seperti fitur lain.
     const body = `${longDate(date, teksId, true)}${m ? ` · ${m.emoji} ${m.label}` : ''}\n\n${text.trim() || '(belum ada tulisan)'}\n\n— Cerita Hari Ini di Leosiqra`;
     try {
       if (navigator.share) await navigator.share({ title: 'Cerita Hari Ini', text: body });
@@ -196,7 +190,6 @@ export function TulisView({
         window.setTimeout(() => setSaved(false), 1800);
       }
     } catch {
-      /* dibatalkan */
     }
   };
 
@@ -209,14 +202,12 @@ export function TulisView({
       : s?.has_photo
         ? storyImageUrl(date, 'photo', s.updated_at)
         : null;
-  // AI: ada foto → foto diubah jadi ilustrasi; tanpa foto → dari tulisan (minimal 8 huruf).
   const canAi = Boolean(s?.has_photo) || text.trim().length >= 8;
   const ai = day?.ai;
   const aiCost = !ai ? '' : ai.freeLeft > 0 ? tr('gratis') : `${angka(ai.price)} LSQ`;
   const aiLabel = `${s?.has_photo ? tr('Jadikan ilustrasi') : tr('Ilustrasi AI')}${aiCost ? ` · ${aiCost}` : ''}`;
 
   return (
-    // HP: alur biasa (digulir di dalam area isi), tablet/desktop: dua kolom setinggi layar.
     <div className="grid grid-cols-1 gap-3 pb-2 md:h-full md:min-h-0 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-4 md:pb-0">
       <section className="flex flex-col gap-3 md:min-h-0">
         <div className="flex items-center justify-between gap-2 rounded-full bg-white p-1.5 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
@@ -253,7 +244,7 @@ export function TulisView({
           )}
         >
           {img ? (
-            // eslint-disable-next-line @next/next/no-img-element -- gambar privat dari API (bukan aset statis)
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={img}
               alt={s?.has_ai ? tr('Ilustrasi AI untuk cerita ini') : tr('Foto hari ini')}

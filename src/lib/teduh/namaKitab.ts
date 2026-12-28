@@ -1,4 +1,3 @@
-// Nama 66 kitab (nomor kanon Protestan) untuk tampilan Inggris & Mandarin. Teks ayat & nama aslinya tetap dari server.
 import type { AlatTeks } from '@/lib/bahasa/teks';
 
 const EN =

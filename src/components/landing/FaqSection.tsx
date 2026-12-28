@@ -75,7 +75,6 @@ export function FaqSection() {
                     />
                   </button>
                 </h3>
-                {/* Tinggi dianimasikan lewat grid-template-rows; isi yang tertutup tidak bisa difokus (inert). */}
                 <div
                   id={`${id}-${i}`}
                   inert={!aktif}

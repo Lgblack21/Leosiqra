@@ -8,8 +8,6 @@ import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { toLocalDateString } from '@/lib/utils';
 import type { ParseContext } from './parse';
 
-// Konteks bersama Input Cepat (halaman /input-cepat & tombol + di /app):
-// kategori milik user + riwayat transaksi untuk parser ketik pintar.
 export const useQuickContext = (userId: string, accounts: Account[], transactions: Transaction[]) => {
   const [categories, setCategories] = useState<ParseContext['categories']>([]);
 

@@ -42,7 +42,6 @@ const MONTH = [
 ];
 
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
-// Sama dengan Ringkasan: beli investasi bukan belanja, hutang/piutang bukan arus kas.
 const isSpend = (t: Transaction) => t.type === 'pengeluaran' && !isInvestmentFlow(t);
 const isIncome = (t: Transaction) => t.type === 'pemasukan' && !isInvestmentFlow(t);
 const dayKey = (d: Date | string) => toLocalDateString(new Date(d));
@@ -71,7 +70,6 @@ const sumBetween = (spend: Transaction[], from: Date, to: Date) => {
   }, 0);
 };
 
-// past = rekap bulan lalu: `now` digeser ke hari terakhir bulan lalu, label ikut disesuaikan.
 export function computeStoryStats(
   transactions: Transaction[],
   range: StoryRange,
@@ -99,7 +97,6 @@ export function computeStoryStats(
   const prevTotal = sumBetween(spendAll, pFrom, pTo);
   const changePct = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
 
-  // Hari yang sudah dilewati di rentang ini (bulan berjalan dihitung sampai hari ini).
   const elapsedEnd = to > now ? new Date(now.getFullYear(), now.getMonth(), now.getDate()) : to;
   const daysInRange = Math.max(1, Math.round((elapsedEnd.getTime() - from.getTime()) / 864e5) + 1);
   const avgPerDay = Math.round(total / daysInRange);
@@ -121,7 +118,6 @@ export function computeStoryStats(
     .slice(0, 6)
     .map(toItem);
 
-  // Batang: hari = 7 hari terakhir, minggu = Sen–Min, bulan = per minggu (maks 6).
   let bars: StoryStats['bars'] = [];
   if (range === 'bulan') {
     let start = from;
@@ -151,7 +147,6 @@ export function computeStoryStats(
   let noSpendDays = 0;
   for (let d = from; d <= elapsedEnd; d = addDays(d, 1)) if (sumBetween(spend, d, d) === 0) noSpendDays++;
 
-  // Penilaian: dibanding rata-rata 4 periode sebelumnya (bukan aturan baku, hanya untuk nada stiker).
   const history = [1, 2, 3, 4]
     .map((n) => {
       const [f, t] = bounds(range, now, n);

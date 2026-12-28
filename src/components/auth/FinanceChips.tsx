@@ -3,9 +3,6 @@
 import { Camera, Check, Mic, ScanLine, TrendingUp } from 'lucide-react';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kartu fitur Leosiqra yang melayang di latar /mulai & halaman masuk/daftar:
-// suara jadi transaksi, scan struk, budget, saldo. Murni dekorasi (aria-hidden),
-// nominalnya contoh — bukan data siapa pun.
 const chip =
   'paper-float rounded-[22px] bg-white p-4 shadow-[0_24px_48px_-20px_rgba(49,46,129,0.45)] ring-1 ring-white';
 const float = (r: string, delay = '0s') => ({ '--r': r, animationDelay: delay }) as React.CSSProperties;
@@ -128,7 +125,6 @@ export function BalanceChip({ className = '' }: { className?: string }) {
   );
 }
 
-// Latar khas Leosiqra: gradasi indigo–ungu lembut dengan titik-titik halus.
 export function BrandBackdrop({ className = '' }: { className?: string }) {
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 ${className}`}>

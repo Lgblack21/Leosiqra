@@ -6,11 +6,6 @@ import { cn } from '@/lib/utils';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Shortcut iPhone. Leosiqra berjalan di browser/PWA, jadi
-// Shortcuts cukup MEMBUKA Input Cepat lewat tautan (sesi login ikut dari
-// Safari) — tanpa token. Semua jalur hanya mengisi form; user tetap mengecek
-// lalu menyimpan sendiri.
-
 const base = () => (typeof window !== 'undefined' ? window.location.origin : 'https://www.leosiqra.com');
 
 type Item = {

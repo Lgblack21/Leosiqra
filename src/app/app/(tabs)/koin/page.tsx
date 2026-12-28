@@ -10,9 +10,6 @@ import { CoinSection, type CoinView } from '@/components/settings/CoinViews';
 import { LSQ_NAME } from '@/lib/lsq';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Leosiqra Coin (LSQ) versi HP — komponen sama dengan panel Pengaturan web
-// (CoinViews), jadi saldo, top up, tukar paket & referral selalu sama di kedua UI.
-// Layout /app tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 const TITLE: Record<CoinView, Teks> = {
   koin: LSQ_NAME,
   referral: 'Referral',

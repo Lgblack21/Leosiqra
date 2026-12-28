@@ -5,8 +5,6 @@ export const dynamic = 'force-static';
 const BASE_URL = 'https://www.leosiqra.com';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  // Tanpa lastModified: tanggal build bukan tanggal isi berubah, dan Google mengabaikan tanggal yang tidak akurat.
-  // Daftar, lupa, dan reset sandi sengaja tidak masuk (noindex).
   const routes = [
     '',
     '/auth/login',

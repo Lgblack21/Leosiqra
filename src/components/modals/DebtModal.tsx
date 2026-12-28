@@ -22,8 +22,6 @@ interface DebtModalProps {
   onClose: () => void;
 }
 
-// Jenis hutang — dipakai untuk memilah "Tagihan Kartu Kredit" vs "Hutang Lainnya"
-// di Dashboard (disimpan di subCategory).
 const DEBT_KINDS = ['Kartu Kredit', 'Pinjol', 'Paylater', 'Bank / KTA', 'Perorangan', 'Lainnya'] as const;
 
 export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
@@ -45,13 +43,10 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
     note: '',
     accountId: '',
     installmentTenor: '',
-    interestPct: '', // bunga per bulan dalam persen (%)
+    interestPct: '',
     date: toLocalDateString(),
   });
 
-  // Perhitungan bunga otomatis (flat/bunga tetap per bulan):
-  //   bunga/bln (Rp) = pokok × %bunga; total bunga = bunga/bln × tenor;
-  //   total hutang = pokok + total bunga; cicilan/bln = total hutang ÷ tenor.
   const calc = (() => {
     const pokok = parseFloat(formData.amount) || 0;
     const tenor = parseInt(formData.installmentTenor) || 0;
@@ -96,28 +91,20 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
       const displayDate = selectedDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
       const isLunas = formData.paymentStatus === 'lunas';
       const isHutang = formData.debtType === 'hutang';
-      // Kalau kurs gagal dikonversi, jangan kirim amount mentah sebagai
-      // amountIDR — biarkan backend menghitung ulang lewat kurs server-side.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
 
-      // Langsung lunas = ada pembayaran kedua. Lewat endpoint atomik kalau rekeningnya cocok, jadi keduanya
-      // boleh menunggu internet (PWA/APK); selain itu butuh beberapa permintaan → harus online.
       const rekening = accounts.find((a) => a.id === formData.accountId);
       const bayarAtomik =
         Boolean(rekening) && (rekening?.currency || 'IDR') === formData.currency && formData.date <= hariIniWIB();
 
-      // Penyimpanan inti — catatan hutang/piutangnya sendiri.
       await transactionService.createTransaction(
         {
           userId,
           type: 'debt',
           amount,
-          // IDR tidak menunggu kurs termuat (tanpa internet kursnya tidak pernah ada).
           amountIDR: formData.currency === 'IDR' ? amount : canConvert ? convertedAmount : undefined,
           currency: formData.currency,
           category: isHutang ? 'Hutang' : 'Piutang',
-          // subCategory menyimpan jenis hutang (Kartu Kredit/Pinjol/Paylater/…)
-          // agar Dashboard bisa memilah tagihan kartu kredit vs hutang lainnya.
           subCategory: isHutang ? formData.debtKind : 'Piutang',
           lenderName: formData.lenderName,
           note: formData.note,
@@ -130,16 +117,12 @@ export const DebtModal = ({ userId, isOpen, onClose }: DebtModalProps) => {
           displayDate,
           status: isLunas ? 'VERIFIED' : 'PENDING',
           paymentStatus: formData.paymentStatus,
-          // Saldo rekening terpilih langsung ikut berubah (piutang keluar,
-          // hutang tunai masuk) — dihitung server dalam satu batch.
           applyBalance: true,
           due: isLunas ? null : due,
         },
         { bolehAntre: !isLunas || bayarAtomik },
       );
 
-      // Sinkronisasi lanjutan (dampak keuangan saat langsung ditandai lunas)
-      // bersifat non-fatal — catatan hutang/piutangnya sendiri sudah tersimpan.
       if (isLunas) {
         try {
           const financeType = isHutang ? 'pengeluaran' : 'pemasukan';

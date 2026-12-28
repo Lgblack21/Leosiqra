@@ -5,7 +5,6 @@ import { lightTap } from '@/lib/haptics';
 import { PembayaranView } from '@/components/paket/PembayaranView';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Paket langganan & top up LSQ versi HP — komponen sama dengan /pembayaran di web.
 export default function AppPaketPage() {
   const { tr } = useTeks();
   return (

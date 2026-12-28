@@ -21,7 +21,6 @@ const URUT = [
 const waUrl = (wa: string, text = '') => `https://wa.me/${wa.replace(/\D/g, '').replace(/^0/, '62')}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 const kartu = 'rounded-[26px] bg-white p-4 ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800';
 
-// Pelanggan toko: dikumpulkan dari nama di penjualan & pesanan, kontaknya bisa dilengkapi.
 export function Pelanggan({ shop, variant, onToast, onTagihan }: { shop: Shop; variant: 'web' | 'app'; onToast: (m: string) => void; onTagihan: () => void }) {
   const { tr, trBebas } = useTeks();
   const fmtDay = useFmtDay();
@@ -30,7 +29,7 @@ export function Pelanggan({ shop, variant, onToast, onTagihan }: { shop: Shop; v
   const [q, setQ] = useState('');
   const [urut, setUrut] = useState<(typeof URUT)[number]['id']>('terbaru');
   const [banyak, setBanyak] = useState(50);
-  const [buka, setBuka] = useState<string | null>(null); // nama (huruf kecil)
+  const [buka, setBuka] = useState<string | null>(null);
   const [ubah, setUbah] = useState<Orang | 'baru' | null>(null);
   const [invoice, setInvoice] = useState<string | null>(null);
 
@@ -43,7 +42,7 @@ export function Pelanggan({ shop, variant, onToast, onTagihan }: { shop: Shop; v
     }
   }, [shop.id]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat daftar saat halaman dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     return subscribeToCollectionChanges('shop_book', load);
   }, [load]);
@@ -282,7 +281,7 @@ function FormPelanggan({ shop, awal, onDone }: { shop: Shop; awal: Orang | null;
   const [f, setF] = useState({ name: awal?.name ?? '', wa: prettyWa(awal?.wa ?? ''), address: awal?.address ?? '', note: awal?.note ?? '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [gabung, setGabung] = useState(''); // pertanyaan dari server: nama tujuan sudah dipakai
+  const [gabung, setGabung] = useState('');
   const simpan = async (izin = false) => {
     if (!f.name.trim()) return setError('Isi nama pelanggan.');
     setBusy(true);

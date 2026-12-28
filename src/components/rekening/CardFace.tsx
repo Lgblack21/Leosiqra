@@ -7,9 +7,6 @@ import { getCardGradientClass } from '@/lib/cardColors';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tampak depan kartu kredit — dipakai carousel pusat kartu & pratinjau form
-// kartu supaya keduanya selalu sama persis.
-
 export function NetworkMark({ network }: { network?: string }) {
   if (network === 'visa') return <span className="fsh-20 font-black italic tracking-tight">VISA</span>;
   if (network === 'mastercard')

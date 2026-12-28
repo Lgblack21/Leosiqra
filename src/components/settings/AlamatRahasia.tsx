@@ -7,8 +7,6 @@ import { ChangePasswordModal } from '@/components/modals/ChangePasswordModal';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Alamat catat-…@leosiqra.com selalu disembunyikan. Menyalinnya butuh kata sandi akun, dicek server.
-// Sesudah benar, alamatnya hanya dipegang di memori selama LAMA_BUKA_MS dan tetap tidak ditampilkan.
 const LAMA_BUKA_MS = 60_000;
 
 export function AlamatRahasia({ tersembunyi }: { tersembunyi: string }) {
@@ -53,7 +51,6 @@ export function AlamatRahasia({ tersembunyi }: { tersembunyi: string }) {
       if (!r.alamat) throw new Error('Gagal memuat.');
       setAlamat(r.alamat);
       setTanya(false);
-      // Sebagian browser melarang menyalin sesudah menunggu server: tombol Salin tetap ada untuk ketukan kedua.
       await salin(r.alamat);
     } catch (err) {
       if ((err as { code?: string }).code === 'butuh_sandi') setBuatSandi(true);

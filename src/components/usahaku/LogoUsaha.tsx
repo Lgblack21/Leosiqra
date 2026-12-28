@@ -3,11 +3,6 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-// Logo toko dengan bingkai yang MENGIKUTI gambarnya (permintaan Bos 2026-11-16):
-// - logo berlatar penuh (mis. lingkaran emas di kotak hitam) → bingkai = warna tepi gambar, gambar memenuhi kotak;
-// - logo transparan → bingkai terang + sedikit jarak (seperti stiker);
-// - gagal dibaca (CORS) → gambar memenuhi kotak tanpa latar putih.
-// Warna tepi dihitung sekali per gambar di perangkat (canvas kecil), disimpan di memori.
 export type Tepi = { mode: 'penuh' | 'transparan' | 'tak-terbaca'; bg: string | null; gelap: boolean };
 const cache = new Map<string, Tepi | Promise<Tepi>>();
 
@@ -35,7 +30,7 @@ export function bacaTepi(src: string): Promise<Tepi> {
         let k = 0;
         for (let y = 0; y < n; y++)
           for (let x = 0; x < n; x++) {
-            if (x > 1 && x < n - 2 && y > 1 && y < n - 2) continue; // hanya 2 piksel tepi
+            if (x > 1 && x < n - 2 && y > 1 && y < n - 2) continue;
             const i = (y * n + x) * 4;
             r += d[i];
             gr += d[i + 1];
@@ -68,9 +63,7 @@ export function LogoUsaha({
 }: {
   src?: string | null;
   alt?: string;
-  /** Emoji / inisial kalau belum ada logo atau gagal dimuat. */
   fallback: React.ReactNode;
-  /** Ukuran & sudut bingkai, mis. "h-11 w-11 rounded-xl". */
   className?: string;
 }) {
   const [tepi, setTepi] = useState<Tepi | null>(() => {
@@ -101,7 +94,7 @@ export function LogoUsaha({
       )}
       style={penuh && tepi.bg ? { backgroundColor: tepi.bg } : undefined}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- logo dari tautan pengguna, static export tanpa optimizer */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt={alt}

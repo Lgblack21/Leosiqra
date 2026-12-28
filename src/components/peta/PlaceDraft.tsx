@@ -39,12 +39,6 @@ const todayLocal = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// Lokasi untuk transaksi yang sedang dicatat:
-// - Otomatis (kalau dinyalakan di perangkat ini) hanya untuk pengeluaran HARI INI dan GPS cukup akurat.
-// - Di dalam zona privat (Rumah/Kantor) koordinat tidak disimpan sama sekali.
-// - Foto struk dengan alamat → dicari di peta kalau GPS tidak dipakai.
-// - Nama tempat disarankan dari tempat yang pernah kamu tandai (±60 m).
-// Lokasi baru disimpan setelah transaksinya tersimpan (commit); gagal tidak membatalkan transaksi.
 export function usePlaceDraft({
   type,
   date,
@@ -106,14 +100,11 @@ export function usePlaceDraft({
     [tr, trBebas],
   );
 
-  // Otomatis: saat form dibuka (atau di-reset setelah simpan) untuk pengeluaran hari ini.
-  // Gagal/ditolak/dihapus user → 'off', jadi tidak diulang terus.
   useEffect(() => {
     if (!active || !spending || !today || d.k !== 'idle' || !placePrefs.auto()) return;
     void locate(true);
   }, [active, spending, today, d.k, locate]);
 
-  // Tanggal diganti ke hari lain → lokasi GPS otomatis tidak lagi cocok.
   useEffect(() => {
     if (!today && d.k === 'set' && d.source === 'gps' && d.auto) setD({ k: 'idle' });
     if (!today && (d.k === 'zone' || d.k === 'locating')) {
@@ -122,7 +113,6 @@ export function usePlaceDraft({
     }
   }, [today, d]);
 
-  // Struk dengan alamat: cari titiknya kalau belum ada lokasi GPS.
   const strukKey = struk ? `${struk.name ?? ''}|${struk.address ?? ''}` : '';
   useEffect(() => {
     if (!struk?.address || !spending) return;
@@ -153,7 +143,7 @@ export function usePlaceDraft({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kunci struk sudah mewakili isinya
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strukKey, spending]);
 
   const reset = useCallback(() => {
@@ -162,7 +152,6 @@ export function usePlaceDraft({
     setEditing(false);
   }, []);
 
-  // Form ditutup → lokasi draf dibuang (posisi bisa sudah basi saat dibuka lagi).
   useEffect(() => {
     if (!active) reset();
   }, [active, reset]);

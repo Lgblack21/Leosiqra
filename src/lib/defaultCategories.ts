@@ -1,8 +1,3 @@
-// Template kategori Leosiqra (v1): dipakai setup awal (/onboarding),
-// /mulai, saran "Kategori baru", dan sinkronisasi user lama (Worker:
-// CATEGORY_TEMPLATE — isinya WAJIB sama). Nama grup lama sengaja tidak diubah:
-// transaksi menyimpan nama kategori sebagai teks, jadi mengganti nama =
-// transaksi lama lepas dari kategorinya.
 export type CategoryKind = 'pengeluaran' | 'pemasukan';
 export interface CategoryGroup {
   category: string;
@@ -91,8 +86,6 @@ export const DEFAULT_CATEGORY_GROUPS: CategoryGroup[] = CATEGORY_TEMPLATE.map(({
   subs,
 }));
 
-// "Riwayat" tiruan untuk parser lokal (src/lib/quick/parse.ts): kata kunci umum
-// → kategori bawaan, supaya "kopi 25rb" di /mulai langsung tertebak kategorinya.
 export const GUEST_CATEGORY_HINTS = [
   {
     type: 'pengeluaran',

@@ -8,7 +8,6 @@ import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 type Tautan = [label: Teks, href: string];
 
-// `beda`: kunci kamus kalau kata Indonesianya punya arti lain di layar dalam aplikasi.
 type Kolom = { judul: Teks; beda?: Teks; isi: Tautan[] };
 const KOLOM: Kolom[] = [
   {
@@ -52,11 +51,9 @@ const KOLOM: Kolom[] = [
   },
 ];
 
-// Footer semua halaman publik website.
 export const LandingFooter = () => {
   const { b, tr } = useTeks(true);
   const homeHref = useSignedInHome();
-  // Aplikasi dari toko: tanpa harga, unduhan, dan cara bayar di luar toko.
   const diToko = useDiToko();
   const kolom = diToko
     ? KOLOM.filter((k) => k.judul === 'Legal').map((k) => ({ ...k, isi: k.isi.filter(([, h]) => h !== '/payment-policy') }))

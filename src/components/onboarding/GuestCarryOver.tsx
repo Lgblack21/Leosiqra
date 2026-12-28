@@ -14,13 +14,6 @@ interface AccountRow {
   currency?: string;
 }
 
-// Langkah terakhir setup akun bagi yang datang dari /mulai: simpan pilihan
-// (tujuan, cara mencatat, pengingat) ke akun, tawarkan catatan pertama untuk
-// DISIMPAN (bukan otomatis — user lihat nominal & rekeningnya dulu), dan
-// aktifkan notifikasi lewat tombol (izin notifikasi butuh ketukan user).
-// Catatan dicatat lewat /api/member/quick-transaction (saldo ikut berubah,
-// atomik di Worker); begitu sukses, catatan dihapus dari browser supaya tidak
-// bisa tercatat dua kali.
 export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; dark?: boolean }) {
   const { tr } = useTeks();
   const [guest, setGuest] = useState<GuestOnboarding | null>(null);
@@ -30,7 +23,6 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
   const [noteError, setNoteError] = useState('');
   const [pushState, setPushState] = useState<'idle' | 'working' | 'on'>('idle');
   const [pushError, setPushError] = useState('');
-  // onDone disimpan di ref supaya efek pembuka (PUT preferensi) jalan sekali saja.
   const doneRef = useRef(onDone);
   useEffect(() => {
     doneRef.current = onDone;
@@ -42,9 +34,8 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
       doneRef.current();
       return;
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data tamu baru bisa dibaca dari localStorage setelah hydrate
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setGuest(g);
-    // Pilihan dari /mulai → akun. Gagal pun tidak menghalangi masuk.
     cloudflareApi('/api/member/preferences', {
       method: 'PUT',
       json: { goals: g.goals, inputMode: g.inputMode, reminder: g.reminder },
@@ -58,7 +49,6 @@ export function GuestCarryOver({ onDone, dark = false }: { onDone: () => void; d
               name: String(r.name ?? ''),
               currency: typeof r.currency === 'string' ? r.currency : 'IDR',
             }))
-            // Nominal di /mulai dibaca sebagai rupiah — hanya tawarkan rekening IDR.
             .filter((r) => r.id && (r.currency ?? 'IDR') === 'IDR');
           setAccounts(rows);
           if (rows[0]) setAccountId(rows[0].id);

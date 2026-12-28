@@ -21,7 +21,6 @@ export type InboxSuggestion = {
 export type InboxItem = {
   id: string;
   source?: string;
-  /** Usulan/catatan dengan nominal sama dari sumber lain dalam beberapa jam. */
   kembar?: { source: string; tersimpan: boolean } | null;
   title: string | null;
   sender: string | null;
@@ -46,14 +45,13 @@ export function useInbox() {
     }
   }, [tr]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat sekali saat dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     const onBaru = () => void load();
     window.addEventListener(INBOX_EVENT, onBaru);
     return () => window.removeEventListener(INBOX_EVENT, onBaru);
   }, [load]);
   useEffect(() => {
-    // Aplikasi Android: antrean dari Pembaca Notifikasi dipindah ke sini, pemberitahuannya dibersihkan.
     void statusNotifBank().then((s) => {
       if (!s) return;
       void sinkronNotifBank();
@@ -80,7 +78,6 @@ export function InboxControls({ inbox }: { inbox: ReturnType<typeof useInbox> })
 
   const aturHref = app ? '/app/catat-otomatis' : '/dashboard?pengaturan=notif-reader';
 
-  // Sumbernya sudah ada: tidak ada kartu di sini. Status & email terakhirnya di Pengaturan.
   if (notif.aktif || data.email?.aktif) return null;
 
   return (

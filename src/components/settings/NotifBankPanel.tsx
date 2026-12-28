@@ -10,9 +10,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
 import { NotifBank, useNotifBank, type AplikasiHp } from '@/lib/notifBank';
 
-// Pembaca Notifikasi langsung di HP (aplikasi Android). Urutannya sengaja: penjelasan
-// data dulu, baru tombol izin Android, baru pilih aplikasi. Hanya aplikasi yang dipilih
-// di sini yang isinya dibaca.
 export function NotifBankPanel() {
   const { tr, tgl } = useTeks();
   const { toast } = useFeedback();

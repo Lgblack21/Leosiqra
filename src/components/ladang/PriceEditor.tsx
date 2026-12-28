@@ -8,7 +8,6 @@ import { fieldCls, labelCls } from './UsahaView';
 import { AiMcpCard } from './AiMcpCard';
 import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Naik/turun massal X% dibulatkan ke Rp100 terdekat (opsional). Simpan sekali.
 const ago = ({ tr, tgl }: AlatTeks, iso?: string) => {
   if (!iso) return '';
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);

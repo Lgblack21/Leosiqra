@@ -1,4 +1,3 @@
-// R2 tiruan: foto yang diunggah di demo hanya ada di memori (ikut salinan sesi, lihat pekerja.ts).
 export type BerkasDemo = { isi: Uint8Array<ArrayBuffer>; tipe: string };
 
 export const buatR2 = (berkas: Map<string, BerkasDemo>) => {

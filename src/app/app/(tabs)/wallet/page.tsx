@@ -39,7 +39,6 @@ const formatAmount = (amount: number, currency: string) => {
 const formatIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
-// Kartu kredit dikoreksi lewat edit kartu (server menolak penyesuaian saldo untuk kartu).
 const canAdjust = (a: Account) => Boolean(a.id) && !isCreditAccountType(a.type);
 
 export default function WalletPage() {

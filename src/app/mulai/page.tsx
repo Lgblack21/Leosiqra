@@ -46,11 +46,6 @@ import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { UnduhRingkas } from '@/components/install/UnduhAplikasi';
 import { useLangDokumen, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Onboarding sebelum punya akun: 0 sambutan → 1 tujuan → 2 cara mencatat →
-// 3 pengingat → 4 catatan pertama → 5 selesai ("Simpan ke akun" = daftar).
-// Panel kanan = HP berisi aplikasi Leosiqra yang ikut terbentuk tiap langkah.
-// Semua pilihan disimpan di browser (lib/guestOnboarding) dan dibawa ke akun
-// setelah daftar (GuestCarryOver di setup akun web & app).
 const LAST = 5;
 
 const GOAL_ICON: Record<GuestGoal, React.ElementType> = {
@@ -103,19 +98,15 @@ export default function MulaiPage() {
   const [next, setNext] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [now, setNow] = useState<Date | null>(null);
-  // Isian lama yang sudah selesai: TIDAK langsung lompat ke langkah terakhir (dari tombol "Daftar" terlihat
-  // seperti bug) — tampilkan pilihan Lanjutkan / Mulai dari awal di layar sambutan.
   const [resumable, setResumable] = useState(false);
 
-  // Pulihkan pilihan sebelumnya; yang sudah login tidak perlu lewat sini.
   useEffect(() => {
     const n = sanitizeNext(new URLSearchParams(window.location.search).get('next'));
-    // Dibuka sebagai aplikasi (PWA/APK) → tanpa perkenalan website, langsung layar masuk aplikasi.
     if (isAppMode()) {
       window.location.replace(n ? `/masuk?next=${encodeURIComponent(n)}` : '/masuk');
       return;
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pulihkan isian dari localStorage setelah hydrate (static export)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNext(n);
     const saved = loadGuest();
     if (saved) {

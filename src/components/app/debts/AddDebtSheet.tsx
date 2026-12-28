@@ -25,7 +25,6 @@ export function AddDebtSheet({ isOpen, onClose, accounts }: Props) {
   const { tr, trBebas } = useTeks();
   const [isHutang, setIsHutang] = useState(true);
   const [kind, setKind] = useState<string>('Perorangan');
-  // Kartu kredit/paylater: tidak ada uang tunai masuk saat hutangnya dicatat.
   const noCash = kind === 'Kartu Kredit' || kind === 'Paylater';
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');

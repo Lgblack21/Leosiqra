@@ -1,6 +1,5 @@
 import type { Database, SqlValue } from 'sql.js';
 
-// D1 tiruan di atas SQLite (sql.js) supaya kode Worker asli jalan apa adanya di browser.
 const BACA = /^\s*(select|pragma|explain)\b/i;
 
 class Pernyataan {

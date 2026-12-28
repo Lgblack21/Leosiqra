@@ -1,8 +1,6 @@
 import { ekspor, harian, mulai, tangani, type Panggilan, type Simpanan } from './inti';
 import type { Bahasa } from './bahasa';
 
-// Web Worker demo: menerima panggilan API dari halaman, menjawab dari Worker asli + SQLite di memori.
-// Salinan data disimpan di IndexedDB per tab supaya muat ulang tidak menghapus isinya; dihapus saat keluar.
 export type Pesan =
   | { id: number; jenis: 'mulai'; sesi: string; bahasa: Bahasa }
   | { id: number; jenis: 'panggil'; isi: Panggilan }
@@ -37,7 +35,6 @@ const laci = async <T,>(mode: IDBTransactionMode, kerja: (s: IDBObjectStore) => 
     db.close();
   }
 };
-// Penyimpanan penuh/diblokir (mode privat): demo tetap jalan, hanya tidak bertahan saat dimuat ulang.
 const aman = <T,>(p: Promise<T>) => p.catch(() => undefined);
 
 const buangBasi = async () => {
@@ -45,8 +42,6 @@ const buangBasi = async () => {
   for (const b of semua) if (b.sesi !== sesi && Date.now() - b.waktu > BASI_MS) await laci('readwrite', (s) => s.delete(b.sesi));
 };
 
-// Perubahan baru dijawab "berhasil" setelah salinannya tersimpan, supaya muat ulang tepat sesudahnya tidak
-// memunculkan data lama. Beberapa perubahan yang berdekatan cukup satu salinan.
 let menyimpan: Promise<unknown> = Promise.resolve();
 let antre: Promise<unknown> | null = null;
 const simpan = () => {
@@ -58,7 +53,6 @@ const simpan = () => {
   return antre;
 };
 
-// Penambah harian menggeser jam server demo, jadi tidak boleh berbarengan dengan panggilan lain.
 let berjalan = 0;
 let tahan: Promise<unknown> | null = null;
 const cekHarian = () => {
@@ -77,7 +71,6 @@ const cekHarian = () => {
 async function layani(p: Pesan): Promise<[Balasan, Transferable[]?]> {
   if (p.jenis === 'mulai') {
     sesi = p.sesi;
-    // Dipasang sebelum menunggu apa pun: panggilan API yang datang lebih dulu ikut mengantre di sini.
     siap = aman(laci<Baris | undefined>('readonly', (s) => s.get(sesi))).then((lama) =>
       mulai({ bahasa: p.bahasa, simpanan: lama?.isi, wasm: new URL('/demo/sql.wasm', location.origin).href }),
     );

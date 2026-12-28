@@ -39,10 +39,6 @@ import {
 } from '@/lib/shopReport';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Laporan Usahaku per toko (?id=<usaha>): ringkasan, grafik, produk terlaris, biaya, tim,
-// rincian, stok — bergaya warna & logo toko. "Unduh PDF" = dialog cetak (pilih Simpan sebagai
-// PDF); "Unduh Excel" = .xlsx (exceljs dimuat saat diklik).
-
 const RANGES: { id: Exclude<RangeId, 'bebas'>; label: Teks }[] = [
   { id: 'bulan', label: 'Bulan ini' },
   { id: 'bulan-lalu', label: 'Bulan lalu' },
@@ -65,7 +61,6 @@ const jt = (n: number) =>
         ? `${Math.round(n / 1e3)} rb`
         : String(Math.round(n));
 
-/** Tanggal, periode, dan nama bawaan di laporan, mengikuti bahasa aktif. */
 function useLabelLaporan() {
   const { b, tr, trBebas, kat, tgl } = useTeks();
   const hari = (d: string, tahun = false) => {
@@ -80,9 +75,7 @@ function useLabelLaporan() {
       b === 'id' || x.key.length !== 7
         ? x.label
         : tgl(new Date(`${x.key}-01T00:00:00`), { month: 'short', year: '2-digit' }),
-    /** 'Pemilik' & 'Website' dari aplikasi; nama anggota tim tetap. */
     orang: (n: string) => (n === 'Pemilik' || n === 'Website' ? tr(n) : n),
-    /** Penjualan tanpa nama produk ditulis 'Penjualan' oleh aplikasi. */
     barang: (n: string) => (n === 'Penjualan' ? tr(n) : n),
     jenis: (n: string) => (n === 'Lainnya' ? kat(n) : trBebas(n)),
   };
@@ -115,7 +108,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
       .then((r) => alive && setData(r))
       .catch((e) => alive && setErr(e instanceof Error ? e.message : 'Laporan gagal dimuat.'))
       .finally(() => alive && setLoading(false));
-    // Periode pembanding (naik/turun). Gagal dimuat → laporan tetap tampil tanpa perbandingan.
     const p = previousRange(range.from, range.to);
     setPrev(null);
     fetchShopReport(id, p.from, p.to)
@@ -127,11 +119,9 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
   }, [id, range.from, range.to]);
 
   const isPro = usePlan();
-  // Perkirakan modal penjualan yang belum punya modal tercatat pakai harga modal SAAT INI (tampilan saja).
   const [estimate, setEstimate] = useState(false);
   const sum = useMemo(() => (data ? summarize(data, { estimate }) : null), [data, estimate]);
   const prevSum = useMemo(() => (prev ? summarize(prev) : null), [prev]);
-  // Badge naik/turun vs periode sebelumnya. good = arah yang bagus (omzet naik, biaya turun).
   const delta = (now: number, before: number | undefined, upIsGood = true) => {
     if (before === undefined) return null;
     const g = growth(now, before);
@@ -187,7 +177,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
         }
       `}</style>
 
-      {/* Toolbar (tidak ikut dicetak) */}
       <div
         className={cn(
           'z-20 border-b border-slate-200/70 bg-white/95 print:hidden',
@@ -299,7 +288,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             loading && 'opacity-60',
           )}
         >
-          {/* Kepala laporan berwarna tema toko */}
           <header
             className="relative overflow-hidden px-6 pb-7 pt-6 text-white md:px-9 md:pt-8"
             style={{ background: `linear-gradient(135deg, ${c} 0%, ${mix(c, '#0f172a', 0.45)} 100%)` }}
@@ -313,7 +301,7 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <div className="flex min-w-0 items-center gap-4">
                 <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg">
                   {data.shop.logo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- logo toko (https/data:) dari pengguna
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={data.shop.logo_url} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="fsh-30">{data.shop.emoji || '🏪'}</span>
@@ -340,7 +328,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
           </header>
 
           <div className="space-y-7 px-6 py-7 md:px-9">
-            {/* Angka utama */}
             <motion.section {...fade(0)} className="lap-avoid grid grid-cols-2 gap-3 md:grid-cols-3">
               {[
                 {
@@ -364,7 +351,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                   value: formatIDR(sum.laba),
                   sub: sum.omzet ? tr('Margin {n}%', { n: Math.round(sum.margin * 100) }) : '—',
                   tone: sum.laba < 0 ? 'text-rose-600' : 'text-emerald-600',
-                  // Laba bisa minus → persen dari nilai minus menyesatkan; bandingkan hanya kalau dua-duanya positif.
                   d: prevSum && prevSum.laba > 0 && sum.laba > 0 ? delta(sum.laba, prevSum.laba) : null,
                 },
                 {
@@ -470,7 +456,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             )}
 
 
-            {/* Laba dengan modal barang (HPP) — PRO */}
             {isPro === false && (
               <motion.section {...fade(1)} className="lap-avoid flex items-start gap-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 print:hidden">
                 <Lock size={18} className="mt-0.5 shrink-0 text-slate-500" />
@@ -590,7 +575,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               </motion.section>
             )}
 
-            {/* Grafik omzet & biaya */}
             <motion.section {...fade(1)} className="lap-avoid">
               <div className="mb-3 flex items-end justify-between gap-2">
                 <h2 className="fs-16 font-extrabold">{sum.monthly ? tr('Omzet per bulan') : tr('Omzet per hari')}</h2>
@@ -606,7 +590,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               <Chart buckets={sum.buckets} color={c} reduce={Boolean(reduce)} />
             </motion.section>
 
-            {/* Per jalur jualan — hanya kalau ada lebih dari satu jalur atau ada potongan marketplace */}
             {(sum.channels.length > 1 || sum.channels.some((x) => x.fee > 0 || (isPro && x.cost > 0))) && (
               <motion.section {...fade(2)} className="lap-avoid">
                 <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
@@ -655,7 +638,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
             )}
 
             <div className="grid gap-7 md:grid-cols-2">
-              {/* Produk terlaris */}
               <motion.section {...fade(2)} className="lap-avoid">
                 <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
                   <Package size={17} style={{ color: c }} /> {tr('Produk terlaris')}
@@ -694,7 +676,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               </motion.section>
 
               <div className="space-y-7">
-                {/* Biaya per jenis */}
                 <motion.section {...fade(3)} className="lap-avoid">
                   <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
                     <Wallet size={17} style={{ color: c }} /> {tr('Biaya per jenis')}
@@ -719,7 +700,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
                   )}
                 </motion.section>
 
-                {/* Kasir / tim / website */}
                 <motion.section {...fade(4)} className="lap-avoid">
                   <h2 className="mb-3 flex items-center gap-2 fs-16 font-extrabold">
                     <Users size={17} style={{ color: c }} /> {tr('Penjualan per kasir')}
@@ -742,7 +722,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               </div>
             </div>
 
-            {/* Rincian penjualan — di PDF selalu mulai di halaman baru */}
             <motion.section {...fade(5)} className="lap-break">
               <h2 className="mb-3 fs-16 font-extrabold">{tr('Rincian penjualan')}</h2>
               {data.sales.length ? (
@@ -801,7 +780,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               )}
             </motion.section>
 
-            {/* Rincian biaya */}
             {data.expenses.length > 0 && (
               <motion.section {...fade(6)}>
                 <h2 className="mb-3 fs-16 font-extrabold">{tr('Rincian biaya')}</h2>
@@ -846,7 +824,6 @@ export function LaporanUsaha({ variant, embedded = false }: { variant: 'web' | '
               </motion.section>
             )}
 
-            {/* Stok bahan */}
             {data.materials.length > 0 && (
               <motion.section {...fade(7)} className="lap-avoid">
                 <h2 className="mb-3 fs-16 font-extrabold">{tr('Stok bahan saat ini')}</h2>

@@ -8,18 +8,10 @@ import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
 import { EmailMasukPanel } from '@/components/settings/EmailMasukPanel';
 import { useNotifBank } from '@/lib/notifBank';
 
-// Panel Pengaturan → Notifikasi & email bank. Di aplikasi Android yang mendukung, NotifBankPanel
-// membaca notifikasinya langsung. Selain itu Leosiqra berjalan di browser/PWA dan tidak bisa membaca notifikasi aplikasi lain sendiri. Yang membaca adalah app
-// Pintasan iPhone (Automasi › Aplikasi › "Saat menerima notifikasi", juga
-// Automasi › Pesan untuk SMS), lalu membuka Input Cepat `?teks=`. Ditambah
-// email bank yang diteruskan (EmailMasukPanel) dan tempel teks notifikasi. User tetap
-// cek & simpan sendiri — tidak ada yang tercatat otomatis tanpa dilihat.
-
 type Platform = 'ios' | 'android' | 'desktop';
 
 const detect = (): Platform => {
   const ua = navigator.userAgent;
-  // iPadOS 13+ mengaku "Macintosh" — bedakan lewat layar sentuh.
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
   if (/Android/.test(ua)) return 'android';
   return 'desktop';
@@ -45,7 +37,6 @@ export function NotificationReaderView({
       const t = await navigator.clipboard.readText();
       if (t.trim()) setText(t.trim().slice(0, 500));
     } catch {
-      // Izin clipboard ditolak — user masih bisa tempel manual di kolom.
     }
   };
   const tryText = text.trim();
@@ -77,7 +68,6 @@ export function NotificationReaderView({
     },
   ];
 
-  // Pintasan iPhone tidak berlaku di Android.
   const jalur = platform !== 'android' && !langsung ? ways : [];
 
   return (

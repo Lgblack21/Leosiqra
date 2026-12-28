@@ -10,10 +10,6 @@ import { RemindersView } from '@/components/settings/RemindersView';
 import { useTheme } from '@/context/ThemeContext';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Lonceng di header: riwayat notifikasi (semua push dari server ikut tercatat)
-// + tab Pengingat. Angka belum dibaca diperbarui tiap 2 menit & saat tab aktif.
-// Panel dirender lewat portal ke <body>: header dulu memakai backdrop-filter, yang
-// menjadi kotak acuan elemen fixed di dalamnya (panel jadi terkurung di header).
 const POLL_MS = 120_000;
 
 export function NotificationBell() {
@@ -23,7 +19,6 @@ export function NotificationBell() {
   const notif = useNotifications(POLL_MS);
   const { items, unread, load } = notif;
   const [mounted, setMounted] = useState(false);
-  // Di luar scope .web-dark (portal) → pasang sendiri sesuai tema.
   const { resolvedTheme } = useTheme();
   useEffect(() => setMounted(true), []);
 

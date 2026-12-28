@@ -4,9 +4,6 @@ import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { analyticsEnabled } from '@/lib/analyticsPref';
 
-// Cloudflare Web Analytics: hitung kunjungan & asal pengunjung tanpa cookie.
-// Token ini publik (terlihat di kode situs). Tidak dimuat kalau user
-// mematikan "Statistik pemakaian" di perangkat ini.
 export function WebAnalytics() {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(analyticsEnabled()), []);

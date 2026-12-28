@@ -5,12 +5,6 @@ import { useSyncExternalStore } from 'react';
 const STORAGE_KEY = 'leosiqra-balance-hidden';
 const listeners = new Set<() => void>();
 
-// useState lokal per-komponen gak cukup di sini — BalanceCard, WalletList,
-// dan halaman Wallet masing-masing manggil hook ini secara independen, dan
-// nulis ke localStorage TIDAK otomatis nge-trigger re-render komponen lain
-// di halaman yang sama (beda dari event `storage` yang cuma nyala antar
-// tab/window). useSyncExternalStore + pub/sub kecil ini yang bikin semua
-// instance ke-notify begitu salah satu toggle.
 const getSnapshot = () => typeof window !== 'undefined' && window.localStorage.getItem(STORAGE_KEY) === '1';
 const getServerSnapshot = () => false;
 

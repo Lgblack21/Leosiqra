@@ -11,18 +11,6 @@ import { DAFTAR_BAHASA, setBahasa, t, useBahasa, type Bahasa } from '@/lib/bahas
 import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import { cn } from '@/lib/utils';
 
-// Layar depan aplikasi (APK/iOS + PWA) gaya aplikasi bank: tulisan Leosiqra di kiri atas,
-// Pusat Bantuan + bahasa di kanan atas, banner promosi Leosiqra yang bisa digeser (ketuk = buka
-// website), sapaan / tombol di tengah, Layanan Lainnya (logo saja), dan Tentang Leosiqra.
-// Dipakai layar kunci (sudah masuk) dan layar /masuk (belum masuk). Semua bahan ada di bundle
-// (tanpa gambar dari internet) supaya tetap tampil tanpa internet.
-//
-// Banner & Pusat Bantuan dibuka sebagai halaman info DI DALAM layar ini (seperti aplikasi bank), tanpa data
-// member dan tanpa keluar aplikasi. Dulu banner membuka website: di Android tautan leosiqra.com bisa
-// terbuka di PWA/Chrome yang sudah masuk & tidak terkunci, jadi terlihat seperti melewati kunci (22 Des 2026).
-// Banner sengaja hanya berisi fitur & panduan, tanpa harga/pembelian (aturan Play Store & App Store
-// untuk barang digital), dan untuk sekarang tetap di kode (belum diatur dari panel admin).
-
 type Banner = {
   url: string;
   latar: string;
@@ -31,7 +19,6 @@ type Banner = {
   judul: Record<Bahasa, string>;
   sub: Record<Bahasa, string>;
   tombol: Record<Bahasa, string>;
-  /** Isi halaman info (dibuka di dalam aplikasi, tanpa data member). */
   isi: Record<Bahasa, string[]>;
 };
 const LIHAT = { id: 'Lihat', en: 'See more', zh: '查看' };
@@ -172,7 +159,7 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
       {iosShield && <StatusBarShield color={iosShield} className="z-[60]" />}
       <div className="relative flex min-h-[100dvh] flex-col pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+14px)]">
         <header className="flex items-center justify-between gap-3 px-5">
-          {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil tanpa internet & sebelum JS */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={gelap ? '/images/ikon/tulisan-putih.png' : '/images/ikon/tulisan-biru.png'} alt="Leosiqra" width={88} height={24} style={{ width: 88, height: 'auto' }} />
           <div className="flex items-center gap-2">
             <button
@@ -249,14 +236,12 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
   );
 }
 
-// Gambar banner: ilustrasi sederhana buatan sendiri (SVG, tanpa gambar dari internet), kanan bawah.
 function GambarBanner({ jenis, aksen }: { jenis: number; aksen: string }) {
   const p = { fill: '#FFFFFF' };
   return (
     <svg aria-hidden viewBox="0 0 170 150" className="absolute bottom-0 right-1 h-[88%] w-auto">
       {jenis === 0 && (
         <g>
-          {/* HP dengan grafik & koin */}
           <rect x="52" y="14" width="78" height="136" rx="14" fill="#0F172A" fillOpacity="0.25" />
           <rect x="58" y="20" width="66" height="124" rx="10" {...p} fillOpacity="0.95" />
           <rect x="66" y="30" width="34" height="6" rx="3" fill={aksen} />
@@ -274,7 +259,6 @@ function GambarBanner({ jenis, aksen }: { jenis: number; aksen: string }) {
       )}
       {jenis === 1 && (
         <g>
-          {/* Kalender dengan centang tiap hari */}
           <rect x="34" y="24" width="112" height="112" rx="16" {...p} fillOpacity="0.95" />
           <rect x="34" y="24" width="112" height="28" rx="14" fill="#065F46" />
           <rect x="34" y="40" width="112" height="12" fill="#065F46" />
@@ -300,7 +284,6 @@ function GambarBanner({ jenis, aksen }: { jenis: number; aksen: string }) {
       )}
       {jenis === 2 && (
         <g>
-          {/* Barbel, garis detak jantung, medali */}
           <rect x="20" y="70" width="110" height="10" rx="5" fill="#FFFFFF" fillOpacity="0.9" />
           <rect x="28" y="48" width="16" height="54" rx="6" fill="#7C2D12" />
           <rect x="44" y="56" width="10" height="38" rx="4" fill="#9A3412" />
@@ -314,7 +297,6 @@ function GambarBanner({ jenis, aksen }: { jenis: number; aksen: string }) {
       )}
       {jenis === 3 && (
         <g>
-          {/* Buku terbuka & kaca pembesar */}
           <path d="M20 46 C 46 36, 70 38, 86 50 L 86 132 C 70 120, 46 118, 20 128 Z" {...p} fillOpacity="0.95" />
           <path d="M152 46 C 126 36, 102 38, 86 50 L 86 132 C 102 120, 126 118, 152 128 Z" fill="#EDE9FE" />
           {[0, 1, 2, 3].map((i) => (
@@ -337,13 +319,12 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
   const ref = useRef<HTMLDivElement>(null);
   const [aktif, setAktif] = useState(0);
   const disentuh = useRef(false);
-  const JARAK = 10; // gap-2.5
+  const JARAK = 10;
   const indeks = (el: HTMLDivElement) => {
     const lebar = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.clientWidth;
     return Math.round(el.scrollLeft / (lebar + JARAK));
   };
 
-  // Geser sendiri tiap 5 detik, berhenti sebentar kalau sedang disentuh.
   useEffect(() => {
     const id = setInterval(() => {
       const el = ref.current;
@@ -357,7 +338,6 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
 
   return (
     <div className="mt-4">
-      {/* Satu banner selebar layar (ala aplikasi bank), sisi banner berikutnya sedikit mengintip. */}
       <div
         ref={ref}
         onScroll={(e) => setAktif(Math.min(BANNER.length - 1, indeks(e.currentTarget)))}
@@ -402,11 +382,10 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
 }
 
 function Layanan({ nama, gambar, ikon, warna }: { nama: string; gambar?: string; ikon?: ReactNode; warna?: string }) {
-  // Sengaja bukan tautan: hanya memperkenalkan layanan. Dipakai dari dalam aplikasi sesudah masuk.
   return (
     <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-2.5 dark:bg-white/5">
       {gambar ? (
-        // eslint-disable-next-line @next/next/no-img-element -- ikon lokal, harus tampil tanpa internet
+        // eslint-disable-next-line @next/next/no-img-element
         <img src={gambar} alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
       ) : (
         <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', warna)}>{ikon}</span>
@@ -420,7 +399,7 @@ function Tentang({ b, onTutup }: { b: Bahasa; onTutup: () => void }) {
   const versi = useVersiPlatform();
   return (
     <Lembar onTutup={onTutup} judul={t(b, 'tentang')} tutup={t(b, 'tutup')}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- ikon lokal */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/images/ikon/lambang.png" alt="" width={56} height={56} className="h-14 w-14 rounded-2xl shadow" />
       <p className="mt-3 fs-14 leading-relaxed text-slate-600 dark:text-slate-300">{t(b, 'tentangIsi')}</p>
       <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 dark:bg-white/5">

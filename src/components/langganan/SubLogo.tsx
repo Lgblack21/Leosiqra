@@ -3,10 +3,6 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-// Logo layanan: ikon aplikasi resmi HD yang diunduh SAAT DEPLOY ke
-// /logos/<domain>.png (scripts/fetch-logos.mjs) — file statis, cepat & tajam.
-// Tidak lewat /api/logo: Worker gagal memanggil API App Store sehingga jatuh ke
-// favicon kecil (pecah) dan lambat. Tanpa file → huruf pertama di warna merek.
 const hashColor = (s: string) => `hsl(${[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 65% 48%)`;
 
 export function SubLogo({
@@ -35,7 +31,7 @@ export function SubLogo({
       style={{ width: size, height: size, borderRadius: radius }}
     >
       {src && broken !== src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- ikon statis kecil, tanpa optimasi (static export)
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt=""

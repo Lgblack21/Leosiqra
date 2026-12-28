@@ -16,9 +16,6 @@ import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { NilaiOtomatis } from '@/components/investasi/NilaiOtomatis';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Rumus ringkasan SAMA dengan halaman web Investasi (/investment):
-// semua posisi (kecuali proyeksi "Planned", sudah difilter service) dijumlah
-// dalam IDR via amountIDR/currentValueIDR.
 const idrInvested = (i: Investment) => Number(i.amountIDR) || Number(i.amountInvested) || 0;
 const idrCurrent = (i: Investment) => Number(i.currentValueIDR) || Number(i.currentValue) || 0;
 
@@ -255,7 +252,6 @@ export default function AppInvestmentsPage() {
         accounts={accounts}
         initialKind={filter === 'Deposito' || filter === 'Lainnya' ? filter : 'Saham'}
       />
-      {/* Ambil versi terbaru dari daftar supaya detail ikut ter-update setelah jual/cairkan. */}
       {selectedId && (
         <InvestmentDetailSheet
           inv={all.find((i) => i.id === selectedId) ?? null}

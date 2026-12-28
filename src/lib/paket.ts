@@ -1,6 +1,3 @@
-// Paket langganan: FREE (masa coba) → Basic → PRO → MAX. Satu sumber untuk nama, isi, dan
-// rumus harga yang ditampilkan. Batas yang benar-benar berlaku ada di Worker (AI_LIMITS,
-// STORY_AI_FREE, STAFF_LIMIT, SW_LIMITS di cloudflare/src/index.ts) — ubah dua-duanya.
 import type { ProPackage } from '@/lib/services/adminService';
 
 export type Tier = 'FREE' | 'BASIC' | 'PRO' | 'MAX';
@@ -36,8 +33,6 @@ export const isTier = (v: unknown): v is Tier => v === 'FREE' || v === 'BASIC' |
 export const isProTier = (t: Tier) => t === 'PRO' || t === 'MAX';
 export const tierRank = (t: Tier) => ['FREE', 'BASIC', 'PRO', 'MAX'].indexOf(t);
 
-/** Paket aktif dari profil/baris admin. `tier` (server) dipakai kalau ada; selain itu dihitung
- *  dari plan + tanggal habis + `paket` — sama dengan tierOf di Worker. */
 export const tierOfUser = (
   u: { plan?: string | null; tier?: unknown; paket?: unknown; expiredAt?: string | null } | null | undefined,
 ): Tier => {
@@ -48,25 +43,21 @@ export const tierOfUser = (
   return u.paket === 'BASIC' && u.expiredAt ? 'BASIC' : 'FREE';
 };
 
-/** Entri paket lama (sebelum ada tiga paket) tidak punya `tier` = PRO. */
 export const packageTier = (p: { tier?: string }): PaidTier =>
   p.tier === 'BASIC' || p.tier === 'MAX' ? p.tier : 'PRO';
 
-/** Hemat berapa persen dibanding bayar bulanan paket yang sama (0 kalau tidak ada pembanding). */
 export const packageSaving = (p: ProPackage, all: ProPackage[]) => {
   const monthly = all.find((x) => packageTier(x) === packageTier(p) && Number(x.durationMonths) === 1);
   if (!monthly || !(monthly.price > 0) || p.durationMonths <= 1) return 0;
   return Math.max(0, Math.floor((1 - p.price / (monthly.price * p.durationMonths)) * 100 + 1e-9));
 };
 
-// ── Paket standar (tombol di admin › Pengaturan) ─────────────────────────────
 export const DURATIONS = [1, 3, 6, 12] as const;
 export type StandardPricing = { monthly: Record<PaidTier, number>; discount: Record<3 | 6 | 12, number> };
 export const STANDARD_PRICING: StandardPricing = {
   monthly: { BASIC: 15000, PRO: 29000, MAX: 59000 },
   discount: { 3: 5, 6: 10, 12: 20 },
 };
-/** 3 paket × 4 durasi. Harga berdiskon dibulatkan ke bawah ke kelipatan Rp500. */
 export const buildStandardPackages = (o: StandardPricing): ProPackage[] =>
   PAID_TIERS.flatMap((tier) =>
     DURATIONS.map((m) => {

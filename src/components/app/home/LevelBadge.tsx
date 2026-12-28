@@ -11,11 +11,8 @@ import { auth } from '@/lib/cf-client';
 import { lightTap } from '@/lib/haptics';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Koleksi yang memengaruhi XP — level dihitung ulang setelah salah satunya berubah.
 const WATCH = ['transactions', 'accounts', 'savings', 'investments', 'budgets', 'recurring'] as const;
 
-// Level terakhir yang sudah "dirayakan" disimpan per user di perangkat ini,
-// supaya animasi naik level cuma muncul sekali.
 const seenKey = (uid: string) => `leosiqra:level-seen:${uid}`;
 const readSeen = (uid: string) => {
   try {
@@ -29,7 +26,6 @@ const writeSeen = (uid: string, level: number) => {
   try {
     localStorage.setItem(seenKey(uid), String(level));
   } catch {
-    /* mode privat / storage diblokir — cukup tanpa perayaan */
   }
 };
 
@@ -56,7 +52,6 @@ export function LevelBadge() {
         if (seen === null || d.level.level > seen) writeSeen(uid, d.level.level);
       })
       .catch(() => {
-        /* badge cuma pelengkap — gagal muat tidak boleh mengganggu Beranda */
       });
   }, [controls]);
 

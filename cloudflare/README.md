@@ -141,3 +141,8 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - API, OAuth, dan MCP dijawab `no-store` kecuali rutenya mengatur sendiri, supaya data keuangan tidak tersimpan di perangkat bersama.
 - Kiriman realtime tidak boleh ditunggu (`await`), karena perangkat yang diam bisa menahan penyimpanan transaksi.
 - `RealtimeRoom` harus tetap diekspor dari `index.ts`, karena `wrangler.toml` mencarinya di sana.
+- Email masuk dari bank maksimal 200 KB yang dibaca, karena Workers Free hanya memberi 10 ms CPU per email. Kalau judul dan isinya bertentangan (uang masuk atau keluar), jangan ditebak.
+- Dari email konfirmasi Gmail hanya tautan persetujuan yang ditampilkan, tidak pernah tautan pembatalan.
+- Bukti bayar lama dipindah dengan urutan: salin ke R2, pastikan utuh, hapus aslinya, lalu ubah barisnya. Berkas berawalan `lama-` jangan dihapus oleh pembersih.
+- Fungsi pembaca bukti bayar tidak mengecek admin sendiri. Pemanggilnya yang wajib mengecek.
+- Token Threads 60 hari hasil penukaran disimpan dulu, baru dikabarkan tersambung.

@@ -3,19 +3,14 @@ import type { Budget } from '@/lib/services/budgetService';
 import { isInvestmentFlow } from '@/lib/utils';
 import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Skor Kesehatan Finansial 0–100 dari data yang sudah dicatat. Murni
-// perhitungan di browser (tanpa data baru di server). Komponen tanpa data
-// (mis. belum pasang anggaran) dilewati dan bobotnya dibagi ke yang lain.
-// Ini panduan kebiasaan, bukan nasihat keuangan — tampilkan begitu di UI.
-
 export type HealthKey = 'menabung' | 'darurat' | 'anggaran' | 'hutang' | 'konsisten';
 export type HealthPart = {
   key: HealthKey;
   label: string;
   weight: number;
-  score: number; // 0–100
-  detail: string; // angka yang dipakai, mis. "Sisa 12% dari pemasukan"
-  tip: string; // saran satu kalimat kalau komponen ini yang terlemah
+  score: number;
+  detail: string;
+  tip: string;
 };
 export type HealthResult =
   | { ready: false; reason: string }
@@ -35,19 +30,15 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 const rupiahShort = (n: number) =>
   `Rp ${new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(Math.round(n))}`;
 
-// Pemasukan/pengeluaran riil: tanpa transfer, beli/jual investasi, dan catatan hutang/piutang.
 const isRealIncome = (t: Transaction) => t.type === 'pemasukan' && !isInvestmentFlow(t) && t.relatedType !== 'debt';
 const isRealSpend = (t: Transaction) => t.type === 'pengeluaran' && !isInvestmentFlow(t) && t.relatedType !== 'debt';
 
 export function computeHealthScore(input: {
   transactions: Transaction[];
   budgets: Budget[];
-  /** Kas di rekening (non-kartu) + tabungan, dalam IDR. */
   liquid: number;
-  /** Hutang + tagihan kartu yang belum lunas, dalam IDR. */
   liabilities: number;
   today?: Date;
-  /** Penerjemah kalimat hasil; bawaan bahasa Indonesia. */
   tr?: AlatTeks['tr'];
 }): HealthResult {
   const tr = input.tr ?? teksId.tr;
@@ -60,7 +51,6 @@ export function computeHealthScore(input: {
     return { ready: false, reason: tr('Catat paling tidak 2 minggu dulu supaya skornya akurat.') };
   }
 
-  // 3 bulan penuh terakhir (kalau catatan baru < 3 bulan, pakai bulan yang ada + bulan ini).
   const months: string[] = [];
   for (let i = 1; i <= 3; i++) months.push(ym(new Date(today.getFullYear(), today.getMonth() - i, 1)));
   const firstYm = ym(new Date(first));

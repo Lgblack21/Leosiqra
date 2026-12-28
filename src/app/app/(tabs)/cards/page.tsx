@@ -232,7 +232,6 @@ export default function AppCardsPage() {
         onClose={() => setPayingId(null)}
       />
 
-      {/* Form kartu kredit yang sama dengan web — dibuka di sini, tidak pindah ke versi web. */}
       {editing && auth.currentUser && (
         <WebViewFrame>
           <CreditCardForm isOpen onClose={() => setEditing(null)} userId={auth.currentUser.uid} initialData={editing} />

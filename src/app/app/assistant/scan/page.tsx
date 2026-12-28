@@ -35,7 +35,6 @@ export default function AssistantScanPage() {
       setPhotoDataUrl(`data:image/jpeg;base64,${photo.base64String}`);
       setState('captured');
     } catch {
-      // User membatalkan kamera — tetap di state idle, bukan error.
     }
   };
 

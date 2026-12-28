@@ -3,12 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cloudflareApi } from './cloudflare-api';
 
-// Tag transaksi (prefs.tags): nyala/mati + daftar tag berwarna. Satu salinan
-// di memori dibagi panel Pengaturan, form transaksi & Riwayat.
 export type TagItem = { name: string; color: string };
 export type TagsPref = { enabled: boolean; list: TagItem[] };
 
-// Warna = CATEGORY_COLORS di Worker; kelas Tailwind ditulis utuh supaya ikut ter-build.
 export const TAG_COLORS: Record<string, { dot: string; chip: string }> = {
   blue: { dot: 'bg-blue-500', chip: 'bg-blue-50 text-blue-700 ring-blue-200' },
   sky: { dot: 'bg-sky-500', chip: 'bg-sky-50 text-sky-700 ring-sky-200' },
@@ -59,7 +56,6 @@ export function useTags() {
       window.removeEventListener(EVENT, onChange);
     };
   }, []);
-  // Optimistis; dikembalikan kalau server menolak.
   const save = useCallback(async (next: TagsPref) => {
     const before = shared ?? EMPTY;
     publish(next);

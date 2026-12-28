@@ -1,6 +1,3 @@
-// Terjemahan isi panjang Olahragaku (lib/olahraga/metode.ts & gerakan.ts): 'teks id': ['en', 'zh'].
-// Dipisah dari kamus.ts karena besar dan hanya dibutuhkan tab Metode & Latihan. Dimuat lewat useKamusOlahraga() di
-// teks.ts dan dibaca lewat trBebas(); jangan diimpor langsung.
 export const KAMUS_OLAHRAGA: Record<string, readonly [en: string, zh: string]> = {
   'Pakai sepatu yang nyaman dan pilih jalur yang rata.': [
     'Wear comfortable shoes and choose a flat route.',

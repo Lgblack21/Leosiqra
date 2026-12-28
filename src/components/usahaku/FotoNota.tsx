@@ -9,7 +9,6 @@ import { shopSalesService } from '@/lib/services/shopSalesService';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-/** Foto diperkecil dulu di HP (sisi terpanjang 1600 px) supaya cepat terkirim dan tetap terbaca. */
 const bacaFoto = (f: File) => imageFileToBase64(f, 1600, 0.75);
 
 function TombolFoto({ onFoto, className, children }: { onFoto: (base64: string) => void; className?: string; children: React.ReactNode }) {
@@ -40,7 +39,6 @@ function TombolFoto({ onFoto, className, children }: { onFoto: (base64: string) 
   );
 }
 
-/** Pilihan foto nota di form biaya: diunggah setelah biayanya tercatat. */
 export function PilihNota({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
   const { tr } = useTeks();
   return (
@@ -48,7 +46,7 @@ export function PilihNota({ value, onChange }: { value: string | null; onChange:
       <span className={labelCls}>{tr('Foto nota (opsional)')}</span>
       {value ? (
         <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-2 dark:bg-slate-800/50">
-          {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/jpeg;base64,${value}`} alt={tr('Pratinjau nota')} className="h-14 w-14 rounded-xl object-cover" />
           <span className="min-w-0 flex-1 fs-13 font-semibold text-slate-700 dark:text-slate-200">{tr('Nota siap disimpan')}</span>
           <button type="button" onClick={() => onChange(null)} aria-label={tr('Batalkan foto nota')} className="rounded-full p-2 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">
@@ -67,7 +65,6 @@ export function PilihNota({ value, onChange }: { value: string | null; onChange:
   );
 }
 
-/** Lihat, tambah, ganti, atau hapus foto nota sebuah biaya. */
 export function LihatNota({ shopId, entry, onDone }: { shopId: string; entry: BookEntry; onDone: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const [busy, setBusy] = useState(false);
@@ -91,7 +88,7 @@ export function LihatNota({ shopId, entry, onDone }: { shopId: string; entry: Bo
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-12 font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">{trBebas(error)}</p>}
       {url ? (
         <a href={url} target="_blank" rel="noopener noreferrer" className="block">
-          {/* eslint-disable-next-line @next/next/no-img-element -- foto privat dari API */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt={tr('Nota {a}', { a: entry.note ?? (entry.category ? trBebas(entry.category) : tr('biaya')) })} onError={() => setError('Foto nota gagal dimuat.')} className="max-h-[60vh] w-full rounded-2xl bg-slate-100 object-contain dark:bg-slate-800" />
         </a>
       ) : (

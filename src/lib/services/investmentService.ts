@@ -30,11 +30,7 @@ export interface Investment {
   targetDate?: Date;
   durationDays?: number;
   status: 'Active' | 'Closed' | 'Planned';
-  // Perlakuan otomatis saat deposito jatuh tempo (dieksekusi Cron Trigger
-  // harian): 'cairkan' = pokok+bunga ke rekening; 'aro_bunga' = bunga cair,
-  // pokok diperpanjang; 'aro_full' = pokok+bunga digulirkan (compound).
   maturityAction?: 'cairkan' | 'aro_bunga' | 'aro_full';
-  // Menghubungkan baris proyeksi "(Hasil Akhir)" balik ke baris Penempatan aslinya.
   relatedInvestmentId?: string;
   createdAt: Date;
 }
@@ -48,10 +44,6 @@ export const investmentService = {
         type: data.type,
         platform: data.platform,
         amount_invested: Number(data.amountInvested) || 0,
-        // Kalau amountIDR/currentValueIDR tidak berhasil dihitung di klien
-        // (mis. fetch kurs gagal), jangan kirim angka mentah sebagai IDR final —
-        // biarkan backend hitung ulang lewat resolveIdrAmount (server-side, tidak
-        // kena hambatan CORS/firewall seperti fetch dari browser).
         ...(typeof data.amountIDR === 'number' && Number.isFinite(data.amountIDR)
           ? { amount_idr: data.amountIDR }
           : {}),
@@ -119,10 +111,6 @@ export const investmentService = {
             createdAt: data.created_at ? new Date(String(data.created_at)) : new Date(),
           } as Investment;
         })
-        // Deposito "Penempatan" otomatis punya baris proyeksi "(Hasil Akhir)"
-        // berstatus Planned (dibuat DepositModal) — bukan posisi nyata, jadi
-        // dikeluarkan di sini supaya semua konsumen (Dashboard, AI Leosiqra)
-        // tidak perlu ingat memfilternya sendiri-sendiri.
         .filter((inv) => inv.status !== 'Planned')
     );
   },
@@ -180,11 +168,6 @@ export const investmentService = {
     notifyCollectionChanged('investments');
   },
 
-  // Hapus + balikkan efek saldo/total secara atomik di server (?reverse=1) —
-  // kebalikan dari efek saat posisi dibuat (Penempatan/Beli/Pembelian menarik
-  // saldo keluar & catat investasi; Penarikan/Jual/Penjualan/Bunga
-  // mengembalikan saldo & catat pemasukan). Harus satu request: kalau dipecah,
-  // satu yang gagal meninggalkan saldo & catatan setengah jadi.
   async hardDeleteInvestment(inv: Investment) {
     if (!inv.id) return;
     await cloudflareApi(`/api/member/investments/${inv.id}?reverse=1`, { method: 'DELETE' });
@@ -192,12 +175,6 @@ export const investmentService = {
     notifyCollectionChanged('users');
   },
 
-  // Jalur atomik: server menghitung nilai & efek uang dalam satu batch.
-
-  // Catat posisi baru: Saham (Beli), Lainnya (Pembelian), Deposito
-  // (Penempatan/Bunga/Penarikan). id dibuat di sini per percobaan simpan —
-  // kalau request terkirim dua kali (jaringan lambat, tap ganda), server
-  // mengenalinya dan tidak mencatat dobel.
   async entry(position: InvestmentPositionInput) {
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : undefined;
     const result = await cloudflareApi<{ ok: boolean; id: string }>('/api/member/investments/entry', {
@@ -208,7 +185,6 @@ export const investmentService = {
     return result.id;
   },
 
-  // Edit penuh: server membalikkan efek lama & menerapkan yang baru sekaligus.
   async rebook(investmentId: string, position: InvestmentPositionInput) {
     await cloudflareApi(`/api/member/investments/${investmentId}/rebook`, {
       method: 'PUT',
@@ -217,7 +193,6 @@ export const investmentService = {
     notifyInvestmentChange();
   },
 
-  // Jual sebagian/seluruh posisi Saham/Lainnya.
   async sell(investmentId: string, input: { quantity: number; price: number; accountId?: string; date?: string }) {
     const result = await cloudflareApi<{
       ok: boolean;
@@ -238,7 +213,6 @@ export const investmentService = {
     return result;
   },
 
-  // Cairkan deposito ke rekening sumbernya (sebelum jatuh tempo: bunga hangus).
   async cairkan(investmentId: string) {
     const result = await cloudflareApi<{ ok: boolean; id: string; total: number; matured: boolean }>(
       `/api/member/investments/${investmentId}/cairkan`,
@@ -248,12 +222,9 @@ export const investmentService = {
     return result;
   },
 
-  // Harga live saham (via proksi Yahoo Finance di backend, lihat handleStockPrice).
-  /** Perbarui nilai sekarang emas/saham/kripto dari harga pasar (server membatasi: paling sering tiap 3 jam, force tiap 10 menit). */
   async refreshPrices(force = false) {
     return cloudflareApi<PriceRefresh>('/api/member/investments/refresh-prices', { method: 'POST', json: { force } });
   },
-  /** Harga buyback Antam per gram yang diisi sendiri (null = kembali ke harga emas dunia). */
   async setGoldBuyback(price: number | null) {
     return cloudflareApi<PriceRefresh>('/api/member/investments/gold-buyback', { method: 'PUT', json: { price } });
   },
@@ -264,8 +235,6 @@ export const investmentService = {
     );
   },
 
-  // Cari kode saham (via proksi Yahoo Finance di backend, lihat handleStockSearch)
-  // untuk combobox "Kode Saham" — auto-isi nama/bursa/logo saat dipilih.
   async searchStocks(q: string) {
     const res = await cloudflareApi<{ items: StockSearchResult[] }>(
       `/api/member/stock-search?q=${encodeURIComponent(q)}`,
@@ -283,29 +252,23 @@ export interface InvestmentPositionInput {
   platform?: string;
   category?: string;
   logoUrl?: string;
-  dateInvested?: string; // YYYY-MM-DD
+  dateInvested?: string;
   currentValue?: number;
-  // Saham
   stockCode?: string;
   exchangeCode?: string;
   sharesCount?: number;
   pricePerShare?: number;
-  // Lainnya
   quantity?: number;
   unit?: string;
   pricePerUnit?: number;
-  // Deposito
   amountInvested?: number;
   returnPercentage?: number;
   taxPercentage?: number;
-  targetDate?: string; // YYYY-MM-DD
+  targetDate?: string;
   maturityAction?: 'cairkan' | 'aro_bunga' | 'aro_full';
-  // SBR/ST (exchangeCode 'SBN'): kupon (desimal) & jatuh tempo dari bukti beli.
   sbn?: { kupon: number; jatuhTempo?: string; mengambang?: boolean };
 }
 
-// Daftar reksa dana (NAB) & obligasi/SBN dari data pasar harian (diringkas di GitHub Actions, disimpan di R2).
-// Disaring di perangkat; disimpan di memori 30 menit supaya ketik-cari tidak memanggil server berulang.
 export type MarketFund = { i: string; n: string; v: number; d: string; t: string; c: string; m: string; s: number };
 export type MarketBond = { c: string; n: string; r: number | null; k: string; f: string; m: string; p: number | null; d: string | null; cur: string; g: number; s: number };
 const marketCache: { funds?: { at: number; p: Promise<MarketFund[]> }; bonds?: { at: number; p: Promise<MarketBond[]> } } = {};
@@ -350,7 +313,6 @@ const positionToApi = (p: InvestmentPositionInput) => ({
   ...(p.sbn ? { sbn: { kupon: p.sbn.kupon, jatuh_tempo: p.sbn.jatuhTempo, mengambang: p.sbn.mengambang === true } } : {}),
 });
 
-// Posisi investasi mengubah saldo rekening, riwayat transaksi & ringkasan.
 const notifyInvestmentChange = () => {
   notifyCollectionChanged('investments');
   notifyCollectionChanged('accounts');

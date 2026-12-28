@@ -153,7 +153,6 @@ function ProfileSheet({
   );
 }
 
-// Grafik tren kecil per angka hasil: titik terlama di kiri, nilai terakhir disorot.
 function TrendChart({ field, points }: { field: ResultField; points: { date: string; v: number }[] }) {
   const { tr, trBebas, angka } = useTeks();
   const { dmy } = useTampilSehat();
@@ -533,7 +532,7 @@ export function CekView({ onToast }: { onToast: (m: string) => void }) {
     }
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ambil catatan cek saat tab dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
   const done = (m: string) => {

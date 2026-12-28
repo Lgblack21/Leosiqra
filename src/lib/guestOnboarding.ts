@@ -1,6 +1,3 @@
-// Onboarding tanpa akun (/mulai): pilihan & catatan pertama disimpan dulu di
-// browser ini, lalu dibawa ke akun setelah daftar (GuestCarryOver). Tidak ada
-// yang dikirim ke server sebelum user punya akun.
 import type { QuickType } from '@/lib/quick/parse';
 
 export const GUEST_GOALS = [
@@ -31,7 +28,6 @@ export interface GuestOnboarding {
   inputMode: GuestInputMode | null;
   reminder: { on: boolean; time: string };
   note: GuestNote | null;
-  /** true setelah layar "Awal yang bagus" — dipakai untuk menawarkan simpan setelah daftar. */
   done: boolean;
 }
 
@@ -77,7 +73,6 @@ export const saveGuest = (v: GuestOnboarding) => {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(v));
   } catch {
-    // mode privat / penyimpanan penuh — alur tetap jalan, cuma tidak terbawa ke akun
   }
 };
 
@@ -85,6 +80,5 @@ export const clearGuest = () => {
   try {
     window.localStorage.removeItem(KEY);
   } catch {
-    // abaikan
   }
 };

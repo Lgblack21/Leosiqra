@@ -12,13 +12,8 @@ import { KASIR_THEME } from '@/components/ladang/kasirTheme';
 import { bacaTepi } from './LogoUsaha';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Anggota usaha Pinjaman: daftar 4 langkah (data diri → foto diri → foto KTP → setujui) lalu kartu anggota.
-// Foto diri & KTP disimpan PRIVAT (R2, endpoint berlogin) — bukan Cloudinary publik. Rancangan:
-// docs/rancangan/usahaku-anggota-jaminan-tim.md (ACC Bos 2026-11-16).
-
 const LANGKAH = ['Data diri', 'Foto diri', 'Foto KTP', 'Setujui'] as const;
 
-/** Foto anggota (privat) atau inisial. */
 export function FotoAnggota({ shopId, b, className }: { shopId: string; b: Borrower; className?: string }) {
   const { tr } = useTeks();
   const [gagal, setGagal] = useState(false);
@@ -29,7 +24,7 @@ export function FotoAnggota({ shopId, b, className }: { shopId: string; b: Borro
       </span>
     );
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- foto privat lewat endpoint berlogin (bukan optimizer)
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={shopLoanService.memberFileUrl(shopId, b, 'foto')}
       alt={tr('Foto {a}', { a: b.name })}
@@ -39,14 +34,12 @@ export function FotoAnggota({ shopId, b, className }: { shopId: string; b: Borro
   );
 }
 
-// ── Daftar / lengkapi anggota ──────────────────────────────────────────────────
 export function AnggotaWizard({
   shop,
   existing,
   onDone,
 }: {
   shop: Shop;
-  /** Peminjam lama yang dilengkapi (data & foto yang sudah ada dipakai). */
   existing?: Borrower;
   onDone: (b: { id: string; name: string; memberNo: string | null }) => void;
 }) {
@@ -98,7 +91,6 @@ export function AnggotaWizard({
     }
   };
 
-  // Simpan bertahap: data → foto → KTP → daftar. Gagal di tengah → borrowerId tersimpan, coba lagi lanjut dari situ.
   const simpan = async () => {
     if (!setuju) return setError('Centang persetujuan anggota dulu.');
     setError('');
@@ -151,7 +143,7 @@ export function AnggotaWizard({
           {busy === 'foto' ? (
             <Loader2 className="animate-spin text-slate-400" />
           ) : ada ? (
-            // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / foto privat berlogin
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={ada} alt={ktpMode ? tr('Foto KTP') : tr('Foto diri')} className="h-full w-full object-cover" />
           ) : ktpMode ? (
             <IdCard size={44} className="text-slate-300" />
@@ -241,7 +233,7 @@ export function AnggotaWizard({
         <div className="space-y-3">
           <div className="flex gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/50">
             <span className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-200">
-              {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : existing?.hasPhoto ? <img src={shopLoanService.memberFileUrl(shop.id, existing, 'foto')} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className="min-w-0 fs-13 text-slate-600 dark:text-slate-300">
@@ -302,7 +294,6 @@ export function AnggotaWizard({
   );
 }
 
-// ── Kartu anggota (PNG dibuat di perangkat) ──────────────────────────────────────
 const muatGambar = (src: string, cors = false) =>
   new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
@@ -325,8 +316,6 @@ export type DataKartu = {
   baris: [string, string][];
   fotoUrl: string | null;
 };
-/** Gambar kartu 1012×638 px (rasio KTP 85,6×54 mm). Dipakai juga untuk kartu staf (3.40).
- *  Desain 3.45: kartu putih bersih, warna tema usaha hanya sebagai aksen; tanpa tulisan "Dibuat dengan Leosiqra". */
 export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasElement> {
   const W = 1012;
   const H = 638;
@@ -338,7 +327,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   const ink = '#0f172a';
   const muted = '#64748b';
   const spasi = (px: number) => {
-    // letterSpacing belum ada di semua browser lama — abaikan kalau tidak didukung.
     (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
   };
   const r = 36;
@@ -346,7 +334,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   g.beginPath();
   g.roundRect(0, 0, W, H, r);
   g.clip();
-  // Latar putih dengan gradasi sangat halus + lengkung aksen lembut di kanan atas.
   const bg = g.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#ffffff');
   bg.addColorStop(1, '#f4f6fa');
@@ -357,7 +344,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   glow.addColorStop(1, `${aksen}00`);
   g.fillStyle = glow;
   g.fillRect(0, 0, W, H);
-  // Garis tipis bergelombang (motif pengaman kartu) — sangat samar.
   g.strokeStyle = `${aksen}14`;
   g.lineWidth = 1.5;
   for (let i = 0; i < 9; i++) {
@@ -369,16 +355,13 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
     }
     g.stroke();
   }
-  // Pita aksen di bawah.
   const pita = g.createLinearGradient(0, 0, W, 0);
   pita.addColorStop(0, aksen);
   pita.addColorStop(1, `${aksen}99`);
   g.fillStyle = pita;
   g.fillRect(0, H - 14, W, 14);
 
-  // Kepala: logo + nama usaha + jenis kartu
   const logo = shop.style.logoUrl ? await muatGambar(shop.style.logoUrl, true) : null;
-  // Bingkai logo ikut gambarnya (sama dengan LogoUsaha): latar penuh → warna tepi & gambar memenuhi kotak; transparan → putih.
   const tepi = shop.style.logoUrl && logo ? await bacaTepi(shop.style.logoUrl) : null;
   g.save();
   g.shadowColor = 'rgba(15,23,42,0.14)';
@@ -402,7 +385,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
     try {
       g.drawImage(logo, 52 + (84 - w) / 2, 44 + (84 - h) / 2, w, h);
     } catch {
-      /* logo tanpa CORS → lewati */
     }
   } else {
     g.fillStyle = ink;
@@ -425,7 +407,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   spasi(3);
   g.fillText(`KARTU ${k.jenis}`, 180, 120);
   spasi(0);
-  // Garis pemisah tipis
   g.strokeStyle = '#e2e8f0';
   g.lineWidth = 2;
   g.beginPath();
@@ -433,7 +414,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   g.lineTo(W - 52, 156);
   g.stroke();
 
-  // Foto: bingkai putih + bayangan lembut
   const fx = 52;
   const fy = 192;
   const fw = 232;
@@ -470,7 +450,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
     g.textAlign = 'left';
   }
 
-  // Data
   const tx = 330;
   const label = (t: string, y: number) => {
     g.fillStyle = muted;
@@ -484,7 +463,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   const nama = k.nama.length > 22 ? `${k.nama.slice(0, 21)}…` : k.nama;
   g.fillText(nama, tx, 232);
   label(k.jenis === 'ANGGOTA' ? 'No. anggota' : 'No. staf', 282);
-  // Nomor dalam kapsul aksen lembut
   g.font = '800 34px ui-monospace, SFMono-Regular, Menlo, monospace';
   spasi(2);
   const nw = g.measureText(k.nomor).width;
@@ -503,7 +481,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
     g.fillText(isi.slice(0, 26), tx, y + 34);
   });
 
-  // QR: hanya nomor kartu + nama usaha (tanpa data pribadi)
   const qr = document.createElement('canvas');
   await QRCode.toCanvas(qr, `${k.nomor} · ${shop.name}`, { width: 150, margin: 1, color: { dark: '#0f172a', light: '#ffffff' } });
   const qx = W - 52 - 166;
@@ -524,7 +501,6 @@ export async function gambarKartu(shop: Shop, k: DataKartu): Promise<HTMLCanvasE
   g.stroke();
   g.drawImage(qr, qx + 8, qy + 8, 150, 150);
   g.restore();
-  // Tepi kartu tipis supaya rapi di latar putih saat dicetak.
   g.strokeStyle = '#e2e8f0';
   g.lineWidth = 2;
   g.beginPath();
@@ -552,7 +528,6 @@ export function KartuAnggota({ shop, b }: { shop: Shop; b: Borrower }) {
   );
 }
 
-/** Kartu (anggota / staf): gambar PNG dibuat di perangkat + Unduh · Kirim WA · Cetak. */
 export function KartuView({
   shop,
   data,
@@ -609,7 +584,6 @@ export function KartuView({
         await navigator.share({ files: [f], text: pesanWa });
         return;
       } catch {
-        /* dibatalkan */
       }
     }
     unduh();
@@ -626,7 +600,7 @@ export function KartuView({
   return (
     <div className="space-y-3">
       <div className="mx-auto aspect-[1012/638] w-full max-w-md overflow-hidden rounded-[18px] bg-slate-100 shadow-lg dark:bg-slate-800">
-        {/* eslint-disable-next-line @next/next/no-img-element -- gambar kartu buatan perangkat (blob) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         {url ? <img src={url} alt={tr('Kartu {a}', { a: data.nama })} className="h-full w-full" /> : <div className="flex h-full items-center justify-center">{error ? <p className="px-4 text-center fs-13 text-rose-600">{trBebas(error)}</p> : <Loader2 className="animate-spin text-slate-400" />}</div>}
       </div>
       <div className="grid grid-cols-3 gap-2">

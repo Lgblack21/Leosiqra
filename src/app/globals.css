@@ -1,17 +1,11 @@
 @import 'tailwindcss';
 
-/* Class-based dark mode buat /app/* — .dark diterapkan di wrapper div
-   internal (src/app/app/layout.tsx), bukan <html> root, supaya gak
-   memengaruhi /* yang berbagi root layout. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 html {
   scroll-behavior: smooth;
 }
 
-/* ── Ukuran teks (Pengaturan → Tampilan → Ukuran teks; disimpan per perangkat, src/lib/textSize.ts) ──
-   --fs   = skala teks biasa, --fs-h = skala judul (≥20px) yang sengaja lebih ramping.
-   Semua ukuran teks memakai skala ini: fs-N / fsh-N (N px) dan text-xs…text-9xl (di @theme di bawah). */
 :root {
   --fs: 0.95;
   --fs-h: 0.88;
@@ -24,11 +18,9 @@ html {
   --fs: 1.06;
   --fs-h: 1;
 }
-/* Teks biasa: N px × skala, tapi tidak pernah di bawah 9px (atau N kalau N < 9) supaya tetap terbaca. */
 @utility fs-* {
   font-size: max(calc(--value(number) * 1px * var(--fs, 1)), min(calc(--value(number) * 1px), 9px));
 }
-/* Judul & angka besar (≥20px). */
 @utility fsh-* {
   font-size: calc(--value(number) * 1px * var(--fs-h, 1));
 }
@@ -42,7 +34,6 @@ html {
   --font-serif: var(--font-serif-display), 'DM Serif Display', 'Georgia', 'Times New Roman', serif;
 }
 
-/* Skala ukuran teks bawaan Tailwind ikut setelan Ukuran teks. */
 @theme {
   --text-xs: calc(0.75rem * var(--fs, 1));
   --text-sm: calc(0.875rem * var(--fs, 1));
@@ -58,7 +49,6 @@ html {
   --text-8xl: calc(6rem * var(--fs-h, 1));
   --text-9xl: calc(8rem * var(--fs-h, 1));
 
-  /* Warna merek website publik & halaman masuk (lihat .situs di bawah). */
   --color-brand-navy: #071b59;
   --color-brand-blue: #0865e9;
   --color-brand-sky: #48a5ff;
@@ -74,9 +64,6 @@ html {
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-serif);
 
-  /* Design tokens — skala radius & tipografi label yang dipakai komponen
-     src/components/ui/*. Pakai `rounded-card`, `rounded-control`,
-     `text-label`, `text-caption` alih-alih nilai arbitrary ([20px], [10px]). */
   --radius-card: 1.25rem;
   --radius-control: 0.75rem;
   --text-label: max(calc(0.625rem * var(--fs, 1)), 9px);
@@ -92,9 +79,6 @@ body {
   font-family: var(--font-geist-sans);
 }
 
-/* Shim buat class `animate-in` yang dipakai di banyak komponen — plugin
-   tailwindcss-animate/tw-animate-css gak ter-install, jadi sebelumnya class
-   ini no-op. Cukup fade-in halus; varian slide/zoom tetap diabaikan. */
 @keyframes enter-fade {
   from {
     opacity: 0;
@@ -107,13 +91,11 @@ body {
   animation: enter-fade 0.2s ease-out;
 }
 
-/* Scrollbar tipis untuk area scroll horizontal/vertikal di dalam kartu. */
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
 }
 
-/* Area scroll tanpa scrollbar kelihatan (mis. menu sidebar). */
 .no-scrollbar {
   scrollbar-width: none;
 }
@@ -121,7 +103,6 @@ body {
   display: none;
 }
 
-/* Gradien teks untuk aksen judul */
 .text-gradient {
   background-image: linear-gradient(
     120deg,
@@ -134,7 +115,6 @@ body {
   color: transparent;
 }
 
-/* Lapisan dekoratif: aurora blobs + dot grid halus */
 .hero-aurora {
   position: absolute;
   inset: 0;
@@ -174,7 +154,6 @@ body {
   mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 40%, transparent 100%);
 }
 
-/* Animasi mengambang lembut untuk kartu aksen */
 @keyframes floaty {
   0%,
   100% {
@@ -188,7 +167,6 @@ body {
   animation: floaty 6s ease-in-out infinite;
 }
 
-/* Animasi lembut untuk logo sidebar (bob naik-turun halus) */
 @keyframes logo-bob {
   0%,
   100% {
@@ -202,8 +180,6 @@ body {
   animation: logo-bob 3.5s ease-in-out infinite;
 }
 
-/* Glow ambient di belakang ikon mic (idle/listening) — satu animasi loop
-   ringan (transform+opacity), gaya "Siri glow" tanpa perlu data audio asli. */
 @keyframes ambient-pulse {
   0%,
   100% {
@@ -219,9 +195,6 @@ body {
   animation: ambient-pulse 2.4s ease-in-out infinite;
 }
 
-/* Bar waveform dekoratif buat state "Mendengarkan" — bukan audio-reactive
-   asli (plugin speech-recognition cuma kasih teks, bukan level suara),
-   tapi kasih kesan "hidup" selama proses dengar berlangsung. */
 @keyframes voice-wave {
   0%,
   100% {
@@ -236,10 +209,6 @@ body {
   transform-origin: center;
 }
 
-/* Garis sweep di atas foto struk selagi AI Scan memproses — reinforce
-   "lagi dibaca", bukan cuma spinner generik. `top` (bukan transform) supaya
-   persentasenya relatif ke tinggi container foto, bukan ke elemen garis
-   itu sendiri. */
 @keyframes scan-sweep {
   0% {
     top: 0%;
@@ -271,16 +240,12 @@ body {
   }
 }
 
-/* Mode aplikasi (PWA/native/app mobile, dipasang NoZoomGuard): tidak ada
-   pinch-zoom & double-tap zoom, dan teks tidak di-resize otomatis. */
 html.no-zoom {
   touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
-/* ---- Landing (terang, senada dengan dashboard) -----------------------------
-   Aksen indigo seperti di aplikasi; kartu putih dengan bayangan lembut. */
 .lp-shine {
   background: linear-gradient(100deg, #4f46e5 0%, #7c3aed 30%, #10b981 55%, #4f46e5 80%, #7c3aed 100%);
   background-size: 240% 100%;
@@ -349,11 +314,6 @@ html.no-zoom {
   }
 }
 
-/* ===== Website publik (.situs) =====
-   Dipasang di akar halaman publik: beranda, /auth/*, panduan, kontak, syarat & privasi, /install, /mulai, /contoh.
-   Skala indigo/violet Tailwind dipetakan ke biru merek, slate ke abu kebiruan, dan judul serif jadi sans tebal,
-   jadi komponen bersama (modal 2FA, kode email, ajakan pasang) ikut biru tanpa diubah satu per satu.
-   Halaman member, /app, dan /masuk tidak memakai kelas ini. */
 .situs {
   --color-indigo-50: #eff4fc;
   --color-indigo-100: #dce8fb;
@@ -403,7 +363,6 @@ html.no-zoom {
 .situs .auth-enter {
   animation-name: naik;
 }
-/* Tanpa opacity: isi pertama langsung terlihat (LCP), geraknya tetap ada. */
 @keyframes naik {
   from {
     transform: translateY(16px);
@@ -426,11 +385,9 @@ html.no-zoom {
   outline: 2px solid #0865e9;
   outline-offset: 2px;
 }
-/* Kolom isian memakai cincin di pembungkusnya (lihat components/situs/FormAuth). */
 .situs .isian input:focus-visible {
   outline: none;
 }
-/* Gelombang biru: tiap lapis berisi dua gelombang kembar, digeser setengah lebar supaya sambungannya tak terlihat. */
 .gelombang-lapis {
   animation: gelombang 26s linear infinite;
 }
@@ -470,12 +427,6 @@ html.no-zoom {
   }
 }
 
-/* ---- Animasi premium di dalam aplikasi -------------------------------------
-   PENTING: animasi masuk memakai fill-mode `backwards`, BUKAN `both`. Dengan
-   `both`, nilai akhir (matrix identitas / blur(0)) tetap menempel dan elemen
-   jadi containing block untuk anak `position: fixed` — modal di dalam halaman
-   jadi salah posisi (terverifikasi di browser). `backwards` hanya menahan
-   keadaan awal selama jeda, lalu elemen kembali ke gaya aslinya (none). */
 @keyframes page-enter {
   from {
     opacity: 0;
@@ -504,18 +455,13 @@ html.no-zoom {
     opacity: 1;
   }
 }
-/* Transisi antar halaman web setelah login (membership/template.tsx). */
 .page-enter {
   animation: page-enter 0.2s ease-out backwards;
 }
-/* Transisi antar tab aplikasi mobile (app/(tabs)/template.tsx) — tanpa blur, ringan di HP. */
 .tab-enter {
-  /* Hanya opacity: pita & bilah status tidak ikut bergeser saat pindah tab (dulu terasa patah). */
   animation: tab-enter 0.2s ease-out backwards;
 }
 
-/* Anak langsung muncul bergantian: .stagger-in untuk susunan section,
-   .stagger-grid untuk kartu di dalam grid. */
 .stagger-in > *,
 .stagger-grid > * {
   animation: rise-in 0.3s ease-out backwards;
@@ -551,7 +497,6 @@ html.no-zoom {
   animation-delay: 0.12s;
 }
 
-/* Kartu yang bisa diklik: terangkat halus saat hover. */
 .lift {
   transition:
     transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
@@ -562,7 +507,6 @@ html.no-zoom {
   box-shadow: 0 22px 44px -22px rgba(15, 23, 42, 0.3);
 }
 
-/* Kilau cahaya yang menyapu kartu saldo sekali saat muncul. */
 @keyframes sheen-sweep {
   from {
     transform: translateX(-120%) skewX(-18deg);
@@ -585,7 +529,6 @@ html.no-zoom {
   animation: sheen-sweep 1.6s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Tombol + mobile: cahaya lembut yang "bernapas". */
 @keyframes breathe {
   0%,
   100% {
@@ -603,7 +546,6 @@ html.no-zoom {
   animation: breathe 3.2s ease-in-out infinite;
 }
 
-/* Gelombang cahaya di sekitar mic saat mendengarkan. */
 @keyframes mic-wave {
   from {
     transform: scale(1);
@@ -640,7 +582,6 @@ html.no-zoom {
   }
 }
 
-/* Isi halaman legal (Privasi, Syarat). */
 .legal-body ul {
   list-style: none;
   padding: 0;
@@ -680,7 +621,6 @@ html.no-zoom {
   text-decoration: underline;
 }
 
-/* Artikel panduan publik (/catatan-keuangan-*) */
 .guide-body > * + * {
   margin-top: 1.1rem;
 }
@@ -759,7 +699,6 @@ html.no-zoom {
   font-variant-numeric: tabular-nums;
 }
 
-/* Panduan & halaman legal di website: huruf dan warna yang sama dengan halaman publik lain. */
 .situs .guide-body h2 {
   font-family: inherit;
   font-weight: 800;
@@ -773,7 +712,6 @@ html.no-zoom {
   color: #0865e9;
 }
 
-/* ===== Leo (maskot singa) & latar auth ===== */
 .leo-breathe {
   animation: leo-breathe 4.2s ease-in-out infinite;
   transform-box: fill-box;
@@ -845,7 +783,6 @@ html.no-zoom {
     transform: scaleY(1);
   }
 }
-/* Langit auth per waktu — dipilih dari <html data-daypart> (lihat AuthScene). Default = sore. */
 .auth-sky {
   --sky-top: #4338ca;
   --sky-mid: #a855f7;
@@ -927,7 +864,6 @@ html[data-daypart='sore'] .auth-greet[data-p='sore'],
 html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   display: inline;
 }
-/* Animasi masuk pakai CSS (bukan JS) supaya jalan sejak frame pertama, tidak menunggu hydrate. */
 .auth-enter {
   animation: auth-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--d, 0s);
@@ -991,7 +927,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Pita kartu fitur berjalan, kilau badge, ikon berkelip (AuthLayout). */
 .auth-ticker {
   animation: auth-ticker 42s linear infinite;
 }
@@ -1030,7 +965,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Cahaya aurora pelan di panel brand masuk/daftar (AuthLayout). */
 .auth-aurora {
   animation: auth-aurora 18s ease-in-out infinite alternate;
   will-change: transform;
@@ -1049,7 +983,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* ===== Kartu fitur melayang (/mulai, masuk/daftar) — lihat components/auth/FinanceChips ===== */
 .paper-float {
   transform: rotate(var(--r, 0deg));
   animation: paper-float 7s ease-in-out infinite;
@@ -1097,10 +1030,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* ===== Panel Pengaturan ramping =====
-   Scope .settings-compact di dialog SettingsPanel: semua jarak Tailwind v4
-   dihitung dari --spacing → dikecilkan ±12%; ukuran teks arbitrer turun satu
-   tingkat. Berlaku untuk semua tampilan di dalam panel sekaligus. */
 .settings-compact {
   --spacing: 0.22rem;
 }
@@ -1164,7 +1093,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Hiasan tema musiman di kartu Ringkasan (lib/season.ts). */
 @keyframes leo-season-float {
   0%,
   100% {
@@ -1183,7 +1111,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Pemandangan kartu sapaan Ringkasan (components/dashboard/SkyScene.tsx). */
 @keyframes sky-twinkle {
   0%,
   100% {
@@ -1391,7 +1318,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Latar harian & hari raya kartu sapaan (components/dashboard/scene/*). */
 .sky-rays {
   animation: sky-spin 120s linear infinite;
 }
@@ -1563,15 +1489,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   animation: sky-firefly 5s ease-in-out infinite;
 }
 
-/* ===== Mode gelap web (bertahap) =====
-   Scope .web-dark dipasang di kerangka (sidebar, header, tab bar, panel
-   Pengaturan) dan halaman yang sudah dicek (lihat WEB_DARK_READY di
-   src/lib/webTheme.ts). Variabel warna Tailwind v4 dipetakan ulang di dalam
-   scope ini: skala slate dibalik, warna pastel (…-50/100/200) jadi tint gelap,
-   teks …-700+ jadi terang. --color-white TIDAK diubah (teks putih di kartu
-   bergradien tetap putih) — permukaan bg-white dkk. dioverride per kelas.
-   JANGAN pasang kelas .dark di scope ini: varian dark: milik /app memakai
-   slate-900 yang di sini sudah dibalik. */
 .web-dark {
   color-scheme: dark;
   color: #e5e9f0;
@@ -1709,9 +1626,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   --color-fuchsia-900: #f0abfc;
   --color-fuchsia-950: #f0abfc;
 }
-/* Kartu yang memang selalu gelap (mis. kartu saldo bergradien slate-900 →
-   indigo-950): kembalikan warna aslinya di dalam .web-dark supaya tidak ikut
-   dibalik jadi terang (teks putih di atas latar terang = tak terbaca). */
 .web-dark .web-keep {
   --color-slate-700: #334155;
   --color-slate-800: #1e293b;
@@ -1723,10 +1637,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   --color-emerald-950: #022c22;
   --color-emerald-200: #a7f3d0;
 }
-/* Gradien warna cerah (emerald→lime, amber→orange, …) dengan teks gelap: latar
-   gradiennya tidak ikut dibalik, jadi teks & tombol slate di dalamnya juga harus
-   tetap gelap — kalau tidak, teks jadi putih di atas hijau/kuning dan tombol
-   bg-slate-950 jadi putih-di-atas-putih. */
 .web-dark
   [class*='bg-gradient-to-']:is(
     [class*='from-emerald-'],
@@ -1746,8 +1656,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   --color-slate-900: #0f172a;
   --color-slate-950: #020617;
 }
-/* Kartu .web-keep ber-bg-slate-900: teks tetap putih (aturan .web-dark
-   .bg-slate-900 di bawah menggelapkan teks untuk pil yang dibalik jadi terang). */
 .web-dark .web-keep.bg-slate-900,
 .web-dark .web-keep.bg-slate-950 {
   color: #fff;
@@ -1786,12 +1694,9 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   :where(.web-dark) .to-white\/0 {
     --tw-gradient-to: rgb(20 26 42 / 0);
   }
-  /* Tombol utama bg-slate-900 → terang dengan teks gelap (slate-900 sudah dibalik). */
-  /* …kecuali di dalam .web-keep: di sana latarnya tetap gelap, teks tetap putih. */
   .web-dark :is(.bg-slate-900, .bg-slate-800, .bg-slate-950):not(.web-keep, .web-keep *) {
     color: #0b1020;
   }
-  /* Lapisan gelap modal/menu tetap gelap. */
   .web-dark .bg-slate-900\/40 {
     background-color: rgb(0 0 0 / 0.55);
   }
@@ -1799,7 +1704,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   .web-dark .web-page {
     background-color: var(--web-bg);
   }
-  /* Latar halaman & header kaca (warna arbitrer #f6f7fb). */
   :where(.web-dark) .bg-\[\#f6f7fb\] {
     background-color: var(--web-bg);
   }
@@ -1814,7 +1718,6 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Fokus bareng Leo — adegan kamar */
 @keyframes focus-scene-in {
   from {
     opacity: 0;
@@ -1974,12 +1877,10 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   }
 }
 
-/* Splash lanjutan di kerangka member (lib/splashLanjut.ts): hanya tampil kalau <html data-splash>. */
 html:not([data-splash]) .splash-lanjut {
   display: none;
 }
 
-/* ---- Logo tulisan "Leosiqra" (src/components/brand/LogoTulisan.tsx) ------------------ */
 .logo-tulisan {
   position: relative;
   flex-shrink: 0;
@@ -1991,7 +1892,6 @@ html:not([data-splash]) .splash-lanjut {
 .web-dark .logo-tulisan {
   background-image: url('/images/ikon/tulisan-putih.webp');
 }
-/* Kilau lewat berkala, dipotong mengikuti bentuk huruf. */
 .logo-tulisan-kilau {
   -webkit-mask: url('/images/ikon/tulisan-biru.webp') center / 100% 100% no-repeat;
   mask: url('/images/ikon/tulisan-biru.webp') center / 100% 100% no-repeat;
@@ -2010,7 +1910,6 @@ html:not([data-splash]) .splash-lanjut {
     transform: translateX(100%);
   }
 }
-/* Lambang L di menu samping */
 a:hover > img.wm-logo,
 a:hover > .wm-logo {
   transform: rotate(-10deg) scale(1.06);
@@ -2018,8 +1917,6 @@ a:hover > .wm-logo {
 .wm-logo {
   transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.35);
 }
-/* Mode malam: logo (kotak biru tua) tenggelam di latar gelap → beri pendar cahaya
-   (garis tepi terang tipis + halo biru) yang bernapas pelan. */
 .web-dark .wm-logo {
   filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.95)) drop-shadow(0 0 6px rgb(96 165 250 / 0.55))
     drop-shadow(0 0 14px rgb(129 140 248 / 0.45));
@@ -2048,14 +1945,6 @@ a:hover > .wm-logo {
   }
 }
 
-/* ===== Tema warna (Pengaturan → Tampilan → Tema; src/lib/tema.ts) =====
-   data-tema di <html> hanya terpasang di halaman member (/dashboard dkk. dan /app).
-   Warna utama (skala indigo) & kedua (violet/purple) Tailwind v4 dipetakan ulang,
-   jadi semua halaman ikut tanpa diubah satu per satu. Hijau (pemasukan) & merah
-   (pengeluaran) sengaja TIDAK diubah — artinya harus tetap sama di semua tema.
-   Mode gelap web (.web-dark) membaca --tema-mix-* / --tema-light-* / --tema-bg-dark.
-   Motif latar digambar sendiri (tanpa karakter berhak cipta). Dibuat dengan
-   skrip sekali jalan — nilai oklch = palet bawaan Tailwind v4. */
 html[data-tema='imut'],
 [data-tema-pratinjau='imut'] {
   --color-indigo-50: oklch(97.1% 0.014 343.198);
@@ -2286,7 +2175,6 @@ html[data-tema='angkasa'],
   --tema-pola: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(124%2C58%2C237%2C0.11)%27%3E%20%3Cpath%20d%3D%27M24%2018l2.4%206.6L33%2027l-6.6%202.4L24%2036l-2.4-6.6L15%2027l6.6-2.4z%27%2F%3E%20%3Cpath%20d%3D%27M110%2096l1.6%204.4%204.4%201.6-4.4%201.6-1.6%204.4-1.6-4.4-4.4-1.6%204.4-1.6z%27%2F%3E%20%3Ccircle%20cx%3D%27100%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3Cellipse%20cx%3D%27100%27%20cy%3D%2736%27%20rx%3D%2717%27%20ry%3D%275%27%20fill%3D%27none%27%20stroke%3D%27rgba(124%2C58%2C237%2C0.11)%27%20stroke-width%3D%271.8%27%20transform%3D%27rotate(-20%20100%2036)%27%2F%3E%20%3Ccircle%20cx%3D%2760%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%27110%27%20r%3D%272.4%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%27130%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2714%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2744%27%20cy%3D%27128%27%20r%3D%271.2%27%2F%3E%20%3C%2Fsvg%3E');
   --tema-pola-dark: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%20viewBox%3D%270%200%20140%20140%27%20fill%3D%27rgba(196%2C181%2C253%2C0.10)%27%3E%20%3Cpath%20d%3D%27M24%2018l2.4%206.6L33%2027l-6.6%202.4L24%2036l-2.4-6.6L15%2027l6.6-2.4z%27%2F%3E%20%3Cpath%20d%3D%27M110%2096l1.6%204.4%204.4%201.6-4.4%201.6-1.6%204.4-1.6-4.4-4.4-1.6%204.4-1.6z%27%2F%3E%20%3Ccircle%20cx%3D%27100%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3Cellipse%20cx%3D%27100%27%20cy%3D%2736%27%20rx%3D%2717%27%20ry%3D%275%27%20fill%3D%27none%27%20stroke%3D%27rgba(196%2C181%2C253%2C0.10)%27%20stroke-width%3D%271.8%27%20transform%3D%27rotate(-20%20100%2036)%27%2F%3E%20%3Ccircle%20cx%3D%2760%27%20cy%3D%2770%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%27110%27%20r%3D%272.4%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%27130%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2714%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2744%27%20cy%3D%27128%27%20r%3D%271.2%27%2F%3E%20%3C%2Fsvg%3E');
 }
-/* Tema hewan & astronot (4.11.0) — motif digambar sendiri: mahkota/tapak, kucing/ikan, tulang/bola, roket/planet. */
 html[data-tema='singa'],
 [data-tema-pratinjau='singa'] {
   --color-indigo-50: oklch(98.7% 0.026 102.212);
@@ -2484,15 +2372,12 @@ html[data-tema='astronot'] {
   --tema-pola-putih: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27150%27%20height%3D%27150%27%20viewBox%3D%270%200%20150%20150%27%20fill%3D%27rgba(255,255,255,0.16)%27%3E%3Cg%20transform%3D%27translate(36%2044)%20rotate(35)%27%3E%3Cpath%20d%3D%27M0%20-20%20C7%20-12%208%200%206%2010%20L-6%2010%20C-8%200%20-7%20-12%200%20-20%20Z%27%2F%3E%3Cpath%20d%3D%27M-6%204%20L-12%2014%20L-6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M6%204%20L12%2014%20L6%2012%20Z%27%2F%3E%3Cpath%20d%3D%27M-3%2012%20L0%2019%20L3%2012%20Z%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27108%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M112%2029l2.1%204.9%204.9%202.1-4.9%202.1-2.1%204.9-2.1-4.9-4.9-2.1%204.9-2.1z%27%2F%3E%3Cpath%20d%3D%27M40%20113l1.5%203.5%203.5%201.5-3.5%201.5-1.5%203.5-1.5-3.5-3.5-1.5%203.5-1.5z%27%2F%3E%3Ccircle%20cx%3D%2776%27%20cy%3D%2780%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%27136%27%20cy%3D%2770%27%20r%3D%271.5%27%2F%3E%3Ccircle%20cx%3D%2780%27%20cy%3D%2716%27%20r%3D%271.5%27%2F%3E%3C%2Fsvg%3E');
 }
 
-/* Latar halaman bermotif: web (.web-page) & aplikasi HP (.app-page). */
 html[data-tema] .web-page,
 html[data-tema] .app-page {
   background-color: var(--tema-bg);
   background-image: var(--tema-pola);
   background-attachment: fixed;
 }
-/* HP: motif ikut tergulir bersama isi (fixed = gambar ulang tiap frame saat scroll → patah-patah,
-   dan motifnya tampak berganti-ganti). */
 html[data-tema] .app-page {
   background-attachment: scroll;
 }
@@ -2504,7 +2389,6 @@ html[data-tema] .dark .app-page {
 html[data-tema] body {
   background-color: var(--tema-bg);
 }
-/* Pola untuk kartu pratinjau/hero (Pengaturan) — ikut tema aktif atau tema tertentu. */
 .tema-pola-overlay {
   background-image: var(--tema-pola-hero, none);
 }
@@ -2526,7 +2410,6 @@ html[data-tema='angkasa'] {
 html[data-tema] .tema-pola-overlay {
   --tema-pola-hero: var(--tema-pola-putih);
 }
-/* Kartu pratinjau di pemilih tema: isi kartu memakai warna & motif tema itu. */
 html [data-tema-pratinjau] .tema-pola-overlay,
 html .tema-pola-overlay[data-tema-pratinjau] {
   --tema-pola-hero: var(--tema-pola);
@@ -2569,13 +2452,10 @@ html .tema-pola-overlay[data-tema-pratinjau] {
   --tema-pola: none;
 }
 
-/* ── Tampilan aplikasi HP (/app, PWA & APK) — 5.0 ──────────────────────────
-   Hanya di dalam .app-page supaya web tidak ikut berubah. */
 .app-page {
   isolation: isolate;
   -webkit-tap-highlight-color: transparent;
 }
-/* Cahaya lembut di atas halaman, ikut warna tema (indigo/violet dipetakan tema). */
 .app-page::before {
   content: '';
   position: fixed;
@@ -2592,7 +2472,6 @@ html .tema-pola-overlay[data-tema-pratinjau] {
     radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--color-indigo-500) 18%, transparent), transparent 70%),
     radial-gradient(90% 60% at 100% 0%, color-mix(in oklab, var(--color-violet-500) 14%, transparent), transparent 70%);
 }
-/* Kartu putih ber-border: bayangan halus supaya terangkat dari latar. */
 .app-page .bg-white.border-slate-100:not(input, textarea, select) {
   border-color: rgb(15 23 42 / 0.05);
   box-shadow:
@@ -2605,8 +2484,6 @@ html .tema-pola-overlay[data-tema-pratinjau] {
     inset 0 1px 0 rgb(255 255 255 / 0.04),
     0 10px 28px -18px rgb(0 0 0 / 0.6);
 }
-/* Bingkai ikon fitur: kilau di atas, garis tepi & bayangan berwarna mengikuti
-   warna ikon (currentColor) — tiap ikon tampak "hidup" tapi menyatu dengan latar. */
 .app-ikon {
   position: relative;
   background-image: linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 60%);
@@ -2634,7 +2511,6 @@ html .tema-pola-overlay[data-tema-pratinjau] {
 .app-tekan:active .app-ikon {
   transform: scale(0.94);
 }
-/* Kartu gradien utama (Aset, Statistik, Transaksi, Profil): motif tema + kilau. */
 .app-hero {
   position: relative;
   overflow: hidden;
@@ -2671,10 +2547,6 @@ html .tema-pola-overlay[data-tema-pratinjau] {
     transform: none;
   }
 }
-
-/* ── Pita kepala + lembar isi (/app, 4.9.0) ─────────────────────────────── */
-/* Lengkung cahaya di pita; bagian paling atas tetap polos supaya menyatu dengan bilah status. */
-/* iPhone PWA: halaman tab tanpa pita kepala mulai di bawah jam (env = 0 di tempat lain). */
 .app-page:not(:has(.app-pita)) {
   padding-top: env(safe-area-inset-top);
 }
@@ -2707,7 +2579,6 @@ html .tema-pola-overlay[data-tema-pratinjau] {
 .app-lembar {
   background-color: #f8fafc;
 }
-/* Pita yang diam (sticky) sudah membawa lengkungan atas lembar sendiri. */
 .app-diam + .app-lembar {
   margin-top: 0;
   border-top-left-radius: 0;
@@ -2733,8 +2604,6 @@ html[data-tema] .dark .app-lembar {
   stroke: var(--color-indigo-400);
   stroke-opacity: 0.18;
 }
-/* PWA Input Cepat: mode gelapnya memakai scope .web-dark (lihat InputCepatShell),
-   jadi lembar & pita ikut gelap di sini juga. */
 html .web-dark .app-lembar {
   background-color: var(--tema-bg-dark, #0b1020);
   background-image: var(--tema-pola-dark, none);
@@ -2742,7 +2611,6 @@ html .web-dark .app-lembar {
 .web-dark .app-pita::before {
   background: radial-gradient(closest-side, color-mix(in oklab, var(--tema-mix-a, #6366f1) 40%, transparent), transparent);
 }
-/* Tombol Simpan yang menempel di bawah layar HP: pudar ke warna lembar. */
 .qc-bawah {
   --qc-bg: #f8fafc;
   background: linear-gradient(to top, var(--qc-bg) 55%, transparent);
@@ -2759,7 +2627,6 @@ html .web-dark .qc-bawah {
   }
 }
 
-/* Kerangka muat: kilau berjalan (bukan kotak abu-abu diam), ukuran sama dengan isi aslinya. */
 .app-kerangka {
   background: linear-gradient(
       100deg,
@@ -2789,7 +2656,6 @@ html .web-dark .qc-bawah {
     background-position: 0 0;
   }
 }
-/* Gambar muncul lembut setelah selesai dimuat (tanpa "pop"). */
 .app-gambar {
   opacity: 0;
   transition: opacity 0.5s ease;
@@ -2806,7 +2672,6 @@ html .web-dark .qc-bawah {
   }
 }
 
-/* Kunci aplikasi: kolom kata sandi bergoyang saat salah. */
 @keyframes goyang {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-10px); }

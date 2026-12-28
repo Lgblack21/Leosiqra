@@ -12,7 +12,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 
 const money = (v: string) => Number(v.replace(/\D/g, '').slice(0, 11) || '0');
 
-// ⚙️ Pengaturan Usahaku: jenis toko, jalur jualan, kas usaha. (Katalog, kontak, tim, website = ShopDetail di bawahnya.)
 export function PengaturanUsaha({
   shop,
   accounts,
@@ -20,7 +19,6 @@ export function PengaturanUsaha({
   bagian,
 }: {
   shop: Shop;
-  /** Hanya satu bagian (tab Pengaturan toko). Kosong = semua. */
   bagian?: 'toko' | 'kas';
   accounts: ShopAccount[] | null;
   onToast: (m: string) => void;

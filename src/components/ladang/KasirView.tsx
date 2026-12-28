@@ -60,8 +60,6 @@ import { FEE_CHIPS, PAY_METHODS, accountEmoji, channelsOf } from '@/lib/usaha/je
 import { ShopDetail, amt, fieldCls, initials, labelCls, monthKey, productLabel, toneOf } from './UsahaView';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Struk → satu transaksi pemasukan atomik di server (request_id anti dobel).
-
 export type Line = { key: string; name: string; group?: string; price: number; qty: number };
 export const lineKey = (p: ShopProduct) => `${p.group ?? ''}|${p.name}`;
 const ACC_KEY = 'leosiqra-kasir-acc-v1';
@@ -76,9 +74,7 @@ export function KasirView({
 }: {
   variant: 'web' | 'app';
   onToast?: (m: string) => void;
-  /** Di dalam layar Usahaku (tab Kasir): tanpa tombol kembali sendiri. */
   embedded?: boolean;
-  /** Kasir penuh di Usahaku (layar POS): hanya jualan; tombol keluar kembali ke menu toko. */
   onExit?: () => void;
 }) {
   const { b, tr, trBebas, tgl } = useTeks();
@@ -94,12 +90,12 @@ export function KasirView({
   const [styling, setStyling] = useState(false);
   const [pricing, setPricing] = useState(false);
   const [spending, setSpending] = useState(false);
-  const [buyMat, setBuyMat] = useState<string | undefined>(undefined); // Stok › Beli → bahan terpilih
+  const [buyMat, setBuyMat] = useState<string | undefined>(undefined);
   const [stocking, setStocking] = useState(false);
   const [stock, setStock] = useState<StockData | null>(null);
-  const [sheet, setSheet] = useState(false); // HP: struk
+  const [sheet, setSheet] = useState(false);
   const [flash, setFlash] = useState('');
-  const [more, setMore] = useState(false); // kasir penuh: menu ⋯
+  const [more, setMore] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
   const [invoice, setInvoice] = useState<string | null>(null);
   const say = (m: string) => {
@@ -112,7 +108,7 @@ export function KasirView({
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- query string baru terbaca di klien (static export)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setId(new URLSearchParams(window.location.search).get('id'));
     } catch {
       setId('');
@@ -142,7 +138,6 @@ export function KasirView({
     void loadTx();
     const u1 = subscribeToCollectionChanges('shops', load);
     const u2 = subscribeToCollectionChanges('transactions', loadTx);
-    // AI-mu menyimpan lewat MCP di tab lain → muat ulang saat kembali ke tab ini.
     const onFocus = () => {
       if (document.visibilityState === 'visible') void load();
     };
@@ -156,7 +151,6 @@ export function KasirView({
   }, []);
 
   const shop = shops?.find((s) => s.id === id);
-  // Stok bahan usaha ini (kosong kalau belum dipakai / migrasi belum jalan).
   const loadStock = useCallback(async () => {
     if (!id) return;
     try {
@@ -166,16 +160,15 @@ export function KasirView({
     }
   }, [id]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat stok saat usaha dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStock();
     const u1 = subscribeToCollectionChanges('shop_stock', loadStock);
-    const u2 = subscribeToCollectionChanges('transactions', loadStock); // penjualan → stok berkurang (resep)
+    const u2 = subscribeToCollectionChanges('transactions', loadStock);
     return () => {
       u1();
       u2();
     };
   }, [loadStock]);
-  // Buku usaha (kas usaha terpisah) — hanya untuk usaha yang sudah punya kas usaha.
   const [book, setBook] = useState<ShopBook | null>(null);
   const bookOn = Boolean(shops?.find((s) => s.id === id)?.bookOn);
   const loadBook = useCallback(async () => {
@@ -183,18 +176,16 @@ export function KasirView({
     try {
       setBook(await shopBookService.get(id));
     } catch {
-      /* tetap tampilkan data terakhir */
     }
   }, [id, bookOn]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat buku saat usaha dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadBook();
     return subscribeToCollectionChanges('shop_book', loadBook);
   }, [loadBook]);
   const [reseller, setReseller] = useState(false);
   const activeMaterials = (stock?.materials ?? []).filter((m) => !m.archived_at);
   const lowCount = activeMaterials.filter(isLow).length;
-  // Setor/ambil (type transfer) bukan penjualan/biaya — tidak ikut dihitung.
   const shopTx = useMemo(
     () => tx.filter((t) => t.relatedType === 'shop' && t.relatedId === id && t.type !== 'transfer'),
     [tx, id],
@@ -208,7 +199,6 @@ export function KasirView({
   const monthNet = Math.round(monthTx.reduce((x, t) => x + (t.type === 'pengeluaran' ? -amt(t) : amt(t)), 0));
 
   const [lines, setLines] = useState<Line[]>([]);
-  // Harga reseller: dipakai kalau sakelar "Pembeli reseller" menyala dan produk punya harga reseller.
   const priceFor = (p: ShopProduct, r: boolean) => (r && p.resellerPrice ? p.resellerPrice : p.price);
   const add = (p: ShopProduct) =>
     setLines((l) => {
@@ -250,7 +240,6 @@ export function KasirView({
     );
   }
 
-  // inSheet: di dalam sheet/modal (judul dari sheet, tanpa kartu) — "Transaksi baru" menutup sheet.
   const compactHead = shop.style.header === 'ringkas';
   const custom = shop.style.mode === 'bebas' && shop.style.customHtml.trim().length > 0;
   const cartByIndex: Record<number, number> = {};
@@ -258,7 +247,6 @@ export function KasirView({
     const q = lines.find((l) => l.key === lineKey(p))?.qty;
     if (q) cartByIndex[i] = q;
   });
-  // Desain bebas menekan "Bayar": layar lebar → panel struk di samping; selain itu → sheet struk.
   const openStruk = () => {
     const aside =
       (onExit || !app) && window.matchMedia(onExit ? '(min-width: 768px)' : '(min-width: 1024px)').matches
@@ -283,7 +271,6 @@ export function KasirView({
         .join(' · '),
       createdAt: e.createdAt,
     }));
-  // HP: ikon di atas label (5 tombol muat satu baris); layar lebar: pil sebaris.
   const actBtn =
     'relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white/10 px-1.5 py-2 fs-11 font-bold hover:bg-white/20 sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3 sm:fs-12';
   const actions = (
@@ -575,7 +562,6 @@ export function KasirView({
     </div>
   );
 
-  // ── Kasir penuh (Usahaku): layar POS — bar atas tipis, katalog, panel struk tetap di kanan (tablet/desktop) ──
   if (onExit) {
     const nota = book ? book.today.nota : todaySales.length;
     const dateLabel = tgl(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -663,7 +649,6 @@ export function KasirView({
             {!has ? emptyCatalog : custom ? customFrame : <Catalog products={shop.products} style={shop.style} lines={lines} onAdd={add} variant={variant} />}
           </main>
           {has && (
-            // Keranjang: hanya item + total. Detail bayar (cara bayar, kas, pembeli) & struk muncul setelah "Bayar".
             <aside
               aria-label={tr('Keranjang')}
               className={cn(
@@ -817,7 +802,6 @@ export function KasirView({
           </div>
           <div className="hidden shrink-0 items-center gap-1.5 sm:flex">{actions}</div>
         </div>
-        {/* HP: tombol aksi di baris sendiri supaya nama toko tidak terpotong */}
         <div className={cn('mt-3 grid gap-1.5 sm:hidden', shop.products.length > 0 ? 'grid-cols-5' : 'grid-cols-4')}>
           {actions}
         </div>
@@ -883,7 +867,6 @@ export function KasirView({
   );
 }
 
-// ── Katalog: chip kategori + cari + kartu produk (ketuk = +1 di struk) ─────────
 const COLS: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-3 xl:grid-cols-4' };
 const COLS_COMPACT: Record<number, string> = {
   2: 'grid-cols-2 sm:grid-cols-3',
@@ -901,7 +884,6 @@ const samaKode = (p: ShopProduct, kode: string) => {
   const k = kode.trim().toLowerCase();
   return Boolean(k) && (p.barcode?.toLowerCase() === k || p.sku?.toLowerCase() === k);
 };
-// Satu kartu kasir: produk biasa, atau beberapa varian dari induk yang sama (opsi).
 type Kartu = { p: ShopProduct; i: number; opsi?: ShopProduct[] };
 const jadikanKartu = (items: { p: ShopProduct; i: number }[]): Kartu[] => {
   const induk = (p: ShopProduct) => (p.base && p.variant ? p.base.toLowerCase() : '');
@@ -952,15 +934,14 @@ export function Catalog({
       .map(({ x }) => x);
   }, [products, style.categoryOrder]);
   const named = groups.length > 1 || Boolean(groups[0]?.group);
-  const [active, setActive] = useState<string | null>(null); // null = semua
+  const [active, setActive] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const qtyOf = (p: ShopProduct) => lines.find((l) => l.key === lineKey(p))?.qty ?? 0;
   const qtyKartu = (c: Kartu) => (c.opsi ?? [c.p]).reduce((a, p) => a + qtyOf(p), 0);
   const bedaHarga = (c: Kartu) => Boolean(c.opsi?.some((o) => o.price !== c.opsi![0].price));
-  const [pilih, setPilih] = useState<Kartu | null>(null); // varian yang sedang dipilih
+  const [pilih, setPilih] = useState<Kartu | null>(null);
   const ketuk = (c: Kartu) => (c.opsi ? setPilih(c) : onAdd(c.p));
-  // Barcode / SKU: kamera, alat scan USB/Bluetooth (mengetik lalu Enter), atau ketik manual.
   const adaKode = products.some((p) => p.barcode || p.sku);
   const [kamera, setKamera] = useState(false);
   const [kabar, setKabar] = useState('');
@@ -978,7 +959,6 @@ export function Catalog({
     terima.current = terimaKode;
     pilihBuka.current = pilih !== null;
   });
-  // Alat scan tanpa kolom aktif: ketikannya sangat cepat dan ditutup Enter. Ketikan orang diabaikan.
   useEffect(() => {
     if (!adaKode) return;
     let buf = '';
@@ -990,9 +970,8 @@ export function Catalog({
       last = e.timeStamp;
       if (e.key === 'Enter') {
         if (cepat && buf.length >= 4) {
-          e.preventDefault(); // jangan ikut menekan tombol yang sedang aktif
+          e.preventDefault();
           e.stopPropagation();
-          // Jendela pembayaran/biaya terbuka: pindaian ditelan saja, struk jangan berubah diam-diam.
           if (!document.querySelector('[role="dialog"]') || pilihBuka.current) terima.current(buf);
         }
         buf = '';
@@ -1010,7 +989,6 @@ export function Catalog({
         : g.items,
     }))
     .filter((g) => g.items.length)
-    // Saat mencari, varian tampil satu-satu supaya langsung bisa diketuk.
     .map((g) => ({ ...g, kartu: q ? (g.items as Kartu[]) : jadikanKartu(g.items) }));
   const enterCari = () => {
     if (!q) return;
@@ -1022,8 +1000,6 @@ export function Catalog({
     } else return;
     setQuery('');
   };
-  // Mode katalog: kotak kategori dulu → ketuk = halaman daftar harga (+ Kembali ke katalog).
-  // Katalog kecil langsung tampil semua (hemat satu ketukan); kotak kategori hanya untuk katalog panjang.
   const folder = named && style.browse === 'katalog' && products.length > KATALOG_LANGSUNG_MAX;
   const top = useRef<HTMLElement>(null);
   const open = (g: string | null) => {
@@ -1031,7 +1007,6 @@ export function Catalog({
     window.setTimeout(() => top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
   const big = style.size === 'besar';
-  // Foto produk: kalau ada minimal satu produk berfoto, semua kartu dapat kotak gambar (yang belum = inisial) supaya rata.
   const withPics = products.some((p) => p.image);
   const pic = (p: ShopProduct, cls: string, text: string) => (
     <span className={cn('flex shrink-0 items-center justify-center overflow-hidden font-extrabold', cls, !p.image && toneOf(p.group || p.name))}>
@@ -1119,7 +1094,7 @@ export function Catalog({
                   onClick={() => {
                     onAdd(o);
                     setPilih(null);
-                    (document.activeElement as HTMLElement | null)?.blur(); // Enter dari alat scan jangan menekan tombol ini lagi
+                    (document.activeElement as HTMLElement | null)?.blur();
                   }}
                   className={cn(
                     'relative flex h-full w-full flex-col items-start rounded-2xl p-3 text-left active:scale-[0.98]',
@@ -1385,9 +1360,6 @@ export function Catalog({
   );
 }
 
-// ── Struk: item, pembeli, total, rekening → catat; lalu tampil struk siap salin ──
-// staff = mode akun tim: rekening dikunci pemilik (hanya nama), tanggal selalu hari ini,
-// penyimpanan lewat /api/staff/shops/:id/sale.
 export type StaffSell = (input: {
   requestId: string;
   amount: number;
@@ -1421,18 +1393,12 @@ export function Struk({
   clear: () => void;
   onDone: (m: string) => void;
   inSheet: boolean;
-  /** Panel struk di kasir penuh: tanpa kartu (panelnya sudah jadi wadah). */
   panel?: boolean;
   onNew: () => void;
-  /** Dipanggil setelah penjualan tercatat: keranjang langsung dikosongkan supaya tidak bisa tercatat dua kali
-   *  (mis. jendela pembayaran ditutup pakai × lalu dibuka lagi). Struk yang tampil sudah disimpan di `done`. */
   onSaved?: () => void;
-  /** Buku usaha: buka invoice penjualan yang baru dicatat. */
   onInvoice?: (entryId: string) => void;
   staff?: { accountName: string | null; sell: StaffSell };
-  /** Usaha dengan kas usaha: pilih jalur jualan (langsung / marketplace + biaya), cara bayar, kas tujuan. */
   book?: { accounts: ShopAccount[]; bonReady?: boolean };
-  /** Sakelar harga reseller (hanya kalau ada produk berharga reseller). */
   reseller?: { on: boolean; set: (on: boolean) => void };
 }) {
   const { tr, trBebas } = useTeks();
@@ -1443,14 +1409,11 @@ export function Struk({
   const [kasId, setKasId] = useState('');
   const [fees, setFees] = useState<{ label: string; amount: string }[]>([]);
   const [settled, setSettled] = useState(false);
-  // Modal pesanan ini (PRO, buku usaha, pemilik): harga beli ke supplier untuk top up/dropship dsb.
   const isPro = usePlan();
   const [modalOpen, setModalOpen] = useState(false);
   const [modal, setModal] = useState('');
-  // Bon / bayar nanti (R3): nama pelanggan wajib, WA & jatuh tempo opsional.
   const [bon, setBon] = useState({ party: '', wa: '', due: '' });
   const isBon = Boolean(book) && chType === 'langsung' && payMethod === 'bon';
-  // Pesanan (R3, PRO): diambil nanti, DP opsional. Belum omzet sampai diambil.
   const [order, setOrder] = useState({ on: false, party: '', wa: '', pickup: '', dp: '' });
   const isOrder = Boolean(book) && order.on;
   const kasDefault = book?.accounts.find((a) => a.isDefault)?.id ?? book?.accounts[0]?.id ?? '';
@@ -1462,9 +1425,9 @@ export function Struk({
     setFees([]);
     setSettled(false);
   };
-  const needBuyer = shop.style.buyer === 'wajib'; // Tampilan › Data pembeli (mis. ID game / no. HP)
+  const needBuyer = shop.style.buyer === 'wajib';
   const [buyer, setBuyer] = useState('');
-  const [override, setOverride] = useState<string | null>(null); // total diketik manual (diskon)
+  const [override, setOverride] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<{ id: string; name: string }[] | null>(null);
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(toLocalDateString());
@@ -1473,7 +1436,6 @@ export function Struk({
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [done, setDone] = useState<{ text: string; amount: number; buyer: string; entryId?: string } | null>(null);
   const [manual, setManual] = useState<{ name: string; price: string } | null>(null);
-  // Saran nama pelanggan (pemilik saja): namanya sama persis → riwayat & bon terkumpul di satu orang.
   const [kenalan, setKenalan] = useState<Pelanggan[]>([]);
   const adaBuku = Boolean(book?.bonReady);
   useEffect(() => {
@@ -1489,11 +1451,10 @@ export function Struk({
   }, [shop.id, adaBuku]);
   const saranId = `pelanggan-${shop.id}-${inSheet}`;
   const waOrang = (nama: string) => kenalan.find((c) => c.name.toLowerCase() === nama.trim().toLowerCase())?.wa ?? '';
-  /** Ganti nama → WA ikut pelanggan itu, kecuali WA-nya diketik sendiri. */
   const waIkut = (lama: { party: string; wa: string }, nama: string) => (!lama.wa || lama.wa === waOrang(lama.party) ? waOrang(nama) : lama.wa);
 
   useEffect(() => {
-    if (staff) return; // akun tim tidak memilih rekening
+    if (staff) return;
     accountService
       .getUserAccounts('')
       .then((list) => {
@@ -1505,7 +1466,6 @@ export function Struk({
         try {
           saved = localStorage.getItem(`${ACC_KEY}:${shop.id}`) ?? '';
         } catch {
-          /* abaikan */
         }
         setAccountId(ok.some((a) => a.id === saved) ? saved : (ok[0]?.id ?? ''));
       })
@@ -1620,7 +1580,6 @@ export function Struk({
         try {
           localStorage.setItem(`${ACC_KEY}:${shop.id}`, accountId);
         } catch {
-          /* abaikan */
         }
       }
       const text = [
@@ -2028,7 +1987,6 @@ export function Struk({
           </label>
         </div>
       )}
-      {/* Panel kasir penuh: total + tombol bayar menempel di bawah panel (tidak perlu gulir). */}
       <div
         className={cn(
           'space-y-3',
@@ -2082,8 +2040,6 @@ export function Struk({
   );
 }
 
-// Kasir buku usaha: Langsung (tanpa biaya: pilih cara bayar & kas) atau Marketplace (biaya diisi sendiri per
-// baris, ditotal; uang bisa "belum cair" dulu). Keputusan Bos 2026-11-10.
 function BookSaleFields(p: {
   channels: { langsung: string[]; marketplace: string[] };
   chType: 'langsung' | 'marketplace';
@@ -2103,12 +2059,10 @@ function BookSaleFields(p: {
   setSettled: (v: boolean) => void;
   date: string;
   setDate: (v: string) => void;
-  /** Isian tambahan di bawah (mis. modal pesanan, PRO). */
   extra?: React.ReactNode;
   bonReady: boolean;
   bon: { party: string; wa: string; due: string };
   setBon: (b: { party: string; wa: string; due: string }) => void;
-  /** Id datalist nama pelanggan. */
   saranId: string;
 }) {
   const { b, tr, trBebas, kat } = useTeks();
@@ -2318,7 +2272,6 @@ type RecentRow = { id: string; type: string; amount: number; note?: string | nul
 function RecentSales({ sales }: { sales: RecentRow[] }) {
   const { tr } = useTeks();
   if (!sales.length) return null;
-  // createdAt: ISO (buku usaha) atau epoch ms dalam string (transaksi lama).
   const ms = (v: string) => (/^\d+$/.test(v) ? Number(v) : new Date(v).getTime() || 0);
   const list = [...sales].sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 10);
   return (

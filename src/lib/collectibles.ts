@@ -1,11 +1,6 @@
 import type { ExchangeRates } from '@/lib/services/exchangeRateService';
 import { exchangeRateService } from '@/lib/services/exchangeRateService';
 
-// Koleksiku: koleksi yang nilainya mengikuti pasar. Kartu Pokémon → harga pasar
-// TCGdex (USD TCGplayer / EUR Cardmarket) dikonversi ke Rupiah; item Steam (CS2)
-// → median Skinport / Steam Market (USD); Lainnya → nilai diisi user (kosong =
-// harga beli). Rumus = snapshotCollectibleValue di Worker.
-
 export type CollectibleKind = 'pokemon' | 'steam' | 'lainnya';
 export const isMarketKind = (k: CollectibleKind) => k === 'pokemon' || k === 'steam';
 export const COLLECTIBLE_CONDITIONS = ['Segel', 'Mint', 'Near Mint', 'Bagus', 'Bekas', 'Rusak'] as const;
@@ -20,12 +15,12 @@ export type Collectible = {
   number?: string;
   rarity?: string;
   variant?: string;
-  imageUrl?: string; // TCGdex (tanpa ekstensi; tambahkan /low.webp atau /high.webp) / URL CDN Steam
+  imageUrl?: string;
   hasPhoto: boolean;
   quantity: number;
-  purchasePrice: number; // IDR per item
-  manualValue?: number; // IDR per item (lainnya)
-  marketPrice?: number; // per item, dalam marketCurrency
+  purchasePrice: number;
+  manualValue?: number;
+  marketPrice?: number;
   marketCurrency?: 'USD' | 'EUR';
   marketUpdatedAt?: string;
   condition?: CollectibleCondition;
@@ -73,7 +68,6 @@ export const variantLabel = (v?: string) =>
 
 export const tcgImage = (base: string | null | undefined, size: 'low' | 'high' = 'low') =>
   base ? `${base}/${size}.webp` : null;
-/** Gambar resmi (kartu TCGdex / ikon Steam); null untuk "lainnya". */
 export const marketImage = (c: Pick<Collectible, 'kind' | 'imageUrl'>, size: 'low' | 'high' = 'low') =>
   c.kind === 'pokemon'
     ? tcgImage(c.imageUrl, size)
@@ -81,12 +75,10 @@ export const marketImage = (c: Pick<Collectible, 'kind' | 'imageUrl'>, size: 'lo
       ? c.imageUrl
       : null;
 
-/** Nilai per item dalam IDR. */
 export function unitValueIdr(
   c: Pick<Collectible, 'kind' | 'marketPrice' | 'marketCurrency' | 'manualValue' | 'purchasePrice'>,
   rates: ExchangeRates,
 ): number {
-  // convert() mengembalikan angka mentah kalau kurs belum ada ($38 → "Rp 38") — wajib cek dulu.
   if (isMarketKind(c.kind) && c.marketPrice != null && c.marketCurrency && rates[c.marketCurrency] && rates.IDR) {
     const v = exchangeRateService.convert(c.marketPrice, c.marketCurrency, 'IDR', rates);
     if (Number.isFinite(v) && v > 0) return v;

@@ -23,7 +23,6 @@ import { monthTheme } from '@/components/dashboard/scene/theme';
 import { useTeks } from '@/lib/bahasa/teks';
 
 const HARI: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
-// Dihitung di browser saja (build statis tidak tahu "hari ini"); di-cache per tanggal supaya snapshot stabil.
 let cache: { key: string; value: ReturnType<typeof liburBerikutnya> } | null = null;
 const snapshot = () => {
   const key = `${ymd(new Date())}|${liburStore.versi()}`;
@@ -32,9 +31,6 @@ const snapshot = () => {
 };
 const dayDiff = (a: Date, b: Date) => Math.round((parseYmd(ymd(b)).getTime() - parseYmd(ymd(a)).getTime()) / 86400_000);
 
-// Kartu "Libur berikutnya" (Ringkasan web & Beranda HP): tanggal merah terdekat, libur panjang,
-// saran keuangan (bayar sebelum bank libur, siapkan anggaran liburan), dan daftar setahun.
-/** Libur terdekat (null = belum termuat / tidak ada); memuat data hari libur sekali. */
 export function useLiburBerikutnya() {
   const next = useSyncExternalStore(liburStore.subscribe, snapshot, () => null);
   useEffect(() => {
@@ -57,8 +53,6 @@ export function LiburCard({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const bayar = hariKerjaSebelum(next.mulai);
   const nama = [...new Set(next.libur.map((l) => libur(l.nama)))].join(' · ');
   if (variant === 'app') {
-    // HP (PWA & APK): kartu bergambar — ilustrasi hari raya itu (public/hero/hari), kalau belum ada
-    // pakai ilustrasi bulannya, kalau belum ada juga gradien + emoji.
     const key = currentHoliday(next.mulai)?.key;
     const img = (key && heroImage(`hari/${key}`)) || heroImage(`bulan/${monthTheme(next.mulai).slug}`);
     return (

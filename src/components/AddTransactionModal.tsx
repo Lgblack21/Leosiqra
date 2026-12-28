@@ -51,7 +51,6 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
     totalInterest: '',
   });
 
-  // Lokasi opsional (Peta Belanja): otomatis kalau dinyalakan, atau ditandai manual.
   const place = usePlaceDraft({ type, date: formData.date, active: isOpen });
 
   useEffect(() => {
@@ -61,8 +60,6 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
         .getUserAccounts(userId)
         .then((list) => {
           setAccounts(list);
-          // Rekening wajib: pilih otomatis rekening pertama (bukan kartu kredit) kalau belum ada
-          // yang terpilih. Mata uang ikut rekening — lihat catatan di pickAccount.
           setFormData((prev) => {
             if (prev.accountId && list.some((a) => a.id === prev.accountId)) return prev;
             const first = list.find((a) => !a.creditLimit) ?? list[0];
@@ -129,16 +126,8 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
 
     setLoading(true);
     try {
-      // Kirim amountIDR cuma kalau memang berhasil dikonversi (IDR asli, atau
-      // rates sudah termuat dan punya kurs currency ini). Kalau tidak, biarkan
-      // undefined supaya backend yang menghitung ulang lewat kurs sendiri —
-      // jangan pernah kirim amount mentah sebagai amountIDR, nanti backend
-      // menganggapnya nilai IDR final dan tidak akan dikoreksi lagi.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
 
-      // Transaksi + saldo + total dalam satu permintaan atomik; tanpa internet (PWA/APK) tersimpan di HP
-      // dan terkirim sendiri. Jalur lama di bawah tinggal untuk yang tidak didukung endpoint itu:
-      // tanggal di masa depan atau mata uang yang beda dari rekeningnya.
       const rekening = accounts.find((a) => a.id === formData.accountId);
       if (
         (type === 'pemasukan' || type === 'pengeluaran') &&
@@ -161,8 +150,6 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
         return;
       }
 
-      // Penyimpanan inti — jika ini gagal, tidak ada apa pun yang tersimpan
-      // dan aman untuk user mencoba lagi.
       const newId = await transactionService.createTransaction({
         userId,
         type: type === 'pemasukan' || type === 'pengeluaran' ? type : 'pemasukan',
@@ -181,13 +168,8 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
         tags,
       });
 
-      // Lokasi (Peta Belanja) non-fatal: transaksi sudah tersimpan walau lokasi gagal.
       await place.commit(newId, formData.note);
 
-      // Sinkronisasi lanjutan (ringkasan & saldo akun) bersifat non-fatal —
-      // transaksinya sendiri sudah tersimpan, jadi kegagalan di sini tidak
-      // boleh membuat modal terlihat "gagal total" dan memicu submit ulang
-      // yang bisa menghasilkan transaksi dobel.
       try {
         await updateMemberTotals(userId, type, amountNum);
         if (formData.accountId) {
@@ -216,11 +198,6 @@ export const AddTransactionModal = ({ userId, isOpen, onClose }: AddTransactionM
     setFormData((prev) => ({
       ...prev,
       accountId: id,
-      // Transaksi selalu dalam mata uang rekening yang dipilih — tanpa ini,
-      // currency picker (independen dari rekening) bisa ketinggalan di IDR
-      // meski rekeningnya USD/KHR/dll, bikin amount tersimpan seolah IDR
-      // padahal harusnya dikonversi (saldo rekening tetap benar terpotong,
-      // tapi laporan pengeluaran jadi salah besar).
       currency: selectedAccount?.currency || prev.currency,
     }));
   };

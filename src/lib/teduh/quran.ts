@@ -1,5 +1,3 @@
-// Al-Qur'an untuk Teduh: data statis (public/teduh/quran — Tanzil + Kemenag via QuranEnc, tanpa diubah),
-// progres & tanda bacaan hanya di perangkat.
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
 export type SurahMeta = { n: number; ayat: number; start: number; ar: string; latin: string; en: string; type: string };
@@ -7,7 +5,6 @@ export type Sources = {
   arab: { nama: string; url: string; lisensi: string; catatan: string };
   terjemahan: { nama: string; versi: string; url: string; catatan: string };
 };
-/** [teks Arab, terjemahan, catatan kaki] */
 export type Ayat = [string, string, string];
 export type SurahData = { n: number; basmalah: string | null; sources: Sources; ayat: Ayat[] };
 export const TOTAL_AYAT = 6236;
@@ -36,7 +33,6 @@ export const loadSurah = (n: number) => {
   return p;
 };
 
-/** "2:255", "2 255", "al baqarah 255", "yasin" → { s, a? } */
 export function parseRef(q: string, list: SurahMeta[]): { s: number; a?: number } | null {
   const t = q.trim().toLowerCase();
   const m = /^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/.exec(t);
@@ -59,7 +55,6 @@ export const searchSurah = (q: string, list: SurahMeta[]) => {
   return list.filter((s) => norm(s.latin).includes(k) || norm(s.en).includes(k) || String(s.n) === q.trim());
 };
 
-// ── Tema keuangan (rujukan dicek terhadap terjemahan Kemenag) ──
 export type Tema = {
   id: string;
   judul: string;
@@ -96,7 +91,6 @@ export const TEMA: Tema[] = [
 ];
 const ALL_TEMA_AYAT = TEMA.flatMap((t) => t.ayat.map((k) => ({ k, tema: t })));
 const dayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400_000);
-/** Ayat hari ini: bergilir dari ayat-ayat tema (sama untuk semua orang di hari yang sama). */
 export const ayatHariIni = (d = new Date()) => ALL_TEMA_AYAT[dayNumber(d) % ALL_TEMA_AYAT.length];
 export const temaHariIni = (d = new Date()) => TEMA[dayNumber(d) % TEMA.length];
 export const splitKey = (k: string) => {
@@ -104,12 +98,11 @@ export const splitKey = (k: string) => {
   return { s, a };
 };
 
-// ── Progres di perangkat ──
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 type Store = {
-  read: string; // bitset base64 (6236 ayat)
-  days: Record<string, number>; // tanggal → jumlah ayat dibaca
+  read: string;
+  days: Record<string, number>;
   last: { s: number; a: number } | null;
   marks: { k: string; at: number }[];
   qari: number;
@@ -132,7 +125,6 @@ const save = (s: Store) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
-    /* penuh / diblokir */
   }
   listeners.forEach((l) => l());
 };
@@ -143,7 +135,6 @@ const bits = (b64: string) => {
     const raw = atob(b64);
     for (let i = 0; i < raw.length && i < out.length; i++) out[i] = raw.charCodeAt(i);
   } catch {
-    /* rusak → mulai ulang */
   }
   return out;
 };
@@ -154,7 +145,6 @@ export const progres = {
     return () => listeners.delete(cb);
   },
   snapshot: () => load(),
-  /** Tandai ayat (indeks global 0..6235) sudah dibaca. */
   markRead(globalIdx: number, ref: { s: number; a: number }) {
     const s = load();
     const u = bits(s.read);
@@ -170,7 +160,6 @@ export const progres = {
       last: ref,
     });
   },
-  /** Bitset ayat dibaca (didekode sekali; pakai untuk perulangan banyak ayat). */
   readBits: () => bits(load().read),
   isRead(globalIdx: number) {
     const u = bits(load().read);
@@ -194,7 +183,6 @@ export const progres = {
     save(empty());
   },
 };
-/** Hari berturut-turut membaca (hari ini belum dibaca → dihitung sampai kemarin). */
 export function streak(days: Record<string, number>, d = new Date()) {
   let n = 0;
   const cur = new Date(d);
@@ -206,10 +194,6 @@ export function streak(days: Record<string, number>, d = new Date()) {
   return n;
 }
 
-// ── Audio murattal ──
-// Utama: Worker → Quran Foundation API (perlu kunci QF). Selama kunci belum dipasang / API gagal,
-// pakai CDN audio publik quran.com (verses.quran.com, berkas yang sama yang dikembalikan API QF),
-// ayat demi ayat: <folder>/SSSAAA.mp3. Hanya qari yang sudah dicek tersedia di CDN.
 export type Qari = { id: number; name: string; style: string | null };
 const QARI_CDN: (Qari & { path: string })[] = [
   { id: 7, name: 'Mishari Rashid al-Afasy', style: null, path: 'Alafasy/mp3' },
@@ -244,7 +228,6 @@ export const audioService = {
     ).catch(() => cdnSurah(surah, reciter, count)),
 };
 
-// ── Tafsir ringkas (Al-Mukhtasar, QuranEnc — tanpa diubah) untuk "Pelajari" ──
 export type TafsirSurah = { n: number; sumber: { nama: string; url: string; salinan: string }; tafsir: string[] };
 const tafsirCache = new Map<number, Promise<TafsirSurah>>();
 export const loadTafsir = (n: number) => {

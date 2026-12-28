@@ -7,12 +7,9 @@ import { habitDone, logMap, shiftDay, streakOf } from '@/lib/olahraga/kebiasaan'
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kartu pembuka tab Program: sapaan, tiga cincin hari ini (kebiasaan, latihan minggu ini, hari beruntun),
-// tombol cepat ke tab lain, dan lencana yang terbuka dari data sendiri. Semua dihitung di klien, tanpa AI.
-
 type Tab = 'kebiasaan' | 'latihan' | 'progres' | 'makan';
 
-const LATIHAN_TARGET = 3; // sesi per 7 hari (anjuran umum minimal 150 menit/minggu, dicicil 3×)
+const LATIHAN_TARGET = 3;
 
 function sapaan() {
   const h = new Date().getHours();

@@ -37,12 +37,6 @@ import {
 } from '@/lib/kunciAplikasi';
 import { cn } from '@/lib/utils';
 
-// Lapisan keamanan aplikasi, dipasang sekali di root layout supaya ikut menutupi tampilan web di tablet:
-// - Layar kunci gaya aplikasi bank (kalau user menyalakannya): "Halo, NAMA", username disensor,
-//   Masuk = biometrik; gagal → kata sandi akun. Tanpa PIN/pola (keputusan Bos 22 Des 2026).
-// - Permintaan masuk dari perangkat lain (angka pencocok) → izinkan / tolak. (APK/iOS)
-// - Pesan saat akun dipakai di HP lain (HP ini dikeluarkan).
-// - Info sekali tentang fitur keamanan (tanpa paksaan, diatur di Keamanan akun).
 type StatusKunci = { aktif: boolean; bio: boolean; terkunci: boolean; hp: string | null; nama?: string; label?: string; wajib?: boolean };
 const TAWAR_BIO_KEY = 'leosiqra_tawar_bio_v1';
 type Permintaan = { id: string; pilihan: number[]; target: 'web' | 'app'; label: string | null; lokasi: string | null; createdAt: string };
@@ -50,7 +44,6 @@ const INFO_KEY = 'leosiqra_info_keamanan_v1';
 
 const tanpaLangganan = () => () => {};
 export default function KunciAplikasi() {
-  // APK/iOS ('asli') atau PWA terpasang di iPhone ('pwa', kunci di perangkat). Server render & hidrasi kosong.
   const aktif = useSyncExternalStore(tanpaLangganan, tempatKunci, () => null);
   if (!aktif) return null;
   return <Lapisan tempat={aktif} />;
@@ -60,8 +53,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
   const pwa = tempat === 'pwa';
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<StatusKunci | null>(null);
-  // Ada catatan kunci di HP → langsung terkunci sejak dibuka (isi aplikasi tidak sempat terlihat),
-  // kecuali halamannya cuma dimuat ulang padahal kuncinya sudah dibuka (lihat masihTerbuka).
   const [lanjutan] = useState(masihTerbuka);
   const [terkunci, setTerkunci] = useState(() => Boolean(bacaKunci()) && !lanjutan);
   const [pindah, setPindah] = useState<string | null>(null);
@@ -69,18 +60,15 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
   const [info, setInfo] = useState(false);
   const latarSejak = useRef<number | null>(null);
   const awal = useRef(true);
-  // Dibuka dengan catatan kunci dari sesi sebelumnya → kunci. Baru masuk (belum ada catatan) → tidak langsung dikunci.
   const adaCatatanAwal = useRef(Boolean(bacaKunci()) && !lanjutan);
   const [tawarBio, setTawarBio] = useState<InfoBio | null>(null);
-  // Rahasia biometrik yang dipakai membuka kunci tanpa internet, dikirim ke server begitu online.
   const tertunda = useRef<{ secret: string } | null>(null);
 
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
         setUser(u);
-        if (!u) setTerkunci(false); // belum masuk: layar masuk yang tampil
-        // Catatan kunci milik akun lain (ganti akun di HP ini) → buang, tunggu status dari server.
+        if (!u) setTerkunci(false);
         const k = bacaKunci();
         if (u && k && k.uid !== u.uid) {
           void hapusKunciLokal();
@@ -96,7 +84,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     void cloudflareApi('/api/member/app-lock/lock', { method: 'POST' }).catch(() => undefined);
   }, [pwa]);
 
-  // Cek status kunci. Dibuka pertama kali / kembali dari latar belakang ≥ 1 menit → kunci.
   const periksa = useCallback(
     async (harusKunci: boolean) => {
       if (pwa) {
@@ -111,7 +98,7 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
         const u = auth.currentUser;
         if (!localStorage.getItem(INFO_KEY)) setInfo(true);
         if (!s.aktif) {
-          if (bacaKunci()) await hapusKunciLokal(); // dimatikan dari tempat lain
+          if (bacaKunci()) await hapusKunciLokal();
           setTerkunci(false);
           return;
         }
@@ -122,7 +109,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
           else setTerkunci(true);
         }
       } catch (e) {
-        // Tanpa internet: kunci tetap jalan memakai catatan di HP.
         if (e instanceof GagalJaringan && harusKunci && bacaKunci()) setTerkunci(true);
       }
     },
@@ -137,7 +123,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     return () => clearTimeout(id);
   }, [user, periksa]);
 
-  // Tandai "sudah dibuka" supaya halaman yang dimuat ulang tidak meminta kunci lagi.
   const uidTerbuka = user && status?.aktif && !terkunci ? user.uid : null;
   useEffect(() => {
     if (terkunci) tandaiTerbuka(null);
@@ -150,10 +135,9 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
       tampil = document.visibilityState === 'visible';
       if (!tampil) {
         if (tadi) perbaruiTerbuka();
-      } else if (!masihTerbuka()) tandaiTerbuka(null); // ≥ 1 menit di latar belakang: muat ulang apa pun → terkunci
+      } else if (!masihTerbuka()) tandaiTerbuka(null);
       else perbaruiTerbuka();
     };
-    // Di latar belakang waktunya sudah dicatat saat disembunyikan; jangan diperbarui lagi.
     const pergi = () => {
       if (tampil) perbaruiTerbuka();
     };
@@ -165,7 +149,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     };
   }, []);
 
-  // Latar belakang ↔ aktif lagi.
   useEffect(() => {
     const ubah = (isActive: boolean) => {
       if (!isActive) {
@@ -187,7 +170,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     };
   }, [periksa, pwa]);
 
-  // Server menolak karena terkunci / HP dipindah / sandi salah 5x.
   useEffect(() => {
     const onKunci = (e: Event) => {
       const { code, pesan } = (e as CustomEvent<{ code: string; pesan?: string }>).detail;
@@ -209,7 +191,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     return () => window.removeEventListener(KUNCI_EVENT, onKunci);
   }, []);
 
-  // Online lagi setelah dibuka dengan biometrik tanpa internet → kirim rahasianya ke server.
   useEffect(() => {
     const online = () => {
       const t = tertunda.current;
@@ -223,8 +204,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     return () => window.removeEventListener('online', online);
   }, []);
 
-  // Kunci otomatis saat layar dibiarkan. Hanya menutup dengan lapisan kunci (isi aplikasi tetap
-  // terpasang), jadi isian yang setengah jadi & antrean offline tidak hilang.
   const kunciAktif = Boolean(status?.aktif);
   useEffect(() => {
     if (!user || !kunciAktif || terkunci) return;
@@ -243,7 +222,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
         kunciSekarang();
         return;
       }
-      // Masih dipakai: kabari server tiap ±4 menit supaya sesi tidak terkunci di tengah pemakaian.
       if (!pwa && terakhir > ping && now - ping >= 4 * 60_000) {
         ping = now;
         void cloudflareApi('/api/member/app-lock', { cache: 'no-store', tanpaSalinan: true }).catch(() => undefined);
@@ -255,14 +233,12 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
     };
   }, [user, kunciAktif, terkunci, kunciSekarang, pwa]);
 
-  // Permintaan masuk: saat dibuka/aktif lagi dan berkala selama aplikasi tampil.
   const cekPermintaan = useCallback(async () => {
     if (!auth.currentUser || document.visibilityState !== 'visible') return;
     try {
       const r = await cloudflareApi<{ items: Permintaan[] }>('/api/member/persetujuan', { cache: 'no-store', tanpaSalinan: true });
       setPermintaan((lama) => r.items[0] ?? (lama && r.items.some((x) => x.id === lama.id) ? lama : null));
     } catch {
-      // bukan HP utama / fitur belum aktif / offline: diam saja
     }
   }, []);
   useEffect(() => {
@@ -292,12 +268,10 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
           onTerbuka={(t, cara) => {
             tertunda.current = t ?? null;
             setTerkunci(false);
-            tandaiTerbuka(bacaKunci()?.uid ?? null); // juga saat offline, sebelum status server terbaca
-            // Masuk pakai sandi & biometrik belum dinyalakan → tawarkan sekali (biometrik juga jalan tanpa internet).
+            tandaiTerbuka(bacaKunci()?.uid ?? null);
             if (cara === 'sandi' && !pwa && !status?.bio && !localStorage.getItem(TAWAR_BIO_KEY)) {
               void bioTersedia().then((x) => x.ada && setTawarBio(x));
             }
-            // Data yang tadi ditolak server (423) dimuat ulang; antrean offline ikut terkirim.
             if (!t) void refreshAllData().catch(() => undefined);
           }}
         />
@@ -326,7 +300,6 @@ function Lapisan({ tempat }: { tempat: 'asli' | 'pwa' }) {
   );
 }
 
-/** Keluar dari akun di HP ini, lalu ke halaman tujuan. Tanpa internet sesi belum bisa diputus → kunci tetap. */
 async function keluarLalu(tujuan: string): Promise<boolean> {
   try {
     await cloudflareApi('/api/auth/logout', { method: 'POST' });
@@ -356,7 +329,6 @@ function LayarKunci({
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const [jenisBioAsli, setJenisBio] = useState<JenisBio | null>(null);
-  // Biometrik gagal berulang → biometrik disembunyikan sampai kata sandi benar.
   const [harusSandi, setHarusSandi] = useState(wajibSandi);
   const jenisBio = harusSandi ? null : jenisBioAsli;
   const [sandi, setSandi] = useState('');
@@ -378,7 +350,6 @@ function LayarKunci({
     setTimeout(() => setGoyang(false), 450);
   };
 
-  /** Biometrik: true kalau terbuka. */
   const pakaiBio = async (): Promise<boolean> => {
     setPesan('');
     if (pwa) {
@@ -404,7 +375,6 @@ function LayarKunci({
       onTerbuka();
       return true;
     } catch (e) {
-      // Tanpa internet: biometrik di HP sudah lolos → buka, rahasianya dikirim begitu online.
       if (e instanceof GagalJaringan) {
         onTerbuka({ secret });
         return true;
@@ -458,7 +428,6 @@ function LayarKunci({
         }
         salah(t(b, 'sandiSalah'));
       } else {
-        // Sengaja tanpa sisa percobaan (seperti aplikasi bank).
         salah(status === 401 ? t(b, 'sandiSalah') : err instanceof Error ? err.message : 'Gagal.');
       }
       setSandi('');

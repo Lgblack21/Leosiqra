@@ -16,14 +16,6 @@ import { getCardGradientClass } from '@/lib/cardColors';
 import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pusat kartu kredit (dibuka dari Rekening). Tampilan utama: tumpukan kartu +
-// tagihan 30 hari ke depan; ketuk kartu/tagihan → kartu terbuka (animasi
-// layoutId) dengan tagihan tercetak + jatuh tempo, catat "Sudah bayar" (transfer atomik dari
-// rekening kas lewat accountService.payCreditCard), belanja siklus berjalan,
-// jadwal cetak/jatuh tempo 30 hari ke depan, dan kartu paling longgar dipakai
-// hari ini. Semua angka siklus dari lib/creditCard.ts + lib/creditCycle.ts
-// (sumber yang sama dengan Ringkasan & cron pengingat).
-
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymdAdd = (ymd: string, months: number, day?: number) => {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -46,7 +38,6 @@ const newRef = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-// Tinggi bagian kartu yang menyembul di tumpukan (cukup untuk logo + nama + chip).
 const STRIP = 58;
 
 type Info = { acc: Account; usage: ReturnType<typeof computeCreditUsage>; cycle: ReturnType<typeof getCardCycle> };
@@ -66,7 +57,6 @@ export function CreditCardHub({
   accounts: Account[];
   transactions: Transaction[];
   hidden: boolean;
-  /** Total terpakai semua kartu dalam IDR (sudah dikonversi kurs oleh halaman). */
   totalIdr: number;
   initialId: string | null;
   onClose: () => void;
@@ -76,7 +66,6 @@ export function CreditCardHub({
   const { b, tr, kat, tgl, ringkas } = useTeks();
   const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(n));
   const fmt = (ymd: string, opt: Intl.DateTimeFormatOptions) => tgl(toDate(ymd), opt);
-  // Di tengah kalimat: "in 5 days" (kunci '{n} hari lagi' memakai huruf besar untuk label).
   const lagi = (n: number) => (b === 'id' ? `${n} hari lagi` : tr('sisa {n} hari', { n }));
   const { toast } = useFeedback();
   const [today, setToday] = useState<string | null>(null);
@@ -100,15 +89,11 @@ export function CreditCardHub({
     [accounts, transactions, day],
   );
   const cash = accounts.filter((a) => !isCreditAccountType(a.type));
-  // null = tampilan utama (tumpukan kartu); id = detail kartu itu.
   const sel = cards.find((c) => c.acc.id === selectedId);
   const nearest = [...cards]
     .filter((c) => c.cycle && c.cycle.amountDue > 0)
     .sort((a, b) => a.cycle!.daysUntilDue - b.cycle!.daysUntilDue)[0];
 
-  // Kartu paling longgar: belanja hari ini masuk tagihan yang dicetak
-  // berikutnya (atau hari ini kalau hari ini tanggal cetak), lalu dibayar di
-  // jatuh tempo tagihan itu — makin jauh, makin longgar.
   const roomiest = useMemo(() => {
     if (!today) return null;
     let best: { acc: Account; due: string; days: number } | null = null;
@@ -125,7 +110,6 @@ export function CreditCardHub({
     return best;
   }, [cards, today]);
 
-  // Jadwal 30 hari ke depan: tanggal cetak & jatuh tempo semua kartu.
   const upcoming = useMemo(() => {
     if (!today) return [];
     const end = ymdAdd(today, 0, Number(today.slice(8)) + 30);
@@ -197,7 +181,6 @@ export function CreditCardHub({
       );
     } catch (e) {
       console.error(e);
-      // ref tetap sama → coba lagi tidak membayar dua kali.
       toast.error(e instanceof Error && e.message ? e.message : tr('Gagal mencatat pembayaran. Coba lagi.'));
     } finally {
       setSaving(false);
@@ -300,8 +283,6 @@ export function CreditCardHub({
                 </motion.div>
 
                 <div className="mx-auto w-full max-w-[360px]">
-                  {/* Tiap kartu ditarik ke atas sampai hanya STRIP px kartu sebelumnya
-                    yang terlihat; tinggi kartu = lebar wadah / 1.586 (cqw). */}
                   <div className="@container">
                     {cards.map((info, i) => {
                       const last = i === cards.length - 1;

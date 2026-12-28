@@ -2,8 +2,6 @@
 
 import { useId } from 'react';
 
-// Cetakan singa sengaja sama bentuknya dengan maskot (lihat LeoAvatarSvg).
-
 const MANE = Array.from({ length: 12 }, (_, i) => {
   const a = (i / 12) * Math.PI * 2;
   return [50 + Math.cos(a) * 19, 52 + Math.sin(a) * 19] as const;
@@ -12,8 +10,6 @@ const REEDS = Array.from({ length: 60 }, (_, i) => (i / 60) * 360);
 
 export function LeoCoin({ size = 20, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, '');
-  // Di ukuran kecil detail halus (gerigi, titik bingkai) hanya jadi noda —
-  // dihilangkan supaya singanya tetap terbaca.
   const small = size < 30;
   const g = (n: string) => `${n}-${id}`;
   return (

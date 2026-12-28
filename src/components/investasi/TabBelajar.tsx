@@ -15,10 +15,7 @@ import { BI_RATE, LPS, SBN_RETAIL, TAX_DEPOSITO, TAX_SBN, monthlyNet } from '@/l
 import { formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Contoh angka diambil dari lib/sbnData supaya ikut terbarui bersama tab SBN.
-
 const pct = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
-// Kelas ditulis utuh supaya terbaca Tailwind (bukan dirakit dari string).
 const DOT: Record<string, string> = {
   'bg-teal-50 text-teal-600': 'bg-teal-500',
   'bg-orange-50 text-orange-600': 'bg-orange-500',

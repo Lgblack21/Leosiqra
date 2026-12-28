@@ -9,10 +9,6 @@ import { StatusBarShield } from '@/components/app/AppTopBand';
 import { useTema } from '@/lib/tema';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kerangka layar masuk / daftar / lupa sandi KHUSUS aplikasi (PWA + APK):
-// latar sama dengan layar pembuka, logo di atas, lalu lembar putih berisi form.
-// Tidak ada panel Leo, tidak ada halaman perkenalan — rasanya seperti aplikasi
-// bank, bukan website. Web di browser tetap memakai /auth/*.
 export function AppAuthLayout({
   title,
   subtitle,
@@ -25,16 +21,11 @@ export function AppAuthLayout({
 }: {
   title: string;
   subtitle?: string;
-  /** Tombol kembali di kiri atas (daftar / lupa sandi). */
   backHref?: string;
-  /** Tombol kembali tanpa pindah halaman (mis. dari form masuk ke layar depan). */
   onBack?: () => void;
-  /** Logo lebih kecil supaya form panjang (daftar) tetap muat. */
   compact?: boolean;
   children: React.ReactNode;
-  /** Baris di bawah form, mis. "Belum punya akun? Daftar". */
   bottom?: React.ReactNode;
-  /** Pengganti catatan kaki bawaan (mis. versi terjemahan). */
   footer?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -42,7 +33,6 @@ export function AppAuthLayout({
   const { tr } = useTeks();
   const iosShield = useIosStandaloneShield();
 
-  // Bilah status Android (APK & Chrome) ikut warna atas latar.
   useBarDepan();
   const gelap = useGelapDepan();
 
@@ -91,8 +81,6 @@ export function AppAuthLayout({
   );
 }
 
-// iPhone PWA memakai status bar tembus (teks putih, disimpan saat dipasang dari /app),
-// jadi area jam diberi warna pita tema supaya jamnya tetap terbaca — sama seperti splash.
 export function useIosStandaloneShield() {
   const { info } = useTema();
   const [on, setOn] = useState(false);
@@ -101,13 +89,12 @@ export function useIosStandaloneShield() {
     const standalone =
       (navigator as Navigator & { standalone?: boolean }).standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi perangkat setelah hydrate (static export)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOn(ios && standalone);
   }, []);
   return on ? info.pita.light : null;
 }
 
-// Gaya kolom & tombol bersama halaman masuk aplikasi.
 export const appField =
   'flex items-center gap-3 rounded-2xl bg-slate-100 px-4 ring-2 ring-transparent transition-shadow focus-within:bg-white focus-within:ring-[#1E3A8A] dark:bg-white/5 dark:focus-within:bg-white/10 dark:focus-within:ring-blue-400';
 export const appInput =

@@ -13,8 +13,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 import { readResolvedTheme } from '@/context/ThemeContext';
 import { isMemberPath } from '@/lib/memberRoutes';
 
-// Disembunyikan kalau aplikasi sudah terpasang (standalone, getInstalledRelatedApps, atau dibuka akun ini ≤14 hari);
-// X = sembunyi 30 hari di perangkat ini. Hanya di halaman beranda, paling banyak sekali per sesi browser.
 type Variant = 'leosiqra' | 'input-cepat';
 
 const FRESH_MS = 14 * 24 * 60 * 60 * 1000;
@@ -36,7 +34,7 @@ function areaFor(rawPath: string): Area | null {
   )
     return 'public';
   if (MEMBER_HOMES.has(path)) return path === '/app' ? 'app' : 'member';
-  return null; // /install, /input-cepat, /auth, /admin, dll.
+  return null;
 }
 
 const SESSION_KEY = 'leosiqra:install-ad-shown';
@@ -51,7 +49,6 @@ const markShown = () => {
   try {
     sessionStorage.setItem(SESSION_KEY, '1');
   } catch {
-    /* abaikan */
   }
 };
 
@@ -68,10 +65,8 @@ const readDismissed = (v: Variant) => {
 const tourRunning = (area: Area) => {
   try {
     if (localStorage.getItem('leosiqra_onboarding_tour') === '1') return true;
-    // Tur aplikasi HP muncul sendiri di kunjungan pertama — jangan bertumpuk.
     if (area === 'app' && localStorage.getItem('leosiqra_app_tour_done') !== '1') return true;
   } catch {
-    /* abaikan */
   }
   return false;
 };
@@ -95,7 +90,6 @@ export function InstallBanner() {
     ready: false,
   });
   const [closed, setClosed] = useState(false);
-  // true = iklan sudah diputuskan tampil di halaman ini (penanda sesi tidak boleh menyembunyikannya lagi).
   const shownHere = useRef(false);
 
   useEffect(() => {
@@ -113,9 +107,6 @@ export function InstallBanner() {
     )
       .then((r) => r.user?.appsOpened ?? {})
       .catch(() => ({}));
-    // Beri waktu sebentar supaya event install dari Chrome sempat masuk, dan
-    // iklan tidak langsung menutupi halaman begitu dibuka.
-    // Di beranda website: tunggu pengunjung menggulir melewati layar pertama dulu.
     const lewatHero = () => window.scrollY > window.innerHeight * 0.9;
     let gulir: (() => void) | undefined;
     const wait = Promise.all([
@@ -140,9 +131,6 @@ export function InstallBanner() {
   useEffect(() => {
     if (!area || !signals.ready) return;
     let leosiqraInstalled = signals.related || recent(signals.opened.leosiqra);
-    // Chrome hanya menawarkan install kalau aplikasinya BELUM terpasang di
-    // perangkat ini — sinyal paling pasti, termasuk setelah aplikasinya dihapus.
-    // Di Android tidak berlaku: yang terpasang bisa APK, dan Chrome tetap menawarkan PWA-nya.
     if (promptState === 'available' && detectPlatform() !== 'android') leosiqraInstalled = false;
     if (promptState === 'installed') leosiqraInstalled = true;
     const inputCepatInstalled = recent(signals.opened.inputCepat);
@@ -152,9 +140,7 @@ export function InstallBanner() {
       shownHere.current = true;
       markShown();
     }
-    // Nilai-nilai ini bergantung pada localStorage & API browser — hanya bisa
-    // dihitung setelah hydrate.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- keputusan tampil berdasarkan sinyal browser
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVariant(next);
   }, [area, signals, promptState]);
 
@@ -163,7 +149,6 @@ export function InstallBanner() {
       try {
         localStorage.setItem(dismissKey(variant), String(Date.now()));
       } catch {
-        /* tidak tersimpan — iklan bisa muncul lagi di kunjungan berikutnya */
       }
     }
     setClosed(true);
@@ -213,14 +198,12 @@ export function InstallBanner() {
           transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           className={cn(
             area === 'public' && 'situs',
-            // Banner ada di root layout (di luar ThemeProvider) → ikut mode gelap
-            // sendiri di area yang punya mode gelap (/app & halaman member web).
             (pathname.startsWith('/app') || isMemberPath(pathname)) && readResolvedTheme() === 'dark' && 'dark',
             'fixed z-[45] mx-auto rounded-[24px] bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-[1.5px] shadow-2xl shadow-indigo-900/25',
             area === 'app'
               ? 'inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] max-w-md'
               : isMemberPath(pathname)
-                ? // HP di halaman member web punya tab bawah (MobileTabBar) — banner naik di atasnya.
+                ?
                   'inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] max-w-md sm:inset-x-auto sm:right-6 sm:w-[380px] md:bottom-6'
                 : 'inset-x-3 bottom-3 max-w-md sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[380px]',
           )}

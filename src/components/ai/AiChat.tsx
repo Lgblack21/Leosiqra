@@ -37,9 +37,6 @@ export const SUGGESTIONS: { emoji: string; label: string; prompt: string }[] = [
 const FOLLOW_UPS = ['Jelasin lebih detail dong', 'Kasih 3 tips hemat buat aku', 'Bandingin sama bulan lalu'];
 const MAX_CHARS = 2000;
 
-// "Wajah" AI Leosiqra = Leo si singa (versi kepala saja, ringan — tanpa
-// listener seperti LeoMascot, jadi aman dipakai di tiap gelembung pesan).
-// thinking → matanya melirik kiri-kanan & lingkaran berputar.
 const MANE = Array.from({ length: 12 }, (_, i) => {
   const a = (i / 12) * Math.PI * 2;
   return { cx: 60 + Math.cos(a) * 44, cy: 62 + Math.sin(a) * 44, fill: i % 2 ? '#F59E0B' : '#FBBF24' };
@@ -57,7 +54,6 @@ export function AiOrb({ size = 40, thinking = false }: { size?: number; thinking
         />
       )}
       <span className="absolute inset-0 rounded-full bg-gradient-to-br from-amber-100 to-orange-200 ring-2 ring-white" />
-      {/* clip-path: surai Leo (r 44 + bulatan 15) sedikit melewati lingkaran — dipotong rapi. */}
       <svg viewBox="0 0 120 120" width={size} height={size} className="relative [clip-path:circle(50%)]" aria-hidden>
         <circle cx="60" cy="62" r="44" fill="#E8590C" />
         {MANE.map((m, i) => (
@@ -99,7 +95,6 @@ const toMsg = (m: { role: string; text: string; timestamp: Date }): Msg => ({
   at: m.timestamp,
 });
 
-// Panel chat AI Leosiqra — dipakai halaman web & aplikasi HP.
 export type AiChatHeaderCtx = { reset: () => void; hasMessages: boolean; thinking: boolean };
 
 export function AiChat({
@@ -109,7 +104,6 @@ export function AiChat({
 }: {
   variant: 'web' | 'app';
   renderHeader?: (ctx: AiChatHeaderCtx) => React.ReactNode;
-  // Opsional: susun header & isi chat sendiri (mis. halaman web dengan panel samping).
   layout?: (header: React.ReactNode, chat: React.ReactNode) => React.ReactNode;
 }) {
   const { tr, trBebas, tgl } = useTeks();
@@ -120,7 +114,6 @@ export function AiChat({
   const [copied, setCopied] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  // Sisa jatah chat hari ini (FREE vs PRO) — ditampilkan halus di bawah kolom ketik.
   const [quota, setQuota] = useState<{ used: number; limit: number; pro: number; isPro: boolean } | null>(null);
   const loadQuota = useCallback(() => {
     cloudflareApi<{ pro: boolean; chat?: { used: number; limit: number; pro: number } }>('/api/member/ai/quota', {
@@ -148,7 +141,6 @@ export function AiChat({
     el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [messages, thinking, reduce]);
 
-  // Tinggi kolom ketik mengikuti isi (maks ±5 baris).
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
@@ -164,7 +156,6 @@ export function AiChat({
       setMessages((cur) => [...(cur ?? []), { role: 'user', text: prompt, at: new Date() }]);
       setThinking(true);
       try {
-        // Riwayat disimpan server (termasuk jawaban) — browser tidak menyimpan ulang.
         const r = await cloudflareApi<{ answer?: string }>('/api/member/ai/chat', { method: 'POST', json: { prompt } });
         setMessages((cur) => [
           ...(cur ?? []),
@@ -196,7 +187,6 @@ export function AiChat({
     try {
       await aiChatService.clearUserChat('session');
     } catch {
-      /* gagal hapus di server — tampilan tetap bersih, riwayat lama muncul lagi saat dibuka ulang */
     }
   }, []);
 

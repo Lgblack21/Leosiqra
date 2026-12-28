@@ -17,9 +17,6 @@ import { useCountUp } from '@/lib/hooks/useCountUp';
 import { useModal } from '@/context/ModalContext';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Deteksi posisi crypto dari teks bebas di "name"/"unit" (tidak ada field
-// simbol terstruktur untuk Investasi Lainnya) — kalau salah satu kata cocok
-// simbol/nama koin umum, harga live-nya ditarik dari CoinGecko.
 const CRYPTO_ID_MAP: Record<string, string> = {
   BTC: 'bitcoin',
   BITCOIN: 'bitcoin',
@@ -55,7 +52,6 @@ const detectCryptoId = (inv: Investment): string | null => {
 
 type LivePrice = { priceUsd: number; changePercent: number };
 
-// SBR/ST & reksa dana/obligasi berkode: keterangan singkat di bawah nama (kupon & jatuh tempo / sumber harga).
 const infoObligasi = (inv: { exchangeCode?: string; payload_json?: unknown }, { tr, tgl }: AlatTeks) => {
   if (inv.exchangeCode === 'RD') return tr('Ikut NAB harian');
   if (inv.exchangeCode === 'OBL') return tr('Ikut harga pasar');
@@ -143,9 +139,6 @@ export default function OtherInvestmentsPage() {
     };
   }, []);
 
-  // Harga live (CoinGecko, langsung dari browser — endpoint publiknya
-  // mendukung CORS) untuk posisi yang terdeteksi crypto, lalu otomatis
-  // ditulis ke currentValue/currentValueIDR/returnPercentage-nya.
   const syncLivePrices = useCallback(
     async (cryptoPositions: Array<{ inv: Investment; coinId: string }>, force = false) => {
       if (cryptoPositions.length === 0) return;
@@ -222,11 +215,8 @@ export default function OtherInvestmentsPage() {
     return cat ? `${kat(cat.category)} - ${kat(cat.subCategory)}` : id ? trBebas(id) : '-';
   };
 
-  // Portofolio aset alternatif bersifat all-time: posisi lama tidak "hilang" saat berpindah bulan.
   const filteredInvestments = investments;
 
-  // Total digabung lintas aset yang bisa beda mata uang, jadi pakai
-  // amountIDR/currentValueIDR (sudah dikonversi saat disimpan).
   const totalInvested = useMemo(
     () => filteredInvestments.reduce((s, i) => s + (Number(i.amountIDR) || i.amountInvested), 0),
     [filteredInvestments],

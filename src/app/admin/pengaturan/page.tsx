@@ -50,10 +50,6 @@ type LiveCryptoQuote = {
   usd_24h_change?: number;
 };
 
-// Tab "Developer" (foto + kata motivasi di landing page) cuma dilihat
-// superadmin (settings.isSuperadmin dari server). Backend (/api/admin/settings) juga
-// menolak PUT developer_* dari admin lain, jadi ini bukan satu-satunya proteksi.
-
 export default function AdminPengaturanPage() {
   const [userEmail, setUserEmail] = useState('admin@leosiqra.com');
   const [activeTab, setActiveTab] = useState('billing');
@@ -67,7 +63,6 @@ export default function AdminPengaturanPage() {
   const fetchMarketData = useCallback(async () => {
     setIsRefreshingMarket(true);
     try {
-      // Ambil semua mata uang dari Firestore (semua user, deduplicated) - sama seperti halaman member
       const currencies = await currencyService.getAllUniqueCurrencies();
       setAllCurrencies(currencies);
 
@@ -97,7 +92,6 @@ export default function AdminPengaturanPage() {
       const crypto = (cryptoRes.ok ? await cryptoRes.json() : {}) as Record<string, LiveCryptoQuote>;
       setLiveCrypto(crypto);
 
-      // Gunakan exchangeRateService - sama persis dengan halaman member
       const rates = await exchangeRateService.getLatestRates();
       setLiveFxRates(rates);
 
@@ -156,8 +150,6 @@ export default function AdminPengaturanPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSavingAccount, setIsSavingAccount] = useState(false);
 
-  // Alat admin: backfill logo bank/e-wallet Indonesia untuk rekening lama,
-  // dan broadcast push notification pengumuman fitur ke semua user.
   const [isBackfillingLogos, setIsBackfillingLogos] = useState(false);
   const [backfillResult, setBackfillResult] = useState<string | null>(null);
   const [broadcastTitle, setBroadcastTitle] = useState('Update: Logo Bank Otomatis');
@@ -167,8 +159,6 @@ export default function AdminPengaturanPage() {
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [broadcastResult, setBroadcastResult] = useState<string | null>(null);
 
-  // Kunci uniqueness username di level database (menutup celah race condition
-  // di atas pengecekan aplikasi yang sudah ada di handleUpdateMemberProfile).
   const [isEnforcingUsername, setIsEnforcingUsername] = useState(false);
   const [enforceUsernameResult, setEnforceUsernameResult] = useState<string | null>(null);
 
@@ -278,7 +268,6 @@ export default function AdminPengaturanPage() {
     }
   };
 
-  // Hanya daftar paket yang dikirim, supaya isian lain yang belum disimpan tidak ikut atau hilang.
   const handleApplyPackages = async (proPackages: ProPackage[]) => {
     try {
       await cloudflareApi('/api/admin/settings', { method: 'PUT', json: { pro_packages: proPackages } });
@@ -320,7 +309,6 @@ export default function AdminPengaturanPage() {
 
       await updateAdminProfile(user.uid, { photoURL: url });
 
-      // Update Auth Profile for fallback/consistency
       await updateProfile(user, { photoURL: url });
 
       alert('Foto profil berhasil diperbarui!');

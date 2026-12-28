@@ -1,8 +1,3 @@
-// Bukti pembayaran: berkas di R2 (`bukti/<userId>/<id>`), dibuka lewat endpoint admin yang berlogin.
-//
-// payments.proof_image_url berisi kunci R2 itu. Bukti lama masih berupa alamat Cloudinary; pindahkanBuktiLama
-// menyalinnya ke R2, lalu menghapus aslinya (hanya kalau PINDAHKAN_BUKTI_LAMA = "1").
-
 type EnvBukti = {
   DB: D1Database;
   FILES_BUCKET?: R2Bucket;
@@ -28,7 +23,6 @@ const jenisGambar = (b: Uint8Array) => {
   return null;
 };
 
-/** Simpan unggahan (body mentah). Melempar galat kalau R2 gagal. */
 export const simpanBukti = async (env: EnvBukti, userId: string, request: Request): Promise<{ id: string } | { galat: string; status: number }> => {
   const bucket = env.FILES_BUCKET;
   if (!bucket) return { galat: "Penyimpanan foto belum aktif.", status: 503 };
@@ -48,28 +42,21 @@ export const simpanBukti = async (env: EnvBukti, userId: string, request: Reques
   return { id };
 };
 
-/** Kunci R2 untuk bukti yang memang diunggah user ini, atau null. */
 export const kunciBuktiMilik = async (env: EnvBukti, userId: string, id: unknown) => {
   if (typeof id !== "string" || !ID_RE.test(id)) return null;
   const kunci = kunciBukti(userId, id);
   return (await env.FILES_BUCKET?.head(kunci)) ? kunci : null;
 };
 
-/**
- * public_id gambar Cloudinary kalau alamatnya benar di folder milik user ini. Pemeriksaan pemilik penting:
- * alamatnya dikirim klien, dan gambar yang lolos di sini nantinya dihapus dari Cloudinary.
- */
 export const idCloudinaryMilik = (env: EnvBukti, userId: string, alamat: string) => {
   const m = /^https:\/\/res\.cloudinary\.com\/([\w-]+)\/image\/upload\/(?:v\d+\/)?(leosiqra\/([\w-]+)\/[\w-]+)\.\w+$/.exec(alamat);
   if (!m || !env.CLOUDINARY_CLOUD_NAME || m[1] !== env.CLOUDINARY_CLOUD_NAME || m[3] !== userId.replace(/[^\w-]/g, "")) return null;
   return m[2];
 };
 
-/** Yang dikirim ke panel admin: endpoint berlogin untuk berkas R2, alamat apa adanya untuk yang belum dipindah. */
 export const alamatBuktiAdmin = (paymentId: string, tersimpan: unknown) =>
   typeof tersimpan === "string" && tersimpan.startsWith(`${FOLDER_BUKTI}/`) ? `/api/admin/payments/${encodeURIComponent(paymentId)}/bukti` : (tersimpan ?? null);
 
-/** Berkas bukti sebuah pembayaran. Pemanggil WAJIB sudah memastikan peminta adalah admin. */
 export const bacaBukti = async (env: EnvBukti, paymentId: string) => {
   const baris = await env.DB.prepare("SELECT proof_image_url FROM payments WHERE id = ? AND proof_image_url LIKE ?")
     .bind(paymentId, POLA_KUNCI)
@@ -94,10 +81,6 @@ const hapusDiCloudinary = async (env: EnvBukti, publicId: string) => {
   if (!r.ok || (hasil !== "deleted" && hasil !== "not_found")) throw new Error(`Cloudinary ${r.status} ${hasil ?? ""}`);
 };
 
-/**
- * Bukti lama: salin ke R2 → pastikan salinannya utuh → hapus aslinya → arahkan barisnya ke R2. Barisnya diubah
- * paling akhir, jadi langkah yang gagal diulang pada putaran berikutnya; salinan yang sudah ada dipakai lagi.
- */
 export const pindahkanBuktiLama = async (env: EnvBukti) => {
   const bucket = env.FILES_BUCKET;
   if (env.PINDAHKAN_BUKTI_LAMA !== "1" || !bucket || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return;
@@ -120,7 +103,6 @@ export const pindahkanBuktiLama = async (env: EnvBukti) => {
       }
       await hapusDiCloudinary(env, publicId);
       const u = await env.DB.prepare("UPDATE payments SET proof_image_url = ? WHERE id = ? AND proof_image_url = ?").bind(kunci, p.id, p.proof_image_url).run();
-      // Akunnya dihapus di tengah jalan: salinannya ikut dibuang.
       if (!u.meta.changes) await bucket.delete(kunci);
     } catch (e) {
       console.error("Pindah bukti bayar gagal:", p.id, e instanceof Error ? e.message : e);
@@ -128,7 +110,6 @@ export const pindahkanBuktiLama = async (env: EnvBukti) => {
   }
 };
 
-/** Unggahan yang tidak jadi dikirim (lebih dari 2 hari, tidak dipakai pembayaran mana pun). */
 export const bersihkanBuktiYatim = async (env: EnvBukti) => {
   const bucket = env.FILES_BUCKET;
   if (!bucket) return;
@@ -139,7 +120,6 @@ export const bersihkanBuktiYatim = async (env: EnvBukti) => {
   let cursor: string | undefined;
   do {
     const hal: R2Objects = await bucket.list({ prefix: `${FOLDER_BUKTI}/`, cursor });
-    // "lama-" = salinan pindahkanBuktiLama yang barisnya mungkin belum diarahkan; jangan disentuh.
     const buang = hal.objects.filter((o) => o.uploaded.getTime() < batas && !dipakai.has(o.key) && !o.key.includes("/lama-")).map((o) => o.key);
     if (buang.length) await bucket.delete(buang);
     cursor = hal.truncated ? hal.cursor : undefined;

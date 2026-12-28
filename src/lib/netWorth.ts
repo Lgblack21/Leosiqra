@@ -5,18 +5,6 @@ import type { Saving } from '@/lib/services/savingsService';
 import { isCreditAccountType, computeCreditUsage } from '@/lib/creditCard';
 import { isInvestmentFlow } from '@/lib/utils';
 
-// Kekayaan bersih = aset − kewajiban, semua dalam IDR. Rumus mengikuti halaman
-// yang sudah ada supaya angkanya sama di mana pun:
-// - Kas: saldo rekening non-kartu-kredit (dikonversi kurs, seperti Rekening).
-// - Tabungan: akumulasi setoran − penarikan (seperti Ringkasan) — uangnya
-//   sudah keluar dari rekening sumber, jadi tidak terhitung dobel.
-// - Investasi: posisi non-Planned, nilai kini (fallback modal), seperti Investasiku.
-// - Piutang/Hutang: SISA setelah cicilan (relatedId), seperti panel Hutang.
-// - Kartu kredit: terpakai (lib/creditCard). Hutang lama "Kartu Kredit" yang
-//   menempel ke rekening kartu tidak dihitung lagi (sudah ada di kartu).
-// - Barang (Barangku, opsional): perkiraan nilai sekarang barang aktif (lib/itemValue).
-// - Koleksi (Koleksiku, opsional): nilai pasar koleksi (lib/collectibles).
-
 export type ToIdr = (amount: number, currency?: string) => number;
 
 export type DebtRow = { id: string; name: string; note?: string; remaining: number; total: number; date: Date };
@@ -130,13 +118,6 @@ export function computeNetWorth(input: {
   };
 }
 
-/**
- * Jejak kekayaan N hari terakhir, dihitung MUNDUR dari angka hari ini memakai
- * pemasukan & pengeluaran yang tercatat (beli/jual investasi, transfer,
- * tabungan, dan cicilan hutang/piutang = pindah dana, tidak mengubah kekayaan).
- * Naik-turun harga investasi dan saldo yang diedit manual TIDAK ikut —
- * tampilkan sebagai perkiraan.
- */
 export function netWorthTrail(net: number, transactions: Transaction[], days: number, today = new Date()) {
   const flows = transactions
     .filter(
@@ -146,7 +127,7 @@ export function netWorthTrail(net: number, transactions: Transaction[], days: nu
     .sort((a, b) => b.at - a.at);
   const points: { date: Date; value: number }[] = [];
   let i = 0;
-  let after = 0; // jumlah arus setelah akhir hari yang sedang dihitung
+  let after = 0;
   for (let d = 0; d <= days; d++) {
     const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() - d, 23, 59, 59, 999);
     while (i < flows.length && flows[i].at > end.getTime()) after += flows[i++].delta;

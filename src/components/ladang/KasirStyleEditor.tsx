@@ -22,8 +22,6 @@ import { CustomKasirFrame, KASIR_SAMPLE_HTML } from './CustomKasirFrame';
 import { CatalogImage } from './CatalogImage';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Disimpan di shops.style_json; bisa juga diubah AI milik pengguna lewat MCP (set_kasir_style) tanpa kuota AI Leosiqra.
-
 const LAYOUTS: { id: KasirStyle['layout']; label: Teks; icon: typeof LayoutGrid }[] = [
   { id: 'grid', label: 'Kartu', icon: LayoutGrid },
   { id: 'list', label: 'Daftar', icon: Rows3 },
@@ -35,7 +33,6 @@ const CARDS: { id: KasirStyle['card']; label: Teks }[] = [
   { id: 'solid', label: 'Timbul' },
 ];
 
-// onLeave: tutup popup ini dulu — panel Pengaturan (z-80) ada DI BAWAH Modal (z-88).
 export function KasirStyleEditor({
   shop,
   onDone,
@@ -92,8 +89,6 @@ export function KasirStyleEditor({
       setError('Isi kode desain dulu, pakai contoh, atau minta AI-mu mendesain.');
       return;
     }
-    // Kirim HANYA yang diubah di editor ini (server menggabungkan) — supaya perubahan AI-mu
-    // lewat MCP saat editor terbuka tidak tertimpa.
     const changed = (Object.keys(st) as (keyof KasirStyle)[]).filter(
       (k) => JSON.stringify(st[k]) !== JSON.stringify(initial[k]),
     );

@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 
-// Tautan lama app HP Ladangku › Usahaku › laporan (?id=) → layar Usahaku.
 export default function AppLegacyUsahaLaporanPage() {
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('id');

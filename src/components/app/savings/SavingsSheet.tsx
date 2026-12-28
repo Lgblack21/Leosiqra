@@ -17,7 +17,6 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   accounts: Account[];
-  /** Saldo per pos tabungan (IDR), untuk batas penarikan. */
   goalBalances: Map<string, number>;
   initialMode: SavingsMode;
   initialCategory?: string;
@@ -56,7 +55,6 @@ export function SavingsSheet({ isOpen, onClose, accounts, goalBalances, initialM
   const currency = account?.currency || 'IDR';
   const amountNumber = Number(amount || '0');
   const available = goalBalances.get(category) ?? 0;
-  // Batas penarikan hanya bisa dicek pasti untuk rekening IDR (saldo pos dalam IDR).
   const overdraw = isTarik && currency === 'IDR' && amountNumber > Math.max(0, available);
   const canSubmit = amountNumber > 0 && Boolean(account) && !overdraw && !busy;
 

@@ -11,10 +11,6 @@ import { OlahragaApp } from '@/components/olahraga/OlahragaApp';
 import { OlahragakuInstall } from '@/components/install/OlahragakuInstall';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Olahragaku sebagai aplikasi sendiri (/olahragaku, manifest & ikon sendiri). Akun sama dengan Leosiqra
-// (cookie sesi), tapi aplikasinya terkunci di Olahragaku: tidak ada tombol kembali ke menu Leosiqra, dan
-// tautan apa pun ke halaman Leosiqra lain (mis. dari jawaban Leo) ditahan. Tautan luar (YouTube) tetap
-// dibuka di browser. Tema sendiri (bawaan terang, tombol matahari/bulan di header). Pengecualian: halaman masuk (/auth/*) saat belum login.
 const BOLEH = /^\/(olahragaku|auth)(\/|\?|#|$)/;
 
 export function OlahragakuShell() {
@@ -30,8 +26,6 @@ export function OlahragakuShell() {
     [],
   );
 
-  // Tampilan terkunci seperti aplikasi: tidak bisa digeser kiri-kanan (zoom dikunci NoZoomGuard + html.no-zoom).
-  // `clip` (bukan hidden) supaya html/body tidak jadi wadah gulir sendiri — sticky & scroll tetap normal.
   useEffect(() => {
     const els = [document.documentElement, document.body];
     const saved = els.map((el) => [el.style.overflowX, el.style.overscrollBehaviorX] as const);
@@ -46,7 +40,6 @@ export function OlahragakuShell() {
       });
   }, []);
 
-  // Kunci navigasi: fase capture di document jalan sebelum handler React/Next Link di root.
   useEffect(() => {
     let timer = 0;
     const onClick = (e: MouseEvent) => {

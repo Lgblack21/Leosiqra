@@ -16,7 +16,7 @@ export interface Transaction {
   subCategory?: string;
   currency?: string;
   accountId: string;
-  targetAccountId?: string; // Untuk transfer/topup
+  targetAccountId?: string;
   lenderName?: string;
   totalDebt?: number;
   installmentTenor?: number;
@@ -27,15 +27,11 @@ export interface Transaction {
   note?: string;
   status: 'PENDING' | 'VERIFIED' | 'FAILED';
   paymentStatus?: 'lunas' | 'belum';
-  relatedId?: string; // ID of the related entity (e.g., investmentId)
+  relatedId?: string;
   relatedType?: 'investasi' | 'tabungan' | 'debt' | 'item' | 'shop' | 'import';
-  // Hutang/piutang: saldo rekening langsung ikut berubah saat dicatat (server).
   applyBalance?: boolean;
-  // Label bebas di luar kategori (payload_json.tags di server).
   tags?: string[];
-  // Sudah dicek user di "Cek hari" Laporan (payload_json.reviewed). Bukan data uang.
   reviewed?: boolean;
-  // Hutang/piutang: jatuh tempo opsional (payload_json.due). null saat update = hapus.
   due?: DebtDue | null;
   createdAt: Date;
 }
@@ -53,15 +49,10 @@ const tagsFromPayload = (raw: unknown): string[] | undefined => {
 };
 
 export const transactionService = {
-  // bolehAntre: simpan di HP kalau tidak ada internet (PWA/APK). Hanya untuk catatan yang selesai dalam SATU
-  // permintaan ini; alur yang masih mengubah saldo/total lewat permintaan lain tidak boleh, bisa setengah jadi.
   async createTransaction(data: Omit<Transaction, 'id' | 'createdAt'>, opsi: { bolehAntre?: boolean } = {}) {
     const json = {
       type: data.type,
       amount: Number(data.amount) || 0,
-      // amountIDR gagal dihitung klien → biarkan kosong supaya backend konversi
-      // sendiri (fetchIdrConversionRate). Jangan isi `data.amount` mentah: backend
-      // akan menganggapnya IDR final dan tidak pernah mengoreksinya.
       ...(typeof data.amountIDR === 'number' && Number.isFinite(data.amountIDR) ? { amount_idr: data.amountIDR } : {}),
       category: data.category,
       sub_category: data.subCategory,
@@ -94,7 +85,6 @@ export const transactionService = {
 
   async getUserTransactions(_userId: string) {
     void _userId;
-    // limit tinggi agar laporan bulanan/tahunan tidak kehilangan transaksi lama.
     const result = await cloudflareApi<{ items: Record<string, unknown>[] }>('/api/member/transactions?limit=2000');
     const items = result.items.map((data) => {
       return {
@@ -132,7 +122,6 @@ export const transactionService = {
     return rememberLast('transactions', items);
   },
 
-  /** Daftar transaksi dari fetch terakhir sesi ini (untuk isi awal layar HP), atau undefined. */
   cachedUserTransactions() {
     return peekLast<Transaction[]>('transactions');
   },
@@ -174,12 +163,6 @@ export const transactionService = {
     notifyCollectionChanged('transactions');
   },
 
-  // Hapus + balikkan efek saldo rekening & total member dikerjakan backend
-  // dalam SATU batch D1 (atomik, aman kalau request terkirim dua kali), dan
-  // untuk transfer antar rekening sendiri sisi pasangannya ("Masuk"/"Keluar")
-  // ikut dihapus & dibalikkan. Flag ?reverse=1 wajib — tanpa itu backend
-  // memakai perilaku lama (hapus saja) demi client versi lama yang masih
-  // membalikkan saldo sendiri. Lihat handleDeleteTransaction di worker.
   async deleteTransaction(tx: Transaction) {
     if (tx.id && (await batalkanAntrean(tx.id))) {
       notifyCollectionChanged('accounts');
@@ -224,9 +207,6 @@ export const addTransaction = (data: AddTransactionInput) => {
     userId: data.userId || '',
     type: (normalizedType as Transaction['type']) || 'pengeluaran',
     amount: data.amount || data.actual || 0,
-    // Jangan paksa fallback ke amount mentah kalau amountIDR memang belum
-    // berhasil dihitung (undefined) — biarkan backend yang menghitung ulang
-    // lewat kurs server-side (lihat resolveIdrAmount/insertTransactionRecord).
     amountIDR: typeof data.amountIDR === 'number' ? data.amountIDR : undefined,
     category: data.category || 'Umum',
     accountId: data.accountId || 'General',

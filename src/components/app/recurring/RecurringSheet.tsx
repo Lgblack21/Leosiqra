@@ -19,7 +19,6 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   accounts: Account[];
-  /** Kategori yang pernah dipakai, per tipe transaksi. */
   categories: { Pengeluaran: string[]; Pemasukan: string[] };
   editing: RecurringTransaction | null;
 }
@@ -66,7 +65,6 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
     setRepeat(editing?.interval ?? 'Bulanan');
     setNextDate(editing ? toLocalDateString(new Date(editing.nextDate)) : toLocalDateString());
     setNote(editing?.note ?? '');
-    // accounts sengaja tidak jadi dependency: form jangan ter-reset saat daftar rekening di-refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editing]);
 
@@ -77,8 +75,6 @@ export function RecurringSheet({ isOpen, onClose, accounts, categories, editing 
   const account = accounts.find((a) => a.id === accountId);
   const amountNumber = Number(amount || '0');
   const today = toLocalDateString();
-  // Cron jalan jam 10:00 WIB dan hanya mengeksekusi jadwal bertanggal hari itu —
-  // jadwal "hari ini" yang dibuat setelah jam 10 tidak akan pernah jalan.
   const missedToday = nextDate === today && new Date().getHours() >= 10;
   const dateInvalid = nextDate < today || missedToday;
   const unchangedDate =

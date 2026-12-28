@@ -5,12 +5,6 @@ import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Pengganti alert()/confirm() bawaan browser: toast di pojok (gak ngeblok
-// UI) dan dialog konfirmasi yang bisa di-await:
-//   const { toast, confirm } = useFeedback();
-//   toast.error('Gagal menyimpan');
-//   if (!(await confirm({ title: 'Hapus?', danger: true }))) return;
-
 type ToastTone = 'success' | 'error' | 'info';
 interface ToastItem {
   id: number;
@@ -54,8 +48,6 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
   const nextId = useRef(0);
-  // Fokus awal ke tombol Batal, bukan aksi — Enter gak boleh langsung
-  // menjalankan aksi destruktif (hapus) tanpa sengaja.
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
 
   const dismiss = useCallback((id: number) => {

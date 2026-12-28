@@ -10,16 +10,12 @@ import { useTeks } from '@/lib/bahasa/teks';
 
 export default function ResetPasswordPage() {
   const { tr, trBebas } = useTeks();
-  // Token dibaca dari query di client (halaman ini static export, tidak ada
-  // server render yang bisa membaca searchParams), lalu dihapus dari address
-  // bar supaya tidak ikut tersimpan di riwayat browser / terbagi lewat screenshot.
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // Ditolak server: token salah, sudah dipakai, atau lewat 30 menit (jawabannya sama untuk ketiganya).
   const [ditolak, setDitolak] = useState(false);
   const [done, setDone] = useState(false);
 

@@ -22,9 +22,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tab Kebiasaan: habit tracker bulanan (ala lembar Habit Tracker) — centang harian, target harian berangka
-// (mis. jalan 3.000 langkah), target hari per bulan, tabel bulan, grafik harian, progres mingguan, Top 10.
-
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const input =
   'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-teal-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
@@ -42,13 +39,12 @@ const BULAN = [
   'November',
   'Desember',
 ];
-const HARI1 = ['M', 'S', 'S', 'R', 'K', 'J', 'S']; // Minggu..Sabtu
+const HARI1 = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const bulanId = (m: string) => `${BULAN[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 const tglId = (d: string) =>
   `${HARI[weekdayOf(d)]}, ${Number(d.slice(8))} ${BULAN[Number(d.slice(5, 7)) - 1].slice(0, 3)}`;
 
-// Bentuk tanggal & angka sesuai bahasa.
 function useFormat() {
   const { b, tgl, hari, angka } = useTeks();
   return useMemo(() => {
@@ -180,7 +176,6 @@ export function KebiasaanView({ onToast }: { onToast: (m: string) => void }) {
 
   return (
     <div className="space-y-4">
-      {/* Ringkasan bulan: padanan SELESAI / TERSISA / TARGET */}
       <section className="web-keep overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0b1f4d] via-[#13429a] to-[#0e9f9a] p-5 text-white shadow-sm">
         <div className="flex items-center justify-between">
           <button

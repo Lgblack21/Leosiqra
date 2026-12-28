@@ -1,16 +1,10 @@
 import { parseCsv, parseIndoNumber, parseFlexibleDate, detectDbCrType } from './csvImport';
 import { toLocalDateString } from './utils';
 
-// Pembaca file mutasi untuk halaman Impor: CSV & Excel jadi tabel (header +
-// baris), lalu dipetakan ke baris transaksi lewat pemetaan kolom yang bisa
-// dikoreksi user. PDF/gambar dibaca di halaman (parser BCA / AI).
-
 export type ImportType = 'pemasukan' | 'pengeluaran';
 export type ParsedRow = { date: string; note: string; amount: number; type: ImportType };
 export type Table = { headers: string[]; rows: string[][] };
 export type AmountMode = 'single' | 'debit_credit';
-// kind = kolom jenis transaksi (opsional), mis. "Jenis" di ekspor Leosiqra atau
-// "Type"/"Income/Expense" di ekspor aplikasi lain — nominalnya sering selalu positif.
 export type ColumnMapping = {
   date: string;
   note: string;
@@ -21,8 +15,6 @@ export type ColumnMapping = {
   kind: string;
 };
 
-// Isi kolom jenis → arah. null = jenis lain (transfer, hutang, …) → baris dilewati,
-// karena impor mutasi hanya mencatat uang masuk/keluar satu rekening.
 export function kindFromCell(value: string): ImportType | null | undefined {
   const s = value.toLowerCase().trim();
   if (!s) return undefined;
@@ -48,8 +40,6 @@ const HEADER_HINTS = [
   'mutasi',
 ];
 
-// File bank sering diawali beberapa baris info (nama, no. rekening, periode)
-// sebelum header tabel — pakai baris pertama yang paling mirip header.
 const toTable = (all: string[][]): Table => {
   const clean = all.filter((r) => r.some((c) => String(c ?? '').trim() !== ''));
   let headerIdx = clean.findIndex(
@@ -114,13 +104,12 @@ export function rowsFromTable(table: Table, m: ColumnMapping): ParsedRow[] {
     if (m.mode === 'single') {
       const cell = String(r[a] ?? '0');
       const raw = parseIndoNumber(cell);
-      // Sebagian bank menandai arah lewat "DB"/"CR" di kolom nominal yang sama.
       type = detectDbCrType(cell) ?? (raw >= 0 ? 'pemasukan' : 'pengeluaran');
       amount = Math.abs(raw);
       if (k >= 0) {
         const kind = kindFromCell(String(r[k] ?? ''));
         if (kind === null)
-          amount = 0; // jenis lain → disaring sebagai baris tidak valid
+          amount = 0;
         else if (kind) type = kind;
       }
     } else {
@@ -133,7 +122,6 @@ export function rowsFromTable(table: Table, m: ColumnMapping): ParsedRow[] {
   });
 }
 
-// Teks PDF dipotong per ±12rb karakter di batas baris supaya muat sekali baca AI.
 export function chunkText(text: string, size = 12_000, maxChunks = 5): string[] {
   const lines = text.split('\n');
   const chunks: string[] = [];
@@ -150,8 +138,6 @@ export function chunkText(text: string, size = 12_000, maxChunks = 5): string[] 
   return chunks;
 }
 
-// Gambar diperkecil (sisi terpanjang 1600px, JPEG) sebelum dikirim ke AI —
-// hemat kuota & tetap terbaca untuk tangkapan layar aplikasi bank.
 export async function imageToJpegBase64(file: File, maxSide = 1600): Promise<string> {
   const url = URL.createObjectURL(file);
   try {

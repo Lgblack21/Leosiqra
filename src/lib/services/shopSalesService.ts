@@ -2,10 +2,7 @@ import { apiUrl, cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 import { entryFromRow, type BookEntry } from './shopBookService';
 
-// Usahaku › pelanggan, invoice bernomor, foto nota (Worker handleShopSales, migrasi 0054; foto nota tanpa migrasi).
-
 export type Pelanggan = {
-  /** null = belum ada kontak tersimpan, baru dikenal dari riwayat penjualan. */
   id: string | null;
   name: string;
   wa: string | null;
@@ -19,7 +16,6 @@ export type Pelanggan = {
 };
 export type RiwayatPelanggan = BookEntry & { paid: number; retur: number };
 export type Invoice = {
-  /** null = belum diberi nomor. */
   number: string | null;
   created_at: string | null;
   note: string | null;
@@ -58,7 +54,6 @@ export const shopSalesService = {
     const r = await cloudflareApi<{ entries: Record<string, unknown>[] }>(`${root(shopId)}/pelanggan/riwayat?nama=${encodeURIComponent(nama)}`);
     return r.entries.map((e) => ({ ...entryFromRow(e), paid: Number(e.paid) || 0, retur: Number(e.retur) || 0 }));
   },
-  /** dari = nama lama (kosong = pelanggan baru). gabung = izin menyatukan dengan pelanggan yang namanya sudah ada. */
   async simpanPelanggan(
     shopId: string,
     input: { dari?: string; name: string; wa: string; address: string; note: string; gabung?: boolean },
@@ -76,7 +71,6 @@ export const shopSalesService = {
   async invoice(shopId: string, entryId: string) {
     return cloudflareApi<Invoice>(`${root(shopId)}/invoice/${entryId}`);
   },
-  /** Beri nomor (sekali per penjualan) atau ubah catatannya. */
   async buatInvoice(shopId: string, entryId: string, note: string) {
     return cloudflareApi<Invoice>(`${root(shopId)}/invoice/${entryId}`, { method: 'POST', json: { note } });
   },

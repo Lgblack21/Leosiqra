@@ -7,10 +7,6 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { isPushSupported } from '@/lib/pushNotifications';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Status izin browser untuk perangkat ini (Permissions API). Mengizinkan
-// kamera/mikrofon memicu dialog browser; notifikasi diarahkan ke Notifikasi
-// supaya langganan push ikut dibuat. "Diblokir" hanya bisa dibuka dari
-// pengaturan situs di browser — Leosiqra tidak bisa membukanya sendiri.
 type PermState = 'granted' | 'denied' | 'prompt' | 'unsupported';
 
 const queryPerm = async (name: 'camera' | 'microphone' | 'notifications'): Promise<PermState> => {
@@ -23,7 +19,7 @@ const queryPerm = async (name: 'camera' | 'microphone' | 'notifications'): Promi
     const r = await navigator.permissions.query({ name: name as PermissionName });
     return r.state as PermState;
   } catch {
-    return 'prompt'; // Safari lama: tidak bisa ditanya, anggap belum diminta
+    return 'prompt';
   }
 };
 
@@ -57,7 +53,6 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
       const stream = await navigator.mediaDevices.getUserMedia(kind === 'camera' ? { video: true } : { audio: true });
       stream.getTracks().forEach((t) => t.stop());
     } catch {
-      /* ditolak — status di bawah ikut berubah */
     } finally {
       setBusy('');
       void refresh();
@@ -154,8 +149,6 @@ export function PermissionsView({ openNotifications }: { openNotifications: () =
   );
 }
 
-// $.prefs.aiMemory — dibaca Tanya Leo di setiap obrolan (lihat aiMemoryBlock
-// di Worker). Maks 600 karakter per kolom.
 type Memory = { style: string; learned: string; about: string };
 const FIELDS: { key: keyof Memory; label: Teks; hint: Teks }[] = [
   { key: 'style', label: 'Gaya jawaban', hint: 'mis. Jawab singkat pakai poin, panggil aku Bos' },

@@ -9,9 +9,6 @@ import { TeksBebas } from '@/lib/bahasa/teks';
 interface ChangePasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
-  // false untuk akun Google — tidak ada password lokal untuk diverifikasi,
-  // jadi modal ini jadi "Set Password" (bikin password baru dari nol) alih-
-  // alih "Ganti Password".
   hasPassword?: boolean;
 }
 

@@ -31,8 +31,6 @@ export const GlobalModalWrapper = () => {
       .catch(() => setUser(null));
   }, []);
 
-  // Jenis rekening custom yang pernah dipakai user, supaya muncul di dropdown
-  // AccountModal saat dibuka dari quick-action header ("Tambah Bank").
   useEffect(() => {
     if (!user) return;
     accountService
@@ -47,7 +45,6 @@ export const GlobalModalWrapper = () => {
     <>
       <AddTransactionModal isOpen={activeModal === 'harian'} onClose={closeModal} userId={user.id} />
 
-      {/* Jual saham (ada data) tetap di form lama; tambah investasi baru pakai form yang lebih ramah (3.43). */}
       <StockInvestmentModal
         isOpen={activeModal === 'saham' && Boolean(modalData)}
         onClose={closeModal}

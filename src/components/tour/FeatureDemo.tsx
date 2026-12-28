@@ -26,9 +26,6 @@ import {
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Peraga mini "cara pakai" untuk tiap langkah tur. Setiap adegan berputar
-// terus (loop) dan cukup kecil untuk kartu tur; tetap diam & terbaca saat
-// pengguna memilih "kurangi gerakan" di perangkatnya.
 export type DemoKind =
   | 'dashboard'
   | 'input'
@@ -55,7 +52,6 @@ export type DemoKind =
 
 const rp = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
-// Siklus berulang: `tick` naik tiap `ms`, dipakai adegan untuk menentukan fase.
 function useCycle(phases: number, ms = 1100) {
   const reduce = useReducedMotion();
   const [tick, setTick] = useState(0);
@@ -874,7 +870,6 @@ const SCENES: Record<DemoKind, () => React.ReactElement> = {
 
 export function FeatureDemo({ kind }: { kind: DemoKind }) {
   const Scene = SCENES[kind];
-  // key = kind → adegan mulai dari awal setiap pindah langkah tur.
   return (
     <div aria-hidden>
       <Scene key={kind} />
@@ -882,7 +877,6 @@ export function FeatureDemo({ kind }: { kind: DemoKind }) {
   );
 }
 
-// Daftar "cara pakai" singkat di bawah peraga.
 export function HowTo({ steps }: { steps: string[] }) {
   return (
     <ol className="space-y-1.5">

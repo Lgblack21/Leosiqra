@@ -148,8 +148,6 @@ export default function InputTransactionPage() {
       }
       load();
     });
-    // Refetch tiap ada transaksi baru dari modal mana pun, supaya ringkasan
-    // "hari ini" langsung ikut ter-update setelah user mencatat.
     const unsubTrx = subscribeToCollectionChanges('transactions', load);
     return () => {
       active = false;
@@ -158,8 +156,6 @@ export default function InputTransactionPage() {
     };
   }, []);
 
-  // Catatan Hutang/Piutang (type "debt") bukan arus kas — sama seperti di
-  // Dashboard & Riwayat Transaksi, tidak ikut dihitung di sini.
   const todayEntries = useMemo(() => {
     const today = new Date();
     return transactions
@@ -167,8 +163,6 @@ export default function InputTransactionPage() {
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }, [transactions]);
 
-  // Digabung lintas rekening, jadi pakai amountIDR (sudah dikonversi saat
-  // transaksi disimpan) — bukan .amount mentah.
   const toIdr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
   const todayIn = todayEntries.filter((t) => t.type === 'pemasukan').reduce((s, t) => s + toIdr(t), 0);
   const todayOut = todayEntries.filter((t) => t.type === 'pengeluaran').reduce((s, t) => s + toIdr(t), 0);

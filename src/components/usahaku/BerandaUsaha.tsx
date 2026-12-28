@@ -45,7 +45,6 @@ import { useTeks, type Teks } from '@/lib/bahasa/teks';
 const money = (v: string) => Number(v.replace(/\D/g, '').slice(0, 11) || '0');
 const moneyText = (n: number) => (n ? n.toLocaleString('id-ID') : '');
 
-// ── Aktivasi: pilih jenis toko + kas usaha pertama ────────────────────────────
 export function MulaiBukuUsaha({ shop, onDone }: { shop: Shop; onDone: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const [kind, setKind] = useState(shop.kind ?? '');
@@ -158,7 +157,6 @@ export function MulaiBukuUsaha({ shop, onDone }: { shop: Shop; onDone: (m: strin
   );
 }
 
-// ── Beranda: ringkasan, kas, belum cair, riwayat ─────────────────────────────
 type Form =
   | { k: 'biaya' }
   | { k: 'setor' }
@@ -169,20 +167,17 @@ type Form =
   | { k: 'o_dp' | 'o_ambil' | 'o_batal'; entry: BookEntry; dp: number };
 export type BerandaView = 'ringkasan' | 'kas' | 'biaya' | 'tagihan';
 const KAS_TYPES = new Set(['setor', 'ambil', 'pindah', 'saldo_awal', 'pinjam_cair', 'pinjam_admin', 'angsuran', 'simpanan_tarik', 'pinjam_bunga', 'pinjam_denda', 'tutup_kas']);
-// Setoran tim masuk riwayat Kas hanya kalau uangnya benar-benar pindah kas.
 const masukKas = (e: ShopBook['entries'][number]) => KAS_TYPES.has(e.type) || (e.type === 'setor_tim' && Boolean(e.accountId));
-// Filter riwayat Kas per jenis uang (usaha simpan pinjam): admin, cicilan, simpanan dipisah.
 type KasEntry = ShopBook['entries'][number];
 const KAS_FILTER: [string, Teks, (e: KasEntry) => boolean][] = [
   ['semua', 'Semua', () => true],
   ['cair', 'Pencairan', (e) => e.type === 'pinjam_cair'],
-  ['admin', 'Admin', () => false], // dirender RincianUang (nama + nominal)
+  ['admin', 'Admin', () => false],
   ['cicilan', 'Cicilan', (e) => e.type === 'angsuran' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda'],
-  ['simpanan', 'Simpanan', () => false], // dirender RincianUang
+  ['simpanan', 'Simpanan', () => false],
   ['modal', 'Modal & pindah', (e) => e.type === 'setor' || e.type === 'ambil' || e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'saldo_awal'],
 ];
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
-// WA pelanggan → nomor internasional untuk wa.me (08… → 628…). Tanpa nomor: pilih kontak di WA.
 const waLink = (wa: string | null, text: string) => {
   const n = (wa ?? '').replace(/\D/g, '').replace(/^0/, '62');
   return `https://wa.me/${n.length >= 9 ? n : ''}?text=${encodeURIComponent(text)}`;
@@ -203,9 +198,7 @@ export function BerandaUsaha({
   variant: 'web' | 'app';
   onToast: (m: string) => void;
   onOpenKasir: () => void;
-  /** Tarik data per tanggal/bulan (null = bulan ini). */
   onRange: (r: { from: string; to: string } | null) => void;
-  /** Bagian yang ditampilkan (menu samping Usahaku). */
   view?: BerandaView;
   onNav?: (v: Exclude<BerandaView, 'ringkasan'> | 'laporan') => void;
 }) {
@@ -217,12 +210,10 @@ export function BerandaUsaha({
   const [materials, setMaterials] = useState<StockMaterial[]>([]);
   const kas = book.accounts.filter((a) => !a.archived);
   const totalKas = kas.reduce((a, k) => a + k.balance, 0);
-  // Menunggu = marketplace belum cair + bon pelanggan belum lunas (dipisah tampilannya).
   const marketPending = book.pending.filter((e) => e.payMethod !== 'bon' && e.payMethod !== 'tempo' && e.type !== 'pesanan');
   const utangs = book.pending.filter((e) => e.type === 'biaya' && e.payMethod === 'tempo').sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'));
   const sisaUtang = (e: BookEntry) => Math.max(0, e.amount - (book.paid[e.id] ?? 0));
   const utangTotal = utangs.reduce((a, e) => a + sisaUtang(e), 0);
-  // Retur, invoice, dan foto nota hanya untuk toko; usaha pinjaman tidak ikut.
   const toko = book.bonReady && shop.kind !== 'pinjaman';
   const isPro = usePlan();
   const orders = book.pending.filter((e) => e.type === 'pesanan').sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
@@ -826,7 +817,6 @@ const ENTRY_LABEL: Record<string, Teks> = {
   tutup_kas: 'Tutup kasir',
 };
 type BarisUang = { id: string; nama: string; nominal: number; ket?: Teks };
-// Uang usaha simpan pinjam per jenis (periode terpilih). Admin + cicilan = uang kas kita; simpanan = titipan peminjam.
 function uangPinjaman(entries: BookEntry[]) {
   const admin: BarisUang[] = [];
   const simpanan: BarisUang[] = [];
@@ -838,7 +828,6 @@ function uangPinjaman(entries: BookEntry[]) {
     const nama = e.buyer || e.party || e.note || '';
     if (e.type === 'pinjam_admin') admin.push({ id: e.id, nama, nominal: e.amount });
     else if (e.type === 'pinjam_cair') {
-      // Pinjaman lama tanpa rincian fees: seluruh potongan = admin (simpanan baru ada belakangan, selalu punya fees).
       const adm = e.fees.length ? (e.fees.find((x) => x.label === 'admin')?.amount ?? 0) : e.fee;
       if (adm > 0) admin.push({ id: `${e.id}:admin`, nama, nominal: adm });
     } else if (e.type === 'angsuran' || e.type === 'pinjam_bunga') {
@@ -886,8 +875,6 @@ function RincianUang({ judul, baris, total, label }: { judul: 'admin' | 'simpana
   );
 }
 
-// Angka utama + grafik Ringkasan. Laba = laba bersih Laporan (sudah dipotong modal barang) kalau modalnya
-// tercatat & paket PRO; selain itu laba dasar kas, dan diberi tahu apa yang belum dipotong.
 function RingkasanAngka({
   shop,
   book,
@@ -951,13 +938,11 @@ function Riwayat({
   entries: BookEntry[];
   accName: (id: string | null) => string;
   onRemove: (e: BookEntry) => void;
-  /** Penjualan punya tombol Retur (toko dengan buku usaha). */
   onRetur?: (e: BookEntry) => void;
   onInvoice?: (e: BookEntry) => void;
   onNota?: (e: BookEntry) => void;
   label: string;
   truncated: boolean;
-  /** Dikelompokkan per tanggal & ringkas. */
   perHari?: boolean;
 }) {
   const { b, tr, trBebas, kat } = useTeks();
@@ -981,8 +966,8 @@ function Riwayat({
       <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
         {list.map((e, i) => {
           const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda' || (e.type === 'tutup_kas' && e.net > 0);
-          const cair = e.type === 'pinjam_cair'; // kas keluar = uang diserahkan (net), admin dipotong ada di fee
-          const neutral = e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0); // pesanan belum menyentuh kas
+          const cair = e.type === 'pinjam_cair';
+          const neutral = e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0);
           const detail = [
             perHari ? '' : e.date,
             e.type === 'jual' ? [e.channel && trBebas(e.channel), e.channelType === 'langsung' ? trBebas(payLabel(e.payMethod)) : '', e.reseller ? tr('reseller') : ''] : [],
@@ -1118,7 +1103,6 @@ function Riwayat({
   );
 }
 
-// ── Pilih rentang: hari ini, kemarin, bulan ini, bulan lalu, pilih bulan, rentang tanggal ──
 const ymd = (d: Date) => toLocalDateString(d);
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const lastDay = (y: number, m: number) => new Date(y, m, 0).getDate();
@@ -1145,7 +1129,6 @@ export const periodLabel = (r: { from: string; to: string }) => {
   return r.from === r.to ? fmtDayId(r.from) : `${fmtDayId(r.from)} – ${fmtDayId(r.to)}`;
 };
 const PRESET_KECIL = { hari: 'hari ini', kemarin: 'kemarin', bulan: 'bulan ini', lalu: 'bulan lalu' } as const;
-/** periodLabel mengikuti bahasa aktif. */
 export function usePeriodLabel(): (r: { from: string; to: string }) => string {
   const { b, tr, tgl } = useTeks();
   const fmt = useFmtDay();
@@ -1247,7 +1230,6 @@ export function PeriodPicker({
   );
 }
 
-// ── Setor modal / ambil uang / pindah kas ────────────────────────────────────
 function TransferForm({
   shop,
   direction,
@@ -1289,7 +1271,6 @@ function TransferForm({
   }, [direction]);
 
   const fromKas = kas.find((a) => a.id === kasId);
-  // Kas tunai tidak bisa minus (server juga menolak). Bank/e-wallet/marketplace boleh, cukup diperingatkan.
   const cashShort = direction !== 'setor' && fromKas?.kind === 'kas' && amount > fromKas.balance;
   const save = async () => {
     if (amount < 1) return setError('Isi nominalnya.');
@@ -1441,7 +1422,6 @@ function TransferForm({
   );
 }
 
-// ── Pesanan: tambah DP · diambil (bayar sisa sekarang / jadi bon) · batal (DP kembali/ditahan) ──
 function OrderForm({
   shop,
   mode,
@@ -1582,7 +1562,6 @@ function OrderForm({
   );
 }
 
-// ── Bon pelanggan: terima bayaran (sebagian/lunas) ke kas usaha ──────────────
 function PayBonForm({ mode = 'bon', shop, entry, sisa, book, onDone }: { mode?: 'bon' | 'utang'; shop: Shop; entry: BookEntry; sisa: number; book: ShopBook; onDone: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const utang = mode === 'utang';
@@ -1667,7 +1646,6 @@ function PayBonForm({ mode = 'bon', shop, entry, sisa, book, onDone }: { mode?: 
   );
 }
 
-// ── Marketplace cair: pilih kas, sesuaikan nominal cair kalau beda ──────────
 function SettleForm({ shop, entry, book, onDone }: { shop: Shop; entry: BookEntry; book: ShopBook; onDone: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const kas = useMemo(() => book.accounts.filter((a) => !a.archived), [book.accounts]);

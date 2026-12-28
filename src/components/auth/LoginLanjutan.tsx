@@ -6,11 +6,6 @@ import { Kaya } from '@/components/situs/Kaya';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Langkah tambahan setelah email & sandi benar, dari perangkat yang belum dikenal:
-// - "persetujuan": tunggu disetujui di HP yang memakai aplikasi Leosiqra (angka pencocok).
-// - "kode": masukkan 6 angka yang dikirim ke email terdaftar.
-// - "cek": tanya server (dipakai sesudah login Google, ?kode=1).
-// Server menyimpan login tertunda di cookie; sesi baru dibuat setelah lolos.
 export type LoginTertunda =
   | { mode: 'persetujuan'; angka: number; target: 'web' | 'app'; email: string }
   | { mode: 'kode'; email: string }
@@ -18,7 +13,6 @@ export type LoginTertunda =
 
 type Jawaban202 = { needsApproval?: boolean; needsEmailCode?: boolean; angka?: number; target?: 'web' | 'app'; email?: string };
 
-/** Ubah jawaban 202 /api/auth/login jadi langkah lanjutan, atau null kalau login sudah selesai. */
 export const lanjutanDari = (r: Jawaban202): LoginTertunda | null => {
   if (r.needsApproval && typeof r.angka === 'number') {
     return { mode: 'persetujuan', angka: r.angka, target: r.target === 'app' ? 'app' : 'web', email: r.email ?? '' };
@@ -67,11 +61,9 @@ export function LoginLanjutan({
         if (s === 410) setHabis(true);
         setError(e instanceof Error ? e.message : 'Permintaan masuk berakhir.');
       }
-      // Galat jaringan: coba lagi di putaran berikutnya.
     }
   }, [onSelesai]);
 
-  // Menunggu persetujuan: tanya server berkala (juga langsung saat tab aktif lagi).
   useEffect(() => {
     if (langkah.mode === 'kode') return;
     const t = setInterval(() => {
@@ -100,7 +92,7 @@ export function LoginLanjutan({
     setError('');
     try {
       const r = await cloudflareApi<{ email?: string }>('/api/auth/kode', { method: 'POST', json: { resend: true } });
-      selesai.current = true; // berhenti menunggu persetujuan
+      selesai.current = true;
       setHabis(false);
       setLangkah({ mode: 'kode', email: r.email ?? ('email' in langkah ? langkah.email : '') });
       setJeda(JEDA_KIRIM_ULANG);

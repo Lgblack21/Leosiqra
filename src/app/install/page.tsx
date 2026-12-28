@@ -44,10 +44,9 @@ export default function InstallPage() {
 
   useEffect(() => {
     const detected = detectPlatform();
-    // Nilai-nilai ini hanya ada di browser — dibaca sekali setelah hydrate.
     const params = new URLSearchParams(window.location.search);
-    const hp = params.get('hp'); // pilihan dari halaman lain: iphone | android
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi perangkat hanya bisa di browser (halaman diprerender statis)
+    const hp = params.get('hp');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlatform(hp === 'iphone' ? 'ios' : hp === 'android' ? 'android' : detected === 'ios' ? 'ios' : 'android');
     setEnv({ inApp: isInAppBrowser(), native: isNativeApp(), detected });
     const q = params.get('app');
@@ -60,8 +59,6 @@ export default function InstallPage() {
   };
 
   const installLeosiqra = async () => {
-    // Dialog install bawaan browser hanya bisa memasang aplikasi milik halaman
-    // ini (manifest utama) — tersedia di Chrome/Edge Android & komputer.
     const result = await promptInstall();
     if (result === 'accepted') setNotice('Leosiqra sedang dipasang — cek layar utama HP kamu.');
     else if (result === 'unavailable') showTutorial('leosiqra');
@@ -74,7 +71,6 @@ export default function InstallPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* clipboard diblokir — user bisa salin manual dari teks di layar */
     }
   };
 

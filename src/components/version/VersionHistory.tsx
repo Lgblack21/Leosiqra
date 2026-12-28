@@ -51,7 +51,6 @@ const bulanTahun = (iso: string, t: AlatTeks) => {
     : t.tgl(new Date(y, m - 1, 1), { month: 'short', year: 'numeric' });
 };
 
-// Markdown kecil dari CHANGELOG: **tebal** dan `kode` saja.
 function Inline({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
   return (
@@ -78,7 +77,6 @@ function Inline({ text }: { text: string }) {
 
 const isMilestone = (v: string) => /\.0\.0$/.test(v);
 
-// Aplikasi dari toko: butir soal APK luar toko, harga, dan cara bayar tidak ditampilkan.
 const LUAR_TOKO = /\bapk\b|play protect|github|top ?up|qris|\bharga paket|langganan|\bbayar\b/i;
 const tanpaLuarToko = (e: ChangelogEntry): ChangelogEntry | null => {
   if (LUAR_TOKO.test(e.title)) return null;
@@ -87,7 +85,6 @@ const tanpaLuarToko = (e: ChangelogEntry): ChangelogEntry | null => {
   return items.length || intro.length ? { ...e, items, intro } : null;
 };
 
-// Dua jalur versi: Web (situs + PWA, CHANGELOG.md) dan Aplikasi (Android + iOS, CHANGELOG-APP.md).
 type Jalur = 'web' | 'app';
 
 export function VersionHistory({
@@ -103,7 +100,6 @@ export function VersionHistory({
   const { b, tr, trBebas } = teks;
   const versi = useVersiPlatform();
   const native = versi.platform === 'android' || versi.platform === 'ios';
-  // Belum memilih tab → di aplikasi Android/iOS langsung riwayat versi Aplikasi, selain itu Web.
   const [pilihan, setPilihan] = useState<Jalur | null>(null);
   const jalur: Jalur = pilihan ?? (native ? 'app' : 'web');
   const diToko = useDiToko();
@@ -111,7 +107,6 @@ export function VersionHistory({
   const entries = useMemo(() => (diToko ? semua.map(tanpaLuarToko).filter((e) => e !== null) : semua), [diToko, semua]);
   const majors = useMemo(() => [...new Set(entries.map((e) => e.major))], [entries]);
   const [era, setEra] = useState<number | 'all'>('all');
-  // Kunci "jalur:versi" — nomor versi Web dan Aplikasi bisa sama (mis. 1.0.0).
   const [open, setOpen] = useState<Set<string>>(
     () =>
       new Set([
@@ -123,7 +118,6 @@ export function VersionHistory({
     setPilihan(j);
     setEra('all');
   };
-  // "Versi kamu" hanya di jalur yang sedang dipakai: Web/PWA → versi web; aplikasi → versi native terpasang.
   const versiKamu = jalur === 'web' ? (native ? '' : APP_VERSION) : native && !versi.lama ? versi.versi : '';
   const current = entries.find((e) => e.version === versiKamu);
   const heroVersi = jalur === 'web' ? APP_VERSION : versiKamu || NATIVE_VERSION;

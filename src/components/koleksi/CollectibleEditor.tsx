@@ -431,7 +431,7 @@ function PokemonSearch({
                   onClick={() => onPick(c)}
                   className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- gambar kartu dari CDN TCGdex */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={tcgImage(c.image) ?? ''}
                     alt=""
@@ -540,7 +540,7 @@ function CollectibleForm({
     const input = {
       ...(isMarket ? {} : { name: name.trim(), manualValue: manual ? Number(manual) : null }),
       variant: isPokemon ? variant : undefined,
-      ...(isSteam ? {} : { quantity: qty }), // jumlah item Steam mengikuti inventaris
+      ...(isSteam ? {} : { quantity: qty }),
       purchasePrice: Number(price || '0'),
       condition,
       grade: grade.trim(),
@@ -637,7 +637,7 @@ function CollectibleForm({
           )}
         >
           {img ? (
-            // eslint-disable-next-line @next/next/no-img-element -- kartu TCGdex / ikon Steam / foto privat dari API
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={img} alt={title} className={cn('h-full w-full', isSteam ? 'object-contain' : 'object-cover')} />
           ) : (
             <span className="flex h-full w-full items-center justify-center text-violet-500">

@@ -4,14 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ScanBarcode, X } from 'lucide-react';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pindai barcode lewat kamera. Pembacanya (zxing) baru diunduh saat kamera dibuka; berjalan di HP, gambar tidak dikirim ke mana pun.
-// beruntun = kamera tetap terbuka untuk barang berikutnya (kasir); selain itu tertutup setelah satu kode.
 export function PindaiBarcode({
   onKode,
   onClose,
   beruntun = false,
 }: {
-  /** Kembalikan teks untuk ditampilkan di bawah kamera (mis. nama barang yang masuk). */
   onKode: (kode: string) => string | void;
   onClose: () => void;
   beruntun?: boolean;
@@ -39,7 +36,6 @@ export function PindaiBarcode({
           const kode = hasil?.getText().trim();
           if (!kode || mati) return;
           const now = Date.now();
-          // Barang yang sama masih di depan kamera → jangan terhitung berkali-kali.
           if (kode === akhir.kode && now - akhir.at < 2000) {
             akhir.at = now;
             return;

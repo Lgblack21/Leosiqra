@@ -25,18 +25,11 @@ interface AccountModalProps {
   initialType?: Account['type'];
   title?: string;
   initialData?: Account | null;
-  // Jenis rekening custom yang sudah pernah dipakai user (mis. "Reksadana",
-  // "Emas Digital"), supaya bisa dipilih ulang tanpa mengetik lagi.
   existingTypes?: string[];
-  // Kartu kredit punya form khusus (CreditCardForm): kalau diisi, memilih
-  // jenis "Credit Card" saat menambah rekening baru pindah ke form itu.
   onCreditCard?: () => void;
-  /** Isian awal untuk rekening BARU (mis. dari pemilih bank di Kekayaan). */
   preset?: { name?: string; type?: string; logoUrl?: string; purpose?: 'belanja' | 'nabung' } | null;
 }
 
-// 'Investment Account' tidak ditawarkan lagi (investasi dicatat di Investasiku);
-// rekening lama berjenis itu tetap tampil saat diedit.
 const BUILT_IN_TYPES = ['Bank Account', 'E-Wallet', 'Cash', 'Credit Card'];
 const HIDDEN_TYPES = new Set(['Investment Account']);
 const CUSTOM_TYPE_VALUE = '__custom__';
@@ -97,13 +90,9 @@ export const AccountModal = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [isCustomTypeMode, setIsCustomTypeMode] = useState(false);
-  // Lacak apakah logo saat ini hasil auto-match (boleh ditimpa lagi kalau nama
-  // diganti) atau hasil upload manual/data lama (jangan pernah ditimpa diam-diam).
   const [logoIsAuto, setLogoIsAuto] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Gabungan jenis bawaan + jenis custom yang pernah dipakai user + jenis akun
-  // yang sedang diedit (kalau custom), supaya semuanya tetap terpilih di dropdown.
   const typeOptions = (() => {
     const set = new Set<string>(BUILT_IN_TYPES);
     existingTypes.forEach((t) => t && !HIDDEN_TYPES.has(t) && set.add(t));
@@ -132,8 +121,6 @@ export const AccountModal = ({
     if (!isOpen) return;
     setError('');
     setIsCustomTypeMode(false);
-    // Auto-logo hanya untuk rekening baru — jangan pernah menimpa diam-diam
-    // logo yang sudah ada di rekening yang sedang diedit.
     setLogoIsAuto(!initialData);
     if (initialData) {
       setFormData({
@@ -141,8 +128,6 @@ export const AccountModal = ({
         logoUrl: initialData.logoUrl || '',
         type: initialData.type || initialType,
         currency: initialData.currency || 'IDR',
-        // Kartu kredit: field ini berarti "Tagihan Terpakai Saat Ini" (positif),
-        // sedangkan `balance` kartu disimpan sebagai −tagihan.
         balance: isCreditAccountType(initialData.type)
           ? String(computeCreditUsage(initialData).used)
           : String(initialData.balance ?? ''),
@@ -198,13 +183,10 @@ export const AccountModal = ({
         setSaving(false);
         return;
       }
-      // Field siklus & identitas kartu cuma dikirim untuk kartu kredit.
       const cycle = isCredit
         ? { ...cardCycleFromForm(cycleForm), cardLast4: formData.cardLast4, cardNetwork: formData.cardNetwork }
         : {};
       if (initialData?.id) {
-        // initialBalance sengaja TIDAK dikirim saat edit — menimpanya dengan saldo saat ini
-        // menghapus nilai awal rekening & menggeser tagihan kartu kredit.
         await accountService.updateAccount(initialData.id, {
           name: formData.name,
           logoUrl: formData.logoUrl,
@@ -225,7 +207,6 @@ export const AccountModal = ({
           type: formData.type,
           currency: formData.currency,
           balance: balanceToStore,
-          // Catatan nilai awal saat rekening dibuat (saldo awal / tagihan awal).
           initialBalance: enteredValue,
           baseValue: parseFloat(formData.baseValue) || 0,
           creditLimit: parseFloat(formData.creditLimit) || 0,

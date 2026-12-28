@@ -23,7 +23,6 @@ import { cn } from '@/lib/utils';
 
 const rp = (n: number) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
 const noopSubscribe = () => () => {};
-// Daftar paket standar (lib/paket.ts), sama dengan yang diisi tombol "Isi daftar paket" di admin.
 const PAKET_STANDAR = buildStandardPackages(STANDARD_PRICING);
 
 const TAGIHAN: { judul: Teks; isi: Teks }[] = [
@@ -45,12 +44,10 @@ export function HargaSection({ masuk }: { masuk: boolean }) {
   const teks = useTeks();
   const { tr, trBebas } = teks;
   const lama = (m: number) => (m === 12 ? tr('1 tahun') : tr('{n} bulan', { n: m }));
-  // Build Play Store / App Store tidak boleh menampilkan penjualan barang digital di luar billing toko.
   const sembunyi = useSyncExternalStore(noopSubscribe, hideDigitalPurchases, () => false);
   const [paket, setPaket] = useState<ProPackage[]>(PAKET_STANDAR);
   const [bulan, setBulan] = useState(1);
 
-  // Harga dari pengaturan admin hanya bisa dibaca member yang sudah masuk (/api/member/payment-info).
   useEffect(() => {
     if (!masuk) return;
     let hidup = true;

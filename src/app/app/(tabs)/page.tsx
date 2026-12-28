@@ -36,10 +36,9 @@ export default function AppHomePage() {
   const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const leo = useLeoPrefs();
   const [hidden] = useBalanceVisibility();
-  // Aksesoris hari raya Leo (topi Natal dst.) — dihitung di klien saja.
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- tanggal perangkat, baru ada di klien (static export)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToday(new Date());
   }, []);
   const hour = today?.getHours();
@@ -86,15 +85,10 @@ export default function AppHomePage() {
     }
   }, [accounts, router]);
 
-  // Skeleton ringan selagi accounts dimuat — layout.tsx auth-guard di atas
-  // sudah render `null` selama cek sesi, jadi di sini butuh sesuatu yang
-  // kelihatan (bukan blank lagi) supaya tidak terasa dobel-kosong di HP.
   const name = auth.currentUser?.displayName || tr('Pengguna');
-  // Judul & tombol pita sama di kerangka muat dan halaman jadi → tidak ada lompatan saat data tiba.
   const bandTitle = (
     <div className="flex min-w-0 items-center gap-2">
       {leo.showMascot && (
-        // Saldo disembunyikan → Leo ikut tutup mata.
         <LeoMascot size={34} mood={hidden ? 'hide' : 'idle'} season={season} className="shrink-0" />
       )}
       <LogoTulisan tinggi={25} putih className="max-[350px]:!h-[18px] max-[350px]:!w-[67px]" />
@@ -114,7 +108,6 @@ export default function AppHomePage() {
   );
 
   if (accounts === null) {
-    // Kerangka dengan bentuk yang sama persis dengan isi aslinya (kartu saldo, menu, banner).
     return (
       <div aria-busy="true">
         <AppTopBand title={bandTitle} actions={bandActions} diam="judul">
@@ -143,7 +136,6 @@ export default function AppHomePage() {
   }
 
   if (accounts.length === 0) {
-    // Sedang redirect ke /app/onboarding — hindari kedipan konten kosong.
     return null;
   }
 
@@ -165,7 +157,6 @@ export default function AppHomePage() {
           <StaggerItem>
             <PromoBanners />
           </StaggerItem>
-          {/* empty:hidden — kartu tidak tampil (belum ada insight) tidak menyisakan jarak kosong */}
           <StaggerItem className="empty:hidden">
             <SecurityNudge />
           </StaggerItem>

@@ -23,14 +23,8 @@ import { cn } from '@/lib/utils';
 import { FeatureDemo, HowTo, type DemoKind } from '@/components/tour/FeatureDemo';
 import { BahasaSelalu, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Kunci localStorage — dipakai supaya tur tetap jalan walau user reload halaman
-// di tengah-tengah walkthrough (state React di layout hilang saat full reload,
-// localStorage tidak).
 const TOUR_FLAG = 'leosiqra_onboarding_tour';
 const TOUR_STEP = 'leosiqra_onboarding_tour_step';
-// Event kustom yang dipancarkan wizard onboarding begitu setup selesai, supaya
-// komponen ini (yang sudah ter-mount di layout sejak halaman onboarding) tahu
-// harus mulai tur — tanpa perlu remount.
 export const START_TOUR_EVENT = 'leosiqra:start-tour';
 
 interface TourStop {
@@ -42,9 +36,6 @@ interface TourStop {
   how: Teks[];
 }
 
-// Urutan "keliling halaman" — tiap langkah benar-benar memindahkan user ke
-// halaman aslinya (bukan cuma menyorot menu), jadi user melihat tiap halaman
-// satu per satu sambil membaca penjelasan singkatnya.
 const STOPS: TourStop[] = [
   {
     path: '/dashboard',
@@ -179,12 +170,10 @@ export const OnboardingTour = () => {
     setActive(true);
   }, []);
 
-  // Init dari localStorage (kasus reload di tengah tur) + dengarkan event dari
-  // wizard onboarding untuk kasus start normal (tanpa reload).
   useEffect(() => {
     if (localStorage.getItem(TOUR_FLAG) === '1') {
       const saved = Number(localStorage.getItem(TOUR_STEP) || '0');
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- rehidrasi state tur sekali dari localStorage (kasus reload di tengah walkthrough); localStorage tidak tersedia saat SSR jadi tidak bisa dipakai sebagai initializer useState.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStep(Number.isFinite(saved) ? Math.min(Math.max(saved, 0), STOPS.length - 1) : 0);
       setActive(true);
     }
@@ -219,13 +208,10 @@ export const OnboardingTour = () => {
 
   return (
     <BahasaSelalu.Provider value={true}>
-      {/* Backdrop lembut — tidak menutup halaman sepenuhnya supaya user tetap
-          bisa melihat halaman yang sedang dijelaskan di baliknya. */}
       <div
         className="fixed inset-0 z-[9998] bg-slate-900/30 backdrop-blur-[1px] animate-in fade-in duration-300"
         aria-hidden
         onClick={() => {
-          /* sengaja tidak menutup — biar tidak ke-skip nggak sengaja */
         }}
       />
 

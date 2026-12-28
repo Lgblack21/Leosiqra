@@ -8,8 +8,6 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { sanitizeNext, withNext } from '@/lib/authNext';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Lupa sandi versi aplikasi — endpoint sama dengan /auth/forgot-password.
-// Tautan reset di email tetap membuka halaman reset web (dibuka dari aplikasi email).
 export default function AppLupaSandiPage() {
   const { tr, trBebas } = useTeks();
   const [email, setEmail] = useState('');

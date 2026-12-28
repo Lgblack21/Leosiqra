@@ -10,7 +10,6 @@ import type {
   TcgCard,
 } from '@/lib/collectibles';
 
-// Koleksiku — /api/member/collectibles (Worker, migrasi 0025).
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 const num = (v: unknown) => (v == null || v === '' ? undefined : Number(v));
@@ -81,7 +80,6 @@ export const collectibleService = {
       })),
     };
   },
-  /** Perbarui harga kartu yang sudah lama + catat titik grafik hari ini. */
   async refresh(): Promise<number> {
     const res = await cloudflareApi<{ updated?: number }>('/api/member/collectibles/refresh', {
       method: 'POST',
@@ -95,7 +93,6 @@ export const collectibleService = {
     );
     return res.items ?? [];
   },
-  /** Impor / sinkron ulang inventaris CS2 publik (tanpa profil = pakai yang tersimpan). */
   async steamImport(
     profile?: string,
   ): Promise<{ total: number; added: number; updated: number; removed: number; priced: number; truncated: boolean }> {
@@ -110,7 +107,6 @@ export const collectibleService = {
     notifyCollectionChanged('collectibles');
     return res;
   },
-  /** Putuskan Steam: hapus semua item Steam. */
   async steamUnlink() {
     await cloudflareApi('/api/member/collectibles/steam', { method: 'DELETE' });
     notifyCollectionChanged('collectibles');

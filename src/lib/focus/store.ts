@@ -2,12 +2,6 @@
 
 import type { FocusTrack } from './audio';
 
-// Fokus bareng Leo — keadaan timer, pengaturan & riwayat sesi.
-// Timer dihitung dari waktu selesai (endsAt), BUKAN hitung mundur per detik: tetap tepat
-// walau tab di belakang, layar mati, atau halaman dimuat ulang. Disimpan di localStorage
-// (event "storage" menyamakan tab lain). Riwayat → server (/api/member/focus); kalau
-// server belum siap / offline, sesi antre di perangkat lalu dikirim ulang.
-
 export type FocusKind = 'belajar' | 'kerja' | 'baca' | 'usaha' | 'lainnya';
 export const FOCUS_KINDS: { id: FocusKind; label: string; emoji: string }[] = [
   { id: 'belajar', label: 'Belajar', emoji: '✏️' },
@@ -25,7 +19,7 @@ export type FocusSettings = {
   longEvery: number;
   autoBreak: boolean;
   autoNext: boolean;
-  track: FocusTrack | null; // null = hening
+  track: FocusTrack | null;
   volume: number;
   musicInBreak: boolean;
   keepAwake: boolean;
@@ -52,12 +46,12 @@ export type FocusRun = {
   sessionId: string;
   kind: FocusKind;
   label: string;
-  minutes: number; // durasi rencana fase ini (menit)
+  minutes: number;
   startedAt: number;
   endsAt: number;
   pausedAt: number | null;
   pausedMs: number;
-  cycle: number; // jumlah sesi fokus selesai dalam rangkaian ini
+  cycle: number;
 };
 
 export type FocusSession = {
@@ -90,7 +84,6 @@ const write = (key: string, value: unknown) => {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    /* penyimpanan penuh / diblokir — timer tetap jalan di memori */
   }
 };
 
@@ -124,9 +117,7 @@ export const uuid = () =>
     ? crypto.randomUUID()
     : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 
-/** Sisa waktu fase (ms), memperhitungkan jeda. */
 export const remainingMs = (r: FocusRun, now = Date.now()) => Math.max(0, r.endsAt - (r.pausedAt ?? now));
-/** Waktu fokus yang benar-benar berjalan (detik), tanpa jeda. */
 export const elapsedSec = (r: FocusRun, at = Date.now()) => {
   const end = Math.min(r.pausedAt ?? at, r.endsAt);
   return Math.max(0, Math.round((end - r.startedAt - r.pausedMs) / 1000));
@@ -135,7 +126,6 @@ export const elapsedSec = (r: FocusRun, at = Date.now()) => {
 export const wibDate = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
 export const todayWib = () => wibDate(Date.now());
 
-// ── Riwayat ────────────────────────────────────────────────────────────────
 type Listener = () => void;
 const listeners = new Set<Listener>();
 export const subscribeSessions = (fn: Listener) => {
@@ -177,7 +167,6 @@ async function post(s: FocusSession) {
 }
 
 let flushing: Promise<void> | null = null;
-/** Kirim sesi yang masih antre di perangkat. Aman dipanggil berkali-kali. */
 export const flushPending = () => {
   if (flushing) return flushing;
   flushing = (async () => {
@@ -196,11 +185,11 @@ export const flushPending = () => {
           pending.delete(id);
           serverReady = true;
         } else if (status === 400)
-          pending.delete(id); // data tidak valid → jangan diulang terus
+          pending.delete(id);
         else if (status === 503) {
           serverReady = false;
           break;
-        } else break; // offline / sesi habis → coba lagi nanti
+        } else break;
       } catch {
         break;
       }
@@ -213,7 +202,6 @@ export const flushPending = () => {
   return flushing;
 };
 
-/** Ambil riwayat dari server (gabung dengan yang masih antre). */
 export const syncSessions = async () => {
   await flushPending();
   try {
@@ -236,7 +224,6 @@ export const syncSessions = async () => {
   }
 };
 
-/** Catat satu sesi (selesai / dihentikan). Id = id run → tab lain/ulang tidak dobel. */
 export const recordSession = (s: FocusSession) => {
   const list = localSessions();
   if (list.some((x) => x.id === s.id)) return;
@@ -265,13 +252,11 @@ export const deleteSession = async (id: string) => {
   emit();
 };
 
-// ── Ringkasan Rekap ────────────────────────────────────────────────────────
 export const summarize = (list: FocusSession[]) => {
   const today = todayWib();
   const byDate = new Map<string, number>();
   for (const s of list) byDate.set(s.date, (byDate.get(s.date) ?? 0) + s.focus_sec);
   const todayList = list.filter((s) => s.date === today);
-  // Beruntun: hari berturut-turut dengan ≥ 10 menit fokus, sampai hari ini (atau kemarin).
   let streak = 0;
   for (let d = 0; d < 400; d++) {
     const key = wibDate(Date.now() - d * 86400_000);

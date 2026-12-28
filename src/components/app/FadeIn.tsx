@@ -4,9 +4,6 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 
-// Halaman yang sudah pernah tampil di sesi ini. Kunjungan berikutnya (pindah tab bolak-balik)
-// tampil langsung tanpa animasi masuk — seperti aplikasi asli; dulu tiap pindah tab semua
-// kartu muncul ulang bergeser dan terasa patah-patah.
 const seenPaths = new Set<string>();
 
 function useAnimateOnce() {
@@ -24,7 +21,6 @@ interface FadeInProps {
   delay?: number;
 }
 
-// Cuma transform+opacity (GPU-composited) & durasi pendek supaya tidak bikin HP lag.
 export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
   const animateIn = useAnimateOnce();
   return (
@@ -44,8 +40,6 @@ interface StaggerListProps {
   className?: string;
 }
 
-// Dipasangkan dengan StaggerItem. Batasi stagger di tiap pemakaian supaya list
-// panjang tetap langsung tappable, tidak menunggu animasi selesai.
 export function StaggerList({ children, className }: StaggerListProps) {
   const animateIn = useAnimateOnce();
   return (

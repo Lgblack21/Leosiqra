@@ -24,8 +24,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 const SPEEDS = [0.75, 1, 1.25];
 const REPEATS = [1, 3, 5];
 
-// Pembaca satu surah: basmalah pembuka, ayat + terjemahan Kemenag + catatan kaki, tanda ayat, bagikan,
-// tercatat "dibaca" saat ayat terlihat ±1 detik, dan murattal per ayat (sorot + gulir otomatis).
 export function QuranReader({
   meta,
   list,
@@ -61,14 +59,12 @@ export function QuranReader({
     };
   }, [meta.n]);
 
-  // Gulir ke ayat tujuan setelah data siap.
   useEffect(() => {
     if (!data || !startAyat) return;
     const t = setTimeout(() => boxes.current[startAyat - 1]?.scrollIntoView({ block: 'center' }), 60);
     return () => clearTimeout(t);
   }, [data, startAyat]);
 
-  // Tercatat dibaca bila ayat terlihat ≥60% selama ±1 detik.
   useEffect(() => {
     if (!data) return;
     const timers = new Map<Element, ReturnType<typeof setTimeout>>();
@@ -112,7 +108,6 @@ export function QuranReader({
         say(tr('Ayat disalin.'));
       }
     } catch {
-      /* dibatalkan */
     }
   };
 
@@ -288,7 +283,6 @@ function IconBtn({ label, onClick, children }: { label: string; onClick: () => v
   );
 }
 
-// Murattal per ayat: daftar URL dari Worker (Quran Foundation), satu <audio> dipakai bergantian.
 function useMurattal(surah: number, count: number, onFocus: (i: number) => void) {
   const { tr, trBebas } = useTeks();
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -305,7 +299,6 @@ function useMurattal(surah: number, count: number, onFocus: (i: number) => void)
   const left = useRef(1);
   const idxRef = useRef(0);
   const st = useRef({ speed: 1, repeat: 1, count: 0 });
-  // Lanjut ke ayat berikutnya dari dalam onended → lewat ref (selalu versi playAt terbaru).
   const playRef = useRef<((i: number) => Promise<void>) | null>(null);
   useEffect(() => {
     st.current = { speed, repeat, count };

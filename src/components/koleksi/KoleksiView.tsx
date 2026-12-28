@@ -53,7 +53,6 @@ const shortId = (n: number) => {
   return formatIDR(Math.round(a));
 };
 
-/** Nominal ringkas tanpa tanda; bentuk Indonesia memakai satu desimal. */
 function usePendek() {
   const { b, ringkas } = useTeks();
   return b === 'id' ? shortId : (n: number) => ringkas(Math.round(Math.abs(n)));
@@ -87,10 +86,9 @@ export function KoleksiView({
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- preferensi lokal baru terbaca setelah hydrate (static export)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setHidden(localStorage.getItem(HIDE_KEY) === '1');
     } catch {
-      /* diblokir */
     }
     let alive = true;
     const load = () =>
@@ -102,7 +100,6 @@ export function KoleksiView({
           setHistory(r.history);
           setSteam(r.steam);
           setError('');
-          // Progres set Pokémon (kartu unik dimiliki vs jumlah resmi set).
           if (r.items.some((i) => i.kind === 'pokemon'))
             collectibleService
               .pokemonSets()
@@ -121,7 +118,6 @@ export function KoleksiView({
       .then((r) => alive && setRates(r))
       .catch(() => undefined);
     load().then(() => {
-      // Perbarui harga kartu yang sudah lama + catat titik grafik hari ini.
       if (!alive) return;
       setRefreshing(true);
       collectibleService
@@ -140,7 +136,7 @@ export function KoleksiView({
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sinyal "Tambah" dari header Kekayaan
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (addSignal > 0) setEditor({});
   }, [addSignal]);
 
@@ -149,7 +145,6 @@ export function KoleksiView({
       try {
         localStorage.setItem(HIDE_KEY, h ? '0' : '1');
       } catch {
-        /* abaikan */
       }
       return !h;
     });
@@ -295,7 +290,6 @@ export function KoleksiView({
           <button
             type="button"
             onClick={() => setEditor({})}
-            // Warna dikunci: kartu ini selalu gelap, jadi tombolnya tetap putih juga di mode gelap.
             style={{ backgroundColor: '#fff', color: '#0f172a' }}
             className="flex items-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold hover:opacity-90"
           >
@@ -494,7 +488,7 @@ function CollectibleCard({
         )}
       >
         {img && !broken ? (
-          // eslint-disable-next-line @next/next/no-img-element -- kartu TCGdex / foto privat
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={img}
             alt={it.name}
@@ -577,7 +571,7 @@ function SetProgress({ sets, className }: { sets: CollectibleSet[]; className: s
             <li key={s.id} className="w-[168px] shrink-0 snap-start rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
               <span className="flex h-10 items-center">
                 {s.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- logo set dari CDN TCGdex
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={`${s.logo}.webp`} alt="" loading="lazy" className="max-h-10 max-w-[120px] object-contain" />
                 ) : (
                   <span className="fsh-20">⚡</span>

@@ -51,7 +51,6 @@ async function notify(title: string, body: string) {
   try {
     navigator.vibrate?.([180, 90, 180]);
   } catch {
-    /* tidak didukung */
   }
   lightTap();
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !document.hidden) return;
@@ -60,7 +59,6 @@ async function notify(title: string, body: string) {
     if (reg) await reg.showNotification(title, { body, icon: '/images/ikon/leosiqra-192.png', tag: 'leosiqra-focus' });
     else new Notification(title, { body, icon: '/images/ikon/leosiqra-192.png', tag: 'leosiqra-focus' });
   } catch {
-    /* notifikasi tidak tersedia */
   }
 }
 
@@ -76,7 +74,6 @@ export function FocusTimer({
   const teks = useTeks();
   const { b, tr, trBebas } = teks;
   const reduce = useReducedMotion();
-  // Dipanggil hanya di browser (FocusApp merender ini setelah hydrate) → aman baca localStorage.
   const [settings, setSettingsState] = useState<FocusSettings>(() => loadSettings());
   const [run, setRunState] = useState<FocusRun | null>(() => loadRun());
   const [now, setNow] = useState(() => Date.now());
@@ -147,10 +144,8 @@ export function FocusTimer({
     [setRun],
   );
 
-  // Fase habis (dipanggil dari tick; juga saat kembali ke tab setelah lama di belakang).
   const finishPhase = useCallback(
     (r: FocusRun) => {
-      // Tab lain sudah menangani fase ini → ikuti keadaan tersimpan.
       const stored = loadRun();
       if (stored?.sessionId !== r.sessionId) {
         runRef.current = stored;
@@ -214,13 +209,11 @@ export function FocusTimer({
           setCycle(r.long ? 0 : r.cycle);
         }
       }
-      // scheduleChime/celebrate memakai ref & setter stabil.
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [setRun, startPhase, tr],
   );
 
-  // Detak: hanya saat berjalan. Sisa waktu dihitung dari endsAt → tetap tepat walau interval diperlambat.
   const ticking = Boolean(run && !run.pausedAt);
   useEffect(() => {
     if (!ticking) return;
@@ -242,7 +235,6 @@ export function FocusTimer({
     };
   }, [ticking, finishPhase]);
 
-  // Tab lain memulai/menjeda/menghentikan → ikut.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== RUN_STORAGE_KEY) return;
@@ -298,7 +290,6 @@ export function FocusTimer({
     [],
   );
 
-  // Aksi: semua dari sentuhan pengguna → boleh memutar suara (kebijakan autoplay).
   const start = () => {
     lightTap();
     const s = settingsRef.current;
@@ -341,7 +332,6 @@ export function FocusTimer({
     lightTap();
     cancelChime();
     setConfirmStop(false);
-    // Fokus ≥ 1 menit tetap tercatat (tidak selesai) supaya usahanya terlihat di Rekap.
     if (r.phase === 'focus') {
       const sec = elapsedSec(r);
       if (sec >= 60)
@@ -516,9 +506,7 @@ export function FocusTimer({
           ? tr('Istirahat panjang')
           : tr('Istirahat')
     : tr('Siap fokus');
-  // Kaca gelap di atas ilustrasi (warna arbitrer/putih-transparan → tidak ikut dibalik mode gelap web).
   const glass = 'bg-[rgba(8,10,28,0.42)] text-white ring-1 ring-white/15 backdrop-blur-md';
-  // "Lanjut" di layar lain berarti langkah berikutnya; di sini meneruskan sesi.
   const lanjut = b === 'id' ? 'Lanjut' : tr('Lanjutkan sesi');
   const soft = 'bg-white/10 text-white/85 ring-1 ring-white/10 hover:bg-white/15';
 
@@ -573,7 +561,6 @@ export function FocusTimer({
           )}
         </button>
 
-        {/* Timer di langit, di atas Monas. Ukuran ikut tinggi adegan (cqh) → selalu muat. */}
         <div
           className="pointer-events-none absolute inset-x-0 flex flex-col items-center text-center text-white"
           style={{ top: 'max(13cqh, 52px)' }}
@@ -632,7 +619,6 @@ export function FocusTimer({
         </div>
 
         <div className="absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 md:bottom-4 md:left-4">
-          {/* Tanpa AnimatePresence "wait": ganti teks cepat (fase habis + rayakan) bisa membuatnya macet. */}
           <motion.span
             key={status}
             initial={reduce ? false : { opacity: 0, y: 6 }}

@@ -11,7 +11,6 @@ import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  /** Nama kategori yang tersedia per tipe (dari daftar kategori + transaksi). */
   categories: Record<Budget['type'], string[]>;
   existing: Budget[];
 }

@@ -27,9 +27,7 @@ const formatAmount = (amount: number, currency: string) => {
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   const { tr, tgl, kat } = useTeks();
-  useCategoryStyles(); // gambar ulang begitu emoji/warna kategori kustom dimuat
-  // Catatan Hutang/Piutang (type "debt") bukan arus uang — jangan tampil
-  // sebagai uang keluar di sini (sama seperti halaman web).
+  useCategoryStyles();
   const recent = transactions
     .filter((tx) => tx.type !== 'debt')
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -49,11 +47,9 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
           <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">{tr('Belum ada transaksi.')}</p>
         </div>
       ) : (
-        // Satu kartu dengan pemisah — sama dengan daftar di tab Transaksi.
         <StaggerList className="overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
           {recent.map((tx) => {
             const incoming = isIncomingTransaction(tx);
-            // Emoji kategori, sama dengan Catatan terbaru di Ringkasan web.
             const visual = categoryVisual(tx.category, tx.type);
             return (
               <StaggerItem key={tx.id}>

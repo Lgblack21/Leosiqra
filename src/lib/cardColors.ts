@@ -5,7 +5,6 @@ export interface CardColorOption {
   swatch: string;
 }
 
-// web-keep: di mode gelap web slate dibalik jadi terang, sedangkan teks kartunya putih.
 const HITAM = 'web-keep bg-gradient-to-br from-slate-800 to-slate-900';
 
 export const CARD_COLOR_OPTIONS: CardColorOption[] = [

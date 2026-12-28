@@ -45,7 +45,6 @@ const DOKUMEN: { href: string; teks: KunciPrivasi; icon: React.ElementType }[] =
   { href: '/contact', teks: 'dKontak', icon: LifeBuoy },
 ];
 
-/** Pusat Privasi & Keamanan: izin, sumber otomatis, data, dan dokumen. Dipakai Pengaturan web dan /app/privasi. */
 export function PusatPrivasi({
   bukaSumber,
   bukaIzinPerangkat,
@@ -226,7 +225,6 @@ export function PusatPrivasi({
   );
 }
 
-/** Semua dokumen legal. Aplikasi dari toko tidak menampilkan cara bayar di luar toko. */
 export function DaftarDokumen({ judul }: { judul?: boolean }) {
   const tp = useTeksPrivasi();
   const [diToko] = useState(hideDigitalPurchases);

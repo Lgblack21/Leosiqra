@@ -8,8 +8,6 @@ import { keuanganNav } from '@/lib/navigation';
 import { usePrimaryAdd } from '@/lib/useRecordingPrefs';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tab bawah khusus HP (< md) di web member: 4 halaman Keuangan + tombol
-// tambah transaksi di tengah. Tablet & laptop memakai menu samping.
 export function MobileTabBar() {
   const { tr, trBebas } = useTeks();
   const pathname = usePathname();

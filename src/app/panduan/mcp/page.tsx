@@ -3,10 +3,6 @@ import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
-// Tahap 4 Leosiqra MCP (docs/rancangan/mcp.md). Menu Claude & ChatGPT diambil dari
-// dokumentasi resmi per 26 Oktober 2026: claude.com/docs/connectors/custom/add-unlisted
-// dan developers.openai.com/apps-sdk/deploy/connect-chatgpt — cek ulang kalau menunya berubah.
-
 const MCP_URL = 'https://www.leosiqra.com/mcp';
 
 export const metadata: Metadata = {

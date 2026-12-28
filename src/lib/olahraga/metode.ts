@@ -1,10 +1,6 @@
-// Olahragaku — isi statis 20 metode diet (bahasa awam). Lihat docs/rancangan/olahragaku.md bagian 4.
-// Teks ini bukan nasihat medis; kunci kondisi kesehatan ada di rules.ts.
-
 import type { Metode, MetodeKey } from './types';
 
 export const METODE: Metode[] = [
-  // 1
   {
     key: 'isi-piringku',
     nama: 'Isi Piringku',
@@ -88,7 +84,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['porsi-tangan', 'makan-sadar'],
   },
-  // 2
   {
     key: 'porsi-tangan',
     nama: 'Porsi Tangan',
@@ -169,7 +164,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['isi-piringku', 'makan-sadar'],
   },
-  // 3
   {
     key: 'makan-sadar',
     nama: 'Makan Sadar',
@@ -255,7 +249,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['isi-piringku', 'porsi-tangan'],
   },
-  // 4
   {
     key: 'kurangi-gula',
     nama: 'Kurangi Gula',
@@ -334,7 +327,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['minim-olahan', 'isi-piringku'],
   },
-  // 5
   {
     key: 'minim-olahan',
     nama: 'Minim Makanan Olahan',
@@ -416,7 +408,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['kurangi-gula', 'isi-piringku'],
   },
-  // 6
   {
     key: 'defisit-seimbang',
     nama: 'Defisit Kalori Seimbang',
@@ -503,7 +494,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['porsi-tangan', 'isi-piringku'],
   },
-  // 7
   {
     key: 'tinggi-protein',
     nama: 'Tinggi Protein',
@@ -585,7 +575,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['defisit-seimbang', 'porsi-tangan'],
   },
-  // 8
   {
     key: 'volume-eating',
     nama: 'Volume Eating',
@@ -667,7 +656,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['defisit-seimbang', 'isi-piringku'],
   },
-  // 9
   {
     key: 'rendah-karbo',
     nama: 'Rendah Karbo (moderat)',
@@ -755,7 +743,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['kurangi-gula', 'defisit-seimbang'],
   },
-  // 10
   {
     key: 'jendela-12-12',
     nama: 'Jendela Makan 12:12',
@@ -834,7 +821,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['makan-sadar', 'isi-piringku'],
   },
-  // 11
   {
     key: 'jendela-14-10',
     nama: 'Jendela Makan 14:10',
@@ -914,7 +900,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['jendela-12-12', 'isi-piringku'],
   },
-  // 12
   {
     key: 'jendela-16-8',
     nama: 'Jendela Makan 16:8',
@@ -1001,7 +986,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['jendela-14-10', 'jendela-12-12'],
   },
-  // 13
   {
     key: 'jendela-18-6',
     nama: 'Jendela Makan 18:6',
@@ -1083,7 +1067,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['jendela-16-8', 'jendela-14-10'],
   },
-  // 14
   {
     key: 'jendela-20-4',
     nama: 'Jendela Makan 20:4',
@@ -1172,7 +1155,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['jendela-18-6', 'jendela-16-8'],
   },
-  // 15
   {
     key: 'puasa-5-2',
     nama: 'Puasa 5:2',
@@ -1248,7 +1230,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['defisit-seimbang', 'jendela-14-10'],
   },
-  // 16
   {
     key: 'omad',
     nama: 'OMAD (Sekali Makan Sehari)',
@@ -1331,7 +1312,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['jendela-18-6', 'jendela-16-8'],
   },
-  // 17
   {
     key: 'mediterania',
     nama: 'Pola Mediterania',
@@ -1411,7 +1391,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['isi-piringku', 'dash'],
   },
-  // 18
   {
     key: 'dash',
     nama: 'Pola DASH',
@@ -1493,7 +1472,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['mediterania', 'kurangi-gula'],
   },
-  // 19
   {
     key: 'nabati',
     nama: 'Nabati / Vegetarian',
@@ -1570,7 +1548,6 @@ export const METODE: Metode[] = [
     ],
     alternatif: ['mediterania', 'isi-piringku'],
   },
-  // 20
   {
     key: 'keto',
     nama: 'Keto',

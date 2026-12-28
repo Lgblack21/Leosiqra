@@ -23,12 +23,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-// Satu sumber data navigasi web member — dipakai Sidebar (menu), Header
-// (judul halaman), dan halaman Panduan (tur yang menyorot grup sidebar lewat
-// data-tour="sidebar-group-<id>"). URL sengaja TIDAK diubah dari struktur
-// lama supaya bookmark user & OnboardingTour (navigasi per path) tetap jalan;
-// yang berubah cuma pengelompokan dan label.
-
 export interface NavItem {
   label: string;
   href: string;
@@ -42,10 +36,6 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-// Menu samping dibagi dua: "Keuangan" (4 halaman inti, selalu tampil) dan
-// "Fitur" (pintasan ke fitur yang paling sering dipakai + "Semua fitur").
-// navGroups di bawah tetap jadi daftar lengkap semua fitur — dipakai halaman
-// /fitur, judul Header, dan halaman Panduan.
 export const keuanganNav: NavItem[] = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Transaksi', href: '/transactions/daily', icon: ListOrdered },
@@ -61,7 +51,6 @@ export const fiturNav: NavItem[] = [
 
 export const SEMUA_FITUR_HREF = '/fitur';
 
-// Kompatibilitas: dulu dipakai Sidebar sebagai menu paling atas.
 export const primaryNav: NavItem[] = [keuanganNav[0], fiturNav[0]];
 
 export const navGroups: NavGroup[] = [
@@ -118,7 +107,6 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
-// Halaman yang tidak ada di menu tapi tetap butuh judul di Header.
 const extraTitles: Record<string, string> = {
   '/pembayaran': 'Paket langganan',
   '/onboarding': 'Setup Awal',

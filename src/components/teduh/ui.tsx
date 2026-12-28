@@ -1,8 +1,5 @@
 'use client';
 
-// Bahan tampilan bersama Teduh (Al-Qur'an & Alkitab): kerangka layar penuh + dock, langit beranimasi
-// sesuai waktu, angka & cincin beranimasi, latihan napas "Jeda sejenak", dan lembar (sheet) bertab.
-// Semua animasi dimatikan otomatis bila perangkat memilih "kurangi gerakan".
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -43,7 +40,6 @@ export const WARNA: Record<Nada, { pill: string; soft: string; teks: string; sol
   },
 };
 
-// ── Kerangka layar penuh (seperti Ladangku): bar atas + isi + dock melayang ──
 export type DockTab<T extends string> = {
   id: T;
   label: string;
@@ -69,13 +65,11 @@ export function TeduhShell<T extends string>({
   judul: string;
   sub?: string;
   kanan?: React.ReactNode;
-  /** Tanpa bar atas & dock (mis. saat membaca surah/pasal — pembaca punya bar sendiri). */
   polos?: boolean;
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
   const { b, tr, trBebas } = useTeks();
-  // 'Baca', 'Tema', dan 'Simpan' punya arti lain di layar lain (hanya baca, tema warna, tombol simpan).
   const namaTab = (t: DockTab<T>) =>
     b === 'id'
       ? t.label
@@ -170,7 +164,6 @@ export function TeduhShell<T extends string>({
   );
 }
 
-// ── Muncul berurutan ──
 const wadah: Variants = { tampil: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } } };
 const butir: Variants = {
   awal: { opacity: 0, y: 16 },
@@ -192,7 +185,6 @@ export function Butir({ children, className }: { children: React.ReactNode; clas
   );
 }
 
-// ── Angka yang menghitung naik ──
 export function AngkaNaik({ nilai, className }: { nilai: number; className?: string }) {
   const reduce = useReducedMotion();
   const { angka } = useTeks();
@@ -209,7 +201,6 @@ export function AngkaNaik({ nilai, className }: { nilai: number; className?: str
   return <motion.span className={cn('tabular-nums', className)}>{teks}</motion.span>;
 }
 
-// ── Cincin progres ──
 export function CincinProgres({
   pct,
   warna = 'stroke-emerald-500',
@@ -252,9 +243,6 @@ export function CincinProgres({
   );
 }
 
-// ── Langit sesuai waktu ──
-// ── Langit Teduh: warna, matahari, bulan & bintang mengikuti jam (berubah halus tiap menit) ──
-// Titik kunci warna langit [jam, atas, tengah, cakrawala]; di antaranya diinterpolasi.
 const LANGIT: [number, string, string, string][] = [
   [0, '#060b1f', '#0d1636', '#1b2550'],
   [4.3, '#070c22', '#151a45', '#2a2a5e'],
@@ -284,7 +272,6 @@ export function warnaLangit(h: number) {
   const t = h1 === h0 ? 0 : (h - h0) / (h1 - h0);
   return a.map((c, k) => campur(c, b[k], t)) as [string, string, string];
 }
-/** Sapaan yang selaras dengan langit. */
 export const sapaWaktu = (d = new Date()) => {
   const h = d.getHours() + d.getMinutes() / 60;
   return h < 4
@@ -326,10 +313,8 @@ export function LangitHero({
     return () => clearInterval(id);
   }, []);
   const [atas, tengah, cakrawala] = warnaLangit(h);
-  // Matahari: 0 saat terbit → 1 saat terbenam; tinggi = sinus (sedikit di bawah 0 = tenggelam di balik bukit).
   const tm = (h - TERBIT) / (TERBENAM - TERBIT);
   const siang = tm > -0.04 && tm < 1.04;
-  // Bulan: dari terbenam sampai terbit esok.
   const malamPanjang = 24 - TERBENAM + TERBIT;
   const tb = (((h - TERBENAM + 24) % 24) + 0.0001) / malamPanjang;
   const gelap = Math.min(1, Math.max(0, siang ? (Math.abs(tm - 0.5) - 0.42) * 6 : 1));
@@ -354,7 +339,6 @@ export function LangitHero({
       className="web-keep relative isolate overflow-hidden rounded-[30px] p-5 text-white shadow-[0_24px_60px_-28px_rgba(15,23,42,0.6)] transition-[background] duration-[2000ms] md:p-7"
       style={{ background: `linear-gradient(180deg, ${atas} 0%, ${tengah} 58%, ${cakrawala} 100%)` }}
     >
-      {/* Bintang (makin terang saat gelap) */}
       {gelap > 0.05 &&
         bintang.map((b, i) => (
           <motion.span
@@ -366,7 +350,6 @@ export function LangitHero({
             transition={{ duration: 2.4 + b.d, repeat: Infinity, delay: b.d, ease: 'easeInOut' }}
           />
         ))}
-      {/* Bintang jatuh sesekali di malam hari */}
       {gelap > 0.8 && !reduce && (
         <motion.span
           aria-hidden
@@ -376,7 +359,6 @@ export function LangitHero({
           transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 9, ease: 'easeOut' }}
         />
       )}
-      {/* Awan tipis melayang di siang hari */}
       {awan
         ? [0, 1, 2].map((i) => (
             <motion.span
@@ -390,7 +372,6 @@ export function LangitHero({
             />
           ))
         : null}
-      {/* Matahari */}
       {siang && (
         <motion.span
           aria-hidden
@@ -417,7 +398,6 @@ export function LangitHero({
           />
         </motion.span>
       )}
-      {/* Bulan sabit */}
       {!siang && (
         <motion.span
           aria-hidden
@@ -438,7 +418,6 @@ export function LangitHero({
           </svg>
         </motion.span>
       )}
-      {/* Siluet bukit berlapis (warna mengikuti langit) */}
       <svg
         aria-hidden
         viewBox="0 0 400 80"
@@ -457,7 +436,6 @@ export function LangitHero({
         />
         <path d="M0 74 C 80 66, 160 72, 240 68 S 360 64, 400 70 V80 H0Z" fill="#070b1c" opacity={0.42 + gelap * 0.25} />
       </svg>
-      {/* Motif: bintang segi delapan (Islam) atau berkas cahaya (Kristen/Katolik) */}
       {nada === 'islam' ? (
         <motion.svg
           aria-hidden
@@ -498,7 +476,6 @@ export function LangitHero({
           transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
         />
       )}
-      {/* Penjaga keterbacaan teks di kiri */}
       <span
         aria-hidden
         className="absolute inset-y-0 left-0 -z-10 w-2/3 bg-gradient-to-r from-black/25 to-transparent"
@@ -526,7 +503,6 @@ export function LangitHero({
   );
 }
 
-/** Deret 7 hari dengan titik yang "menyala" berurutan. */
 export function TitikMingguan({ days, todayKey }: { days: Record<string, number>; todayKey: (d: Date) => string }) {
   const reduce = useReducedMotion();
   const { tgl } = useTeks();
@@ -560,7 +536,6 @@ export function TitikMingguan({ days, todayKey }: { days: Record<string, number>
   );
 }
 
-// ── Jeda sejenak: latihan napas 1 menit (tarik 4 · tahan 2 · hembus 6) ──
 const FASE_NAPAS = [
   { id: 'tarik', label: 'Tarik napas', detik: 4, skala: 1 },
   { id: 'tahan', label: 'Tahan', detik: 2, skala: 1 },
@@ -570,7 +545,7 @@ const PUTARAN = 5;
 export function JedaSejenak({ nada, kalimat, onClose }: { nada: Nada; kalimat: string[]; onClose: () => void }) {
   const reduce = useReducedMotion();
   const { tr, trBebas } = useTeks();
-  const [langkah, setLangkah] = useState(0); // 0..PUTARAN*3
+  const [langkah, setLangkah] = useState(0);
   const selesai = langkah >= PUTARAN * FASE_NAPAS.length;
   const fase = FASE_NAPAS[langkah % FASE_NAPAS.length];
   const putaran = Math.floor(langkah / FASE_NAPAS.length);
@@ -670,7 +645,6 @@ export function TombolJeda({ onClick, className }: { onClick: () => void; classN
   );
 }
 
-// ── Lembar bertab (Pelajari) ──
 export function LembarTab<T extends string>({
   judul,
   tabs,
@@ -774,7 +748,6 @@ export function LembarTab<T extends string>({
   );
 }
 
-/** Nomor ayat dalam bingkai bintang segi delapan (gaya mushaf). */
 export function NomorAyat({ n, aktif }: { n: number; aktif?: boolean }) {
   return (
     <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center">
@@ -807,7 +780,6 @@ export function NomorAyat({ n, aktif }: { n: number; aktif?: boolean }) {
   );
 }
 
-/** Catatan pribadi (textarea yang menyimpan otomatis setelah berhenti mengetik). */
 export function CatatanPribadi({
   nilai,
   onSimpan,
@@ -821,7 +793,6 @@ export function CatatanPribadi({
   const [v, setV] = useState(nilai);
   const [tersimpan, setTersimpan] = useState(false);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Ketikan yang belum tersimpan ikut disimpan saat lembar ditutup.
   const tunda = useRef<{ v: string; simpan: (v: string) => void } | null>(null);
   useEffect(
     () => () => {

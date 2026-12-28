@@ -9,9 +9,6 @@ import { useInstallPrompt, detectPlatform, isInAppBrowser, isStandaloneDisplay, 
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pemasangan Olahragaku HARUS dari halaman /olahragaku: dialog install browser memasang aplikasi milik
-// halaman yang sedang dibuka (manifest Olahragaku), bukan aplikasi Leosiqra utama. Pola sama dengan
-// InputCepatInstall. Tidak tampil saat sudah dibuka sebagai aplikasi (standalone).
 function InstallBody({ platform }: { platform: Platform }) {
   const { tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
@@ -71,8 +68,7 @@ export function OlahragakuInstall() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // Hanya bisa dideteksi di browser (halaman diprerender statis).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi perangkat & mode standalone setelah hydrate
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlatform(detectPlatform() === 'ios' ? 'ios' : 'android');
     const standalone = isStandaloneDisplay();
     setHidden(standalone);

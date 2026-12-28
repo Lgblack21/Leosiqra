@@ -29,11 +29,7 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Tab di hash URL (#tabungan, #hutang, #barangku) supaya tautan lama (/tabungan, /transactions/debt)
-// bisa diarahkan ke sini.
-
 export type KekayaanTab = 'ringkasan' | 'tabungan' | 'hutang' | 'barangku' | 'koleksi';
-// `short` = label di HP (4 tab harus muat tanpa digeser).
 const TABS: { id: KekayaanTab; label: Teks; short: Teks; icon: typeof PieChart }[] = [
   { id: 'ringkasan', label: 'Ringkasan', short: 'Ringkasan', icon: PieChart },
   { id: 'tabungan', label: 'Tabungan', short: 'Tabungan', icon: PiggyBank },
@@ -140,7 +136,7 @@ export function KekayaanShell() {
 
   const go = (t: KekayaanTab) => {
     if (t !== 'barangku') setAddItem(0);
-    if (t !== 'koleksi') setAddKoleksi(0); // sinyal "tambah barang" jangan terpicu lagi saat tab dibuka ulang
+    if (t !== 'koleksi') setAddKoleksi(0);
     if (t === tab) return;
     window.history.pushState(null, '', t === 'ringkasan' ? window.location.pathname : `#${t}`);
     setTab(t);

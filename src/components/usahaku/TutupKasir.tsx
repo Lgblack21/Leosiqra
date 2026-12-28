@@ -29,7 +29,6 @@ const toneSelisih = (diff: number) =>
       ? 'text-rose-600 dark:text-rose-300'
       : 'text-amber-600 dark:text-amber-300';
 
-// Hitung uang di laci → langsung ketahuan pas, kurang, atau lebih. Saldo kas disamakan dengan hitungan.
 export function TutupKasir({ shop, book, onToast, onKas }: { shop: Shop; book: ShopBook; onToast: (m: string) => void; onKas: () => void }) {
   const alat = useTeks();
   const { tr, trBebas } = alat;

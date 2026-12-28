@@ -46,7 +46,6 @@ import { FlowBoard } from '@/components/kanvas/FlowBoard';
 import { cn } from '@/lib/utils';
 import { useKamusKanvas, useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Rute halaman web → halaman app HP (Capacitor). Yang tidak ada di app tetap memakai halaman web.
 const APP_ROUTES: Record<string, string> = {
   '/kekayaan': '/app/wallet',
   '/cek-keuangan': '/app/cek-keuangan',
@@ -58,7 +57,6 @@ const APP_ROUTES: Record<string, string> = {
   '/ladang': '/app/ladang',
 };
 
-// Nama bawaan ("Dana Darurat", "Dana Darurat 2") ikut bahasa; nama yang diganti user tampil apa adanya.
 const judul = (c: CanvasMeta, { trBebas }: AlatTeks) => {
   const asli = templateById(c.template).title;
   if (c.title === asli) return trBebas(asli);
@@ -358,12 +356,11 @@ export function KanvasApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   );
 }
 
-// ── Papan template ─────────────────────────────────────────────────────────
 const NODE_W = 300;
 const COLORS_HEAD = (i: number) => babColor(i).head;
 const GAP_X = 72;
 const GAP_Y = 90;
-const START = 220; // lebar kartu "Mulai di sini"
+const START = 220;
 const START_H = 190;
 
 type Layout = { pos: Record<string, [number, number]>; rows: string[][] };
@@ -438,7 +435,6 @@ function TemplateBoard({
   const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [narrow, setNarrow] = useState(false);
   const [wide, setWide] = useState(false);
-  // Web ≥768px: panel jawaban menggantikan sidebar (sidebar meluncur keluar, panel meluncur masuk).
   const [side, setSide] = useState(false);
   const [lastOpen, setLastOpen] = useState<string | null>(null);
   useEffect(() => {
@@ -521,7 +517,6 @@ function TemplateBoard({
       latest.current = latest.current ? { ...latest.current, rev } : latest.current;
       setSave(latest.current && latest.current.state !== sent.state ? 'dirty' : 'ok');
     } catch (e) {
-      // Diubah di perangkat lain (rev beda) → pakai versi server; selain itu tandai gagal.
       const server = await canvasService.get(c.id).catch(() => null);
       if (server && server.rev !== c.rev) {
         setCanvas(server);
@@ -886,7 +881,6 @@ function TemplateBoard({
         </aside>
       ) : null}
       {panel && !wide && !narrow && !side ? (
-        // Tablet: kartu melayang di kanan papan — papan tetap terlihat, tidak menutup layar.
         <div className="absolute bottom-3 right-3 top-3 z-30 flex w-[min(380px,calc(100%-24px))] flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_24px_60px_-20px_rgba(15,23,42,.45)] ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
           {panel}
         </div>

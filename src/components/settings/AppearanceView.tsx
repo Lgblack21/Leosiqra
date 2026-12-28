@@ -9,8 +9,6 @@ import { PilihBahasa } from './PilihBahasa';
 import { TemaGrid } from './TemaPicker';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Pengaturan → Tampilan: Tema warna, Mode gelap, Ukuran teks. Disimpan per perangkat (localStorage, sama dengan
-// aplikasi HP). Web masih bertahap — lihat lib/webTheme.ts.
 const MODES: { id: ThemeMode; label: Teks; desc: Teks; icon: React.ElementType; preview: string }[] = [
   {
     id: 'system',

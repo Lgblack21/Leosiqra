@@ -10,8 +10,6 @@ import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
-// Tur aplikasi HP (/app): muncul sekali saat pertama membuka Beranda, bisa
-// diputar ulang dari menu Lainnya (event START_APP_TOUR_EVENT).
 const DONE_KEY = 'leosiqra_app_tour_done';
 export const START_APP_TOUR_EVENT = 'leosiqra:start-app-tour';
 
@@ -101,7 +99,7 @@ const readDone = () => {
   try {
     return localStorage.getItem(DONE_KEY) === '1';
   } catch {
-    return true; // storage diblokir — jangan paksa tur tiap kali dibuka
+    return true;
   }
 };
 
@@ -120,13 +118,10 @@ export function AppTour() {
     try {
       localStorage.setItem(DONE_KEY, '1');
     } catch {
-      /* tidak tersimpan — tur bisa muncul lagi, tidak apa-apa */
     }
     setActive(false);
   }, []);
 
-  // Otomatis sekali di Beranda (bukan di onboarding), beri jeda supaya
-  // konten Beranda sempat tampil dulu.
   useEffect(() => {
     if (pathname !== '/app' || readDone()) return;
     const t = setTimeout(start, 1400);

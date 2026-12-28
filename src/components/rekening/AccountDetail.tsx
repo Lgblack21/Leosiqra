@@ -15,11 +15,6 @@ import { ADJ_MAX_DAYS, adjustDailyPlan, adjustDelta, newAdjustRequestId } from '
 import { cn, formatMoney, isIncomingTransaction } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Detail satu rekening (pindahan dari halaman Kartu Saya yang dihapus):
-// saldo atau limit kartu, siklus tagihan kartu kredit, arus masuk/keluar bulan
-// ini, dan transaksi terakhir. Nominal dalam mata uang rekening itu sendiri.
-// Catatan Hutang/Piutang (type "debt") bukan arus kas, jadi tidak ikut.
-
 const isIn = (t: Transaction) =>
   isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
 
@@ -48,9 +43,8 @@ export function AccountDetail({
   const acc = account;
   const cur = acc?.currency || 'IDR';
   const { toast } = useFeedback();
-  // Form "Sesuaikan saldo": isi saldo sebenarnya (cek m-banking/dompet), selisihnya dicatat.
   const [adjRaw, setAdj] = useState<{ accId: string; actual: string; note: string; rid: string; saving: boolean; error: string; daily: boolean } | null>(null);
-  const adj = adjRaw && adjRaw.accId === acc?.id ? adjRaw : null; // form tidak terbawa ke rekening lain
+  const adj = adjRaw && adjRaw.accId === acc?.id ? adjRaw : null;
   const bukaAdj = () =>
     setAdj({ accId: acc?.id ?? '', actual: '', note: '', rid: newAdjustRequestId(), saving: false, error: '', daily: false });
   const adjActual = adj && adj.actual !== '' ? Number(adj.actual) : null;
@@ -77,7 +71,6 @@ export function AccountDetail({
     }
   };
   const money = (n: number) => (hidden ? '••••••' : formatMoney(n, cur));
-  // Pratinjau "catat harian": sehari setelah transaksi terakhir rekening ini s.d. hari ini (maks 60 hari).
   const adjPlan =
     acc?.id && adj?.daily && adjDelta !== null && adjDelta !== 0 ? adjustDailyPlan(acc.id, cur, adjDelta, transactions) : null;
 

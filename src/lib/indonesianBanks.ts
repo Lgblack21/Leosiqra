@@ -1,8 +1,5 @@
 interface InstitutionEntry {
   domain: string;
-  // Dicocokkan ke awal nama rekening (bukan substring bebas) supaya kata umum
-  // Bahasa Indonesia (mis. "Dana Darurat", "Bank Mega Depan") tidak salah
-  // ke-trigger jadi logo bank/e-wallet.
   aliases: string[];
 }
 
@@ -49,8 +46,6 @@ const EWALLET_ENTRIES: InstitutionEntry[] = [
   { domain: 'revolut.com', aliases: ['revolut'] },
 ];
 
-// Domain yang logonya dilayani Worker /api/logo (resolusi tinggi). WAJIB sama
-// dengan LOGO_DOMAINS di cloudflare/src/index.ts.
 export const LOGO_DOMAINS = new Set([...BANK_ENTRIES, ...EWALLET_ENTRIES].map((e) => e.domain));
 
 const matchDomain = (accountName: string, entries: InstitutionEntry[]): string | null => {
@@ -64,8 +59,6 @@ const matchDomain = (accountName: string, entries: InstitutionEntry[]): string |
   return null;
 };
 
-/** Domain lembaga dari nama rekening (null kalau tidak dikenal) — untuk mencocokkan
- *  rekening yang sudah ada dengan pilihan di pemilih akun. */
 export function institutionDomain(accountName: string, accountType: string): string | null {
   const entries = accountType === 'E-Wallet' ? EWALLET_ENTRIES : BANK_ENTRIES;
   return (
@@ -73,8 +66,6 @@ export function institutionDomain(accountName: string, accountType: string): str
   );
 }
 
-// Bank/e-wallet luar Indonesia (mis. "ABA Khmer") sengaja tidak ada di daftar
-// ini — tetap jatuh ke upload logo manual seperti biasa.
 export function matchIndonesianInstitutionLogo(accountName: string, accountType: string): string | null {
   const entries =
     accountType === 'E-Wallet'
@@ -87,9 +78,6 @@ export function matchIndonesianInstitutionLogo(accountName: string, accountType:
   const domain = matchDomain(accountName, entries);
   if (!domain) return null;
 
-  // Token publishable logo.dev — aman tampil di bundle browser (memang dibuat
-  // untuk dipasang langsung di <img src>). Tanpa token, Google favicon jadi
-  // fallback (resolusi rendah/pecah kalau di-zoom, tapi tetap jalan).
   const token = process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN;
   if (token) {
     return `https://img.logo.dev/${domain}?token=${token}&size=128&format=png`;

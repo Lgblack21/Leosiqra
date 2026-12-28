@@ -10,7 +10,6 @@ export interface GuideFaq {
   a: string;
 }
 
-// Server component: isinya ter-render di HTML statis supaya terbaca crawler tanpa menjalankan JavaScript.
 export function GuideLayout({
   eyebrow,
   title,

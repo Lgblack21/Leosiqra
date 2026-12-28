@@ -31,9 +31,6 @@ const norm = (v: string) =>
     .replace(/^(kota|kab\.?|kabupaten)\s+/, '')
     .replace(/[^a-z0-9]/g, '');
 
-// Jadwal sholat hari ini.
-// - Kab/kota dari daftar API Indonesia → jadwal resmi Kemenag (disimpan per bulan di perangkat).
-// - GPS / kota bawaan → dihitung di perangkat (metode Kemenag, ±1 menit). Lokasi hanya di HP.
 export function JadwalSholat() {
   const teks = useTeks();
   const { tr, trBebas } = teks;
@@ -54,7 +51,6 @@ export function JadwalSholat() {
     };
   }, []);
 
-  // Jadwal resmi: bulan ini + bulan depan (untuk Subuh besok di akhir bulan).
   const monthKey = now ? `${loc?.kotaId}|${now.getFullYear()}-${now.getMonth() + 1}` : '';
   useEffect(() => {
     if (!loc?.kotaId || !now) return;
@@ -74,7 +70,7 @@ export function JadwalSholat() {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup saat kota/bulan berganti
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthKey]);
 
   const gps = async () => {
@@ -95,7 +91,6 @@ export function JadwalSholat() {
     setPilih(false);
   };
 
-  // Waktu hari ini & besok — dari API (resmi) atau hitungan perangkat.
   let hari: Waktu[] = [];
   let besok: Waktu[] = [];
   let resmi = false;

@@ -98,7 +98,6 @@ const usePasal = (kitab: Kitab | undefined, c: number) => {
   return p?.key === key ? p : null;
 };
 
-// Teduh untuk umat Kristen & Katolik — Alkitab TB (© LAI) lewat API Indonesia.
 export function AlkitabHome({
   variant,
   katolik,
@@ -428,7 +427,6 @@ function Beranda({
   );
 }
 
-// ── Renungan harian: ayat + konteks perikop + bahan renungan + langkah kecil + catatan pribadi ──
 function Renungan({
   kitab,
   go,
@@ -448,7 +446,6 @@ function Renungan({
   const ayat = p?.data?.ayat ?? [];
   const i = ayat.findIndex((a) => a.n === hari.a.v);
   const teks = i >= 0 ? ayat[i].teks : null;
-  // Perikop: judul terdekat di atas ayat ini.
   const perikop =
     i >= 0
       ? ayat
@@ -475,7 +472,6 @@ function Renungan({
         setTimeout(() => setToast(''), 2000);
       }
     } catch {
-      /* dibatalkan */
     }
   };
   return (
@@ -650,7 +646,6 @@ function Renungan({
   );
 }
 
-// ── "Pelajari" satu ayat: ayat terkait (OpenBible), konteks perikop, catatan pribadi ──
 function RujukanItem({ r, kitab, go }: { r: Silang; kitab: Kitab[]; go: (b: number, c: number, v?: number) => void }) {
   const { b, tr } = useTeks();
   const [buka, setBuka] = useState(false);
@@ -1014,7 +1009,6 @@ function PasalReader({
     const t = setTimeout(() => boxes.current[startAyat - 1]?.scrollIntoView({ block: 'center' }), 60);
     return () => clearTimeout(t);
   }, [data, startAyat]);
-  // Pasal tercatat selesai saat ayat terakhir terlihat.
   useEffect(() => {
     if (!data?.ayat.length) return;
     const el = boxes.current[data.ayat.length - 1];
@@ -1043,7 +1037,6 @@ function PasalReader({
         setTimeout(() => setToast(''), 2000);
       }
     } catch {
-      /* dibatalkan */
     }
   };
   const idx = list.findIndex((k) => k.id === kitab.id);
@@ -1230,22 +1223,16 @@ function PasalReader({
 }
 
 const SPEEDS = [0.9, 1, 1.2];
-// Teks untuk diucapkan (tampilan tetap persis teks TB):
-// - "ALLAH"/"Allah" dalam Alkitab diucapkan "Alah" (mesin suara cenderung melafalkan "Alloh").
-// - Kata KAPITAL (TUHAN, ALLAH) dibaca sebagai kata biasa, bukan dieja huruf per huruf.
 const ucapan = (t: string) =>
   t
     .replace(/\bALLAH\b|\bAllah\b/g, 'Alah')
     .replace(/\b([A-Z])([A-Z]{2,})\b/g, (_, a: string, b: string) => a + b.toLowerCase());
-// Pilih suara bahasa Indonesia paling natural yang tersedia (Neural/Natural/Online/Google lebih baik dari suara standar).
 const pilihSuara = () => {
   const id = window.speechSynthesis.getVoices().filter((x) => x.lang?.toLowerCase().replace('_', '-').startsWith('id'));
   const skor = (v: SpeechSynthesisVoice) =>
     (/natural|neural/i.test(v.name) ? 4 : 0) + (/online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
   return id.sort((a, b) => skor(b) - skor(a))[0];
 };
-// Suara rekaman server (Google Chirp 3 HD, disimpan di R2) per ayat. null = tidak ada → pakai suara perangkat.
-// Server menolak saat belum aktif / jatah gratis bulan ini habis; sekali ditolak, sesi ini pakai suara perangkat.
 let suaraServerMati = false;
 const ambilSuara = (abbr: string, pasal: number, ayat: number): Promise<string | null> => {
   if (suaraServerMati) return Promise.resolve(null);
@@ -1267,7 +1254,6 @@ const ambilSuara = (abbr: string, pasal: number, ayat: number): Promise<string |
     })
     .catch(() => null);
 };
-// Membacakan ayat demi ayat: suara rekaman server kalau ada, kalau tidak suara bawaan perangkat (Web Speech API).
 function useBacakan(data: Pasal | null, onFocus: (i: number) => void) {
   const bisaPerangkat = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const bisa = typeof window !== 'undefined' && (bisaPerangkat || typeof Audio !== 'undefined');
@@ -1311,7 +1297,7 @@ function useBacakan(data: Pasal | null, onFocus: (i: number) => void) {
     onFocus(i);
     const src = await suara(i);
     if (id !== run.current) return;
-    if (i + 1 < data.ayat.length) void suara(i + 1); // muat ayat berikutnya duluan supaya tidak ada jeda
+    if (i + 1 < data.ayat.length) void suara(i + 1);
     if (src) {
       if (!audio.current) audio.current = new Audio();
       const a = audio.current;
@@ -1329,7 +1315,6 @@ function useBacakan(data: Pasal | null, onFocus: (i: number) => void) {
         await a.play();
         return;
       } catch {
-        // Autoplay ditolak / gagal → lanjut dengan suara perangkat untuk ayat ini.
       }
     }
     pakaiAudio.current = false;

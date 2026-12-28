@@ -8,9 +8,6 @@ import { cn } from '@/lib/utils';
 import { uangRingkas } from './uangRingkas';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kalender cerita. Bulan: tiap tanggal = kartu kecil berisi FOTO hari itu (atau ilustrasinya),
-// kalau tidak ada foto = wajah Leo sesuai mood; nomor tanggal & cuaca di pojok. Tahun: 12 bulan
-// mini berwarna mood/pengeluaran — ketuk bulan untuk membukanya.
 const SPEND = ['#E0E7FF', '#A5B4FC', '#6366F1', '#3730A3'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -53,8 +50,6 @@ export function KalenderView({
     if (y !== year) onYear(y);
   };
 
-  // Tampilan tahun: gulir KOTAK ini saja ke bulan berjalan (scrollIntoView ikut menggulir
-  // halaman yang dikunci → judul atas terpotong).
   const box = useRef<HTMLDivElement>(null);
   const nowMonth = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -263,7 +258,7 @@ export function KalenderView({
                   style={item && !img ? { background: `${m?.color ?? '#C7D2FE'}2e` } : undefined}
                 >
                   {img && (
-                    // eslint-disable-next-line @next/next/no-img-element -- gambar privat dari API
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                   )}
                   {item && !img && <LeoFace mood={item.mood} className="absolute inset-0 m-auto h-[76%] w-[76%]" />}

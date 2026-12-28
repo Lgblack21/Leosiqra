@@ -12,7 +12,6 @@ import {
 import { cn } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Laporan hasil AI (components/ai/LaporAi) ikut tampil di riwayat, tapi tidak dipilih dari formulir ini.
 export const LAPORAN_AI = { id: 'ai', emoji: '🚩', label: 'Laporan AI' } as const;
 export const CATEGORIES: { id: FeedbackCategory; emoji: string; label: string; hint: string; placeholder: string }[] = [
   {
@@ -63,7 +62,6 @@ const STATUS_LABEL: Record<FeedbackItem['status'], { text: string; tone: string 
   },
 };
 
-// Halaman asal (hanya dari leosiqra.com sendiri) — konteks untuk tim saat membaca.
 const sameOriginReferrerPath = () => {
   try {
     const r = document.referrer ? new URL(document.referrer) : null;

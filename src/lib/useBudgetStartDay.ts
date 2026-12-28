@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cloudflareApi } from './cloudflare-api';
 
-// Awal periode anggaran (1–28) dari preferensi akun; satu salinan di memori
-// dibagi semua tampilan anggaran supaya perubahan langsung terlihat.
 const EVENT = 'leosiqra:budget-start-day';
 let shared: number | null = null;
 let loading: Promise<number> | null = null;

@@ -2,8 +2,6 @@ import { KUNCI_DEMO, KUNCI_LOKAL, KUNCI_SESI, type KendaliDemo } from '../lib/de
 import type { Balasan, Pesan } from './server/pekerja';
 import type { Bahasa } from './server/bahasa';
 
-// Dimuat paling awal di halaman aplikasi saat demo aktif. Semua panggilan /api dibelokkan ke server demo
-// di Web Worker, dan penyimpanan browser dipisah supaya akun asli di perangkat ini tidak tersentuh.
 document.currentScript?.remove();
 
 const sesiAsli = window.sessionStorage;
@@ -11,10 +9,8 @@ const lokalAsli = window.localStorage;
 const sesi = sesiAsli.getItem(KUNCI_DEMO) ?? '';
 const fetchAsli = window.fetch.bind(window);
 
-// Setelah keluar, halaman yang sedang ditutup tidak boleh menulis lagi.
 let selesai = false;
 
-// ── Penyimpanan terpisah ────────────────────────────────
 class PenyimpananDemo {
   private isi: Map<string, string>;
   constructor(
@@ -30,7 +26,6 @@ class PenyimpananDemo {
     try {
       sesiAsli.setItem(this.kunci, JSON.stringify(Object.fromEntries(this.isi)));
     } catch {
-      /* penuh: cukup di memori */
     }
   }
   get length() {
@@ -69,11 +64,9 @@ const awalLokal: Record<string, string> = {
 Object.defineProperty(window, 'localStorage', { configurable: true, value: new PenyimpananDemo(KUNCI_LOKAL, awalLokal) });
 Object.defineProperty(window, 'sessionStorage', { configurable: true, value: new PenyimpananDemo(KUNCI_SESI, { 'leosiqra:install-ad-shown': '1' }) });
 
-// Cookie dipakai bersama akun asli (mis. pilihan bahasa), jadi demo hanya boleh membaca.
 const cookieAsli = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
 Object.defineProperty(document, 'cookie', { configurable: true, get: () => cookieAsli?.get?.call(document) ?? '', set: () => undefined });
 
-// Antrean offline & sinyal antartab milik akun asli tidak boleh tercampur.
 const KanalAsli = window.BroadcastChannel;
 if (KanalAsli) window.BroadcastChannel = class extends KanalAsli {
   constructor(nama: string) {
@@ -86,7 +79,6 @@ IDBFactory.prototype.open = function (nama: string, versi?: number) {
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register = () => Promise.reject(new Error('Tidak dipakai di demo.'));
 
-// ── Server demo ─────────────────────────────────────────
 const pekerja = new Worker('/demo/server.js');
 const tunggu = new Map<number, { ok: (b: Balasan) => void; gagal: (e: Error) => void }>();
 let nomor = 0;
@@ -100,7 +92,6 @@ const minta = <T = Extract<Balasan, { ok: true }>>(p: TanpaId<Pesan>, pindah: Tr
 const siarkan = window.BroadcastChannel ? new window.BroadcastChannel('leosiqra-data-sync') : null;
 pekerja.onmessage = ({ data }: MessageEvent<Balasan>) => {
   if ('jenis' in data) {
-    // Transaksi contoh baru masuk: segarkan yang sedang tampil.
     for (const collection of ['transactions', 'accounts']) siarkan?.postMessage({ collection });
     return;
   }
@@ -121,16 +112,13 @@ const keluar = (tujuan = '/') => {
   sesiAsli.removeItem(KUNCI_LOKAL);
   sesiAsli.removeItem(KUNCI_SESI);
   const pergi = () => window.location.assign(tujuan);
-  // Jangan menunggu lama: data yang tertinggal tidak bisa dibuka lagi tanpa penanda dan dibuang pada demo berikutnya.
   void Promise.race([minta({ jenis: 'hapus' }), new Promise((r) => setTimeout(r, 600))]).then(pergi, pergi);
 };
 const siap = minta({ jenis: 'mulai', sesi, bahasa }).then(() => undefined);
 siap.catch((e) => console.error('Demo gagal disiapkan:', e));
 window.__demoLeosiqra = { siap, keluar } satisfies KendaliDemo;
 
-// ── Jaringan ────────────────────────────────────────────
 type Hasil = Extract<Balasan, { body: ArrayBuffer }>;
-// Gambar peraga gerakan memang publik dan tidak terkait akun.
 const milikDemo = (url: URL) => url.origin === location.origin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/fit/gerakan/');
 const ambil = (url: URL, method = 'GET', tipe: string | null = null, body: ArrayBuffer | null = null) =>
   minta<Hasil>({ jenis: 'panggil', isi: { method, url: url.pathname + url.search, tipe, body, bahasa: bacaBahasa() } }, body ? [body] : []);
@@ -146,7 +134,6 @@ window.fetch = async (masuk: RequestInfo | URL, opsi?: RequestInit) => {
   }
   const isi = req.method === 'GET' || req.method === 'HEAD' ? null : await req.arrayBuffer();
   const h = await ambil(url, req.method, req.headers.get('content-type'), isi);
-  // Nomor WhatsApp & email Leosiqra di halaman Hubungi Kami tetap yang asli (data publik, tanpa cookie).
   if (url.pathname === '/api/auth/me' && /\/bantuan\/?$/.test(location.pathname) && h.status === 200) {
     const asli = await fetchAsli('/api/auth/me', { credentials: 'omit' })
       .then((r) => r.json())
@@ -156,7 +143,6 @@ window.fetch = async (masuk: RequestInfo | URL, opsi?: RequestInit) => {
   if (opsi?.signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
   return new Response([204, 304].includes(h.status) ? null : h.body, { status: h.status, headers: { 'content-type': h.tipe } });
 };
-// Unggahan foto tidak ke mana-mana: dikembalikan sebagai gambar yang tersimpan di data demo.
 const unggahDemo = async (opsi?: RequestInit) => {
   const berkas = opsi?.body instanceof FormData ? opsi.body.get('file') : null;
   if (!(berkas instanceof Blob)) return Response.json({ error: { message: 'File tidak terbaca.' } }, { status: 400 });
@@ -170,7 +156,6 @@ const unggahDemo = async (opsi?: RequestInit) => {
 };
 navigator.sendBeacon = () => true;
 
-// <img src="/api/…"> dan tautan unduhan tidak lewat fetch, jadi dibelokkan di sini.
 const blobUrl = new Map<string, Promise<string>>();
 const gambar = (url: URL) => {
   const k = url.pathname + url.search;

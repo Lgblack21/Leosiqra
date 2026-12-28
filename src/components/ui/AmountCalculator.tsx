@@ -7,10 +7,6 @@ import { cn } from '@/lib/utils';
 import { useRecordingPrefs } from '@/lib/useRecordingPrefs';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kalkulator mini untuk kolom nominal (Pengaturan → Keyboard nominal →
-// Kalkulator mini). Hitung "25000+12500×2" lalu "Pakai" mengisi kolomnya.
-// Ekspresi dihitung parser sendiri (tanpa eval), hasil dibulatkan 2 desimal.
-
 const OPS: Record<string, number> = { '+': 1, '−': 1, '×': 2, '÷': 2 };
 
 export const evaluateExpression = (expr: string): number | null => {

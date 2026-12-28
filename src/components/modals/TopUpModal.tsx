@@ -84,14 +84,8 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
       const note =
         formData.note ||
         `${label} ke ${accounts.find((a) => a.id === formData.targetAccountId)?.name || formData.targetAccountId}`;
-      // Kalau kurs gagal dikonversi, jangan kirim amount mentah sebagai
-      // amountIDR — biarkan backend menghitung ulang lewat kurs server-side.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
 
-      // Saldo tiap rekening tersimpan dalam mata uangnya sendiri, jadi delta
-      // ke rekening tujuan HARUS dikonversi ke mata uang rekening tujuan itu
-      // sendiri — bukan ke IDR (convertedAmount selalu IDR, dipakai cuma
-      // untuk amountIDR/ringkasan total, bukan buat update saldo langsung).
       const targetAccount = accounts.find((a) => a.id === formData.targetAccountId);
       const targetCurrency = targetAccount?.currency || 'IDR';
       const canConvertToTarget =
@@ -103,17 +97,9 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
             ? exchangeRateService.convert(amount, formData.currency, targetCurrency, rates)
             : amount;
 
-      // Kalau tujuannya rekening sendiri (bukan Wallet eksternal), ini cuma
-      // uang pindah kantong — jangan dicatat sebagai pemasukan/pengeluaran
-      // beneran (itu bikin dashboard Pemasukan/Pengeluaran naik palsu tiap
-      // kali transfer antar rekening sendiri). Top Up ke Wallet eksternal
-      // (OVO/Gopay/dll, tidak terlacak akunnya) tetap dihitung pengeluaran
-      // karena uangnya beneran keluar dari rekening yang terlacak.
       const isInternalTransfer = !!formData.targetAccountId && formData.targetAccountId !== 'Wallet';
       const sourceType = isInternalTransfer ? 'transfer' : 'pengeluaran';
 
-      // Satu permintaan atomik di server (dua sisi + saldo); tanpa internet (PWA/APK) tersimpan di HP dan
-      // terkirim sendiri. Jalur lama di bawah tinggal untuk rekening kosong / mata uang yang beda dari rekeningnya.
       const sumber = accounts.find((a) => a.id === formData.accountId);
       if (
         sumber &&
@@ -133,7 +119,6 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
         return;
       }
 
-      // Penyimpanan inti — pengeluaran/transfer dari rekening sumber.
       await transactionService.createTransaction({
         userId,
         type: sourceType,
@@ -150,10 +135,6 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
         status: 'VERIFIED',
       });
 
-      // Sinkronisasi lanjutan (pemasukan ke tujuan, ringkasan total, saldo
-      // akun) bersifat non-fatal — pengeluaran sumbernya sudah tersimpan,
-      // jadi kegagalan di sini tidak boleh membuat modal terlihat "gagal
-      // total" dan memicu submit ulang yang bisa membuat catatan dobel.
       try {
         if (isInternalTransfer) {
           await transactionService.createTransaction({
@@ -172,9 +153,6 @@ export const TopUpModal = ({ userId, isOpen, onClose }: TopUpModalProps) => {
           });
         }
 
-        // Transfer antar rekening sendiri tidak menambah/mengurangi total
-        // Pemasukan/Pengeluaran — cuma Top Up ke Wallet eksternal yang benar
-        // benar mengurangi kekayaan yang terlacak.
         if (!isInternalTransfer) {
           await updateMemberTotals(userId, 'pengeluaran', convertedAmount || amount);
         }

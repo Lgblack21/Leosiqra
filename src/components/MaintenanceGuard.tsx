@@ -63,8 +63,6 @@ export default function MaintenanceGuard({ children }: { children: React.ReactNo
     };
   }, []);
 
-  // Normalisasi nomor WhatsApp jadi format internasional tanpa "+"/spasi/strip
-  // (dibutuhkan wa.me) — anggap nomor lokal Indonesia kalau diawali "0".
   const normalizedWhatsApp = useMemo(() => {
     if (!whatsapp) return null;
     let digits = whatsapp.replace(/\D/g, '');
@@ -74,18 +72,14 @@ export default function MaintenanceGuard({ children }: { children: React.ReactNo
     return digits;
   }, [whatsapp]);
 
-  // Rute admin langsung lolos (AdminLayout yang menangani) — hindari flicker/double loading di level global.
   if (isAdminPage) return <>{children}</>;
 
   if (isChecking && settings?.maintenance?.isActive) return null;
 
   if (profile?.role === 'admin') return <>{children}</>;
 
-  // Halaman login selalu terbuka agar admin bisa masuk.
   if (isLoginPage) return <>{children}</>;
 
-  // Maintenance aktif & bukan admin: blokir semua halaman (termasuk landing & register).
-  // Sengaja tanpa tombol/link ke login di layar publik — admin masuk langsung lewat /auth/login.
   if (settings?.maintenance?.isActive) {
     if (settings.maintenance.type === 'code' && settings.maintenance.code) {
       return (

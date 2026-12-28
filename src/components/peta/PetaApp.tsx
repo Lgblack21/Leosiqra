@@ -36,7 +36,6 @@ const dShort = (iso: string, t: AlatTeks) => t.tgl(new Date(iso), { day: 'numeri
 const namaPlace = (p: Place, t: AlatTeks) => namaTampil(p.name, p.txs[0], t.kat);
 const sinceIso = (days: number) => new Date(Date.now() - days * 86400_000).toISOString();
 
-// Peta Belanja: ke mana uangmu dibelanjakan, dari lokasi yang kamu tandai sendiri.
 export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const teks = useTeks();
   const { tr, trBebas, kat } = teks;
@@ -84,7 +83,6 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
   const inPeriod = useMemo(() => (items ?? []).filter((t) => t.date >= sinceIso(days)), [items, days]);
   const allPlaces = useMemo(() => groupPlaces(inPeriod), [inPeriod]);
-  // Rekap per wilayah + pembanding periode sebelumnya (data dimuat 365 hari, jadi "1 tahun" tanpa pembanding).
   const prevPlaces = useMemo(
     () =>
       days >= 365
@@ -159,7 +157,7 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             active: false,
           })),
         ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup saat hari / perhentian aktif berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [trip?.day, trip?.stops.length, activeStop, teks],
   );
   const placeMarkers: MapMarker[] = useMemo(
@@ -173,13 +171,12 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         count: p.visits,
         active: p.key === sel,
       })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup berubah saat isi/pilihan berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [places.map((p) => `${p.key}:${p.total}:${p.visits}`).join('|'), sel, teks],
   );
   const areaMarkers: MapMarker[] = useMemo(
     () =>
       rekap.groups.slice(0, 12).map((g, i) =>
-        // 3D: cukup nomor peringkat supaya tiangnya yang terlihat.
         threeD
           ? { key: g.key, lat: g.lat, lng: g.lng, emoji: String(i + 1), active: g.key === areaSel }
           : {
@@ -201,7 +198,6 @@ export function PetaApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       const g = rekap.groups.find((x) => x.key === key);
       const mm = mapInst;
       if (!g || !mm) return;
-      // 3D: cukup arahkan ke tiangnya, jangan terlalu dekat (tiang setinggi ±2,7 km).
       if (threeD) {
         mm.m.flyTo({ center: [g.lng, g.lat], zoom: 12.8, duration: 700 });
         return;

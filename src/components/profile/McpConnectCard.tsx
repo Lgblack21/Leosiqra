@@ -8,11 +8,6 @@ import { refreshMcpStatus } from '@/lib/mcpStatus';
 import { cn } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Hubungkan akun ke AI agent — Leosiqra MCP (docs/rancangan/mcp.md): token
-// manual untuk Claude Code & klien MCP lain (tahap 1+2), dan koneksi login
-// OAuth dari claude.ai & ChatGPT (tahap 3) yang tampil di daftar yang sama.
-// Dipakai di Profil web & /app/profile (HP) — kelas dark: hanya aktif di AppShell.
-
 const MCP_URL = 'https://www.leosiqra.com/mcp';
 
 interface McpToken {
@@ -61,7 +56,7 @@ export function McpConnectCard() {
         cloudflareApi<{ items: McpActivity[] }>('/api/member/mcp/activity'),
       ]);
       setTokens(t.items);
-      refreshMcpStatus(); // kartu AI di Ladangku & daftar aplikasi ikut diperbarui
+      refreshMcpStatus();
       setCanWrite(t.canWrite);
       setCanWriteMoney(Boolean(t.canWriteMoney));
       setActivity(a.items);
@@ -116,7 +111,6 @@ export function McpConnectCard() {
       setCopied(label);
       setTimeout(() => setCopied(null), 1500);
     } catch {
-      // clipboard ditolak browser — user masih bisa blok & salin manual
     }
   };
 

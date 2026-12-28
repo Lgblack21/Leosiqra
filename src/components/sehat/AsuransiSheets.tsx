@@ -79,7 +79,7 @@ export function InsurerTile({ insurer, name, size = 44 }: { insurer: Insurer | n
         className="flex shrink-0 items-center justify-center rounded-2xl bg-[#fff] shadow-sm ring-1 ring-slate-200/70"
         style={{ width: size, height: size }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- ikon kecil statis di /public, export statis */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={insurer.logo} alt="" className="object-contain" style={{ width: size * 0.74, height: size * 0.74 }} />
       </span>
     );
@@ -248,7 +248,6 @@ function Chips<T extends string>({
   );
 }
 
-// ── Catat biaya kesehatan ──────────────────────────────────────────────────
 export function CostSheet({
   accounts,
   today,
@@ -332,7 +331,6 @@ export function CostSheet({
   );
 }
 
-// ── Pilih perusahaan asuransi ──────────────────────────────────────────────
 function InsurerPicker({
   onPick,
   onClose,
@@ -385,7 +383,6 @@ function InsurerPicker({
   );
 }
 
-// ── Tambah / ubah polis ────────────────────────────────────────────────────
 export function PolicySheet({
   policy,
   preset,
@@ -632,7 +629,6 @@ export function PolicySheet({
   );
 }
 
-// ── Bayar premi ────────────────────────────────────────────────────────────
 export function PaySheet({
   policy,
   accounts,
@@ -701,7 +697,6 @@ export function PaySheet({
   );
 }
 
-// ── Klaim ──────────────────────────────────────────────────────────────────
 export function ClaimSheet({
   claim,
   policies,
@@ -900,7 +895,6 @@ export function ClaimSheet({
   );
 }
 
-// ── Detail perusahaan asuransi ─────────────────────────────────────────────
 export function InsurerSheet({
   insurer,
   onClose,

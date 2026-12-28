@@ -7,7 +7,6 @@ import { LeoFace } from './LeoFace';
 import { longDate, moodOf, storyImageUrl, type StoryYear } from '@/lib/stories';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kumpulan: hari beruntun, jumlah halaman, cari, daftar per bulan (gambar kecil + potongan tulisan).
 export function KumpulanView({
   data,
   onOpen,
@@ -92,7 +91,7 @@ export function KumpulanView({
                     >
                       <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-50 dark:bg-slate-800">
                         {img ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- gambar privat dari API
+                          // eslint-disable-next-line @next/next/no-img-element
                           <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
                           <LeoFace mood={i.mood} className="h-12 w-12" />

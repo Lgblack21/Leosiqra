@@ -18,7 +18,6 @@ export type BoardEdge = { from: string; to: string; width?: number; color?: stri
 export type BoardHandle = {
   fit: () => void;
   center: () => { x: number; y: number };
-  // Geser kamera supaya titik dunia (x, y) ada di kiri-atas layar (dengan jarak), pada zoom k.
   focus: (x: number, y: number, k?: number, animate?: boolean) => void;
 };
 export type Size = { w: number; h: number };
@@ -27,8 +26,6 @@ const MIN_K = 0.2;
 const MAX_K = 1.6;
 const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
 
-// Permukaan tak terbatas: geser latar untuk pan, cubit / Ctrl+scroll untuk zoom, seret kepala
-// kartu (elemen [data-handle]) untuk memindahkan. Ukuran kartu diukur supaya garis & "Rapikan" pas.
 export function Board({
   nodes,
   edges,
@@ -48,12 +45,8 @@ export function Board({
   ref?: Ref<BoardHandle>;
   toolbar?: ReactNode;
   fitOnSizes?: boolean;
-  // Dipanggil sekali saat semua kartu sudah terukur (mis. untuk posisi awal sendiri).
   onReady?: () => void;
-  // Ruang kosong di atas saat "pas layar" (untuk tombol yang melayang di atas papan).
   padTop?: number;
-  // "Pas layar" hanya selebar papan (mulai dari atas, geser ke bawah) — untuk susunan memanjang di HP,
-  // supaya kartu tetap terbaca alih-alih mengecil memuat seluruh tinggi.
   fitWidth?: boolean;
 }) {
   const { tr } = useTeks();
@@ -94,7 +87,7 @@ export function Board({
       y1 = Math.max(y1, n.y + s.h);
     }
     const pad = 24;
-    const bottom = 84; // ruang untuk toolbar zoom di bawah
+    const bottom = 84;
     if (fitWidth) {
       const kw = clampK(Math.min((el.clientWidth - pad * 2) / (x1 - x0), 1));
       setCam({ k: kw, x: (el.clientWidth - (x1 - x0) * kw) / 2 - x0 * kw, y: padTop - y0 * kw });
@@ -120,7 +113,6 @@ export function Board({
         const pad = el.clientWidth < 640 ? 16 : 40;
         const target = { k: nk, x: pad - x * nk, y: 24 - y * nk };
         if (!animate) return setCam(target);
-        // Animasi singkat (easeOutCubic) supaya pindah bab terasa meluncur, bukan melompat.
         const from = camRef.current;
         const t0 = performance.now();
         const step = (now: number) => {
@@ -144,7 +136,6 @@ export function Board({
     [fit],
   );
 
-  // Ukur kartu (offsetWidth/Height = ukuran tata letak, tidak terpengaruh zoom).
   const observers = useRef(new Map<string, HTMLDivElement>());
   const ro = useRef<ResizeObserver | null>(null);
   useEffect(() => {
@@ -202,7 +193,6 @@ export function Board({
     const el = view.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      // Biarkan isian teks yang bisa digulir tetap menggulir.
       if ((e.target as HTMLElement).closest('textarea')) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
@@ -227,7 +217,6 @@ export function Board({
     try {
       view.current?.setPointerCapture(e.pointerId);
     } catch {
-      /* pointer sintetis */
     }
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
@@ -250,7 +239,7 @@ export function Board({
         return;
       }
     }
-    if (target.closest('[data-node]') && !handle) return; // isi kartu: biarkan (pilih teks, gulir)
+    if (target.closest('[data-node]') && !handle) return;
     gesture.current = { kind: 'pan', sx: p.x, sy: p.y, cx: camRef.current.x, cy: camRef.current.y };
     setGrabbing(true);
   };
@@ -323,7 +312,6 @@ export function Board({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        // Fokus ke isian bisa membuat browser menggulir wadah ini; ubah jadi geser kamera supaya tetap konsisten.
         onScroll={(e) => {
           const el = e.currentTarget;
           if (!el.scrollTop && !el.scrollLeft) return;

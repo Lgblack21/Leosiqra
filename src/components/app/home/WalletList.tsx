@@ -23,7 +23,6 @@ const formatBalance = (amount: number, currency: string) => {
   }
 };
 
-// Kartu wallet statis — belum ada halaman detail wallet.
 export function WalletList({ accounts }: WalletListProps) {
   const { tr } = useTeks();
   const [hidden] = useBalanceVisibility();

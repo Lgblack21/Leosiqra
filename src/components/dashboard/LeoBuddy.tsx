@@ -17,10 +17,6 @@ export type LeoTip = {
   action?: { label: string; href?: string; onClick?: () => void };
 };
 
-// ── Otak Leo ──────────────────────────────────────────────────────────────
-// Leo memilih sendiri mau ngapain, ditimbang dari jam, tema hari raya & apa yang baru
-// dia lakukan (tidak mengulang aksi yang sama dua kali berturut-turut). Durasi tiap aksi
-// beda-beda, kadang dia cuma diam memperhatikan kursor (null) — biar tidak terasa berpola.
 type Act = LeoActivity | null;
 const DURATION: Record<LeoActivity | 'idle', [number, number]> = {
   idle: [4000, 8000],
@@ -51,7 +47,6 @@ export function chooseAction(now: Date, theme: HolidayTheme | null, last: Act): 
   const h = now.getHours() + now.getMinutes() / 60;
   const night = h >= 22 || h < 5;
   const morning = h >= 5 && h < 9;
-  // Saat puasa Leo tidak makan siang hari; makan (buka puasa) mulai maghrib.
   const fasting = theme === 'ramadan' && h >= 4.5 && h < 18;
   const meal = !fasting && ((h >= 11 && h < 14) || (h >= 18 && h < 20) || (theme === 'ramadan' && h >= 18 && h < 19.5));
   const w: [Act, number][] = [
@@ -67,7 +62,6 @@ export function chooseAction(now: Date, theme: HolidayTheme | null, last: Act): 
     ['sleep', night ? 7 : 0],
   ];
   if (theme === 'natal') w.push(['snow', 4]);
-  // Malam Tahun Baru Leo begadang nonton kembang api.
   if (theme === 'tahunbaru') w.push(['cheer', night ? 9 : 4]);
   if (theme === 'imlek') w.push(['angpao', 4]);
   const pool = w.filter(([a, n]) => n > 0 && a !== last);
@@ -93,7 +87,6 @@ const actLabel = (a: LeoActivity, theme: HolidayTheme | null): Teks =>
   }) as const)[a];
 const TALK_FOR = 6500;
 
-// "rata-rata", "Rp1,2 jt-an" dst. tidak dipotong di tanda hubung saat teks turun baris.
 const keepHyphenated = (text: string) =>
   text.split(/(\S+-\S+)/).map((part, k) =>
     k % 2 ? (
@@ -105,7 +98,6 @@ const keepHyphenated = (text: string) =>
     ),
   );
 
-// Satu instans untuk semua layar (timer & listener tidak dobel); ukuran maskot lewat mascotClassName.
 export function LeoBuddy({
   tips,
   season,
@@ -117,12 +109,10 @@ export function LeoBuddy({
 }: {
   tips: LeoTip[];
   season: Season | null;
-  // Tema hari raya pemandangan → Leo ikut bereaksi (salju, kembang api, angpao, puasa).
   theme?: HolidayTheme | null;
   size?: number;
   className?: string;
   mascotClassName?: string;
-  // Teman yang duduk di samping Leo (mis. hewan shio saat Imlek).
   companion?: ReactNode;
 }) {
   const { tr } = useTeks();
@@ -131,17 +121,15 @@ export function LeoBuddy({
   const [pets, setPets] = useState(0);
   const tip = tips.length > 0 ? tips[i % tips.length] : null;
 
-  // Daftar kata berubah (data dimuat ulang) → mulai dari yang pertama lagi.
   const key = tips.map((t) => t.id).join('|');
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset urutan saat isi berubah
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setI(0);
   }, [key]);
 
   const [activity, setActivity] = useState<LeoActivity | null>(null);
   const [thought, setThought] = useState('💭');
   const [talking, setTalking] = useState(false);
-  // Ganti key → LeoMascot dipasang ulang → melambai lagi (dipakai saat user kembali ke tab).
   const [greetKey, setGreetKey] = useState(0);
   useEffect(() => {
     if (reduce) return;
@@ -158,7 +146,6 @@ export function LeoBuddy({
       timer = setTimeout(step, lo + Math.random() * (hi - lo));
     };
     timer = setTimeout(step, 1800);
-    // Balik ke tab setelah pergi agak lama → Leo menyapa (melambai) lalu lanjut sendiri.
     let hiddenAt = 0;
     const onVis = () => {
       if (document.hidden) hiddenAt = Date.now();

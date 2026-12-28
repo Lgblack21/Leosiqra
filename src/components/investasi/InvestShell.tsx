@@ -14,8 +14,6 @@ import { TabBelajar } from '@/components/investasi/TabBelajar';
 import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Tab disimpan di hash URL (#kabar) supaya tombol kembali browser & tautan langsung bekerja.
-
 export type InvestTab = 'investasiku' | 'kabar' | 'sbn' | 'belajar';
 const TABS: { id: InvestTab; label: Teks; title: Teks; icon: typeof Sparkles }[] = [
   { id: 'investasiku', label: 'Investasiku', title: 'Investasiku', icon: Sparkles },

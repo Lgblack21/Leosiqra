@@ -13,9 +13,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useKamusOlahraga, useTeks } from '@/lib/bahasa/teks';
 
-// Tab Latihan: latihan hari ini dari program aktif, catat latihan bebas, riwayat, dan perpustakaan gerakan.
-// Perpustakaan & catat latihan boleh untuk semua akun; latihan terjadwal butuh program (PRO + koin).
-
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const KATEGORI: { key: GerakanKategori | 'semua'; label: string }[] = [
   { key: 'semua', label: 'Semua' },

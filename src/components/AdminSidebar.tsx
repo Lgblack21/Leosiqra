@@ -53,7 +53,6 @@ const adminMenuGroups = [
 export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  // Grup yang berisi halaman aktif ikut terbuka (mis. buka /admin/ai langsung).
   const [openGroups, setOpenGroups] = useState<string[]>(() => [
     'Manajemen',
     ...adminMenuGroups

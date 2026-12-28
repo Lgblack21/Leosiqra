@@ -1,10 +1,3 @@
-// Tanggal merah Indonesia: libur nasional + cuti bersama sesuai SKB 3 Menteri (bukan perkiraan).
-// Sumber utama: API Indonesia lewat Worker (/api/member/libur, ter-update otomatis). Daftar di bawah =
-// cadangan bawaan bila API belum aktif/gangguan.
-//   2026: SKB Menag 1497/2025, Menaker 2/2025, MenPANRB 5/2025 (19 Sep 2025) — setneg.go.id
-//   2027: SKB Menag 1205/2026, Menaker 3/2026, MenPANRB 2/2026 (15 Sep 2026) — kemenag.go.id
-// Tanggal hari raya Hijriah bisa disesuaikan lewat Keputusan Menteri Agama — perbarui di sini bila berubah.
-// Tambah tahun baru setiap SKB terbit (biasanya September tahun sebelumnya).
 export type JenisLibur = 'libur' | 'cuti';
 export type HariLibur = { date: string; nama: string; jenis: JenisLibur };
 
@@ -12,7 +5,6 @@ const L = (date: string, nama: string): HariLibur => ({ date, nama, jenis: 'libu
 const C = (date: string, nama: string): HariLibur => ({ date, nama, jenis: 'cuti' });
 
 const BAWAAN: HariLibur[] = [
-  // ── 2026 ──
   L('2026-01-01', 'Tahun Baru 2026 Masehi'),
   L('2026-01-16', 'Isra Mikraj Nabi Muhammad SAW'),
   C('2026-02-16', 'Tahun Baru Imlek 2577 Kongzili'),
@@ -38,7 +30,6 @@ const BAWAAN: HariLibur[] = [
   L('2026-08-25', 'Maulid Nabi Muhammad SAW'),
   C('2026-12-24', 'Kelahiran Yesus Kristus (Natal)'),
   L('2026-12-25', 'Kelahiran Yesus Kristus (Natal)'),
-  // ── 2027 ──
   L('2027-01-01', 'Tahun Baru 2027 Masehi'),
   L('2027-01-05', 'Isra Mikraj Nabi Muhammad SAW'),
   C('2027-02-05', 'Tahun Baru Imlek 2578 Kongzili'),
@@ -66,7 +57,6 @@ const BAWAAN: HariLibur[] = [
   L('2027-12-25', 'Kelahiran Yesus Kristus (Natal)'),
   L('2027-12-26', 'Isra Mikraj Nabi Muhammad SAW'),
 ];
-// Data aktif = bawaan, lalu per tahun diganti data API bila berhasil dimuat.
 let data: HariLibur[] = BAWAAN;
 let BY_DATE = new Map<string, HariLibur[]>();
 const sumber = new Map<number, 'api' | 'bawaan'>();
@@ -87,7 +77,6 @@ export const liburStore = {
   },
   versi: () => versi,
 };
-/** Ganti data satu tahun dengan hasil API (urut tanggal). Daftar kosong diabaikan. */
 export function pakaiDataApi(tahun: number, list: HariLibur[]) {
   const valid = list.filter((h) => h.date.startsWith(`${tahun}-`));
   if (!valid.length) return;
@@ -100,7 +89,6 @@ export function pakaiDataApi(tahun: number, list: HariLibur[]) {
   subs.forEach((l) => l());
 }
 
-/** YYYY-MM-DD menurut kalender lokal. */
 export const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const parseYmd = (s: string) => {
@@ -115,10 +103,8 @@ const addDays = (d: Date, n: number) => {
 
 export const liburPada = (d: Date | string) => BY_DATE.get(typeof d === 'string' ? d.slice(0, 10) : ymd(d)) ?? [];
 export const isAkhirPekan = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
-/** Data tanggal merah untuk tahun ini tersedia? (kalau tidak, hanya akhir pekan yang diketahui). */
 export const adaData = (d: Date) => tahunTersedia().includes(d.getFullYear());
 export const isHariKerja = (d: Date) => !isAkhirPekan(d) && liburPada(d).length === 0;
-/** Hari kerja terakhir SEBELUM tanggal ini (untuk transfer/bayar lebih awal). */
 export const hariKerjaSebelum = (d: Date) => {
   let x = addDays(d, -1);
   for (let i = 0; i < 20 && !isHariKerja(x); i++) x = addDays(x, -1);
@@ -126,7 +112,6 @@ export const hariKerjaSebelum = (d: Date) => {
 };
 
 export type Rentang = { mulai: Date; selesai: Date; hari: number; libur: HariLibur[] };
-/** Rentang hari tidak bekerja berturut-turut (akhir pekan + tanggal merah) yang memuat tanggal merah. */
 export function rentangLibur(from: Date, toExclusive: Date): Rentang[] {
   const out: Rentang[] = [];
   let cur: Rentang | null = null;
@@ -144,7 +129,6 @@ export function rentangLibur(from: Date, toExclusive: Date): Rentang[] {
   if (cur?.libur.length) out.push(cur);
   return out;
 }
-/** Tanggal merah berikutnya (mulai hari ini) beserta rentang liburnya. */
 export function liburBerikutnya(now = new Date()) {
   const today = parseYmd(ymd(now));
   const list = rentangLibur(today, addDays(today, 400));

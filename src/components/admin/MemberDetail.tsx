@@ -5,10 +5,6 @@ import { MessageCircle, ShieldCheck, Smartphone, History, KeyRound, Loader2 } fr
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { Modal } from '@/components/ui/Modal';
 
-// Data member untuk admin — termasuk bahan verifikasi identitas (mis. sebelum membantu member
-// yang tidak bisa menerima kode email). Server sengaja TIDAK mengirim sandi, PIN, kode OTP,
-// saldo, atau nominal transaksi; yang tampil hanya hal yang bisa ditanyakan balik ke member.
-
 export type MemberDetailRow = {
   id: string;
   name?: string;
@@ -188,9 +184,6 @@ function Isi({ row }: { row: MemberDetailRow }) {
   );
 }
 
-// Bantu member yang tidak bisa menerima kode email (mis. HP lama hilang & email tidak bisa dibuka):
-// izin sekali pakai 30 menit untuk masuk dari HP/perangkat baru. Admin wajib mencentang minimal 3
-// pemeriksaan identitas yang cocok dan menulis catatan; semuanya tercatat di riwayat admin.
 const CEK: { id: string; label: string }[] = [
   { id: 'wa_terdaftar', label: 'Dihubungi lewat nomor WA terdaftar' },
   { id: 'email_terdaftar', label: 'Member menyebut email terdaftar dengan benar' },

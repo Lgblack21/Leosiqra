@@ -12,14 +12,6 @@ import { NumberInput } from '@/components/ui/NumberInput';
 import { useFeedback } from '@/components/ui/Feedback';
 import { TeksBebas, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Pengaturan → Pengingat. Dikirim sebagai notifikasi push oleh cron Worker
-// (±10 menit dari waktunya). Kalau ada nominal, mengetuk notifikasi membuka
-// Input Cepat yang sudah terisi — tetap dicek & disimpan user sendiri.
-// Dipakai juga di /app/notifikasi: varian dark: hanya aktif di /app. Aplikasi
-// native (HP & tablet) tidak punya web push → status izin push FCM yang dipakai.
-// Web/PWA: izin sudah diberi → langganan dipasang otomatis (syncPushSubscription),
-// banner cuma muncul kalau memang butuh ketukan / izin diblokir.
-
 const REPEATS: { id: ReminderRepeat; label: Teks }[] = [
   { id: 'none', label: 'Sekali' },
   { id: 'weekly', label: 'Tiap minggu' },
@@ -27,7 +19,6 @@ const REPEATS: { id: ReminderRepeat; label: Teks }[] = [
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');
-// Date → nilai <input type="datetime-local"> (waktu lokal perangkat).
 const toLocalInput = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const at = (days: number, h: number, m = 0) => {
@@ -189,7 +180,6 @@ export function RemindersView() {
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState('');
   const [push, setPush] = useState<PushState | null>(null);
-  // Aplikasi native: status izin push FCM (null = bukan native / belum dicek).
   const [native, setNative] = useState<Awaited<ReturnType<typeof nativePushStatus>> | null>(null);
   const [enabling, setEnabling] = useState(false);
 

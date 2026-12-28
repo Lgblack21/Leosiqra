@@ -21,7 +21,6 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
   const [addedCodes, setAddedCodes] = useState<Set<string>>(new Set());
   const [addingCode, setAddingCode] = useState<string | null>(null);
 
-  // Fallback manual untuk mata uang yang tidak ada di daftar (mis. kripto baru).
   const [showManual, setShowManual] = useState(false);
   const [manual, setManual] = useState({ code: '', name: '', symbol: '' });
   const [savingManual, setSavingManual] = useState(false);
@@ -31,7 +30,6 @@ export const CurrencyModal = ({ isOpen, onClose }: CurrencyModalProps) => {
     return () => unsub();
   }, []);
 
-  // Ambil mata uang yang sudah dimiliki user, supaya bisa ditandai "sudah ditambahkan".
   useEffect(() => {
     if (!isOpen || !user) return;
     const unsub = currencyService.getUserCurrencies(user.uid, (data) => {

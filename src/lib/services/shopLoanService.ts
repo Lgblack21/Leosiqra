@@ -1,14 +1,10 @@
 import { cloudflareApi } from '../cloudflare-api';
 
-// Akun pemilik → /api/member/shops; akun tim Petugas (/tim) → /api/staff/shops (izin terbatas di Worker).
 let ROOT = '/api/member/shops';
 export const setLoanApiRoot = (root: '/api/member/shops' | '/api/staff/shops') => {
   ROOT = root;
 };
 import { notifyCollectionChanged } from '../cf-firestore';
-
-// Usahaku › jenis Pinjaman (Worker /api/member/shops/:id/pinjaman, migrasi 0048).
-// Uang lewat buku usaha (kas): pinjam_cair (kas −), pinjam_admin (kas +), angsuran (kas +).
 
 export type Borrower = {
   id: string;
@@ -16,7 +12,6 @@ export type Borrower = {
   wa: string | null;
   note: string | null;
   archived: boolean;
-  /** Anggota (migrasi 0049). registered = sudah daftar lengkap & setuju → boleh diberi pinjaman. */
   memberNo: string | null;
   address: string | null;
   job: string | null;
@@ -25,12 +20,9 @@ export type Borrower = {
   hasPhoto: boolean;
   hasKtp: boolean;
   updatedAt: string;
-  /** Saldo simpanan anggota (dipotong saat pinjaman cair − yang sudah diambil/dipakai bayar). */
   savings: number;
-  /** Bagian yang dikunci sampai pinjamannya lunas (peruntukan "lunas"/"akhir"). Yang bisa diambil = savings − savingsLocked. */
   savingsLocked: number;
 };
-/** Peruntukan simpanan: bebas = tabungan (ambil kapan saja), lunas = dikembalikan setelah lunas, akhir = bayar cicilan terakhir. */
 export type PeruntukanSimpanan = 'bebas' | 'lunas' | 'akhir';
 export type Frekuensi = 'harian' | 'mingguan' | 'bulanan';
 export type MemberFile = 'foto' | 'ktp';
@@ -53,13 +45,10 @@ export type Loan = {
   closedAt: string | null;
   paid: number;
   lastPaid: string | null;
-  /** Tabungan yang dipotong saat cair & potongan pelunasan (sudah mengurangi total). */
   savings: number;
   savingsPolicy: PeruntukanSimpanan | null;
-  /** Simpanan pinjaman ini yang sudah dipakai bayar angsuran. */
   savingsUsed: number;
   discount: number;
-  /** Jaminan (opsional, migrasi 0049). Foto privat — hanya jumlahnya yang dikirim. */
   collateral: Collateral | null;
 };
 export type Collateral = { jenis: string; ket: string; nilai: number | null; photoCount: number; returnedAt: string | null };
@@ -72,19 +61,14 @@ export const JENIS_JAMINAN: [string, string][] = [
   ['lainnya', 'Lainnya'],
 ];
 export type LoanPayment = { id: string; loanId: string; date: string; amount: number; accountId: string | null; createdAt: string; byName?: string | null; fromSavings?: boolean };
-/** Bayar bunga saja (pinjaman bulanan): pendapatan jasa, tidak mengurangi sisa; jadwal yang belum dibayar mundur 1 bulan. */
 export type LoanBunga = { id: string; loanId: string; date: string; amount: number; admin: number; due: string | null; accountId: string | null; createdAt: string; byName?: string | null; fromSavings?: boolean };
-/** Hadiah / THR anggota (biaya "Hadiah anggota", kas keluar). */
 export type LoanHadiah = { id: string; borrowerId: string; date: string; amount: number; note: string | null; jenis: string; level: string | null; createdAt: string };
 export type LoanReportRow = Loan & { borrowerName: string; borrowerWa: string | null; paidBefore: number; paidTo: number };
 export type LoanReport = { range: { from: string; to: string }; today: string; loans: LoanReportRow[]; payments: LoanPayment[]; bunga: LoanBunga[]; dendas: LoanDenda[]; truncated: boolean };
 export type LoanBook = { today: string; memberReady: boolean; collateralReady: boolean; loadedAt: number; borrowers: Borrower[]; loans: Loan[]; payments: LoanPayment[]; bunga: LoanBunga[]; hadiah: LoanHadiah[]; denda: DendaSetting; dendas: LoanDenda[]; pegang: Pegang | null };
-/** Denda telat: mati sampai pemilik menyalakan. ready = tabel pengaturannya sudah ada (migrasi 0055). */
 export type DendaSetting = { on: boolean; satuan: 'rp' | 'persen'; nilai: number; per: 'hari' | 'angsuran'; toleransi: number; maks: number; ready: boolean };
 export const DENDA_MATI: DendaSetting = { on: false, satuan: 'rp', nilai: 0, per: 'hari', toleransi: 0, maks: 0, ready: false };
-/** Denda yang sudah diterima (di luar angsuran, tidak mengurangi sisa). dues = jadwal telat yang didenda. */
 export type LoanDenda = { id: string; loanId: string; date: string; amount: number; dues: string[]; payId: string | null; byName: string | null };
-/** Uang tunai usaha yang sedang dipegang akun tim ini. null = pemilik belum memakai setoran tim. */
 export type Pegang = { held: number; last: { date: string; amount: number } | null };
 export type AnggotaSetoran = { id: string; name: string; role: string; active: boolean; kasId: string | null; kasName: string | null; held: number };
 export type RekapTim = { date: string; staffId: string | null; type: string; n: number; total: number };
@@ -114,7 +98,6 @@ export const dendasDariServer = (v: unknown): LoanDenda[] =>
       const x = JSON.parse(String(d.dues ?? '[]'));
       if (Array.isArray(x)) dues = x.filter((s): s is string => typeof s === 'string');
     } catch {
-      /* rincian rusak → kosong */
     }
     return { id: String(d.id), loanId: String(d.ref_id ?? ''), date: String(d.date ?? ''), amount: num(d.amount), dues, payId: str(d.pay_id), byName: str(d.by_name) };
   });
@@ -125,7 +108,6 @@ const loanFromRow = (r: Row): Loan => {
     const v = JSON.parse(String(r.due_dates_json ?? '[]'));
     if (Array.isArray(v)) dueDates = v.filter((d): d is string => typeof d === 'string');
   } catch {
-    /* jadwal rusak → kosong */
   }
   return {
     id: String(r.id),
@@ -241,7 +223,6 @@ export const shopLoanService = {
       })),
     };
   },
-  /** Foto diri / KTP anggota (R2 privat, hanya pemilik yang login). v = penanda versi supaya tidak pakai cache lama. */
   memberFileUrl: (shopId: string, b: Pick<Borrower, 'id' | 'updatedAt'>, kind: MemberFile) =>
     `${ROOT}/${shopId}/pinjaman/peminjam/${b.id}/${kind}?v=${encodeURIComponent(b.updatedAt)}`,
   async uploadMemberFile(shopId: string, id: string, kind: MemberFile, imageBase64: string) {
@@ -283,9 +264,7 @@ export const shopLoanService = {
       date: string;
       dueDates: string[];
       accountId: string;
-      /** Total kembali yang diisi sendiri (angsuran terakhir boleh lebih kecil). */
       total?: number;
-      /** Simpanan dipotong saat uang diserahkan + peruntukannya. */
       savings?: number;
       savingsPolicy?: PeruntukanSimpanan;
       note?: string;
@@ -331,7 +310,6 @@ export const shopLoanService = {
     changed();
     return r;
   },
-  /** Setoran tim + rekap per petugas (khusus pemilik). */
   async tim(shopId: string, range: { from: string; to: string } | null): Promise<TimPinjaman> {
     const r = await cloudflareApi<Row>(`${ROOT}/${shopId}/pinjaman/tim${range ? `?from=${range.from}&to=${range.to}` : ''}`);
     return {
@@ -369,7 +347,6 @@ export const shopLoanService = {
     await cloudflareApi(`${ROOT}/${shopId}/pinjaman/denda`, { method: 'PUT', json: d });
     changed();
   },
-  /** Bayar bunga saja: sisa tetap, jadwal yang belum dibayar mundur 1 bulan. Admin perpanjangan opsional. */
   async payBunga(shopId: string, loanId: string, input: { requestId: string; amount: number; admin?: number; accountId: string; date?: string; fromSavings?: boolean }) {
     const r = await cloudflareApi<{ id: string; nextDue: string }>(`${ROOT}/${shopId}/pinjaman/loans/${loanId}/bunga`, {
       method: 'POST',
@@ -389,7 +366,6 @@ export const shopLoanService = {
     await cloudflareApi(`${ROOT}/${shopId}/pinjaman/loans/${loanId}/bunga/${bungaId}`, { method: 'DELETE' });
     changed();
   },
-  /** Hadiah / THR untuk anggota yang lancar (kas keluar, dicatat sebagai biaya "Hadiah anggota"). */
   async beriHadiah(shopId: string, borrowerId: string, input: { requestId: string; amount: number; accountId: string; jenis: 'hadiah' | 'thr'; note?: string; level?: string; poin?: number }) {
     await cloudflareApi(`${ROOT}/${shopId}/pinjaman/peminjam/${borrowerId}/hadiah`, {
       method: 'POST',
@@ -397,7 +373,6 @@ export const shopLoanService = {
     });
     changed();
   },
-  /** Anggota mengambil tabungannya (kas keluar). */
   async tarikTabungan(shopId: string, borrowerId: string, input: { requestId: string; amount: number; accountId: string }) {
     await cloudflareApi(`${ROOT}/${shopId}/pinjaman/peminjam/${borrowerId}/tarik`, {
       method: 'POST',

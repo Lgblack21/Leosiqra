@@ -1,19 +1,13 @@
 import type { Teks } from '@/lib/bahasa/teks';
 import type { ShopChannels } from '@/lib/services/shopService';
 
-// Jenis toko Usahaku (= SHOP_KINDS di Worker). Daftar ini TERBUKA: jenis baru cukup tambah satu entri
-// (nama, emoji, contoh, jalur jualan bawaan, dipakai stok?) — alur kasir tidak berubah.
-// Keputusan Bos 2026-11-10: docs/rancangan/usahaku-pembukuan.md bagian 2.
 export type ShopKind = {
   id: string;
   label: Teks;
   emoji: string;
   contoh: Teks;
-  /** Jalur jualan yang dinyalakan saat jenis ini dipilih (bisa diubah di Pengaturan). */
   channels: ShopChannels;
-  /** Tampilkan tab Stok bahan/barang. */
   stok: boolean;
-  /** Petunjuk singkat di Beranda. */
   tip: Teks;
 };
 
@@ -138,7 +132,6 @@ export const SHOP_KINDS: ShopKind[] = [
 ];
 export const kindOf = (id?: string | null) => SHOP_KINDS.find((k) => k.id === id) ?? null;
 
-/** Pilihan jalur yang bisa ditambahkan di Pengaturan. */
 export const CHANNEL_SUGGEST: ShopChannels = {
   langsung: ['Offline', 'WhatsApp', 'Instagram', 'TikTok', 'Facebook', 'Website', 'Telepon', 'Transfer klien'],
   marketplace: ['Shopee', 'Tokopedia', 'TikTok Shop', 'Lazada', 'Blibli', 'GoFood', 'GrabFood', 'ShopeeFood', 'itemku'],
@@ -153,7 +146,6 @@ export const PAY_METHODS = [
 ] as const;
 export const payLabel = (id?: string | null) => (id === 'bon' ? 'Bon' : (PAY_METHODS.find((p) => p.id === id)?.label ?? ''));
 
-/** Tombol cepat biaya marketplace — hanya mengisi NAMA biaya; nominal diketik sendiri. */
 export const FEE_CHIPS = ['Biaya admin', 'Biaya layanan', 'Ongkir', 'Voucher toko', 'Komisi affiliate', 'Biaya lainnya'];
 
 export const ACCOUNT_KINDS = [
@@ -165,7 +157,6 @@ export const ACCOUNT_KINDS = [
 ] as const;
 export const accountEmoji = (kind: string) => ACCOUNT_KINDS.find((k) => k.id === kind)?.emoji ?? '💵';
 
-/** Jalur aktif toko: yang tersimpan, atau bawaan jenis toko, atau umum. */
 export const channelsOf = (shop: { kind?: string; channels: ShopChannels }): ShopChannels => {
   if (shop.channels.langsung.length || shop.channels.marketplace.length) return shop.channels;
   return kindOf(shop.kind)?.channels ?? { langsung: ['Offline', 'WhatsApp', 'Instagram'], marketplace: [] };

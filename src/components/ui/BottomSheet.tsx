@@ -8,25 +8,14 @@ interface BottomSheetProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
-  /** Konten yang nempel di bawah, di luar area scroll — dipakai buat keypad
-   * numerik AddTransactionSheet yang harus tetap kelihatan sementara
-   * kategori/rekening/catatan di atasnya bisa di-scroll. */
   footer?: React.ReactNode;
-  /** Tanpa padding & pegangan menimpa konten — untuk sheet yang punya panel
-   * berwarna sampai pinggir (AddTransactionSheet). */
   bare?: boolean;
 }
 
-// Threshold buat swipe-to-dismiss: cukup salah satu terpenuhi (jarak geser
-// jauh ATAU geseran cepat) — dua-duanya harus dipenuhi bikin dismiss terasa
-// "berat"/tidak responsif di HP.
 const DISMISS_OFFSET = 120;
 const DISMISS_VELOCITY = 500;
 
 export function BottomSheet({ isOpen, onClose, title, children, footer, bare }: BottomSheetProps) {
-  // Kunci scroll body hanya selama terbuka, lalu kembalikan nilai sebelumnya —
-  // sheet bertumpuk (mis. Kategori baru di atas Catat transaksi) tidak boleh
-  // membuka kunci milik sheet di bawahnya.
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.body.style.overflow;

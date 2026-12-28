@@ -58,12 +58,8 @@ import { isNativeApp } from '@/lib/pwaInstall';
 import { nativePushStatus, requestNativePush } from '@/lib/nativePush';
 import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Bagian akun di panel Pengaturan: Kontak, Keamanan (password, 2FA, perangkat),
-// Notifikasi, Aplikasi terhubung (MCP), Input Cepat, dan Atur ulang data.
-
 export type AccountView = 'kontak' | 'keamanan' | 'notifikasi' | 'ai' | 'lainnya' | 'reset';
 
-// Jam pengingat tutup hari: tiap 30 menit 18:00–23:00 (cron tiap 10 menit di Worker).
 const REMINDER_TIMES = Array.from(
   { length: 11 },
   (_, i) => `${String(18 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
@@ -153,7 +149,6 @@ function Row({
 const pill =
   'shrink-0 rounded-full bg-white px-4 py-2 fs-14 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-60';
 
-// Profil yang dibutuhkan bagian ini (email, HP, alamat, status 2FA).
 function useAccountProfile() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState({ email: '', phone: '', address: '', twoFactorEnabled: false });
@@ -196,7 +191,6 @@ function KontakView() {
     if (!user) return;
     setSaving(true);
     try {
-      // Hanya kontak — nama/foto/username diubah di Ubah profil.
       await setDoc(
         doc(db, 'users', user.uid),
         { phone: profile.phone, address: profile.address, updatedAt: new Date() },
@@ -421,7 +415,6 @@ function NotifikasiView() {
   const [pushLoading, setPushLoading] = useState(false);
   const [pushError, setPushError] = useState('');
   const [blocked, setBlocked] = useState(false);
-  // Aplikasi native (tablet pakai tampilan ini): push lewat FCM, bukan web push.
   const [native, setNative] = useState<Awaited<ReturnType<typeof nativePushStatus>> | null>(null);
   const [reminder, setReminder] = useState<{ on: boolean; time: string } | null>(null);
   const [reminderSaving, setReminderSaving] = useState(false);
@@ -430,7 +423,6 @@ function NotifikasiView() {
   const [reportAvailable, setReportAvailable] = useState(false);
   const [reportLoading, setReportLoading] = useState(true);
   const [reportError, setReportError] = useState('');
-  // Jenis push yang boleh dikirim ($.prefs.notify; default semua nyala).
   const [notify, setNotify] = useState<Record<NotifyKey, boolean> | null>(null);
   const [notifySaving, setNotifySaving] = useState<NotifyKey | null>(null);
   const [notifyError, setNotifyError] = useState('');
@@ -444,7 +436,6 @@ function NotifikasiView() {
         setPushOn(s === 'granted');
       });
     } else {
-      // Izin sudah "granted" → langganan dipasang otomatis di sini.
       void syncPushSubscription().then((s) => {
         setPushOn(s === 'aktif');
         setBlocked(s === 'diblokir');
@@ -826,7 +817,6 @@ function AturUlangView() {
         json: user?.hasPassword !== false ? { currentPassword: pw } : {},
       });
       setDone(true);
-      // Muat ulang penuh supaya cache data di klien ikut bersih.
       setTimeout(() => {
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = '/dashboard';
@@ -941,8 +931,6 @@ function AturUlangView() {
   );
 }
 
-// Sinkron cloud: semua data sudah tersimpan di server saat dicatat; tombol
-// ini mengambil ulang data terbaru (mis. dari app HP / Shortcut) ke layar ini.
 export function CloudSyncSection() {
   const { tr, tgl } = useTeks();
   const { toast } = useFeedback();
@@ -992,7 +980,6 @@ export function CloudSyncSection() {
   );
 }
 
-// Simpan foto struk hasil scan AI sebagai lampiran transaksi (prefs di server).
 export function AttachmentPrefSection() {
   const { tr } = useTeks();
   const { toast } = useFeedback();

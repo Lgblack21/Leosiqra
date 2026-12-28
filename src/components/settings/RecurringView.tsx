@@ -12,9 +12,6 @@ import { RecurringFormModal } from '@/components/recurring/RecurringFormModal';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Transaksi rutin. Pemasukan/Pengeluaran yang dicatat
-// otomatis tiap jatuh tempo. Setoran tabungan otomatis dikelola di Target.
-
 const daysUntil = (d: Date) => {
   const a = new Date();
   a.setHours(0, 0, 0, 0);
@@ -61,7 +58,6 @@ export function RecurringView({ openTarget }: { openTarget: () => void }) {
     .filter((r) => r.type !== 'Tabungan')
     .sort((a, b) => new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime());
   const savingsCount = (items ?? []).filter((r) => r.type === 'Tabungan' && Number(r.amount) > 0).length;
-  // Ringkasan per bulan hanya untuk rekening IDR (mata uang lain tidak dijumlah mentah).
   const monthly = (kind: string) =>
     list
       .filter((r) => r.type === kind && r.status !== 'PAUSED' && currencyOf(r.accountId) === 'IDR')

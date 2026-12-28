@@ -1,11 +1,6 @@
-// Olahragaku — perpustakaan 40 gerakan inti untuk pemula & IMT tinggi. Lihat docs/rancangan/olahragaku.md bagian 5.
-// Teks buatan sendiri (bahasa awam), bukan nasihat medis. MET mengikuti kisaran Compendium of Physical Activities.
-// hindariKalau = kondisi (dari KONDISI di types.ts) yang membuat gerakan ini sebaiknya dilewati.
-
 import type { Gerakan } from './types';
 
 export const GERAKAN: Gerakan[] = [
-  // ── Kardio ────────────────────────────────────────────────────────────────
   {
     key: 'jalan-kaki',
     nama: 'Jalan Kaki Santai',
@@ -315,7 +310,6 @@ export const GERAKAN: Gerakan[] = [
     hindariKalau: [],
   },
 
-  // ── Kekuatan ──────────────────────────────────────────────────────────────
   {
     key: 'squat-kursi',
     nama: 'Duduk-Berdiri dari Kursi (Squat Kursi)',
@@ -710,7 +704,6 @@ export const GERAKAN: Gerakan[] = [
     hindariKalau: [],
   },
 
-  // ── Kelenturan ────────────────────────────────────────────────────────────
   {
     key: 'peregangan-paha-depan',
     nama: 'Peregangan Paha Depan',

@@ -1,10 +1,6 @@
-// Jadwal sholat dihitung di perangkat (pustaka adhan, MIT) — tanpa API, lokasi tidak dikirim ke server.
-// Parameter mendekati Kemenag RI: Subuh 20°, Isya 18°, Ashar mazhab Syafi'i, ihtiyat 2 menit,
-// Imsak = Subuh − 10 menit. Tetap perkiraan: ikuti jadwal resmi Kemenag/masjid setempat.
 import { CalculationParameters, Coordinates, Madhab, PrayerTimes, Rounding } from 'adhan';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-/** kotaId = kab/kota API Indonesia (jadwal resmi Kemenag); lat/lng = hitung di perangkat (GPS / kota bawaan). */
 export type LokasiSholat = { lat?: number; lng?: number; nama: string; kotaId?: string };
 export const KOTA: { nama: string; lat: number; lng: number }[] = [
   { nama: 'Jakarta', lat: -6.1754, lng: 106.8272 },
@@ -43,9 +39,7 @@ export const KOTA: { nama: string; lat: number; lng: number }[] = [
 const params = () => {
   const p = new CalculationParameters('Other', 20, 18);
   p.madhab = Madhab.Shafi;
-  // Dikalibrasi terhadap jadwal Bimas Islam Kemenag (Jakarta, Nov 2026): Dzuhur & Maghrib +3, lainnya +2.
   p.adjustments = { fajr: 2, sunrise: -2, dhuhr: 3, asr: 2, maghrib: 3, isha: 2 };
-  // Kemenag membulatkan ke atas (ke menit berikutnya), bukan ke menit terdekat.
   p.rounding = Rounding.Up;
   return p;
 };
@@ -63,7 +57,6 @@ export function jadwal(loc: { lat: number; lng: number }, date = new Date()): Wa
   ];
 }
 const WAJIB = new Set(['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya']);
-/** Sholat wajib berikutnya (bisa Subuh besok). */
 export function berikutnya(loc: { lat: number; lng: number }, now = new Date()): Waktu {
   const hari = jadwal(loc, now).filter((w) => WAJIB.has(w.id));
   const n = hari.find((w) => w.at > now);
@@ -101,7 +94,6 @@ export const lokasiSholat = {
             ...(kotaId ? { kotaId } : {}),
           };
       } catch {
-        /* rusak */
       }
       cached = { raw, val };
     }
@@ -122,13 +114,11 @@ export const lokasiSholat = {
         );
       else localStorage.removeItem(KEY);
     } catch {
-      /* diblokir */
     }
     subs.forEach((l) => l());
   },
 };
 
-// ── Jadwal resmi Kemenag per kab/kota (API Indonesia lewat Worker), disimpan per bulan di perangkat ──
 export type KotaApi = { id: string; nama: string; provinsi: string };
 export type BarisJadwal = {
   date: string;
@@ -153,7 +143,6 @@ export const sholatApi = {
       const v = JSON.parse(localStorage.getItem(key) ?? 'null');
       if (Array.isArray(v) && v.length) return v;
     } catch {
-      /* abaikan */
     }
     const r = await cloudflareApi<{ items: BarisJadwal[] }>(
       `/api/member/teduh/sholat?kota=${kotaId}&tahun=${tahun}&bulan=${bulan}`,
@@ -161,7 +150,6 @@ export const sholatApi = {
     try {
       localStorage.setItem(key, JSON.stringify(r.items));
     } catch {
-      /* penuh */
     }
     return r.items;
   },
@@ -175,7 +163,6 @@ const NAMA: [keyof BarisJadwal, string, string][] = [
   ['maghrib', 'maghrib', 'Maghrib'],
   ['isya', 'isya', 'Isya'],
 ];
-/** Baris jadwal API → Waktu[] pada tanggal itu (jam setempat kota). */
 export function waktuDariBaris(b: BarisJadwal): Waktu[] {
   const [y, m, d] = b.date.split('-').map(Number);
   return NAMA.flatMap(([k, id, nama]) => {
@@ -185,7 +172,6 @@ export function waktuDariBaris(b: BarisJadwal): Waktu[] {
     return [{ id, nama, at: new Date(y, m - 1, d, h, mi) }];
   });
 }
-/** Sholat wajib berikutnya dari daftar Waktu hari ini + besok. */
 export function berikutnyaDari(hariIni: Waktu[], besok: Waktu[], now = new Date()): Waktu | null {
   return hariIni.filter((w) => WAJIB.has(w.id)).find((w) => w.at > now) ?? besok.find((w) => w.id === 'subuh') ?? null;
 }

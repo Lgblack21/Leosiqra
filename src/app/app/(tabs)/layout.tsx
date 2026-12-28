@@ -13,7 +13,6 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
   const [prefill, setPrefill] = useState<TxPrefill | null>(null);
   useCategoryTemplateSync();
 
-  // Ketuk notifikasi pengingat bernominal → buka sheet terisi (lihat lib/txPrefill).
   useEffect(() => {
     const open = () => {
       const p = takeTxPrefill();

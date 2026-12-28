@@ -1,14 +1,11 @@
 import { OBESITAS_BERAT, imtDari } from './hitung';
 import type { FitProfile, Gerakan } from './types';
 
-// Olahragaku — program 4 minggu (rilis 2). Murni (tanpa fetch/DOM): dipakai Worker untuk menyaring output AI
-// dan klien untuk menampilkan hari ini. Angka kalori/protein TIDAK dari AI — selalu dari hitung.ts.
-
 export const PROGRAM_HARI = 28;
-export const PROGRAM_PRICE = 5000; // koin — satu-satunya sumber harga (Worker & UI)
+export const PROGRAM_PRICE = 5000;
 
 export type LatihanItem = { key: string; set: number; jumlah: number };
-export type HariLatihan = { hari: number; judul: string; gerakan: LatihanItem[] }; // hari 1..7 dalam minggu
+export type HariLatihan = { hari: number; judul: string; gerakan: LatihanItem[] };
 export type MenuHari = { nama: string; makan: { jam: string; isi: string }[] };
 export type MingguPlan = { ke: number; fokus: string; tips: string[]; menu: MenuHari[]; latihan: HariLatihan[] };
 export type Plan = {
@@ -35,10 +32,8 @@ const int = (v: unknown, lo: number, hi: number, d: number) => {
 };
 const JAM = /^([01]\d|2[0-3])[.:]([0-5]\d)$/;
 
-// Batas jumlah per set menurut satuan (pengaman kalau AI memberi dosis berlebihan untuk pemula).
 const BATAS: Record<Gerakan['satuan'], number> = { ulang: 30, detik: 90, menit: 60 };
 
-// Menyaring rencana dari AI. null = tidak layak dipakai (klien diberi pesan, koin dikembalikan).
 export function sanitizePlan(
   raw: unknown,
   allowed: Record<string, Gerakan>,
@@ -46,7 +41,6 @@ export function sanitizePlan(
 ): Plan | null {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
   if (!r || !Array.isArray(r.minggu)) return null;
-  // Jam makan di luar jendela (metode puasa) dibuang — jangan hanya percaya instruksi ke AI.
   const dalamJendela = (jam: string) => {
     if (!angka.jendela) return true;
     const [h, m] = jam.split('.').map(Number);
@@ -80,9 +74,8 @@ export function sanitizePlan(
       const gerakan = (Array.isArray(hr.gerakan) ? hr.gerakan : []).slice(0, 8).flatMap((g) => {
         const gr = (g ?? {}) as Record<string, unknown>;
         const def = typeof gr.key === 'string' ? allowed[gr.key] : undefined;
-        if (!def) return []; // gerakan di luar perpustakaan / tidak aman untuk profil ini → dibuang
+        if (!def) return [];
         const set = int(gr.set, 1, 5, def.bawaan.set);
-        // Kardio bermenit: total per gerakan maks 60 menit (mis. 2 set × 60 menit → 2 × 30).
         const max = def.satuan === 'menit' ? Math.floor(BATAS.menit / set) : BATAS[def.satuan];
         return [{ key: def.key, set, jumlah: int(gr.jumlah, 1, max, Math.min(def.bawaan.jumlah, max)) }];
       });
@@ -120,7 +113,6 @@ export function sanitizePlan(
   };
 }
 
-// Gerakan yang boleh dipakai untuk profil ini (alat, kondisi, IMT, pengalaman).
 export function gerakanAman(
   semua: Gerakan[],
   p: Pick<FitProfile, 'equipment' | 'conditions' | 'experience' | 'weightKg' | 'heightCm'>,
@@ -136,13 +128,11 @@ export function gerakanAman(
       alat.has(g.alat) &&
       !g.hindariKalau.some((k) => p.conditions.includes(k)) &&
       (!ringan || g.lowImpact) &&
-      // Jantung/pernah pingsan: hanya jalan santai, latihan kursi, & peregangan (rancangan bagian 3).
       (!jantung || (g.lowImpact && g.tingkat === 'pemula' && (g.duduk || g.kategori === 'kelenturan' || g.met <= 3))) &&
       (p.experience === 'rutin' || g.tingkat !== 'lanjut'),
   );
 }
 
-// Hari ke-berapa program (1..28) dari tanggal mulai (YYYY-MM-DD, WIB). > 28 = selesai.
 export const hariKe = (mulai: string, today: string) =>
   Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${mulai}T00:00:00Z`)) / 86400_000) + 1;
 
@@ -152,7 +142,6 @@ export const latihanHariIni = (plan: Plan, hari: number) => {
   return w ? { minggu: w, latihan: w.latihan[(hari - 1) % 7], menu: w.menu[(hari - 1) % w.menu.length] } : null;
 };
 
-// Perkiraan durasi & kalori (MET × kg × jam). Ulangan ≈ 3 detik; jeda antarset 45 detik.
 export function perkiraanLatihan(items: LatihanItem[], byKey: Record<string, Gerakan>, kg: number) {
   let detik = 0;
   let kkal = 0;
@@ -167,9 +156,6 @@ export function perkiraanLatihan(items: LatihanItem[], byKey: Record<string, Ger
   return { menit: Math.max(1, Math.round(detik / 60)), kkal: Math.round(kkal) };
 }
 
-// ── Rilis 3: jam kerja shift ─────────────────────────────────────────────────────────────────────────
-// Disimpan di metadata akun ($.fitKerja, tanpa migrasi). Tiap hari member memilih shift; jendela makan hari itu
-// = jam buka shift (default 1 jam sebelum shift mulai) + lama makan dari metode.
 export type Shift = { id: string; label: string; mulai: string; selesai: string; jendela: string | null };
 export type FitKerja = { mode: 'normal' | 'shift'; shifts: Shift[]; hari: Record<string, string>; ingatkan: boolean };
 export const KERJA_DEFAULT: FitKerja = { mode: 'normal', shifts: [], hari: {}, ingatkan: true };
@@ -190,7 +176,6 @@ export function sanitizeKerja(raw: unknown): FitKerja {
     if (!mulai || !selesai) return [];
     const id = typeof s.id === 'string' && /^[a-z0-9-]{1,20}$/.test(s.id) ? s.id : `s${i + 1}`;
     const label = teks(s.label, 20) || `Shift ${i + 1}`;
-    // Jendela makan hanya di jam bulat (cocok dengan pilihan saat mulai program & pengingat per jam).
     const jendela = typeof s.jendela === 'string' && /^([01]\d|2[0-3]):00$/.test(s.jendela) ? s.jendela : null;
     return [{ id, label, mulai, selesai, jendela }];
   });
@@ -214,7 +199,6 @@ export function sanitizeKerja(raw: unknown): FitKerja {
 export const shiftHari = (k: FitKerja, date: string) =>
   k.mode === 'shift' ? (k.shifts.find((s) => s.id === k.hari[date]) ?? null) : null;
 
-// Jendela makan untuk tanggal tertentu (null = metode tanpa jendela).
 export function jendelaHari(plan: Pick<Plan, 'jendela'>, k: FitKerja, date: string): Plan['jendela'] {
   if (!plan.jendela) return null;
   const s = shiftHari(k, date);
@@ -228,7 +212,6 @@ export const jamDalamJendela = (j: NonNullable<Plan['jendela']>, jam: string) =>
   return tutup <= 1440 ? t >= buka && t <= tutup : t >= buka || t <= tutup - 1440;
 };
 
-// Arahan menu harian dari AI (disaring).
 export type MenuHarian = {
   pesan: string;
   makan: { jam: string; isi: string; kkal: number; protein: number }[];
@@ -272,6 +255,6 @@ export function sanitizeEvaluasi(raw: unknown): Evaluasi | null {
 
 export const senin = (date: string) => {
   const d = new Date(`${date}T00:00:00Z`);
-  const dow = (d.getUTCDay() + 6) % 7; // 0 = Senin
+  const dow = (d.getUTCDay() + 6) % 7;
   return new Date(d.getTime() - dow * 86400_000).toISOString().slice(0, 10);
 };

@@ -1,8 +1,3 @@
-// Parser lokal "ketik pintar" untuk Input Cepat — instan, tanpa AI/jaringan.
-// Mengubah teks bebas seperti "25rb kopi bca kemarin" atau transkrip suara
-// "gajian lima juta ke BCA" menjadi draf transaksi. Semua field opsional:
-// yang tidak dikenali dibiarkan kosong, form yang melengkapi.
-
 export type QuickType = 'pengeluaran' | 'pemasukan';
 
 export interface QuickDraft {
@@ -12,21 +7,16 @@ export interface QuickDraft {
   category?: string;
   subCategory?: string;
   note?: string;
-  /** YYYY-MM-DD; undefined = hari ini. */
   date?: string;
-  /** Foto struk yang disimpan server saat scan — ditautkan setelah transaksi tersimpan. */
   attachmentId?: string;
-  /** Nama & alamat toko dari struk (scan) — untuk menandai lokasi di Peta Belanja. */
   place?: { name: string | null; address: string | null };
 }
 
 export interface ParseContext {
   accounts: Array<{ id?: string; name: string }>;
-  /** Pasangan kategori/sub-kategori milik user. */
   categories: Array<{ category: string; subCategory: string }>;
-  /** Riwayat untuk menebak kategori dari kata kunci (paling baru dulu). */
   history: Array<{ type: string; category?: string; subCategory?: string; note?: string }>;
-  today: string; // YYYY-MM-DD
+  today: string;
 }
 
 const MULTIPLIERS: Record<string, number> = {
@@ -43,7 +33,6 @@ const MULTIPLIERS: Record<string, number> = {
   M: 1e9,
 };
 
-// Angka dalam kata ("lima puluh ribu", "seratus dua puluh lima ribu").
 const UNITS: Record<string, number> = {
   satu: 1,
   dua: 2,
@@ -57,12 +46,11 @@ const UNITS: Record<string, number> = {
 };
 const FIXED: Record<string, number> = { sepuluh: 10, sebelas: 11, seratus: 100 };
 
-/** Ganti deret kata bilangan Indonesia jadi angka, mis. "lima puluh ribu" → "50000". */
 export const wordsToDigits = (text: string) => {
   const out: string[] = [];
-  let total = 0; // bagian yang sudah dikali ribu/juta
-  let current = 0; // bagian < 1000 yang sedang dibangun
-  let lastUnit = 0; // satuan terakhir (1–9), dikali oleh puluh/ratus/belas
+  let total = 0;
+  let current = 0;
+  let lastUnit = 0;
   let active = false;
   const flush = () => {
     if (active) out.push(String(total + current));
@@ -111,7 +99,6 @@ export const wordsToDigits = (text: string) => {
   return out.join(' ');
 };
 
-/** Nominal dari teks: "25rb", "1,5jt", "25.000", "Rp 25000", "4.5" (desimal USD). */
 export const parseAmount = (text: string): { value: number; match: string } | null => {
   const re = /(?:rp\.?\s*)?(\d+(?:[.,]\d+)*)\s*(rb|rbu|ribu|k|jt|jta|juta|miliar|milyar|m)?\b/gi;
   let best: { value: number; match: string; suffixed: boolean } | null = null;
@@ -122,14 +109,12 @@ export const parseAmount = (text: string): { value: number; match: string } | nu
     if (suffix) {
       value = Number(num.replace(',', '.').replace(/\.(?=.*\.)/g, '')) * (MULTIPLIERS[suffix] ?? 1);
     } else if (/^\d{1,3}([.,]\d{3})+$/.test(num)) {
-      value = Number(num.replace(/[.,]/g, '')); // 25.000 / 1,250,000 = pemisah ribuan
+      value = Number(num.replace(/[.,]/g, ''));
     } else {
-      value = Number(num.replace(',', '.')); // 4.5 / 4,5 = desimal
+      value = Number(num.replace(',', '.'));
     }
     if (!Number.isFinite(value) || value <= 0) continue;
     const suffixed = Boolean(suffix);
-    // Utamakan angka bersatuan (rb/jt); kalau sama-sama tanpa satuan, ambil terbesar
-    // (hindari "2" dari "2 hari lalu" mengalahkan "25000").
     if (!best || (suffixed && !best.suffixed) || (suffixed === best.suffixed && value > best.value)) {
       best = { value: Math.round(value * 100) / 100, match: m[0], suffixed };
     }
@@ -143,7 +128,6 @@ const shiftDate = (today: string, days: number) => {
   return dt.toISOString().slice(0, 10);
 };
 
-/** "kemarin", "kemarin lusa", "3 hari lalu", "tadi", "hari ini". */
 export const parseDate = (text: string, today: string): { date?: string; match?: string } => {
   const t = text.toLowerCase();
   const nAgo = /(\d+)\s*hari\s*(?:yang\s*)?(?:lalu|kemarin)/.exec(t);
@@ -182,12 +166,10 @@ const norm = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 const hasWord = (haystack: string, needle: string) => ` ${haystack} `.includes(` ${needle} `);
-// Cocok utuh, atau kata di teks berawalan nama itu ("gajian" → "Gaji"), min. 4 huruf.
 const mentions = (haystack: string, name: string) =>
   hasWord(haystack, name) ||
   (name.length >= 4 && !name.includes(' ') && haystack.split(' ').some((w) => w.startsWith(name)));
 
-/** Rekening yang disebut: nama lengkap paling panjang, atau satu token khas yang hanya dimiliki satu rekening. */
 export const matchAccount = (
   text: string,
   accounts: ParseContext['accounts'],
@@ -205,7 +187,6 @@ export const matchAccount = (
   return null;
 };
 
-/** Kategori dari kata di teks: nama sub-kategori/kategori milik user, lalu riwayat catatan. */
 const matchCategory = (text: string, ctx: ParseContext, type?: QuickType) => {
   const t = norm(text);
   if (!t) return null;
@@ -226,7 +207,6 @@ const matchCategory = (text: string, ctx: ParseContext, type?: QuickType) => {
     const options = subs.filter((x) => x.category === byCat.category);
     return { category: byCat.category, subCategory: options.length === 1 ? options[0].subCategory : '' };
   }
-  // Riwayat: transaksi terbaru yang catatannya memuat salah satu kata di teks.
   const words = t.split(' ').filter((w) => w.length >= 3);
   for (const h of ctx.history) {
     if (!h.category || (type && h.type !== type)) continue;
@@ -237,14 +217,10 @@ const matchCategory = (text: string, ctx: ParseContext, type?: QuickType) => {
   return null;
 };
 
-// Teks bahasa Inggris/Mandarin: satuan uang & kata tanggal disamakan dulu ke bentuk Indonesia yang
-// sudah dikenal di atas. Hanya jalan kalau bahasa tampilan user memang en/zh, karena sebagian
-// singkatan bertabrakan: "1.5m" = 1,5 juta bagi penutur Inggris, tapi 1,5 miliar di Indonesia.
 const samakan = (text: string, bahasa: 'en' | 'zh') => {
   const kaliKan = (s: string) =>
     s.replace(/(\d+(?:\.\d+)?)\s*(亿|万|千)(?:(\d)(?!\d|\.)千?)?/g, (_m, n: string, u: string, sisa?: string) => {
       const k = u === '亿' ? 1e8 : u === '万' ? 1e4 : 1e3;
-      // "3万5" = 35.000 (angka di belakang = satu tingkat di bawahnya)
       return ` ${Math.round(Number(n) * k + (sisa ? (Number(sisa) * k) / 10 : 0))} `;
     });
   let s = text;
@@ -269,7 +245,6 @@ const samakan = (text: string, bahasa: 'en' | 'zh') => {
       .replace(/昨天|昨晚/g, ' kemarin ')
       .replace(/今天|今早|今晚|刚才/g, ' hari ini ')
       .replace(/印尼盾|卢比|盾/g, ' ')
-      // "用BCA" → "用 BCA" supaya nama rekening terbaca sebagai kata sendiri
       .replace(/(\p{Script=Han})([A-Za-z])/gu, '$1 $2')
       .replace(/([A-Za-z])(\p{Script=Han})/gu, '$1 $2');
   }

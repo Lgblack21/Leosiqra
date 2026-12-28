@@ -8,10 +8,6 @@ import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { PRESET_RENTANG, type Rentang } from '@/lib/rentangEkspor';
 import { KirimDataEmail } from './KirimDataEmail';
 
-// Pengaturan → Impor / ekspor CSV. Ekspor memakai GET /api/member/transactions/
-// export.csv?from=&to= (maks 5.000 transaksi terbaru di rentang itu). Impor
-// CSV memakai alur Impor mutasi (per rekening, ditinjau dulu, tidak mengubah saldo).
-
 const COLUMNS: Teks[] = [
   'Tanggal',
   'Jenis',

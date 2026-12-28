@@ -34,20 +34,15 @@ import { fieldCls, labelCls } from './UsahaView';
 import { lineKey } from './KasirView';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pembelian dicatat lewat "Biaya" supaya uang & stok sejalan; resep produk mengurangi stok otomatis saat terjual di kasir.
-
-/** "30,25" / "30.25" / "1.910,5" / "1.500" (ribuan) / "1.000.000" → angka. */
 export const parseQty = (v: string) => {
   const t = v.trim();
   if (!t) return NaN;
   if (t.includes(',')) return Number(t.replace(/\./g, '').replace(',', '.'));
-  // Tanpa koma: titik dengan kelompok 3 angka = pemisah ribuan (gaya Indonesia), selain itu desimal.
   if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ''));
   return Number(t);
 };
 const qtyCls = cn(fieldCls, 'tabular-nums');
 
-/** Jalur API stok: pemilik (/api/member/…) atau akun tim (/api/staff/…, terbatas). */
 export type StockApi = Pick<typeof stockService, 'get' | 'addMaterial' | 'move' | 'revert'> &
   Partial<Pick<typeof stockService, 'updateMaterial' | 'setRecipe'>>;
 const StockCtx = createContext<{ api: StockApi; staff: boolean; actor?: string; onBuy?: (m: StockMaterial) => void }>({
@@ -64,7 +59,6 @@ const tabCls = (on: boolean) =>
     on ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400',
   );
 
-/** onBuy: "Beli" di tiap bahan → buka Catat pengeluaran dengan bahan itu terpilih (uang & stok sejalan). */
 export function StockView({
   shop,
   data,
@@ -134,7 +128,6 @@ function StockTabs({
   );
 }
 
-// ── Bahan ─────────────────────────────────────────────────────────────────────
 function MaterialsTab({
   shop,
   data,
@@ -490,7 +483,6 @@ function MoveForm({
   );
 }
 
-/** Satuan disimpan apa adanya; di pemilih, artinya ikut ditulis untuk bahasa lain. */
 const ARTI_SATUAN: Record<string, { en: string; zh: string }> = {
   pcs: { en: 'pcs', zh: '件' },
   gram: { en: 'gram', zh: '克' },
@@ -676,7 +668,6 @@ function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDon
   const st = parseQty(stock);
   const stockChanged = Number.isFinite(st) && Math.abs(st - m.stock) > 1e-9;
   const infoChanged = name.trim() !== m.name || unit !== m.unit || mn !== m.min_stock;
-  // Stok diubah manual = dicatat sebagai hitung fisik (selisih tercatat di Riwayat), bukan ditimpa diam-diam.
   const save = async () => {
     if (!Number.isFinite(st) || st < 0) {
       setError('Jumlah stok tidak valid.');
@@ -785,7 +776,6 @@ function EditMaterial({ shop, m, onDone }: { shop: Shop; m: StockMaterial; onDon
   );
 }
 
-// ── Resep produk ──────────────────────────────────────────────────────────────
 function RecipesTab({
   shop,
   data,
@@ -907,7 +897,6 @@ function RecipesTab({
   );
 }
 
-// Toko barang jadi (kelontong, baju, aksesoris): tiap produk katalog = 1 barang stok.
 function OneToOne({
   shop,
   data,
@@ -1122,8 +1111,6 @@ function RecipeEditor({
   );
 }
 
-// ── Riwayat ───────────────────────────────────────────────────────────────────
-/** Catatan yang ditulis aplikasi sendiri; catatan ketikan pengguna tidak diterjemahkan. */
 const CATATAN_OTOMATIS = new Set(['Diubah manual', 'Retur penjualan']);
 const MANUAL_KINDS = new Set(['awal', 'masuk', 'pakai', 'opname']);
 function HistoryTab({
@@ -1144,8 +1131,6 @@ function HistoryTab({
   const [ask, setAsk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-  // Catatan manual yang belum dibatalkan; tim hanya miliknya sendiri hari ini (server juga memeriksa).
-  // Sudah ada hitung fisik sesudahnya → tidak bisa dibatalkan (betulkan lewat Ubah), sama dengan aturan server.
   const coveredByOpname = (x: StockData['moves'][number]) =>
     data.moves.some(
       (o) =>

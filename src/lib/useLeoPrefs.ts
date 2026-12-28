@@ -3,9 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cloudflareApi } from './cloudflare-api';
 
-// Preferensi maskot (prefs.showMascot & prefs.seasonal) — satu salinan di
-// memori dibagi panel Pengaturan, Ringkasan & kartu Profil. Pola sama dengan
-// useRecordingPrefs.
 type LeoPrefs = { showMascot: boolean; seasonal: boolean };
 
 const EVENT = 'leosiqra:leo-prefs';

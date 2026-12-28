@@ -28,7 +28,6 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sentMessage, setSentMessage] = useState('');
-  // Dibuka sebagai aplikasi (PWA/APK) → versi aplikasi.
   useEffect(() => {
     if (isAppMode()) window.location.replace('/masuk/lupa-sandi');
   }, []);
@@ -50,7 +49,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Kalimatnya dari server dan sama untuk email terdaftar maupun tidak.
   if (sentMessage) {
     return (
       <AuthCard nada="terkirim" title={tr('Periksa email Anda')} subtitle={trBebas(sentMessage)}>

@@ -4,12 +4,8 @@ import { useTeks } from '@/lib/bahasa/teks';
 import { useDiToko } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
 
-// Sejak Aplikasi 1.2.0 APK memuat izin akses notifikasi (Pembaca Notifikasi bank), jadi Google
-// Play Protect bisa memblokir pemasangan APK dari luar Play Store. Yang terblokir diarahkan ke
-// APK terakhir tanpa izin itu, BUKAN disuruh mematikan perlindungan HP-nya.
 const APK_TANPA_NOTIF = 'https://github.com/Lgblack21/Leosiqra/releases/download/app-v1.1.0/leosiqra-android-1.1.0.apk';
 
-// onWhite: dipakai di kartu yang selalu putih → tanpa warna dark:.
 export function BantuanBlokir({ className, onWhite = false }: { className?: string; onWhite?: boolean }) {
   const { tr } = useTeks();
   if (useDiToko()) return null;

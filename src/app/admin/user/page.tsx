@@ -37,7 +37,6 @@ export default function AdminUserPage() {
   const [detail, setDetail] = useState<AdminUserRow | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
 
-  // Terima pencarian dari luar (mis. Quick Command di Dashboard Admin) lewat ?q=
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('q');
     if (q) setSearchQuery(q);
@@ -111,7 +110,6 @@ export default function AdminUserPage() {
     }
   };
 
-  // Perpanjang 1 bulan di paket yang sedang dipakai; yang belum langganan jadi PRO (seperti dulu).
   const handleExtendPro = async (row: AdminUserRow) => {
     const userId = row.id;
     const currentExpiredAt = row.expired_at ?? undefined;
@@ -120,7 +118,6 @@ export default function AdminUserPage() {
     const plan = tier === 'BASIC' ? 'FREE' : 'PRO';
     try {
       const now = new Date();
-      // Jika sudah ada expiredAt dan belum basi, hitung dari tanggal tersebut. Jika tidak, dari hari ini.
       const baseDate = currentExpiredAt && new Date(currentExpiredAt) > now ? new Date(currentExpiredAt) : now;
 
       const nextMonth = new Date(baseDate);

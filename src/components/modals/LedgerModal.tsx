@@ -34,9 +34,6 @@ export const LedgerModal = ({ isOpen, onClose, userId, presetCategory }: LedgerM
     setError('');
     setLoading(true);
     try {
-      // Boleh isi beberapa sub kategori sekaligus dipisah koma — masing-masing
-      // disimpan sebagai baris kategori terpisah, bukan digabung jadi satu
-      // string panjang (yang membuat sub kategori tidak bisa dipilih satu-satu).
       const subCategories = formData.subCategory
         .split(',')
         .map((s) => s.trim())

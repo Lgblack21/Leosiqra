@@ -9,9 +9,6 @@ import { Modal } from '@/components/ui/Modal';
 import { GoogleIcon } from '@/components/auth/AuthLayout';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 
-// Pasang & matikan verifikasi 2 langkah. Server yang membuat kunci dan mengecek kodenya
-// (PATCH /api/member/2fa); di sini hanya langkah-langkahnya:
-// konfirmasi (kata sandi / Google) → kode authenticator → kode pemulihan.
 export type AksiDuaLangkah = 'mulai' | 'matikan';
 
 const isian =
@@ -35,7 +32,6 @@ export function DuaLangkahPengaturan({
   const [kode, setKode] = useState('');
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState(false);
-  // Baru kembali dari konfirmasi Google (?v2l=…).
   const [googleOk, setGoogleOk] = useState(false);
   const [setup, setSetup] = useState<{ secret: string; uri: string; setupToken: string } | null>(null);
   const [pemulihan, setPemulihan] = useState<string[] | null>(null);

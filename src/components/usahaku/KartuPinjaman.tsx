@@ -10,9 +10,6 @@ import { cn, formatIDR } from '@/lib/utils';
 import { LogoUsaha } from './LogoUsaha';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kartu Pinjaman (3.46) — tampilan seperti kartu angsuran kertas koperasi: data peminjam, rincian pinjaman, tanda
-// terima simpanan, dan kotak Ke-1 … Ke-N yang terisi otomatis (tanggal bayar + siapa yang menerima). Bisa dicetak.
-
 const NAVY = '#0f2a5c';
 const GOLD = '#c9a227';
 const tglPendek = (ymd: string | null | undefined) => {
@@ -25,20 +22,16 @@ type Kotak = {
   ke: number;
   jadwal: string | null;
   nominal: number;
-  /** Tanggal angsuran ini tertutup penuh (null = belum). */
   lunasPada: string | null;
   oleh: string | null;
   dariSimpanan: boolean;
-  /** Sudah dibayar sebagian (rupiah). */
   sebagian: number;
 };
 
-/** Bagi uang yang sudah masuk ke kotak angsuran berurutan (Ke-1 dulu), catat kapan tiap kotak tertutup. */
 export function kotakAngsuran(loan: Loan, payments: LoanPayment[]): Kotak[] {
   const pays = payments
     .filter((p) => p.loanId === loan.id)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
-  // Angsuran yang lebih lama dari jendela data (400 hari) sudah termasuk di loan.paid → dianggap "lama".
   const awal = Math.max(0, loan.paid - pays.reduce((a, p) => a + p.amount, 0));
   let cum = awal;
   let pi = 0;
@@ -47,7 +40,6 @@ export function kotakAngsuran(loan: Loan, payments: LoanPayment[]): Kotak[] {
   for (let i = 1; i <= loan.count; i++) {
     const sebelum = Math.min(loan.total, loan.installment * (i - 1));
     const batas = Math.min(loan.total, loan.installment * i);
-    // Ambil pembayaran berikutnya sampai kotak ini tertutup; satu pembayaran besar bisa menutup beberapa kotak.
     while (cum < batas && pi < pays.length) {
       terakhir = pays[pi++];
       cum += terakhir.amount;
@@ -86,7 +78,6 @@ export function KartuPinjaman({
   payments: LoanPayment[];
   today: string;
 }) {
-  // Isi kartu tetap bahasa Indonesia (kertasnya untuk peminjam); yang ikut bahasa hanya tombolnya.
   const { tr } = useTeks();
   const ref = useRef<HTMLDivElement>(null);
   const st = statusPinjaman(loan, today);
@@ -121,7 +112,6 @@ export function KartuPinjaman({
   return (
     <div className="space-y-3">
       <div ref={ref} data-kartu-pinjaman className="overflow-hidden rounded-[22px] bg-white text-slate-900 shadow-sm ring-1 ring-slate-200">
-        {/* Kepala: pita biru tua + garis emas */}
         <div className="relative overflow-hidden px-4 pb-4 pt-4 sm:px-6" style={{ background: NAVY }}>
           <span aria-hidden className="absolute -right-12 top-0 h-full w-20 -skew-x-[30deg] sm:-right-10 sm:w-36" style={{ background: `linear-gradient(90deg, ${GOLD}, #f3d77a)` }} />
           <span aria-hidden className="absolute -right-4 top-0 h-full w-6 -skew-x-[30deg] bg-white/90 sm:-right-2 sm:w-10" />
@@ -233,7 +223,6 @@ export function KartuPinjaman({
           </div>
         </div>
 
-        {/* Kotak angsuran Ke-1 … Ke-N */}
         <div className="grid grid-cols-3 gap-2 px-4 pb-4 sm:grid-cols-4 sm:px-5 sm:pb-5">
           {kotak.map((k) => {
             const lunas = Boolean(k.lunasPada);

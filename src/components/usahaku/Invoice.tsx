@@ -22,8 +22,6 @@ const TONE: Record<string, string> = {
   'Dibayar sebagian': 'bg-amber-100 text-amber-800',
   'Belum dibayar': 'bg-rose-100 text-rose-700',
 };
-// Isi kertas (dicetak/dikirim ke pelanggan) sengaja tetap Bahasa Indonesia, sama dengan teks WhatsApp-nya.
-// Kertas invoice selalu terang: warna aslinya dipasang lagi karena mode gelap web membalik skala slate dan warna pastel.
 const KERTAS = {
   backgroundColor: '#ffffff',
   colorScheme: 'light',
@@ -41,11 +39,9 @@ const KERTAS = {
   '--color-rose-100': '#ffe4e6',
   '--color-rose-700': '#be123c',
 } as React.CSSProperties;
-/** Nomor lokal → format wa.me. */
 const waHref = (wa: string | null, text: string) =>
   `https://wa.me/${(wa ?? '').replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(text)}`;
 
-// Satu invoice: pratinjau → beri nomor → cetak/PDF, kirim gambar, atau kirim teks lewat WhatsApp.
 export function InvoiceSheet({
   shop,
   entryId,
@@ -122,7 +118,6 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
     const css = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
       .map((n) => n.outerHTML)
       .join('');
-    // Judul dokumen = nama file PDF. Hanya nomor invoice (angka), jadi aman disisipkan.
     w.document.write(
       `<!doctype html><html><head><meta charset="utf-8"><title>${(inv.number ?? 'Invoice').replace(/\//g, '-')}</title>${css}<style>@page{size:A4;margin:14mm}body{background:#fff;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${el.outerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`,
     );
@@ -177,7 +172,6 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
   return (
     <div className="space-y-3">
       {errorEl}
-      {/* Kertas invoice selalu terang, juga di mode gelap: yang dilihat = yang dicetak/dikirim. */}
       <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-slate-700">
         <div ref={kertas} style={KERTAS} className="p-5 text-slate-900">
           <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
@@ -292,7 +286,6 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
   );
 }
 
-// Semua invoice yang pernah dibuat, terbaru di atas.
 export function DaftarInvoice({ shop, variant, onToast, onKasir }: { shop: Shop; variant: 'web' | 'app'; onToast: (m: string) => void; onKasir: () => void }) {
   const { b, tr, trBebas } = useTeks();
   const fmtDay = useFmtDay();

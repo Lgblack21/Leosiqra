@@ -11,9 +11,6 @@ import { fieldCls, labelCls } from './UsahaView';
 import { PilihNota } from '@/components/usahaku/FotoNota';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Masuk sebagai pengeluaran "Biaya Usaha" tertaut ke usaha — omzet tidak berkurang. Akun tim: rekening & tanggal dikunci.
-
-// Pilihan umum untuk semua jenis usaha; bahan/barang stok toko ini tampil lebih dulu.
 const QUICK: { label: Teks; kind: (typeof SHOP_EXPENSE_KINDS)[number] }[] = [
   { label: 'Bahan baku', kind: 'Bahan & Stok' },
   { label: 'Stok barang', kind: 'Bahan & Stok' },
@@ -40,18 +37,12 @@ export function ExpenseForm({
   kasList,
 }: {
   shop: Shop;
-  /** Usaha dengan buku usaha: bayar dari kas usaha ini (bukan rekening pribadi). */
   kasList?: { id: string; name: string }[];
-  /** Bahan stok usaha ini — pembelian bisa langsung menambah stok. */
   materials?: StockMaterial[];
-  /** Buka dari Stok › Beli: bahan ini langsung dipilih. */
   initialMaterialId?: string;
   onSave: (input: ShopExpenseInput & { accountId?: string; date?: string }) => Promise<{ id: string }>;
-  /** Toko dengan buku usaha: simpan foto nota ke biaya yang baru dicatat. */
   onNota?: (entryId: string, imageBase64: string) => Promise<void>;
-  /** Akun tim: rekening dikunci pemilik, tanggal hari ini. */
   locked?: { accountName: string | null };
-  /** Buku usaha + PRO: boleh dicatat "belum dibayar" (utang ke supplier). */
   allowTempo?: boolean;
   onDone: (m: string) => void;
   onCancel?: () => void;
@@ -91,12 +82,11 @@ export function ExpenseForm({
         try {
           saved = localStorage.getItem(`${ACC_KEY}:${shop.id}`) ?? '';
         } catch {
-          /* abaikan */
         }
         setAccountId(ok.some((a) => a.id === saved) ? saved : (ok[0]?.id ?? ''));
       })
       .catch(() => setAccounts([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kasList berubah identitas tiap render induk; kunci isinya saja
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.id, locked, kasList?.map((a) => `${a.id}:${a.name}`).join('|')]);
 
   const value = Number(amount || '0');
@@ -142,10 +132,8 @@ export function ExpenseForm({
         try {
           localStorage.setItem(`${ACC_KEY}:${shop.id}`, accountId);
         } catch {
-          /* abaikan */
         }
       }
-      // Biayanya sudah tercatat; foto yang gagal tidak boleh membuat orang mencatat ulang.
       let fotoGagal = '';
       if (nota && onNota) {
         try {

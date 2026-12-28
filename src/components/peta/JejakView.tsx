@@ -15,7 +15,6 @@ export const fmtKm = (km: number, t: AlatTeks) =>
   km < 1
     ? `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`
     : `${t.b === 'id' ? km.toFixed(1).replace('.', ',') : km.toFixed(1)} km`;
-/** Jam dari Jejak ("12.30") → "12:30" di luar bahasa Indonesia. */
 export const jam = (s: string, t: AlatTeks) => (t.b === 'id' ? s : s.replace('.', ':'));
 const namaStop = (s: Stop, t: AlatTeks) => namaTampil(s.label, s, t.kat);
 const MODE: Record<'jalan' | 'kendaraan', { icon: string; label: Teks }> = {
@@ -25,7 +24,7 @@ const MODE: Record<'jalan' | 'kendaraan', { icon: string; label: Teks }> = {
 const STAY = 1100;
 const legMs = (km: number) => Math.min(2600, Math.max(900, 700 + km * 500));
 
-type Step = { kind: 'stay'; i: number; ms: number } | { kind: 'move'; i: number; ms: number }; // move i → i+1
+type Step = { kind: 'stay'; i: number; ms: number } | { kind: 'move'; i: number; ms: number };
 type Live = { kind: 'idle' } | { kind: 'run' | 'pause'; step: Step; spent: number } | { kind: 'done' };
 
 const dayLabel = (day: string, teks: AlatTeks) => {
@@ -37,9 +36,6 @@ const dayLabel = (day: string, teks: AlatTeks) => {
   return teks.tgl(d, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-// Putar ulang satu hari: garis rute + titik yang berjalan dari tempat ke tempat, kamera mengikuti,
-// uang terpakai bertambah setiap tiba. Animasi berjalan di luar React (requestAnimationFrame);
-// React hanya diperbarui saat pindah langkah.
 export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | null) {
   const teks = useTeks();
   const { b: bahasa, tr } = teks;
@@ -65,7 +61,6 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
 
-  // Garis rute (putus-putus) + jejak yang sudah dilalui (tebal).
   const lineOf = (c: [number, number][]) => ({
     type: 'Feature' as const,
     properties: {},
@@ -101,7 +96,6 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
     try {
       if (trip) ensure();
     } catch {
-      /* gaya peta belum siap — rute muncul saat diputar */
     }
     return () => {
       try {
@@ -110,10 +104,9 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
         if (m.getSource('jejak-trail')) m.removeSource('jejak-trail');
         if (m.getSource('jejak')) m.removeSource('jejak');
       } catch {
-        /* peta sudah dihapus */
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kunci hari & peta cukup
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, trip?.day, stops.length]);
 
   const stopAnim = useCallback(() => {
@@ -122,7 +115,6 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
     mover.current = null;
   }, []);
   useEffect(() => () => stopAnim(), [stopAnim]);
-  // Ganti hari / tab → hentikan.
   useEffect(() => {
     stopAnim();
     t.current = 0;
@@ -215,7 +207,6 @@ export function useReplay(trip: DayTrip | null, map: { m: MlMap; ml: MapLib } | 
     try {
       (map?.m.getSource('jejak-trail') as GeoJSONSource | undefined)?.setData(lineOf([]));
     } catch {
-      /* abaikan */
     }
   };
 

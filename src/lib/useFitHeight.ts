@@ -2,9 +2,6 @@
 
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-// Halaman layar penuh (Fokus, Cerita): tinggi area isi = dari atas elemen sampai atas menu
-// melayang [data-focus-dock] − 12px; gulir halaman dikunci selama muat. Lebih pendek dari
-// MIN_FIT (HP landscape) → tidak dikunci. Diukur ulang saat ukuran/animasi berubah.
 const MIN_FIT = 340;
 
 export function useFitHeight(ref: React.RefObject<HTMLDivElement | null>) {
@@ -14,7 +11,6 @@ export function useFitHeight(ref: React.RefObject<HTMLDivElement | null>) {
       const el = ref.current;
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      // Menu melayang di bawah (offsetParent selalu null untuk position:fixed → cek ukuran & display).
       const dock = document.querySelector<HTMLElement>('[data-focus-dock]');
       const r = dock?.getBoundingClientRect();
       const dockTop =
@@ -24,8 +20,6 @@ export function useFitHeight(ref: React.RefObject<HTMLDivElement | null>) {
     };
     window.scrollTo(0, 0);
     calc();
-    // Animasi masuk halaman (transform di induk) sempat menggeser menu melayang saat ukuran
-    // pertama diambil → ukur ulang setelah animasi selesai & beberapa kali di detik pertama.
     const timers = [80, 300, 700, 1200].map((ms) => window.setTimeout(calc, ms));
     const ro = new ResizeObserver(calc);
     ro.observe(document.body);
@@ -42,7 +36,6 @@ export function useFitHeight(ref: React.RefObject<HTMLDivElement | null>) {
       document.removeEventListener('transitionend', calc, true);
     };
   }, [ref]);
-  // Kunci gulir halaman selama tampilan muat satu layar.
   useEffect(() => {
     if (height === null) return;
     const html = document.documentElement;

@@ -9,9 +9,6 @@ import { kindOf } from '@/lib/usaha/jenis';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Logo toko (style.logoUrl, dipakai kasir, struk, laporan, daftar toko). Dua cara: unggah gambar sendiri
-// (Cloudinary, https) atau logo otomatis = SVG kecil (inisial/emoji di atas gradien), disimpan sebagai data URL
-// (Worker membatasi ≤ 8.000 karakter, hanya data:image/*).
 const PALETTES: [string, string][] = [
   ['#10b981', '#0f766e'],
   ['#8b5cf6', '#4c1d95'],
@@ -180,7 +177,7 @@ export function LogoToko({ shop, onToast }: { shop: Shop; onToast: (m: string) =
                 className="aspect-square overflow-hidden rounded-2xl ring-2 ring-transparent transition hover:scale-105 hover:ring-emerald-400 disabled:opacity-50"
                 aria-label={tr('Pakai logo warna {n}', { n: i + 1 })}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau SVG lokal */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" className="h-full w-full" />
               </button>
             ))}

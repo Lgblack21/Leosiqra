@@ -1,7 +1,7 @@
 import { cloudflareApi } from '../cloudflare-api';
 
 export interface ImportRow {
-  date: string; // "YYYY-MM-DD"
+  date: string;
   note: string;
   amount: number;
   type: 'pemasukan' | 'pengeluaran';
@@ -31,8 +31,6 @@ export interface ImportBatch {
   created_at: string;
 }
 
-// Impor mutasi = riwayat: tidak mengubah saldo rekening. Mata uang selalu
-// mengikuti rekening tujuan (ditentukan server).
 export const transactionImportService = {
   importTransactions(accountId: string, rows: ImportRow[], fileName?: string) {
     return cloudflareApi<ImportResult>('/api/member/transactions/import', {

@@ -11,7 +11,6 @@ import { PeriodPicker, usePeriodLabel } from './BerandaUsaha';
 import { BatangLancar, ChipStatus, DeretAngka, panelCls } from './PinjamanUi';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Laporan usaha Pinjaman per periode + Excel (Ringkasan · Peminjam · Angsuran). Tahap 2 rancangan pinjaman.
 export function PinjamanLaporan({ shop }: { shop: Shop }) {
   const { b, tr, trBebas } = useTeks();
   const periodLabel = usePeriodLabel();

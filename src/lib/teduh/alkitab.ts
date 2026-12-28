@@ -1,7 +1,5 @@
 'use client';
 
-// Alkitab Terjemahan Baru (© Lembaga Alkitab Indonesia) lewat API Indonesia (Worker /api/member/teduh/alkitab/*).
-// Teks tidak disimpan permanen di Leosiqra — hanya cache sementara. Progres & tanda ayat hanya di perangkat.
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
 export type Kitab = { id: number; abbr: string; nama: string; pasal: number; perjanjian: 'PL' | 'PB' };
@@ -30,7 +28,6 @@ export const alkitabService = {
   },
 };
 
-// Tema keuangan — rujukan berdasarkan nomor kitab kanon Protestan (1 Kejadian … 66 Wahyu).
 export type Rujukan = { b: number; c: number; v: number };
 export type TemaAlkitab = {
   id: string;
@@ -82,7 +79,6 @@ const dayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.get
 export const ayatHariIniAlkitab = (d = new Date()) => SEMUA[dayNumber(d) % SEMUA.length];
 export const rujukanKey = (x: Rujukan) => `${x.b}:${x.c}:${x.v}`;
 
-// ── Progres di perangkat ──
 const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 type Store = {
@@ -109,7 +105,6 @@ const save = (s: Store) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
-    /* penuh / diblokir */
   }
   subs.forEach((l) => l());
 };
@@ -119,7 +114,6 @@ export const progresAlkitab = {
     return () => subs.delete(cb);
   },
   snapshot: () => load(),
-  /** Pasal selesai dibaca (ayat terakhir terlihat). */
   markPasal(b: number, c: number) {
     const s = load();
     const k = `${b}:${c}`;
@@ -143,7 +137,6 @@ export const progresAlkitab = {
   },
 };
 
-// ── Ayat terkait (referensi silang OpenBible.info, CC BY 4.0) untuk "Pelajari" ──
 export type Silang = Rujukan & { sampai?: number };
 const silangCache = new Map<number, Promise<Record<string, string[]>>>();
 export const loadSilang = async (b: number, c: number, v: number): Promise<Silang[]> => {

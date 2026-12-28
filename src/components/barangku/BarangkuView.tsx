@@ -22,10 +22,7 @@ import { transactionService } from '@/lib/services/transactionService';
 import { cn, formatIDR, isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Barangku: daftar barang milik user + perkiraan nilai sekarang. Dipakai tab
-// Kekayaan (web, variant "web") dan /app/barangku (variant "app").
-
-const HIDE_KEY = 'leosiqra-hide-balance'; // sama dengan Rekening & Kekayaan
+const HIDE_KEY = 'leosiqra-hide-balance';
 const SORTS = [
   { id: 'baru', label: 'Terbaru' },
   { id: 'nilai', label: 'Nilai tertinggi' },
@@ -72,10 +69,9 @@ export function BarangkuView({
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- preferensi lokal baru terbaca setelah hydrate (static export)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setHidden(localStorage.getItem(HIDE_KEY) === '1');
     } catch {
-      /* storage diblokir */
     }
     let alive = true;
     const load = () =>
@@ -101,8 +97,6 @@ export function BarangkuView({
     };
   }, []);
 
-  // "Jadikan barang" dari transaksi: ?dari=<id transaksi> → form terisi nama,
-  // harga (IDR) & tanggal belanjanya. Parameter dibuang setelah dibaca.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const txId = params.get('dari');
@@ -125,7 +119,6 @@ export function BarangkuView({
         setEditor({
           preset: {
             name: label,
-            // Tebakan "Lainnya" tidak dikirim supaya AI (kalau user menambah foto) masih boleh memilihkan kategori.
             category: ((g) => (g === 'Lainnya' ? undefined : g))(
               guessItemCategory(`${t.note ?? ''} ${t.category ?? ''} ${t.subCategory ?? ''}`),
             ),
@@ -137,9 +130,8 @@ export function BarangkuView({
       .catch(() => setFlash('Gagal membaca transaksinya. Tambah barang manual dulu ya.'));
   }, []);
 
-  // Tombol "Tambah" dari luar (menu Kekayaan) membuka form baru.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sinyal dari induk (tombol Tambah di header Kekayaan)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (addSignal > 0) setEditor({});
   }, [addSignal]);
 
@@ -148,7 +140,6 @@ export function BarangkuView({
       try {
         localStorage.setItem(HIDE_KEY, h ? '0' : '1');
       } catch {
-        /* abaikan */
       }
       return !h;
     });
@@ -283,7 +274,6 @@ export function BarangkuView({
           <button
             type="button"
             onClick={() => setEditor({})}
-            // Warna dikunci: kartu ini selalu gelap, jadi tombolnya tetap putih juga di mode gelap.
             style={{ backgroundColor: '#fff', color: '#0f172a' }}
             className="flex items-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold hover:opacity-90"
           >
@@ -522,7 +512,7 @@ function ItemCard({
     >
       <span className="relative block aspect-square w-full overflow-hidden bg-slate-50 dark:bg-slate-800">
         {item.hasPhoto && !broken ? (
-          // eslint-disable-next-line @next/next/no-img-element -- foto privat dari API (cookie)
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={itemService.photoUrl(item)}
             alt={item.name}
@@ -536,7 +526,6 @@ function ItemCard({
           </span>
         )}
         {warranty && warranty.tone !== 'ok' && item.status === 'aktif' && (
-          // Warna lencana dikunci (style): di mode gelap kelas warnanya dibalik dan teksnya hilang.
           <span
             style={
               warranty.tone === 'soon'

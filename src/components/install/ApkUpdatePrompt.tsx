@@ -5,11 +5,8 @@ import { Download, X } from 'lucide-react';
 import { BantuanBlokir } from '@/components/install/BantuanBlokir';
 import { checkApkUpdate, openApkDownload, type ApkUpdate } from '@/lib/apkUpdate';
 
-// Update APK Android dari GitHub Releases:
-// - ApkUpdatePrompt: kartu info di layar, paling banyak SEKALI sehari.
-// - ApkUpdateCard: link unduh di Pengaturan (web & /app), tampil selama belum update.
 const SHOWN_KEY = 'leosiqra:apk-update-shown-day';
-const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD waktu lokal
+const today = () => new Date().toLocaleDateString('sv-SE');
 
 function useApkUpdate() {
   const [update, setUpdate] = useState<ApkUpdate | null>(null);
@@ -20,7 +17,6 @@ function useApkUpdate() {
       void checkApkUpdate().then((u) => alive && setUpdate(u));
     };
     cek();
-    // Balik dari browser / pemasang APK → cek lagi supaya kartunya ikut keadaan terbaru.
     document.addEventListener('visibilitychange', cek);
     return () => {
       alive = false;
@@ -40,15 +36,14 @@ export function ApkUpdatePrompt() {
       void checkApkUpdate().then((u) => {
         if (!alive || !u) return;
         try {
-          if (localStorage.getItem(SHOWN_KEY) === today()) return; // sudah diinfokan hari ini
+          if (localStorage.getItem(SHOWN_KEY) === today()) return;
           localStorage.setItem(SHOWN_KEY, today());
         } catch {
-          /* tanpa penyimpanan: tetap tampilkan sekali di sesi ini */
         }
         setUpdate(u);
         setOpen(true);
       });
-    }, 4000); // biar tidak berebut dengan muat data awal
+    }, 4000);
     return () => {
       alive = false;
       clearTimeout(t);
@@ -111,10 +106,6 @@ export function ApkUpdatePrompt() {
   );
 }
 
-// Kenapa update bisa gagal ("Aplikasi tidak terpasang") dan cara mengatasinya.
-// Nama aplikasi yang sama dengan aplikasi lain tidak masalah; yang ditolak Android
-// hanya kunci tanda tangan beda (APK uji coba) atau diblokir Auto Blocker Samsung.
-// onWhite: kartu pop-up selalu putih (tanpa mode gelap) → jangan pakai warna dark:.
 function InstallHelp({ trial, onWhite = false }: { trial: boolean; onWhite?: boolean }) {
   const steps = trial
     ? [
@@ -150,8 +141,6 @@ function NewBadge() {
   );
 }
 
-// Link unduh APK di Pengaturan (web & /app) — hanya di APK Android, dan hanya selama yang
-// terpasang belum versi terbaru. Setelah update terpasang, kartunya hilang sendiri.
 export function ApkUpdateCard({ className = '' }: { className?: string }) {
   const update = useApkUpdate();
   if (!update) return null;

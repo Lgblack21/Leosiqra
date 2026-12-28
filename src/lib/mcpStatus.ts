@@ -3,9 +3,6 @@
 import { useEffect, useState } from 'react';
 import { cloudflareApi } from './cloudflare-api';
 
-// Status "AI-mu tersambung ke Leosiqra (MCP)" dari /api/member/mcp/tokens (token manual
-// + koneksi OAuth Claude/ChatGPT yang masih aktif). Dibagi antar komponen; dimuat ulang
-// saat tab kembali aktif (mis. habis menghubungkan di claude.ai).
 export type McpStatus = { state: 'loading' | 'none' | 'read' | 'write' | 'error'; names: string[] };
 type Row = { name: string; scopes: string[] };
 
@@ -57,7 +54,6 @@ export function useMcpStatus(): McpStatus {
   return s;
 }
 
-/** Panggil setelah token dibuat/dicabut supaya kartu lain ikut berubah. */
 export const refreshMcpStatus = () => {
   void fetchStatus(true);
 };

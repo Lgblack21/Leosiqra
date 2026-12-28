@@ -7,10 +7,8 @@ import { useTeks } from '@/lib/bahasa/teks';
 import { ruteDemo, type KendaliDemo } from '@/lib/demo/sesi';
 import { cn } from '@/lib/utils';
 
-// Halaman layar penuh punya bilah menu sendiri di tengah bawah, jadi penanda pindah ke kiri.
 const LAYAR_PENUH = /^\/(app|olahragaku|investment|ladang|usahaku|fokus|cerita|sehat|olahraga|stiker|teduh)(\/|$)/;
 
-/** Penanda "ini demo" + tombol keluar. Pindah ke halaman di luar aplikasi juga mengakhiri demo. */
 export default function BilahDemo() {
   const pathname = usePathname() ?? '';
   const { tr } = useTeks(true);
@@ -20,7 +18,7 @@ export default function BilahDemo() {
   useEffect(() => {
     const d = window.__demoLeosiqra;
     if (!d) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hanya diketahui di browser, setelah hydrate
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDemo(d);
     d.siap.then(
       () => setStatus('siap'),
@@ -37,9 +35,8 @@ export default function BilahDemo() {
     <div
       role="status"
       className={cn(
-        // HP: kecil di kiri, di atas tab bawah, supaya kepala halaman dan tombol Catat tidak tertutup.
         'pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+88px)] left-3 z-[35] flex print:hidden',
-        /\/usahaku(\/|$)/.test(pathname) && 'z-[41]', // sidebar toko = z-40
+        /\/usahaku(\/|$)/.test(pathname) && 'z-[41]',
         'lg:bottom-4',
         !kiri && 'lg:inset-x-0 lg:justify-center',
       )}

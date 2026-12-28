@@ -1,9 +1,3 @@
-// Posting video promo ke Threads (Threads API, host & token terpisah dari Instagram/Facebook).
-//
-// Secret Worker: THREADS_ACCESS_TOKEN (wajib) dan THREADS_APP_SECRET (Threads app secret, dipakai
-// menukar token 1 jam menjadi token 60 hari). Token hasil tukar/perpanjangan disimpan di R2, karena
-// Worker tidak bisa menulis secret-nya sendiri. Mengganti secret THREADS_ACCESS_TOKEN = mulai dari
-// token baru itu (sidik jarinya dibandingkan), jadi token lama di R2 tidak menang.
 const API = "https://graph.threads.com";
 const VERSI = "v1.0";
 const HARI = 86400e3;
@@ -13,12 +7,10 @@ export const THREADS_MAKS = 500;
 export type ThreadsEnv = { THREADS_ACCESS_TOKEN?: string; THREADS_APP_SECRET?: string; FILES_BUCKET?: R2Bucket };
 export type ThreadsPostState = { id?: string; container?: string; url?: string; error?: string; tries?: number; doneAt?: string };
 export type ThreadsAkun = {
-  /** Sidik jari secret asal. */
   asal: string;
   token: string;
   userId: string;
   username: string;
-  /** true = sudah dipastikan token 60 hari. */
   panjang: boolean;
   diperbarui: number;
   berakhir?: number;
@@ -50,7 +42,6 @@ const pakaiTokenBaru = (akun: ThreadsAkun, data: Balasan) => {
   akun.berakhir = Date.now() + Number(data.expires_in ?? 60 * 86400) * 1000;
 };
 
-/** Token baru dari secret: cek akun & izin, pastikan umurnya 60 hari. */
 const siapkan = async (env: ThreadsEnv, akun: ThreadsAkun) => {
   const me = await panggil(`${VERSI}/me`, { fields: "id,username", access_token: akun.token });
   akun.userId = String(me.id ?? "");
@@ -70,10 +61,6 @@ const siapkan = async (env: ThreadsEnv, akun: ThreadsAkun) => {
   pakaiTokenBaru(akun, await panggil("access_token", { grant_type: "th_exchange_token", client_secret: env.THREADS_APP_SECRET, access_token: akun.token }));
 };
 
-/**
- * Akun Threads siap pakai (null = belum dipasang). Dipanggil tiap 10 menit oleh cron, tapi hanya
- * menghubungi Threads kalau token baru dipasang atau sudah waktunya diperpanjang (tiap ±20 hari).
- */
 export async function akunThreads(env: ThreadsEnv, kabari: (teks: string) => Promise<unknown> = async () => null): Promise<ThreadsAkun | null> {
   const secret = env.THREADS_ACCESS_TOKEN?.trim();
   if (!secret || !env.FILES_BUCKET) return null;
@@ -98,7 +85,6 @@ export async function akunThreads(env: ThreadsEnv, kabari: (teks: string) => Pro
   } catch (error) {
     akun.gagal += 1;
     akun.error = pesan(error);
-    // Token 1 jam: coba lagi beberapa kali dalam jam pertama, setelah itu sekali sehari.
     akun.cobaLagi = Date.now() + (akun.gagal < 4 ? 9 * 60e3 : HARI);
     if (akun.gagal === 1 || akun.gagal >= 4) {
       kabar = baru
@@ -106,19 +92,16 @@ export async function akunThreads(env: ThreadsEnv, kabari: (teks: string) => Pro
         : `⚠️ Token Threads gagal diperpanjang: ${akun.error}${akun.berakhir ? ` (berlaku sampai ${tanggal(akun.berakhir)})` : ""}`;
     }
   }
-  // Simpan dulu, baru kabari: kalau penyimpanan gagal, jangan sampai mengaku tersambung.
   await env.FILES_BUCKET.put(THREADS_TOKEN_KEY, JSON.stringify(akun), { httpMetadata: { contentType: "application/json" } });
   if (kabar) await kabari(kabar);
   return akun;
 }
 
-// Threads menghitung emoji sebagai jumlah byte UTF-8. Semua karakter dihitung begitu supaya pasti muat.
 export const panjangThreads = (teks: string) => new TextEncoder().encode(teks).length;
 
 const potong = (teks: string, maks: number) => {
   if (panjangThreads(teks) <= maks) return teks;
   let hasil = "";
-  // Per grafem, supaya emoji gabungan tidak terbelah.
   for (const { segment } of new Intl.Segmenter("id", { granularity: "grapheme" }).segment(teks)) {
     if (panjangThreads(hasil + segment) > maks - 3) break;
     hasil += segment;
@@ -127,10 +110,6 @@ const potong = (teks: string, maks: number) => {
   return `${(spasi > hasil.length / 2 ? hasil.slice(0, spasi) : hasil).trimEnd()}…`;
 };
 
-/**
- * Caption Instagram → Threads: maks 500, tautan situs dipertahankan (utm_source=threads), dan deretan
- * hashtag di ujung diganti satu topik karena Threads hanya memakai satu.
- */
 export function captionThreads(caption: string): { teks: string; topik?: string } {
   const blok = caption.trim().split(/\n{2,}/);
   let tagar: string[] = [];
@@ -140,14 +119,9 @@ export function captionThreads(caption: string): { teks: string; topik?: string 
   const ekor = ajakan && panjangThreads(ajakan) < THREADS_MAKS / 2 ? `\n\n${ajakan}` : "";
   const teks = potong(blok.join("\n\n"), THREADS_MAKS - panjangThreads(ekor)) + ekor;
   const topik = tagar.map((t) => t.replace(/^#+/, "")).find((t) => t && t.length <= 50 && !/[.&]/.test(t) && !/leosiqra/i.test(t));
-  // Tagar yang ditulis di kalimat sudah menjadi topik.
   return { teks, topik: /(^|\s)#\S/.test(teks) ? undefined : topik };
 }
 
-/**
- * Satu langkah per cron: buat wadah → tunggu selesai diproses → terbitkan. Wadah tetap diingat saat
- * penerbitan gagal, dan statusnya dicek dulu, supaya jawaban yang hilang tidak membuat posting dobel.
- */
 export async function stepThreads(
   akun: ThreadsAkun | null,
   st: ThreadsPostState,
@@ -181,7 +155,6 @@ export async function stepThreads(
     throw new Error(`Threads gagal memproses ${jenis === "IMAGE" ? "gambar" : "video"}: ${String(cek.error_message ?? cek.status)}`);
   }
   if (cek.status === "PUBLISHED") {
-    // Sudah terbit di percobaan sebelumnya, tapi jawabannya tidak sampai.
     st.id = st.container;
     st.url = `https://www.threads.com/@${akun.username}`;
   } else if (cek.status === "FINISHED") {

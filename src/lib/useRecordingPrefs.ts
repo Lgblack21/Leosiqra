@@ -4,8 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { cloudflareApi } from './cloudflare-api';
 import { useModal } from '@/context/ModalContext';
 
-// Preferensi cara mencatat (prefs.inputMode & prefs.amountKeypad) — satu
-// salinan di memori dibagi panel Pengaturan, tombol + dan kolom nominal.
 export type InputMode = 'ketik' | 'suara' | 'foto';
 export type AmountKeypad = 'standar' | 'kalkulator';
 type RecordingPrefs = { inputMode: InputMode; amountKeypad: AmountKeypad };
@@ -59,13 +57,10 @@ export function useRecordingPrefs() {
   return { ...prefs, save };
 }
 
-// Tombol "+" utama: buka cara catat pilihan user.
 export function usePrimaryAdd() {
   const { inputMode } = useRecordingPrefs();
   const { openModal } = useModal();
   return useCallback(() => {
-    // Navigasi penuh (bukan router.push): Input Cepat membaca ?mulai= saat
-    // dimuat — lewat router.push query-nya belum terbaca di render pertama.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     if (inputMode === 'suara' || inputMode === 'foto') window.location.href = `/input-cepat?mulai=${inputMode}`;
     else openModal('harian');

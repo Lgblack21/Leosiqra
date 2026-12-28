@@ -1,6 +1,3 @@
-// Parser CSV minimal (RFC4180-ish): dukung field yang dikutip tanda petik
-// ganda (bisa mengandung koma/baris baru di dalamnya) tanpa perlu dependensi
-// eksternal — cukup untuk export mutasi bank/e-wallet yang formatnya sederhana.
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -34,7 +31,6 @@ export function parseCsv(text: string): string[][] {
       row = [];
       field = '';
     } else if (char === '\r') {
-      // diabaikan, \n yang menutup baris
     } else {
       field += char;
     }
@@ -46,9 +42,6 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
 }
 
-// Nominal dari mutasi bank Indonesia bisa berformat "1.234.567,89" (titik =
-// ribuan, koma = desimal) atau gaya internasional "1,234,567.89" — deteksi
-// dari pemisah mana yang muncul terakhir/paling banyak.
 export function parseIndoNumber(raw: string): number {
   let s = String(raw ?? '')
     .trim()
@@ -75,10 +68,6 @@ export function parseIndoNumber(raw: string): number {
     const parts = s.split(',');
     s = parts[1] && parts[1].length <= 2 ? s.replace(',', '.') : s.replace(',', '');
   } else if (dotCount === 1) {
-    // Satu titik, tanpa koma sama sekali — ambigu antara desimal ("1234.5")
-    // dan pemisah ribuan gaya Indonesia ("50.000" = 50 ribu). Rupiah nyaris
-    // tidak pernah pakai desimal, jadi 3 digit persis di belakang titik
-    // ditebak sebagai ribuan, bukan desimal.
     const parts = s.split('.');
     if (parts[1] && parts[1].length === 3) {
       s = s.replace('.', '');
@@ -89,10 +78,6 @@ export function parseIndoNumber(raw: string): number {
   return negative ? -value : value;
 }
 
-// Beberapa bank (mis. BCA/KlikBCA) menaruh kode DB (debit/keluar) atau CR
-// (kredit/masuk) sebagai akhiran di kolom nominal yang sama alih-alih tanda
-// +/- atau kolom debit/kredit terpisah — misalnya "50.000,00 DB". Deteksi ini
-// duluan; kalau tidak ketemu, caller jatuh balik ke tanda +/- pada angkanya.
 export function detectDbCrType(raw: string): 'pemasukan' | 'pengeluaran' | null {
   const s = String(raw ?? '')
     .trim()
@@ -102,14 +87,10 @@ export function detectDbCrType(raw: string): 'pemasukan' | 'pengeluaran' | null 
   return null;
 }
 
-// Coba beberapa format tanggal umum di export mutasi bank Indonesia sebelum
-// jatuh ke Date.parse bawaan. Mengembalikan null kalau semuanya gagal supaya
-// caller bisa menandai baris tsb sebagai "perlu dicek manual".
 export function parseFlexibleDate(raw: string): Date | null {
   const s = String(raw ?? '').trim();
   if (!s) return null;
 
-  // DD/MM/YYYY atau DD-MM-YYYY
   const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (dmy) {
     const [, d, m, y] = dmy;
@@ -117,7 +98,6 @@ export function parseFlexibleDate(raw: string): Date | null {
     return Number.isNaN(date.getTime()) ? null : date;
   }
 
-  // YYYY-MM-DD
   const ymd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (ymd) {
     const [, y, m, d] = ymd;
