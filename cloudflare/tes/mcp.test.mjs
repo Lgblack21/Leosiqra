@@ -65,6 +65,18 @@ describe("token MCP", () => {
     assert.deepEqual(await s.baris("SELECT id FROM shops WHERE user_id = ?", gratis.id), []);
   });
 
+  test("PRO yang sudah habis tidak bisa mencatat uang lewat AI, membaca tetap bisa", async () => {
+    const orang = await s.member(PRO);
+    const { token } = await buatToken(orang);
+    assert.equal((await orang.get(TOKEN)).data.canWriteMoney, true);
+    await s.ubah("UPDATE users SET expired_at = '2026-01-01T00:00:00.000Z' WHERE id = ?", orang.id);
+    assert.equal((await orang.get(TOKEN)).data.canWriteMoney, false);
+    assert.ok((await alat(token, "set_budget", { category: "Makan", amount: 1 })).gagal.includes("PRO"));
+    const nama = (await rpc(token, "tools/list")).data.result.tools.map((t) => t.name);
+    assert.deepEqual([nama.includes("add_transaction"), nama.includes("list_wallets")], [false, true]);
+    assert.ok(!(await alat(token, "list_wallets")).gagal);
+  });
+
   test("protokol: salam, notifikasi, dan permintaan rusak", async () => {
     const { token } = await buatToken(await s.member());
     const salam = (await rpc(token, "initialize", { protocolVersion: "2025-03-26" })).data.result;

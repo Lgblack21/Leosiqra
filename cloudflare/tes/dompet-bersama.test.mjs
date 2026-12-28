@@ -111,6 +111,23 @@ describe("dompet bersama", () => {
     assert.equal((await pemilik.patch(jalur, { archived: false })).status, 403);
   });
 
+  test("paket yang sudah habis memakai batas gratis tanpa menghapus dompet yang ada", async () => {
+    const habis = "2099-01-01T00:00:00.000Z";
+    for (const paket of [null, "MAX"]) {
+      const pemilik = await s.member({ plan: "PRO", paket, habis });
+      const jalur = await buat(pemilik);
+      await buat(pemilik, "Kedua");
+      await s.ubah("UPDATE users SET expired_at = '2026-01-01T00:00:00.000Z' WHERE id = ?", pemilik.id);
+      const ditolak = await pemilik.post(DOMPET, { name: "Ketiga" });
+      assert.equal(ditolak.status, 403);
+      assert.ok(ditolak.data.error.includes("Upgrade"));
+      const daftar = (await pemilik.get(DOMPET)).data;
+      assert.deepEqual([daftar.items.length, daftar.limits.wallets, daftar.limits.members], [2, 1, 3]);
+      assert.equal((await pemilik.get(jalur)).data.memberLimit, 3);
+      assert.equal((await catat(pemilik, jalur)).status, 201);
+    }
+  });
+
   test("kepemilikan pindah tepat ke satu orang, yang dikeluarkan kehilangan akses", async () => {
     const [pemilik, a, b] = await orangOrang(3);
     const jalur = await buat(pemilik);

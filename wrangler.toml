@@ -17,6 +17,10 @@ migrations_dir = "cloudflare/migrations"
 binding = "FILES_BUCKET"
 bucket_name = "leosiqra-assets"
 
+[[r2_buckets]]
+binding = "BUCKET_CADANGAN"
+bucket_name = "leosiqra-cadangan-db"
+
 [[ratelimits]]
 name = "LOGIN_RATE_LIMITER"
 namespace_id = "1001"

@@ -8,6 +8,7 @@ export interface Env {
   MCP_WRITE_RATE_LIMITER?: RateLimit;
   ASSETS: Fetcher;
   FILES_BUCKET?: R2Bucket;
+  BUCKET_CADANGAN?: R2Bucket;
   COMPOSIO_API_KEY?: string;
   REALTIME_ROOM: DurableObjectNamespace;
   APP_NAME: string;

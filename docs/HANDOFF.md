@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-28 (web live 4.77.15; aplikasi live 1.3.0)
+Terakhir diperbarui: 2026-12-28 (web live 4.78.0; aplikasi 1.4.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.78.0 (web) + Aplikasi 1.4.0 (native), menunggu "gas": Android dan iPhone siap terbit.** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-434yi8`.
+- **2026-12-29 — 4.79.1 (Worker saja), menunggu "gas": batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
+  Batas Dompet Bersama, akun tim, dan alat uang MCP dihitung dengan `tierOf`; `limitTier` dihapus. Cadangan di `cloudflare/src/cadangan.ts` (02.22 WIB, coba ulang 02.32, dicek 02.42) ke bucket R2 `leosiqra-cadangan-db` yang sudah dibuat, privat, hapus otomatis 28 hari. Cara mengembalikan ada di `cloudflare/README.md`.
+  Nomornya melompati 4.79.0 karena dipakai PR 133. Kalau PR ini rilis duluan, tukar nomornya.
+  Belum: cadangan pertama di produksi (cek bucket sesudah 02.22 WIB) dan latihan mengembalikan ke D1 sungguhan.
+- **2026-12-28 — 4.78.0 (web) + Aplikasi 1.4.0 (native), LIVE 28 Des (PR 132): Android dan iPhone siap terbit.** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-434yi8`.
   Native: `BerkasPlugin` (simpan, bagikan, cetak) di Android dan iPhone, `BilahSistemPlugin` iPhone, halaman galat (`aplikasi-native/`, sekarang jadi `webDir`), pintasan ikon, isi disembunyikan di daftar aplikasi terakhir. iPhone: `AppViewController.swift`, domain terikat (`WKAppBoundDomains`), izin lokasi, bahasa id/en/zh.
   Web: `AppJudul`, `lib/tombolKembali.ts`, `lib/berkas.ts`, `lib/pintasan.ts`, Statistik baru, `/app/pajak`, `/app/pasar`.
   Tes: `AplikasiTest.java` di emulator (API 29, 34, 36) dan `scripts/uji-ios-simulator.sh` di workflow Rilis iOS.
@@ -27,7 +31,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Latar baru di `promo/latar.mjs` (10 latar WebGL), bot boleh menulis latar sendiri di naskah. `jadwal.mjs` sekarang memberi bahan, bukan jadwal fitur. Pertanyaan A/B, kuis, dan efek ketukan hanya Rabu, Jumat, Minggu. Naskah lama jadi contoh di `promo/naskah/contoh/`. Aturannya di `promo/ROUTINE.md`.
   `FEATURES` di `promo/content.mjs` juga dibaca Worker untuk caption gambar: daftar 31 fitur ikut di sana saat deploy berikutnya.
   Belum: rekaman dari situs live dan suara OpenAI (tidak terjangkau dari sesi ini).
-- **2026-12-28 — 4.77.15, menunggu "gas": semua komentar penjelasan di `src/` dan sisa server dihapus (diminta Bos).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.15, LIVE 28 Des (PR 129, deploy #368): semua komentar penjelasan di `src/` dan sisa server dihapus (diminta Bos).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   Yang tersisa hanya komentar `eslint-disable`. Aturan pentingnya di `src/README.md` dan `cloudflare/README.md`: **baca dulu sebelum mengubah, dan aturan baru ditulis di sana, bukan di kode.** PR lain yang menyentuh `src/` kemungkinan bentrok di baris komentar.
 - **2026-12-28 — Workflow saja, digabung (PR 128): Deploy main dan Terbitkan artikel antre satu per satu.** Dulu bisa jalan bersamaan dan yang selesai belakangan menimpa yang lain. Sekarang satu grup `rilis-produksi` dengan `queue: max`, dan artikel selalu dibuat dari `main` terbaru.
 - **2026-12-28 — 4.77.14 (Worker saja), LIVE 28 Des (PR 127, deploy #367): lima bug lama yang ketemu saat memecah `index.ts`.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-a94loa`.
