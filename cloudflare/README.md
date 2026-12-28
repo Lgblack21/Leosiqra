@@ -7,8 +7,13 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/index.ts` | Pintu masuk server dan API yang belum dipisah |
 | `src/dasar/` | Alat umum: jawaban HTTP, tanggal, kripto, batas percobaan, paket, bahasa |
 | `src/akun/` | Login, sesi, Google, 2FA, lupa sandi, perangkat, kunci aplikasi |
-| `src/notifikasi/` | Notifikasi push |
-| `src/admin/`, `src/mcp/` | Log admin, pencabutan token MCP |
+| `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs |
+| `src/langganan/` | Harga paket, pembayaran member, koin LSQ, Langgananku |
+| `src/admin/` | Persetujuan pembayaran, log admin |
+| `src/ai/` | Kunci OpenRouter dan pesan kuota AI |
+| `src/notifikasi/` | Notifikasi push, Telegram, Discord |
+| `src/usaha/` | Kaitan transaksi pribadi dengan buku usaha dan stok |
+| `src/mcp/` | Pencabutan token MCP |
 | `tes/` | Tes otomatis |
 | `migrations/` | Perubahan database, dijalankan lewat D1 Console |
 | `schema-production.sql` | Skema database produksi |
@@ -38,3 +43,12 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Login dengan email tidak dikenal tetap menghitung hash tiruan, dan lupa sandi selalu menjawab sama, supaya orang tidak bisa menebak email yang terdaftar.
 - Di produksi, pembatas percobaan yang hilang berarti permintaan ditolak.
 - Rute baru untuk Input Cepat harus ditambah di `INPUT_SCOPE_ROUTES` (`akun/akses.ts`). Yang tidak terdaftar ditolak.
+- Mutasi saldo dan barisnya di `transactions` selalu satu `batch`. Baris yang menerima kiriman ulang dijaga `id`/`request_id` di SQL, bukan hanya dicek sebelumnya.
+- Transaksi dan rekening dari kiriman harus dicek milik user yang login (`assertOwnAccounts`).
+- Mata uang impor ikut rekening, bukan dari kiriman. Impor tidak mengubah saldo.
+- Harga, paket, durasi, dan identitas pembayaran diambil dari server, bukan dari kiriman member.
+- Koin LSQ hanya berubah lewat `langganan/koin.ts` dan helper koin di `index.ts`, jangan `INSERT` ke `coin_ledger` langsung. LSQ tidak bisa dicairkan atau dikirim ke user lain.
+- Langganan yang dibayar pakai LSQ tidak dapat bonus LSQ.
+- Transaksi setor/ambil Usahaku hanya diubah dari Usahaku › Kas supaya saldo usaha ikut menyesuaikan.
+- D1 membatasi 100 parameter per query.
+- Domain Langgananku di `src/lib/subscriptionCatalog.ts` harus terdaftar juga di `dasar/logo.ts`.

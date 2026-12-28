@@ -1,6 +1,6 @@
 import { type Env } from "../dasar/env";
 import { signSession, type SessionScope, describeUserAgent, clearSessionCookie, clearRoleCookie } from "./sesi";
-import { getCookieValue, json, jsonWithCookies, text } from "../dasar/http";
+import { getCookieValue, json, jsonWithCookies } from "../dasar/http";
 import { constantTimeEqual } from "../dasar/kripto";
 import { generateId, nowIso } from "../dasar/umum";
 import { sendWebPushToUser } from "../notifikasi/push";
