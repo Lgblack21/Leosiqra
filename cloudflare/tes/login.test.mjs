@@ -118,11 +118,11 @@ describe("masuk", () => {
     const diminta = await masuk(orang, akun);
     assert.equal(diminta.status, 202);
     assert.equal(diminta.data.needsTwoFactor, true);
-    const kode = kodeOtp(rahasia);
+    const kode = await kodeOtp(rahasia);
     const salah = String((Number(kode) + 1) % 1_000_000).padStart(6, "0");
     assert.equal((await masuk(orang, akun, { twoFactorToken: salah })).status, 401);
     assert.equal(orang.kuki.leosiqra_session, undefined);
-    assert.equal((await masuk(orang, akun, { twoFactorToken: kodeOtp(rahasia) })).status, 200);
+    assert.equal((await masuk(orang, akun, { twoFactorToken: kode })).status, 200);
   });
 });
 

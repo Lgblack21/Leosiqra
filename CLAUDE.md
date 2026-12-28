@@ -15,16 +15,18 @@ replace reading the code.
 
 - **Stack**: Next.js 16 (App Router, static export via `output: "export"`), React 19,
   TypeScript, Tailwind v4 (CSS-based config, no `tailwind.config.js`). Backend is a
-  single large Cloudflare Worker (`cloudflare/src/index.ts`, 9000+ lines, hand-rolled
+  single large Cloudflare Worker (`cloudflare/src/index.ts`, 28,000+ lines, hand-rolled
   routing — no framework router) on D1 (SQLite), R2, Durable Objects (realtime),
   Cloudflare rate-limit bindings. No Prisma, no ORM — raw `env.DB.prepare(...)` SQL.
-- **No automated test suite exists** (no vitest/jest/playwright dependency, no `test`
-  script). "Definition of done" here realistically means: `npx tsc --noEmit` clean,
-  `npm run build` succeeds, and — for anything touching live behavior — an actual
-  manual verification pass (see Testing below), not a unit-test suite that doesn't
-  exist. Don't claim "tests pass" when there are none to run.
-- **No CI on PRs/pushes.** Deploy goes through the manual workflow
-  `.github/workflows/deploy-main.yml` (tsc + build → deploy → report ke Discord `#deploy`):
+- **Server tests**: `npm run tes` (node:test + Miniflare, `cloudflare/tes/`) runs the real Worker
+  against an empty local D1 with the network faked. Covers login, transactions, payments,
+  subscriptions and access limits only. The UI and every other area have no tests, so those still
+  need a manual verification pass. `npm run cek:server` typechecks the Worker (root `tsc` skips it).
+  "Definition of done": `npx tsc --noEmit`, `npm run cek:server`, `npm run tes`, `npm run build`,
+  plus a runtime check for behavior the tests don't cover. Changing one of the covered areas means
+  updating its tests in the same PR.
+- **CI**: `.github/workflows/tes.yml` runs typecheck + server tests on PRs and `main`. Deploy goes through the manual workflow
+  `.github/workflows/deploy-main.yml` (tsc + tests + build → deploy → report ke Discord `#deploy`):
   after the user says "gas", fast-forward push to `main`, then dispatch that
   workflow with input `konfirmasi: gas`. D1 migrations are applied by the user
   in the D1 Console (the GitHub token has no D1 permission).
@@ -92,7 +94,7 @@ actually implemented before assuming a feature is there, half-there, or missing.
    ambiguous scope) — use plan mode rather than diving straight into edits.
 4. **Implement** minimally — match existing patterns/conventions in the surrounding
    code rather than introducing a new style or abstraction for its own sake.
-5. **Verify**: `npx tsc --noEmit`, `npm run build`, and an actual runtime check for
+5. **Verify**: `npx tsc --noEmit`, `npm run cek:server`, `npm run tes`, `npm run build`, and an actual runtime check for
    anything behavior-affecting — curl the endpoint, or drive it in a browser
    (headless Playwright via `npx -p playwright node <script>` has been the working
    pattern in this environment; no `chromium-cli` available here). For backend/data

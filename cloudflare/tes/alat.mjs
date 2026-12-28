@@ -200,6 +200,10 @@ export const siapkanServer = () => {
   return s;
 };
 
-export const kodeOtp = (rahasia) => generateSync({ secret: rahasia });
+export const kodeOtp = async (rahasia) => {
+  const sisa = 30_000 - (Date.now() % 30_000);
+  if (sisa < 5_000) await new Promise((lanjut) => setTimeout(lanjut, sisa + 100));
+  return generateSync({ secret: rahasia });
+};
 export const hariIni = (geser = 0) => new Date(Date.now() + 7 * 3_600_000 + geser * HARI).toISOString().slice(0, 10);
 export const sisaHari = (tanggal) => (new Date(tanggal).getTime() - Date.now()) / HARI;
