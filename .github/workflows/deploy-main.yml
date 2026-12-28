@@ -36,7 +36,8 @@ permissions:
   actions: write # memicu "Rilis APK Android" (APK ditempel ke Release yang sama)
 
 concurrency:
-  group: deploy-main
+  group: rilis-produksi
+  queue: max
   cancel-in-progress: false
 
 jobs:

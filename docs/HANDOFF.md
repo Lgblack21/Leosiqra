@@ -18,7 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.14 (Worker saja), menunggu "gas": lima bug lama yang ketemu saat memecah `index.ts`.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — Workflow saja, tanpa versi baru: Deploy main dan Terbitkan artikel antre satu per satu.** Dulu bisa jalan bersamaan dan yang selesai belakangan menimpa yang lain. Sekarang satu grup `rilis-produksi` dengan `queue: max`, dan artikel selalu dibuat dari `main` terbaru.
+- **2026-12-28 — 4.77.14 (Worker saja), LIVE 28 Des (PR 127, deploy #367): lima bug lama yang ketemu saat memecah `index.ts`.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-a94loa`.
   Catat cepat tanpa kategori masuk ke "Lainnya" (dulu 500). Dua pesan Leo pertama yang bersamaan sama-sama tersimpan (dulu satu 500). Pengingat kartu kredit, ringkasan kemarin, dan SPT tidak bisa terkirim dua kali. `/api/realtime` menjawab lagi (belum ada layar yang memakainya).
   Penanda baru: `payload_json.pengingatTagihan` di `accounts`, `metadata_json.prefs.summarySent` di `users`, dan `pengingat/spt-<tanggal>` di R2.
 - **2026-12-28 — 4.77.13 (Worker saja), LIVE 28 Des (PR 126, deploy #366): `index.ts` dipecah, bagian 12 dan terakhir (promosi, daftar alamat API, pintu masuk server).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
