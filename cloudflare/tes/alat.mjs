@@ -99,9 +99,16 @@ export const siapkanServer = () => {
         SESSION_COOKIE_NAME: "leosiqra_session",
         SESSION_SECRET: RAHASIA,
         RESEND_API_KEY: "kunci-palsu",
+        GOOGLE_CLIENT_ID: "google-palsu",
+        GOOGLE_CLIENT_SECRET: "google-palsu",
       },
       outboundService: async (permintaan) => {
-        s.keluar.push({ url: permintaan.url, isi: await permintaan.text() });
+        const isi = await permintaan.text();
+        s.keluar.push({ url: permintaan.url, isi });
+        if (permintaan.url === "https://oauth2.googleapis.com/token") return Response.json({ access_token: new URLSearchParams(isi).get("code") });
+        if (permintaan.url === "https://openidconnect.googleapis.com/v1/userinfo") {
+          return Response.json({ email: permintaan.headers.get("authorization").slice(7), email_verified: true, name: "Orang Google" });
+        }
         if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
         return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
@@ -194,6 +201,8 @@ export const siapkanServer = () => {
     return jawaban.data.id;
   };
 
+  s.emailUntuk = (alamat) => s.keluar.filter((k) => k.url.startsWith("https://api.resend.com/") && k.isi.includes(alamat)).at(-1);
+  s.kodeDariEmail = (alamat) => /\b\d{6}\b/.exec(JSON.parse(s.emailUntuk(alamat).isi).text)[0];
   s.saldo = async (id) => (await s.satu("SELECT balance FROM accounts WHERE id = ?", id)).balance;
   s.cron = async (cron, waktu = new Date()) => (await mf.getWorker()).scheduled({ cron, scheduledTime: waktu });
 

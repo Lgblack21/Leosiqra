@@ -15,12 +15,12 @@ replace reading the code.
 
 - **Stack**: Next.js 16 (App Router, static export via `output: "export"`), React 19,
   TypeScript, Tailwind v4 (CSS-based config, no `tailwind.config.js`). Backend is a
-  single large Cloudflare Worker (`cloudflare/src/index.ts`, 28,000+ lines, hand-rolled
-  routing — no framework router) on D1 (SQLite), R2, Durable Objects (realtime),
+  single large Cloudflare Worker (`cloudflare/src/index.ts`, hand-rolled routing, being split
+  into `cloudflare/src/<area>/` — see `cloudflare/README.md`; no framework router) on D1 (SQLite), R2, Durable Objects (realtime),
   Cloudflare rate-limit bindings. No Prisma, no ORM — raw `env.DB.prepare(...)` SQL.
 - **Server tests**: `npm run tes` (node:test + Miniflare, `cloudflare/tes/`) runs the real Worker
-  against an empty local D1 with the network faked. Covers login, transactions, payments,
-  subscriptions and access limits only. The UI and every other area have no tests, so those still
+  against an empty local D1 with the network faked. Covers login/account security, transactions,
+  payments, subscriptions and access limits only. The UI and every other area have no tests, so those still
   need a manual verification pass. `npm run cek:server` typechecks the Worker (root `tsc` skips it).
   "Definition of done": `npx tsc --noEmit`, `npm run cek:server`, `npm run tes`, `npm run build`,
   plus a runtime check for behavior the tests don't cover. Changing one of the covered areas means
@@ -36,7 +36,7 @@ replace reading the code.
   They share the same Cloudflare Worker API and D1 data — don't assume a change to one
   is visible in the other; check both if a feature should span them.
 - **Auth is cookie-based, same-origin only** — no Bearer/token auth, narrow CORS
-  whitelist (`cloudflare/src/index.ts`, `ALLOWED_ORIGINS`). This is why the mobile app
+  whitelist (`cloudflare/src/dasar/http.ts`, `ALLOWED_ORIGINS`). This is why the mobile app
   is a route tree on the same domain (`/app/*`) rather than a separately-bundled
   Capacitor build — don't "fix" this without understanding why it's this way.
 - **Production D1 schema has drifted from the migration files** in places — verify
