@@ -2,6 +2,8 @@ import { type Env } from "../dasar/env";
 import { type McpAuth, type McpToolDef, McpToolError } from "./dasar";
 import { nowIso, generateId } from "../dasar/umum";
 import { sha256Hex } from "../dasar/kripto";
+import { paketSql, tierOf } from "../dasar/paket";
+import { isProTier } from "../langganan/paket-user";
 import { isNonaktif } from "../akun/sesi";
 import { rateLimiterMissing } from "../dasar/batas";
 import { json } from "../dasar/http";
@@ -34,13 +36,13 @@ const requireMcpToken = async (env: Env, request: Request): Promise<McpAuth | nu
   if (!match || !MCP_TOKEN_RE.test(match[1])) return null;
   const now = nowIso();
   const row = await env.DB.prepare(
-    `SELECT t.id, t.user_id, t.scopes, t.last_used_at, u.plan, u.status
+    `SELECT t.id, t.user_id, t.scopes, t.last_used_at, u.plan, u.expired_at, ${paketSql("u.")} AS paket, u.status
        FROM mcp_tokens t
        JOIN users u ON u.id = t.user_id
       WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > ?`
   )
     .bind(await sha256Hex(match[1]), now)
-    .first<{ id: string; user_id: string; scopes: string; last_used_at: string | null; plan: string; status: string }>();
+    .first<{ id: string; user_id: string; scopes: string; last_used_at: string | null; plan: string; expired_at: string | null; paket: string | null; status: string }>();
   if (!row || isNonaktif(row.status)) return null;
   if (!row.last_used_at || Date.now() - new Date(row.last_used_at).getTime() > 5 * 60 * 1000) {
     await env.DB.prepare("UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?").bind(now, row.id).run();
@@ -49,7 +51,7 @@ const requireMcpToken = async (env: Env, request: Request): Promise<McpAuth | nu
     tokenId: row.id,
     userId: row.user_id,
     scopes: new Set(row.scopes.split(" ")),
-    plan: row.plan === "PRO" ? "PRO" : "FREE",
+    plan: isProTier(tierOf(row.plan, row.expired_at, row.paket)) ? "PRO" : "FREE",
   };
 };
 

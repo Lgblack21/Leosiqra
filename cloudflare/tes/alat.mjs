@@ -105,7 +105,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
       compatibilityDate: "2026-04-22",
       compatibilityFlags: ["nodejs_compat"],
       d1Databases: ["DB"],
-      r2Buckets: ["FILES_BUCKET"],
+      r2Buckets: ["FILES_BUCKET", "BUCKET_CADANGAN"],
       durableObjects: { REALTIME_ROOM: { className: "RealtimeRoom", useSQLite: true } },
       ratelimits: {
         LOGIN_RATE_LIMITER: batas("1001", 5),
@@ -161,6 +161,15 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
 
   s.daftarBerkas = async (prefix) => (await (await mf.getR2Bucket("FILES_BUCKET")).list({ prefix })).objects.map((o) => o.key);
   s.simpanBerkas = async (nama, isi) => (await mf.getR2Bucket("FILES_BUCKET")).put(nama, JSON.stringify(isi));
+
+  s.berkasCadangan = async () => {
+    const ember = await mf.getR2Bucket("BUCKET_CADANGAN");
+    return Promise.all((await ember.list()).objects.map(async ({ key }) => ({ nama: key, isi: await (await ember.get(key)).text() })));
+  };
+  s.kosongkanCadangan = async () => {
+    const ember = await mf.getR2Bucket("BUCKET_CADANGAN");
+    await Promise.all((await ember.list()).objects.map((o) => ember.delete(o.key)));
+  };
 
   s.pengunjung = (kuki = {}, ip = `10.0.${(nomor >> 8) & 255}.${nomor++ & 255}`) => {
     const kirim = async (metode, jalur, isi, header = {}) => {

@@ -185,6 +185,18 @@ describe("kasir dan sambungan website", () => {
     assert.equal((await kasir.post(`/api/staff/shops/${lain.id}/sale`, { amount: 1, ...ref() })).status, 403);
   });
 
+  test("batas akun tim kembali ke gratis saat PRO habis, akun yang ada tetap", async () => {
+    const t = await siapkan();
+    const tambah = (nama) => t.orang.post("/api/member/staff", { name: nama, username: `tim-${randomUUID().slice(0, 8)}`, password: SANDI, shop_ids: [t.id], role: "kasir", kas: { [t.id]: t.kas } });
+    await s.ubah("UPDATE users SET plan = 'PRO', expired_at = '2099-01-01T00:00:00.000Z' WHERE id = ?", t.orang.id);
+    await dibuat(tambah("Satu"));
+    await dibuat(tambah("Dua"));
+    await s.ubah("UPDATE users SET expired_at = '2026-01-01T00:00:00.000Z' WHERE id = ?", t.orang.id);
+    assert.equal((await tambah("Tiga")).status, 409);
+    const daftar = (await t.orang.get("/api/member/staff")).data;
+    assert.deepEqual([daftar.items.length, daftar.limit], [2, 1]);
+  });
+
   test("website mencatat order sekali dan butuh kunci yang benar", async () => {
     const t = await siapkan();
     const { key } = await dibuat(t.orang.post(`${t.jalur}/hook`, { account_id: await s.rekening(t.orang) }));

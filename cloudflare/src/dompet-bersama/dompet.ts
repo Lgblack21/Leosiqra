@@ -14,6 +14,7 @@ import {
 import { json, parseJson } from "../dasar/http";
 import { generateId, nowIso } from "../dasar/umum";
 import { paketSql, tierOf } from "../dasar/paket";
+import { isProTier } from "../langganan/paket-user";
 
 export async function handleListSharedWallets(env: Env, user: AppUser) {
   const { results } = await env.DB.prepare(
@@ -28,7 +29,7 @@ export async function handleListSharedWallets(env: Env, user: AppUser) {
   )
     .bind(user.id)
     .all();
-  const limits = swLimitsFor(user.plan, user.tier);
+  const limits = swLimitsFor(user.tier);
   const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ? AND archived_at IS NULL")
     .bind(user.id)
     .first<{ n: number }>();
@@ -40,7 +41,7 @@ export async function handleCreateSharedWallet(request: Request, env: Env, user:
   const name = swCleanText(payload.name, 60);
   if (name.length < 2) return json({ error: "Nama dompet minimal 2 karakter." }, { status: 400 });
 
-  const limits = swLimitsFor(user.plan, user.tier);
+  const limits = swLimitsFor(user.tier);
   const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ? AND archived_at IS NULL")
     .bind(user.id)
     .first<{ n: number }>();
@@ -48,7 +49,7 @@ export async function handleCreateSharedWallet(request: Request, env: Env, user:
     return json(
       {
         error:
-          user.plan === "PRO"
+          user.tier && isProTier(user.tier)
             ? `Batas ${limits.wallets} dompet bersama aktif sudah tercapai. Arsipkan salah satu dulu.`
             : `Paketmu bisa membuat ${limits.wallets} dompet bersama. Upgrade ke PRO untuk sampai ${SW_LIMITS.PRO.wallets} dompet.`,
       },
@@ -131,7 +132,7 @@ export async function handleGetSharedWallet(env: Env, user: AppUser, wallet: SwW
     income: monthTotals?.income ?? 0,
     expense: monthTotals?.expense ?? 0,
     members: members.results ?? [],
-    memberLimit: swLimitsFor(owner?.plan, tierOf(owner?.plan, owner?.expired_at, owner?.paket)).members,
+    memberLimit: swLimitsFor(tierOf(owner?.plan, owner?.expired_at, owner?.paket)).members,
     budgets: (budgets.results ?? []).map((b) => ({ ...b, spent: spentBy.get(b.category) ?? 0 })),
     invites,
     activity: activity.results ?? [],
@@ -155,7 +156,7 @@ export async function handleUpdateSharedWallet(request: Request, env: Env, user:
       const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM sw_wallets WHERE owner_id = ? AND archived_at IS NULL")
         .bind(user.id)
         .first<{ n: number }>();
-      if ((owned?.n ?? 0) >= swLimitsFor(user.plan, user.tier).wallets) {
+      if ((owned?.n ?? 0) >= swLimitsFor(user.tier).wallets) {
         return json({ error: "Batas dompet bersama aktif untuk paketmu sudah tercapai." }, { status: 403 });
       }
     }

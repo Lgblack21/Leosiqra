@@ -31,6 +31,7 @@ import { processShopRecurring } from "./usaha/biaya-rutin";
 import { sendSubscriptionReminders } from "./pengingat/langganan";
 import { cleanupNotifications } from "./notifikasi/riwayat";
 import { bersihkanDataLama } from "./dasar/bersih-harian";
+import { cadangkanDatabase, periksaCadangan } from "./cadangan";
 
 const PROMO_QUEUE_CRON = "*/10 * * * *";
 export { RealtimeRoom } from "./dasar/realtime";
@@ -56,6 +57,10 @@ const worker = {
       if (minute === 45) ctx.waitUntil(sendCollectiblePriceAlerts(env).catch((error) => console.error("Peringatan harga koleksi:", error)));
       if (minute === 35) ctx.waitUntil(pindahkanBuktiLama(env).catch((error) => console.error("Pindah bukti bayar:", error)));
       if (minute === 38 && new Date(event.scheduledTime).getUTCHours() === 20) ctx.waitUntil(bersihkanBuktiYatim(env).catch((error) => console.error("Bersihkan bukti bayar:", error)));
+      if (new Date(event.scheduledTime).getUTCHours() === 19) {
+        if (minute === 22 || minute === 32) ctx.waitUntil(cadangkanDatabase(env).catch((error) => console.error("Cadangan database:", error)));
+        if (minute === 42) ctx.waitUntil(periksaCadangan(env).catch((error) => console.error("Periksa cadangan:", error)));
+      }
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
       if (minute % 5 === 4) ctx.waitUntil(tutupComposio(env));
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));

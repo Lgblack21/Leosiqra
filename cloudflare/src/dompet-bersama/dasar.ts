@@ -1,4 +1,4 @@
-import { type Tier, limitTier } from "../dasar/paket";
+import { type Tier } from "../dasar/paket";
 import { json } from "../dasar/http";
 import { type Env } from "../dasar/env";
 import { generateId, nowIso, todayWIB } from "../dasar/umum";
@@ -16,7 +16,7 @@ export const SW_LIMITS: Record<Tier, { wallets: number; members: number }> = {
 export const SW_ROLE_RANK: Record<SwRole, number> = { viewer: 1, editor: 2, owner: 3 };
 export const SW_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SW_MAX_AMOUNT = 1_000_000_000_000;
-export const swLimitsFor = (plan: string | null | undefined, tier: Tier | undefined) => SW_LIMITS[limitTier(plan, tier)];
+export const swLimitsFor = (tier: Tier | undefined) => SW_LIMITS[tier ?? "FREE"];
 
 export const swCleanText = (value: unknown, max: number) =>
   typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";

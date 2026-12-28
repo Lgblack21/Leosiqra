@@ -32,7 +32,7 @@ import { cashState, closeCash } from "./tutup-kas";
 import { putNota } from "./pelanggan";
 import { parseShopExpense, recordShopExpense, type SaleBook, recordShopSale } from "./penjualan";
 import { requireSession } from "../akun/akses";
-import { limitTier, TIER_LABEL } from "../dasar/paket";
+import { TIER_LABEL } from "../dasar/paket";
 import { sniffImageType } from "../dasar/gambar";
 
 export async function handleStaffRoutes(request: Request, env: Env, pathname: string) {
@@ -280,7 +280,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
   };
   const ownShopIds = async () => new Set(((await env.DB.prepare("SELECT id FROM shops WHERE user_id = ?").bind(owner.id).all<{ id: string }>()).results ?? []).map((r) => r.id));
   const checkAccount = async (v: unknown) => (typeof v === "string" && v ? await env.DB.prepare("SELECT id FROM accounts WHERE id = ? AND user_id = ? AND COALESCE(currency, 'IDR') = 'IDR' AND COALESCE(type, '') NOT IN ('Credit Card', 'kartu')").bind(v, owner.id).first<{ id: string }>() : null);
-  const limit = STAFF_LIMIT[limitTier(owner.plan, owner.tier)];
+  const limit = STAFF_LIMIT[owner.tier ?? "FREE"];
   try {
     if (pathname === "/api/member/staff") {
       if (request.method === "GET") {
@@ -320,7 +320,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
             ).bind(id, owner.id, username, name, await hashPassword(env, password), JSON.stringify(shopIds), account!.id, now, now, owner.id, limit, username).run();
         if (!res.meta.changes) {
           const taken = await env.DB.prepare("SELECT 1 FROM shop_staff WHERE username = ?").bind(username).first();
-          return json({ error: taken ? "Username itu sudah dipakai, coba yang lain." : `Batas akun tim paket ${TIER_LABEL[limitTier(owner.plan, owner.tier)]}: ${limit}.` }, { status: 409 });
+          return json({ error: taken ? "Username itu sudah dipakai, coba yang lain." : `Batas akun tim paket ${TIER_LABEL[owner.tier ?? "FREE"]}: ${limit}.` }, { status: 409 });
         }
         return json({ ok: true, id }, { status: 201 });
       }

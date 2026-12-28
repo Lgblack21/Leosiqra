@@ -12,8 +12,6 @@ export const tierOf = (plan: unknown, expiredAt: string | null | undefined, pake
   return paket === "BASIC" && expiredAt ? "BASIC" : "FREE";
 };
 
-export const limitTier = (plan: unknown, tier: Tier | undefined): Tier => (plan === "PRO" ? (tier === "MAX" ? "MAX" : "PRO") : tier === "BASIC" ? "BASIC" : "FREE");
-
 export const readPaket = (metadataJson: string | null | undefined): unknown => {
   try { return (JSON.parse(metadataJson ?? "{}") as { paket?: unknown } | null)?.paket; } catch { return undefined; }
 };

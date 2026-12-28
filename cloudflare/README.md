@@ -5,6 +5,7 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | Lokasi | Isi |
 |---|---|
 | `src/index.ts` | Pintu masuk server: permintaan, email masuk, dan jadwal cron |
+| `src/cadangan.ts` | Cadangan database harian ke bucket R2 terpisah |
 | `src/rute.ts` | Daftar alamat API dan fungsi yang menjawabnya |
 | `src/dasar/` | Alat umum: jawaban HTTP, header keamanan, tanggal, kripto, batas percobaan, paket, bahasa, realtime |
 | `src/akun/` | Login, sesi, Google, 2FA, sandi, perangkat, kunci aplikasi, preferensi, profil, setup awal, privasi, reset dan hapus akun |
@@ -49,6 +50,25 @@ Tes menjalankan server asli di komputer sendiri dengan database kosong. Tidak ad
 dibaca atau diubah, dan semua panggilan ke internet diganti jawaban palsu.
 
 Tes jalan otomatis di setiap pull request dan sebelum deploy. Kalau gagal, deploy berhenti.
+
+## Cadangan database
+
+Tiap hari jam 02.22 WIB seluruh database disalin ke bucket R2 privat `leosiqra-cadangan-db` sebagai `<tanggal>.sql`. Semua tabel dibaca dalam satu `batch`, jadi saldo dan transaksinya cocok. Kalau gagal, dicoba lagi 02.32, dan kalau tetap tidak ada, kabarnya masuk ke Discord admin jam 02.42. Berkas dihapus aturan bucket setelah 28 hari.
+
+Isi sesi, kode masuk, reset sandi, token MCP, dan kunci AI admin tidak ikut disalin, hanya bentuk tabelnya. Foto di R2 dan Cloudinary juga tidak ikut.
+
+Mengembalikan data, selalu ke database baru, jangan menimpa yang lama:
+
+```bash
+npx wrangler r2 object get leosiqra-cadangan-db/2026-12-29.sql --remote --file /tmp/cadangan.sql
+npm run cek:cadangan -- /tmp/cadangan.sql
+npx wrangler d1 create leosiqra-pulih
+npx wrangler d1 execute leosiqra-pulih --remote --file /tmp/cadangan.sql
+```
+
+Setelah isinya dicek, ganti `database_name` dan `database_id` di `wrangler.toml`, lalu deploy. Semua orang harus masuk lagi dan menyambungkan ulang AI luar. Akun yang dihapus sesudah tanggal cadangan harus dihapus lagi (lihat `DELETE_USER` dan `DELETE_OWN_ACCOUNT` di `admin_logs` database lama). Hapus berkas dari komputer setelah selesai, karena isinya data asli user.
+
+Untuk salah ubah yang baru terjadi, D1 Time Travel bisa mundur sampai 7 hari, tapi itu menimpa database yang sedang dipakai.
 
 ## Menambah kode
 
@@ -109,6 +129,9 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - Nama aplikasi AI bisa diisi siapa saja, jadi tanda resmi dilihat dari domain `redirect_uri`.
 - Paket, status, dan masa aktif tidak bisa diubah lewat profil. Hanya lewat persetujuan pembayaran atau admin.
 - Tabel atau folder R2 baru yang menyimpan data user wajib ditambah di `hapus-akun.ts`.
+- Tabel baru otomatis ikut dicadangkan. Kalau isinya sesi, kode, atau token, tambahkan ke `TANPA_ISI` di `cadangan.ts`.
+- Bucket `leosiqra-cadangan-db` tidak boleh punya alamat publik dan tidak boleh dibaca rute mana pun. Umur berkasnya paling lama 28 hari, karena Kebijakan Privasi menjanjikan 30 hari.
+- Batas dan hak paket selalu dihitung dengan `tierOf`, jangan dari `users.plan`, karena `plan` tetap `PRO` setelah masa aktif habis.
 - Menonaktifkan dan mengaktifkan lagi akun sama-sama mencabut sesi, token AI, dan tautan feed, dalam satu `batch` dengan perubahan statusnya.
 - Data verifikasi untuk admin tidak memuat sandi, PIN, kode, saldo, atau nominal transaksi.
 - Hadiah koin dicairkan saat halaman koin dibuka dan aman diulang karena `idem_key`. Hadiah kode teman hanya satu tingkat.

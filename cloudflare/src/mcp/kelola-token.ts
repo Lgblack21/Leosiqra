@@ -1,3 +1,4 @@
+import { isProTier } from "../langganan/paket-user";
 import { type Env } from "../dasar/env";
 import { type AppUser } from "../akun/sesi";
 import { nowIso, generateId } from "../dasar/umum";
@@ -51,7 +52,7 @@ export async function handleListMcpTokens(env: Env, user: AppUser) {
       createdAt: t.created_at,
     })),
     canWrite: true,
-    canWriteMoney: user.plan === "PRO",
+    canWriteMoney: isProTier(user.tier ?? "FREE"),
   });
 }
 

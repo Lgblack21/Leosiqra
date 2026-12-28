@@ -86,7 +86,7 @@ export async function handleJoinSharedWallet(request: Request, env: Env, user: A
     .run();
   if ((claim.meta?.changes ?? 0) === 0) return invalid();
 
-  const memberLimit = swLimitsFor(invite.owner_plan, tierOf(invite.owner_plan, invite.owner_expired, invite.owner_paket)).members;
+  const memberLimit = swLimitsFor(tierOf(invite.owner_plan, invite.owner_expired, invite.owner_paket)).members;
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO sw_members (wallet_id, user_id, role, display_name, joined_at)
      SELECT ?, ?, ?, ?, ?

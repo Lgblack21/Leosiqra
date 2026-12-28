@@ -24,7 +24,7 @@ export async function handleUpdateSharedWalletMember(request: Request, env: Env,
       )
         .bind(memberId)
         .first<{ plan: string; expired_at: string | null; paket: string | null; owned: number }>();
-      if (!t || t.owned >= swLimitsFor(t.plan, tierOf(t.plan, t.expired_at, t.paket)).wallets) {
+      if (!t || t.owned >= swLimitsFor(tierOf(t.plan, t.expired_at, t.paket)).wallets) {
         return json({ error: "Anggota ini sudah mencapai batas dompet bersama untuk paketnya." }, { status: 409 });
       }
     }

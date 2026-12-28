@@ -262,6 +262,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.77.14 | 28 Des 2026 | Pengingat dan Leo lebih rapi |
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
+| 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -275,6 +276,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.79.1 — 2026-12-29 — Batas paket mengikuti masa aktif, cadangan data tiap malam
+
+- Batas Dompet Bersama, akun tim Usahaku, dan catat uang lewat AI luar sekarang mengikuti masa aktif paket. Setelah paket habis, batasnya kembali ke Gratis. Dompet, anggota, dan akun tim yang sudah ada tidak dihapus.
+- Data Leosiqra disalin tiap malam ke penyimpanan terpisah untuk berjaga-jaga kalau server bermasalah. Salinannya terhapus otomatis setelah 28 hari.
 
 ## 4.79.0 — 2026-12-28 — Notifikasi dan email yang sama jadi satu kartu
 

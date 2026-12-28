@@ -1,3 +1,4 @@
+import { isProTier } from "../langganan/paket-user";
 import { type McpOAuthClient, loadMcpOAuthClient, mcpResourceAllowed, mcpRedirectHost } from "./oauth-klien";
 import { type Env } from "../dasar/env";
 import { type AppUser } from "../akun/sesi";
@@ -84,7 +85,7 @@ export async function handleMcpAuthorizeInfo(env: Env, user: AppUser, url: URL) 
     verified: mcpIsVerifiedHost(host),
     writeRequested: parsed.writeRequested,
     canWrite: true,
-    canWriteMoney: user.plan === "PRO",
+    canWriteMoney: isProTier(user.tier ?? "FREE"),
     userName: user.name,
     userEmail: user.email,
   });
