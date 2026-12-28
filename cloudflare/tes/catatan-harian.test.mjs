@@ -43,7 +43,8 @@ describe("fokus", () => {
       ]),
       Array(6).fill(400),
     );
-    assert.equal((await kirim({ started_at: waktu(HARI - 30 * MENIT), ended_at: waktu(HARI) })).status, 201);
+    const besok = Date.now() + HARI;
+    assert.equal((await kirim({ started_at: new Date(besok - 30 * MENIT).toISOString(), ended_at: new Date(besok).toISOString() })).status, 201);
     const [sesiIni] = (await orang.get(FOKUS)).data.items;
     assert.ok(Date.parse(sesiIni.ended_at) <= Date.now());
     assert.equal(Date.parse(sesiIni.ended_at) - Date.parse(sesiIni.started_at), 30 * MENIT);

@@ -4,8 +4,9 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 
 | Lokasi | Isi |
 |---|---|
-| `src/index.ts` | Pintu masuk server dan API yang belum dipisah |
-| `src/dasar/` | Alat umum: jawaban HTTP, tanggal, kripto, batas percobaan, paket, bahasa |
+| `src/index.ts` | Pintu masuk server: permintaan, email masuk, dan jadwal cron |
+| `src/rute.ts` | Daftar alamat API dan fungsi yang menjawabnya |
+| `src/dasar/` | Alat umum: jawaban HTTP, header keamanan, tanggal, kripto, batas percobaan, paket, bahasa, realtime |
 | `src/akun/` | Login, sesi, Google, 2FA, sandi, perangkat, kunci aplikasi, preferensi, profil, setup awal, privasi, reset dan hapus akun |
 | `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs, kategori, mata uang, logo bank, tautan Sheets dan Calendar |
 | `src/langganan/` | Harga paket, pembayaran member, koin LSQ, kode teman, Langgananku |
@@ -25,7 +26,7 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/notifikasi/` | Notifikasi push, riwayat lonceng, saran dan kritik, Telegram, Discord |
 | `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar, kabar ekonomi |
 | `src/tabungan/` | Setoran, penarikan, dan target tabungan |
-| `src/promo/` | Izin rute promosi |
+| `src/promo/` | Promosi: naskah, antrean video, posting ke Instagram, Facebook, YouTube, Threads, tombol Discord dan Telegram, gambar, artikel, angka promosi |
 | `src/usaha/` | Usahaku: katalog, kas, penjualan, stok, pelanggan, akun tim, webhook, dan `pinjaman*.ts` |
 | `src/dompet-bersama/` | Dompet Bersama: dompet, catatan, budget, undangan, anggota |
 | `src/mcp/` | Sambungan ke AI luar (MCP): token, OAuth, alat uang dan Usahaku |
@@ -49,9 +50,9 @@ dibaca atau diubah, dan semua panggilan ke internet diganti jawaban palsu.
 
 Tes jalan otomatis di setiap pull request dan sebelum deploy. Kalau gagal, deploy berhenti.
 
-## Memisah `index.ts`
+## Menambah kode
 
-Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tidak boleh saling impor melingkar.
+Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan jadwalnya di `index.ts`. Berkas lain tidak boleh mengimpor `index.ts` atau `rute.ts`, dan antarberkas tidak boleh saling impor melingkar.
 
 ## Yang wajib dijaga
 
@@ -129,3 +130,13 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Logo hanya diambil untuk domain di `dasar/logo.ts`. Kabar ekonomi ditampilkan apa adanya dari sumbernya, tidak ditulis ulang AI.
 - `BANK_LOGO_ENTRIES` di `uang/logo-bank.ts` salinan dari `src/lib/indonesianBanks.ts`.
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
+- Rute promosi butuh `PROMO_SECRET`. Model dan batas token naskah dikunci di server, supaya tidak jadi jalan AI gratis.
+- `/api/promo/stats` hanya berisi jumlah. Tidak ada id, email, nama, atau data keuangan, dan admin serta akun demo tidak ikut dihitung.
+- Tombol Discord harus lolos tanda tangan Ed25519, server yang terdaftar, dan admin atau pemilik. Tombol Telegram hanya untuk chat pemilik.
+- Platform yang sudah punya `id` di antrean promosi tidak pernah diposting lagi. Yang gagal dicoba maksimal 3 kali, dan `promo/queue.lock` menjaga hanya satu pemroses yang jalan.
+- Tautan media promosi bertanda tangan, berlaku 2 hari, dan memakai alamat workers.dev karena proteksi bot di www menolak server Meta.
+- Gambar dari Discord yang bermasalah ditahan sampai pemilik memilih. Klaim di caption hanya dari `promo/content.mjs`.
+- `promoHookToken` harus sama dengan hitungan di `promo/setup-webhook.mjs`.
+- Workers Free membatasi 5 cron per akun, jadi satu cron tiap menit membagi tugas menurut menitnya. Cabang itu harus berhenti dengan `return` sebelum tugas harian.
+- API, OAuth, dan MCP dijawab `no-store` kecuali rutenya mengatur sendiri, supaya data keuangan tidak tersimpan di perangkat bersama.
+- `RealtimeRoom` harus tetap diekspor dari `index.ts`, karena `wrangler.toml` mencarinya di sana.

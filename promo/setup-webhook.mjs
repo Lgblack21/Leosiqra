@@ -13,7 +13,7 @@ if (!token || !secret || secret.length < 32) {
   process.exit(1);
 }
 const base = process.env.HOOK_BASE || "https://membersite-leosiqra.leowendry.workers.dev";
-// Sama dengan promoHookToken() di cloudflare/src/index.ts.
+// Sama dengan promoHookToken() di cloudflare/src/promo/webhook-telegram.ts.
 const secretToken = createHash("sha256").update(`tg-hook:${secret}`).digest("hex");
 
 const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {

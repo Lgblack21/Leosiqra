@@ -92,7 +92,7 @@ const hashSandi = (sandi) => {
 const HASH_SANDI = hashSandi(SANDI);
 
 export const siapkanServer = (rahasiaTambahan = {}) => {
-  const s = { keluar: [], palsu: {} };
+  const s = { keluar: [], palsu: {}, aset: {} };
   let mf;
   let db;
   let nomor = 0;
@@ -113,7 +113,12 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
         MCP_RATE_LIMITER: batas("1003", 60),
         MCP_WRITE_RATE_LIMITER: batas("1004", 10),
       },
-      serviceBindings: { ASSETS: () => new Response("aset", { status: 404 }) },
+      serviceBindings: {
+        ASSETS: ({ url }) => {
+          const isi = s.aset[new URL(url).pathname];
+          return new Response(isi ?? "aset", { status: isi ? 200 : 404 });
+        },
+      },
       bindings: {
         APP_NAME: "Leosiqra",
         PROMO_SECRET: RAHASIA_PROMO,
@@ -137,7 +142,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
         if (s.openRouterHidup && permintaan.url === "https://openrouter.ai/api/v1/key") return Response.json({ data: { label: "tes", usage: 0 } });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
         const palsu = Object.keys(s.palsu).find((awal) => permintaan.url.startsWith(awal));
-        if (palsu) return typeof s.palsu[palsu] === "function" ? s.palsu[palsu](isi) : Response.json(s.palsu[palsu]);
+        if (palsu) return typeof s.palsu[palsu] === "function" ? s.palsu[palsu](isi, permintaan) : Response.json(s.palsu[palsu]);
         return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
       },
     }));
@@ -260,6 +265,12 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
   return s;
 };
 
+export const formulir = async (isi) => {
+  const form = new FormData();
+  for (const [nama, nilai] of Object.entries(isi)) form.append(nama, nilai, ...(nilai instanceof Blob ? [nilai.name ?? "berkas"] : []));
+  const jawaban = new globalThis.Response(form);
+  return [new Uint8Array(await jawaban.arrayBuffer()), { "content-type": jawaban.headers.get("content-type") }];
+};
 export const kodeOtp = async (rahasia) => {
   const sisa = 30_000 - (Date.now() % 30_000);
   if (sisa < 5_000) await new Promise((lanjut) => setTimeout(lanjut, sisa + 100));
