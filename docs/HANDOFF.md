@@ -18,6 +18,10 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-28 — 4.77.1 (web + Worker), di-"gas" Bos 28 Des (PR 113): bukti pembayaran pindah ke R2.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-8c08wr`.
+  Kode di `cloudflare/src/bukti-bayar.ts`. Unggah: `POST /api/member/uploads/bukti-bayar` (isi gambar mentah, maks 5 MB, 20 per hari) → R2 `bukti/<userId>/<id>` → `proof_id` saat pembayaran dikirim. `payments.proof_image_url` berisi kunci R2; admin membukanya lewat `GET /api/admin/payments/:id/bukti`. Unggahan yang tidak jadi dikirim dibuang setelah 2 hari (cron 20:38 UTC). Hapus akun ikut menghapusnya, atur ulang data tidak.
+  Bukti lama: `PINDAHKAN_BUKTI_LAMA` di `wrangler.toml`. `"1"` = tiap jam menit ke-35 disalin ke R2, aslinya dihapus dari Cloudinary, lalu barisnya diarahkan ke R2. Bos menyetujui pemindahan dan penghapusan aslinya 28 Des, jadi nilainya `"1"`. Gambar di luar folder pemiliknya tidak disentuh.
+  Teruji di Worker lokal (27 dari 27) dan layar dengan API tiruan. Belum: Cloudinary sungguhan, HP asli (foto HEIC iPhone).
 - **2026-12-28 — 4.77.0 (web + Worker) + Aplikasi 1.3.0 (native), menunggu "gas": persiapan Google Play.** Tanpa SQL. Branch `claude/project-thread-283692`.
   **Lapor AI:** `components/ai/LaporAi.tsx` → `/api/member/feedback` kategori `ai` → Admin › Saran. Layar baru yang menampilkan teks/gambar AI wajib memakainya (aturan Play).
   **Build toko:** `useDiToko()` menyembunyikan harga, cara bayar, unduhan APK; `JagaToko` mengalihkan `/` dan `/install` ke `/app`. `useAplikasiAsli()` menyembunyikan ajakan memasang di semua aplikasi native.

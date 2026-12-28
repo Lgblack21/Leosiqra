@@ -4,6 +4,8 @@
 // ON DELETE CASCADE saja tidak cukup. Daftar di bawah WAJIB ditambah setiap ada tabel baru yang menyimpan
 // user_id atau owner_id. Tabel yang belum ada di database (migrasi belum dijalankan) dilewati.
 
+import { FOLDER_BUKTI } from "./bukti-bayar";
+
 type EnvHapus = {
   DB: D1Database;
   FILES_BUCKET?: R2Bucket;
@@ -98,6 +100,8 @@ const DATA_AKUN: readonly (readonly [tabel: string, kolom: string])[] = [
 
 // Semua foto pengguna di R2 memakai pola <folder>/<userId>/...
 const FOLDER_FOTO = ["attachments", "items", "collectibles", "listings", "stories", "meals", "nota", "pinjaman", "tim"] as const;
+// Mengikuti baris payments: tetap ada saat reset, hilang saat akun dihapus.
+const FOLDER_FOTO_AKUN = [...FOLDER_FOTO, FOLDER_BUKTI] as const;
 
 const tabelAda = async (env: EnvHapus) => {
   const r = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all<{ name: string }>();
@@ -126,7 +130,7 @@ const hapusFotoR2 = async (env: EnvHapus, userId: string, folderFoto: readonly s
 };
 
 /**
- * Gambar di Cloudinary (foto profil, logo, bukti bayar): folder per akun, lihat handleCloudinarySignature.
+ * Gambar di Cloudinary (foto profil, logo, bukti bayar lama): folder per akun, lihat handleCloudinarySignature.
  * Hasilnya dicatat ke log admin karena layanan ini di luar database kita dan bisa gagal sendiri.
  */
 const hapusFotoCloudinary = async (env: EnvHapus, userId: string) => {
@@ -172,7 +176,7 @@ export const hapusAkunTuntas = async (env: EnvHapus, userId: string, oleh: "peng
   if (!akun) return null;
   const ada = await tabelAda(env);
   const acuan = `HPS-${crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
-  await hapusFotoR2(env, userId);
+  await hapusFotoR2(env, userId, FOLDER_FOTO_AKUN);
   const cloudinary = await hapusFotoCloudinary(env, userId);
 
   const kini = new Date().toISOString();

@@ -76,9 +76,9 @@ Dasar pemrosesan merujuk pada Pasal 20 UU 27/2022. Persetujuan untuk satu hal ti
 
 ## pihak-ketiga | Pihak yang ikut memproses data
 | Pihak | Untuk apa | Data yang diterima |
-| Cloudflare | Server, database, penyimpanan foto, penerimaan email yang diteruskan, statistik tanpa cookie | Data layanan yang disimpan atau melewati server |
+| Cloudflare | Server, database, penyimpanan foto, penerimaan email yang diteruskan, statistik tanpa cookie | Data layanan yang disimpan atau melewati server, termasuk bukti pembayaran |
 | OpenRouter dan penyedia modelnya, misalnya Google | Fitur AI | Isi yang Anda kirim ke fitur AI dan ringkasan yang relevan |
-| Cloudinary | Penyimpanan gambar | Foto profil, logo, bukti pembayaran |
+| Cloudinary | Penyimpanan gambar | Foto profil dan logo |
 | Resend | Pengiriman email | Alamat email dan isi email dari kami |
 | Google | Login Google, notifikasi push Android | Identitas dasar akun; token perangkat dan isi notifikasi |
 | Layanan push browser (Google, Apple, Mozilla, Microsoft) | Notifikasi di browser | Alamat langganan dan isi notifikasi terenkripsi |
@@ -207,9 +207,9 @@ These bases refer to Article 20 of Law 27/2022. Consent for one purpose never co
 
 ## pihak-ketiga | Who else processes data
 | Party | For | Data received |
-| Cloudflare | Servers, database, photo storage, receiving forwarded email, cookieless statistics | Service data stored on or passing through the server |
+| Cloudflare | Servers, database, photo storage, receiving forwarded email, cookieless statistics | Service data stored on or passing through the server, including payment proofs |
 | OpenRouter and its model providers, such as Google | AI features | What you send to AI features and the relevant summary |
-| Cloudinary | Image storage | Profile photos, logos, payment proofs |
+| Cloudinary | Image storage | Profile photos and logos |
 | Resend | Sending email | Your email address and the content of our emails |
 | Google | Google sign-in, Android push | Basic account identity; device token and notification content |
 | Browser push services (Google, Apple, Mozilla, Microsoft) | Browser notifications | Subscription address and encrypted notification content |

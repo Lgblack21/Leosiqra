@@ -7,8 +7,9 @@ const SHRINK_ABOVE_BYTES = 1024 * 1024;
 // sebelum upload: lebih cepat, hemat kuota, dan tidak mentok batas ukuran.
 // Kalau browser tidak bisa membaca formatnya (mis. HEIC di Chrome), kirim
 // file aslinya saja — Cloudinary yang menangani.
-async function shrinkImage(file: File): Promise<File> {
-  if (file.size <= SHRINK_ABOVE_BYTES || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
+// `paksa` = selalu jadi JPEG (untuk format yang tidak diterima server kita).
+async function shrinkImage(file: File, paksa = false): Promise<File> {
+  if (!paksa && (file.size <= SHRINK_ABOVE_BYTES || file.type === 'image/gif' || file.type === 'image/svg+xml')) return file;
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
@@ -24,7 +25,7 @@ async function shrinkImage(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, w, h);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || (!paksa && blob.size >= file.size)) return file;
     return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch {
     return file;
@@ -100,4 +101,24 @@ export const uploadToCloudinary = async (original: File): Promise<string> => {
 
   const data = await response.json();
   return data.secure_url;
+};
+
+const FORMAT_BUKTI = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_BUKTI_BYTES = 5 * 1024 * 1024;
+
+/** Unggah bukti bayar ke penyimpanan Leosiqra (bukan Cloudinary). Hasilnya id untuk `proof_id`. */
+export const unggahBuktiBayar = async (asli: File): Promise<string> => {
+  if (!asli.type.startsWith('image/')) throw new Error('File harus berupa gambar.');
+  const file = await shrinkImage(asli, !FORMAT_BUKTI.includes(asli.type));
+  if (!FORMAT_BUKTI.includes(file.type)) throw new Error('Format foto harus JPG, PNG, atau WebP.');
+  if (file.size > MAX_BUKTI_BYTES) throw new Error('Foto terlalu besar (maks. ±5 MB).');
+  const r = await fetch('/api/member/uploads/bukti-bayar', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': file.type },
+    body: file,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || !data.id) throw new Error(data.error || 'Upload gambar gagal. Coba lagi, atau pilih gambar lain.');
+  return data.id;
 };

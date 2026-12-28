@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { getMemberPaymentInfo, type AppSettings, type ProPackage } from '@/lib/services/adminService';
-import { uploadToCloudinary } from '@/lib/cloudinary';
+import { unggahBuktiBayar } from '@/lib/cloudinary';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
@@ -58,7 +58,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
   const [method, setMethod] = useState<'transfer' | 'qris'>('transfer');
   const [ref, setRef] = useState('');
   const [note, setNote] = useState('');
-  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proofId, setProofId] = useState<string | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -175,18 +175,18 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
     setProofPreview(URL.createObjectURL(f));
     setUploading(true);
     try {
-      setProofUrl(await uploadToCloudinary(f));
+      setProofId(await unggahBuktiBayar(f));
     } catch (e) {
       setProofPreview(null);
-      setProofUrl(null);
-      setError(e instanceof Error ? e.message : tr('Gagal mengunggah bukti.'));
+      setProofId(null);
+      setError(e instanceof Error ? trBebas(e.message) : tr('Gagal mengunggah bukti.'));
     } finally {
       setUploading(false);
     }
   };
   const submit = async () => {
     if (!pkg) return;
-    if (!lunas && !proofUrl && !ref.trim()) {
+    if (!lunas && !proofId && !ref.trim()) {
       setError(tr('Unggah bukti transfer atau isi nomor referensinya.'));
       return;
     }
@@ -206,14 +206,14 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
               : `Transfer ${settings?.bankName ?? 'Bank'}`,
           ref: ref.trim() || null,
           note: note.trim() || null,
-          proof_image_url: proofUrl,
+          proof_id: proofId,
           ...(isCoin(pkg) && payFrom ? { account_id: payFrom } : {}),
         },
       });
       setDone(pkg.name);
       setRef('');
       setNote('');
-      setProofUrl(null);
+      setProofId(null);
       setProofPreview(null);
       void loadHistory();
     } catch (e) {
@@ -554,7 +554,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                 <input
                   ref={fileRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   className="hidden"
                   onChange={(e) => onProof(e.target.files?.[0])}
                 />
@@ -584,17 +584,17 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                     <span className="block fs-14 font-bold text-slate-800 dark:text-slate-100">
                       {uploading
                         ? tr('Mengunggah…')
-                        : proofUrl
+                        : proofId
                           ? tr('Bukti terunggah')
                           : tr('Unggah screenshot bukti bayar')}
                     </span>
                     <span className="block fs-12 text-slate-500">
-                      {proofUrl ? tr('Ketuk untuk mengganti') : tr('JPG / PNG, maks. 5 MB')}
+                      {proofId ? tr('Ketuk untuk mengganti') : tr('JPG / PNG, maks. 5 MB')}
                     </span>
                   </span>
                   {uploading ? (
                     <Loader2 size={18} className="animate-spin text-indigo-500" />
-                  ) : proofUrl ? (
+                  ) : proofId ? (
                     <CheckCircle2 size={20} className="text-emerald-500" />
                   ) : null}
                 </button>
