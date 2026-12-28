@@ -12,6 +12,9 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/admin/` | Persetujuan pembayaran, log admin |
 | `src/ai/` | Kunci OpenRouter dan pesan kuota AI |
 | `src/notifikasi/` | Notifikasi push, Telegram, Discord |
+| `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar |
+| `src/tabungan/` | Setoran, penarikan, dan target tabungan |
+| `src/promo/` | Izin rute promosi |
 | `src/usaha/` | Usahaku: katalog, kas, penjualan, stok, pelanggan, akun tim, webhook, dan `pinjaman*.ts` |
 | `src/mcp/` | Pencabutan token MCP |
 | `tes/` | Tes otomatis |
@@ -58,3 +61,7 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Akun tim memakai cookie dan tabel sesi sendiri, hanya boleh membuka `/api/staff/*`, dan izinnya disaring di `staffLoanAllowed`. Modal barang, tautan website, dan kunci sambungan tidak dikirim ke akun tim.
 - Kunci file R2 dan `hook_hash` tidak pernah dikirim ke perangkat.
 - HTML kasir buatan pengguna hanya dirender di `<iframe sandbox="allow-scripts">`, tidak pernah langsung di halaman Leosiqra.
+- Efek uang investasi hanya lewat `investmentEffectStatements` (`investasi/buku-besar.ts`), dipakai sama saat dibuat, dihapus, dan diedit, supaya buat lalu hapus selalu kembali ke nol. Harga pasar hanya mengubah `current_value`.
+- Hapus tabungan, transaksi, atau investasi membalik saldo hanya kalau ada `?reverse=1`. Aplikasi lama membalik saldonya sendiri, jadi jangan dijadikan bawaan.
+- Jadwal rutin memajukan `next_date` dan mencatat uang dalam satu `batch`. Yang telat lebih dari 3 hari dilompati, bukan dicatat mundur.
+- Logo saham harus memakai simbol lengkap Yahoo (`BBCA.JK`), karena kode tanpa akhiran bisa milik saham lain.

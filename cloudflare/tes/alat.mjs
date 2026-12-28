@@ -11,6 +11,7 @@ import { rakitSkema } from "../../scripts/rakit-skema.mjs";
 
 const AKAR = fileURLToPath(new URL("../../", import.meta.url));
 const ALAMAT = "https://www.leosiqra.com";
+export const RAHASIA_PROMO = "rahasia-promo-khusus-tes-32-karakter";
 const RAHASIA = "rahasia-khusus-tes";
 const LAMA = "2026-01-01T00:00:00.000Z";
 export const SANDI = "Rahasia#123";
@@ -70,7 +71,7 @@ const hashSandi = (sandi) => {
 const HASH_SANDI = hashSandi(SANDI);
 
 export const siapkanServer = () => {
-  const s = { keluar: [] };
+  const s = { keluar: [], palsu: {} };
   let mf;
   let db;
   let nomor = 0;
@@ -94,6 +95,7 @@ export const siapkanServer = () => {
       serviceBindings: { ASSETS: () => new Response("aset", { status: 404 }) },
       bindings: {
         APP_NAME: "Leosiqra",
+        PROMO_SECRET: RAHASIA_PROMO,
         APP_ENV: "production",
         APP_URL: ALAMAT,
         SESSION_COOKIE_NAME: "leosiqra_session",
@@ -112,6 +114,8 @@ export const siapkanServer = () => {
         if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" });
         if (s.openRouterHidup && permintaan.url === "https://openrouter.ai/api/v1/key") return Response.json({ data: { label: "tes", usage: 0 } });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
+        const palsu = Object.keys(s.palsu).find((awal) => permintaan.url.startsWith(awal));
+        if (palsu) return Response.json(s.palsu[palsu]);
         return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
       },
     }));
@@ -127,6 +131,8 @@ export const siapkanServer = () => {
   s.baris = async (q, ...nilai) => (await db.prepare(q).bind(...nilai).all()).results;
   s.satu = async (q, ...nilai) => db.prepare(q).bind(...nilai).first();
   s.ubah = async (q, ...nilai) => db.prepare(q).bind(...nilai).run();
+
+  s.simpanBerkas = async (nama, isi) => (await mf.getR2Bucket("FILES_BUCKET")).put(nama, JSON.stringify(isi));
 
   s.pengunjung = (kuki = {}, ip = `10.0.${(nomor >> 8) & 255}.${nomor++ & 255}`) => {
     const kirim = async (metode, jalur, isi, header = {}) => {

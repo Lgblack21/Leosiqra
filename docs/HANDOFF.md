@@ -18,9 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.4 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 3 (Usahaku dan pinjaman).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.5 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 4 (investasi, tabungan, jadwal rutin).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+  16 berkas baru di `cloudflare/src/{investasi,tabungan,uang,promo,dasar}/`. Kode hanya dipindah. `investasi.test.mjs` (11 tes) dan `tabungan.test.mjs` (6 tes) dibuat dari kode lama.
+  Berikutnya: AI, olahraga dan kesehatan, sisanya. Tes dulu, baru dipisah.
+- **2026-12-28 — 4.77.4 (Worker saja), LIVE 28 Des (PR 117, deploy #356): `index.ts` dipecah, bagian 3 (Usahaku dan pinjaman).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   25 berkas baru, sebagian besar di `cloudflare/src/usaha/`. Kode hanya dipindah, hitungan pinjaman tidak diubah. **PR lain yang mengubah Usahaku di `index.ts` harus dipindah ke berkas barunya.** `pinjaman.test.mjs` (19 tes), `usaha.test.mjs` (15 tes), dan `jadwal-usaha.test.mjs` (8 tes, tugas terjadwal) dibuat dari kode lama sebelum kodenya dipindah.
-  Berikutnya: investasi dan tabungan, AI, olahraga dan kesehatan, sisanya. Tes dulu, baru dipisah.
 - **2026-12-28 — 4.77.3 (Worker saja), LIVE 28 Des (PR 116, deploy #355): `index.ts` dipecah, bagian 2 (uang, pembayaran, langganan).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   23 berkas baru di `cloudflare/src/{uang,langganan,usaha,ai,admin,notifikasi,dasar}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `keuangan.test.mjs` (12 tes) dan `admin-ai.test.mjs` (2 tes) ditambah; 74 tes lulus di kode lama dan baru.
   Bug lama yang ketemu, belum diperbaiki: `POST /api/member/quick-transaction` tanpa `category` menjawab 500 (kolomnya NOT NULL).
