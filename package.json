@@ -20,7 +20,9 @@
     "cap:ios": "cap open ios",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
-    "versi": "node scripts/versi.mjs"
+    "versi": "node scripts/versi.mjs",
+    "tes": "node --test \"cloudflare/tes/*.test.mjs\"",
+    "cek:server": "tsc -p cloudflare/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^1.0.2",
@@ -66,6 +68,7 @@
     "esbuild": "^0.28.1",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
+    "miniflare": "5.20261006.0-alpha",
     "prettier": "3.6.2",
     "sql.js": "^1.17.0",
     "tailwindcss": "^4",

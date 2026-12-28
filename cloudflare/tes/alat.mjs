@@ -1,0 +1,209 @@
+import { after, before } from "node:test";
+import { createHmac, pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { Miniflare, Response, convertV4MiniflareOptions } from "miniflare";
+import { generateSync } from "otplib";
+import { rakitSkema } from "../../scripts/rakit-skema.mjs";
+
+const AKAR = fileURLToPath(new URL("../../", import.meta.url));
+const ALAMAT = "https://www.leosiqra.com";
+const RAHASIA = "rahasia-khusus-tes";
+const LAMA = "2026-01-01T00:00:00.000Z";
+export const SANDI = "Rahasia#123";
+export const HARI = 86_400_000;
+
+export const PAKET = [
+  { id: "basic-1", tier: "BASIC", name: "Basic 1 bulan", durationMonths: 1, price: 15000 },
+  { id: "pro-1", tier: "PRO", name: "PRO 1 bulan", durationMonths: 1, price: 29000 },
+  { id: "max-1", tier: "MAX", name: "MAX 1 bulan", durationMonths: 1, price: 59000 },
+];
+
+const PINTU_TES = `
+import worker, { RealtimeRoom } from "./index.ts";
+const jeda = () => new Promise((lanjut) => setTimeout(lanjut, 25));
+const lambat = (env) => ({
+  ...env,
+  DB: {
+    prepare: (q) => env.DB.prepare(q),
+    batch: async (daftar) => {
+      await jeda();
+      return env.DB.batch(daftar);
+    },
+  },
+});
+export { RealtimeRoom };
+export default {
+  fetch: (permintaan, env, ctx) => worker.fetch(permintaan, lambat(env), ctx),
+  scheduled: (acara, env, ctx) => worker.scheduled(acara, lambat(env), ctx),
+};
+`;
+
+const rakitWorker = async () => {
+  const folder = await mkdtemp(join(tmpdir(), "leosiqra-tes-"));
+  try {
+    const berkas = join(folder, "worker.mjs");
+    await build({
+      stdin: { contents: PINTU_TES, resolveDir: join(AKAR, "cloudflare/src"), loader: "js" },
+      outfile: berkas,
+      bundle: true,
+      format: "esm",
+      target: "es2022",
+      conditions: ["workerd", "worker", "browser"],
+      external: ["cloudflare:*", "node:*"],
+      tsconfig: join(AKAR, "tsconfig.json"),
+      logLevel: "warning",
+    });
+    return await readFile(berkas, "utf8");
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+};
+
+const hashSandi = (sandi) => {
+  const garam = randomBytes(16);
+  return `pbkdf2$100000$${garam.toString("base64url")}$${pbkdf2Sync(sandi, garam, 100000, 32, "sha256").toString("base64url")}`;
+};
+const HASH_SANDI = hashSandi(SANDI);
+
+export const siapkanServer = () => {
+  const s = { keluar: [] };
+  let mf;
+  let db;
+  let nomor = 0;
+
+  before(async () => {
+    const batas = (id, limit) => ({ namespace_id: id, simple: { limit, period: 60 } });
+    mf = new Miniflare(convertV4MiniflareOptions({
+      modules: true,
+      script: await rakitWorker(),
+      compatibilityDate: "2026-04-22",
+      compatibilityFlags: ["nodejs_compat"],
+      d1Databases: ["DB"],
+      r2Buckets: ["FILES_BUCKET"],
+      durableObjects: { REALTIME_ROOM: { className: "RealtimeRoom", useSQLite: true } },
+      ratelimits: {
+        LOGIN_RATE_LIMITER: batas("1001", 5),
+        AI_PARSE_RATE_LIMITER: batas("1002", 12),
+        MCP_RATE_LIMITER: batas("1003", 60),
+        MCP_WRITE_RATE_LIMITER: batas("1004", 10),
+      },
+      serviceBindings: { ASSETS: () => new Response("aset", { status: 404 }) },
+      bindings: {
+        APP_NAME: "Leosiqra",
+        APP_ENV: "production",
+        APP_URL: ALAMAT,
+        SESSION_COOKIE_NAME: "leosiqra_session",
+        SESSION_SECRET: RAHASIA,
+        RESEND_API_KEY: "kunci-palsu",
+      },
+      outboundService: async (permintaan) => {
+        s.keluar.push({ url: permintaan.url, isi: await permintaan.text() });
+        if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" });
+        if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
+        return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
+      },
+    }));
+    db = await mf.getD1Database("DB");
+    await db.batch((await rakitSkema()).map((q) => db.prepare(q)));
+    await s.ubah("INSERT INTO admin_settings (id, free_plan_days, value_json, updated_at) VALUES ('global', 7, ?, ?)", JSON.stringify({ proPackages: PAKET }), LAMA);
+  });
+
+  after(async () => {
+    await mf?.dispose();
+  });
+
+  s.baris = async (q, ...nilai) => (await db.prepare(q).bind(...nilai).all()).results;
+  s.satu = async (q, ...nilai) => db.prepare(q).bind(...nilai).first();
+  s.ubah = async (q, ...nilai) => db.prepare(q).bind(...nilai).run();
+
+  s.pengunjung = (kuki = {}, ip = `10.0.${(nomor >> 8) & 255}.${nomor++ & 255}`) => {
+    const kirim = async (metode, jalur, isi, header = {}) => {
+      const jawaban = await mf.dispatchFetch(ALAMAT + jalur, {
+        method: metode,
+        redirect: "manual",
+        headers: {
+          "cf-connecting-ip": ip,
+          cookie: Object.entries(kuki).map(([k, v]) => `${k}=${v}`).join("; "),
+          ...(isi === undefined ? {} : { "content-type": "application/json" }),
+          ...header,
+        },
+        body: isi === undefined ? undefined : JSON.stringify(isi),
+      });
+      for (const baris of jawaban.headers.getSetCookie()) {
+        const [pasangan] = baris.split(";");
+        const batas = pasangan.indexOf("=");
+        const nama = pasangan.slice(0, batas);
+        const nilai = pasangan.slice(batas + 1);
+        if (nilai) kuki[nama] = nilai;
+        else delete kuki[nama];
+      }
+      const teks = await jawaban.text();
+      let data = null;
+      try {
+        data = JSON.parse(teks);
+      } catch {}
+      return { status: jawaban.status, data, teks, header: jawaban.headers };
+    };
+    return {
+      kuki,
+      get: (jalur, header) => kirim("GET", jalur, undefined, header),
+      post: (jalur, isi = {}, header) => kirim("POST", jalur, isi, header),
+      put: (jalur, isi = {}, header) => kirim("PUT", jalur, isi, header),
+      patch: (jalur, isi = {}, header) => kirim("PATCH", jalur, isi, header),
+      hapus: (jalur, header) => kirim("DELETE", jalur, undefined, header),
+    };
+  };
+
+  s.buatAkun = async ({ role = "user", plan = "FREE", status = "AKTIF", paket = null, habis = null, rahasia2fa = null } = {}) => {
+    const id = randomUUID();
+    const email = `${id}@tes.id`;
+    await s.ubah(
+      `INSERT INTO users (id, name, email, password_hash, role, plan, status, expired_at, two_factor_secret, currency_initialized, metadata_json, created_at, updated_at)
+       VALUES (?, 'Orang Tes', ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+      id, email, HASH_SANDI, role, plan, status, habis, rahasia2fa, JSON.stringify(paket ? { paket } : {}), LAMA, LAMA,
+    );
+    return { id, email };
+  };
+
+  s.sesi = async (akun, role = "user") => {
+    const id = randomUUID();
+    await s.ubah(
+      "INSERT INTO sessions (id, user_id, role, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, '2099-01-01T00:00:00.000Z', ?, ?)",
+      id, akun.id, role, LAMA, LAMA,
+    );
+    return s.pengunjung({ leosiqra_session: `${id}.${createHmac("sha256", RAHASIA).update(id).digest("base64url")}` });
+  };
+
+  s.member = async (pilihan) => {
+    const akun = await s.buatAkun(pilihan);
+    return { ...akun, ...(await s.sesi(akun)) };
+  };
+
+  s.admin = async () => {
+    const akun = await s.buatAkun({ role: "admin" });
+    return { ...akun, ...(await s.sesi(akun, "admin")) };
+  };
+
+  s.rekening = async (member, balance = 100_000, currency = "IDR") => {
+    const jawaban = await member.post("/api/member/accounts", { name: `Rekening ${randomUUID().slice(0, 8)}`, type: "Cash", balance, currency });
+    if (jawaban.status !== 201) throw new Error(`rekening gagal dibuat: ${jawaban.status} ${jawaban.teks}`);
+    return jawaban.data.id;
+  };
+
+  s.saldo = async (id) => (await s.satu("SELECT balance FROM accounts WHERE id = ?", id)).balance;
+  s.cron = async (cron, waktu = new Date()) => (await mf.getWorker()).scheduled({ cron, scheduledTime: waktu });
+
+  return s;
+};
+
+export const kodeOtp = async (rahasia) => {
+  const sisa = 30_000 - (Date.now() % 30_000);
+  if (sisa < 5_000) await new Promise((lanjut) => setTimeout(lanjut, sisa + 100));
+  return generateSync({ secret: rahasia });
+};
+export const hariIni = (geser = 0) => new Date(Date.now() + 7 * 3_600_000 + geser * HARI).toISOString().slice(0, 10);
+export const sisaHari = (tanggal) => (new Date(tanggal).getTime() - Date.now()) / HARI;

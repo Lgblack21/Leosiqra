@@ -69,6 +69,9 @@ jobs:
 
       - run: npm ci
       - run: npx tsc --noEmit
+      # Tes gagal = deploy berhenti, situs tetap versi lama.
+      - run: npm run cek:server
+      - run: npm run tes
       # Ikon aplikasi bank/e-wallet HD → public/logos (lihat skripnya). Gagal tidak menghentikan deploy.
       - name: Logo bank (HD)
         continue-on-error: true

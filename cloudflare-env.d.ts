@@ -14,7 +14,7 @@ declare interface D1PreparedStatement {
 declare interface D1Database {
   prepare(query: string): D1PreparedStatement;
   // Semua statement dijalankan dalam satu transaksi SQL (atomik).
-  batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
+  batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
 }
 
 declare interface KVNamespace {
@@ -54,12 +54,18 @@ declare interface R2PutOptions {
   [key: string]: unknown;
 }
 
+declare interface R2Objects {
+  objects: R2Object[];
+  truncated: boolean;
+  cursor?: string;
+}
+
 declare interface R2Bucket {
   get(key: string, options?: Record<string, unknown>): Promise<R2ObjectBody | null>;
   head(key: string): Promise<R2Object | null>;
   put(key: string, value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null | Blob, options?: R2PutOptions): Promise<R2Object | null>;
   delete(keys: string | string[]): Promise<void>;
-  list(options?: Record<string, unknown>): Promise<{ objects: R2Object[]; truncated: boolean; cursor?: string }>;
+  list(options?: Record<string, unknown>): Promise<R2Objects>;
 }
 
 declare interface Fetcher {

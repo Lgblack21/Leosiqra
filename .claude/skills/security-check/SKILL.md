@@ -16,7 +16,7 @@ Arsitektur yang perlu diingat:
   User ID **selalu** dari `authResult.session.user.id`, tidak pernah dari body/query.
 - D1 tanpa ORM — semua query raw `env.DB.prepare(...)`. Isolasi data antar user
   sepenuhnya bergantung pada `WHERE ... user_id = ?` di tiap query.
-- Frontend static export (`output: "export"`): `middleware.ts` TIDAK jalan;
+- Frontend static export (`output: "export"`): middleware Next TIDAK jalan;
   proteksi halaman cuma di client — keamanan sesungguhnya harus di Worker.
 - Skema produksi ada di `cloudflare/schema-production.sql` (sering tertinggal
   beberapa kolom dari produksi asli — lihat Jebakan).
@@ -122,8 +122,7 @@ sudah live di produksi: sebutkan di awal pesan, jangan ditunda ke akhir.
   function shell (`tsw() { npx tsc ... "$@"; }`) atau tulis perintah langsung.
   Hal sama untuk `set -- $var` — tidak memecah di zsh.
 - **Node dari nvm** tidak ada di PATH default: `export PATH=~/.nvm/versions/node/v24.19.0/bin:$PATH`.
-- **Typecheck Worker** (tidak ikut `tsc` root):
-  `npx tsc --noEmit --strict --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --lib es2022,webworker cloudflare/src/index.ts cloudflare-env.d.ts`
+- **Typecheck Worker** (tidak ikut `tsc` root): `npm run cek:server`
   — sejak 2026-10-12 baseline **0 error**: error baru apa pun = harus diperbaiki.
 - **Skema dump tertinggal kolom** dari produksi: `savings.transaction_type`,
   `categories.sort_order`, `accounts.sort_order` (tanpa ini `GET /api/member/accounts` 500 di lokal), `investments.maturity_action`, `investments.related_investment_id`.

@@ -2957,7 +2957,7 @@ async function handlePromoTelegram(request: Request, env: Env) {
   if (video instanceof File) {
     if (video.size > PROMO_MAX_VIDEO_BYTES) return json({ error: "Video terlalu besar." }, { status: 413 });
     const out = new FormData();
-    out.append("chat_id", env.TELEGRAM_CHAT_ID);
+    out.append("chat_id", String(env.TELEGRAM_CHAT_ID));
     out.append("supports_streaming", "true");
     if (PROMO_ID_RE.test(id)) {
       const rows = [PROMO_RATINGS.map((label, n) => ({ text: label, callback_data: `r:${id}:${n + 1}` }))];
