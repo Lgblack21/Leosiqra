@@ -27,7 +27,9 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/tabungan/` | Setoran, penarikan, dan target tabungan |
 | `src/promo/` | Izin rute promosi |
 | `src/usaha/` | Usahaku: katalog, kas, penjualan, stok, pelanggan, akun tim, webhook, dan `pinjaman*.ts` |
-| `src/mcp/` | Pencabutan token MCP |
+| `src/dompet-bersama/` | Dompet Bersama: dompet, catatan, budget, undangan, anggota |
+| `src/mcp/` | Sambungan ke AI luar (MCP): token, OAuth, alat uang dan Usahaku |
+| `src/laporan/` | Hitungan laporan bulanan |
 | `tes/` | Tes otomatis |
 | `migrations/` | Perubahan database, dijalankan lewat D1 Console |
 | `schema-production.sql` | Skema database produksi |
@@ -95,4 +97,11 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Item Steam yang hilang dari inventaris hanya dihapus kalau inventarisnya terbaca lengkap dan tidak terpotong batas.
 - Skinport membatasi sekitar 8 permintaan per 5 menit dan wajib `accept-encoding: br`. Maksimal 50 nama sekali panggil, dan nama berkoma dilewati.
 - Harga koleksi diperbarui cron menit ke-25 dan dikabarkan menit ke-45. Keduanya sengaja dipisah karena batas Workers Free.
+- Semua akses Dompet Bersama lewat `requireWalletRole`, dan orang luar dijawab 404. Saldonya dihitung dari catatan, tidak disimpan. Email anggota tidak pernah dikirim ke anggota lain.
+- Dompet Bersama adalah buku kas terpisah (tabel `sw_*`) dan tidak menyentuh rekening pribadi.
+- Token undangan, token MCP, kode OAuth, dan refresh token hanya dikirim sekali. Yang disimpan hash-nya.
+- Token MCP hanya berlaku di `/mcp`, dan cookie login tidak berlaku di sana. ID user diambil dari token, bukan dari isian alat.
+- Alat MCP yang mengubah uang butuh izin tulis dan akun PRO. `add_transaction` memakai `idempotency_key` supaya panggilan ulang tidak dobel.
+- Kode OAuth atau refresh token yang dipakai dua kali memutus sambungannya. `redirect_uri` harus sama persis dengan yang didaftarkan, dan kalau tidak cocok jangan dialihkan ke sana.
+- Nama aplikasi AI bisa diisi siapa saja, jadi tanda resmi dilihat dari domain `redirect_uri`.
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
