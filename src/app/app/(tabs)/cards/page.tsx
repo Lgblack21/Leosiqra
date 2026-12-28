@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, ChevronRight, CreditCard, CalendarClock, AlertTriangle } from 'lucide-react';
+import { ChevronRight, CreditCard, CalendarClock, AlertTriangle } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
@@ -17,6 +16,7 @@ import { PayCardSheet } from '@/components/app/cards/PayCardSheet';
 import { CreditCardForm } from '@/components/rekening/CreditCardForm';
 import { WebViewFrame } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
+import { AppJudul } from '@/components/app/AppJudul';
 
 export default function AppCardsPage() {
   const { tr, kat, tgl } = useTeks();
@@ -60,16 +60,7 @@ export default function AppCardsPage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn className="flex items-center gap-2">
-        <Link
-          href="/app/more"
-          aria-label={tr('Kembali')}
-          className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-        >
-          <ChevronLeft size={20} />
-        </Link>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Kartu Kredit')}</h1>
-      </FadeIn>
+      <AppJudul judul={tr('Kartu Kredit')} />
 
       {accounts === null ? (
         <div className="h-48 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />

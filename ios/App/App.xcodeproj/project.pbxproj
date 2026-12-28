@@ -17,7 +17,11 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		E10E0A012F00000100000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E10E0A012F00000100000004 /* PrivacyInfo.xcprivacy */; };
+		E10E0A012F00000100000011 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10E0A012F00000100000021 /* AppViewController.swift */; };
+		E10E0A012F00000100000012 /* BilahSistemPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10E0A012F00000100000022 /* BilahSistemPlugin.swift */; };
+		E10E0A012F00000100000013 /* BerkasPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10E0A012F00000100000023 /* BerkasPlugin.swift */; };
 		E10E0A012F00000100000002 /* EmoneyPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10E0A012F00000100000001 /* EmoneyPlugin.swift */; };
+		E10E0A012F00000100000031 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E10E0A012F00000100000030 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,9 +36,15 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		E10E0A012F00000100000021 /* AppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
+		E10E0A012F00000100000022 /* BilahSistemPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilahSistemPlugin.swift; sourceTree = "<group>"; };
+		E10E0A012F00000100000023 /* BerkasPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BerkasPlugin.swift; sourceTree = "<group>"; };
 		E10E0A012F00000100000001 /* EmoneyPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmoneyPlugin.swift; sourceTree = "<group>"; };
 		E10E0A012F00000100000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E10E0A012F00000100000003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		E10E0A012F00000100000041 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "id"; path = "id.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		E10E0A012F00000100000042 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		E10E0A012F00000100000043 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,7 +80,11 @@
 			isa = PBXGroup;
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				E10E0A012F00000100000021 /* AppViewController.swift */,
+				E10E0A012F00000100000022 /* BilahSistemPlugin.swift */,
+				E10E0A012F00000100000023 /* BerkasPlugin.swift */,
 				E10E0A012F00000100000001 /* EmoneyPlugin.swift */,
+				E10E0A012F00000100000030 /* InfoPlist.strings */,
 				E10E0A012F00000100000003 /* App.entitlements */,
 				E10E0A012F00000100000004 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -126,11 +140,13 @@
 			};
 			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
 			compatibilityVersion = "Xcode 8.0";
-			developmentRegion = en;
+			developmentRegion = id;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				id,
 				en,
 				Base,
+				"zh-Hans",
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -150,6 +166,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E10E0A012F00000100000031 /* InfoPlist.strings in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -169,6 +186,9 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				E10E0A012F00000100000011 /* AppViewController.swift in Sources */,
+				E10E0A012F00000100000012 /* BilahSistemPlugin.swift in Sources */,
+				E10E0A012F00000100000013 /* BerkasPlugin.swift in Sources */,
 				E10E0A012F00000100000002 /* EmoneyPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -176,6 +196,16 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
+		E10E0A012F00000100000030 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				E10E0A012F00000100000041 /* id */,
+				E10E0A012F00000100000042 /* en */,
+				E10E0A012F00000100000043 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (

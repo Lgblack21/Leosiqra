@@ -3,14 +3,6 @@ import UIKit
 import CoreNFC
 import Capacitor
 
-// Bridge view controller aplikasi: mendaftarkan plugin lokal (tidak lewat npm)
-// ke Capacitor. SceneDelegate memakai kelas ini, bukan CAPBridgeViewController.
-class AppViewController: CAPBridgeViewController {
-    override open func capacitorDidLoad() {
-        bridge?.registerPluginInstance(EmoneyPlugin())
-    }
-}
-
 // Plugin "Emoney": baca SALDO kartu uang elektronik (Mandiri e-money, BNI
 // TapCash) lewat Core NFC. Hanya perintah baca (SELECT / READ) — tidak pernah
 // menulis ke kartu. Perintah APDU dari proyek pembaca open-source (lihat

@@ -11,6 +11,7 @@ import { useFmtDay } from '@/lib/usaha/tanggal';
 import { LogoUsaha } from './LogoUsaha';
 import { UsahaSheet } from './UsahaSheet';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { cetakHtml, lolosHtml } from '@/lib/berkas';
 
 const tglPanjang = (s: string) =>
   new Date(`${s.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -110,18 +111,16 @@ function IsiInvoice({ shop, entryId, onToast }: { shop: Shop; entryId: string; o
   };
   const cetak = () => {
     const el = kertas.current;
-    const w = el && window.open('', '_blank', 'noopener=no');
-    if (!el || !w) {
-      setError('Jendela cetak diblokir browser. Izinkan pop-up, atau pakai Kirim gambar.');
-      return;
-    }
+    if (!el) return;
     const css = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
       .map((n) => n.outerHTML)
       .join('');
-    w.document.write(
-      `<!doctype html><html><head><meta charset="utf-8"><title>${(inv.number ?? 'Invoice').replace(/\//g, '-')}</title>${css}<style>@page{size:A4;margin:14mm}body{background:#fff;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${el.outerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`,
+    const judul = (inv.number ?? 'Invoice').replace(/\//g, '-');
+    const terbuka = cetakHtml(
+      judul,
+      `<!doctype html><html><head><meta charset="utf-8"><title>${lolosHtml(judul)}</title>${css}<style>@page{size:A4;margin:14mm}body{background:#fff;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${el.outerHTML}</body></html>`,
     );
-    w.document.close();
+    if (!terbuka) setError('Jendela cetak diblokir browser. Izinkan pop-up, atau pakai Kirim gambar.');
   };
   const kirimGambar = async () => {
     if (!kertas.current) return;

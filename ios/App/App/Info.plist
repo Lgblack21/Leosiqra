@@ -25,9 +25,50 @@
 		<string>112233445566</string>
 	</array>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Leosiqra menggunakan pengenalan suara untuk mengubah ucapan Anda menjadi teks transaksi.</string>
+	<string>Leosiqra menggunakan pengenalan suara untuk mengubah ucapanmu menjadi teks transaksi.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Leosiqra memakai lokasi kamu untuk menunjukkan toko terdekat di Peta Belanja dan menghitung jadwal sholat. Lokasi hanya dibaca saat kamu memintanya.</string>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>leosiqra.com</string>
+		<string>www.leosiqra.com</string>
+		<string>localhost</string>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>catat</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Catat transaksi</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>plus.circle.fill</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>scan</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scan struk</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>doc.text.viewfinder</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>suara</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Catat pakai suara</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>mic.fill</string>
+		</dict>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>id</string>
+		<string>en</string>
+		<string>zh-Hans</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>id</string>
 	<key>CFBundleDisplayName</key>
         <string>Leosiqra</string>
 	<key>CFBundleExecutable</key>
@@ -78,8 +119,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

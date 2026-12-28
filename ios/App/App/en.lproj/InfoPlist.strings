@@ -1,0 +1,11 @@
+"NSFaceIDUsageDescription" = "Leosiqra uses Face ID to unlock the app when you turn it on in Account security.";
+"NSCameraUsageDescription" = "Leosiqra needs the camera to scan your receipts.";
+"NSPhotoLibraryAddUsageDescription" = "Leosiqra needs this to save pictures you choose to keep.";
+"NSPhotoLibraryUsageDescription" = "Leosiqra needs this to read receipts from photos you pick.";
+"NSMicrophoneUsageDescription" = "Leosiqra needs the microphone to record transactions by voice.";
+"NFCReaderUsageDescription" = "Leosiqra reads the balance of your e-money card (Mandiri e-money, BNI TapCash) over NFC. It only reads and never writes to the card.";
+"NSSpeechRecognitionUsageDescription" = "Leosiqra uses speech recognition to turn what you say into a transaction.";
+"NSLocationWhenInUseUsageDescription" = "Leosiqra uses your location to show nearby shops on the Shopping Map and to work out prayer times. It is read only when you ask for it.";
+"Catat transaksi" = "Add transaction";
+"Scan struk" = "Scan receipt";
+"Catat pakai suara" = "Add by voice";

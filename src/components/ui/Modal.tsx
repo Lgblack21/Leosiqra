@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTombolKembali } from '@/lib/tombolKembali';
 import { useTeks } from '@/lib/bahasa/teks';
 
 interface ModalProps {
@@ -15,6 +16,7 @@ interface ModalProps {
 
 export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }: ModalProps) {
   const { tr } = useTeks();
+  useTombolKembali(isOpen, onClose);
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';

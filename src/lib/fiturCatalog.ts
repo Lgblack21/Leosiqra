@@ -281,6 +281,7 @@ export const FITUR: Fitur[] = [
     label: 'Pajak Center',
     sub: 'Draft SPT tahunan',
     href: '/pajak-center',
+    appHref: '/app/pajak',
     icon: ShieldCheck,
     goal: 'rencana',
     feature: 'pajak',

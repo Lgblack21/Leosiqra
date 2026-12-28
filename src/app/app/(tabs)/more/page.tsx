@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Coins,
   CreditCard,
-  ExternalLink,
   Globe,
   HandCoins,
   HeartPulse,
@@ -31,7 +30,7 @@ import {
   Repeat,
   ScanLine,
   Search,
-  ShieldCheck,
+  ReceiptText,
   Sprout,
   Store,
   Sticker,
@@ -95,9 +94,11 @@ const GROUPS: { id: GroupId; label: Teks; sub: Teks; order: Teks[] }[] = [
       'Leosiqra Coin',
       'Tabungan',
       'Investasi',
+      'Data Pasar',
       'Hutang & Piutang',
       'Dompet Bersama',
       'Rapor Keuangan',
+      'Pajak Center',
       'Koleksiku',
       'Barangku',
     ],
@@ -294,20 +295,17 @@ const IN_APP: MenuItem[] = [
     icon: TrendingUp,
     color: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400',
   },
-];
-
-const WEB_FEATURES: MenuItem[] = [
-  {
-    label: 'Pajak Center',
-    href: '/pajak-center',
-    icon: ShieldCheck,
-    color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
-  },
   {
     label: 'Data Pasar',
-    href: '/investment#pasar',
+    href: '/app/pasar#pasar',
     icon: Globe,
     color: 'bg-lime-50 text-lime-700 dark:bg-lime-500/10 dark:text-lime-400',
+  },
+  {
+    label: 'Pajak Center',
+    href: '/app/pajak',
+    icon: ReceiptText,
+    color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
   },
 ];
 
@@ -351,7 +349,7 @@ export default function AppMorePage() {
           <span className={`app-ikon flex h-[52px] w-[52px] items-center justify-center rounded-[18px] ${color}`}>
             <Icon size={22} strokeWidth={2.1} />
           </span>
-          <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">{tr(label)}</span>
+          <span className="fs-11 font-bold leading-tight text-slate-700 dark:text-slate-300">{tr(label).replace(/e-money/i, (m) => m.replace('-', '\u2011'))}</span>
           {alert ? (
             <span
               className={`-mt-1 line-clamp-1 fs-9.5 font-semibold leading-tight ${alert.tone === 'bad' ? 'text-rose-600' : 'text-amber-600'}`}
@@ -469,37 +467,6 @@ export default function AppMorePage() {
             <ChevronRight size={18} className="text-slate-300" />
           </button>
         </div>
-
-        <section>
-          <div className="flex items-baseline justify-between px-1 mb-2">
-            <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {tr('Fitur lengkap')}
-            </h2>
-            <span className="fs-10 font-bold text-slate-400">{tr('dibuka di versi web')}</span>
-          </div>
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-            {WEB_FEATURES.map(({ label, desc, href, icon: Icon, color }) => (
-              <a
-                key={href}
-                href={href}
-                onClick={lightTap}
-                className="flex items-center gap-3 px-4 py-3 active:bg-slate-50 dark:active:bg-slate-800"
-              >
-                <span className={`app-ikon w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-                  <Icon size={17} />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">{tr(label)}</span>
-                  {desc && <span className="block fs-11 text-slate-400 truncate">{tr(desc)}</span>}
-                </span>
-                <ExternalLink size={14} className="text-slate-300 shrink-0" />
-              </a>
-            ))}
-          </div>
-          <p className="fs-11 text-slate-400 mt-2 px-1">
-            {tr('Fitur-fitur ini sedang dipindahkan ke tampilan aplikasi.')}
-          </p>
-        </section>
       </AppSheet>
     </div>
   );

@@ -27,6 +27,7 @@ on:
     paths:
       - "android/**"
       - "capacitor.config.ts"
+      - "aplikasi-native/**"
 
 permissions:
   contents: read
@@ -58,13 +59,8 @@ jobs:
 
       - run: npm ci
 
-      # cap sync menyalin webDir (out/) — app memuat server.url, jadi cukup
-      # halaman pengganti; yang penting plugin native ikut terdaftar.
       - name: Capacitor sync
-        run: |
-          mkdir -p out
-          [ -f out/index.html ] || echo '<!doctype html><title>Leosiqra</title>' > out/index.html
-          npx cap sync android
+        run: npx cap sync android
 
       - name: Cek google-services.json (push FCM)
         run: |

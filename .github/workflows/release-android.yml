@@ -79,10 +79,7 @@ jobs:
       - run: npm ci
 
       - name: Capacitor sync
-        run: |
-          mkdir -p out
-          [ -f out/index.html ] || echo '<!doctype html><title>Leosiqra</title>' > out/index.html
-          npx cap sync android
+        run: npx cap sync android
           test -f android/app/google-services.json || { echo "::error::android/app/google-services.json tidak ada — push tidak akan jalan"; exit 1; }
 
       - name: Siapkan kunci tanda tangan

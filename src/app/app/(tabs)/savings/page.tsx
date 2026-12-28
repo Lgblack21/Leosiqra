@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, PiggyBank, ArrowDownToLine, Plus, Trash2, Repeat } from 'lucide-react';
+import { PiggyBank, ArrowDownToLine, Plus, Trash2, Repeat } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { savingsService, Saving } from '@/lib/services/savingsService';
 import { savingsGoalService, SavingsGoal } from '@/lib/services/savingsGoalService';
@@ -17,6 +16,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { SavingsSheet, SavingsMode } from '@/components/app/savings/SavingsSheet';
 import { targetIcon, targetColor, monthsUntil, neededPerMonth } from '@/lib/targets';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
+import { AppJudul } from '@/components/app/AppJudul';
 
 const toIdr = (s: Saving) => Number(s.amountIDR) || Number(s.amount) || 0;
 const signed = (s: Saving) => (s.transactionType === 'Penarikan' ? -toIdr(s) : toIdr(s));
@@ -126,16 +126,7 @@ export default function AppSavingsPage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn className="flex items-center gap-2">
-        <Link
-          href="/app/more"
-          aria-label={tr('Kembali')}
-          className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-        >
-          <ChevronLeft size={20} />
-        </Link>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Tabungan')}</h1>
-      </FadeIn>
+      <AppJudul judul={tr('Tabungan')} />
 
       <FadeIn
         delay={0.05}

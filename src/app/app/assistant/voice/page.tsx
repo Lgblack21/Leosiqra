@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ChevronLeft, Mic, Square, Sparkles } from 'lucide-react';
+import { Mic, Square, Sparkles } from 'lucide-react';
 import { startSpeech, type SpeechSession } from '@/lib/speech';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { TransactionReviewForm, ParsedTransactionSuggestion } from '@/components/app/assistant/TransactionReviewForm';
+import { AppJudul } from '@/components/app/AppJudul';
 import { lightTap } from '@/lib/haptics';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
@@ -100,28 +101,13 @@ export default function AssistantVoicePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col pt-[env(safe-area-inset-top)]">
-      <div className="flex items-center gap-2 px-4 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="p-1.5 -ml-1.5 text-slate-500 dark:text-slate-400"
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h1 className="text-sm font-black text-slate-900 dark:text-white">{tr('Voice')}</h1>
-      </div>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
+      <AppJudul judul={tr('Voice')} className="mt-0 ml-0 w-full shrink-0" />
 
       <div className="flex-1 flex flex-col overflow-y-auto px-5 py-6 pb-[calc(env(safe-area-inset-bottom)+24px)]">
         {state === 'idle' && (
           <div className="flex-1 flex flex-col items-center justify-center text-center">
-            <div className="relative flex items-center justify-center">
-              <span className="absolute w-32 h-32 rounded-full bg-indigo-200/60 blur-xl animate-ambient-pulse" />
-              <div className="relative w-20 h-20 rounded-3xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <Mic size={32} />
-              </div>
-            </div>
-            <h2 className="text-lg font-black text-slate-900 dark:text-white mt-6">{tr('Catat via Suara')}</h2>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">{tr('Catat via Suara')}</h2>
             <p className="text-sm font-medium text-slate-400 dark:text-slate-500 mt-1.5 max-w-xs">
               {tr('Contoh: "Beli kopi lima puluh ribu pakai Cash"')}
             </p>
@@ -129,11 +115,11 @@ export default function AssistantVoicePage() {
               type="button"
               onClick={startListening}
               whileTap={{ scale: 0.92 }}
-              className="mt-8 w-20 h-20 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-200 flex items-center justify-center"
+              className="mt-10 w-24 h-24 ring-[14px] ring-indigo-100 dark:ring-indigo-500/15 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-200 flex items-center justify-center"
             >
-              <Mic size={28} />
+              <Mic size={34} />
             </motion.button>
-            <div className="flex flex-wrap gap-2 justify-center mt-10 max-w-xs">
+            <div className="flex flex-wrap gap-2 justify-center mt-12 max-w-xs">
               {(['Beli kopi 25rb', 'Gajian 5jt', 'Bayar listrik 200rb'] as const).map((hint) => (
                 <span
                   key={hint}

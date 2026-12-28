@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion, AnimatePresence, type PanInfo } from 'framer-motion';
+import { useTombolKembali } from '@/lib/tombolKembali';
 
 interface BottomSheetProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ const DISMISS_OFFSET = 120;
 const DISMISS_VELOCITY = 500;
 
 export function BottomSheet({ isOpen, onClose, title, children, footer, bare }: BottomSheetProps) {
+  useTombolKembali(isOpen, onClose);
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.body.style.overflow;

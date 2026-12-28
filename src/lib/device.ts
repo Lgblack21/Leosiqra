@@ -64,6 +64,8 @@ const MAPPED: Record<string, string> = {
   wallet: 'rekening',
   statistics: 'laporan',
   inbox: 'kotak-masuk',
+  pajak: 'pajak-center',
+  pasar: 'investment',
 };
 
 export function webPathFor(appPath: string): string {

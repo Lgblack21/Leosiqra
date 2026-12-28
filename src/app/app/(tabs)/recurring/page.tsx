@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, Plus, Repeat, Pause, Play, Trash2, AlertTriangle } from 'lucide-react';
+import { Plus, Repeat, Pause, Play, Trash2, AlertTriangle } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { recurringService, RecurringTransaction } from '@/lib/services/recurringService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
@@ -11,10 +10,10 @@ import { auth } from '@/lib/cf-client';
 import { LiburHint } from '@/components/libur/LiburHint';
 import { cn, formatIDR, formatMoney, toLocalDateString } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
-import { FadeIn } from '@/components/app/FadeIn';
 import { RecurringSheet } from '@/components/app/recurring/RecurringSheet';
 import { PER_MONTH } from '@/lib/recurringIntervals';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
+import { AksiJudul, AppJudul } from '@/components/app/AppJudul';
 
 const TYPE_STYLE: Record<string, string> = {
   Pemasukan: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
@@ -124,25 +123,14 @@ export default function AppRecurringPage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            href="/app/more"
-            aria-label={tr('Kembali')}
-            className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-          >
-            <ChevronLeft size={20} />
-          </Link>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Transaksi Rutin')}</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => openSheet(null)}
-          className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
-        >
-          <Plus size={14} /> {tr('Jadwal')}
-        </button>
-      </FadeIn>
+      <AppJudul
+        judul={tr('Transaksi Rutin')}
+        aksi={
+          <AksiJudul onClick={() => openSheet(null)}>
+            <Plus size={14} /> {tr('Jadwal')}
+          </AksiJudul>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4">

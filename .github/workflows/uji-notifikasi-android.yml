@@ -10,6 +10,8 @@ on:
     paths:
       - "android/app/src/**"
       - "android/app/build.gradle"
+      - "aplikasi-native/**"
+      - "capacitor.config.ts"
       - ".github/workflows/uji-notifikasi-android.yml"
 
 permissions:
@@ -42,10 +44,7 @@ jobs:
           cache: gradle
       - run: npm ci
       - name: Capacitor sync
-        run: |
-          mkdir -p out
-          echo '<!doctype html><title>Leosiqra</title>' > out/index.html
-          npx cap sync android
+        run: npx cap sync android
           chmod +x android/gradlew
       - name: Nyalakan KVM
         run: |
@@ -59,7 +58,7 @@ jobs:
           target: google_apis
           working-directory: android
           disable-animations: true
-          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.leosiqra.app.NotifBankListenerTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.leosiqra.app.NotifBankListenerTest,com.leosiqra.app.AplikasiTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=240000
       - uses: actions/upload-artifact@v4
         if: failure() || cancelled()
         with:

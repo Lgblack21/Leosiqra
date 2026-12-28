@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { lightTap } from '@/lib/haptics';
-import { FadeIn } from '@/components/app/FadeIn';
 import { FeedbackProvider } from '@/components/ui/Feedback';
 import { CoinSection, type CoinView } from '@/components/settings/CoinViews';
 import { LSQ_NAME } from '@/lib/lsq';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
+import { AppJudul } from '@/components/app/AppJudul';
 
 const TITLE: Record<CoinView, Teks> = {
   koin: LSQ_NAME,
@@ -27,26 +26,10 @@ function AppKoin() {
     setStack((s) => [...s, v]);
     window.scrollTo({ top: 0 });
   };
-  const back = () => {
-    lightTap();
-    if (stack.length > 1) setStack((s) => s.slice(0, -1));
-    else window.history.back();
-  };
+  const back = () => setStack((s) => s.slice(0, -1));
   return (
     <div className="mx-auto max-w-md space-y-5 px-5 pb-10 pt-8">
-      <FadeIn>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={back}
-            aria-label={tr('Kembali')}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr(TITLE[view])}</h1>
-        </div>
-      </FadeIn>
+      <AppJudul judul={tr(TITLE[view])} kembali={stack.length > 1 ? back : undefined} />
       {view === 'koin' && (
         <button
           type="button"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pintasan_catat">Add transaction</string>
+    <string name="pintasan_scan">Scan receipt</string>
+    <string name="pintasan_suara">Add by voice</string>
+</resources>

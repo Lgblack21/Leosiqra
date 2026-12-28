@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pintasan_catat">记一笔</string>
+    <string name="pintasan_scan">扫描小票</string>
+    <string name="pintasan_suara">语音记账</string>
+</resources>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Plus, Target, Trash2 } from 'lucide-react';
 import { budgetService, Budget } from '@/lib/services/budgetService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
@@ -21,6 +20,7 @@ import { lightTap } from '@/lib/haptics';
 import { FadeIn } from '@/components/app/FadeIn';
 import { AddBudgetSheet } from '@/components/app/budget/AddBudgetSheet';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
+import { AksiJudul, AppJudul } from '@/components/app/AppJudul';
 
 export default function AppBudgetPage() {
   const { tr, kat, tgl } = useTeks();
@@ -177,28 +177,14 @@ export default function AppBudgetPage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            href="/app/more"
-            aria-label={tr('Kembali')}
-            className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-          >
-            <ChevronLeft size={20} />
-          </Link>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Budget')}</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            lightTap();
-            setAdding(true);
-          }}
-          className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
-        >
-          <Plus size={14} /> {tr('Tambah')}
-        </button>
-      </FadeIn>
+      <AppJudul
+        judul={tr('Budget')}
+        aksi={
+          <AksiJudul onClick={() => setAdding(true)}>
+            <Plus size={14} /> {tr('Tambah')}
+          </AksiJudul>
+        }
+      />
 
       <div className="flex items-center justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-2 py-1.5">
         <button

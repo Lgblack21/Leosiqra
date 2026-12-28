@@ -4,4 +4,7 @@
     <string name="title_activity_main">Leosiqra</string>
     <string name="package_name">com.leosiqra.app</string>
     <string name="custom_url_scheme">com.leosiqra.app</string>
+    <string name="pintasan_catat">Catat transaksi</string>
+    <string name="pintasan_scan">Scan struk</string>
+    <string name="pintasan_suara">Catat pakai suara</string>
 </resources>

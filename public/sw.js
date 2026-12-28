@@ -7,7 +7,7 @@
 
 const SIMPANAN = "leosiqra-aplikasi-v1";
 const PENANDA = "/__paket-offline"; // isi paket yang sudah lengkap tersimpan
-const TUNGGU_JARINGAN_MS = 5000;
+const TUNGGU_JARINGAN_MS = 3000;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

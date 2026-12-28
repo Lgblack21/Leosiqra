@@ -14,7 +14,6 @@ interface TabItem {
   label: Teks;
   icon: React.ElementType;
   href: string;
-  also?: string[];
 }
 
 const LEFT: TabItem[] = [
@@ -23,35 +22,19 @@ const LEFT: TabItem[] = [
 ];
 const RIGHT: TabItem[] = [
   { key: 'assets', label: 'Rekening', icon: Wallet, href: '/app/wallet' },
-  {
-    key: 'more',
-    label: 'Lainnya',
-    icon: LayoutGrid,
-    href: '/app/more',
-    also: [
-      '/app/statistics',
-      '/app/profile',
-      '/app/debts',
-      '/app/savings',
-      '/app/barangku',
-      '/app/langganan',
-      '/app/ladang',
-      '/app/koleksi',
-      '/app/cards',
-      '/app/budget',
-      '/app/recurring',
-      '/app/investments',
-    ],
-  },
+  { key: 'more', label: 'Lainnya', icon: LayoutGrid, href: '/app/more' },
 ];
+const TAB_LAIN = [...LEFT, ...RIGHT].filter((t) => t.key !== 'home' && t.key !== 'more').map((t) => t.href);
 
 function Tab({ tab, pathname }: { tab: TabItem; pathname: string }) {
   const { tr } = useTeks();
   const Icon = tab.icon;
   const active =
-    tab.href === '/app'
+    tab.key === 'home'
       ? pathname === '/app'
-      : pathname.startsWith(tab.href) || Boolean(tab.also?.some((p) => pathname.startsWith(p)));
+      : tab.key === 'more'
+        ? pathname !== '/app' && !TAB_LAIN.some((href) => pathname.startsWith(href))
+        : pathname.startsWith(tab.href);
   return (
     <Link
       href={tab.href}

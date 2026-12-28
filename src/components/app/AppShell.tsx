@@ -22,6 +22,8 @@ import { mulaiNotifBank } from '@/lib/notifBank';
 import { syncPushSubscription } from '@/lib/pushNotifications';
 import { prefersWebLayout, webPathFor } from '@/lib/device';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
+import { dengarPintasan } from '@/lib/pintasan';
+import { tanganiTombolKembali } from '@/lib/tombolKembali';
 import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
 import { useLangDokumen } from '@/lib/bahasa/teks';
 import { isAppMode } from '@/lib/authNext';
@@ -43,13 +45,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    const listenerPromise = CapacitorApp.addListener('backButton', () => {
-      if (pathnameRef.current === '/app') {
-        CapacitorApp.minimizeApp();
-      } else {
-        router.back();
-      }
-    });
+    const listenerPromise = CapacitorApp.addListener('backButton', ({ canGoBack }) =>
+      tanganiTombolKembali(() => {
+        if (pathnameRef.current === '/app') void CapacitorApp.minimizeApp();
+        else if (canGoBack) router.back();
+        else router.replace('/app');
+      }),
+    );
     return () => {
       listenerPromise.then((listener) => listener.remove());
     };
@@ -96,6 +98,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       clearTimeout(pindahTimer);
     };
   }, [router, pathname]);
+
+  useEffect(() => {
+    if (!loading) return dengarPintasan(router.push);
+  }, [loading, router]);
 
   return (
     <>

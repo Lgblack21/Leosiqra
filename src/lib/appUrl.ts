@@ -27,7 +27,9 @@ const APP_EQUIVALENT: [prefix: string, app: string, keepRest?: boolean][] = [
   ['/tabungan', '/app/savings'],
   ['/budget', '/app/budget'],
   ['/kotak-masuk', '/app/inbox'],
-  ['/investment#pasar', ''],
+  ['/investment#pasar', '/app/pasar#pasar'],
+  ['/market-data', '/app/pasar#pasar'],
+  ['/pajak-center', '/app/pajak'],
   ['/investment', '/app/investments'],
   ['/investasi', '/app/investments'],
   ['/cek-keuangan', '/app/cek-keuangan', true],
@@ -58,7 +60,6 @@ export function toAppUrl(rawUrl: string): string {
       url.startsWith(`${prefix}?`) ||
       url.startsWith(`${prefix}#`)
     ) {
-      if (!app) return url;
       const rest = url.slice(prefix.length);
       return keepRest && /^[?#]/.test(rest) ? app + rest : app;
     }

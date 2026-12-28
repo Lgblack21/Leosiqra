@@ -1,0 +1,11 @@
+"NSFaceIDUsageDescription" = "在账户安全中开启后，Leosiqra 会使用面容 ID 解锁应用。";
+"NSCameraUsageDescription" = "Leosiqra 需要使用相机来扫描小票。";
+"NSPhotoLibraryAddUsageDescription" = "Leosiqra 需要此权限来保存你选择保留的图片。";
+"NSPhotoLibraryUsageDescription" = "Leosiqra 需要此权限来读取你所选照片中的小票。";
+"NSMicrophoneUsageDescription" = "Leosiqra 需要使用麦克风来语音记账。";
+"NFCReaderUsageDescription" = "Leosiqra 通过 NFC 读取电子钱包卡（Mandiri e-money、BNI TapCash）的余额，只读取，绝不写入。";
+"NSSpeechRecognitionUsageDescription" = "Leosiqra 使用语音识别把你说的话变成交易记录。";
+"NSLocationWhenInUseUsageDescription" = "Leosiqra 使用你的位置来显示购物地图中的附近商店并计算礼拜时间，仅在你请求时读取。";
+"Catat transaksi" = "记一笔";
+"Scan struk" = "扫描小票";
+"Catat pakai suara" = "语音记账";

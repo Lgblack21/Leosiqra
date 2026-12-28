@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, TrendingUp, TrendingDown, Landmark, LineChart, Layers, Plus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Landmark, LineChart, Layers, Plus } from 'lucide-react';
 import { investmentService, Investment } from '@/lib/services/investmentService';
 import { accountService, Account } from '@/lib/services/accountService';
 import { AddInvestmentSheet } from '@/components/app/investments/AddInvestmentSheet';
@@ -15,6 +14,7 @@ import { FadeIn } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { NilaiOtomatis } from '@/components/investasi/NilaiOtomatis';
 import { useTeks } from '@/lib/bahasa/teks';
+import { AksiJudul, AppJudul } from '@/components/app/AppJudul';
 
 const idrInvested = (i: Investment) => Number(i.amountIDR) || Number(i.amountInvested) || 0;
 const idrCurrent = (i: Investment) => Number(i.currentValueIDR) || Number(i.currentValue) || 0;
@@ -74,26 +74,14 @@ export default function AppInvestmentsPage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn className="flex items-center gap-2">
-        <Link
-          href="/app/more"
-          aria-label={tr('Kembali')}
-          className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-        >
-          <ChevronLeft size={20} />
-        </Link>
-        <h1 className="flex-1 text-xl font-black text-slate-900 dark:text-white">{tr('Investasi')}</h1>
-        <button
-          type="button"
-          onClick={() => {
-            lightTap();
-            setAdding(true);
-          }}
-          className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
-        >
-          <Plus size={14} /> {tr('Tambah')}
-        </button>
-      </FadeIn>
+      <AppJudul
+        judul={tr('Investasi')}
+        aksi={
+          <AksiJudul onClick={() => setAdding(true)}>
+            <Plus size={14} /> {tr('Tambah')}
+          </AksiJudul>
+        }
+      />
 
       <FadeIn
         delay={0.05}
@@ -213,7 +201,7 @@ export default function AppInvestmentsPage() {
                 >
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {i.stockCode ? `${i.stockCode} · ` : ''}
+                      {i.stockCode && i.stockCode !== i.name ? `${i.stockCode} · ` : ''}
                       {i.name}
                     </span>
                     <span className="block fs-11 text-slate-400 truncate">
@@ -225,7 +213,7 @@ export default function AppInvestmentsPage() {
                   </span>
                   <span className="text-right shrink-0">
                     <span className="block text-sm font-black text-slate-900 dark:text-white tabular-nums">
-                      {formatMoney(current, currency)}
+                      {formatMoney(currency === 'IDR' ? Math.round(current) : current, currency)}
                     </span>
                     {invested > 0 && Math.abs(diff) >= 0.005 && (
                       <span

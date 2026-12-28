@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { AlarmClock, BellRing } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
-import { FadeIn } from '@/components/app/FadeIn';
 import { FeedbackProvider } from '@/components/ui/Feedback';
 import { useNotifications, NotificationItems, ReadAllButton } from '@/components/notifications/NotificationList';
 import { RemindersView } from '@/components/settings/RemindersView';
 import { openAppNotificationUrl } from '@/lib/txPrefill';
 import { useTeks } from '@/lib/bahasa/teks';
+import { AppJudul } from '@/components/app/AppJudul';
 
 type Tab = 'notif' | 'pengingat';
 
@@ -32,9 +32,7 @@ function AppNotifications() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 pb-10 space-y-5">
-      <FadeIn>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Notifikasi')}</h1>
-      </FadeIn>
+      <AppJudul judul={tr('Notifikasi')} />
 
       <div className="flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
         {(

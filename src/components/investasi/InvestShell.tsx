@@ -26,7 +26,7 @@ const fromHash = (): InvestTab => {
   return TABS.some((t) => t.id === h) ? h : 'investasiku';
 };
 
-export function InvestShell() {
+export function InvestShell({ kembali = '/dashboard' }: { kembali?: string }) {
   const reduce = useReducedMotion();
   const { tr } = useTeks();
   const [tab, setTab] = useState<InvestTab>('investasiku');
@@ -61,7 +61,7 @@ export function InvestShell() {
     <div className="mx-auto min-h-screen max-w-6xl px-4 pb-32 pt-4 md:px-8 md:pt-6">
       <header className="mb-5 grid grid-cols-[auto_1fr_auto] items-center gap-3">
         <Link
-          href="/dashboard"
+          href={kembali}
           aria-label={tr('Kembali ke Ringkasan')}
           className="web-keep group flex h-11 items-center gap-1.5 rounded-full bg-slate-950 pl-2 pr-4 fs-13 font-semibold text-white shadow-sm hover:bg-slate-800"
         >

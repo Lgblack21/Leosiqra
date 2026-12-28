@@ -143,8 +143,8 @@ export function CashflowCard({ transactions }: { transactions: Transaction[] }) 
             </span>
           ))}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="fs-11 font-bold text-slate-400">{tr('Total pengeluaran')}</span>
-          <span className="mt-0.5 text-[17px] font-black tabular-nums text-slate-900 dark:text-white">
+          <span className="max-w-[92px] fs-10.5 font-bold leading-tight text-slate-400">{tr('Total pengeluaran')}</span>
+          <span className="mt-0.5 max-w-[104px] truncate fs-15 font-black tabular-nums text-slate-900 dark:text-white">
             {hidden ? 'Rp ••••' : <AnimatedNumber value={total} format={formatIDR} />}
           </span>
         </div>

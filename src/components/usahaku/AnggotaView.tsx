@@ -11,6 +11,7 @@ import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { KASIR_THEME } from '@/components/ladang/kasirTheme';
 import { bacaTepi } from './LogoUsaha';
 import { useTeks } from '@/lib/bahasa/teks';
+import { cetakHtml, lolosHtml } from '@/lib/berkas';
 
 const LANGKAH = ['Data diri', 'Foto diri', 'Foto KTP', 'Setujui'] as const;
 
@@ -547,6 +548,7 @@ export function KartuView({
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
   const blobRef = useRef<Blob | null>(null);
+  const dataRef = useRef('');
   const kunci = JSON.stringify(data);
   useEffect(() => {
     let alive = true;
@@ -557,6 +559,7 @@ export function KartuView({
         const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
         if (!blob) throw new Error('x');
         blobRef.current = blob;
+        dataRef.current = c.toDataURL('image/png');
         objectUrl = URL.createObjectURL(blob);
         if (alive) setUrl(objectUrl);
       } catch {
@@ -591,11 +594,11 @@ export function KartuView({
     window.open(`https://wa.me/${n.length >= 9 ? n : ''}?text=${encodeURIComponent(pesanWa)}`, '_blank', 'noopener');
   };
   const cetak = () => {
-    if (!url) return;
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<title>${data.nama}</title><style>@page{size:auto;margin:12mm}body{margin:0}img{width:85.6mm;height:54mm;border-radius:3mm}</style><img src="${url}" onload="window.print()">`);
-    w.document.close();
+    if (!dataRef.current) return;
+    cetakHtml(
+      data.nama,
+      `<!doctype html><html><head><meta charset="utf-8"><title>${lolosHtml(data.nama)}</title><style>@page{size:auto;margin:12mm}body{margin:0}img{width:85.6mm;height:54mm;border-radius:3mm}</style></head><body><img src="${dataRef.current}"></body></html>`,
+    );
   };
   return (
     <div className="space-y-3">

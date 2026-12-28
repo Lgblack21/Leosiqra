@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="catat"
+        android:enabled="true"
+        android:icon="@drawable/pintasan_catat"
+        android:shortcutShortLabel="@string/pintasan_catat">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="leosiqra://buka/catat"
+            android:targetClass="com.leosiqra.app.MainActivity"
+            android:targetPackage="com.leosiqra.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/pintasan_scan"
+        android:shortcutShortLabel="@string/pintasan_scan">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="leosiqra://buka/scan"
+            android:targetClass="com.leosiqra.app.MainActivity"
+            android:targetPackage="com.leosiqra.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="suara"
+        android:enabled="true"
+        android:icon="@drawable/pintasan_suara"
+        android:shortcutShortLabel="@string/pintasan_suara">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="leosiqra://buka/suara"
+            android:targetClass="com.leosiqra.app.MainActivity"
+            android:targetPackage="com.leosiqra.app" />
+    </shortcut>
+</shortcuts>

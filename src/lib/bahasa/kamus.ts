@@ -12299,6 +12299,15 @@ export const KAMUS = {
   'Lihat status paket dan saldo Leosiqra Coin (LSQ) kamu.': ['See your plan status and Leosiqra Coin (LSQ) balance.', '查看您的套餐状态和 Leosiqra Coin (LSQ) 余额。'],
   'Paket langganan': ['Subscription plan', '订阅套餐'],
   'Catat kilat lewat ketik, suara, atau foto': ['Record fast by typing, voice, or photo', '通过打字、语音或照片快速记录'],
+  'Tersimpan di HP': ['Saved to your phone', '已保存到手机'],
+  'Berkas gagal disimpan. Coba lagi.': ["The file couldn't be saved. Try again.", '文件保存失败，请重试。'],
+  'Pilih dari galeri': ['Choose from gallery', '从相册选择'],
+  'Bulan lalu sebulan penuh {a}': ['Last month in full: {a}', '上月全月 {a}'],
+  'Sama dengan bulan sebelumnya': ['Same as the month before', '与上个月持平'],
+  'Naik {n}% dari bulan sebelumnya': ['Up {n}% from the month before', '比上个月增加 {n}%'],
+  'Turun {n}% dari bulan sebelumnya': ['Down {n}% from the month before', '比上个月减少 {n}%'],
+  'Pengeluaran 6 bulan': ['Spending over 6 months', '近六个月支出'],
+  'Pemasukan 6 bulan': ['Income over 6 months', '近六个月收入'],
 } as const satisfies Record<string, readonly [en: string, zh: string]>;
 
 export type Teks = keyof typeof KAMUS;

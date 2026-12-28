@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, Plus, HandCoins } from 'lucide-react';
+import { Plus, HandCoins } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { transactionService, Transaction } from '@/lib/services/transactionService';
 import { paidByDebt, debtRemaining } from '@/lib/services/debtService';
@@ -11,10 +10,10 @@ import { auth } from '@/lib/cf-client';
 import { cn, formatIDR, formatMoney } from '@/lib/utils';
 import { lightTap } from '@/lib/haptics';
 import { dueLabel } from '@/lib/debtDue';
-import { FadeIn } from '@/components/app/FadeIn';
 import { DebtDetailSheet } from '@/components/app/debts/DebtDetailSheet';
 import { AddDebtSheet } from '@/components/app/debts/AddDebtSheet';
 import { useTeks } from '@/lib/bahasa/teks';
+import { AksiJudul, AppJudul } from '@/components/app/AppJudul';
 
 const STATUS = ['Belum lunas', 'Lunas'] as const;
 const TYPES = ['Semua', 'Hutang', 'Piutang'] as const;
@@ -76,28 +75,14 @@ export default function AppDebtsPage() {
 
   return (
     <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-      <FadeIn className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            href="/app/more"
-            aria-label={tr('Kembali')}
-            className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-          >
-            <ChevronLeft size={20} />
-          </Link>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Hutang & Piutang')}</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            lightTap();
-            setAdding(true);
-          }}
-          className="flex items-center gap-1.5 rounded-full bg-indigo-600 text-white text-xs font-black px-3.5 py-2"
-        >
-          <Plus size={14} /> {tr('Catat')}
-        </button>
-      </FadeIn>
+      <AppJudul
+        judul={tr('Hutang & Piutang')}
+        aksi={
+          <AksiJudul onClick={() => setAdding(true)}>
+            <Plus size={14} /> {tr('Catat')}
+          </AksiJudul>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-3xl bg-rose-500 text-white p-4 shadow-lg shadow-rose-200/50 dark:shadow-none">

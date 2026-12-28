@@ -17,7 +17,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
     const open = () => {
       const p = takeTxPrefill();
       if (!p) return;
-      setPrefill(p);
+      setPrefill(p.prefill);
       setIsAddOpen(true);
     };
     open();

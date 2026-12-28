@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ChevronLeft, Camera as CameraIcon, RotateCcw, Sparkles } from 'lucide-react';
+import { Camera as CameraIcon, Images, RotateCcw, Sparkles } from 'lucide-react';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { TransactionReviewForm, ParsedTransactionSuggestion } from '@/components/app/assistant/TransactionReviewForm';
+import { AppJudul } from '@/components/app/AppJudul';
 import { lightTap } from '@/lib/haptics';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
@@ -21,18 +22,18 @@ export default function AssistantScanPage() {
   const [suggestion, setSuggestion] = useState<ParsedTransactionSuggestion | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const capture = async () => {
+  const capture = async (source: CameraSource) => {
     lightTap();
     try {
       const photo = await Camera.getPhoto({
         resultType: CameraResultType.Base64,
-        source: CameraSource.Camera,
+        source,
         quality: 70,
         width: 1024,
       });
       if (!photo.base64String) return;
       setPhotoBase64(photo.base64String);
-      setPhotoDataUrl(`data:image/jpeg;base64,${photo.base64String}`);
+      setPhotoDataUrl(`data:image/${photo.format || 'jpeg'};base64,${photo.base64String}`);
       setState('captured');
     } catch {
     }
@@ -68,17 +69,8 @@ export default function AssistantScanPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col pt-[env(safe-area-inset-top)]">
-      <div className="flex items-center gap-2 px-4 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="p-1.5 -ml-1.5 text-slate-500 dark:text-slate-400"
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h1 className="text-sm font-black text-slate-900 dark:text-white">{tr('AI Scan')}</h1>
-      </div>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
+      <AppJudul judul={tr('AI Scan')} className="mt-0 ml-0 w-full shrink-0" />
 
       <div className="flex-1 flex flex-col overflow-y-auto px-5 py-6 pb-[calc(env(safe-area-inset-bottom)+24px)]">
         {state === 'idle' && (
@@ -102,12 +94,19 @@ export default function AssistantScanPage() {
             </p>
             <motion.button
               type="button"
-              onClick={capture}
+              onClick={() => capture(CameraSource.Camera)}
               whileTap={{ scale: 0.97 }}
               className="mt-8 w-full max-w-xs py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200"
             >
               {tr('Ambil Foto Struk')}
             </motion.button>
+            <button
+              type="button"
+              onClick={() => capture(CameraSource.Photos)}
+              className="mt-3 flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-3.5 text-sm font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <Images size={16} /> {tr('Pilih dari galeri')}
+            </button>
           </div>
         )}
 

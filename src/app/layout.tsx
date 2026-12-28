@@ -94,6 +94,7 @@ import { ApkUpdatePrompt } from '@/components/install/ApkUpdatePrompt';
 import { WebAnalytics } from '@/components/privacy/WebAnalytics';
 import { SignupSourceCatcher } from '@/components/SignupSourceCatcher';
 import BilahDemo from '@/components/demo/BilahDemo';
+import AplikasiAsli from '@/components/app/AplikasiAsli';
 import KunciAplikasi from '@/components/app/KunciAplikasi';
 import LembarIzin from '@/components/privasi/LembarIzin';
 
@@ -127,6 +128,7 @@ export default function RootLayout({
         <ApkUpdatePrompt />
         <JagaToko />
         <LembarIzin />
+        <AplikasiAsli />
         <KunciAplikasi />
         <BilahDemo />
         <WebAnalytics />

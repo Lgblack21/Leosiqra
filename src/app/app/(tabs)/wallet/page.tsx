@@ -15,14 +15,22 @@ import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
-import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
 const GROUPS = [
-  { key: 'Cash', label: 'Cash' },
-  { key: 'Bank Account', label: 'Bank Accounts' },
-  { key: 'E-Wallet', label: 'E-Wallets' },
+  { key: 'Cash', label: 'Tunai' },
+  { key: 'Bank Account', label: 'Bank' },
+  { key: 'E-Wallet', label: 'E-wallet' },
   { key: 'Lainnya', label: 'Lainnya' },
 ] as const;
+
+const JENIS: Record<string, Teks> = {
+  Cash: 'Tunai',
+  'Bank Account': 'Rekening bank',
+  'E-Wallet': 'E-wallet',
+  'Credit Card': 'Kartu Kredit',
+  'Investment Account': 'Rekening investasi',
+};
 
 const formatAmount = (amount: number, currency: string) => {
   try {
@@ -153,7 +161,7 @@ export default function WalletPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{acc.name}</p>
                         <p className="fs-11 font-medium text-slate-400 dark:text-slate-500">
-                          {trBebas(acc.type)} &middot; {acc.currency}
+                          {JENIS[acc.type] ? tr(JENIS[acc.type]) : trBebas(acc.type)} &middot; {acc.currency}
                         </p>
                       </div>
                       <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums shrink-0">

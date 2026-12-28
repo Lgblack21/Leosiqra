@@ -9,6 +9,7 @@ import { parseYmd } from '@/lib/hariLibur';
 import { cn, formatIDR } from '@/lib/utils';
 import { LogoUsaha } from './LogoUsaha';
 import { useTeks } from '@/lib/bahasa/teks';
+import { cetakHtml, lolosHtml } from '@/lib/berkas';
 
 const NAVY = '#0f2a5c';
 const GOLD = '#c9a227';
@@ -90,15 +91,14 @@ export function KartuPinjaman({
   const cetak = () => {
     const el = ref.current;
     if (!el) return;
-    const w = window.open('', '_blank', 'noopener=no');
-    if (!w) return;
     const css = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
       .map((n) => n.outerHTML)
       .join('');
-    w.document.write(
-      `<!doctype html><html><head><meta charset="utf-8"><title>Kartu Pinjaman ${borrower?.name ?? ''}</title>${css}<style>@page{size:A4;margin:10mm}body{background:#fff;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${el.outerHTML}<script>setTimeout(function(){window.print()},600)<\/script></body></html>`,
+    const judul = `Kartu Pinjaman ${borrower?.name ?? ''}`.trim();
+    cetakHtml(
+      judul,
+      `<!doctype html><html><head><meta charset="utf-8"><title>${lolosHtml(judul)}</title>${css}<style>@page{size:A4;margin:10mm}body{background:#fff;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${el.outerHTML}</body></html>`,
     );
-    w.document.close();
   };
 
   const baris = (label: string, isi: React.ReactNode) => (

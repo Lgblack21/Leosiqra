@@ -1,16 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, Inbox } from 'lucide-react';
+import { Inbox } from 'lucide-react';
 import { accountService, Account } from '@/lib/services/accountService';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
-import { FadeIn } from '@/components/app/FadeIn';
 import { FeedbackProvider } from '@/components/ui/Feedback';
 import { InboxControls, useInbox } from '@/components/inbox/InboxControls';
 import { InboxItemCard } from '@/components/inbox/InboxItemCard';
 import { useTeks } from '@/lib/bahasa/teks';
+import { AppJudul } from '@/components/app/AppJudul';
 
 function AppInbox() {
   const { tr } = useTeks();
@@ -33,16 +32,7 @@ function AppInbox() {
 
   return (
     <div className="max-w-md md:max-w-2xl mx-auto px-5 md:px-8 pt-8 space-y-5">
-      <FadeIn className="flex items-center gap-2">
-        <Link
-          href="/app/more"
-          aria-label={tr('Kembali')}
-          className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-slate-500"
-        >
-          <ChevronLeft size={20} />
-        </Link>
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">{tr('Kotak Masuk')}</h1>
-      </FadeIn>
+      <AppJudul judul={tr('Kotak Masuk')} />
       <p className="fs-13 text-slate-500 dark:text-slate-400">
         {tr('Usulan transaksi dari notifikasi dan email bank. Tidak ada yang tercatat sebelum kamu menekan Simpan.')}
       </p>
