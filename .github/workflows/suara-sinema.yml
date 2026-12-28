@@ -1,0 +1,35 @@
+name: Suara film sinema
+run-name: Suara film sinema ${{ inputs.tanda }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tanda:
+        description: Tanda unik untuk mencari hasilnya
+        required: true
+      teks:
+        description: Teks yang dibacakan
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suara-sinema
+  cancel-in-progress: false
+
+jobs:
+  suara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node promo/sinema/suara-cetak.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TEKS: ${{ inputs.teks }}
