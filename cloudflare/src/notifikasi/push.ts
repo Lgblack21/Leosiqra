@@ -6,7 +6,6 @@ import {
   buildPushPayload,
 } from "@block65/webcrypto-web-push";
 import { generateId, nowIso } from "../dasar/umum";
-import { text } from "../dasar/http";
 import { sqlBahasa, keBahasa, teksNotif } from "../dasar/bahasa";
 
 type PushSubscriptionRow = {

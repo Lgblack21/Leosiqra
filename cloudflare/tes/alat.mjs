@@ -110,6 +110,7 @@ export const siapkanServer = () => {
           return Response.json({ email: permintaan.headers.get("authorization").slice(7), email_verified: true, name: "Orang Google" });
         }
         if (permintaan.url.startsWith("https://api.resend.com/")) return Response.json({ id: "palsu" });
+        if (s.openRouterHidup && permintaan.url === "https://openrouter.ai/api/v1/key") return Response.json({ data: { label: "tes", usage: 0 } });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
         return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
       },
@@ -161,7 +162,7 @@ export const siapkanServer = () => {
       post: (jalur, isi = {}, header) => kirim("POST", jalur, isi, header),
       put: (jalur, isi = {}, header) => kirim("PUT", jalur, isi, header),
       patch: (jalur, isi = {}, header) => kirim("PATCH", jalur, isi, header),
-      hapus: (jalur, header) => kirim("DELETE", jalur, undefined, header),
+      hapus: (jalur, header, isi) => kirim("DELETE", jalur, isi, header),
     };
   };
 

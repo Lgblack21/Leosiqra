@@ -18,7 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.2 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 1 (alat umum + akun).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG karena tidak ada yang terlihat user. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.3 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 2 (uang, pembayaran, langganan).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+  23 berkas baru di `cloudflare/src/{uang,langganan,usaha,ai,admin,notifikasi,dasar}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `keuangan.test.mjs` (12 tes) dan `admin-ai.test.mjs` (2 tes) ditambah; 74 tes lulus di kode lama dan baru.
+  Bug lama yang ketemu, belum diperbaiki: `POST /api/member/quick-transaction` tanpa `category` menjawab 500 (kolomnya NOT NULL).
+  Belum ada tes: scan kartu, baca mutasi dengan AI, dan bagian lain yang masih di `index.ts`.
+- **2026-12-28 — 4.77.2 (Worker saja), LIVE 28 Des (PR 115, deploy #354): `index.ts` dipecah, bagian 1 (alat umum + akun).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG karena tidak ada yang terlihat user. Branch `claude/project-thread-a94loa`.
   23 berkas baru di `cloudflare/src/{dasar,akun,notifikasi,admin,mcp}/`, tanpa komentar penjelasan (diminta Bos 28 Des). Kode hanya dipindah. **PR lain yang mengubah bagian login di `index.ts` harus dipindah ke berkas barunya.** Aturan yang dulu ada di komentar sekarang di `cloudflare/README.md`.
   `akun.test.mjs` (11 tes: Google, 2FA, kode cadangan, persetujuan HP, kunci aplikasi, Input Cepat, perangkat, push). 60 tes lulus di kode lama dan baru.
   Belum: login Google sungguhan dan push ke HP asli. Kalau bermasalah: revert PR ini lalu deploy, tidak ada data yang berubah bentuk.
