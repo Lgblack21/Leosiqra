@@ -256,6 +256,14 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
   s.kodeDariEmail = (alamat) => /\b\d{6}\b/.exec(JSON.parse(s.emailUntuk(alamat).isi).text)[0];
   s.saldo = async (id) => (await s.satu("SELECT balance FROM accounts WHERE id = ?", id)).balance;
   const khusus = async (isi) => (await mf.dispatchFetch("https://khusus.tes/", { method: "POST", body: JSON.stringify(isi) })).json();
+  s.dengar = async (orang) => {
+    const jawaban = await mf.dispatchFetch(`${ALAMAT}/api/realtime`, { headers: { cookie: `leosiqra_session=${orang.kuki.leosiqra_session}` } });
+    const pembaca = jawaban.body.getReader();
+    return {
+      baca: async () => new TextDecoder().decode((await pembaca.read()).value),
+      tutup: () => pembaca.cancel().catch(() => {}),
+    };
+  };
   s.jam = (waktu) => khusus({ jam: waktu });
   s.kirimEmail = (dari, ke, mentah) => khusus({ dari, ke, mentah });
   s.notif = async (orang) =>

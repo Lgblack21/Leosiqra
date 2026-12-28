@@ -8,7 +8,9 @@ const TAX_DEADLINE_REMINDERS: Record<string, string> = {
 };
 
 export const sendTaxDeadlineReminders = async (env: Env) => {
-  const body = TAX_DEADLINE_REMINDERS[todayWIB().slice(5)];
+  const today = todayWIB();
+  const body = TAX_DEADLINE_REMINDERS[today.slice(5)];
   if (!body) return;
+  if (env.FILES_BUCKET && !(await env.FILES_BUCKET.put(`pengingat/spt-${today}`, "", { onlyIf: { etagDoesNotMatch: "*" } }))) return;
   await sendWebPushToAllUsers(env, "Pengingat SPT Tahunan", body, "/pajak-center");
 };

@@ -18,14 +18,15 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.13 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 12 dan terakhir (promosi, daftar alamat API, pintu masuk server).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.14 (Worker saja), menunggu "gas": lima bug lama yang ketemu saat memecah `index.ts`.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-a94loa`.
+  Catat cepat tanpa kategori masuk ke "Lainnya" (dulu 500). Dua pesan Leo pertama yang bersamaan sama-sama tersimpan (dulu satu 500). Pengingat kartu kredit, ringkasan kemarin, dan SPT tidak bisa terkirim dua kali. `/api/realtime` menjawab lagi (belum ada layar yang memakainya).
+  Penanda baru: `payload_json.pengingatTagihan` di `accounts`, `metadata_json.prefs.summarySent` di `users`, dan `pengingat/spt-<tanggal>` di R2.
+- **2026-12-28 — 4.77.13 (Worker saja), LIVE 28 Des (PR 126, deploy #366): `index.ts` dipecah, bagian 12 dan terakhir (promosi, daftar alamat API, pintu masuk server).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   `index.ts` tinggal 97 baris (jadwal cron dan pintu masuk), daftar alamat API di `rute.ts`, promosi di `cloudflare/src/promo/`. Kode hanya dipindah. **PR lain yang mengubah `index.ts` harus dipindah ke berkas barunya.** `promo.test.mjs` (17 tes) dan `pintu.test.mjs` (8 tes) dibuat dari kode lama. Tes fokus yang kadang meleset 1 milidetik (menghentikan deploy #364) sudah dibetulkan.
   Belum: posting sungguhan ke IG, FB, YouTube, Threads, Discord, dan Telegram. Di tes diganti jawaban palsu.
-  Ketahuan, belum diubah: `/api/realtime` tidak pernah menjawab setelah login (menulis ke stream sebelum ada pembacanya). Tidak ada layar yang memakainya.
 - **2026-12-28 — 4.77.12 (Worker saja), LIVE 28 Des (PR 125, deploy #365): `index.ts` dipecah, bagian 11 (Kotak Masuk, laporan, wawasan, pengingat, notifikasi, saran, tautan Sheets/Calendar, logo, kabar).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   32 berkas baru di `cloudflare/src/{kotak-masuk,laporan,pengingat,notifikasi,akun,uang,investasi,dasar}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `kotak-masuk.test.mjs` (12 tes), `laporan.test.mjs` (16), dan `pengingat.test.mjs` (11) dibuat dari kode lama. Jam server bisa diatur di tes lewat `s.jam()`.
   Belum: email bank sungguhan lewat Cloudflare Email Routing, email Resend, dan push ke HP. Di tes diganti jawaban palsu.
-  Ketahuan, belum diubah: pengingat kartu kredit dan ringkasan kemarin bisa dobel kalau Cloudflare menjalankan jadwalnya dua kali.
 - **2026-12-28 — 4.77.11 (Worker saja), LIVE 28 Des (PR 124, deploy #363): `index.ts` dipecah, bagian 10 (profil, reset dan hapus akun, kategori, koin, admin).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   17 berkas baru di `cloudflare/src/{akun,uang,langganan,admin,dompet-bersama}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `profil.test.mjs` (10 tes) dan `koin-admin.test.mjs` (10 tes) dibuat dari kode lama.
   Belum: hapus gambar Cloudinary dan email Resend sungguhan, di tes diganti jawaban palsu.

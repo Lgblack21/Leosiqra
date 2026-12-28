@@ -16,13 +16,15 @@ export async function handleRealtime(request: Request, env: Env) {
 export class RealtimeRoom extends DurableObject {
   private sessions = new Set<WritableStreamDefaultWriter>();
 
+  private kirim(writer: WritableStreamDefaultWriter, isi: string) {
+    writer.write(new TextEncoder().encode(isi)).catch(() => this.sessions.delete(writer));
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/publish") {
       const body = await request.text();
-      for (const writer of this.sessions) {
-        await writer.write(`data: ${body}\n\n`);
-      }
+      for (const writer of this.sessions) this.kirim(writer, `data: ${body}\n\n`);
       return json({ ok: true });
     }
 
@@ -30,7 +32,7 @@ export class RealtimeRoom extends DurableObject {
       const stream = new TransformStream();
       const writer = stream.writable.getWriter();
       this.sessions.add(writer);
-      await writer.write(`event: ready\ndata: {"ok":true}\n\n`);
+      this.kirim(writer, `event: ready\ndata: {"ok":true}\n\n`);
 
       request.signal.addEventListener("abort", () => {
         this.sessions.delete(writer);
