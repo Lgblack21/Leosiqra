@@ -127,17 +127,22 @@ const getFcmAccessToken = async (sa: FcmServiceAccount) => {
 
 export const isMissingNativePushTable = (error: unknown) => /no such table:\s*native_push_tokens/i.test(error instanceof Error ? error.message : String(error));
 
-export const sendNativePushToUser = async (env: Env, userId: string, title: string, body: string, url: string) => {
+type PilihanPushAsli = { masuk?: boolean; sesi?: string };
+
+export const sendNativePushToUser = async (env: Env, userId: string, title: string, body: string, url: string, { masuk, sesi }: PilihanPushAsli = {}) => {
   const sa = readFcmServiceAccount(env);
   if (!sa) return;
   let rows: { token: string; bahasa: string | null }[] = [];
   try {
     const { results } = await env.DB.prepare(
-      `SELECT t.token, ${sqlBahasa("t.user_id")} AS bahasa FROM native_push_tokens t JOIN sessions s ON s.id = t.session_id
-        WHERE t.user_id = ? AND s.user_id = t.user_id AND s.expires_at > ?
-        ORDER BY t.updated_at DESC LIMIT ?`
+      sesi
+        ? `SELECT t.token, ${sqlBahasa("t.user_id")} AS bahasa FROM native_push_tokens t
+            WHERE t.user_id = ? AND t.session_id = ? ORDER BY t.updated_at DESC LIMIT ?`
+        : `SELECT t.token, ${sqlBahasa("t.user_id")} AS bahasa FROM native_push_tokens t JOIN sessions s ON s.id = t.session_id
+            WHERE t.user_id = ? AND s.user_id = t.user_id AND s.expires_at > ?
+            ORDER BY t.updated_at DESC LIMIT ?`
     )
-      .bind(userId, nowIso(), NATIVE_PUSH_MAX_TOKENS)
+      .bind(userId, sesi ?? nowIso(), NATIVE_PUSH_MAX_TOKENS)
       .all<{ token: string; bahasa: string | null }>();
     rows = results ?? [];
   } catch (error) {
@@ -163,7 +168,7 @@ export const sendNativePushToUser = async (env: Env, userId: string, title: stri
             token,
             notification: { title: teksNotif(title, b), body: teksNotif(body, b) },
             data: { url: url.startsWith("/") ? url : "/app/notifikasi" },
-            android: { priority: "HIGH" },
+            android: masuk ? { priority: "HIGH", ttl: "300s", notification: { channel_id: "masuk" } } : { priority: "HIGH" },
           },
         }),
       });

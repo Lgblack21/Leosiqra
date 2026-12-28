@@ -8,6 +8,10 @@ import { transactionService, Transaction } from '@/lib/services/transactionServi
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
 import { BalanceCard } from '@/components/app/home/BalanceCard';
+import { KartuRekeningSheet } from '@/components/app/home/KartuRekeningSheet';
+import { HariIniSheet } from '@/components/app/home/HariIniSheet';
+import { TransactionDetailSheet } from '@/components/app/transactions/TransactionDetailSheet';
+import type { JenisHarian } from '@/components/app/transactions/txDisplay';
 import { WalletList } from '@/components/app/home/WalletList';
 import { RecentTransactions } from '@/components/app/home/RecentTransactions';
 import { MainMenu } from '@/components/app/home/MainMenu';
@@ -34,6 +38,10 @@ export default function AppHomePage() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[] | null>(() => accountService.cachedUserAccounts() ?? null);
   const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
+  const [saldoBuka, setSaldoBuka] = useState(false);
+  const [harianBuka, setHarianBuka] = useState(false);
+  const [jenisHarian, setJenisHarian] = useState<JenisHarian>('pemasukan');
+  const [detail, setDetail] = useState<Transaction | null>(null);
   const leo = useLeoPrefs();
   const [hidden] = useBalanceVisibility();
   const [today, setToday] = useState<Date | null>(null);
@@ -144,7 +152,15 @@ export default function AppHomePage() {
       <AppTopBand title={bandTitle} actions={bandActions} diam="judul">
         {greet}
         <FadeIn className="mt-3">
-          <BalanceCard accounts={accounts} transactions={transactions} />
+          <BalanceCard
+            accounts={accounts}
+            transactions={transactions}
+            onSaldo={() => setSaldoBuka(true)}
+            onHarian={(jenis) => {
+              setJenisHarian(jenis);
+              setHarianBuka(true);
+            }}
+          />
         </FadeIn>
       </AppTopBand>
 
@@ -181,6 +197,20 @@ export default function AppHomePage() {
           </StaggerItem>
         </StaggerList>
       </AppSheet>
+
+      <KartuRekeningSheet isOpen={saldoBuka} accounts={accounts} onClose={() => setSaldoBuka(false)} />
+      <HariIniSheet
+        isOpen={harianBuka}
+        jenis={jenisHarian}
+        transactions={transactions}
+        accounts={accounts}
+        onClose={() => setHarianBuka(false)}
+        onPilih={(tx) => {
+          setHarianBuka(false);
+          setDetail(tx);
+        }}
+      />
+      <TransactionDetailSheet tx={detail} accounts={accounts} onClose={() => setDetail(null)} />
     </div>
   );
 }

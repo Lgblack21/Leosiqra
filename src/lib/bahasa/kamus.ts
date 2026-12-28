@@ -125,10 +125,16 @@ export const KAMUS = {
   'Nanti saja': ['Later', '以后再说'],
   'Sebagian halaman masih berbahasa Indonesia': ['Some pages are still in Indonesian', '部分页面仍为印尼语'],
   'Sedang libur': ['Holiday now', '假期中'],
-  'Libur berikutnya: {nama}, {kapan}. Lihat semua tanggal merah': [
-    'Next holiday: {nama}, {kapan}. See all public holidays',
-    '下一个假期：{nama}，{kapan}。查看所有公共假期',
+  'Libur berikutnya: {nama}, {kapan}. Baca ceritanya': [
+    'Next holiday: {nama}, {kapan}. Read the story',
+    '下一个假期：{nama}，{kapan}。阅读它的故事',
   ],
+  'Baca ceritanya': ['Read the story', '阅读故事'],
+  'Tahukah kamu?': ['Did you know?', '你知道吗？'],
+  'Biar dompet aman': ['Keep your wallet safe', '守住钱包'],
+  'Sesudah ini': ['Up next', '接下来'],
+  'Libur sebelumnya': ['Previous holiday', '上一个假期'],
+  'Kalender setahun': ['Full-year calendar', '全年日历'],
   'Tanggal merah': ['Public holidays', '公共假期'],
   '{a} libur nasional · {b} cuti bersama · {c} libur panjang. Sesuai SKB 3 Menteri {y}': [
     "{a} national holidays · {b} collective leave days · {c} long weekends. Based on the Indonesian government's {y} holiday decree",
@@ -466,9 +472,9 @@ export const KAMUS = {
   'Tutup tur': ['Close tour', '关闭导览'],
   'Cara pakai': ['How to use', '使用方法'],
   'Selamat datang di Leosiqra 👋': ['Welcome to Leosiqra 👋', '欢迎使用 Leosiqra 👋'],
-  'Beranda menampilkan total saldo semua rekening, plus pemasukan & pengeluaran bulan ini.': [
-    "Home shows the total balance of all your accounts, plus this month's income and spending.",
-    '首页显示所有账户的总余额，以及本月的收入和支出。',
+  'Beranda menampilkan total saldo semua rekening, plus uang masuk & keluar hari ini.': [
+    "Home shows the total balance of all your accounts, plus today's money in and out.",
+    '首页显示所有账户的总余额，以及今日的收入和支出。',
   ],
   'Ketuk ikon mata untuk menyembunyikan saldo': ['Tap the eye icon to hide your balance', '点按眼睛图标可隐藏余额'],
   'Geser daftar rekening untuk lihat semuanya': ['Swipe the account list to see them all', '滑动账户列表查看全部'],
@@ -3149,7 +3155,6 @@ export const KAMUS = {
   '{n} hari libur —': ['{n} days off:', '{n} 天假期：'],
   'siapkan anggaran liburan': ['plan a holiday budget', '准备一份假期预算'],
   'biar tidak kebablasan.': ['so you don’t overspend.', '，避免花过头。'],
-  'Semua tanggal merah': ['All public holidays', '全部公众假期'],
   'Leosiqra masih dikembangkan': ['Leosiqra is still in development', 'Leosiqra 仍在开发中'],
   'tampilan bisa berubah, datamu tetap aman': [
     'the look may change, your data stays safe',

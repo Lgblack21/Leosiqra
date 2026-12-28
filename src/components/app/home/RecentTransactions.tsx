@@ -74,7 +74,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                   <p
                     className={cn(
                       'text-sm font-black tabular-nums shrink-0',
-                      incoming ? 'text-emerald-600' : 'text-rose-500',
+                      incoming ? 'text-masuk' : 'text-keluar',
                     )}
                   >
                     {incoming ? '+' : '-'}

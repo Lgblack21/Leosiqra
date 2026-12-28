@@ -18,10 +18,20 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.83.0 (web saja), di-"gas" Bos 29 Des (PR 139): info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
+  Kode di `src/components/libur/`, isi artikel 16 hari libur di `src/lib/bahasa/artikelLibur.ts` (id/en/zh). Kalender lengkap tetap ada di tombol "Kalender setahun".
+  Belum: HP asli, dan bahasa Mandarin belum dibaca penutur asli.
+- **2026-12-29 — 4.82.0 (web + Worker), di-"gas" Bos 29 Des (PR 138): permintaan masuk langsung muncul di HP, pindah HP lebih cepat.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-3o6tk5`.
+  Penyebab: `KunciAplikasi` ada di layout paling luar dan hanya menanyakan akun sekali saat aplikasi dibuka, sedangkan sesudah login halamannya cuma berpindah. Jadi permintaan masuk dan kunci aplikasi baru aktif setelah aplikasi ditutup. Sekarang login mengabari lewat `kabarkanMasuk()`.
+  Belum: HP asli (notifikasi di atas layar dan pindah HP sungguhan).
+- **2026-12-29 — 4.81.0 (web saja), di-"gas" Bos 29 Des (PR 137): Beranda HP menampilkan uang masuk dan keluar hari ini, hijau/merah Transaksi lebih terang (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-rws2df`.
+  Angka harian di `BalanceCard.tsx`, total saldo tetap. Warna nominal `/app` sekarang `text-masuk` dan `text-keluar` di `globals.css`. 4.80.0 dipakai branch `claude/project-thread-rc93rg`.
+  Total saldo membuka `KartuRekeningSheet` (memakai `CardFace` yang sama dengan kartu kredit, warna bank di `lib/warnaBank.ts`), Masuk/Keluar membuka `HariIniSheet`.
+  Belum: dicoba di HP asli, dan logo bank di kartu (berkasnya baru diunduh saat deploy).
 - **2026-12-29 — 4.80.1 (web saja), di-"gas" Bos 29 Des (PR 140): Leo duduk di tepi bawah kartu Ringkasan, dan komentarnya soal rata-rata harian dibetulkan.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-puwq5n`.
   Gambar dari Bos: `hari/tahunbaru` diganti, `hari/isra` baru (tampil 3 sampai 7 Januari 2027). Emoji musim disembunyikan kalau gambar hari rayanya ada.
   Teruji: layar dengan data tiruan di lebar 390 sampai 1440. Belum: akun sungguhan.
-- **2026-12-29 — 4.80.0 (web + Worker) + Aplikasi 1.4.1 (native), menunggu "gas": SMS dan OTP diblokir, notifikasi dan email bank opsional (diminta Bos).** Tanpa SQL. Branch `claude/project-thread-rc93rg`.
+- **2026-12-29 — 4.80.0 (web + Worker) + Aplikasi 1.4.1 (native), di-"gas" Bos 29 Des (PR 136): SMS dan OTP diblokir, notifikasi dan email bank opsional (diminta Bos).** Tanpa SQL. Branch `claude/project-thread-rc93rg`.
   `AplikasiTerlarang.java` memblokir aplikasi SMS/telepon/chat/email/pembuat kode di daftar, saat menyimpan pilihan, dan sebelum isi notifikasi dibuka. APK lama ikut dilindungi dari web (`lib/kodeRahasia.ts`). Pintasan iPhone "SMS bank" dihapus karena bertentangan dengan janji "SMS tidak dibaca".
   Belum: HP asli dan OTP bank sungguhan.
 - **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.

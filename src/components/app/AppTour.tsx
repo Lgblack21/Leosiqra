@@ -24,7 +24,7 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: 'Selamat datang di Leosiqra 👋',
-    content: 'Beranda menampilkan total saldo semua rekening, plus pemasukan & pengeluaran bulan ini.',
+    content: 'Beranda menampilkan total saldo semua rekening, plus uang masuk & keluar hari ini.',
     demo: 'dashboard',
     how: [
       'Ketuk ikon mata untuk menyembunyikan saldo',

@@ -1,9 +1,11 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { SANDI, kodeOtp, siapkanServer } from "./alat.mjs";
 
-const s = siapkanServer();
+const kunciFcm = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } }).privateKey;
+const s = siapkanServer({ FCM_SERVICE_ACCOUNT: JSON.stringify({ project_id: "tes", client_email: "tes@tes.id", private_key: kunciFcm }) });
+s.palsu["https://fcm.googleapis.com/v1/"] = { name: "palsu" };
 const HP = { "user-agent": "Mozilla/5.0 (Linux; Android 15) LeosiqraApp/android" };
 const masuk = (orang, akun, tambahan = {}, header) => orang.post("/api/auth/login", { email: akun.email, password: SANDI, ...tambahan }, header);
 const google = async (orang, email, jalur = "/api/auth/google") => {
@@ -107,6 +109,48 @@ describe("aplikasi HP", () => {
     assert.equal((await hp.post(`/api/member/persetujuan/${items[0].id}`, { angka: salah, setuju: true }, HP)).data.status, "ditolak");
     assert.equal((await web.get("/api/auth/persetujuan")).status, 403);
     assert.equal(web.kuki.leosiqra_session, undefined);
+  });
+
+  const pasangToken = async (hp) => {
+    const token = `token-${randomUUID()}`;
+    assert.equal((await hp.post("/api/member/native-push-token", { token, platform: "android" }, HP)).status, 200);
+    return token;
+  };
+  const pushKe = (token) => s.keluar.filter((k) => k.url.startsWith("https://fcm.googleapis.com/v1/")).map((k) => JSON.parse(k.isi).message).filter((m) => m.token === token);
+
+  test("permintaan masuk langsung dikirim ke HP, juga saat aplikasi terkunci", async () => {
+    const akun = await s.buatAkun();
+    const hp = await masukHp(akun);
+    const token = await pasangToken(hp);
+    await hp.get("/api/member/app-lock", HP);
+    await hp.post("/api/member/app-lock/lock", {}, HP);
+    assert.equal((await hp.get("/api/member/app-lock", HP)).data.adaPermintaan, false);
+    assert.equal((await masuk(s.pengunjung(), akun)).data.needsApproval, true);
+    const [kabar] = pushKe(token);
+    assert.equal(kabar.android.notification.channel_id, "masuk");
+    assert.equal(kabar.android.ttl, "300s");
+    assert.equal((await hp.get("/api/member/persetujuan", HP)).status, 423);
+    const kunci = (await hp.get("/api/member/app-lock", HP)).data;
+    assert.equal(kunci.terkunci, true);
+    assert.equal(kunci.adaPermintaan, true);
+  });
+
+  test("pindah HP mengabari dan mengeluarkan HP lama saat itu juga", async () => {
+    const akun = await s.buatAkun();
+    const lama = await masukHp(akun);
+    const token = await pasangToken(lama);
+    const baru = s.pengunjung();
+    const minta = await masuk(baru, akun, {}, HP);
+    assert.equal(minta.data.target, "app");
+    const { items } = (await lama.get("/api/member/persetujuan", HP)).data;
+    await lama.post(`/api/member/persetujuan/${items[0].id}`, { angka: minta.data.angka, setuju: true }, HP);
+    assert.equal((await baru.get("/api/auth/persetujuan", HP)).status, 200);
+    assert.deepEqual(pushKe(token).map((m) => m.notification.title), ["Ada yang mau memakai akunmu di HP lain", "Akunmu masuk di HP lain"]);
+    const keluar = await lama.get("/api/member/persetujuan", HP);
+    assert.equal(keluar.status, 401);
+    assert.equal(keluar.data.code, "device_moved");
+    assert.equal((await s.satu("SELECT COUNT(*) AS n FROM native_push_tokens WHERE token = ?", token)).n, 0);
+    assert.equal((await baru.get("/api/member/profile", HP)).status, 200);
   });
 
   test("kunci aplikasi menutup data sampai sandi benar", async () => {

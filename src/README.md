@@ -46,6 +46,8 @@
 - Tanpa PIN atau pola. Dibuka dengan biometrik atau kata sandi akun, dan kata sandi selalu dicek server.
 - Biometrik gagal 3 kali berarti wajib kata sandi, juga setelah aplikasi ditutup.
 - Halaman yang dimuat ulang bukan aplikasi yang dibuka ulang, jadi kuncinya tidak muncul lagi.
+- `KunciAplikasi` hidup di layout paling luar dan tidak dimuat ulang saat pindah halaman. Setiap alur masuk baru wajib memanggil `kabarkanMasuk()` sebelum pindah halaman, kalau tidak permintaan masuk dan kunci aplikasi baru aktif setelah aplikasi ditutup.
+- Setelah dibuka kuncinya, user kembali ke halaman terakhir. Aplikasi yang sudah ditutup selalu mulai dari `/app`.
 
 ## Aplikasi dari toko
 
@@ -69,6 +71,7 @@
 
 - Teks di kiri `lib/bahasa/kamus.ts` harus sama persis dengan teks di komponen, dan `{x}` harus ada di ketiga bahasa.
 - `kamusKanvas.ts` dan `kamusOlahraga.ts` jangan diimpor langsung. Muat lewat hook di `teks.ts`.
+- Artikel tanggal merah ada di `lib/bahasa/artikelLibur.ts`, dimuat lewat `muatArtikel()`. Jangan diimpor langsung selain tipenya. Fakta baru wajib dicek dulu ke sumbernya, dan ketiga bahasa diisi bersama.
 - `polaInti.ts` dipakai server juga, jadi tidak boleh mengimpor React atau nilai lewat `@/`.
 - Kalau isi persetujuan di `lib/legal/teksPrivasi.ts` berubah arti, naikkan `VERSI_IZIN` di `lib/persetujuan.ts`.
 

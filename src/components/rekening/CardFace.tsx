@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CreditCard } from 'lucide-react';
+import { Banknote, CreditCard, Nfc } from 'lucide-react';
 import { LogoImage } from '@/components/ui/LogoImage';
 import { getCardGradientClass } from '@/lib/cardColors';
 import { cn } from '@/lib/utils';
@@ -35,6 +35,10 @@ export function CardFace({
   amount,
   overlay,
   className,
+  type = 'Credit Card',
+  background,
+  digits,
+  holder,
 }: {
   name: string;
   logoUrl?: string;
@@ -47,13 +51,19 @@ export function CardFace({
   amount: string;
   overlay?: ReactNode;
   className?: string;
+  type?: string;
+  background?: string;
+  digits?: string;
+  holder?: string;
 }) {
   const { tr } = useTeks();
+  const berchip = type !== 'E-Wallet' && type !== 'Cash';
   return (
     <div
+      style={background ? { background } : undefined}
       className={cn(
         'relative flex aspect-[1.586/1] flex-col justify-between overflow-hidden rounded-[20px] p-4 text-left text-white',
-        getCardGradientClass(color, 'Credit Card'),
+        !background && getCardGradientClass(color, type),
         className,
       )}
     >
@@ -68,7 +78,13 @@ export function CardFace({
             src={logoUrl}
             alt={name}
             fallbackText={(name || 'KK').substring(0, 3).toUpperCase()}
-            fallbackIcon={<CreditCard size={15} className="text-slate-700" />}
+            fallbackIcon={
+              type === 'Cash' ? (
+                <Banknote size={15} className="text-slate-700" />
+              ) : (
+                <CreditCard size={15} className="text-slate-700" />
+              )
+            }
             className="h-full w-full object-cover"
           />
         </span>
@@ -83,23 +99,46 @@ export function CardFace({
         </span>
       </div>
       <div className="relative flex items-center gap-3">
-        <svg width="36" height="27" viewBox="0 0 42 32" aria-hidden>
-          <rect x="0.5" y="0.5" width="41" height="31" rx="6" fill="#f5d27a" stroke="#d4a943" />
-          <path
-            d="M14 1v30M28 1v30M1 11h13M28 11h13M1 21h13M28 21h13M14 16h14"
-            stroke="#c99a35"
-            strokeWidth="1.2"
-            fill="none"
-          />
-        </svg>
-        <span className="font-mono fs-15 tracking-[0.22em] text-white/90">•••• {last4 || '····'}</span>
+        {berchip && (
+          <svg className="shrink-0" width="36" height="27" viewBox="0 0 42 32" aria-hidden>
+            <rect x="0.5" y="0.5" width="41" height="31" rx="6" fill="#f5d27a" stroke="#d4a943" />
+            <path
+              d="M14 1v30M28 1v30M1 11h13M28 11h13M1 21h13M28 21h13M14 16h14"
+              stroke="#c99a35"
+              strokeWidth="1.2"
+              fill="none"
+            />
+          </svg>
+        )}
+        {type === 'Cash' ? (
+          <Banknote size={30} strokeWidth={1.5} className="text-white/80" aria-hidden />
+        ) : (
+          <span
+            className={cn(
+              'min-w-0 overflow-hidden whitespace-nowrap font-mono fs-15 text-white/90',
+              digits ? 'tracking-[0.08em]' : 'tracking-[0.22em]',
+            )}
+            style={digits ? { fontSize: 'min(calc(15px * var(--fs, 1)), 4.6cqw)' } : undefined}
+          >
+            {digits ?? `•••• ${last4 || '····'}`}
+          </span>
+        )}
+        {type !== 'Cash' && digits && <Nfc size={20} className="ml-auto shrink-0 text-white/70" aria-hidden />}
       </div>
       <div className="relative flex items-end justify-between gap-2">
         <div className="min-w-0">
           <p className="fs-10 font-semibold uppercase tracking-[0.12em] text-white/70">{amountLabel}</p>
           <p className="truncate fs-19 font-extrabold leading-tight tabular-nums">{amount}</p>
         </div>
-        <NetworkMark network={network} />
+        {network ? (
+          <NetworkMark network={network} />
+        ) : (
+          holder && (
+            <span className="max-w-[45%] truncate fs-11 font-semibold uppercase tracking-wider text-white/80">
+              {holder}
+            </span>
+          )
+        )}
       </div>
       {overlay}
     </div>

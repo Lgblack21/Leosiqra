@@ -125,7 +125,7 @@ async function createLoginApproval(env: Env, request: Request, userId: string, t
       new Date(Date.now() + APPROVAL_TTL_MS).toISOString(), now),
   ]);
   const judul = target === "app" ? "Ada yang mau memakai akunmu di HP lain" : "Ada yang mau masuk ke akunmu";
-  await sendNativePushToUser(env, userId, judul, `${label}${lokasi ? ` · ${lokasi}` : ""}. Buka Leosiqra untuk mengizinkan atau menolak.`, "/app")
+  await sendNativePushToUser(env, userId, judul, `${label}${lokasi ? ` · ${lokasi}` : ""}. Buka Leosiqra untuk mengizinkan atau menolak.`, "/app", { masuk: true })
     .catch(() => undefined);
   return { id, angka };
 }

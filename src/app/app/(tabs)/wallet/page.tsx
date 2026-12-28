@@ -10,12 +10,13 @@ import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateS
 import { AddWalletSheet } from '@/components/app/wallet/AddWalletSheet';
 import { AdjustBalanceSheet } from '@/components/app/wallet/AdjustBalanceSheet';
 import { isCreditAccountType } from '@/lib/creditCard';
+import { JENIS_REKENING } from '@/lib/jenisRekening';
 import { AppTopBand, AppSheet } from '@/components/app/AppTopBand';
 import { StaggerList, StaggerItem } from '@/components/app/FadeIn';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
-import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
+import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 const GROUPS = [
   { key: 'Cash', label: 'Tunai' },
@@ -23,14 +24,6 @@ const GROUPS = [
   { key: 'E-Wallet', label: 'E-wallet' },
   { key: 'Lainnya', label: 'Lainnya' },
 ] as const;
-
-const JENIS: Record<string, Teks> = {
-  Cash: 'Tunai',
-  'Bank Account': 'Rekening bank',
-  'E-Wallet': 'E-wallet',
-  'Credit Card': 'Kartu Kredit',
-  'Investment Account': 'Rekening investasi',
-};
 
 const formatAmount = (amount: number, currency: string) => {
   try {
@@ -161,7 +154,7 @@ export default function WalletPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{acc.name}</p>
                         <p className="fs-11 font-medium text-slate-400 dark:text-slate-500">
-                          {JENIS[acc.type] ? tr(JENIS[acc.type]) : trBebas(acc.type)} &middot; {acc.currency}
+                          {JENIS_REKENING[acc.type] ? tr(JENIS_REKENING[acc.type]) : trBebas(acc.type)} &middot; {acc.currency}
                         </p>
                       </div>
                       <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums shrink-0">

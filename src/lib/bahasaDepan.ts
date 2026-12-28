@@ -89,6 +89,11 @@ const KAMUS = {
   tutup: { id: 'Tutup', en: 'Close', zh: '关闭' },
   kataSandi: { id: 'Kata sandi', en: 'Password', zh: '密码' },
   sandiPlaceholder: { id: 'Kata sandi akun Leosiqra', en: 'Your Leosiqra password', zh: 'Leosiqra 账户密码' },
+  adaPermintaan: {
+    id: 'Ada yang mau masuk ke akunmu. Buka kunci untuk mengizinkan atau menolak.',
+    en: 'Someone wants to log in to your account. Unlock to allow or deny it.',
+    zh: '有人想登录你的账户。请解锁以允许或拒绝。',
+  },
   resetSandi: { id: 'Reset Password', en: 'Reset Password', zh: '重置密码' },
   kembali: { id: 'Kembali', en: 'Back', zh: '返回' },
   lihatSandi: { id: 'Tampilkan kata sandi', en: 'Show password', zh: '显示密码' },

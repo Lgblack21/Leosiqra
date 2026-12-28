@@ -265,6 +265,9 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
 | 4.80.0 | 29 Des 2026 | SMS dan OTP diblokir, notifikasi dan email bank opsional |
 | 4.80.1 | 29 Des 2026 | Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj |
+| 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
+| 4.82.0 | 29 Des 2026 | Permintaan masuk langsung muncul, pindah HP lebih cepat |
+| 4.83.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -278,6 +281,26 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.83.0 — 2026-12-29 — Tanggal merah sekarang ada ceritanya
+
+- **Kartu tanggal merah sekarang berisi cerita.** Ketuk kartunya dan kamu dapat artikel kecil tentang hari itu, satu fakta menarik, dan satu tips biar dompet aman. Tidak lagi langsung disodori daftar tanggal setahun.
+- **Tiap hari raya punya sampulnya sendiri,** dari lampion Imlek sampai lilin Nyepi. Kalau dua hari raya berdekatan, dua-duanya bisa dibaca di tempat yang sama.
+- **Mau intip libur sesudahnya?** Ketuk "Sesudah ini". Daftar lengkapnya tetap ada di "Kalender setahun".
+- Tersedia dalam bahasa Indonesia, Inggris, dan Mandarin, di aplikasi HP dan web.
+
+## 4.82.0 — 2026-12-29 — Permintaan masuk langsung muncul, pindah HP lebih cepat
+
+- **Permintaan masuk langsung muncul.** Dulu, sesudah masuk akun di aplikasi, angka persetujuan baru muncul setelah aplikasinya ditutup dan dibuka lagi. Sekarang muncul sendiri, dan notifikasinya tampil di atas layar.
+- Kalau aplikasinya sedang terkunci, layar kunci memberi tahu ada yang mau masuk. Buka kuncinya untuk mengizinkan atau menolak.
+- **Pindah HP lebih cepat.** Begitu diizinkan, HP baru langsung masuk dan HP lama langsung keluar.
+
+## 4.81.0 — 2026-12-29 — Beranda HP: uang hari ini dan rekening bentuk kartu ATM
+
+- **Beranda di HP sekarang menunjukkan uang masuk dan keluar hari ini**, bukan lagi sebulan. Total saldo tetap di tempatnya, dan angka sebulan ada di halaman Transaksi.
+- **Ketuk Total saldo** untuk membuka semua rekeningmu dalam bentuk kartu ATM. Ketuk kartunya untuk melihat isinya.
+- **Ketuk Masuk atau Keluar hari ini** untuk melihat transaksinya, lalu ketuk satu transaksi kalau mau mengubah atau menghapusnya.
+- **Hijau dan merah di Transaksi lebih terang**, jadi uang masuk dan keluar lebih gampang dibedakan, juga di mode gelap.
 
 ## 4.80.1 — 2026-12-29 — Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj
 
