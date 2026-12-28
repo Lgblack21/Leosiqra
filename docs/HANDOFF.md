@@ -30,10 +30,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Web: `AppJudul`, `lib/tombolKembali.ts`, `lib/berkas.ts`, `lib/pintasan.ts`, Statistik baru, `/app/pajak`, `/app/pasar`.
   Tes: `AplikasiTest.java` di emulator (API 29, 34, 36) dan `scripts/uji-ios-simulator.sh` di workflow Rilis iOS.
   Belum: HP asli, push di iPhone (butuh akun Apple Developer), kamera, NFC, dan printer sungguhan.
-- **2026-12-28 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: bot konten memutuskan sendiri isi videonya (diminta Bos).** Branch `claude/project-thread-u1uvz9`, lanjutan PR 130 yang sudah digabung.
-  Latar baru di `promo/latar.mjs` (10 latar WebGL), bot boleh menulis latar sendiri di naskah. `jadwal.mjs` sekarang memberi bahan, bukan jadwal fitur. Pertanyaan A/B, kuis, dan efek ketukan hanya Rabu, Jumat, Minggu. Naskah lama jadi contoh di `promo/naskah/contoh/`. Aturannya di `promo/ROUTINE.md`.
+- **2026-12-29 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: film sinema tiap Sabtu (diminta Bos).** Branch `claude/project-thread-u1uvz9`, lanjutan PR 130 dan 131 yang sudah digabung.
+  Gaya film brand yang Bos nilai 9 dari 10 sekarang ada di `promo/sinema/` (three.js, musik numpy, naskah JSON), aturannya di `promo/ROUTINE.md` "Film sinema". Suara nomor 3 dibuat lewat workflow `suara-sinema.yml` dengan secret `GEMINI_API_KEY`, jatah gratis, sekali per film.
   `FEATURES` di `promo/content.mjs` juga dibaca Worker untuk caption gambar: daftar 31 fitur ikut di sana saat deploy berikutnya.
-  Belum: rekaman dari situs live dan suara OpenAI (tidak terjangkau dari sesi ini).
 - **2026-12-28 — 4.77.15, LIVE 28 Des (PR 129, deploy #368): semua komentar penjelasan di `src/` dan sisa server dihapus (diminta Bos).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   Yang tersisa hanya komentar `eslint-disable`. Aturan pentingnya di `src/README.md` dan `cloudflare/README.md`: **baca dulu sebelum mengubah, dan aturan baru ditulis di sana, bukan di kode.** PR lain yang menyentuh `src/` kemungkinan bentrok di baris komentar.
 - **2026-12-28 — Workflow saja, digabung (PR 128): Deploy main dan Terbitkan artikel antre satu per satu.** Dulu bisa jalan bersamaan dan yang selesai belakangan menimpa yang lain. Sekarang satu grup `rilis-produksi` dengan `queue: max`, dan artikel selalu dibuat dari `main` terbaru.

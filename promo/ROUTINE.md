@@ -45,7 +45,10 @@ bertentangan dari playbook dan otak saat kamu menemukannya.
    baru tiap minggu.
 5. **Interaktif hanya pada harinya: Rabu, Jumat, Minggu** (`HARI_INTERAKTIF` di `jadwal.mjs`). Hari itu
    boleh memakai pertanyaan A/B (`pilih`), kuis, dan efek ketukan. Hari lain tutup dengan ajakan biasa.
-6. Hitungan boleh kalau membantu menjelaskan fiturnya, dan angkanya harus benar.
+6. **Sabtu: film sinema.** Bos memberi nilai 9 dari 10 untuk film brand Leosiqra (3D, sinematik, teks
+   sedikit, suara perempuan yang tenang) dan minta gaya itu dipakai seminggu sekali. Aturannya di "Film
+   sinema". Hari lain tetap berbeda-beda seperti biasa.
+7. Hitungan boleh kalau membantu menjelaskan fiturnya, dan angkanya harus benar.
 
 `node promo/beda.mjs <naskah.json>` menolak naskah yang memakai istilah game, tidak menyebut fiturnya di
 dua scene pertama, tidak punya rekaman fiturnya, memakai `pilih` atau kuis di luar hari interaktif, atau
@@ -150,7 +153,7 @@ cd promo && npm ci --no-audit --no-fund && PROMO_SECRET=$PROMO_SECRET node lesso
 cd promo
 npm ci --no-audit --no-fund
 npx playwright install --with-deps chromium
-pip install -q edge-tts==7.2.8
+pip install -q edge-tts==7.2.8 numpy
 (command -v ffmpeg || (sudo apt-get install -y -qq ffmpeg || apt-get install -y -qq ffmpeg)) >/dev/null 2>&1 \
   || { npm i --no-save ffmpeg-static && export FFMPEG_PATH=$(node -p "require('ffmpeg-static')"); }
 (apt-get install -y -qq fonts-noto-color-emoji || sudo apt-get install -y -qq fonts-noto-color-emoji) >/dev/null 2>&1 || true
@@ -318,6 +321,55 @@ jadi ikut tersimpan di draft dan tidak perlu mengubah kode:
 - Bagian atas diredupkan otomatis supaya judul terbaca. `make.mjs` menolak kalau kontrasnya kurang atau
   GLSL-nya salah, dan menyebut barisnya. Dua kali gagal: ganti ke latar bernama.
 - Selalu lihat hasilnya di `out/cuplik.jpg` sebelum render penuh.
+
+## Film sinema (setiap Sabtu)
+
+Film pendek 40 sampai 59 detik yang bercerita, bukan tur fitur. Uang dulu, lalu hidup yang sedang dibangun
+penonton, baru Leosiqra sebagai jawabannya. Contoh lengkap: `promo/naskah/contoh/sinema.json`. Contoh itu
+hanya untuk melihat format dan mutunya, jangan disalin. **Ceritanya harus baru setiap Sabtu.**
+
+```json
+{
+  "gaya": "sinema", "nuansa": "biru|ungu|toska", "topic": "…",
+  "scenes": [
+    { "type": "koin", "text": ["baris satu", "baris dua"], "say": "…" },
+    { "type": "wujud", "wujud": "rumah", "text": ["…"], "say": "…" },
+    { "type": "wujud", "tulisan": ["+2.700.000", "−35.000"], "text": ["…"], "say": "…" },
+    { "type": "wujud", "nama": "sepeda", "bagian": [{ "jenis": "cincin", "jari": 0.6, "tebal": 0.05, "posisi": [-0.9, 0, 0] }], "text": ["…"], "say": "…" },
+    { "type": "kumpul", "text": ["…"], "say": "…" },
+    { "type": "logo", "say": "Kenalin, ini Leosiqra." },
+    { "type": "laptop", "web": "jejak-uang", "text": ["…"], "say": "…" },
+    { "type": "hp", "shot": "savings", "mulai": 0.1, "text": ["…"], "say": "…" },
+    { "type": "berdua", "text": ["…"], "say": "…" },
+    { "type": "penutup", "text": ["Uangmu,", "arahmu."], "say": "Leosiqra. Uangmu, arahmu. Yuk, mulai di leosiqra.com." }
+  ],
+  "caption": "…", "hashtags": ["…"]
+}
+```
+
+- Urutannya tetap: `koin` (0 sampai 2), `wujud` (1 sampai 5), `kumpul`, `logo`, `laptop`, `hp`, `berdua` (0 atau 1),
+  `penutup`. Yang berubah tiap minggu: ceritanya, benda, layar aplikasi, nuansa, dan musiknya (otomatis).
+- `wujud` = benda dari ribuan titik cahaya. Yang siap pakai: rumah, toko, pesawat, mobil, grafik, toga, cincin,
+  hati, hadiah, pohon. **Bikin sendiri lewat `bagian`** kalau ceritanya butuh benda lain. `jenis`: kotak
+  (`ukuran` [lebar, tinggi, dalam]), tabung dan kapsul (`jari`, `tinggi`), bola dan permata (`jari`), cincin (`jari`, `tebal`),
+  datar (`titik` [[x, y], …], `tebal`). Semua bisa diberi `posisi` [x, y, z] dan `putar` [x, y, z] dalam radian.
+  Ukuran akhirnya disesuaikan otomatis. `tulisan` membentuk angka atau kata, maksimal 4 baris.
+- `web` = rekaman versi web di laptop, pilihannya di `WEB` (`record.mjs`). `shot` = rekaman HP seperti biasa.
+- `text` maksimal 3 baris, 30 huruf per baris. Sedikit saja, biarkan gambarnya bicara. Kalau kata di `text` juga
+  diucapkan di `say`, tulisannya muncul tepat saat diucapkan.
+- `say` maksimal 95 kata seluruhnya, bahasa sehari-hari, kalimat pendek, tenang. Tulis "Leosiqra" biasa,
+  ejaan untuk suaranya diatur otomatis. Tidak ada subtitle.
+- Klaim tetap hanya dari `content.mjs`. Jangan menjanjikan hasil, jangan mengarang cerita pengguna.
+- Cek dengan `node promo/beda.mjs script.json`: minimal separuh `wujud` harus baru dibanding 3 film terakhir, dan
+  layar aplikasinya tidak boleh sama persis. `cek-kata.mjs` dipakai dengan `--total 95`.
+- Suaranya nomor 3 pilihan Bos (Gemini, Vindemiatrix), dibuat otomatis lewat workflow `suara-sinema.yml`, memakai
+  jatah gratis. **Cukup sekali per film**: sesudah berhasil, suaranya tersimpan di `promo/state/suara-sinema.wav`. Untuk
+  render ulang dengan narasi yang sama, pakai `PROMO_SUARA_SINEMA=state/suara-sinema.wav`. Jangan menaikkan ke paket
+  berbayar. Kalau gagal, pipeline memakai suara harian dan mencatatnya di log.
+- Perintahnya sama: `--cuplik` (sekitar satu menit), `--no-send`, lalu kirim dengan seed yang sama.
+  Render penuh sekitar lima menit.
+- Kalau filmnya dua kali gagal dibuat, buat video biasa dan tambahkan `"cadanganSinema": true` di naskah, lalu
+  tulis penyebabnya di ringkasan.
 
 ## Menambah sesuatu yang baru (dianjurkan, di sesi 3)
 

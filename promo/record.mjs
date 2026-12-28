@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { launchChromium } from "./browser.mjs";
 
 const UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const STEP = 1000 / 30;
 
 const GANTI_DATA = [
@@ -167,6 +168,23 @@ export const SHOTS = {
   install: { fitur: "install", path: "/install", publik: true, async aksi(k) { await k.gulir(420, 70); await k.f(45); } },
 };
 
+const web = (fitur, path, jarak = 420) => ({ fitur, path, aksi: async (k) => { await k.f(20); await k.gulir(jarak, 80); await k.f(30); } });
+export const WEB = {
+  dashboard: web("wallet", "/dashboard"),
+  "jejak-uang": web("stats", "/jejak-uang", 300),
+  transaksi: web("transactions", "/transactions/daily"),
+  laporan: web("stats", "/laporan"),
+  budget: web("budget", "/budget", 300),
+  tabungan: web("savings", "/tabungan", 300),
+  langganan: web("langganan", "/langganan", 300),
+  investasi: web("market", "/investment"),
+  kekayaan: web("wallet", "/kekayaan"),
+  usahaku: { fitur: "usahaku", path: "/usahaku", async aksi(k) { await k.f(10); await teks(k.page, "Kopi Senja").click(); await k.f(50); await k.gulir(300, 70); await k.f(30); } },
+  rapor: web("rapor", "/cek-keuangan"),
+  kanvas: web("kanvas", "/kanvas", 200),
+  fitur: web("tur", "/fitur", 600),
+};
+
 export const cariAlamat = async () => {
   const daftar = [...new Set([process.env.DEMO_APP_URL || "https://www.leosiqra.com", "https://membersite-leosiqra.leowendry.workers.dev"])];
   for (const b of daftar) {
@@ -183,10 +201,10 @@ const waktuRekam = (jam) => {
   return new Date(`${hari}T${m[1].padStart(2, "0")}:${m[2]}:00+07:00`);
 };
 
-const bukaKonteks = async (browser, base, shot, tinggi, jam, rapat) => {
+const bukaKonteks = async (browser, base, shot, tinggi, jam, rapat, besar) => {
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: tinggi }, deviceScaleFactor: rapat, isMobile: true, hasTouch: true,
-    locale: "id-ID", timezoneId: "Asia/Jakarta", userAgent: UA, serviceWorkers: "block", ignoreHTTPSErrors: true,
+    ...(besar ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25, userAgent: UA_WEB } : { viewport: { width: 390, height: tinggi }, deviceScaleFactor: rapat, isMobile: true, hasTouch: true, userAgent: UA }),
+    locale: "id-ID", timezoneId: "Asia/Jakarta", serviceWorkers: "block", ignoreHTTPSErrors: true,
   });
   const asal = new URL(base).origin;
   await ctx.route((u) => u.origin !== asal && !/^(blob|data|about):/.test(u.href), (r) => r.abort());
@@ -303,10 +321,10 @@ const alat = (ctx, page, simpan, simpanKartu) => {
   return { ctx, page, f, ketuk, ketik, gulir, potret, ketukan, kartu, jumlah: () => n };
 };
 
-export const rekam = async (browser, base, nama, simpan, { tinggi = 844, jam, rapat = 2, simpanKartu } = {}) => {
-  const shot = SHOTS[nama];
+export const rekam = async (browser, base, nama, simpan, { tinggi = 844, jam, rapat = 2, simpanKartu, besar = false } = {}) => {
+  const shot = (besar ? WEB : SHOTS)[nama];
   if (!shot) throw new Error(`shot "${nama}" tidak dikenal`);
-  const { ctx, page } = await bukaKonteks(browser, base, shot, tinggi, jam, rapat);
+  const { ctx, page } = await bukaKonteks(browser, base, shot, tinggi, jam, rapat, besar);
   try {
     await page.goto(`${base}${shot.path}`, { waitUntil: "load", timeout: 30000 });
     if (!shot.publik) {
@@ -331,7 +349,7 @@ export const rekam = async (browser, base, nama, simpan, { tinggi = 844, jam, ra
   }
 };
 
-export const TINGGI = { layar: 613 };
+export const TINGGI = { layar: 613, hp: 867 };
 
 export const recordClips = async (scenes, out, log = console.log) => {
   const antre = scenes.map((s, i) => [i, s]).filter(([, s]) => s.shot);
@@ -348,8 +366,8 @@ export const recordClips = async (scenes, out, log = console.log) => {
         mkdirSync(dir, { recursive: true });
         try {
           const { count, ketukan, kartu } = await rekam(browser, base, s.shot, (page, n) => page.screenshot({ path: join(dir, `${String(n).padStart(4, "0")}.jpg`), type: "jpeg", quality: 90 }), {
-            tinggi: TINGGI[s.type], jam: s.jam, rapat: s.type === "layar" ? 2.5 : 2,
-            simpanKartu: s.type === "hook" ? null : (page, nama, clip) => page.screenshot({ path: join(dir, nama), clip }),
+            tinggi: TINGGI[s.type], jam: s.jam, rapat: s.type === "layar" ? 2.5 : 2, besar: s.type === "web",
+            simpanKartu: ["hook", "hp", "web"].includes(s.type) ? null : (page, nama, clip) => page.screenshot({ path: join(dir, nama), clip }),
           });
           hasil[i] = { dir: `${dir}/`, count, fps: 30, rate: 1, tinggi: TINGGI[s.type] ?? 844, ketukan, kartu };
           log(`rekam scene ${i} (${s.shot}) ✓ ${count} frame`);
