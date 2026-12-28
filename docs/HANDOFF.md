@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.80.1 (web saja), di-"gas" Bos 29 Des (PR 140): Leo duduk di tepi bawah kartu Ringkasan, dan komentarnya soal rata-rata harian dibetulkan.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-puwq5n`.
+  Gambar dari Bos: `hari/tahunbaru` diganti, `hari/isra` baru (tampil 3 sampai 7 Januari 2027). Emoji musim disembunyikan kalau gambar hari rayanya ada.
+  Teruji: layar dengan data tiruan di lebar 390 sampai 1440. Belum: akun sungguhan.
 - **2026-12-29 — 4.80.0 (web + Worker) + Aplikasi 1.4.1 (native), menunggu "gas": SMS dan OTP diblokir, notifikasi dan email bank opsional (diminta Bos).** Tanpa SQL. Branch `claude/project-thread-rc93rg`.
   `AplikasiTerlarang.java` memblokir aplikasi SMS/telepon/chat/email/pembuat kode di daftar, saat menyimpan pilihan, dan sebelum isi notifikasi dibuka. APK lama ikut dilindungi dari web (`lib/kodeRahasia.ts`). Pintasan iPhone "SMS bank" dihapus karena bertentangan dengan janji "SMS tidak dibaca".
   Belum: HP asli dan OTP bank sungguhan.

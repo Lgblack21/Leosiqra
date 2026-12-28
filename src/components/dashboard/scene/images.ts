@@ -4,8 +4,9 @@ export const HERO_IMAGES = new Set<string>([
   'bulan/12-bromo',
   'hari/natal',
   'hari/tahunbaru',
+  'hari/isra',
 ]);
-const NIGHT_ART = new Set<string>(['hari/tahunbaru']);
+const NIGHT_ART = new Set<string>(['hari/tahunbaru', 'hari/isra']);
 
 export type HeroImage = { src: string; nightArt: boolean };
 export const heroImage = (name: string): HeroImage | null =>
