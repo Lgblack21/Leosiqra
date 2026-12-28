@@ -1,0 +1,43 @@
+{
+  "fitur": "inbox",
+  "bentuk": "layar",
+  "format": "fitur",
+  "topic": "Kotak Masuk: email bank jadi catatan setelah diperiksa",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "layar",
+      "shot": "inbox",
+      "text": "Email bank jadi catatan",
+      "say": "Lihat ini. Email dari bank berubah jadi usulan catatan di Kotak Masuk."
+    },
+    {
+      "type": "layar",
+      "shot": "inbox",
+      "text": "Periksa, lalu simpan",
+      "say": "Nominal dan kategorinya sudah diisi. Kamu periksa dulu, baru simpan.",
+      "mulai": 0.45
+    },
+    {
+      "type": "layar",
+      "shot": "stats",
+      "text": "Masuk ke laporan",
+      "say": "Begitu disimpan, transaksinya ikut masuk ke laporan bulananmu."
+    },
+    {
+      "type": "cta",
+      "text": "Yang nyatet bukan kamu lagi",
+      "button": "Coba gratis 14 hari",
+      "say": "Coba gratis empat belas hari di leosiqra titik com."
+    }
+  ],
+  "caption": "Tidak ada yang tercatat sebelum kamu tekan Simpan ✅ Kotak Masuk membaca email bank yang kamu teruskan, lalu menyiapkan catatannya. Di Android bisa juga dari notifikasi.",
+  "hashtags": [
+    "#leosiqra",
+    "#keuanganpribadi",
+    "#aplikasikeuangan",
+    "#catatankeuangan",
+    "#aturuang",
+    "#tipskeuangan"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "fitur": "langganan",
+  "bentuk": "chat",
+  "format": "fitur",
+  "topic": "Langgananku: semua langganan bulanan kelihatan di satu layar",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "chat",
+      "emoji": "😵",
+      "chat": [
+        {
+          "dari": "dia",
+          "teks": "Saldoku kepotong lagi. Langganan apa ya ini?"
+        },
+        {
+          "dari": "aku",
+          "teks": "Emang kamu langganan berapa?"
+        },
+        {
+          "dari": "dia",
+          "teks": "Nah itu, lupa 😭"
+        }
+      ],
+      "say": "Saldo kepotong lagi, tapi lupa itu langganan yang mana. Pernah?"
+    },
+    {
+      "type": "device",
+      "shot": "langganan",
+      "camera": "push",
+      "focus": 0.2,
+      "text": "Semua langganan di sini",
+      "say": "Di Leosiqra, total sebulan dan setahunnya langsung kelihatan. Semua langgananmu ada di satu layar."
+    },
+    {
+      "type": "layar",
+      "shot": "langganan",
+      "text": "Tagihan 30 hari ke depan",
+      "say": "Yang mau ditagih berikutnya juga ada tanggalnya. Jadi bisa kamu stop sebelum kepotong.",
+      "mulai": 0.38
+    },
+    {
+      "type": "cta",
+      "text": "Cek langgananmu malam ini",
+      "button": "Coba gratis 14 hari",
+      "say": "Coba gratis empat belas hari di leosiqra titik com."
+    }
+  ],
+  "caption": "Langganan kecil-kecil itu gampang lupa, apalagi yang bayarnya otomatis 😵 Di Langgananku, semuanya kelihatan: total sebulan, setahun, dan mana yang ditagih berikutnya. Kamu lagi langganan berapa? Tulis di komentar.",
+  "hashtags": [
+    "#leosiqra",
+    "#langganan",
+    "#aturuang",
+    "#keuanganpribadi",
+    "#tipskeuangan",
+    "#aplikasikeuangan"
+  ]
+}

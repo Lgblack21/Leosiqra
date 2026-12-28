@@ -70,6 +70,9 @@ Siklus SETIAP run — aturan lengkapnya di **`promo/BELAJAR.md`** (wajib dibaca)
 5. Pelajaran `yakin >= 0.7` yang berlaku umum → playbook R2 (`{rules:[...]}` maks 15)
    atau `otak/bersama` kalau lintas tim.
 
+**Arahan Bos mengalahkan pelajaran.** Kalau isi otak atau playbook bertentangan dengan "Prinsip konten" di
+ROUTINE.md (jelas, tanpa istilah game, beda tiap hari), ikuti ROUTINE.md dan hapus pelajaran itu.
+
 Pelajaran harus spesifik dan bisa ditindaklanjuti ("video POV + rekaman
 Input Cepat dapat views 2× rata-rata"), bukan klise ("buat konten menarik").
 

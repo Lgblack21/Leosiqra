@@ -1,0 +1,57 @@
+{
+  "fitur": "usahaku",
+  "bentuk": "langkah",
+  "format": "fitur",
+  "topic": "Usahaku: omzet dan laba warung kelihatan dalam 3 langkah",
+  "promo": true,
+  "scenes": [
+    {
+      "type": "hook",
+      "shot": "usahaku",
+      "text": "Warungmu untung berapa bulan ini?",
+      "say": "Punya usaha kecil? Coba jawab, bulan ini untungnya berapa?"
+    },
+    {
+      "type": "device",
+      "shot": "usahaku",
+      "text": "Buka toko kamu",
+      "say": "Pertama, bikin tokomu di Usahaku. Uangnya terpisah dari uang pribadi.",
+      "langkah": 1,
+      "camera": "sweep"
+    },
+    {
+      "type": "device",
+      "shot": "usahaku",
+      "text": "Lihat omzet dan laba",
+      "say": "Kedua, lihat ringkasannya. Omzet dan laba bulan ini langsung kelihatan.",
+      "langkah": 2,
+      "camera": "push",
+      "focus": 0.25,
+      "mulai": 0.18
+    },
+    {
+      "type": "device",
+      "shot": "usahaku",
+      "text": "Cek produk terlaris",
+      "say": "Ketiga, cek produk mana yang paling laku, biar stoknya aman.",
+      "langkah": 3,
+      "camera": "tilt",
+      "mulai": 0.6
+    },
+    {
+      "type": "cta",
+      "text": "Buka tokomu di Leosiqra",
+      "button": "Coba gratis 14 hari",
+      "say": "Coba gratis empat belas hari di leosiqra titik com."
+    }
+  ],
+  "caption": "Laris belum tentu untung. Di Usahaku, omzet, laba, dan produk terlaris kelihatan sendiri, terpisah dari uang pribadimu ☕ Kamu jualan apa? Tulis di komentar.",
+  "hashtags": [
+    "#leosiqra",
+    "#keuanganpribadi",
+    "#aplikasikeuangan",
+    "#umkm",
+    "#jualan",
+    "#usahakecil"
+  ]
+}

@@ -1,0 +1,81 @@
+import { readFileSync } from "node:fs";
+import { FEATURES } from "./content.mjs";
+import { SHOTS } from "./record.mjs";
+
+const ISTILAH_GAME = /\b(speedrun|quest|loot|boss|combo|debuff|buff|respawn|spawn|afk|patch notes?|stat screen|save (?:game|point)|checkpoint|fog of war|inventory|farming|season|weekly reset|critical|loadout|hp bar|achievement|unlock|game over|side quest|early game|cooldown|party dompet)\b/i;
+const FITUR_LAMA = { quick: "quick", scan: "scan", voice: "voice", ai: "ai", savings: "savings", budget: "budget", debt: "debt", level: "level", stats: "stats", market: "market", recurring: "recurring", tax: "tax" };
+const kecil = (t) => String(t ?? "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+const kata = (t) => new Set(kecil(t).split(" ").filter((w) => w.length > 2));
+const mirip = (a, b) => {
+  const x = kata(a), y = kata(b);
+  if (!x.size || !y.size) return 0;
+  const sama = [...x].filter((w) => y.has(w)).length;
+  return sama / Math.min(x.size, y.size);
+};
+export const semuaTeks = (s) =>
+  [s.text, s.title, s.label, s.question, s.myth, s.fact, s.say, ...(s.items ?? []).map((i) => (typeof i === "string" ? i : i.teks)), ...(s.options ?? []), ...(s.chat ?? []).map((c) => c.teks), s.kiri?.judul, ...(s.kiri?.items ?? []), s.kanan?.judul, ...(s.kanan?.items ?? [])].filter(Boolean).join(" ");
+export const pembuka = (s) => s?.text || s?.chat?.[0]?.teks || s?.kiri?.judul || s?.question || "";
+export const susunan = (scenes) => scenes.map((s) => s.type).join(">");
+export const fiturDari = (h) => {
+  if (h.fitur) return [h.fitur];
+  return [...new Set([...(h.shots ?? []).map((s) => SHOTS[s]?.fitur), ...(h.screens ?? []).map((s) => FITUR_LAMA[s])].filter(Boolean))];
+};
+
+export const cekBeda = (naskah, riwayat = []) => {
+  const salah = [];
+  const { scenes = [], fitur, bentuk } = naskah;
+  const f = FEATURES.find((x) => x.id === fitur);
+  if (!f) salah.push(`"fitur" harus salah satu id di content.mjs, sekarang: ${fitur ?? "kosong"}`);
+  if (!bentuk) salah.push('"bentuk" kosong, isi dari `node jadwal.mjs`');
+  const teks = scenes.map(semuaTeks);
+  const game = [...teks, naskah.caption ?? ""].join(" ").match(ISTILAH_GAME);
+  if (game && fitur !== "level") salah.push(`istilah game "${game[0]}" bikin isi video tidak jelas, ganti dengan kata biasa`);
+  if (f) {
+    const depan = kecil(teks.slice(0, 2).join(" "));
+    if (!f.kunci.some((k) => depan.includes(k))) salah.push(`dua scene pertama belum menyebut fiturnya (${f.kunci.join(" / ")})`);
+    if (f.shots.length) {
+      const bukti = scenes.filter((s) => f.shots.includes(s.shot)).length;
+      if (!bukti) salah.push(`tidak ada rekaman ${f.name} (shot: ${f.shots.join(", ")})`);
+      if (scenes.some((s) => s.type === "phone" && FITUR_LAMA[s.screen] === fitur)) salah.push(`${f.name} sudah punya rekaman asli, jangan pakai ilustrasi phone`);
+    }
+  }
+  const lama = riwayat.filter((h) => h && typeof h === "object");
+  const akhir = (n) => lama.slice(-n);
+  if (f && akhir(14).some((h) => h.fitur === fitur)) salah.push(`fitur ${f.name} sudah tampil di 14 video terakhir`);
+  if (bentuk && akhir(4).some((h) => h.bentuk === bentuk)) salah.push(`bentuk "${bentuk}" sudah dipakai di 4 video terakhir`);
+  const urut = susunan(scenes);
+  if (akhir(4).some((h) => h.susunan === urut)) salah.push(`susunan scene sama dengan salah satu dari 4 video terakhir (${urut})`);
+  const warna = typeof naskah.style?.palette === "string" ? naskah.style.palette : naskah.style?.palette?.name;
+  if (warna && akhir(3).some((h) => h.palette === warna)) salah.push(`warna ${warna} sudah dipakai di 3 video terakhir`);
+  const buka = pembuka(scenes[0]);
+  const kembar = akhir(45).find((h) => h.hook && mirip(h.hook, buka) >= 0.6);
+  if (kembar) salah.push(`kalimat pembuka mirip video ${kembar.date}: "${kembar.hook}"`);
+  const dua = (t) => kecil(t).split(" ").slice(0, 2).join(" ");
+  const awalan = akhir(14).find((h) => h.hook && dua(h.hook) === dua(buka));
+  if (awalan) salah.push(`dua kata pertama sama dengan video ${awalan.date}: "${awalan.hook}"`);
+  return salah;
+};
+
+if (process.argv[1] === import.meta.filename) {
+  const berkas = process.argv[2];
+  if (!berkas) {
+    console.error("Pakai: node beda.mjs <naskah.json>");
+    process.exit(2);
+  }
+  const mentah = JSON.parse(readFileSync(berkas, "utf8"));
+  const naskah = mentah.scenes ? mentah : (mentah.script ?? mentah.data?.script ?? mentah);
+  let riwayat = [];
+  if (process.env.PROMO_SECRET) {
+    const { promoFetch } = await import("./api.mjs");
+    const res = await promoFetch("/api/promo/history");
+    if (!res.ok) {
+      console.error(`riwayat tidak terbaca (${res.status})`);
+      process.exit(2);
+    }
+    riwayat = (await res.json()).items ?? [];
+  } else console.log("PROMO_SECRET tidak ada: hanya isi naskah yang dicek, riwayat tidak.");
+  const salah = cekBeda(naskah, riwayat);
+  for (const s of salah) console.log(`❌ ${s}`);
+  console.log(salah.length ? "GAGAL: perbaiki dulu." : `✓ beda dari ${riwayat.length} video sebelumnya.`);
+  process.exit(salah.length ? 1 : 0);
+}
