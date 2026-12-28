@@ -263,6 +263,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
+| 4.80.0 | 29 Des 2026 | SMS dan OTP diblokir, notifikasi dan email bank opsional |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -276,6 +277,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.80.0 — 2026-12-29 — SMS dan OTP diblokir, notifikasi dan email bank opsional
+
+- **Baca notifikasi dan email bank sekarang jelas opsional.** Ada peringatan sebelum kamu menyalakannya.
+- **SMS tidak dibaca.** Aplikasi SMS, telepon, chat, email, dan pembuat kode tidak bisa dipilih.
+- **Notifikasi dan email berisi OTP, PIN, atau kode dibuang** dengan penyaring yang lebih ketat, sebelum disimpan atau dikirim.
+- Pintasan iPhone untuk SMS bank dihapus. Kalau sudah terpasang di iPhone-mu, hapus lewat aplikasi Pintasan.
 
 ## 4.79.1 — 2026-12-29 — Batas paket mengikuti masa aktif, cadangan data tiap malam
 

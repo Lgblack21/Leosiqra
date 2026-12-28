@@ -33,7 +33,7 @@ public class NotifBankPlugin extends Plugin {
     private static volatile NotifBankPlugin aktif;
 
     // Dikenali dari nama paket ATAU nama aplikasi; hanya untuk menaruhnya di atas daftar.
-    // Aplikasi lain tetap bisa dipilih pengguna.
+    // Aplikasi lain tetap bisa dipilih pengguna, kecuali yang ada di AplikasiTerlarang.
     private static final Set<String> PAKET_KENAL = new HashSet<>(Arrays.asList(
         "com.bca", "id.bmri.livin", "com.jago.digitalBanking", "com.btpn.dc", "com.bcadigital.blu", "com.bnc.finance",
         "com.alloapp.yump", "id.co.bankraya.apps", "id.dana", "com.shopeepay.id", "com.shopee.id"));
@@ -84,8 +84,17 @@ public class NotifBankPlugin extends Plugin {
     public void load() {
         aktif = this;
         periksaIntent(getActivity().getIntent());
+        lepasYangDiblokir();
         // Beberapa HP memutus listener setelah aplikasi diperbarui; minta sambung lagi.
         if (Build.VERSION.SDK_INT >= 24 && tersedia() && diizinkan()) NotificationListenerService.requestRebind(service());
+    }
+
+    private void lepasYangDiblokir() {
+        Context c = getContext();
+        Set<String> semua = NotifBankSimpanan.paket(c);
+        Set<String> boleh = new HashSet<>();
+        for (String p : semua) if (!AplikasiTerlarang.diblokir(c, p)) boleh.add(p);
+        if (boleh.size() < semua.size()) NotifBankSimpanan.atur(c, NotifBankSimpanan.pemilik(c), boleh);
     }
 
     @Override
@@ -127,7 +136,7 @@ public class NotifBankPlugin extends Plugin {
         JSArray hasil = new JSArray();
         for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
             String paket = r.activityInfo.packageName;
-            if (paket.equals(c.getPackageName()) || !sudah.add(paket)) continue;
+            if (paket.equals(c.getPackageName()) || !sudah.add(paket) || AplikasiTerlarang.diblokir(c, paket)) continue;
             String nama = namaAplikasi(c, paket);
             boolean kenal = PAKET_KENAL.contains(paket) || NAMA_BANK.matcher(nama).find() || dompet(paket, nama);
             JSObject o = new JSObject();
@@ -182,7 +191,7 @@ public class NotifBankPlugin extends Plugin {
         Set<String> paket = new HashSet<>();
         for (int i = 0; i < daftar.length(); i++) {
             String s = daftar.optString(i, "");
-            if (s.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")) paket.add(s.trim());
+            if (s.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*") && !AplikasiTerlarang.diblokir(getContext(), s)) paket.add(s);
         }
         NotifBankSimpanan.atur(getContext(), pemilik, paket);
         call.resolve();

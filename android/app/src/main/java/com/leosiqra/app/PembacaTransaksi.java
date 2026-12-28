@@ -33,9 +33,14 @@ final class PembacaTransaksi {
         return Pattern.compile(re, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
+    private static final String KODE_BIASA =
+        "(?!\\s+(?:transaksi|referensi|ref|pembayaran|bayar|booking|pesanan|merchant|toko|bank|voucher|promo|swift|billing|va|pelanggan|reference)\\b)";
     private static final Pattern RAHASIA = p(
-        "\\botp\\b|\\bm-?token\\b|passcode|one[- ]?time|\\bkode\\s+(?:verifikasi|otorisasi|otentikasi|autentikasi|rahasia|akses|aktivasi|keamanan|unik|masuk|login|token|sms|pin|anda|kamu)\\b"
-            + "|(?:verification|security|login|access|auth\\w*)\\s+code|\\b(?:jangan|do not|don't|never)\\b.{0,40}\\b(?:kode|code|pin|password|sandi)\\b");
+        "(?<![\\p{L}])o[ .-]?t[ .-]?p(?![\\p{L}])|\\bm-?token\\b|\\btac\\b|passcode|one[- ]?time|\\bkode\\s+(?:verifikasi|otorisasi|otentikasi|autentikasi|rahasia|akses|aktivasi|keamanan|unik|masuk|login|token|sms|pin|anda|kamu)\\b"
+            + "|(?:verification|security|login|access|auth\\w*)\\s+code|\\b(?:jangan|do not|don't|never)\\b.{0,40}\\b(?:kode|code|pin|password|sandi)\\b"
+            + "|\\b(?:kode|code)\\b" + KODE_BIASA + "[^\\n]{0,40}?(?<![\\d.,])\\d{4,8}(?![\\d.,]*\\d)|(?<![\\d.,])\\d{4,8}\\b[^\\n\\d]{0,30}\\b(?:kode|code)\\b" + KODE_BIASA
+            + "|\\bpin\\s+(?:sementara|baru|anda|kamu|transaksi)\\b|\\bpin\\s*[:=]?\\s*\\d{4,6}\\b|\\b(?:masukkan|enter)\\b.{0,30}\\b(?:kode|code|pin)\\b"
+            + "|\\b(?:berlaku|valid|expires?)\\b.{0,20}\\b\\d{1,2}\\s*(?:menit|detik|minutes?|mins?|seconds?)\\b");
     private static final Pattern BATAL = p(
         "\\bgagal\\b|\\bditolak\\b|dibatalkan|kedaluwarsa|kadaluarsa|\\bexpired\\b|\\bfailed\\b|declined|menunggu|\\bpending\\b|sedang diproses|jatuh tempo"
             + "|belum (?:di)?bayar|segera (?:bayar|lunasi|selesaikan)|selesaikan pembayaran|\\btidak berhasil\\b|permintaan (?:uang|dana|pembayaran)|meminta (?:uang|dana)|minta (?:uang|dana)");

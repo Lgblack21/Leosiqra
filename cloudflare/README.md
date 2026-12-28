@@ -140,6 +140,7 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - `CATEGORY_TEMPLATE` di `uang/template-kategori.ts` harus sama dengan `src/lib/defaultCategories.ts`, dan hanya menambah, tidak pernah mengubah kategori yang sudah ada.
 - Usulan di Kotak Masuk tidak pernah langsung jadi transaksi. User yang menyimpan atau mengabaikannya, supaya tidak dobel dengan catatan manual.
 - Usulan notifikasi dan email digabung jadi satu kartu hanya kalau pasti sama: bank, jenis, dan nominal sama, jarak maksimal 15 menit, nama tidak bertentangan, dan pasangannya cuma satu. Selain itu tetap dipisah dan diberi peringatan. Usulan yang datang setelah pasangannya disimpan ikut ke transaksi itu, tapi hanya kalau transaksinya masih ada (`kotak-masuk/kembar.ts`).
+- SMS tidak pernah dibaca (janji ke user, 29 Des 2026). Jangan menambah pembaca SMS atau membuka blokir aplikasi SMS, chat, email, dan pembuat kode di `AplikasiTerlarang.java`.
 - Teks notifikasi HP dan isi email tidak disimpan. Email berisi kode rahasia dibuang sebelum disimpan atau dikirim ke AI, dan tanpa izin AI usulannya kosong.
 - Kata sandi salah saat membuka alamat email dijawab 400, bukan 401, karena 401 membuat aplikasi mengira sesinya habis.
 - Tautan Sheets dan Calendar bisa dibaca siapa pun yang memegangnya. Jawaban untuk tautan salah, putus, dan akun nonaktif harus sama persis, dan keberlakuannya dicek lagi tepat sebelum data dikirim.

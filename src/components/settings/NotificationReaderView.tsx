@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BellRing, MessageSquareText, Sparkles, CheckCircle2, ArrowRight, ClipboardPaste, Info } from 'lucide-react';
+import { BellRing, Sparkles, CheckCircle2, ArrowRight, ClipboardPaste, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 import { NotifBankPanel } from '@/components/settings/NotifBankPanel';
 import { EmailMasukPanel } from '@/components/settings/EmailMasukPanel';
+import { berisiKodeRahasia } from '@/lib/kodeRahasia';
 import { useNotifBank } from '@/lib/notifBank';
 
 type Platform = 'ios' | 'android' | 'desktop';
@@ -40,6 +41,7 @@ export function NotificationReaderView({
     }
   };
   const tryText = text.trim();
+  const adaKode = berisiKodeRahasia(tryText);
 
   const ways = [
     {
@@ -54,17 +56,6 @@ export function NotificationReaderView({
       ),
       cta: tr('Pasang di Shortcut iPhone'),
       onClick: () => openShortcut('notif'),
-    },
-    {
-      id: 'sms',
-      icon: MessageSquareText,
-      tint: 'bg-emerald-500',
-      title: tr('SMS bank'),
-      status: platform === 'android' ? tr('Khusus iPhone') : tr('Otomatis di iPhone'),
-      ok: platform !== 'android',
-      desc: tr('Automasi Pintasan › Pesan: tiap SMS dari bank, Leosiqra terbuka dengan isian dari pesannya.'),
-      cta: tr('Pasang di Shortcut iPhone'),
-      onClick: () => openShortcut('sms'),
     },
   ];
 
@@ -96,7 +87,7 @@ export function NotificationReaderView({
       <div className="px-1">
         <p className="fs-15 font-bold text-slate-900">{tr('Pilih sumbernya')}</p>
         <p className="fs-13 text-slate-500">
-          {tr('Boleh salah satu, boleh dua-duanya. Transaksi yang sama dari dua sumber akan ditandai.')}
+          {tr('Semuanya opsional. Boleh salah satu, dua-duanya, atau tidak sama sekali.')}
         </p>
       </div>
 
@@ -185,6 +176,11 @@ export function NotificationReaderView({
           aria-label={tr('Teks notifikasi')}
           className="mt-3 w-full resize-none rounded-2xl bg-white p-3 fs-14 text-slate-800 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-300"
         />
+        {adaKode && (
+          <p role="alert" className="mt-2 rounded-2xl bg-amber-50 p-3 fs-13 text-amber-900 ring-1 ring-amber-200">
+            {tr('Teks ini sepertinya berisi OTP atau kode, jadi tidak dibaca. Hapus kodenya dulu.')}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
@@ -204,7 +200,7 @@ export function NotificationReaderView({
           )}
           <button
             type="button"
-            disabled={!tryText}
+            disabled={!tryText || adaKode}
             onClick={() => openHref(`/input-cepat?teks=${encodeURIComponent(tryText)}`)}
             className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 fs-13 font-semibold text-white disabled:opacity-40"
           >
@@ -219,7 +215,7 @@ export function NotificationReaderView({
           {langsung || platform === 'android' ? null : (
             <>
               {tr(
-                'Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.',
+                'Notifikasi dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.',
               )}
             </>
           )}{' '}

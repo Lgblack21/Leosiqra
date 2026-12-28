@@ -40,7 +40,8 @@ Data keuangan pribadi dan data kesehatan termasuk data spesifik menurut Pasal 4 
 Fitur ini mati sampai Anda menyalakannya. Sebelum layar izin Android terbuka, aplikasi menjelaskan data yang dibaca dan Anda bisa memilih “Tidak Sekarang”.
 - **Yang dibaca:** notifikasi dari aplikasi yang Anda pilih sendiri, misalnya bank dan e-wallet. Pembacaan juga berjalan saat Leosiqra ditutup.
 - **Di mana diproses:** di HP Anda. Teks asli notifikasi tidak dikirim ke server.
-- **Yang dilewati:** aplikasi yang tidak Anda pilih, serta notifikasi berisi OTP atau kode verifikasi.
+- **Yang dilewati:** aplikasi yang tidak Anda pilih, serta notifikasi yang dikenali berisi OTP, PIN, atau kode verifikasi. Notifikasi itu diperiksa di HP lalu dibuang, tidak disimpan dan tidak dikirim.
+- **Yang diblokir:** aplikasi SMS, telepon, chat, email, dan pembuat kode tidak bisa dipilih, jadi isinya tidak dibaca.
 - **Yang masuk ke akun:** jenis, nominal, nama toko atau pihak terkait, nama aplikasi, dan waktu. Hasilnya berupa usulan di Kotak Masuk yang Anda simpan atau tolak.
 - **Daftar aplikasi terpasang** hanya ditampilkan di HP supaya Anda bisa memilih, tidak dikirim.
 - **Berhenti:** matikan dari Pengaturan Leosiqra atau cabut akses notifikasi di pengaturan Android. Riwayat deteksinya bisa dihapus dari Pusat Privasi.
@@ -48,7 +49,7 @@ Fitur ini mati sampai Anda menyalakannya. Sebelum layar izin Android terbuka, ap
 ## pembaca-email | Pembaca email
 Fitur ini opsional. Leosiqra **tidak masuk ke kotak masuk Anda** dan tidak meminta akses akun Gmail. Anda membuat alamat khusus, lalu mengatur sendiri email mana yang diteruskan ke sana.
 - **Yang disimpan:** judul, nama pengirim, waktu, dan hasil bacanya (jenis, nominal, pihak terkait).
-- **Yang tidak disimpan:** isi email. Email berisi OTP atau kode dibuang.
+- **Yang tidak disimpan:** isi email. Email yang dikenali berisi OTP, PIN, atau kode dibuang di server sebelum disimpan atau dibaca AI.
 - **AI:** kalau formatnya belum dikenal dan izin Pemrosesan AI menyala, teksnya dibaca model AI dengan nomor rekening dan kartu disamarkan. Tanpa izin itu, usulan datang kosong untuk Anda isi.
 - **Berhenti:** hapus alamat khusus di Pengaturan, lalu hapus aturan penerusan di Gmail.
 
@@ -171,7 +172,8 @@ Personal financial data and health data are specific personal data under Article
 This feature is off until you turn it on. Before the Android permission screen opens, the app explains what is read, and you can choose “Not Now”.
 - **What is read:** notifications from the apps you choose, such as banks and e-wallets. Reading also runs while Leosiqra is closed.
 - **Where it is processed:** on your phone. The original text is never sent to our server.
-- **What is skipped:** apps you did not choose, and notifications that contain an OTP or verification code.
+- **What is skipped:** apps you did not choose, and notifications recognised as containing an OTP, PIN, or verification code. Those are checked on your phone and discarded, never stored or sent.
+- **What is blocked:** SMS, phone, chat, email, and code generator apps cannot be chosen, so their content is not read.
 - **What reaches your account:** type, amount, shop or counterparty name, app name, and time. The result is a suggestion in your Inbox that you save or reject.
 - **The list of installed apps** is shown on your phone so you can choose, and is never sent.
 - **Stopping:** turn it off in Leosiqra Settings or remove notification access in Android settings. Detection history can be deleted from the Privacy Center.
@@ -179,7 +181,7 @@ This feature is off until you turn it on. Before the Android permission screen o
 ## pembaca-email | Email reader
 This feature is optional. Leosiqra **does not sign in to your mailbox** and does not ask for Gmail account access. You create a dedicated address, then decide yourself which emails are forwarded to it.
 - **What is stored:** subject, sender name, time, and the result (type, amount, counterparty).
-- **What is not stored:** the email body. Emails with an OTP or code are discarded.
+- **What is not stored:** the email body. Emails recognised as containing an OTP, PIN, or code are discarded on our server before anything is stored or read by AI.
 - **AI:** if the format is not recognised and AI processing is allowed, an AI model reads the text with account and card numbers masked. Without that permission, the suggestion arrives blank for you to fill in.
 - **Stopping:** delete the dedicated address in Settings, then remove the forwarding rule in Gmail.
 

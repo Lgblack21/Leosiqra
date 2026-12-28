@@ -31,6 +31,11 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.4.1 — 2026-12-29 — Aplikasi SMS dan chat diblokir dari pembaca notifikasi
+
+- Aplikasi SMS, telepon, chat, email, dan pembuat kode tidak bisa dipilih lagi di pembaca notifikasi. Kalau pernah dipilih, otomatis dilepas.
+- Penyaring OTP, PIN, dan kode di notifikasi bank lebih ketat.
+
 ## 1.4.0 — 2026-12-28 — Simpan berkas ke HP, cetak, dan halaman saat internet mati
 
 - **Unduhan tersimpan ke HP:** CSV, Excel, kartu anggota, dan gambar invoice. Di Android masuk ke folder Download atau Pictures/Leosiqra, di iPhone kamu pilih sendiri tempatnya.
