@@ -68,12 +68,12 @@ export function LoginLanjutan({
     if (langkah.mode === 'kode') return;
     const t = setInterval(() => {
       if (!selesai.current && document.visibilityState === 'visible') void tanya();
-    }, 2500);
+    }, 1500);
     const aktif = () => {
       if (!selesai.current && document.visibilityState === 'visible') void tanya();
     };
     document.addEventListener('visibilitychange', aktif);
-    const awalCek = setTimeout(aktif, langkah.mode === 'cek' ? 0 : 1500);
+    const awalCek = setTimeout(aktif, langkah.mode === 'cek' ? 0 : 1000);
     return () => {
       clearInterval(t);
       clearTimeout(awalCek);

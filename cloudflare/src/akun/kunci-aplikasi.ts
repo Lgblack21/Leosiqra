@@ -64,8 +64,8 @@ export async function handleAppLock(request: Request, env: Env) {
   const terkunci = aktif && !((row.unlocked_until ? Date.parse(row.unlocked_until) : 0) > Date.now());
   const until = () => new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString();
   const id = await identitasKunci(env, userId);
-  const status = (r: { aktif: boolean; bio: boolean }, kunci = false) =>
-    json({ aktif: r.aktif, bio: r.bio, terkunci: kunci, hp: row.label, nama: id.nama, label: id.label, punyaSandi: id.punyaSandi, wajib: KUNCI_WAJIB_APK });
+  const status = (r: { aktif: boolean; bio: boolean }, kunci = false, adaPermintaan = false) =>
+    json({ aktif: r.aktif, bio: r.bio, terkunci: kunci, hp: row.label, nama: id.nama, label: id.label, punyaSandi: id.punyaSandi, wajib: KUNCI_WAJIB_APK, adaPermintaan });
 
   if (sub === "" && method === "GET") {
     if (KUNCI_WAJIB_APK && !aktif && id.punyaSandi) {
@@ -82,7 +82,10 @@ export async function handleAppLock(request: Request, env: Env) {
         await env.DB.prepare("UPDATE app_devices SET unlocked_until = ?, last_seen_at = ? WHERE user_id = ?").bind(until(), nowIso(), userId).run();
       }
     }
-    return status({ aktif, bio: Boolean(row.bio_hash) }, terkunci);
+    const menunggu = terkunci
+      ? await env.DB.prepare("SELECT 1 AS x FROM login_approvals WHERE user_id = ? AND status = 'menunggu' AND expires_at > ? LIMIT 1").bind(userId, nowIso()).first()
+      : null;
+    return status({ aktif, bio: Boolean(row.bio_hash) }, terkunci, Boolean(menunggu));
   }
 
   if (sub === "/lock" && method === "POST") {

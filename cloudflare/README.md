@@ -165,6 +165,7 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - Workers Free membatasi 5 cron per akun, jadi satu cron tiap menit membagi tugas menurut menitnya. Cabang itu harus berhenti dengan `return` sebelum tugas harian.
 - API, OAuth, dan MCP dijawab `no-store` kecuali rutenya mengatur sendiri, supaya data keuangan tidak tersimpan di perangkat bersama.
 - Kiriman realtime tidak boleh ditunggu (`await`), karena perangkat yang diam bisa menahan penyimpanan transaksi.
+- Notifikasi permintaan masuk memakai saluran Android `masuk` (dibuat di `src/lib/nativePush.ts`) supaya muncul di atas layar. HP lama dikabari lewat token sesinya sendiri, karena sesinya sudah dihapus saat pindah HP.
 - `RealtimeRoom` harus tetap diekspor dari `index.ts`, karena `wrangler.toml` mencarinya di sana.
 - Email masuk dari bank maksimal 200 KB yang dibaca, karena Workers Free hanya memberi 10 ms CPU per email. Kalau judul dan isinya bertentangan (uang masuk atau keluar), jangan ditebak.
 - Dari email konfirmasi Gmail hanya tautan persetujuan yang ditampilkan, tidak pernah tautan pembatalan.

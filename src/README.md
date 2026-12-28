@@ -46,6 +46,8 @@
 - Tanpa PIN atau pola. Dibuka dengan biometrik atau kata sandi akun, dan kata sandi selalu dicek server.
 - Biometrik gagal 3 kali berarti wajib kata sandi, juga setelah aplikasi ditutup.
 - Halaman yang dimuat ulang bukan aplikasi yang dibuka ulang, jadi kuncinya tidak muncul lagi.
+- `KunciAplikasi` hidup di layout paling luar dan tidak dimuat ulang saat pindah halaman. Setiap alur masuk baru wajib memanggil `kabarkanMasuk()` sebelum pindah halaman, kalau tidak permintaan masuk dan kunci aplikasi baru aktif setelah aplikasi ditutup.
+- Setelah dibuka kuncinya, user kembali ke halaman terakhir. Aplikasi yang sudah ditutup selalu mulai dari `/app`.
 
 ## Aplikasi dari toko
 

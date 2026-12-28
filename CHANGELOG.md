@@ -266,6 +266,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.80.0 | 29 Des 2026 | SMS dan OTP diblokir, notifikasi dan email bank opsional |
 | 4.80.1 | 29 Des 2026 | Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj |
 | 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
+| 4.82.0 | 29 Des 2026 | Permintaan masuk langsung muncul, pindah HP lebih cepat |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -279,6 +280,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.82.0 — 2026-12-29 — Permintaan masuk langsung muncul, pindah HP lebih cepat
+
+- **Permintaan masuk langsung muncul.** Dulu, sesudah masuk akun di aplikasi, angka persetujuan baru muncul setelah aplikasinya ditutup dan dibuka lagi. Sekarang muncul sendiri, dan notifikasinya tampil di atas layar.
+- Kalau aplikasinya sedang terkunci, layar kunci memberi tahu ada yang mau masuk. Buka kuncinya untuk mengizinkan atau menolak.
+- **Pindah HP lebih cepat.** Begitu diizinkan, HP baru langsung masuk dan HP lama langsung keluar.
 
 ## 4.81.0 — 2026-12-29 — Beranda HP: uang hari ini dan rekening bentuk kartu ATM
 

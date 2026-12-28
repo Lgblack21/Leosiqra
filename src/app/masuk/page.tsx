@@ -9,7 +9,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { TwoFactorModal } from '@/components/auth/TwoFactorModal';
 import { LoginLanjutan, lanjutanDari, type LoginTertunda } from '@/components/auth/LoginLanjutan';
-import { cloudflareApi } from '@/lib/cloudflare-api';
+import { cloudflareApi, kabarkanMasuk } from '@/lib/cloudflare-api';
 import { isNativeApp } from '@/lib/pwaInstall';
 import { isStandaloneDisplay } from '@/lib/pushNotifications';
 import { loginScope, sanitizeNext, withNext } from '@/lib/authNext';
@@ -56,7 +56,10 @@ export default function AppLoginPage() {
   const googleOk = useSyncExternalStore(noSubscribe, () => !Capacitor.isNativePlatform(), () => false);
   const googleHref = googleAuthHref(next, typeof window === 'undefined' ? null : readSignupSource());
 
-  const go = (role?: string) => router.replace(role === 'admin' ? '/admin' : next);
+  const go = (role?: string) => {
+    kabarkanMasuk();
+    router.replace(role === 'admin' ? '/admin' : next);
+  };
   type Hasil = {
     needsTwoFactor?: boolean;
     needsApproval?: boolean;
@@ -241,7 +244,7 @@ export default function AppLoginPage() {
           onBatal={() => setLanjutan(null)}
           onSelesai={(destination) => {
             setLanjutan(null);
-            router.replace(destination === '/admin' ? '/admin' : next);
+            go(destination === '/admin' ? 'admin' : undefined);
           }}
         />
       )}

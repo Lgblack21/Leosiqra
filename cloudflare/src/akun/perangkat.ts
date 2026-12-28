@@ -3,7 +3,7 @@ import { signSession, type SessionScope, describeUserAgent, clearSessionCookie, 
 import { getCookieValue, json, jsonWithCookies } from "../dasar/http";
 import { constantTimeEqual } from "../dasar/kripto";
 import { generateId, nowIso } from "../dasar/umum";
-import { sendWebPushToUser } from "../notifikasi/push";
+import { sendNativePushToUser, sendWebPushToUser } from "../notifikasi/push";
 import { type BahasaUser, pilihBahasa } from "../dasar/bahasa";
 import { teksPerangkat } from "../../../src/lib/bahasa/polaInti";
 import { emailKodeMasuk } from "../../../src/lib/email/template";
@@ -156,7 +156,15 @@ export async function bindAppDevice(env: Env, request: Request, userId: string, 
       new Date(Date.now() + APP_UNLOCK_WINDOW_MS).toISOString(), now, userId),
   ]);
   if (pindah && row.session_id) {
-    await sendWebPushToUser(env, userId, "Akunmu masuk di HP lain", `${label}. Bukan kamu? Segera ganti kata sandi.`, "/app/keamanan").catch(() => undefined);
+    const judul = "Akunmu masuk di HP lain";
+    const isi = `${label}. Bukan kamu? Segera ganti kata sandi.`;
+    await Promise.all([
+      sendWebPushToUser(env, userId, judul, isi, "/app/keamanan").catch(() => undefined),
+      lama ? sendNativePushToUser(env, userId, judul, isi, "/app", { masuk: true, sesi: lama }).catch(() => undefined) : undefined,
+    ]);
+    if (lama) {
+      await env.DB.prepare("DELETE FROM native_push_tokens WHERE user_id = ? AND session_id = ?").bind(userId, lama).run().catch(() => undefined);
+    }
   }
 }
 

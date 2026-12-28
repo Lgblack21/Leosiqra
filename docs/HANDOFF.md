@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.82.0 (web + Worker), menunggu "gas": permintaan masuk langsung muncul di HP, pindah HP lebih cepat.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-3o6tk5`.
+  Penyebab: `KunciAplikasi` ada di layout paling luar dan hanya menanyakan akun sekali saat aplikasi dibuka, sedangkan sesudah login halamannya cuma berpindah. Jadi permintaan masuk dan kunci aplikasi baru aktif setelah aplikasi ditutup. Sekarang login mengabari lewat `kabarkanMasuk()`.
+  Belum: HP asli (notifikasi di atas layar dan pindah HP sungguhan).
 - **2026-12-29 — 4.81.0 (web saja), menunggu "gas": Beranda HP menampilkan uang masuk dan keluar hari ini, hijau/merah Transaksi lebih terang (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-rws2df`.
   Angka harian di `BalanceCard.tsx`, total saldo tetap. Warna nominal `/app` sekarang `text-masuk` dan `text-keluar` di `globals.css`. 4.80.0 dipakai branch `claude/project-thread-rc93rg`.
   Total saldo membuka `KartuRekeningSheet` (memakai `CardFace` yang sama dengan kartu kredit, warna bank di `lib/warnaBank.ts`), Masuk/Keluar membuka `HariIniSheet`.
