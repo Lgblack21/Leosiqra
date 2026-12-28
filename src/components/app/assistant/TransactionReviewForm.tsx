@@ -13,6 +13,7 @@ import { AccountPicker } from '@/components/app/AccountPicker';
 import { cn } from '@/lib/utils';
 import { attachmentService } from '@/lib/services/attachmentService';
 import { usePlaceDraft } from '@/components/peta/PlaceDraft';
+import { GelapWeb } from '@/components/app/WebViewFrame';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
 export interface ParsedTransactionSuggestion {
@@ -183,14 +184,16 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
         ) : null}
       </label>
 
-      <CategorySelect
-        label={tr('Kategori')}
-        value={category}
-        type={type === 'pengeluaran' ? 'expense' : 'income'}
-        onChange={setCategory}
-        onSubCategoryChange={setSubCategory}
-        showBadge={false}
-      />
+      <GelapWeb>
+        <CategorySelect
+          label={tr('Kategori')}
+          value={category}
+          type={type === 'pengeluaran' ? 'expense' : 'income'}
+          onChange={setCategory}
+          onSubCategoryChange={setSubCategory}
+          showBadge={false}
+        />
+      </GelapWeb>
 
       <input
         type="text"
@@ -205,7 +208,7 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
         type="button"
         onClick={handleSubmit}
         disabled={!canSubmit}
-        className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 disabled:opacity-40 disabled:shadow-none transition-all active:scale-[0.98]"
+        className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 dark:shadow-none disabled:opacity-40 disabled:shadow-none transition-all active:scale-[0.98]"
       >
         {submitting ? tr('Menyimpan...') : tr('Simpan Transaksi')}
       </button>

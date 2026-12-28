@@ -14,6 +14,7 @@ import { useFeedback } from '@/components/ui/Feedback';
 import type { InboxItem } from '@/components/inbox/InboxControls';
 import { matchAccount } from '@/lib/quick/parse';
 import { namaUntukRekening } from '@/lib/notifBank';
+import { GelapWeb } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
 
 const senderName = (s: string | null) =>
@@ -209,15 +210,17 @@ export function InboxItemCard({
             />
           </div>
           <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} />
-          <CategorySelect
-            label={tr('Kategori')}
-            value={category}
-            type={type === 'pengeluaran' ? 'expense' : 'income'}
-            onChange={setCategory}
-            onSubCategoryChange={setSubCategory}
-            subValue={subCategory}
-            showBadge={false}
-          />
+          <GelapWeb>
+            <CategorySelect
+              label={tr('Kategori')}
+              value={category}
+              type={type === 'pengeluaran' ? 'expense' : 'income'}
+              onChange={setCategory}
+              onSubCategoryChange={setSubCategory}
+              subValue={subCategory}
+              showBadge={false}
+            />
+          </GelapWeb>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}

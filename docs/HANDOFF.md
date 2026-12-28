@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-28 (deploy terakhir: web 4.68.2; app 1.1.0)
+Terakhir diperbarui: 2026-12-28 (web live 4.77.15; aplikasi live 1.3.0)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,11 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-28 — 4.78.0 (web) + Aplikasi 1.4.0 (native), menunggu "gas": Android dan iPhone siap terbit.** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-434yi8`.
+  Native: `BerkasPlugin` (simpan, bagikan, cetak) di Android dan iPhone, `BilahSistemPlugin` iPhone, halaman galat (`aplikasi-native/`, sekarang jadi `webDir`), pintasan ikon, isi disembunyikan di daftar aplikasi terakhir. iPhone: `AppViewController.swift`, domain terikat (`WKAppBoundDomains`), izin lokasi, bahasa id/en/zh.
+  Web: `AppJudul`, `lib/tombolKembali.ts`, `lib/berkas.ts`, `lib/pintasan.ts`, Statistik baru, `/app/pajak`, `/app/pasar`.
+  Tes: `AplikasiTest.java` di emulator (API 29, 34, 36) dan `scripts/uji-ios-simulator.sh` di workflow Rilis iOS.
+  Belum: HP asli, push di iPhone (butuh akun Apple Developer), kamera, NFC, dan printer sungguhan.
 - **2026-12-28 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: bot konten memutuskan sendiri isi videonya (diminta Bos).** Branch `claude/project-thread-u1uvz9`, lanjutan PR 130 yang sudah digabung.
   Latar baru di `promo/latar.mjs` (10 latar WebGL), bot boleh menulis latar sendiri di naskah. `jadwal.mjs` sekarang memberi bahan, bukan jadwal fitur. Pertanyaan A/B, kuis, dan efek ketukan hanya Rabu, Jumat, Minggu. Naskah lama jadi contoh di `promo/naskah/contoh/`. Aturannya di `promo/ROUTINE.md`.
   `FEATURES` di `promo/content.mjs` juga dibaca Worker untuk caption gambar: daftar 31 fitur ikut di sana saat deploy berikutnya.
@@ -70,7 +75,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Kode di `cloudflare/src/bukti-bayar.ts`. Unggah: `POST /api/member/uploads/bukti-bayar` (isi gambar mentah, maks 5 MB, 20 per hari) → R2 `bukti/<userId>/<id>` → `proof_id` saat pembayaran dikirim. `payments.proof_image_url` berisi kunci R2; admin membukanya lewat `GET /api/admin/payments/:id/bukti`. Unggahan yang tidak jadi dikirim dibuang setelah 2 hari (cron 20:38 UTC). Hapus akun ikut menghapusnya, atur ulang data tidak.
   Bukti lama: `PINDAHKAN_BUKTI_LAMA` di `wrangler.toml`. `"1"` = tiap jam menit ke-35 disalin ke R2, aslinya dihapus dari Cloudinary, lalu barisnya diarahkan ke R2. Bos menyetujui pemindahan dan penghapusan aslinya 28 Des, jadi nilainya `"1"`. Gambar di luar folder pemiliknya tidak disentuh.
   Teruji di Worker lokal (27 dari 27) dan layar dengan API tiruan. Belum: Cloudinary sungguhan, HP asli (foto HEIC iPhone).
-- **2026-12-28 — 4.77.0 (web + Worker) + Aplikasi 1.3.0 (native), menunggu "gas": persiapan Google Play.** Tanpa SQL. Branch `claude/project-thread-283692`.
+- **2026-12-28 — 4.77.0 (web + Worker) + Aplikasi 1.3.0 (native), LIVE 28 Des (PR 112, deploy #352): persiapan Google Play.** Tanpa SQL. Branch `claude/project-thread-283692`.
   **Lapor AI:** `components/ai/LaporAi.tsx` → `/api/member/feedback` kategori `ai` → Admin › Saran. Layar baru yang menampilkan teks/gambar AI wajib memakainya (aturan Play).
   **Build toko:** `useDiToko()` menyembunyikan harga, cara bayar, unduhan APK; `JagaToko` mengalihkan `/` dan `/install` ke `/app`. `useAplikasiAsli()` menyembunyikan ajakan memasang di semua aplikasi native.
   **Native:** izin lokasi (Peta Belanja, Jadwal Sholat), perangkat keras ditandai opsional, `allowNavigation` dihapus. `bilahSistem.ts`: plugin Capacitor jangan dikembalikan langsung dari Promise (dianggap thenable, `then()` "not implemented").

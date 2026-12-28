@@ -1656,6 +1656,9 @@ html[data-daypart='malam'] .auth-greet[data-p='malam'] {
   --color-slate-900: #0f172a;
   --color-slate-950: #020617;
 }
+.web-dark .pajak-hero {
+  background-image: linear-gradient(to bottom right, #1c2340, #141a2a 55%, #231f1c);
+}
 .web-dark .web-keep.bg-slate-900,
 .web-dark .web-keep.bg-slate-950 {
   color: #fff;

@@ -96,7 +96,7 @@ terpasang hanya diolah di HP dan tidak dikirim, jadi menurut definisi Play tidak
   pilih aktivitas & kebugaran serta nutrisi & berat badan (Olahragaku, Sehatku). Deskripsi toko wajib memuat
   "Leosiqra is not a medical device and does not diagnose, treat, cure, or prevent any medical condition."
   ([aturan](https://support.google.com/googleplay/android-developer/answer/16679511)).
-- **Lokasi:** izin COARSE + FINE sejak Aplikasi 1.3.0, hanya saat aplikasi dibuka (Peta Belanja, Jadwal Sholat).
+- **Lokasi:** izin COARSE + FINE sejak Aplikasi 1.3.0 (iPhone sejak 1.4.0), hanya saat aplikasi dibuka (Peta Belanja, Jadwal Sholat).
   Tidak ada izin latar belakang, jadi tidak perlu formulir lokasi latar belakang.
 - **ID iklan:** tidak dipakai. **Umur:** 18+, sesuai Syarat & Ketentuan.
 - **Akun pribadi baru:** 12 penguji ikut closed test 14 hari berturut-turut sebelum boleh rilis

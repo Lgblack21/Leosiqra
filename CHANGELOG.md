@@ -260,6 +260,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.77.0 | 28 Des 2026 | Laporkan jawaban AI yang salah |
 | 4.77.1 | 28 Des 2026 | Bukti pembayaran tersimpan lebih aman |
 | 4.77.14 | 28 Des 2026 | Pengingat dan Leo lebih rapi |
+| 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -273,6 +274,16 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.78.0 — 2026-12-28 — Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi
+
+- **Kepala halaman di HP sekarang seragam**, warnanya menyatu dengan bilah status, dan semua halaman punya tombol kembali.
+- **Statistik** punya grafik 6 bulan yang bisa ditekan, rata-rata per hari, jumlah transaksi, sisa uang, dan perbandingan dengan bulan sebelumnya.
+- **Pajak Center dan Data Pasar** terbuka di dalam aplikasi, tidak pindah ke versi web lagi.
+- Scan struk bisa memakai foto dari galeri.
+- Tombol kembali Android menutup lembar yang terbuka dulu, baru pindah halaman.
+- Jenis rekening di halaman Rekening memakai bahasa Indonesia.
+- Beberapa kartu yang susah dibaca di mode gelap sudah diperbaiki.
 
 ## 4.77.14 — 2026-12-28 — Pengingat dan Leo lebih rapi
 

@@ -115,7 +115,7 @@ export default function AssistantVoicePage() {
               type="button"
               onClick={startListening}
               whileTap={{ scale: 0.92 }}
-              className="mt-10 w-24 h-24 ring-[14px] ring-indigo-100 dark:ring-indigo-500/15 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-200 flex items-center justify-center"
+              className="mt-10 w-24 h-24 ring-[14px] ring-indigo-100 dark:ring-indigo-500/15 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-none flex items-center justify-center"
             >
               <Mic size={34} />
             </motion.button>
@@ -168,7 +168,7 @@ export default function AssistantVoicePage() {
             <button
               type="button"
               onClick={process}
-              className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 flex items-center justify-center gap-2"
+              className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 dark:shadow-none flex items-center justify-center gap-2"
             >
               <Sparkles size={16} /> {tr('Proses dengan AI')}
             </button>

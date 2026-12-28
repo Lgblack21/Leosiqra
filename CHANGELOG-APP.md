@@ -31,6 +31,15 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.4.0 — 2026-12-28 — Simpan berkas ke HP, cetak, dan halaman saat internet mati
+
+- **Unduhan tersimpan ke HP:** CSV, Excel, kartu anggota, dan gambar invoice. Di Android masuk ke folder Download atau Pictures/Leosiqra, di iPhone kamu pilih sendiri tempatnya.
+- **Cetak dan bagikan** laporan, invoice, dan kartu langsung dari aplikasi.
+- Tekan lama ikon Leosiqra untuk langsung Catat transaksi, Scan struk, atau Catat pakai suara.
+- Kalau internet mati saat aplikasi dibuka, muncul halaman dengan tombol Coba lagi.
+- Isi aplikasi tidak terlihat di daftar aplikasi terakhir (Android 13 ke atas dan iPhone).
+- iPhone: lokasi untuk Peta Belanja dan Jadwal Sholat, warna bilah status ikut tema, dan geser dari tepi layar untuk kembali.
+
 ## 1.3.0 — 2026-12-28 — Lokasi di Peta Belanja dan Jadwal Sholat
 
 - **Peta Belanja dan Jadwal Sholat** bisa memakai lokasi HP. Android menanyakan izinnya saat kamu menekan tombol lokasi, dan lokasi tidak dibaca di latar belakang.

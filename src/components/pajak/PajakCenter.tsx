@@ -354,7 +354,7 @@ export function PajakCenter() {
         initial={reduce ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="relative mt-5 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#eef0ff] via-white to-[#fff5e4] p-5 ring-1 ring-slate-200/80 md:p-7"
+        className="pajak-hero relative mt-5 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#eef0ff] via-white to-[#fff5e4] p-5 ring-1 ring-slate-200/80 md:p-7"
       >
         <span
           aria-hidden

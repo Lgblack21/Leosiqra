@@ -96,7 +96,7 @@ export default function AssistantScanPage() {
               type="button"
               onClick={() => capture(CameraSource.Camera)}
               whileTap={{ scale: 0.97 }}
-              className="mt-8 w-full max-w-xs py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200"
+              className="mt-8 w-full max-w-xs py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 dark:shadow-none"
             >
               {tr('Ambil Foto Struk')}
             </motion.button>
@@ -128,7 +128,7 @@ export default function AssistantScanPage() {
                 onClick={process}
                 disabled={state === 'processing'}
                 whileTap={{ scale: 0.97 }}
-                className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 disabled:opacity-60 flex items-center justify-center gap-2"
+                className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-sm shadow-lg shadow-indigo-200 dark:shadow-none disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 <Sparkles size={16} />
                 {state === 'processing' ? tr('Memproses...') : tr('Proses dengan AI')}

@@ -52,6 +52,16 @@
 - Di iOS jangan tawarkan daftar pakai Google, karena Apple mewajibkan Sign in with Apple.
 - Hapus akun harus tetap ada di dalam aplikasi.
 - Splash native ditutup oleh `AppShell`, bukan otomatis.
+- Aplikasi memuat `https://www.leosiqra.com/app` langsung. Folder `aplikasi-native/` hanya berisi halaman saat internet mati (`galat.html`), dan halaman itu tidak boleh memakai berkas dari internet.
+- `capacitor.config.ts` sengaja tanpa `allowNavigation`, jadi situs lain dibuka di browser HP. Khusus iPhone, seluruh `www.leosiqra.com` diizinkan di `AppViewController.swift`. Tanpa itu halaman di luar `/app` terbuka di Safari.
+- `LeosiqraApp/…` di user agent dibaca Worker (1 HP per akun), dan `LeosiqraStore/…` dibaca `lib/storeBuild.ts`. Jangan diubah.
+- Unduhan, cetak, dan bagikan di aplikasi ditangani `lib/berkas.ts` lewat plugin `Berkas`. Untuk mencetak HTML pakai `cetakHtml`, jangan `window.open`.
+
+## Halaman `/app`
+
+- Halaman anak memakai `AppJudul`. Kalau ada tampilan di dalam halaman, isi `kembali` supaya tombol kembali Android ikut mundur satu langkah.
+- Lembar atau jendela baru memakai `BottomSheet`/`Modal`, atau panggil `useTombolKembali` sendiri.
+- Komponen web yang dipakai di `/app` dibungkus `WebViewFrame` atau `GelapWeb` supaya mode gelapnya benar.
 
 ## Bahasa
 

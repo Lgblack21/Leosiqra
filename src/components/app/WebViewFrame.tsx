@@ -12,12 +12,16 @@ export const useMounted = () =>
     () => false,
   );
 
-export function WebViewFrame({ children }: { children: ReactNode }) {
+export function GelapWeb({ children }: { children: ReactNode }) {
   const { resolvedTheme } = useTheme();
   const mounted = useMounted();
+  return <div className={mounted && resolvedTheme === 'dark' ? 'web-dark' : undefined}>{children}</div>;
+}
+
+export function WebViewFrame({ children }: { children: ReactNode }) {
   return (
     <FeedbackProvider>
-      <div className={mounted && resolvedTheme === 'dark' ? 'web-dark' : undefined}>{children}</div>
+      <GelapWeb>{children}</GelapWeb>
     </FeedbackProvider>
   );
 }

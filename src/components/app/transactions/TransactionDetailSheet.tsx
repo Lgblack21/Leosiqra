@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppTagChips } from '@/components/app/AppTagChips';
 import { useTags } from '@/lib/useTags';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { GelapWeb } from '@/components/app/WebViewFrame';
 import { CategorySelect } from '@/components/CategorySelect';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { notifyCollectionChanged } from '@/lib/cf-firestore';
@@ -164,14 +165,16 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
 
         {editing ? (
           <div className="space-y-3">
-            <CategorySelect
-              label={tr('Kategori')}
-              value={category}
-              type={kind === 'in' ? 'income' : 'expense'}
-              onChange={setCategory}
-              onSubCategoryChange={setSubCategory}
-              showBadge={false}
-            />
+            <GelapWeb>
+              <CategorySelect
+                label={tr('Kategori')}
+                value={category}
+                type={kind === 'in' ? 'income' : 'expense'}
+                onChange={setCategory}
+                onSubCategoryChange={setSubCategory}
+                showBadge={false}
+              />
+            </GelapWeb>
             <input
               type="date"
               value={date}

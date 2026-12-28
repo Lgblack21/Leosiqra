@@ -129,7 +129,7 @@ export function PusatPrivasi({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-4 rounded-[24px] bg-slate-900 p-5 text-white">
+      <div className="web-keep flex items-start gap-4 rounded-[24px] bg-slate-900 p-5 text-white">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10">
           <ShieldCheck size={22} aria-hidden />
         </span>
