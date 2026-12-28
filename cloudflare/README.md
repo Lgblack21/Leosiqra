@@ -6,11 +6,12 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 |---|---|
 | `src/index.ts` | Pintu masuk server dan API yang belum dipisah |
 | `src/dasar/` | Alat umum: jawaban HTTP, tanggal, kripto, batas percobaan, paket, bahasa |
-| `src/akun/` | Login, sesi, Google, 2FA, lupa sandi, perangkat, kunci aplikasi |
+| `src/akun/` | Login, sesi, Google, 2FA, lupa sandi, perangkat, kunci aplikasi, preferensi |
 | `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs |
 | `src/langganan/` | Harga paket, pembayaran member, koin LSQ, Langgananku |
 | `src/admin/` | Persetujuan pembayaran, log admin |
-| `src/ai/` | Kunci OpenRouter dan pesan kuota AI |
+| `src/ai/` | Chat Leo, baca struk dan teks, suara, pindai kartu, jatah harian, kunci OpenRouter |
+| `src/makan/` | Target kalori |
 | `src/notifikasi/` | Notifikasi push, Telegram, Discord |
 | `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar |
 | `src/tabungan/` | Setoran, penarikan, dan target tabungan |
@@ -65,3 +66,7 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Hapus tabungan, transaksi, atau investasi membalik saldo hanya kalau ada `?reverse=1`. Aplikasi lama membalik saldonya sendiri, jadi jangan dijadikan bawaan.
 - Jadwal rutin memajukan `next_date` dan mencatat uang dalam satu `batch`. Yang telat lebih dari 3 hari dilompati, bukan dicatat mundur.
 - Logo saham harus memakai simbol lengkap Yahoo (`BBCA.JK`), karena kode tanpa akhiran bisa milik saham lain.
+- Rute AI butuh izin Pemrosesan AI (`izinUntukRute` di `src/lib/persetujuan`) dan jatah harian diambil di SQL sebelum AI dipanggil. Jatah kembali kalau AI gagal, tapi tetap terpakai kalau fotonya ternyata bukan struk.
+- Pindai kartu hanya mengembalikan 4 digit terakhir. Foto dan jawaban AI-nya tidak disimpan dan tidak masuk log.
+- Kategori, rekening, dan tanggal dari AI hanya dipakai kalau cocok dengan data milik user.
+- Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
