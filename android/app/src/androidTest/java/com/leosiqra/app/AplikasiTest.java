@@ -41,6 +41,7 @@ public class AplikasiTest {
 
     @Test
     public void tanpaInternetMunculHalamanGalatLaluPulih() throws Exception {
+        hapusSimpananOffline();
         perintah("svc wifi disable");
         perintah("svc data disable");
         SystemClock.sleep(4000);
@@ -100,6 +101,16 @@ public class AplikasiTest {
         assertEquals("-..-rahasia.csv", BerkasPlugin.namaAman("../../rahasia.csv"));
         assertEquals("leosiqra", BerkasPlugin.namaAman("  "));
         assertEquals("a-b.png", BerkasPlugin.namaAman("a/b.png"));
+    }
+
+    private void hapusSimpananOffline() throws Exception {
+        try (ActivityScenario<MainActivity> layar = ActivityScenario.launch(MainActivity.class)) {
+            if (!webViewCukupBaru(layar)) return;
+            tungguAlamat(layar, "https://www.leosiqra.com/", 90);
+            SystemClock.sleep(3000);
+            jalankan(layar, "sessionStorage.removeItem('ujiBersih');Promise.all([navigator.serviceWorker.getRegistrations().then(r=>Promise.all(r.map(x=>x.unregister()))),caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))]).then(()=>sessionStorage.setItem('ujiBersih','ya'))");
+            tungguHasil(layar, "sessionStorage.getItem('ujiBersih')", "\"ya\"", 30);
+        }
     }
 
     private boolean webViewCukupBaru(ActivityScenario<MainActivity> layar) {
