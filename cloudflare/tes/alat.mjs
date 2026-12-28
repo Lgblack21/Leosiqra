@@ -202,6 +202,15 @@ export const siapkanServer = () => {
     return jawaban.data.id;
   };
 
+  s.usaha = async (pemilik, { jenis, saldo = 1_000_000 } = {}) => {
+    const id = (await pemilik.post("/api/member/shops", { name: "Usaha Tes" })).data.id;
+    const jalur = `/api/member/shops/${id}`;
+    if (jenis) await pemilik.put(jalur, { kind: jenis });
+    const kas = (await pemilik.post(`${jalur}/accounts`, { name: "Kas toko", kind: "kas", opening: saldo, request_id: randomUUID() })).data.id;
+    return { id, jalur, kas };
+  };
+  s.saldoKas = async (id) => (await s.satu("SELECT balance FROM shop_accounts WHERE id = ?", id)).balance;
+
   s.emailUntuk = (alamat) => s.keluar.filter((k) => k.url.startsWith("https://api.resend.com/") && k.isi.includes(alamat)).at(-1);
   s.kodeDariEmail = (alamat) => /\b\d{6}\b/.exec(JSON.parse(s.emailUntuk(alamat).isi).text)[0];
   s.saldo = async (id) => (await s.satu("SELECT balance FROM accounts WHERE id = ?", id)).balance;
@@ -216,4 +225,5 @@ export const kodeOtp = async (rahasia) => {
   return generateSync({ secret: rahasia });
 };
 export const hariIni = (geser = 0) => new Date(Date.now() + 7 * 3_600_000 + geser * HARI).toISOString().slice(0, 10);
+export const FOTO = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]).toString("base64")}`;
 export const sisaHari = (tanggal) => (new Date(tanggal).getTime() - Date.now()) / HARI;

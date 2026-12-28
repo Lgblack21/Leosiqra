@@ -12,7 +12,7 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/admin/` | Persetujuan pembayaran, log admin |
 | `src/ai/` | Kunci OpenRouter dan pesan kuota AI |
 | `src/notifikasi/` | Notifikasi push, Telegram, Discord |
-| `src/usaha/` | Kaitan transaksi pribadi dengan buku usaha dan stok |
+| `src/usaha/` | Usahaku: katalog, kas, penjualan, stok, pelanggan, akun tim, webhook, dan `pinjaman*.ts` |
 | `src/mcp/` | Pencabutan token MCP |
 | `tes/` | Tes otomatis |
 | `migrations/` | Perubahan database, dijalankan lewat D1 Console |
@@ -52,3 +52,9 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Transaksi setor/ambil Usahaku hanya diubah dari Usahaku › Kas supaya saldo usaha ikut menyesuaikan.
 - D1 membatasi 100 parameter per query.
 - Domain Langgananku di `src/lib/subscriptionCatalog.ts` harus terdaftar juga di `dasar/logo.ts`.
+- Uang Usahaku hanya bergerak lewat `bookInsert` dan `kasDelta` dalam satu `batch`. Syarat seperti sisa dan saldo cukup dicek di SQL di dalam `batch` itu. Kas tunai tidak boleh minus.
+- Sisa pinjaman hanya dihitung dari catatan `angsuran`. Bunga, denda, admin, dan simpanan tidak mengurangi sisa. Hitungan pinjaman yang sudah ada tidak boleh berubah.
+- Simpanan anggota adalah titipan, bukan pendapatan.
+- Akun tim memakai cookie dan tabel sesi sendiri, hanya boleh membuka `/api/staff/*`, dan izinnya disaring di `staffLoanAllowed`. Modal barang, tautan website, dan kunci sambungan tidak dikirim ke akun tim.
+- Kunci file R2 dan `hook_hash` tidak pernah dikirim ke perangkat.
+- HTML kasir buatan pengguna hanya dirender di `<iframe sandbox="allow-scripts">`, tidak pernah langsung di halaman Leosiqra.
