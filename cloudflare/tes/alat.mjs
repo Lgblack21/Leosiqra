@@ -133,6 +133,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
   s.satu = async (q, ...nilai) => db.prepare(q).bind(...nilai).first();
   s.ubah = async (q, ...nilai) => db.prepare(q).bind(...nilai).run();
 
+  s.daftarBerkas = async (prefix) => (await (await mf.getR2Bucket("FILES_BUCKET")).list({ prefix })).objects.map((o) => o.key);
   s.simpanBerkas = async (nama, isi) => (await mf.getR2Bucket("FILES_BUCKET")).put(nama, JSON.stringify(isi));
 
   s.pengunjung = (kuki = {}, ip = `10.0.${(nomor >> 8) & 255}.${nomor++ & 255}`) => {

@@ -18,10 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.8 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 7 (cerita, fokus, kanvas, pajak, Peta Belanja, Teduh).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.9 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 8 (Barangku, iklan jual, Koleksiku).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+  15 berkas baru di `cloudflare/src/{barang,koleksi}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `barang.test.mjs` (12 tes, termasuk pengingat garansi dan kabar harga terjadwal) dibuat dari kode lama.
+  Belum: layanan luar sungguhan (AI, TCGdex, Steam, Skinport), di tes diganti jawaban palsu.
+  Berikutnya: dompet bersama, MCP, dan sisanya. Tes dulu, baru dipisah.
+- **2026-12-28 — 4.77.8 (Worker saja), LIVE 28 Des (PR 121, deploy #360): `index.ts` dipecah, bagian 7 (cerita, fokus, kanvas, pajak, Peta Belanja, Teduh).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   11 berkas baru di `cloudflare/src/{cerita,fokus,kanvas,pajak,peta,teduh}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `catatan-harian.test.mjs` (9 tes) dan `tempat-teduh.test.mjs` (7 tes, termasuk cicilan suara terjadwal) dibuat dari kode lama.
   Belum: layanan luar sungguhan (AI, Nominatim, Quran Foundation, API Indonesia, Google TTS), di tes diganti jawaban palsu.
-  Berikutnya: Barangku, koleksi, dompet bersama, MCP, dan sisanya. Tes dulu, baru dipisah.
 - **2026-12-28 — 4.77.7 (Worker saja), LIVE 28 Des (PR 120, deploy #359): `index.ts` dipecah, bagian 6 (Olahragaku, Makanku, Sehatku).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   19 berkas baru, sebagian besar di `cloudflare/src/{olahraga,makan,kesehatan}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `olahraga.test.mjs` (18 tes) dan `sehat.test.mjs` (12 tes, termasuk pengingat harian) dibuat dari kode lama.
   Belum: jawaban AI sungguhan (di tes diganti jawaban palsu).

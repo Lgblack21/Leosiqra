@@ -19,6 +19,8 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/kanvas/` | Kanvas rencana keuangan |
 | `src/pajak/` | Setelan pajak per tahun |
 | `src/peta/` | Peta Belanja: lokasi transaksi, pencarian tempat, wilayah |
+| `src/barang/` | Barangku: barang, foto, scan, taksir harga, iklan jual, pengingat garansi |
+| `src/koleksi/` | Koleksiku: kartu Pokémon, inventaris Steam, nilai harian, kabar harga |
 | `src/teduh/` | Teduh: murattal, jadwal sholat, Alkitab dan suaranya, hari libur |
 | `src/notifikasi/` | Notifikasi push, Telegram, Discord |
 | `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar |
@@ -87,4 +89,10 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Suara Alkitab tidak boleh menghasilkan tagihan. Jatah karakter per bulan dicatat di R2 sebelum Google dipanggil, dan batasnya tidak pernah lebih dari 1 juta. Bulan dihitung dengan waktu Pasifik.
 - Teks Alkitab TB milik LAI. `ALKITAB_TB_OFF="1"` mematikan teks dan suaranya seketika.
 - Audio murattal dari Quran Foundation disimpan sementara paling lama 1 hari (batas dari mereka 1 minggu).
+- Barang yang laku lewat Barangku menutup iklannya, dan iklan yang laku menandai barangnya terjual. Syaratnya dicek di SQL dalam satu `batch` dengan pemasukannya, supaya hasil jual tidak tercatat dua kali.
+- Tautan pembanding di taksir harga hanya yang ada di kutipan hasil pencarian. Tautan lain dari AI dibuang.
+- Data dan harga kartu Pokémon selalu diambil server dari TCGdex, bukan dari kiriman.
+- Item Steam yang hilang dari inventaris hanya dihapus kalau inventarisnya terbaca lengkap dan tidak terpotong batas.
+- Skinport membatasi sekitar 8 permintaan per 5 menit dan wajib `accept-encoding: br`. Maksimal 50 nama sekali panggil, dan nama berkoma dilewati.
+- Harga koleksi diperbarui cron menit ke-25 dan dikabarkan menit ke-45. Keduanya sengaja dipisah karena batas Workers Free.
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
