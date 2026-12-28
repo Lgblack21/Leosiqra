@@ -167,7 +167,7 @@ export default function ProfilePage() {
           </span>
         </div>
         {remainingDays !== null && (
-          <p className={`relative mt-2 fs-12 font-bold ${remainingDays <= 3 ? 'text-rose-200' : 'text-white/75'}`}>
+          <p className={`relative mt-2 fs-12 font-bold ${remainingDays <= 3 ? 'inline-block rounded-full bg-white px-3 py-1 text-keluar dark:bg-slate-900' : 'text-white/75'}`}>
             {remainingDays === 0
               ? tr('Masa aktif berakhir hari ini')
               : tr('Masa aktif sisa {a} hari', { a: remainingDays })}

@@ -57,8 +57,8 @@ html {
 }
 
 :root {
-  --uang-masuk: #0cab52;
-  --uang-keluar: #fa2842;
+  --uang-masuk: #07833f;
+  --uang-keluar: #dc1c3a;
 }
 .dark {
   --uang-masuk: #34e07f;
@@ -68,8 +68,6 @@ html {
 @theme inline {
   --color-masuk: var(--uang-masuk);
   --color-keluar: var(--uang-keluar);
-  --color-masuk-pita: #86efac;
-  --color-keluar-pita: #ffb3bd;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-navy: var(--accent-navy);

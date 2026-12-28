@@ -18,6 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.83.1 (web saja), menunggu "gas": kotak Masuk/Keluar/Net di Transaksi HP berlatar putih supaya kebaca di semua tema (foto Bos, tema oranye).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-rws2df`.
+  Warna hijau/merah jangan dipasang langsung di atas pita tema. Pakai `text-masuk`/`text-keluar` di atas latar putih. Belum: HP asli.
 - **2026-12-29 — 4.83.0 (web saja), di-"gas" Bos 29 Des (PR 139): info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
   Kode di `src/components/libur/`, isi artikel 16 hari libur di `src/lib/bahasa/artikelLibur.ts` (id/en/zh). Kalender lengkap tetap ada di tombol "Kalender setahun".
   Belum: HP asli, dan bahasa Mandarin belum dibaca penutur asli.
