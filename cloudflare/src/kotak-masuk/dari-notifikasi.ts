@@ -1,5 +1,6 @@
 import { type Env } from "../dasar/env";
 import { wibDate } from "../dasar/hari-wib";
+import { rapikanKembar } from "./kembar";
 import { generateId, nowIso } from "../dasar/umum";
 
 export type NotifItem = { ref: string; aplikasi: string; jenis: "pengeluaran" | "pemasukan"; nominal: number; catatan: string | null; transfer: boolean; waktu: string };
@@ -58,4 +59,5 @@ export const simpanNotifInbox = async (env: Env, userId: string, items: NotifIte
       ).bind(generateId(), userId, i.ref, i.catatan, i.aplikasi, JSON.stringify(suggestion), i.waktu, nowIso());
     })
   );
+  await rapikanKembar(env.DB, userId, items.map((i) => i.waktu));
 };
