@@ -48,6 +48,16 @@ Tulis ke `ceo/hari-ini` (format di bawah). Aksi lama yang belum dikerjakan Bos
 jangan diulang sebagai baru: naikkan kalau tetap penting, tutup kalau sudah selesai.
 
 ### 3. Kerjakan (tim)
+
+> **Terbit otomatis (izin Bos 28 Des 2026).** Artikel panduan yang topiknya BUKAN pajak/SPT, hukum,
+> kesehatan, atau produk investasi tertentu tidak perlu menunggu ✅ Bos. Terbitkan sendiri lewat
+> `gh api -X POST repos/Lgblack21/Leosiqra/actions/workflows/publish-article.yml/dispatches -f ref=main -f inputs[slug]=<slug>`
+> hanya kalau: branch ter-push dan merge-tree ke main bersih (konflik → merge main ke branch draf, jangan
+> force-push); tsc + build bersih; contoh angka bertanda "ilustrasi" + disclaimer; run `Deploy main` terakhir
+> sukses dengan head_sha == origin/main (workflow terbit ikut men-deploy seluruh main, jadi jangan terbitkan
+> kalau main berisi kode yang belum di-"gas") dan tidak ada Deploy main/Terbitkan artikel yang sedang jalan.
+> Maks 1 artikel baru per run (tumpukan lama boleh sampai 3, satu per satu). Sesudahnya cek halaman 200 dan
+> ubah status usulan jadi `terbit`. Topik pajak/hukum tetap lewat pratinjau ✅/❌ di bawah.
 - **Konten SEO** — setiap run **tulis 1 draf artikel** (maks 1 per hari, maks 3 branch draf
   terbuka sekaligus): ambil usulan `seo/konten-*` berstatus `disetujui`; kalau tidak ada,
   ambil usulan **teratas berstatus `usul`** (urut: dekat produk, tanpa risiko pajak/hukum) —
