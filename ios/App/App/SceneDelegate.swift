@@ -47,11 +47,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         tirai = nil
     }
 
+    private var tanda: NSObjectProtocol?
+
     private func bukaSetelahSiap(_ pintasan: UIApplicationShortcutItem) {
-        var tanda: NSObjectProtocol?
         tanda = NotificationCenter.default.addObserver(forName: .capacitorViewDidAppear, object: nil, queue: .main) { [weak self] _ in
-            if let tanda { NotificationCenter.default.removeObserver(tanda) }
-            _ = self?.buka(pintasan)
+            guard let self else { return }
+            if let tanda = self.tanda { NotificationCenter.default.removeObserver(tanda) }
+            self.tanda = nil
+            _ = self.buka(pintasan)
         }
     }
 
