@@ -28,6 +28,7 @@ export const URUTAN = [
 ];
 
 export const HARI_INTERAKTIF = ["Rabu", "Jumat", "Minggu"];
+export const HARI_SINEMA = "Sabtu";
 const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const PALET = ["cream", "sunset", "ocean", "mint", "indigo", "rose", "emerald", "neon", "grape", "midnight"];
 const TRANSISI = ["tembus", "kubus", "flip", "whip", "zoom", "rise", "wipe", "slide", "blur", "spin"];
@@ -45,6 +46,7 @@ const waktu = (tanggal) => {
 };
 export const namaHari = (tanggal) => NAMA_HARI[new Date(waktu(tanggal)).getUTCDay()];
 export const hariInteraktif = (tanggal = tanggalWIB()) => HARI_INTERAKTIF.includes(namaHari(tanggal));
+export const hariSinema = (tanggal = tanggalWIB()) => namaHari(tanggal) === HARI_SINEMA;
 export const latarDari = (h) => h.latar ?? h.style?.split?.("/")[0];
 
 const palingLama = (pilihan, riwayat, baca, n) => {
@@ -89,6 +91,11 @@ if (process.argv[1] === import.meta.filename) {
   if (!process.env.PROMO_SECRET) console.log("PROMO_SECRET tidak ada: riwayat tidak ikut dihitung.\n");
   const b = bahan(process.argv[2], riwayat);
   console.log(`${b.hari} ${b.tanggal}: ${b.interaktif ? "HARI INTERAKTIF, boleh pakai pilih A/B dan kuis" : "video biasa, tanpa pilih A/B dan kuis"} (hari interaktif: ${HARI_INTERAKTIF.join(", ")})\n`);
+  if (hariSinema(b.tanggal)) {
+    console.log(`HARI FILM SINEMA: buat naskah "gaya": "sinema", lihat "Film sinema" di ROUTINE.md. Film sebelumnya:`);
+    for (const h of riwayat.filter((x) => x.bentuk === "sinema").slice(-6)) console.log(`- ${h.date} "${h.hook}" | ${h.topic} | wujud ${(h.wujud ?? []).join(", ")} | layar ${(h.shots ?? []).join(", ")} | ${h.palette}`);
+    console.log("");
+  }
   console.log("Fitur, dari yang paling lama tidak tampil:");
   for (const f of b.fitur) console.log(`- ${f.id}: ${f.name}. ${f.fact} Masalah: ${f.masalah} Rekaman: ${f.shots.join(", ") || "belum ada, pakai phone"}`);
   console.log("\nBentuk yang sudah ada (boleh bikin bentuk baru):");

@@ -874,7 +874,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 href="/dashboard?pengaturan=shortcut"
                 icon={Smartphone}
                 title={tr('Shortcut iPhone')}
-                desc={tr('Suara, tangkapan layar & SMS bank')}
+                desc={tr('Suara & tangkapan layar')}
               />
             </>
           )}

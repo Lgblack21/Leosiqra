@@ -23,6 +23,8 @@ import { renderMusic } from "./music.mjs";
 import { synthesizeVoice } from "./voice.mjs";
 import { recordClips } from "./record.mjs";
 import { pembuka, susunan } from "./beda.mjs";
+import { suaraSinema } from "./sinema/suara.mjs";
+import { buatAudio, cuplikFilm, rekamSinema, renderFilm, susunFilm } from "./sinema/render.mjs";
 import { buildLessons, fetchPlaybook } from "./lessons.mjs";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
@@ -265,6 +267,75 @@ const suaraKosong = (plan) => {
   return "tanpa suara";
 };
 
+const selesaikan = async (plan, { videoPath, coverPath, voiceName, history, qaLayout }) => {
+  // Gerbang mutu 2: hasil akhir (resolusi, durasi, audio, loudness, hitam/beku/hening).
+  const qaVideo = videoQA(FFMPEG, videoPath, plan);
+  const vVideo = verdict(qaVideo);
+  qaVideo.forEach((i) => log("QA video:", describe(i)));
+  writeFileSync(join(OUT, "qa.json"), JSON.stringify({ ok: vVideo.ok, layout: qaLayout, video: qaVideo }, null, 2));
+  if (!vVideo.ok) throw new Error(`QA video gagal: ${vVideo.heavy.map(describe).join("; ")} — TIDAK dikirim. Lihat out/qa.json.`);
+  log(`QA lulus (${qaVideo.length + qaLayout.length} peringatan).`);
+
+  // 5) Simpan caption + riwayat, lalu kirim.
+  writeFileSync(join(OUT, "caption.txt"), `${plan.caption}\n\n${plan.hashtags.join(" ")}\n`);
+  if (!SEND) {
+    log("--no-send: video tidak dikirim & riwayat tidak diubah.");
+    return;
+  }
+  const id = `${plan.date.slice(0, 10)}-${plan.seed.toString(36)}`;
+  const queued = await queuePosting(plan, videoPath, id);
+  const tgMessageId = await sendTelegram(plan, videoPath, coverPath, id, queued);
+  history.push({
+    id,
+    tgMessageId,
+    date: plan.date.slice(0, 10),
+    format: plan.format,
+    topic: plan.topic,
+    hook: pembuka(plan.scenes[0]),
+    palette: plan.style.palette.name,
+    source: plan.source,
+    promo: plan.promo,
+    style: `${plan.style.background}/${plan.style.transition}/${plan.style.font.head}/${plan.style.subtitle}`,
+    fitur: plan.fitur,
+    bentuk: plan.bentuk,
+    latar: plan.style.background,
+    interaktif: plan.interaktif,
+    teks: plan.style.teks,
+    susunan: susunan(plan.scenes),
+    screens: plan.scenes.filter((s) => s.type === "phone").map((s) => s.screen),
+    shots: plan.shots ?? plan.scenes.filter((s) => s.clip).map((s) => s.shot),
+    kind: plan.sinema || plan.scenes.some((s) => s.clip) ? "real" : "2d",
+    voice: voiceName,
+    dur: Math.round(plan.total),
+    seed: plan.seed,
+    wujud: plan.wujud,
+  });
+  await saveHistory(history);
+};
+
+const buatSinema = async (plan, history) => {
+  const tanpaSuara = process.env.PROMO_TANPA_SUARA === "1";
+  if (tanpaSuara && SEND) throw new Error("PROMO_TANPA_SUARA hanya untuk --no-send");
+  await rekamSinema(plan, OUT, log);
+  writeFileSync(join(OUT, "plan.json"), JSON.stringify(plan, null, 2));
+  const nomorTiga = () => suaraSinema(plan, OUT, log).catch((e) => log(`suara Gemini gagal (${e.message}), pakai suara harian`));
+  const voiceName = tanpaSuara ? suaraKosong(plan) : (await nomorTiga()) ?? (await synthesizeVoice(join(OUT, "plan.json"), OUT, log));
+  log(`suara ${voiceName}`);
+  const suara = JSON.parse(readFileSync(join(OUT, "voice.json"), "utf8")).map((v) => (v.file ? { berkas: join(OUT, v.file), lama: audioDuration(join(OUT, v.file)) } : { lama: 0 }));
+  susunFilm(plan, suara);
+  writeFileSync(join(OUT, "plan.json"), JSON.stringify(plan, null, 2));
+  log(`durasi ${plan.total.toFixed(1)} dtk, ${plan.scenes.length} adegan`);
+  if (process.argv.includes("--cuplik")) {
+    await cuplikFilm(plan, OUT);
+    log("--cuplik: lihat out/cuplik.jpg, video tidak dirender.");
+    return;
+  }
+  const audio = buatAudio(plan, suara, OUT), mulai = Date.now();
+  const { video, sampul } = await renderFilm(plan, audio, OUT, log);
+  log(`render film ${((Date.now() - mulai) / 1000).toFixed(0)} dtk → ${video}`);
+  await selesaikan(plan, { videoPath: video, coverPath: sampul, voiceName, history, qaLayout: [] });
+};
+
 const main = async () => {
   // Naskah dari routine biasanya ada di out/script.json — amankan dulu ke
   // state/ sebelum out/ dibersihkan.
@@ -295,6 +366,8 @@ const main = async () => {
   plan.formatLabel = FORMATS[plan.format]?.label ?? plan.format;
   log(`format ${plan.format} · topik "${plan.topic}" · naskah ${plan.source} · gaya ${plan.style.palette.name}/${plan.style.background}/${plan.style.transition}/${plan.style.font.head}`);
   writeFileSync(join(OUT, "plan.json"), JSON.stringify(plan, null, 2));
+
+  if (plan.sinema) return buatSinema(plan, history);
 
   // 0) Rekam aplikasi asli untuk scene device (akun demo).
   await prepareClips(plan);
@@ -438,49 +511,8 @@ const main = async () => {
   await ffDone;
   await browser.close();
   if (!existsSync(videoPath)) throw new Error("video tidak terbentuk");
-  // Gerbang mutu 2: hasil akhir (resolusi, durasi, audio, loudness, hitam/beku/hening).
-  const qaVideo = videoQA(FFMPEG, videoPath, plan);
-  const vVideo = verdict(qaVideo);
-  qaVideo.forEach((i) => log("QA video:", describe(i)));
-  writeFileSync(join(OUT, "qa.json"), JSON.stringify({ ok: vVideo.ok, layout: qaLayout, video: qaVideo }, null, 2));
-  if (!vVideo.ok) throw new Error(`QA video gagal: ${vVideo.heavy.map(describe).join("; ")} — TIDAK dikirim. Lihat out/qa.json.`);
-  log(`QA lulus (${qaVideo.length + qaLayout.length} peringatan).`);
   log(`render ${frames} frame dalam ${((Date.now() - started) / 1000).toFixed(0)} dtk → ${videoPath}`);
-
-  // 5) Simpan caption + riwayat, lalu kirim.
-  writeFileSync(join(OUT, "caption.txt"), `${plan.caption}\n\n${plan.hashtags.join(" ")}\n`);
-  if (!SEND) {
-    log("--no-send: video tidak dikirim & riwayat tidak diubah.");
-    return;
-  }
-  const id = `${plan.date.slice(0, 10)}-${seed.toString(36)}`;
-  const queued = await queuePosting(plan, videoPath, id);
-  const tgMessageId = await sendTelegram(plan, videoPath, coverPath, id, queued);
-  history.push({
-    id,
-    tgMessageId,
-    date: plan.date.slice(0, 10),
-    format: plan.format,
-    topic: plan.topic,
-    hook: pembuka(plan.scenes[0]),
-    palette: plan.style.palette.name,
-    source: plan.source,
-    promo: plan.promo,
-    style: `${plan.style.background}/${plan.style.transition}/${plan.style.font.head}/${plan.style.subtitle}`,
-    fitur: plan.fitur,
-    bentuk: plan.bentuk,
-    latar: plan.style.background,
-    interaktif: plan.interaktif,
-    teks: plan.style.teks,
-    susunan: susunan(plan.scenes),
-    screens: plan.scenes.filter((s) => s.type === "phone").map((s) => s.screen),
-    shots: plan.scenes.filter((s) => s.clip).map((s) => s.shot),
-    kind: plan.scenes.some((s) => s.clip) ? "real" : "2d",
-    voice: voiceName,
-    dur: Math.round(plan.total),
-    seed,
-  });
-  await saveHistory(history);
+  await selesaikan(plan, { videoPath, coverPath, voiceName, history, qaLayout });
 };
 
 main().catch(async (error) => {
