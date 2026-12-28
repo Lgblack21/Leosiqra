@@ -263,6 +263,8 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
+| 4.80.0 | 29 Des 2026 | SMS dan OTP diblokir, notifikasi dan email bank opsional |
+| 4.80.1 | 29 Des 2026 | Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj |
 | 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
 <!-- peta-baru -->
 
@@ -284,6 +286,19 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 - **Ketuk Total saldo** untuk membuka semua rekeningmu dalam bentuk kartu ATM. Ketuk kartunya untuk melihat isinya.
 - **Ketuk Masuk atau Keluar hari ini** untuk melihat transaksinya, lalu ketuk satu transaksi kalau mau mengubah atau menghapusnya.
 - **Hijau dan merah di Transaksi lebih terang**, jadi uang masuk dan keluar lebih gampang dibedakan, juga di mode gelap.
+
+## 4.80.1 — 2026-12-29 — Leo duduk di bawah kartu Ringkasan, gambar Tahun Baru dan Isra Mikraj
+
+- Leo di kartu atas Ringkasan (web) sekarang duduk di tepi bawah kartu, tidak melayang di tengah gambar.
+- Gambar baru untuk Tahun Baru dan Isra Mikraj di kartu itu.
+- Komentar Leo soal pengeluaran hari ini dibetulkan. Kalau sudah lewat rata-rata harianmu, Leo bilang begitu, bukan "masih aman".
+
+## 4.80.0 — 2026-12-29 — SMS dan OTP diblokir, notifikasi dan email bank opsional
+
+- **Baca notifikasi dan email bank sekarang jelas opsional.** Ada peringatan sebelum kamu menyalakannya.
+- **SMS tidak dibaca.** Aplikasi SMS, telepon, chat, email, dan pembuat kode tidak bisa dipilih.
+- **Notifikasi dan email berisi OTP, PIN, atau kode dibuang** dengan penyaring yang lebih ketat, sebelum disimpan atau dikirim.
+- Pintasan iPhone untuk SMS bank dihapus. Kalau sudah terpasang di iPhone-mu, hapus lewat aplikasi Pintasan.
 
 ## 4.79.1 — 2026-12-29 — Batas paket mengikuti masa aktif, cadangan data tiap malam
 

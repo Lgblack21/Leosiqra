@@ -5,10 +5,11 @@ import { BellRing, Check, ChevronDown, Loader2, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/cf-client';
 import { KartuSumber } from '@/components/settings/KartuSumber';
+import { PeringatanSumber } from '@/components/settings/PeringatanSumber';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
-import { NotifBank, useNotifBank, type AplikasiHp } from '@/lib/notifBank';
+import { NotifBank, daftarAplikasiBoleh, useNotifBank, type AplikasiHp } from '@/lib/notifBank';
 
 export function NotifBankPanel() {
   const { tr, tgl } = useTeks();
@@ -25,8 +26,8 @@ export function NotifBankPanel() {
 
   useEffect(() => {
     if (!diizinkan) return;
-    void NotifBank.daftarAplikasi()
-      .then((r) => setAplikasi(r.aplikasi))
+    void daftarAplikasiBoleh()
+      .then(setAplikasi)
       .catch(() => setAplikasi([]));
   }, [diizinkan, status]);
 
@@ -67,6 +68,9 @@ export function NotifBankPanel() {
           <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
             {tr('Khusus Android')}
           </span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
+            {tr('Opsional')}
+          </span>
           <span
             className={cn(
               'rounded-full px-2 py-0.5 fs-11 font-semibold',
@@ -83,6 +87,10 @@ export function NotifBankPanel() {
       ringkas={aktif ? tr('Dibaca di HP ini · {n} aplikasi dipilih', { n: paket.length }) : null}
       awalBuka={!aktif}
     >
+      <PeringatanSumber
+        aman={[tp('nrSms'), tp('nrOtp')]}
+        peringatan={tp('nrAwas')}
+      />
       {!lewat && (
         <div className="space-y-2.5 rounded-2xl bg-slate-50 p-4 fs-13 leading-relaxed text-slate-700">
           <p>{tp('nr1')}</p>

@@ -585,21 +585,31 @@ export default function MonthlyDashboard() {
             b: short(dailyAvg),
           }),
         });
+      else if (dailyAvg > 0 && spentToday > dailyAvg && !(dailyAllowance && spentToday <= dailyAllowance))
+        list.push({
+          id: 'today-above',
+          mood: 'watch',
+          text: tr('Hari ini {a}, di atas rata-rata harianmu {b}.', {
+            a: short(spentToday),
+            b: short(dailyAvg),
+          }),
+        });
       else if (spentToday > 0)
         list.push({
           id: 'today-ok',
           mood: 'happy',
-          text: dailyAllowance
-            ? tr('Mantap! Hari ini {a}, masih aman di bawah jatah {b}.', {
-                a: short(spentToday),
-                b: short(dailyAllowance),
-              })
-            : dailyAvg > 0
-              ? tr('Mantap! Hari ini {a}, masih aman di bawah rata-rata {b}.', {
+          text:
+            dailyAllowance && spentToday <= dailyAllowance
+              ? tr('Mantap! Hari ini {a}, masih aman di bawah jatah {b}.', {
                   a: short(spentToday),
-                  b: short(dailyAvg),
+                  b: short(dailyAllowance),
                 })
-              : tr('Mantap! Hari ini {a}, masih aman.', { a: short(spentToday) }),
+              : dailyAvg > 0
+                ? tr('Mantap! Hari ini {a}, masih aman di bawah rata-rata {b}.', {
+                    a: short(spentToday),
+                    b: short(dailyAvg),
+                  })
+                : tr('Mantap! Hari ini {a}, masih aman.', { a: short(spentToday) }),
         });
       if (pace.prevAtLastDay > 0 && Math.abs(paceDiff) >= 1000) {
         list.push(
@@ -788,12 +798,12 @@ export default function MonthlyDashboard() {
 
       <section
         className={cn(
-          'relative min-h-[270px] overflow-hidden rounded-[28px] bg-gradient-to-b p-5 pb-6 text-white shadow-[0_28px_60px_-30px_rgba(79,70,229,0.85)] ring-1 ring-white/10 md:min-h-[320px] md:rounded-[32px] md:p-8 md:pb-8',
+          'relative flex min-h-[270px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b p-5 pb-6 text-white shadow-[0_28px_60px_-30px_rgba(79,70,229,0.85)] ring-1 ring-white/10 md:min-h-[320px] md:rounded-[32px] md:p-8 md:pb-8',
           sky,
         )}
       >
         <SkyScene now={now} place={place} theme={theme} image={heroImg} />
-        {season && !theme && (
+        {season && !theme && !heroImg?.src.includes('/hari/') && (
           <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
             {SEASON_INFO[season].deco.map((d, i) => (
               <span
@@ -806,8 +816,8 @@ export default function MonthlyDashboard() {
             ))}
           </div>
         )}
-        <div className="relative grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,410px)] md:items-end md:gap-6">
-          <div className="min-w-0">
+        <div className="relative grid flex-1 grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,410px)] md:items-end md:gap-6">
+          <div className="min-w-0 md:self-start">
             <p className="fsh-24 font-extrabold leading-tight tracking-tight md:fsh-28">
               {tr(now ? greeting(now.getHours()) : 'Halo')}
               {firstName ? `, ${firstName}` : ''}.
@@ -868,6 +878,7 @@ export default function MonthlyDashboard() {
                 season={season}
                 theme={theme}
                 size={124}
+                className="-mb-3 md:-mb-5"
                 mascotClassName="h-auto w-[96px] md:w-[124px]"
                 companion={
                   theme === 'imlek' && now ? (

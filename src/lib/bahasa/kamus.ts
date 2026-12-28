@@ -2565,6 +2565,10 @@ export const KAMUS = {
     '{a} today, higher than your daily average of {b}.',
     '今天花了 {a}，高于你的日均 {b}。',
   ],
+  'Hari ini {a}, di atas rata-rata harianmu {b}.': [
+    '{a} today, above your daily average of {b}.',
+    '今天花了 {a}，超过你的日均 {b}。',
+  ],
   'Harta, utang & penghasilan setahun': ['Assets, debts & a year of income', '全年资产、债务与收入'],
   'Hutang lain': ['Other debts', '其他债务'],
   Investasiku: ['My Investments', '我的投资'],
@@ -3708,7 +3712,6 @@ export const KAMUS = {
   'Setoran Dana Darurat...': ['Emergency fund deposit...', '应急金存入...'],
   'Goal / Kategori': ['Goal / Category', '目标 / 类别'],
   'Sub Kategori': ['Subcategory', '子类别'],
-  Opsional: ['Optional', '可选'],
   'Ke Rekening': ['To Account', '转入账户'],
   'Dari Rekening': ['From Account', '转出账户'],
   'Ke Goal (Tujuan)': ['To Goal', '存入目标'],
@@ -4745,8 +4748,16 @@ export const KAMUS = {
   '{n} tag': ['{n} tag(s)', '{n} 个标签'],
   Ucapkan: ['Speak', '语音'],
   Standar: ['Standard', '标准'],
-  'Suara, layar, SMS & notif': ['Voice, screen, SMS & alerts', '语音、截图、短信与通知'],
-  'Notifikasi, SMS & email': ['Notifications, SMS & email', '通知、短信与邮件'],
+  'Suara, layar & notifikasi': ['Voice, screen & notifications', '语音、截图与通知'],
+  Opsional: ['Optional', '可选'],
+  'Semuanya opsional. Boleh salah satu, dua-duanya, atau tidak sama sekali.': [
+    'All optional. Use one, both, or none at all.',
+    '全部可选。可以用一个、两个都用，或都不用。',
+  ],
+  'Teks ini sepertinya berisi OTP atau kode, jadi tidak dibaca. Hapus kodenya dulu.': [
+    'This text looks like it contains an OTP or code, so it was not read. Remove the code first.',
+    '此文字似乎包含 OTP 或验证码，因此未读取。请先删除验证码。',
+  ],
   'Teks {a}': ['{a} text', '文字 {a}'],
   'Sekarang: {a}': ['Now: {a}', '当前：{a}'],
   'Hari ke-{a} dari {b} · sisa {n} hari': ['Day {a} of {b} · {n} day(s) left', '第 {a} 天，共 {b} 天 · 剩余 {n} 天'],
@@ -4889,11 +4900,6 @@ export const KAMUS = {
     '快捷指令自动化 › App：每次收到银行/电子钱包通知，Leosiqra 会打开并填好内容。',
   ],
   'Pasang di Shortcut iPhone': ['Set up in iPhone Shortcut', '在 iPhone 快捷指令中设置'],
-  'SMS bank': ['Bank SMS', '银行短信'],
-  'Automasi Pintasan › Pesan: tiap SMS dari bank, Leosiqra terbuka dengan isian dari pesannya.': [
-    'Shortcuts Automation › Message: on every bank SMS, Leosiqra opens with details from the message.',
-    '快捷指令自动化 › 信息：每次收到银行短信，Leosiqra 会打开并填入短信内容。',
-  ],
   'Email bank & e-wallet': ['Bank & e-wallet email', '银行与电子钱包邮件'],
   'Semua perangkat': ['All devices', '所有设备'],
   'Hubungkan Gmail: email transaksi masuk ke Kotak Masuk, dibaca AI, tinggal kamu setujui.': [
@@ -5057,11 +5063,6 @@ export const KAMUS = {
   Profil: ['Profile', '个人资料'],
   'Profil & akun': ['Profile & account', '个人资料与账户'],
   'Rekening tujuan': ['Destination account', '目标账户'],
-  'SMS bank otomatis': ['Automatic bank SMS', '银行短信自动记账'],
-  'Saat SMS masuk, cek isiannya lalu ketuk Simpan.': [
-    'When an SMS arrives, check the details and tap Save.',
-    '收到短信后，核对内容并点“保存”。',
-  ],
   'Saat notifikasi masuk, cek isiannya lalu ketuk Simpan. Notifikasi promo ikut terbuka — tinggal tutup.': [
     'When a notification arrives, check the details and tap Save. Promo notifications open too — just close them.',
     '收到通知后，核对内容并点“保存”。促销通知也会打开，直接关闭即可。',
@@ -5077,7 +5078,6 @@ export const KAMUS = {
   'Tampilan & Tema': ['Appearance & Theme', '外观与主题'],
   'Tampilan & uang': ['Appearance & money', '外观与资金'],
   'Tamu (akses terbatas)': ['Guest (limited access)', '访客（权限受限）'],
-  'Tautan SMS (+ Isi Pesan)': ['SMS link (+ message content)', '短信链接（+ 信息内容）'],
   'Tautan notifikasi (+ isi notifikasi)': ['Notification link (+ notification content)', '通知链接（+ 通知内容）'],
   'Tautan suara': ['Voice link', '语音链接'],
   'Tautan tangkapan layar': ['Screenshot link', '截图链接'],
@@ -5088,10 +5088,6 @@ export const KAMUS = {
     '粘贴下方链接，命名为“Catat Leosiqra”，然后点完成。',
   ],
   'Tentang kamu': ['About you', '关于你'],
-  'Tiap SMS dari bank masuk, Leosiqra terbuka dengan isian dari pesannya.': [
-    'Whenever a bank SMS arrives, Leosiqra opens with details from the message.',
-    '每次收到银行短信，Leosiqra 会打开并填入短信内容。',
-  ],
   'Tiap notifikasi dari aplikasi bank/e-wallet masuk, Leosiqra terbuka dengan isian dari notifikasinya.': [
     'Whenever a bank/e-wallet app notification arrives, Leosiqra opens with its details.',
     '每次收到银行/电子钱包应用通知，Leosiqra 会打开并填入通知内容。',
@@ -5397,10 +5393,10 @@ export const KAMUS = {
   Tempel: ['Paste', '粘贴'],
   'Pakai contoh': ['Use an example', '使用示例'],
   'Baca & isi form': ['Read & fill form', '读取并填写表单'],
-  'Notifikasi & SMS dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.':
+  'Notifikasi dibaca oleh app Pintasan di iPhone-mu, lalu Leosiqra terbuka dengan isiannya. Pastikan sudah login Leosiqra di Safari.':
     [
-      'Notifications & SMS are read by the Shortcuts app on your iPhone, then Leosiqra opens with the details. Make sure you’re logged in to Leosiqra in Safari.',
-      '通知与短信由 iPhone 上的“快捷指令”App 读取，然后 Leosiqra 会打开并填好内容。请确保已在 Safari 中登录 Leosiqra。',
+      'Notifications are read by the Shortcuts app on your iPhone, then Leosiqra opens with the details. Make sure you’re logged in to Leosiqra in Safari.',
+      '通知由 iPhone 上的“快捷指令”App 读取，然后 Leosiqra 会打开并填好内容。请确保已在 Safari 中登录 Leosiqra。',
     ],
   'Tidak ada yang tersimpan tanpa kamu cek dulu.': [
     'Nothing is saved without you checking it first.',
@@ -5737,7 +5733,7 @@ export const KAMUS = {
     '拍小票或说出交易，AI 自动填写',
   ],
   Slack: ['Slack', 'Slack'],
-  'Suara, tangkapan layar & SMS bank': ['Voice, screenshots & bank SMS', '语音、截图和银行短信'],
+  'Suara & tangkapan layar': ['Voice & screenshots', '语音和截图'],
   Beta: ['Beta', '测试版'],
   'Biar Leosiqra kerja sendiri.': ['Let Leosiqra do the work.', '让 Leosiqra 自动工作。'],
   'Otomatis dari aplikasimu': ['Automatic from your apps', '来自应用的自动化'],

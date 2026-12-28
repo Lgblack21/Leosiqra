@@ -41,6 +41,7 @@ import { quickTxService } from '@/lib/services/quickTxService';
 import { usePlaceDraft, type StrukPlace } from '@/components/peta/PlaceDraft';
 import { useQuickContext } from '@/lib/quick/useQuickContext';
 import type { QuickDraft } from '@/lib/quick/parse';
+import { berisiKodeRahasia } from '@/lib/kodeRahasia';
 import { SmartBar, type DraftSource } from '@/components/quick/SmartBar';
 import { homePathForDevice } from '@/lib/device';
 import { useAppLinkGuard } from '@/lib/useAppLinkGuard';
@@ -72,10 +73,12 @@ export default function InputCepatPage() {
     const m = new URLSearchParams(window.location.search).get('mulai');
     return m === 'suara' || m === 'foto' || m === 'tempel' ? m : undefined;
   });
-  const [initialText] = useState<string | undefined>(() => {
+  const [teksTautan] = useState<string | undefined>(() => {
     if (typeof window === 'undefined') return undefined;
     return new URLSearchParams(window.location.search).get('teks')?.trim() || undefined;
   });
+  const adaKode = Boolean(teksTautan && berisiKodeRahasia(teksTautan));
+  const initialText = adaKode ? undefined : teksTautan;
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -110,6 +113,15 @@ export default function InputCepatPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  useEffect(() => {
+    if (adaKode)
+      setFeedback({
+        ok: false,
+        msg: tr('Teks ini sepertinya berisi OTP atau kode, jadi tidak dibaca. Hapus kodenya dulu.'),
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adaKode]);
 
   useEffect(() => {
     if (!feedback) return;

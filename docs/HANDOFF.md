@@ -22,6 +22,12 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Angka harian di `BalanceCard.tsx`, total saldo tetap. Warna nominal `/app` sekarang `text-masuk` dan `text-keluar` di `globals.css`. 4.80.0 dipakai branch `claude/project-thread-rc93rg`.
   Total saldo membuka `KartuRekeningSheet` (memakai `CardFace` yang sama dengan kartu kredit, warna bank di `lib/warnaBank.ts`), Masuk/Keluar membuka `HariIniSheet`.
   Belum: dicoba di HP asli, dan logo bank di kartu (berkasnya baru diunduh saat deploy).
+- **2026-12-29 — 4.80.1 (web saja), di-"gas" Bos 29 Des (PR 140): Leo duduk di tepi bawah kartu Ringkasan, dan komentarnya soal rata-rata harian dibetulkan.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-puwq5n`.
+  Gambar dari Bos: `hari/tahunbaru` diganti, `hari/isra` baru (tampil 3 sampai 7 Januari 2027). Emoji musim disembunyikan kalau gambar hari rayanya ada.
+  Teruji: layar dengan data tiruan di lebar 390 sampai 1440. Belum: akun sungguhan.
+- **2026-12-29 — 4.80.0 (web + Worker) + Aplikasi 1.4.1 (native), menunggu "gas": SMS dan OTP diblokir, notifikasi dan email bank opsional (diminta Bos).** Tanpa SQL. Branch `claude/project-thread-rc93rg`.
+  `AplikasiTerlarang.java` memblokir aplikasi SMS/telepon/chat/email/pembuat kode di daftar, saat menyimpan pilihan, dan sebelum isi notifikasi dibuka. APK lama ikut dilindungi dari web (`lib/kodeRahasia.ts`). Pintasan iPhone "SMS bank" dihapus karena bertentangan dengan janji "SMS tidak dibaca".
+  Belum: HP asli dan OTP bank sungguhan.
 - **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
   Batas Dompet Bersama, akun tim, dan alat uang MCP dihitung dengan `tierOf`; `limitTier` dihapus. Cadangan di `cloudflare/src/cadangan.ts` (02.22 WIB, coba ulang 02.32, dicek 02.42) ke bucket R2 `leosiqra-cadangan-db` yang sudah dibuat, privat, hapus otomatis 28 hari. Cara mengembalikan ada di `cloudflare/README.md`.
   Belum: cadangan pertama di produksi (cek bucket sesudah 02.22 WIB) dan latihan mengembalikan ke D1 sungguhan.
@@ -34,10 +40,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
   Web: `AppJudul`, `lib/tombolKembali.ts`, `lib/berkas.ts`, `lib/pintasan.ts`, Statistik baru, `/app/pajak`, `/app/pasar`.
   Tes: `AplikasiTest.java` di emulator (API 29, 34, 36) dan `scripts/uji-ios-simulator.sh` di workflow Rilis iOS.
   Belum: HP asli, push di iPhone (butuh akun Apple Developer), kamera, NFC, dan printer sungguhan.
-- **2026-12-28 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: bot konten memutuskan sendiri isi videonya (diminta Bos).** Branch `claude/project-thread-u1uvz9`, lanjutan PR 130 yang sudah digabung.
-  Latar baru di `promo/latar.mjs` (10 latar WebGL), bot boleh menulis latar sendiri di naskah. `jadwal.mjs` sekarang memberi bahan, bukan jadwal fitur. Pertanyaan A/B, kuis, dan efek ketukan hanya Rabu, Jumat, Minggu. Naskah lama jadi contoh di `promo/naskah/contoh/`. Aturannya di `promo/ROUTINE.md`.
+- **2026-12-29 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: film sinema tiap Sabtu (diminta Bos).** Branch `claude/project-thread-u1uvz9`, lanjutan PR 130 dan 131 yang sudah digabung.
+  Gaya film brand yang Bos nilai 9 dari 10 sekarang ada di `promo/sinema/` (three.js, musik numpy, naskah JSON), aturannya di `promo/ROUTINE.md` "Film sinema". Suara nomor 3 dibuat lewat workflow `suara-sinema.yml` dengan secret `GEMINI_API_KEY`, jatah gratis, sekali per film.
   `FEATURES` di `promo/content.mjs` juga dibaca Worker untuk caption gambar: daftar 31 fitur ikut di sana saat deploy berikutnya.
-  Belum: rekaman dari situs live dan suara OpenAI (tidak terjangkau dari sesi ini).
 - **2026-12-28 — 4.77.15, LIVE 28 Des (PR 129, deploy #368): semua komentar penjelasan di `src/` dan sisa server dihapus (diminta Bos).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   Yang tersisa hanya komentar `eslint-disable`. Aturan pentingnya di `src/README.md` dan `cloudflare/README.md`: **baca dulu sebelum mengubah, dan aturan baru ditulis di sana, bukan di kode.** PR lain yang menyentuh `src/` kemungkinan bentrok di baris komentar.
 - **2026-12-28 — Workflow saja, digabung (PR 128): Deploy main dan Terbitkan artikel antre satu per satu.** Dulu bisa jalan bersamaan dan yang selesai belakangan menimpa yang lain. Sekarang satu grup `rilis-produksi` dengan `queue: max`, dan artikel selalu dibuat dari `main` terbaru.

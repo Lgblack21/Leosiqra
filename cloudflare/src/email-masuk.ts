@@ -62,12 +62,15 @@ export const akunPenerus = (amplop: string): string | null => {
   return m ? `${m[1]}@${m[2]}`.toLowerCase() : null;
 };
 
-const KATA_KODE = "(?:\\botp\\b|one[- ]?time (?:password|pin|code)|\\bkode (?:verifikasi|otorisasi|otentikasi|autentikasi|keamanan|akses|aktivasi|login|masuk|rahasia)|(?:verification|security|login|access) code)";
+const KATA_KODE = "(?:(?<![a-z])o[ .-]?t[ .-]?p(?![a-z])|\\btac\\b|passcode|one[- ]?time (?:password|pin|code)|\\bkode (?:sekali pakai|verifikasi|otorisasi|otentikasi|autentikasi|keamanan|akses|aktivasi|login|masuk|rahasia)|(?:verification|security|login|access) code)";
 const KODE_DI_JUDUL = new RegExp(KATA_KODE, "i");
 const KODE_DI_ISI = [
   new RegExp(`${KATA_KODE}[^\\n.]{0,40}(?:adalah|ialah|\\bis\\b|:|=)\\s*\\d(?:[ -]?\\d){3,7}\\b`, "i"),
   new RegExp(`${KATA_KODE}[\\s\\S]{0,160}?\\n\\s*\\d(?:[ -]?\\d){3,7}\\s*(?:\\n|$)`, "i"),
-  new RegExp(`\\b\\d{4,8}\\b\\s+(?:adalah|is)\\s[^\\n]{0,20}${KATA_KODE}`, "i"),
+  new RegExp(`\\b\\d{4,8}\\b\\s+(?:adalah|merupakan|sebagai|is|as)\\s[^\\n]{0,20}(?:${KATA_KODE}|\\b(?:kode|code)\\b)`, "i"),
+  new RegExp(`${KATA_KODE}[\\s:=#-]{0,3}\\d{4,8}\\b`, "i"),
+  /\b(?:masukkan|gunakan|enter|use)\b[^\n.]{0,40}\b(?:kode|code|pin)\b(?!\s+(?:promo|voucher|referral|referensi|transaksi|bayar|pembayaran))[^\d]{0,40}(?<![\d.,])\d{4,8}(?![\d.,]*\d)/i,
+  /\bpin\s*(?:sementara|baru|anda)?\s*(?:adalah|:|=)\s*\d{4,6}\b/i,
 ];
 export const berisiKode = (judul: string, isi: string) => KODE_DI_JUDUL.test(judul) || KODE_DI_ISI.some((re) => re.test(isi));
 

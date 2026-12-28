@@ -8,6 +8,7 @@ import { BANK_EMAIL } from '@/lib/bankEmail';
 import { AlamatRahasia } from '@/components/settings/AlamatRahasia';
 import { GambarGmail } from '@/components/settings/GambarGmail';
 import { KartuSumber } from '@/components/settings/KartuSumber';
+import { PeringatanSumber } from '@/components/settings/PeringatanSumber';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
@@ -308,6 +309,9 @@ export function EmailMasukPanel() {
       judul={tr('Teruskan email bank')}
       lencana={
         <>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 fs-11 font-semibold text-slate-600">
+            {tr('Opsional')}
+          </span>
           <span
             className={cn(
               'rounded-full px-2 py-0.5 fs-11 font-semibold',
@@ -334,6 +338,7 @@ export function EmailMasukPanel() {
         <Loader2 size={18} className="mx-auto animate-spin text-slate-400" />
       ) : (
         <>
+          <PeringatanSumber aman={[tp('erOtp')]} peringatan={tp('erAwas')} />
           <div className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 fs-13 leading-relaxed text-slate-600">
             <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-600" />
             <div className="space-y-2">
