@@ -5,34 +5,10 @@ import { json, parseJson } from "../dasar/http";
 import { checkRateLimit } from "../dasar/batas";
 import { identitasKunci, sandiCocok } from "../akun/kunci-aplikasi";
 import { NOTIF_MAX_ITEMS, bacaNotifItem, type NotifItem, simpanNotifInbox } from "./dari-notifikasi";
+import { type BarisInbox, KOLOM_INBOX, rapikanKembar, susunInbox } from "./kembar";
 import { nowIso } from "../dasar/umum";
 
 const inboxTableMissing = (error: unknown) => error instanceof Error && /no such table: inbox_items/.test(error.message);
-type BarisInbox = { id: string; source: string; status: string; title: string | null; sender: string | null; suggestion_json: string | null; received_at: string | null; created_at: string };
-const INBOX_KEMBAR_MS = 3 * 3600_000;
-
-const susunInbox = (baris: BarisInbox[]) => {
-  const semua = baris.map((r) => {
-    let suggestion: { type?: unknown; amount?: unknown } | null = null;
-    try {
-      suggestion = r.suggestion_json ? JSON.parse(r.suggestion_json) : null;
-    } catch {
-      suggestion = null;
-    }
-    return { r, suggestion, pada: Date.parse(r.received_at ?? r.created_at) };
-  });
-  return semua
-    .filter((x) => x.r.status === "BARU")
-    .map(({ r, suggestion, pada }) => {
-      const kembar = suggestion
-        ? semua.find((y) => y.r.source !== r.source && y.suggestion?.type === suggestion.type && y.suggestion?.amount === suggestion.amount && Math.abs(y.pada - pada) <= INBOX_KEMBAR_MS)
-        : undefined;
-      return {
-        id: r.id, source: r.source, title: r.title, sender: r.sender, receivedAt: r.received_at ?? r.created_at, suggestion,
-        kembar: kembar ? { source: kembar.r.source, tersimpan: kembar.r.status === "DISIMPAN" } : null,
-      };
-    });
-};
 
 export async function handleMemberInbox(request: Request, env: Env, pathname: string) {
   const authResult = await requireSession(env, request);
@@ -41,13 +17,12 @@ export async function handleMemberInbox(request: Request, env: Env, pathname: st
   const [, , , , sub, action] = pathname.split("/");
   try {
     if (!sub && request.method === "GET") {
-      const kolom = "id, source, status, title, sender, suggestion_json, received_at, created_at";
-      const [baru, disimpan] = await env.DB.batch<BarisInbox>([
-        env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`).bind(userId),
-        env.DB.prepare(`SELECT ${kolom} FROM inbox_items WHERE user_id = ? AND status = 'DISIMPAN' AND created_at > ? ORDER BY created_at DESC LIMIT 100`)
+      const [baru, diputuskan] = await env.DB.batch<BarisInbox>([
+        env.DB.prepare(`SELECT ${KOLOM_INBOX} FROM inbox_items WHERE user_id = ? AND status = 'BARU' ORDER BY COALESCE(received_at, created_at) DESC LIMIT 100`).bind(userId),
+        env.DB.prepare(`SELECT ${KOLOM_INBOX} FROM inbox_items WHERE user_id = ? AND status IN ('DISIMPAN', 'DIABAIKAN') AND created_at > ? ORDER BY created_at DESC LIMIT 200`)
           .bind(userId, new Date(Date.now() - 7 * 86400_000).toISOString()),
       ]);
-      const items = susunInbox([...(baru.results ?? []), ...(disimpan.results ?? [])]);
+      const items = susunInbox([...(baru.results ?? []), ...(diputuskan.results ?? [])]);
       const email = await statusEmail(env.DB, userId).catch((error) => {
         if (tabelEmailBelumAda(error)) return null;
         throw error;
@@ -103,14 +78,16 @@ export async function handleMemberInbox(request: Request, env: Env, pathname: st
         const transactionId = String(payload.transactionId ?? "");
         const tx = await env.DB.prepare("SELECT id FROM transactions WHERE id = ? AND user_id = ?").bind(transactionId, userId).first();
         if (!tx) return json({ error: "Transaksi tidak ditemukan." }, { status: 404 });
-        await env.DB.prepare(`UPDATE inbox_items SET transaction_id = ? WHERE id = ? AND user_id = ? AND status = 'DISIMPAN'`)
+        const item = await env.DB.prepare(`UPDATE inbox_items SET transaction_id = ? WHERE id = ? AND user_id = ? AND status = 'DISIMPAN' RETURNING received_at`)
           .bind(transactionId, id, userId)
-          .run();
+          .first<{ received_at: string | null }>();
+        if (item?.received_at) await rapikanKembar(env.DB, userId, [item.received_at]);
         return json({ ok: true });
       }
       if (action === "ignore") {
-        await env.DB.prepare(`UPDATE inbox_items SET status = 'DIABAIKAN', decided_at = ? WHERE id = ? AND user_id = ? AND status = 'BARU'`)
-          .bind(nowIso(), id, userId)
+        const { gabungan } = await parseJson<{ gabungan?: unknown }>(request).catch(() => ({ gabungan: null }));
+        await env.DB.prepare(`UPDATE inbox_items SET status = 'DIABAIKAN', decided_at = ? WHERE id IN (?, ?) AND user_id = ? AND status = 'BARU'`)
+          .bind(nowIso(), id, typeof gabungan === "string" ? gabungan : id, userId)
           .run();
         return json({ ok: true });
       }

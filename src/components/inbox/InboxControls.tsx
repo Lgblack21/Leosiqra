@@ -22,6 +22,7 @@ export type InboxItem = {
   id: string;
   source?: string;
   kembar?: { source: string; tersimpan: boolean } | null;
+  gabungan?: { id: string; source: string; sender: string | null } | null;
   title: string | null;
   sender: string | null;
   receivedAt: string;

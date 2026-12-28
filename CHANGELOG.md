@@ -261,6 +261,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.77.1 | 28 Des 2026 | Bukti pembayaran tersimpan lebih aman |
 | 4.77.14 | 28 Des 2026 | Pengingat dan Leo lebih rapi |
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
+| 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -274,6 +275,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.79.0 — 2026-12-28 — Notifikasi dan email yang sama jadi satu kartu
+
+- **Satu transaksi, satu kartu.** Kalau notifikasi HP dan email bank membahas transaksi yang sama, di Kotak Masuk sekarang jadi satu kartu dan cukup disimpan sekali.
+- **Yang datang belakangan tidak muncul lagi.** Kalau kartunya sudah kamu simpan lalu pasangannya baru masuk, Leosiqra tahu itu transaksi yang sama.
+- **Yang meragukan tetap dipisah,** karena bisa saja memang dua transaksi dengan nominal sama. Tandanya "Mungkin kembar", dan terlihat tanpa perlu membuka kartunya.
 
 ## 4.78.0 — 2026-12-28 — Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi
 
