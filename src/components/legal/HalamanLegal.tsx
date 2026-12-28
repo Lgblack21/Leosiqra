@@ -6,6 +6,7 @@ import { CalendarDays, ChevronDown, FileText } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { Kaya } from '@/components/situs/Kaya';
+import { DataHalaman } from '@/components/situs/DataHalaman';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { hideDigitalPurchases } from '@/lib/storeBuild';
 import { setBahasa, useBahasa } from '@/lib/bahasaDepan';
@@ -223,6 +224,7 @@ export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React
 
   return (
     <div lang={b} className="situs flex min-h-screen flex-col bg-white text-slate-900">
+      <DataHalaman path={dok.path} nama={dok.judul.id} deskripsi={dok.intro.id} jenis={dok.path === '/contact' ? 'ContactPage' : 'WebPage'} />
       <Navbar />
       <main className="flex-1">
         <div className="bg-brand-soft px-5 pb-12 pt-32 sm:px-6 sm:pt-36">
