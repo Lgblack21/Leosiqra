@@ -18,10 +18,14 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.77.11 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 10 (profil, reset dan hapus akun, kategori, koin, admin).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+- **2026-12-28 — 4.77.12 (Worker saja), menunggu "gas": `index.ts` dipecah, bagian 11 (Kotak Masuk, laporan, wawasan, pengingat, notifikasi, saran, tautan Sheets/Calendar, logo, kabar).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
+  32 berkas baru di `cloudflare/src/{kotak-masuk,laporan,pengingat,notifikasi,akun,uang,investasi,dasar}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `kotak-masuk.test.mjs` (12 tes), `laporan.test.mjs` (16), dan `pengingat.test.mjs` (11) dibuat dari kode lama. Jam server bisa diatur di tes lewat `s.jam()`.
+  Belum: email bank sungguhan lewat Cloudflare Email Routing, email Resend, dan push ke HP. Di tes diganti jawaban palsu.
+  Ketahuan, belum diubah: pengingat kartu kredit dan ringkasan kemarin bisa dobel kalau Cloudflare menjalankan jadwalnya dua kali.
+  Berikutnya: promo (Discord, Telegram, IG, FB, YouTube) dan pintu masuk server. Tes dulu, baru dipisah.
+- **2026-12-28 — 4.77.11 (Worker saja), LIVE 28 Des (PR 124, deploy #363): `index.ts` dipecah, bagian 10 (profil, reset dan hapus akun, kategori, koin, admin).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   17 berkas baru di `cloudflare/src/{akun,uang,langganan,admin,dompet-bersama}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `profil.test.mjs` (10 tes) dan `koin-admin.test.mjs` (10 tes) dibuat dari kode lama.
   Belum: hapus gambar Cloudinary dan email Resend sungguhan, di tes diganti jawaban palsu.
-  Berikutnya: Kotak Masuk, insight, laporan dan email, pengingat, notifikasi, feed, promo. Tes dulu, baru dipisah.
 - **2026-12-28 — 4.77.10 (Worker saja), LIVE 28 Des (PR 123, deploy #362): `index.ts` dipecah, bagian 9 (Dompet Bersama dan MCP).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   22 berkas baru di `cloudflare/src/{dompet-bersama,mcp,laporan}/`. Kode hanya dipindah. **PR lain yang mengubah bagian ini di `index.ts` harus dipindah ke berkas barunya.** `dompet-bersama.test.mjs` (6 tes) dan `mcp.test.mjs` (12 tes) dibuat dari kode lama.
   Belum: sambungan sungguhan dari Claude atau ChatGPT.

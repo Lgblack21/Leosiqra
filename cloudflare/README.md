@@ -7,7 +7,7 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/index.ts` | Pintu masuk server dan API yang belum dipisah |
 | `src/dasar/` | Alat umum: jawaban HTTP, tanggal, kripto, batas percobaan, paket, bahasa |
 | `src/akun/` | Login, sesi, Google, 2FA, sandi, perangkat, kunci aplikasi, preferensi, profil, setup awal, privasi, reset dan hapus akun |
-| `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs, kategori, mata uang |
+| `src/uang/` | Transaksi, transfer, hutang, impor/ekspor, rekening, kartu, budget, kurs, kategori, mata uang, logo bank, tautan Sheets dan Calendar |
 | `src/langganan/` | Harga paket, pembayaran member, koin LSQ, kode teman, Langgananku |
 | `src/admin/` | Persetujuan pembayaran, pengguna, koin, pengaturan, log admin |
 | `src/ai/` | Chat Leo, baca struk dan teks, suara, pindai kartu, jatah harian, kunci OpenRouter |
@@ -22,14 +22,16 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/barang/` | Barangku: barang, foto, scan, taksir harga, iklan jual, pengingat garansi |
 | `src/koleksi/` | Koleksiku: kartu Pokémon, inventaris Steam, nilai harian, kabar harga |
 | `src/teduh/` | Teduh: murattal, jadwal sholat, Alkitab dan suaranya, hari libur |
-| `src/notifikasi/` | Notifikasi push, Telegram, Discord |
-| `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar |
+| `src/notifikasi/` | Notifikasi push, riwayat lonceng, saran dan kritik, Telegram, Discord |
+| `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar, kabar ekonomi |
 | `src/tabungan/` | Setoran, penarikan, dan target tabungan |
 | `src/promo/` | Izin rute promosi |
 | `src/usaha/` | Usahaku: katalog, kas, penjualan, stok, pelanggan, akun tim, webhook, dan `pinjaman*.ts` |
 | `src/dompet-bersama/` | Dompet Bersama: dompet, catatan, budget, undangan, anggota |
 | `src/mcp/` | Sambungan ke AI luar (MCP): token, OAuth, alat uang dan Usahaku |
-| `src/laporan/` | Hitungan laporan bulanan |
+| `src/laporan/` | Laporan bulanan lewat email, kirim data ke email, wawasan bulanan dan mingguan, tantangan |
+| `src/kotak-masuk/` | Kotak Masuk: usulan dari notifikasi HP dan email bank |
+| `src/pengingat/` | Pengingat buatan sendiri, tutup hari, tagihan, hutang, langganan, kartu, anggaran, masa aktif, SPT |
 | `tes/` | Tes otomatis |
 | `migrations/` | Perubahan database, dijalankan lewat D1 Console |
 | `schema-production.sql` | Skema database produksi |
@@ -63,7 +65,7 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Transaksi dan rekening dari kiriman harus dicek milik user yang login (`assertOwnAccounts`).
 - Mata uang impor ikut rekening, bukan dari kiriman. Impor tidak mengubah saldo.
 - Harga, paket, durasi, dan identitas pembayaran diambil dari server, bukan dari kiriman member.
-- Koin LSQ hanya berubah lewat `langganan/koin.ts`, `langganan/belanja-koin.ts`, dan helper koin di `index.ts`, jangan `INSERT` ke `coin_ledger` langsung. LSQ tidak bisa dicairkan atau dikirim ke user lain.
+- Koin LSQ hanya berubah lewat `langganan/koin.ts`, `langganan/belanja-koin.ts`, `langganan/referral.ts`, `admin/koin.ts`, dan `akun/tutup-composio.ts`, jangan `INSERT` ke `coin_ledger` langsung. LSQ tidak bisa dicairkan atau dikirim ke user lain.
 - Langganan yang dibayar pakai LSQ tidak dapat bonus LSQ.
 - Transaksi setor/ambil Usahaku hanya diubah dari Usahaku › Kas supaya saldo usaha ikut menyesuaikan.
 - D1 membatasi 100 parameter per query.
@@ -112,4 +114,18 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Profil developer dan identitas pengelola hanya bisa diubah superadmin.
 - Ganti nama kategori mengubah transaksi, budget, dan jadwal rutin dalam satu `batch`. Nama sistem (hutang, transfer, tabungan, investasi) tidak boleh dipakai.
 - `CATEGORY_TEMPLATE` di `uang/template-kategori.ts` harus sama dengan `src/lib/defaultCategories.ts`, dan hanya menambah, tidak pernah mengubah kategori yang sudah ada.
+- Usulan di Kotak Masuk tidak pernah langsung jadi transaksi. User yang menyimpan atau mengabaikannya, supaya tidak dobel dengan catatan manual.
+- Teks notifikasi HP dan isi email tidak disimpan. Email berisi kode rahasia dibuang sebelum disimpan atau dikirim ke AI, dan tanpa izin AI usulannya kosong.
+- Kata sandi salah saat membuka alamat email dijawab 400, bukan 401, karena 401 membuat aplikasi mengira sesinya habis.
+- Tautan Sheets dan Calendar bisa dibaca siapa pun yang memegangnya. Jawaban untuk tautan salah, putus, dan akun nonaktif harus sama persis, dan keberlakuannya dicek lagi tepat sebelum data dikirim.
+- Laporan bulanan mati secara bawaan. Tautan berhenti dengan GET hanya menampilkan tombol, karena pemindai email ikut membuka tautan. Yang mematikan POST.
+- Kirim data ke email selalu ke email akun, 2 kali sehari per orang dan 25 sehari untuk semua, karena kuota Resend dipakai bersama kode masuk dan reset sandi. Jatahnya dicatat di `monthly_report_log` dengan `period` berawalan `data/`.
+- Kalimat pembuka email laporan tidak memuat angka, karena tampil di notifikasi HP.
+- Beli dan jual investasi tidak dihitung sebagai pemasukan atau pengeluaran di laporan, wawasan, dan tantangan.
+- Pengingat mengklaim barisnya dengan `UPDATE` bersyarat sebelum mengirim, supaya jadwal yang jalan dua kali tidak mengirim dobel. Pengecualian: kartu, SPT, dan ringkasan kemarin belum punya klaim.
+- `due_at` pengingat dibandingkan sebagai teks, jadi tahunnya dibatasi 2000 sampai 2100.
+- Lama simpan data teknis di `dasar/bersih-harian.ts` harus sama dengan Kebijakan Privasi.
+- Isi laporan AI dari user tidak dikirim ke Telegram, cukup dibaca di panel admin. Email pengirim disamarkan.
+- Logo hanya diambil untuk domain di `dasar/logo.ts`. Kabar ekonomi ditampilkan apa adanya dari sumbernya, tidak ditulis ulang AI.
+- `BANK_LOGO_ENTRIES` di `uang/logo-bank.ts` salinan dari `src/lib/indonesianBanks.ts`.
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
