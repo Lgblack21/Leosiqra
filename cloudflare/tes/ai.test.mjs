@@ -51,6 +51,15 @@ describe("chat Leo", () => {
     assert.equal((await orang.get("/api/member/ai/chat/history")).data.item, null);
   });
 
+  test("dua pesan pertama yang dikirim bersamaan sama-sama tersimpan", async () => {
+    const orang = await member();
+    const jawaban = await Promise.all([tanya(orang, "pertama"), tanya(orang, "kedua")]);
+    assert.deepEqual(jawaban.map((j) => j.status), [200, 200]);
+    const { item } = (await orang.get("/api/member/ai/chat/history")).data;
+    const pesan = item.messages.filter((p) => p.role === "user").map((p) => p.content);
+    assert.deepEqual(pesan.sort(), ["kedua", "pertama"]);
+  });
+
   test("jatah harian tidak bisa dilewati walau dikirim bersamaan", async () => {
     const orang = await member();
     await tanya(orang);

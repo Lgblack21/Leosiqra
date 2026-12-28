@@ -259,6 +259,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.76.1 | 28 Des 2026 | Info pengelola lebih ringkas |
 | 4.77.0 | 28 Des 2026 | Laporkan jawaban AI yang salah |
 | 4.77.1 | 28 Des 2026 | Bukti pembayaran tersimpan lebih aman |
+| 4.77.14 | 28 Des 2026 | Pengingat dan Leo lebih rapi |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -272,6 +273,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.77.14 — 2026-12-28 — Pengingat dan Leo lebih rapi
+
+- Dua pesan pertama ke Leo yang terkirim hampir bersamaan sekarang sama-sama dijawab dan tersimpan.
+- Pengingat tagihan kartu kredit, ringkasan kemarin, dan pengingat SPT dijaga supaya tidak terkirim dua kali.
+- Catat cepat tanpa kategori sekarang masuk ke Lainnya, tidak lagi gagal.
 
 ## 4.77.1 — 2026-12-28 — Bukti pembayaran tersimpan lebih aman
 

@@ -123,7 +123,7 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - Kirim data ke email selalu ke email akun, 2 kali sehari per orang dan 25 sehari untuk semua, karena kuota Resend dipakai bersama kode masuk dan reset sandi. Jatahnya dicatat di `monthly_report_log` dengan `period` berawalan `data/`.
 - Kalimat pembuka email laporan tidak memuat angka, karena tampil di notifikasi HP.
 - Beli dan jual investasi tidak dihitung sebagai pemasukan atau pengeluaran di laporan, wawasan, dan tantangan.
-- Pengingat mengklaim barisnya dengan `UPDATE` bersyarat sebelum mengirim, supaya jadwal yang jalan dua kali tidak mengirim dobel. Pengecualian: kartu, SPT, dan ringkasan kemarin belum punya klaim.
+- Pengingat mengklaim barisnya dengan `UPDATE` bersyarat sebelum mengirim, supaya jadwal yang jalan dua kali tidak mengirim dobel. Ringkasan kemarin mengklaim semua penerimanya dalam satu `UPDATE … RETURNING`, dan pengingat SPT memakai penanda di R2 (`pengingat/spt-<tanggal>`).
 - `due_at` pengingat dibandingkan sebagai teks, jadi tahunnya dibatasi 2000 sampai 2100.
 - Lama simpan data teknis di `dasar/bersih-harian.ts` harus sama dengan Kebijakan Privasi.
 - Isi laporan AI dari user tidak dikirim ke Telegram, cukup dibaca di panel admin. Email pengirim disamarkan.
@@ -139,4 +139,5 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - `promoHookToken` harus sama dengan hitungan di `promo/setup-webhook.mjs`.
 - Workers Free membatasi 5 cron per akun, jadi satu cron tiap menit membagi tugas menurut menitnya. Cabang itu harus berhenti dengan `return` sebelum tugas harian.
 - API, OAuth, dan MCP dijawab `no-store` kecuali rutenya mengatur sendiri, supaya data keuangan tidak tersimpan di perangkat bersama.
+- Kiriman realtime tidak boleh ditunggu (`await`), karena perangkat yang diam bisa menahan penyimpanan transaksi.
 - `RealtimeRoom` harus tetap diekspor dari `index.ts`, karena `wrangler.toml` mencarinya di sana.

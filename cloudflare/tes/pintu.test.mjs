@@ -81,4 +81,19 @@ describe("kabar langsung antarperangkat", () => {
   test("butuh login", async () => {
     assert.equal((await s.pengunjung().get("/api/realtime")).status, 401);
   });
+
+  test("hanya sampai ke perangkat pemiliknya, dan pendengar yang diam tidak menahan transaksi", { timeout: 20_000 }, async () => {
+    const [orang, lain] = await Promise.all([s.member(), s.member()]);
+    const [milik, milikLain, diam] = await Promise.all([s.dengar(orang), s.dengar(lain), s.dengar(orang)]);
+    assert.match(await milik.baca(), /event: ready/);
+    assert.match(await milikLain.baca(), /event: ready/);
+    const catat = async (siapa) =>
+      siapa.post("/api/member/quick-transaction", { type: "pengeluaran", amount: 1_000, category: "Makan", account_id: await s.rekening(siapa) });
+    assert.deepEqual([(await catat(orang)).status, (await catat(orang)).status], [201, 201]);
+    assert.ok((await milik.baca()).includes(orang.id));
+    assert.equal((await catat(lain)).status, 201);
+    const kabar = await milikLain.baca();
+    assert.ok(kabar.includes(lain.id) && !kabar.includes(orang.id));
+    await Promise.all([milik.tutup(), milikLain.tutup(), diam.tutup()]);
+  });
 });

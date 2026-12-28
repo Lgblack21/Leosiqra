@@ -1,9 +1,16 @@
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createECDH, randomBytes, randomUUID } from "node:crypto";
+import { Response } from "miniflare";
 import { siapkanServer } from "./alat.mjs";
 
-const s = siapkanServer();
+const kunci = () => {
+  const pasangan = createECDH("prime256v1");
+  pasangan.generateKeys();
+  return { publik: pasangan.getPublicKey("base64url"), rahasia: pasangan.getPrivateKey("base64url") };
+};
+const vapid = kunci();
+const s = siapkanServer({ VAPID_PUBLIC_KEY: vapid.publik, VAPID_PRIVATE_KEY: vapid.rahasia });
 const TIAP_MENIT = "* * * * *";
 const HARIAN = "0 3 * * *";
 const TENGAH_MALAM = "1 17 * * *";
@@ -128,14 +135,18 @@ describe("pengingat otomatis", () => {
     await s.ubah("INSERT INTO accounts (id, user_id, name, type, balance, currency, payload_json, created_at, updated_at) VALUES (?, ?, 'Kartu Tes', 'Credit Card', -750000, 'IDR', '{\"statementDay\":25,\"dueDay\":13}', 'x', 'x')", kartu, orang.id);
     await s.catat(orang, "pengeluaran", 250_000, "Belanja", "2027-03-02", { account_id: kartu });
     await jalankan(HARIAN, RABU);
+    await jalankan(HARIAN, RABU, 1);
     const isi = await s.notif(orang);
     const cari = (awal) => isi.filter((n) => n.title.startsWith(awal));
     assert.deepEqual(
       [cari("📅").map((n) => n.title), cari("⏰").map((n) => [n.title, n.body.includes("600.000")]), cari("💳").map((n) => n.title), cari("⏳").map((n) => n.title), cari("💸")],
       [["📅 Internet Rp 300.000 — 3 hari lagi (13/03)"], [["⏰ Hutang ke Budi jatuh tempo besok", true]], ["💳 Bulanan Rp 54.000 ditagih besok"], ["⏳ Masa coba Coba habis lusa"], []],
     );
-    assert.ok(cari("Tagihan Kartu Tes jatuh tempo 3 hari lagi").every((n) => n.body.includes("500.000")));
-    assert.ok(cari("Tagihan Kartu Tes").length >= 1);
+    assert.deepEqual(cari("Tagihan Kartu Tes").map((n) => [n.title, n.body.includes("500.000")]), [["Tagihan Kartu Tes jatuh tempo 3 hari lagi", true]]);
+    await jalankan(HARIAN, "2027-03-12T03:00:00.000Z");
+    assert.equal((await judul(orang)).filter((j) => j === "Tagihan Kartu Tes jatuh tempo besok").length, 1);
+    const { payload_json: setelan } = await s.satu("SELECT payload_json FROM accounts WHERE id = ?", kartu);
+    assert.deepEqual([JSON.parse(setelan).statementDay, JSON.parse(setelan).dueDay], [25, 13]);
     assert.deepEqual(await judul(diam), []);
   });
 
@@ -147,6 +158,21 @@ describe("pengingat otomatis", () => {
     assert.deepEqual(await judul(orang), ["⏳ Paket PRO kamu habis 3 hari lagi", "⏳ Paket PRO kamu habis besok"]);
   });
 
+  test("batas lapor SPT dikabarkan sekali walau jadwal jalan dua kali", async () => {
+    const orang = await s.member();
+    const endpoint = "https://fcm.googleapis.com/fcm/send/tes-spt";
+    s.palsu[endpoint] = () => new Response(null, { status: 201 });
+    await s.ubah("INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'x', 'x')", randomUUID(), orang.id, endpoint, kunci().publik, randomBytes(16).toString("base64url"));
+    s.keluar.length = 0;
+    const terkirim = () => s.keluar.filter((k) => k.url === endpoint).length;
+    await jalankan(TENGAH_MALAM, "2027-03-18T17:01:00.000Z");
+    assert.equal(terkirim(), 0);
+    await jalankan(TENGAH_MALAM, "2027-03-19T17:01:00.000Z");
+    await jalankan(TENGAH_MALAM, "2027-03-19T17:01:00.000Z", 1);
+    assert.equal(terkirim(), 1);
+    await s.ubah("DELETE FROM push_subscriptions WHERE user_id = ?", orang.id);
+  });
+
   test("ringkasan kemarin, wawasan Senin, dan rekap bulanan", async () => {
     const [orang, diam] = await Promise.all([s.member(), s.member()]);
     for (const jenis of ["summary", "weekly", "monthly"]) await matikan(diam, jenis);
@@ -155,6 +181,7 @@ describe("pengingat otomatis", () => {
       await s.catat(o, "pengeluaran", 100_000, "Makan", "2027-02-18");
       await s.catat(o, "pengeluaran", 200_000, "Makan", "2027-02-28T05:00:00.000Z");
     }
+    await jalankan(TENGAH_MALAM, "2027-02-28T17:01:00.000Z");
     await jalankan(TENGAH_MALAM, "2027-02-28T17:01:00.000Z", 1);
     assert.deepEqual((await s.notif(orang)).map((n) => [n.title, n.body]), [["Ringkasan Kemarin", "Pengeluaran Rp 200.000"]]);
     await jalankan(HARIAN, SENIN);

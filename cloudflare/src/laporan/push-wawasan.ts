@@ -27,14 +27,22 @@ export const sendDailySummaryNotifications = async (env: Env) => {
     totalsByUser.set(row.user_id, entry);
   }
 
-  const { results: optedOut } = await env.DB.prepare(
-    `SELECT id FROM users WHERE json_valid(metadata_json) AND json_extract(metadata_json, '$.prefs.notify.summary') = 0`
-  ).all<{ id: string }>();
-  const skip = new Set((optedOut ?? []).map((r) => r.id));
+  const penerima = [...totalsByUser].filter(([, totals]) => totals.pengeluaran > 0 || totals.pemasukan > 0).map(([userId]) => userId);
+  if (!penerima.length) return;
+  const hari = startOfWibDay.toISOString();
+  const { results: diklaim } = await env.DB.prepare(
+    `UPDATE users SET metadata_json = json_set(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{}' END, '$.prefs.summarySent', ?1)
+      WHERE id IN (SELECT value FROM json_each(?2))
+        AND COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.prefs.notify.summary') END, 1) <> 0
+        AND COALESCE(CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.prefs.summarySent') END, '') <> ?1
+      RETURNING id`
+  )
+    .bind(hari, JSON.stringify(penerima))
+    .all<{ id: string }>();
+  const kirimKe = new Set((diklaim ?? []).map((r) => r.id));
 
   for (const [userId, totals] of totalsByUser) {
-    if (totals.pengeluaran <= 0 && totals.pemasukan <= 0) continue;
-    if (skip.has(userId)) continue;
+    if (!kirimKe.has(userId)) continue;
     try {
       let body = `Pengeluaran ${formatRupiahForPush(totals.pengeluaran)}`;
       if (totals.pemasukan > 0) {

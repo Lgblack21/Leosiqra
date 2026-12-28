@@ -56,6 +56,15 @@ export const sendCreditCardDueReminders = async (env: Env) => {
       const cycle = computeCardCycle(used, flows, settings, today);
       if (!cycle || cycle.amountDue <= 0 || !cardReminderDays(settings.reminderDays).has(cycle.daysUntilDue)) continue;
 
+      const tanda = `${cycle.dueDate}/${cycle.daysUntilDue}`;
+      const klaim = await env.DB.prepare(
+        `UPDATE accounts SET payload_json = json_set(payload_json, '$.pengingatTagihan', ?)
+          WHERE id = ? AND json_valid(payload_json) AND COALESCE(json_extract(payload_json, '$.pengingatTagihan'), '') <> ?`
+      )
+        .bind(tanda, card.id, tanda)
+        .run();
+      if (!klaim.meta.changes) continue;
+
       const currency = card.currency || "IDR";
       const when = cycle.daysUntilDue === 0 ? "hari ini" : cycle.daysUntilDue === 1 ? "besok" : `${cycle.daysUntilDue} hari lagi`;
       const [y, m, d] = cycle.dueDate.split("-").map(Number);

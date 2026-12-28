@@ -207,7 +207,7 @@ export async function handleQuickTransaction(request: Request, env: Env) {
            account_id, date, display_date, note, status, created_at, updated_at
          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, ?)`
       ).bind(
-        id, userId, type, amount, amountIdr, payload.category?.trim() || null, payload.sub_category?.trim() || null,
+        id, userId, type, amount, amountIdr, payload.category?.trim() || "Lainnya", payload.sub_category?.trim() || null,
         currency, match.id, date, date, payload.note?.trim() || null, now, now
       ),
       ...quickTxBalanceStatements(env, userId, id, match.id, type, amount),

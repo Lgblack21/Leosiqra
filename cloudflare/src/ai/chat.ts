@@ -94,35 +94,34 @@ export async function handleAiChat(request: Request, env: Env) {
     return json({ error: "AI lagi ada gangguan sebentar. Coba kirim ulang ya." }, { status: 502 });
   }
 
-  nextMessages.push(
+  const userId = authResult.session.user.id;
+  const giliran = [
     { role: "user", content: payload.prompt, createdAt: nowIso() },
-    { role: "assistant", content: answer, createdAt: nowIso() }
-  );
-  if (nextMessages.length > 200) nextMessages.splice(0, nextMessages.length - 200);
-
-  if (existing) {
-    if (useLegacyAiChatSchema || !("id" in existing)) {
-      await env.DB.prepare("UPDATE ai_chats SET messages_json = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?")
-        .bind(JSON.stringify(nextMessages), authResult.session.user.id)
-        .run();
-    } else {
-      await env.DB.prepare("UPDATE ai_chats SET messages_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-        .bind(JSON.stringify(nextMessages), existing.id)
-        .run();
-    }
-  } else if (useLegacyAiChatSchema) {
-    await env.DB.prepare(
-      "INSERT INTO ai_chats (user_id, messages_json, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)"
+    { role: "assistant", content: answer, createdAt: nowIso() },
+  ];
+  let messages = [...nextMessages, ...giliran].slice(-200);
+  let baru = !existing;
+  if (baru) {
+    const kolom = useLegacyAiChatSchema ? "" : "id, ";
+    const nilai = useLegacyAiChatSchema ? [] : [generateId()];
+    const hasil = await env.DB.prepare(
+      `INSERT INTO ai_chats (${kolom}user_id, messages_json, updated_at)
+       SELECT ${nilai.map(() => "?, ").join("")}?, ?, CURRENT_TIMESTAMP
+        WHERE NOT EXISTS (SELECT 1 FROM ai_chats WHERE user_id = ?)`
     )
-      .bind(authResult.session.user.id, JSON.stringify(nextMessages))
+      .bind(...nilai, userId, JSON.stringify(messages), userId)
       .run();
-  } else {
-    await env.DB.prepare(
-      "INSERT INTO ai_chats (id, user_id, messages_json, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)"
-    )
-      .bind(generateId(), authResult.session.user.id, JSON.stringify(nextMessages))
+    baru = hasil.meta.changes > 0;
+    if (!baru) {
+      const lain = await env.DB.prepare("SELECT messages_json FROM ai_chats WHERE user_id = ?").bind(userId).first<{ messages_json: string }>();
+      messages = [...(JSON.parse(lain?.messages_json || "[]") as typeof nextMessages), ...giliran].slice(-200);
+    }
+  }
+  if (!baru) {
+    await env.DB.prepare("UPDATE ai_chats SET messages_json = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?")
+      .bind(JSON.stringify(messages), userId)
       .run();
   }
 
-  return json({ answer, messages: nextMessages });
+  return json({ answer, messages });
 }

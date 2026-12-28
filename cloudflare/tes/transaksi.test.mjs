@@ -20,6 +20,14 @@ describe("catat cepat", () => {
     assert.deepEqual(daftar.map((t) => t.amount).sort((a, b) => a - b), [25_000, 40_000]);
   });
 
+  test("tanpa kategori tetap tercatat sebagai Lainnya", async () => {
+    const orang = await s.member();
+    const rekening = await s.rekening(orang, 100_000);
+    for (const category of [undefined, " "]) assert.equal((await cepat(orang, rekening, { category })).status, 201);
+    assert.deepEqual((await orang.get("/api/member/transactions")).data.items.map((t) => t.category), ["Lainnya", "Lainnya"]);
+    assert.equal(await s.saldo(rekening), 50_000);
+  });
+
   test("kiriman yang sama tidak tercatat dua kali", async () => {
     const orang = await s.member();
     const rekening = await s.rekening(orang, 100_000);
