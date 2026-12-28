@@ -77,7 +77,7 @@ crons = ["0 3 * * *", "1 17 * * *", "* * * * *"]
 [vars]
 APP_NAME = "Leosiqra"
 # "1" = bukti bayar lama di Cloudinary disalin ke R2, lalu aslinya dihapus (tiap jam, lihat bukti-bayar.ts).
-PINDAHKAN_BUKTI_LAMA = "0"
+PINDAHKAN_BUKTI_LAMA = "1"
 APP_ENV = "production"
 APP_URL = "https://www.leosiqra.com"
 SESSION_COOKIE_NAME = "leosiqra_session"
