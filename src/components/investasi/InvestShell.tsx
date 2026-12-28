@@ -40,6 +40,13 @@ export function InvestShell({ kembali = '/dashboard' }: { kembali?: string }) {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
   useEffect(() => {
+    if (window.location.hash !== '#pasar') return;
+    const jeda = [600, 1600].map((ms) =>
+      setTimeout(() => document.getElementById('pasar')?.scrollIntoView({ block: 'start' }), ms),
+    );
+    return () => jeda.forEach(clearTimeout);
+  }, []);
+  useEffect(() => {
     let alive = true;
     cloudflareApi<{ items?: KabarItem[]; scanned?: number; relevant?: number }>('/api/member/kabar')
       .then((r) => alive && setKabar({ items: r.items ?? [], error: false, scanned: r.scanned, relevant: r.relevant }))

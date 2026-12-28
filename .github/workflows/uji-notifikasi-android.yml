@@ -44,7 +44,8 @@ jobs:
           cache: gradle
       - run: npm ci
       - name: Capacitor sync
-        run: npx cap sync android
+        run: |
+          npx cap sync android
           chmod +x android/gradlew
       - name: Nyalakan KVM
         run: |

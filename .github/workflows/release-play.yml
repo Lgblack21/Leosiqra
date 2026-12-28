@@ -111,7 +111,8 @@ jobs:
       - name: Capacitor sync (penanda Play)
         env:
           LEOSIQRA_STORE: play
-        run: npx cap sync android
+        run: |
+          npx cap sync android
           grep -q 'LeosiqraStore/play' android/app/src/main/assets/capacitor.config.json || { echo "::error::Penanda Play tidak masuk ke capacitor.config.json"; exit 1; }
           test -f android/app/google-services.json || { echo "::error::android/app/google-services.json tidak ada — push tidak akan jalan"; exit 1; }
 
