@@ -1,4 +1,5 @@
 import type { Bahasa } from '@/lib/bahasaDepan';
+import type { KunciArtikel } from './artikelLibur';
 
 const KATEGORI: Record<string, readonly [en: string, zh: string]> = {
   'Makanan & Minuman': ['Food & Drinks', '餐饮'],
@@ -78,26 +79,28 @@ const KATEGORI: Record<string, readonly [en: string, zh: string]> = {
 export const namaKategori = (nama: string, b: Bahasa) =>
   b === 'id' || !Object.hasOwn(KATEGORI, nama) ? nama : KATEGORI[nama][b === 'en' ? 0 : 1];
 
-const LIBUR: [RegExp, en: string, zh: string][] = [
-  [/imlek/i, 'Chinese New Year', '春节'],
-  [/nyepi/i, 'Nyepi (Day of Silence)', '静居日'],
-  [/muhar+am|tahun baru islam/i, 'Islamic New Year', '伊斯兰教新年'],
-  [/isra/i, "Isra Mi'raj", '登霄节'],
-  [/idul ?fitri/i, 'Eid al-Fitr', '开斋节'],
-  [/idul ?adha/i, 'Eid al-Adha', '宰牲节'],
-  [/maulid/i, "Prophet Muhammad's Birthday", '圣纪节'],
-  [/wafat/i, 'Good Friday', '耶稣受难日'],
-  [/paskah|kebangkitan/i, 'Easter Sunday', '复活节'],
-  [/kenaikan/i, 'Ascension Day', '耶稣升天节'],
-  [/natal|kelahiran yesus/i, 'Christmas', '圣诞节'],
-  [/waisak/i, 'Vesak Day', '卫塞节'],
-  [/buruh/i, 'Labour Day', '劳动节'],
-  [/pancasila/i, 'Pancasila Day', '潘查希拉日'],
-  [/kemerdekaan/i, 'Independence Day', '印尼独立日'],
-  [/tahun baru/i, "New Year's Day", '元旦'],
+const LIBUR: [RegExp, kunci: KunciArtikel, en: string, zh: string][] = [
+  [/imlek/i, 'imlek', 'Chinese New Year', '春节'],
+  [/nyepi/i, 'nyepi', 'Nyepi (Day of Silence)', '静居日'],
+  [/muhar+am|tahun baru islam/i, 'hijri', 'Islamic New Year', '伊斯兰教新年'],
+  [/isra/i, 'isra', "Isra Mi'raj", '登霄节'],
+  [/idul ?fitri/i, 'idulfitri', 'Eid al-Fitr', '开斋节'],
+  [/idul ?adha/i, 'iduladha', 'Eid al-Adha', '宰牲节'],
+  [/maulid/i, 'maulid', "Prophet Muhammad's Birthday", '圣纪节'],
+  [/wafat/i, 'wafat', 'Good Friday', '耶稣受难日'],
+  [/paskah|kebangkitan/i, 'paskah', 'Easter Sunday', '复活节'],
+  [/kenaikan/i, 'kenaikan', 'Ascension Day', '耶稣升天节'],
+  [/natal|kelahiran yesus/i, 'natal', 'Christmas', '圣诞节'],
+  [/waisak/i, 'waisak', 'Vesak Day', '卫塞节'],
+  [/buruh/i, 'buruh', 'Labour Day', '劳动节'],
+  [/pancasila/i, 'pancasila', 'Pancasila Day', '潘查希拉日'],
+  [/kemerdekaan/i, 'merdeka', 'Independence Day', '印尼独立日'],
+  [/tahun baru/i, 'tahunbaru', "New Year's Day", '元旦'],
 ];
 
 export const namaLibur = (nama: string, b: Bahasa) => {
   const hit = b === 'id' ? undefined : LIBUR.find(([re]) => re.test(nama));
-  return hit ? hit[b === 'en' ? 1 : 2] : nama;
+  return hit ? hit[b === 'en' ? 2 : 3] : nama;
 };
+
+export const kunciLibur = (nama: string) => LIBUR.find(([re]) => re.test(nama))?.[1] ?? null;
