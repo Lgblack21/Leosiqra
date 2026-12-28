@@ -400,7 +400,9 @@ const aturKoin = (t, tk) => {
   if (!ada) return;
   koin.s.forEach((s, i) => {
     const uu = (s.u + t * 0.05) % 1, z = -26 + uu * 36, w = z * 0.22 + t * 0.35 + (i & 1) * Math.PI, hilang = tk - 0.1 + rnd[i] * 0.5;
-    dm.position.set(Math.cos(w) * 1.15 + Math.cos(s.a) * s.r * 0.75, Math.sin(w) * 0.95 + Math.sin(s.a) * s.r * 0.7, z);
+    const kx = Math.cos(w) * 1.15 + Math.cos(s.a) * s.r * 0.75, ky = Math.sin(w) * 0.95 + Math.sin(s.a) * s.r * 0.7;
+    const jarak = Math.hypot(kx, ky) + 1e-3, sisih = Math.max(1, (2.1 * ss(-1, 5, z)) / jarak);
+    dm.position.set(kx * sisih, ky * sisih, z);
     dm.rotation.set(s.rx + t * s.vx, s.ry + t * s.vy, 0);
     dm.scale.setScalar(s.k * ss(-1.4, 0.5, t) * (1 - ss(hilang, hilang + 0.8, t)) * ss(-26, -16, z) + 1e-4);
     dm.updateMatrix();
