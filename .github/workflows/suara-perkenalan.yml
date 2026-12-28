@@ -1,0 +1,33 @@
+name: Suara video perkenalan
+on:
+  push:
+    branches: [claude/project-thread-434yi8]
+    paths: [.github/workflows/suara-perkenalan.yml]
+permissions:
+  contents: read
+jobs:
+  suara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      K: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - run: |
+          cat > s.mjs <<'J'
+          const K = process.env.K, B = "https://generativelanguage.googleapis.com/v1beta/";
+          const { daftar, kerja } = {"daftar": ["voices?language_code=id&pageSize=100", "voices?language_code=id-ID&pageSize=100"], "kerja": [["g-Vindemiatrix", "Vindemiatrix", "", "Setiap hari, uang kita bergerak. Masuk, keluar, pindah tangan. <short pause> Padahal, di balik setiap angkanya, ada hidup yang lagi kamu bangun. <short pause> Rumah pertama. Usaha sendiri. Atau perjalanan yang udah lama kamu tunda. <breath> Nah, sekarang kamu bisa lihat semuanya dengan jelas. Kenalin, ini Leo Sikra. <short pause> Semua catatan uangmu, ada di satu tempat. Di layar besar waktu kamu lagi bikin rencana, atau di HP, ke mana pun kamu pergi. <short pause> Kamu yang pegang arahnya. <short pause> Leo Sikra. Uangmu, arahmu. Yuk, mulai di Leo Sikra dot kom."]]};
+          const h = { "content-type": "application/json", "x-goog-api-key": K };
+          const rapi = (s) => s.replaceAll(K || "-----", "***").slice(0, 700).replace(/\s+/g, " ");
+          console.log("KUNCI", K ? "ada" : "tidak ada");
+          for (const q of daftar) { const r = await fetch(B + q, { headers: h }); console.log("DAFTAR", q, r.status, r.ok ? JSON.stringify(await r.json()).slice(0, 30000) : rapi(await r.text())); }
+          for (const [nama, voiceName, style, text] of kerja) {
+            for (let c = 0; c < 2; c++) {
+              const r = await fetch(B + "models/gemini-3.8-flash-tts:generateContent", { method: "POST", headers: h, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text, ...(style ? { speech_metadata: { style } } : {}) }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }) });
+              if (!r.ok) { console.log("TOLAK", nama, r.status, rapi(await r.text())); if (r.status === 429 && !c) { await new Promise((z) => setTimeout(z, 35000)); continue; } break; }
+              const j = await r.json(), d = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+              if (!d) { console.log("TOLAK", nama, rapi(JSON.stringify(j))); break; }
+              console.log(`TIPE ${nama} ${d.mimeType}\nMULAI ${nama}\n${d.data.match(/.{1,4000}/g).join("\n")}\nSELESAI`); break;
+            }
+          }
+          J
+          node s.mjs
