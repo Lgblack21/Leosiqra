@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-28 (web live 4.77.15; aplikasi live 1.3.0)
+Terakhir diperbarui: 2026-12-28 (web live 4.78.0; aplikasi live 1.4.0)
 
 ## Siapa sedang kerja
 
@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — 4.78.0 (web) + Aplikasi 1.4.0 (native), menunggu "gas": Android dan iPhone siap terbit.** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-434yi8`.
+- **2026-12-28 — 4.78.0 (web) + Aplikasi 1.4.0 (native), LIVE 28 Des (PR 132, deploy #369): Android dan iPhone siap terbit.** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-434yi8`.
   Native: `BerkasPlugin` (simpan, bagikan, cetak) di Android dan iPhone, `BilahSistemPlugin` iPhone, halaman galat (`aplikasi-native/`, sekarang jadi `webDir`), pintasan ikon, isi disembunyikan di daftar aplikasi terakhir. iPhone: `AppViewController.swift`, domain terikat (`WKAppBoundDomains`), izin lokasi, bahasa id/en/zh.
   Web: `AppJudul`, `lib/tombolKembali.ts`, `lib/berkas.ts`, `lib/pintasan.ts`, Statistik baru, `/app/pajak`, `/app/pasar`.
   Tes: `AplikasiTest.java` di emulator (API 29, 34, 36) dan `scripts/uji-ios-simulator.sh` di workflow Rilis iOS.
