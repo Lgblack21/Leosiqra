@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { Season } from '@/lib/season';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Leo — maskot singa Leosiqra. Digambar langsung sebagai SVG (tanpa aset
 // gambar) supaya ringan, tajam di semua ukuran, dan ekspresinya bisa
@@ -25,7 +26,27 @@ export type LeoMood = 'idle' | 'watch' | 'hide' | 'peek' | 'happy' | 'sad';
 //   play  : bola memantul di atas kepala, mata mengikuti, kaki menepuk
 //   coins : lempar koin berputar, tumpukan koin di samping
 //   sleep : tidur (zzz + gelembung napas)
-export type LeoActivity = 'eat' | 'play' | 'coins' | 'sleep';
+//   look    : celingak-celinguk, kepala miring pelan
+//   stretch : menggeliat, kedua kaki diangkat tinggi, mulut menguap
+//   yawn    : menguap sambil menutup mulut dengan kaki
+//   hop     : lompat-lompat kecil kegirangan
+//   think   : melamun, gelembung pikiran berisi emoji (lihat `thought`)
+//   cheer   : bersorak, kedua kaki melambai (kembang api Tahun Baru)
+//   snow    : menangkap kepingan salju yang jatuh ke hidung (Natal)
+//   angpao  : memamerkan angpao merah (Imlek)
+export type LeoActivity =
+  | 'eat'
+  | 'play'
+  | 'coins'
+  | 'sleep'
+  | 'look'
+  | 'stretch'
+  | 'yawn'
+  | 'hop'
+  | 'think'
+  | 'cheer'
+  | 'snow'
+  | 'angpao';
 
 const C = {
   maneBack: '#E8590C',
@@ -58,6 +79,7 @@ export function LeoMascot({
   stayAwake = false,
   breathing = null,
   breathAmt = 0,
+  thought = '💭',
 }: {
   mood?: LeoMood;
   lookX?: number;
@@ -78,7 +100,10 @@ export function LeoMascot({
   // pipi menggembung saat tahan, mulut "o" + embusan saat hembus.
   breathing?: 'tarik' | 'tahan' | 'hembus' | null;
   breathAmt?: number;
+  // Isi gelembung pikiran saat activity "think".
+  thought?: string;
 }) {
+  const { tr } = useTeks();
   const reduce = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
@@ -150,6 +175,14 @@ export function LeoMascot({
   const eating = act === 'eat';
   const playing = act === 'play';
   const coins = act === 'coins';
+  const looking = act === 'look';
+  const stretching = act === 'stretch';
+  const yawning = act === 'yawn';
+  const hopping = act === 'hop';
+  const thinking = act === 'think';
+  const cheering = act === 'cheer';
+  const snowing = act === 'snow';
+  const angpao = act === 'angpao';
   const loop = (duration: number) =>
     reduce ? { duration: 0 } : { duration, repeat: Infinity, ease: 'easeInOut' as const };
   // Satu pantulan bola (detik) — kepala, mata, kaki & bola memakai irama yang sama.
@@ -163,13 +196,13 @@ export function LeoMascot({
   const sad = mood === 'sad';
 
   // Posisi kaki: istirahat di bawah dagu, naik menutup mata, atau mengintip.
-  const pawL =
+  const pawLBase =
     mood === 'hide' || mood === 'peek'
       ? { x: 12, y: -76 }
       : playing && !reduce
         ? { x: 2, y: [0, -5, 0, -5, 0] }
         : { x: 0, y: 0 };
-  const pawR = eating
+  const pawRBase = eating
     ? { x: -6, y: -22, rotate: reduce ? 0 : [0, -8, 0] }
     : playing
       ? { x: -2, y: reduce ? 0 : [0, -5, 0, -5, 0], rotate: 0 }
@@ -182,6 +215,26 @@ export function LeoMascot({
             : waving && mood === 'idle'
               ? { x: 22, y: -62, rotate: [0, -22, 16, -22, 16, -8, 0] }
               : { x: 0, y: 0, rotate: 0 };
+
+  // Aktivitas "otak" Leo menimpa posisi kaki biasa.
+  const pawL = stretching
+    ? { x: -26, y: reduce ? -138 : [0, -138, -138, 0], rotate: 0 }
+    : cheering
+      ? { x: -36, y: -128, rotate: reduce ? 0 : [0, -18, 14, -18, 14, 0] }
+      : thinking
+        ? { x: 26, y: -36, rotate: 0 }
+        : pawLBase;
+  const pawR = stretching
+    ? { x: 26, y: reduce ? -138 : [0, -138, -138, 0], rotate: 0 }
+    : cheering
+      ? { x: 36, y: -128, rotate: reduce ? 0 : [0, 18, -14, 18, -14, 0] }
+      : yawning
+        ? { x: -34, y: -42, rotate: 0 }
+        : snowing
+          ? { x: 30, y: -96, rotate: -20 }
+          : angpao
+            ? { x: -20, y: -12, rotate: 0 }
+            : pawRBase;
 
   const body = boop
     ? {
@@ -199,7 +252,17 @@ export function LeoMascot({
           ? { y: 4, rotate: -7, transition: spring }
           : playing && !reduce
             ? { y: [3, 0, 0, 0, 3], rotate: 0, transition: bounceT }
-            : { y: 0, rotate: 0, transition: spring };
+            : hopping && !reduce
+              ? { y: [0, -16, 0, -10, 0], rotate: [0, -4, 0, 4, 0], transition: { duration: 1.2, repeat: Infinity, repeatDelay: 0.5 } }
+              : stretching && !reduce
+                ? { y: [0, -8, -8, 0], scaleY: [1, 1.07, 1.07, 1], rotate: 0, transition: { duration: 2.6, ease: 'easeInOut' as const } }
+                : looking && !reduce
+                  ? { y: 0, rotate: [0, -5, -5, 4, 4, 0], transition: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' as const } }
+                  : cheering && !reduce
+                    ? { y: [0, -6, 0], rotate: 0, transition: { duration: 0.6, repeat: Infinity } }
+                    : thinking
+                      ? { y: 0, rotate: 5, transition: spring }
+                      : { y: 0, rotate: 0, transition: spring };
 
   return (
     <motion.svg
@@ -209,7 +272,7 @@ export function LeoMascot({
       height={(size * 230) / 220}
       className={className}
       role="img"
-      aria-label={`Leo si singa sedang ${eating ? 'makan' : playing ? 'main bola' : coins ? 'main koin' : happy ? 'senang' : sad ? 'sedih' : sleeping ? 'tidur' : mood === 'hide' ? 'menutup mata' : mood === 'peek' ? 'mengintip' : 'memperhatikan'}`}
+      aria-label={tr(eating ? 'Leo si singa sedang makan' : playing ? 'Leo si singa sedang main bola' : coins ? 'Leo si singa sedang main koin' : happy ? 'Leo si singa sedang senang' : sad ? 'Leo si singa sedang sedih' : sleeping ? 'Leo si singa sedang tidur' : mood === 'hide' ? 'Leo si singa sedang menutup mata' : mood === 'peek' ? 'Leo si singa sedang mengintip' : 'Leo si singa sedang memperhatikan')}
       style={{
         overflow: 'visible',
         cursor: interactive ? 'pointer' : undefined,
@@ -360,12 +423,12 @@ export function LeoMascot({
               <path d="M80 105 Q88 111 96 105" />
               <path d="M124 105 Q132 111 140 105" />
             </g>
-          ) : happy || eating ? (
+          ) : happy || eating || hopping || cheering || angpao ? (
             <g stroke={C.ink} strokeWidth="4" strokeLinecap="round" fill="none">
               <path d="M80 106 Q88 96 96 106" />
               <path d="M124 106 Q132 96 140 106" />
             </g>
-          ) : sleeping ? (
+          ) : sleeping || stretching || yawning ? (
             <g stroke={C.ink} strokeWidth="3.5" strokeLinecap="round" fill="none">
               <path d="M80 104 Q88 111 96 104" />
               <path d="M124 104 Q132 111 140 104" />
@@ -392,12 +455,22 @@ export function LeoMascot({
                 <motion.g
                   key={cx}
                   animate={
-                    playing || coins
+                    looking && !reduce
+                      ? { x: [0, -4.5, -4.5, 4.5, 4.5, 0], y: [0, -1, -1, 1, 1, 0] }
+                      : snowing
+                        ? { x: reduce ? -1 : [0, 0, -1.5], y: reduce ? 2 : [-4, -4, 2.5] }
+                        : thinking
+                          ? { x: 3.5, y: -3.5 }
+                          : playing || coins
                       ? { x: playing ? 0 : 4.5, y: reduce ? -3 : playing ? [-2, -3, -6, -3, -2] : [-2, -5, -2] }
                       : { x: px, y: py + (sad ? 3 : 0) }
                   }
                   transition={
-                    playing
+                    looking && !reduce
+                      ? { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
+                      : snowing && !reduce
+                        ? { duration: 2.4, repeat: Infinity, times: [0, 0.6, 0.75] }
+                        : playing
                       ? reduce
                         ? { duration: 0 }
                         : bounceT
@@ -407,8 +480,11 @@ export function LeoMascot({
                   }
                 >
                   <ellipse cx={cx} cy="104" rx="7.5" ry={sad ? 7 : 9.5} fill={C.ink} />
-                  <circle cx={cx - 2.4} cy="100" r="2.8" fill="#fff" />
-                  <circle cx={cx + 2.6} cy="108" r="1.3" fill="#fff" />
+                  {/* Iris hangat + kilau ganda ala mata anime */}
+                  <ellipse cx={cx} cy={sad ? 107 : 108} rx="5.2" ry={sad ? 3.4 : 4.6} fill="#9a4a12" opacity="0.6" />
+                  <circle cx={cx - 2.4} cy="100" r="3.1" fill="#fff" />
+                  <circle cx={cx + 2.6} cy="108" r="1.4" fill="#fff" />
+                  <circle cx={cx + 3.2} cy="99.5" r="0.9" fill="#fff" opacity="0.8" />
                 </motion.g>
               ))}
             </g>
@@ -444,6 +520,25 @@ export function LeoMascot({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
+          ) : stretching || yawning ? (
+            <motion.ellipse
+              cx="110"
+              cy="142"
+              rx="7"
+              ry="9"
+              fill={C.nose}
+              initial={{ scaleY: 0.3 }}
+              animate={reduce ? { scaleY: 1 } : { scaleY: [0.3, 1, 1, 0.3] }}
+              transition={{ duration: 2.6, ease: 'easeInOut' }}
+              style={{ transformBox: 'fill-box', transformOrigin: '50% 30%' }}
+            />
+          ) : cheering || hopping ? (
+            <g>
+              <path d="M98 136 Q110 156 122 136 Z" fill={C.nose} />
+              <ellipse cx="110" cy="147" rx="6" ry="3.5" fill="#FB7185" />
+            </g>
+          ) : snowing || thinking ? (
+            <ellipse cx="110" cy="140" rx="3.2" ry="3.8" fill={C.nose} />
           ) : eating ? (
             <motion.ellipse
               cx="104"
@@ -556,6 +651,69 @@ export function LeoMascot({
             style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}
           />
         )}
+        {/* Gelembung pikiran: emoji yang sedang dipikirkan Leo. */}
+        {thinking && (
+          <motion.g
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1, y: reduce ? 0 : [0, -3, 0] }}
+            transition={{ opacity: { duration: 0.3 }, scale: { duration: 0.3 }, y: loop(2.4) }}
+            style={{ transformBox: 'fill-box', transformOrigin: '0% 100%' }}
+          >
+            <circle cx="166" cy="56" r="4" fill="#FFFFFF" opacity="0.95" />
+            <circle cx="176" cy="40" r="6" fill="#FFFFFF" opacity="0.95" />
+            <ellipse cx="198" cy="10" rx="32" ry="26" fill="#FFFFFF" opacity="0.97" />
+            <text x="198" y="21" textAnchor="middle" fontSize="30">
+              {thought}
+            </text>
+          </motion.g>
+        )}
+        {/* Kepingan salju jatuh pelan ke hidung Leo. */}
+        {snowing && (
+          <motion.g
+            initial={{ y: -150, opacity: 0 }}
+            animate={reduce ? { y: -8, opacity: 1 } : { y: [-150, -8, -8, -4], x: [0, 8, 0, 0], opacity: [0, 1, 1, 0] }}
+            transition={reduce ? { duration: 0 } : { duration: 2.4, repeat: Infinity, times: [0, 0.6, 0.85, 1], ease: 'easeInOut' }}
+          >
+            <g stroke="#E0F2FE" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M110 112 v-16 M103 108 l14 -8 M103 100 l14 8" />
+            </g>
+            <circle cx="110" cy="104" r="2.2" fill="#FFFFFF" />
+          </motion.g>
+        )}
+        {/* Angpao merah di kaki kanan. */}
+        {angpao && (
+          <motion.g
+            animate={reduce ? undefined : { rotate: [0, -6, 6, 0] }}
+            transition={loop(1.6)}
+            style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
+          >
+            <rect x="100" y="140" width="38" height="50" rx="4" fill="#DC2626" stroke="#F59E0B" strokeWidth="2" />
+            <path d="M100 148 L119 163 L138 148" stroke="#F59E0B" strokeWidth="2" fill="none" />
+            <circle cx="119" cy="170" r="7" fill="#F59E0B" />
+            <text x="119" y="174" textAnchor="middle" fontSize="10" fontWeight="900" fill="#B91C1C" fontFamily="system-ui, sans-serif">
+              福
+            </text>
+          </motion.g>
+        )}
+        {/* Sorakan: kilau kecil bergantian di atas kaki. */}
+        {cheering && !reduce && (
+          <g>
+            {[
+              [40, 40, 0],
+              [182, 36, 0.3],
+              [110, -6, 0.6],
+            ].map(([x, y, d], i) => (
+              <motion.path
+                key={`ch${i}`}
+                d={`M${x} ${y - 8} L${x + 2.5} ${y - 2.5} L${x + 8} ${y} L${x + 2.5} ${y + 2.5} L${x} ${y + 8} L${x - 2.5} ${y + 2.5} L${x - 8} ${y} L${x - 2.5} ${y - 2.5} Z`}
+                fill={['#FDE047', '#F472B6', '#60A5FA'][i]}
+                animate={{ scale: [0, 1.2, 0], opacity: [0, 1, 0] }}
+                transition={{ duration: 1.2, delay: d, repeat: Infinity }}
+                style={{ originX: `${x}px`, originY: `${y}px` }}
+              />
+            ))}
+          </g>
+        )}
         {coins && (
           <g>
             {[0, 1, 2].map((i) => (
@@ -645,7 +803,11 @@ export function LeoMascot({
                     ? { x: spring, y: bounceT }
                     : coins && cx === 144
                       ? { x: spring, y: loop(1.8) }
-                      : 'rotate' in pos && Array.isArray(pos.rotate)
+                      : cheering
+                        ? { ...spring, rotate: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } }
+                        : stretching
+                          ? { x: spring, y: { duration: 2.6, ease: 'easeInOut' } }
+                          : 'rotate' in pos && Array.isArray(pos.rotate)
                         ? { ...spring, rotate: { duration: 1.4, ease: 'easeInOut' } }
                         : spring
             }

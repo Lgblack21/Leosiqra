@@ -1,4 +1,5 @@
 import { NumberInput } from '@/components/ui/NumberInput';
+import { useTeks } from '@/lib/bahasa/teks';
 
 export interface CardCycleFormValues {
   statementDay: string;
@@ -41,7 +42,7 @@ export const cardCycleToForm = (a: {
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 const inputClass =
   'w-full bg-slate-50 border-none focus:ring-2 focus:ring-indigo-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all';
-const labelClass = 'text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1';
+const labelClass = 'fs-10 font-black text-slate-400 uppercase tracking-widest pl-1';
 
 // Pengaturan siklus tagihan kartu kredit (opsional). Tanpa tanggal cetak &
 // jatuh tempo, fitur tagihan periode/jatuh tempo/pengingat tidak aktif.
@@ -52,51 +53,54 @@ export function CardCycleFields({
   value: CardCycleFormValues;
   onChange: (v: CardCycleFormValues) => void;
 }) {
+  const { tr } = useTeks();
   const set = (patch: Partial<CardCycleFormValues>) => onChange({ ...value, ...patch });
   const invalid = value.statementDay !== '' && value.dueDay !== '' && value.statementDay === value.dueDay;
   return (
     <div className="col-span-full space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
       <div>
-        <p className="text-xs font-black text-indigo-600">Siklus tagihan (opsional)</p>
-        <p className="text-[11px] text-slate-500 mt-0.5">
-          Isi supaya Leosiqra bisa hitung tagihan per periode, minimum bayar, dan kirim pengingat H-3 & H-1 jatuh tempo.
+        <p className="text-xs font-black text-indigo-600">{tr('Siklus tagihan (opsional)')}</p>
+        <p className="fs-11 text-slate-500 mt-0.5">
+          {tr(
+            'Isi supaya Leosiqra bisa hitung tagihan per periode, minimum bayar, dan kirim pengingat H-3 & H-1 jatuh tempo.',
+          )}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <label className={labelClass}>Tanggal cetak</label>
+          <label className={labelClass}>{tr('Tanggal cetak')}</label>
           <select
             value={value.statementDay}
             onChange={(e) => set({ statementDay: e.target.value })}
             className={inputClass}
-            aria-label="Tanggal cetak tagihan"
+            aria-label={tr('Tanggal cetak tagihan')}
           >
             <option value="">–</option>
             {DAYS.map((d) => (
               <option key={d} value={d}>
-                Tgl {d}
+                {tr('Tgl {d}', { d })}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-2">
-          <label className={labelClass}>Jatuh tempo</label>
+          <label className={labelClass}>{tr('Jatuh tempo')}</label>
           <select
             value={value.dueDay}
             onChange={(e) => set({ dueDay: e.target.value })}
             className={inputClass}
-            aria-label="Tanggal jatuh tempo"
+            aria-label={tr('Tanggal jatuh tempo')}
           >
             <option value="">–</option>
             {DAYS.map((d) => (
               <option key={d} value={d}>
-                Tgl {d}
+                {tr('Tgl {d}', { d })}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-2">
-          <label className={labelClass}>Minimum bayar (%)</label>
+          <label className={labelClass}>{tr('Minimum bayar (%)')}</label>
           <input
             type="number"
             inputMode="decimal"
@@ -110,7 +114,7 @@ export function CardCycleFields({
           />
         </div>
         <div className="space-y-2">
-          <label className={labelClass}>Minimum paling kecil</label>
+          <label className={labelClass}>{tr('Minimum paling kecil')}</label>
           <NumberInput
             value={value.minPaymentAmount}
             onChange={(v) => set({ minPaymentAmount: v })}
@@ -120,7 +124,7 @@ export function CardCycleFields({
         </div>
       </div>
       {invalid && (
-        <p className="text-[11px] font-bold text-rose-500">Tanggal cetak dan jatuh tempo tidak boleh sama.</p>
+        <p className="fs-11 font-bold text-rose-500">{tr('Tanggal cetak dan jatuh tempo tidak boleh sama.')}</p>
       )}
     </div>
   );

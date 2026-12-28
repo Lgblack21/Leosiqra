@@ -6,21 +6,24 @@ import type { Transaction } from '@/lib/services/transactionService';
 import { DayReview } from '@/components/laporan/DayReview';
 import { categoryVisual } from '@/lib/categoryEmoji';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
+import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Bagian tambahan Laporan: kalender gelembung (bulanan), pola mingguan, dan
 // podium pengeluaran terbesar. Semua menerima daftar pengeluaran periode yang
 // sudah disaring halaman (tanpa transfer/investasi), nominal dalam IDR.
 
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
-const short = (n: number) =>
+const shortId = (n: number) =>
   n >= 1e6
     ? `${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })}jt`
     : n >= 1e3
       ? `${Math.round(n / 1e3)}rb`
       : `${Math.round(n)}`;
-const rp = (n: number) => `Rp${short(n)}`;
-const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-const DOW_LONG = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+// Nominal pendek di grafik: `short` tanpa "Rp", `rp` dengan "Rp".
+const nominal = ({ b, ringkas }: AlatTeks) => {
+  const short = (n: number) => (b === 'id' ? shortId(n) : ringkas(Number(n.toPrecision(3))).replace(/^Rp\s?/, ''));
+  return { short, rp: (n: number) => `Rp${short(n)}` };
+};
 const dayIdx = (d: Date) => (d.getDay() + 6) % 7; // Senin = 0
 
 export function BubbleCalendar({
@@ -34,6 +37,9 @@ export function BubbleCalendar({
   month: number;
   now: Date | null;
 }) {
+  const teks = useTeks();
+  const { tr, hari } = teks;
+  const { short, rp } = nominal(teks);
   const days = new Date(year, month + 1, 0).getDate();
   const isCurMonth = !!now && now.getFullYear() === year && now.getMonth() === month;
   const isFuture = !!now && (year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth()));
@@ -66,20 +72,20 @@ export function BubbleCalendar({
     <section>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-[17px] font-bold tracking-tight text-slate-900">Kalender belanja</h2>
-          <p className="text-[12px] text-slate-500">Makin besar gelembung, makin besar belanja hari itu.</p>
+          <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Kalender belanja')}</h2>
+          <p className="fs-12 text-slate-500">{tr('Makin besar gelembung, makin besar belanja hari itu.')}</p>
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] font-semibold">
+      <div className="mt-2 flex flex-wrap gap-1.5 fs-12 font-semibold">
         <span className="rounded-full bg-white px-3 py-1 text-slate-600 ring-1 ring-slate-200">
-          Rata-rata {rp(avg)}/hari
+          {tr('Rata-rata {a}/hari', { a: rp(avg) })}
         </span>
         <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">
-          <Leaf size={12} /> {hemat} hari hemat
+          <Leaf size={12} /> {tr('{n} hari hemat', { n: hemat })}
         </span>
         {hot > 0 && (
           <span className="flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-rose-700">
-            <Flame size={12} /> {hot} hari boros
+            <Flame size={12} /> {tr('{n} hari boros', { n: hot })}
           </span>
         )}
         {peakDay > 0 && totals[peakDay] > 0 && (
@@ -88,14 +94,14 @@ export function BubbleCalendar({
             onClick={() => open(peakDay)}
             className="rounded-full bg-indigo-50 px-3 py-1 text-indigo-700 hover:bg-indigo-100"
           >
-            Tertinggi tgl {peakDay} · {rp(totals[peakDay])}
+            {tr('Tertinggi tgl {n} · {a}', { n: peakDay, a: rp(totals[peakDay]) })}
           </button>
         )}
       </div>
 
       <div className="mt-3 rounded-[20px] bg-white p-3 ring-1 ring-slate-100 md:p-4">
-        <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[11px] font-semibold text-slate-400">
-          {DOW.map((d, i) => (
+        <div className="grid grid-cols-7 gap-1 pb-1 text-center fs-11 font-semibold text-slate-400">
+          {Array.from({ length: 7 }, (_, i) => hari(i)).map((d, i) => (
             <span key={d} className={cn(i >= 5 && 'text-indigo-400')}>
               {d}
             </span>
@@ -115,7 +121,7 @@ export function BubbleCalendar({
                 type="button"
                 disabled={future}
                 onClick={() => open(d)}
-                aria-label={`${d}: ${future ? 'belum lewat' : formatIDR(v)}`}
+                aria-label={`${d}: ${future ? tr('belum lewat') : formatIDR(v)}`}
                 className={cn(
                   'relative flex aspect-square items-center justify-center rounded-2xl pt-3 transition-colors md:aspect-auto md:h-[58px] md:pt-0',
                   sel === d ? 'bg-slate-900/[0.06] ring-2 ring-slate-900/70' : 'hover:bg-slate-50',
@@ -124,7 +130,7 @@ export function BubbleCalendar({
               >
                 <span
                   className={cn(
-                    'absolute left-1.5 top-1 text-[10px] font-bold md:left-2 md:text-[11px]',
+                    'absolute left-1.5 top-1 fs-10 font-bold md:left-2 md:fs-11',
                     today ? 'text-indigo-600' : 'text-slate-400',
                   )}
                 >
@@ -133,7 +139,7 @@ export function BubbleCalendar({
                 {!future && byDay[d].length > 0 && byDay[d].every((t) => t.reviewed) && (
                   <span
                     className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white"
-                    title="Sudah dicek"
+                    title={tr('Sudah dicek')}
                   >
                     <Check size={9} strokeWidth={3.5} />
                   </span>
@@ -155,9 +161,7 @@ export function BubbleCalendar({
                     )}
                     style={{ width: `min(${size}px, 62%)`, aspectRatio: '1 / 1' }}
                   >
-                    {size >= 32 && (
-                      <span className="hidden text-[9px] font-bold tabular-nums md:inline">{short(v)}</span>
-                    )}
+                    {size >= 32 && <span className="hidden fs-9 font-bold tabular-nums md:inline">{short(v)}</span>}
                   </span>
                 )}
                 {today && (
@@ -177,9 +181,10 @@ export function BubbleCalendar({
           })}
         </div>
 
-        <p className="mt-3 px-1 text-[12px] text-slate-400">
-          Ketuk satu hari untuk <b className="text-slate-600">Cek hari</b>: centang transaksi yang kategorinya sudah
-          benar. Lencana ✓ hijau = hari sudah dicek.
+        <p className="mt-3 px-1 fs-12 text-slate-400">
+          {tr(
+            'Ketuk satu hari untuk cek hari itu: centang transaksi yang kategorinya sudah benar. Lencana ✓ hijau = hari sudah dicek.',
+          )}
         </p>
       </div>
       <DayReview
@@ -195,6 +200,9 @@ export function BubbleCalendar({
 }
 
 export function WeekdayPattern({ spend }: { spend: Transaction[] }) {
+  const teks = useTeks();
+  const { tr, hari } = teks;
+  const { short } = nominal(teks);
   const data = useMemo(() => {
     const sum = Array(7).fill(0) as number[];
     const daysSeen = Array.from({ length: 7 }, () => new Set<string>());
@@ -216,19 +224,18 @@ export function WeekdayPattern({ spend }: { spend: Transaction[] }) {
 
   return (
     <section>
-      <h2 className="text-[17px] font-bold tracking-tight text-slate-900">Pola mingguan</h2>
-      <p className="text-[12px] text-slate-500">
-        Paling boros hari <b className="text-slate-700">{DOW_LONG[top]}</b>, paling hemat hari{' '}
-        <b className="text-slate-700">{DOW_LONG[low]}</b>
+      <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Pola mingguan')}</h2>
+      <p className="fs-12 text-slate-500">
+        {tr('Paling boros hari {a}, paling hemat hari {b}', { a: hari(top, 'long'), b: hari(low, 'long') })}
         {weekday > 0 && weekend > weekday * 1.2
-          ? ` · akhir pekan ${Math.round((weekend / weekday - 1) * 100)}% lebih boros`
+          ? ` · ${tr('akhir pekan {p}% lebih boros', { p: Math.round((weekend / weekday - 1) * 100) })}`
           : ''}
-        .
+        {tr('.')}
       </p>
       <div className="mt-3 flex h-36 items-end gap-2 rounded-[20px] bg-white p-4 ring-1 ring-slate-100 md:gap-4 md:px-6">
         {data.map((v, i) => (
           <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-            <span className={cn('text-[11px] font-bold tabular-nums', i === top ? 'text-rose-600' : 'text-slate-400')}>
+            <span className={cn('fs-11 font-bold tabular-nums', i === top ? 'text-rose-600' : 'text-slate-400')}>
               {v > 0 ? short(v) : ''}
             </span>
             <div
@@ -238,8 +245,8 @@ export function WeekdayPattern({ spend }: { spend: Transaction[] }) {
               )}
               style={{ height: `${Math.max(4, (v / max) * 100)}%` }}
             />
-            <span className={cn('text-[12px] font-semibold', i === top ? 'text-slate-900' : 'text-slate-500')}>
-              {DOW[i]}
+            <span className={cn('fs-12 font-semibold', i === top ? 'text-slate-900' : 'text-slate-500')}>
+              {hari(i)}
             </span>
           </div>
         ))}
@@ -249,18 +256,18 @@ export function WeekdayPattern({ spend }: { spend: Transaction[] }) {
 }
 
 export function TopExpenses({ spend }: { spend: Transaction[] }) {
+  const { tr, kat, tgl } = useTeks();
   const top = useMemo(() => [...spend].sort((a, b) => idr(b) - idr(a)).slice(0, 6), [spend]);
   if (top.length === 0) return null;
   const max = idr(top[0]);
   const medal = ['🥇', '🥈', '🥉'];
   const podium = [top[1], top[0], top[2]].filter(Boolean) as Transaction[];
-  const when = (t: Transaction) =>
-    new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(t.date));
+  const when = (t: Transaction) => tgl(new Date(t.date), { day: 'numeric', month: 'short' });
 
   return (
     <section>
-      <h2 className="text-[17px] font-bold tracking-tight text-slate-900">Pengeluaran terbesar</h2>
-      <p className="text-[12px] text-slate-500">Pembayaran tunggal paling besar di periode ini</p>
+      <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Pengeluaran terbesar')}</h2>
+      <p className="fs-12 text-slate-500">{tr('Pembayaran tunggal paling besar di periode ini')}</p>
       <div className="mt-3 grid grid-cols-3 items-end gap-2 md:gap-3">
         {podium.map((t) => {
           const rank = top.indexOf(t);
@@ -275,25 +282,25 @@ export function TopExpenses({ spend }: { spend: Transaction[] }) {
                   : 'bg-white pt-3 ring-slate-100',
               )}
             >
-              <span className="text-[22px] leading-none" aria-label={`Peringkat ${rank + 1}`}>
+              <span className="fsh-22 leading-none" aria-label={tr('Peringkat {n}', { n: rank + 1 })}>
                 {medal[rank]}
               </span>
               <span
-                className={cn('mt-1.5 flex h-9 w-9 items-center justify-center rounded-xl text-[17px]', v.tile)}
+                className={cn('mt-1.5 flex h-9 w-9 items-center justify-center rounded-xl fs-17', v.tile)}
                 aria-hidden
               >
                 {v.emoji}
               </span>
-              <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-tight text-slate-900">
-                {t.note || t.category}
+              <p className="mt-1.5 line-clamp-2 fs-13 font-semibold leading-tight text-slate-900">
+                {t.note || kat(t.category)}
               </p>
-              <p className="text-[11px] text-slate-500">
-                {when(t)} · {t.category}
+              <p className="fs-11 text-slate-500">
+                {when(t)} · {kat(t.category)}
               </p>
               <p
                 className={cn(
                   'mt-1.5 font-extrabold tabular-nums text-slate-900',
-                  rank === 0 ? 'text-[15px] md:text-[17px]' : 'text-[13px] md:text-[15px]',
+                  rank === 0 ? 'fs-15 md:fs-17' : 'fs-13 md:fs-15',
                 )}
               >
                 {formatIDR(idr(t))}
@@ -317,22 +324,22 @@ export function TopExpenses({ spend }: { spend: Transaction[] }) {
                   style={{ width: `${(idr(t) / max) * 100}%` }}
                 />
                 <div className="relative flex items-center gap-3">
-                  <span className="w-5 text-center text-[12px] font-bold text-slate-400">{i + 4}</span>
+                  <span className="w-5 text-center fs-12 font-bold text-slate-400">{i + 4}</span>
                   <span
-                    className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[15px]', v.tile)}
+                    className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full fs-15', v.tile)}
                     aria-hidden
                   >
                     {v.emoji}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold text-slate-900">
-                      {t.note || t.category}
+                    <span className="block truncate fs-14 font-semibold text-slate-900">
+                      {t.note || kat(t.category)}
                     </span>
-                    <span className="block text-[12px] text-slate-500">
-                      {when(t)} · {t.category}
+                    <span className="block fs-12 text-slate-500">
+                      {when(t)} · {kat(t.category)}
                     </span>
                   </span>
-                  <span className="text-[13px] font-bold tabular-nums text-slate-900">{formatIDR(idr(t))}</span>
+                  <span className="fs-13 font-bold tabular-nums text-slate-900">{formatIDR(idr(t))}</span>
                 </div>
               </li>
             );
@@ -347,7 +354,6 @@ export function TopExpenses({ spend }: { spend: Transaction[] }) {
 // ((masuk − keluar) / masuk). 👑 bulan terhemat, 🔥 bulan terboros. Ketuk →
 // Laporan bulanan bulan itu. `all` = pengeluaran & pemasukan (tanpa
 // transfer/investasi) dari halaman.
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function YearMonths({
   all,
@@ -360,6 +366,9 @@ export function YearMonths({
   now: Date | null;
   onPick: (month: number) => void;
 }) {
+  const teks = useTeks();
+  const { tr, kat, bln } = teks;
+  const { rp } = nominal(teks);
   const months = useMemo(() => {
     const out = Array.from({ length: 12 }, () => ({ spend: 0, income: 0, cats: new Map<string, number>() }));
     for (const t of all) {
@@ -406,29 +415,29 @@ export function YearMonths({
 
   return (
     <section>
-      <h2 className="text-[17px] font-bold tracking-tight text-slate-900">Bulan demi bulan</h2>
-      <p className="text-[12px] text-slate-500">
-        Cincin = bagian pemasukan yang tersisa (ditabung). Ketuk bulan untuk laporannya.
-        {firstIdx > 0 ? ` Catatan mulai ${MONTHS_SHORT[firstIdx]} ${year}.` : ''}
+      <h2 className="fs-17 font-bold tracking-tight text-slate-900">{tr('Bulan demi bulan')}</h2>
+      <p className="fs-12 text-slate-500">
+        {tr('Cincin = bagian pemasukan yang tersisa (ditabung). Ketuk bulan untuk laporannya.')}
+        {firstIdx > 0 ? ` ${tr('Catatan mulai {m} {y}.', { m: bln(firstIdx), y: year })}` : ''}
       </p>
 
       <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
         <span className="shrink-0 rounded-2xl bg-white px-3 py-1.5 ring-1 ring-slate-200">
-          <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Rata-rata</span>
-          <span className="text-[13px] font-bold text-slate-900">{rp(avg)}/bln</span>
+          <span className="block fs-10 font-semibold uppercase tracking-wide text-slate-400">{tr('Rata-rata')}</span>
+          <span className="fs-13 font-bold text-slate-900">{tr('{a}/bln', { a: rp(avg) })}</span>
         </span>
         {savedPct !== null && (
           <span className={cn('shrink-0 rounded-2xl px-3 py-1.5', savedPct >= 0 ? 'bg-emerald-50' : 'bg-rose-50')}>
             <span
               className={cn(
-                'block text-[11px] font-semibold uppercase tracking-wide',
+                'block fs-11 font-semibold uppercase tracking-wide',
                 savedPct >= 0 ? 'text-emerald-600' : 'text-rose-600',
               )}
             >
-              Ditabung
+              {tr('Ditabung')}
             </span>
-            <span className={cn('text-[14px] font-bold', savedPct >= 0 ? 'text-emerald-700' : 'text-rose-700')}>
-              {savedPct}% pemasukan
+            <span className={cn('fs-14 font-bold', savedPct >= 0 ? 'text-emerald-700' : 'text-rose-700')}>
+              {tr('{p}% pemasukan', { p: savedPct })}
             </span>
           </span>
         )}
@@ -438,9 +447,11 @@ export function YearMonths({
             onClick={() => onPick(best.i)}
             className="shrink-0 rounded-2xl bg-amber-50 px-3 py-1.5 text-left hover:bg-amber-100"
           >
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-amber-600">👑 Terhemat</span>
-            <span className="text-[13px] font-bold text-amber-800">
-              {MONTHS_SHORT[best.i]} · {rp(best.spend)}
+            <span className="block fs-10 font-semibold uppercase tracking-wide text-amber-600">
+              {tr('👑 Terhemat')}
+            </span>
+            <span className="fs-13 font-bold text-amber-800">
+              {bln(best.i)} · {rp(best.spend)}
             </span>
           </button>
         )}
@@ -450,19 +461,19 @@ export function YearMonths({
             onClick={() => onPick(worst.i)}
             className="shrink-0 rounded-2xl bg-rose-50 px-3 py-1.5 text-left hover:bg-rose-100"
           >
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-rose-600">🔥 Terboros</span>
-            <span className="text-[13px] font-bold text-rose-800">
-              {MONTHS_SHORT[worst.i]} · {rp(worst.spend)}
+            <span className="block fs-10 font-semibold uppercase tracking-wide text-rose-600">{tr('🔥 Terboros')}</span>
+            <span className="fs-13 font-bold text-rose-800">
+              {bln(worst.i)} · {rp(worst.spend)}
             </span>
           </button>
         )}
         {riser && (
           <span className="shrink-0 rounded-2xl bg-indigo-50 px-3 py-1.5">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-indigo-500">
-              📈 Paling naik
+            <span className="block fs-10 font-semibold uppercase tracking-wide text-indigo-500">
+              {tr('📈 Paling naik')}
             </span>
-            <span className="text-[13px] font-bold text-indigo-800">
-              {riser.name} +{rp(riser.diff)} di {MONTHS_SHORT[riser.month]}
+            <span className="fs-13 font-bold text-indigo-800">
+              {tr('{x} +{a} di {m}', { x: kat(riser.name), a: rp(riser.diff), m: bln(riser.month) })}
             </span>
           </span>
         )}
@@ -497,13 +508,13 @@ export function YearMonths({
               <div className="flex items-start justify-between gap-1">
                 <span
                   className={cn(
-                    'flex items-center gap-1 text-[12px] font-bold',
+                    'flex items-center gap-1 fs-12 font-bold',
                     isCur ? 'text-indigo-600' : 'text-slate-500',
                   )}
                 >
-                  {MONTHS_SHORT[i]}
+                  {bln(i)}
                   {(crown || fire) && (
-                    <span className="text-[12px]" aria-label={crown ? 'Terhemat' : 'Terboros'}>
+                    <span className="fs-12" aria-label={crown ? tr('Terhemat') : tr('Terboros')}>
                       {crown ? '👑' : '🔥'}
                     </span>
                   )}
@@ -511,7 +522,9 @@ export function YearMonths({
                 {!future && !empty && (
                   <span
                     className="relative -mr-1 -mt-1 h-8 w-8 shrink-0"
-                    title={saved === null ? 'Tidak ada pemasukan' : `${Math.round(saved * 100)}% ditabung`}
+                    title={
+                      saved === null ? tr('Tidak ada pemasukan') : tr('{p}% ditabung', { p: Math.round(saved * 100) })
+                    }
                   >
                     <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
                       <circle cx="18" cy="18" r={R} fill="none" stroke="#f1f5f9" strokeWidth="4" />
@@ -531,7 +544,7 @@ export function YearMonths({
                     </svg>
                     <span
                       className={cn(
-                        'absolute inset-0 flex items-center justify-center text-[9px] font-extrabold tabular-nums',
+                        'absolute inset-0 flex items-center justify-center fs-9 font-extrabold tabular-nums',
                         saved === null ? 'text-slate-300' : saved < 0 ? 'text-rose-600' : 'text-slate-700',
                       )}
                     >
@@ -542,7 +555,7 @@ export function YearMonths({
               </div>
               <p
                 className={cn(
-                  'mt-0.5 truncate text-[15px] font-extrabold tracking-tight tabular-nums',
+                  'mt-0.5 truncate fs-15 font-extrabold tracking-tight tabular-nums',
                   future || empty ? 'text-slate-300' : 'text-slate-900',
                 )}
               >
@@ -554,8 +567,12 @@ export function YearMonths({
                   style={{ width: `${(m.spend / max) * 100}%` }}
                 />
               </div>
-              <p className="mt-1.5 truncate text-[11px] text-slate-400">
-                {future ? 'belum lewat' : m.income > 0 ? `masuk ${rp(m.income)}` : 'tanpa pemasukan'}
+              <p className="mt-1.5 truncate fs-11 text-slate-400">
+                {future
+                  ? tr('belum lewat')
+                  : m.income > 0
+                    ? tr('masuk {a}', { a: rp(m.income) })
+                    : tr('tanpa pemasukan')}
               </p>
             </button>
           );

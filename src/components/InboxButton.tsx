@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Inbox } from 'lucide-react';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
+import { INBOX_EVENT } from '@/lib/notifBank';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pintasan Kotak Masuk di samping lonceng. Angka = usulan
 // transaksi yang menunggu ditinjau; diambil ulang saat pindah halaman (paling
@@ -18,9 +20,10 @@ const listeners = new Set<(n: number) => void>();
 
 // variant "app" = ukuran & gaya tombol di header Beranda app HP (samping lonceng).
 export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
+  const { tr } = useTeks();
   const pathname = usePathname();
   const [count, setCount] = useState(lastCount);
-  const href = variant === 'app' ? '/app/inbox' : '/membership/kotak-masuk';
+  const href = variant === 'app' ? '/app/inbox' : '/kotak-masuk';
   const active = pathname?.startsWith(href);
 
   useEffect(() => {
@@ -39,20 +42,23 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     const onVisible = () => {
       if (document.visibilityState === 'visible') load();
     };
+    const onBaru = () => load(true);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener(INBOX_EVENT, onBaru);
     return () => {
       listeners.delete(setCount);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(INBOX_EVENT, onBaru);
     };
   }, [pathname, active]);
 
   return (
     <Link
       href={href}
-      aria-label={count ? `Kotak Masuk, ${count} usulan menunggu` : 'Kotak Masuk'}
+      aria-label={count ? tr('Kotak Masuk, {n} usulan menunggu', { n: count }) : tr('Kotak Masuk')}
       className={
         variant === 'app'
-          ? 'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
+          ? 'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 active:scale-95 transition-transform'
           : cn(
               'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 shadow-sm',
               active
@@ -67,8 +73,8 @@ export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           className={cn(
             'absolute -right-1 -top-1 flex items-center justify-center rounded-full bg-indigo-500 px-1 font-bold text-white',
             variant === 'app'
-              ? 'h-[16px] min-w-[16px] text-[9px] ring-2 ring-slate-50 dark:ring-slate-950'
-              : 'h-[18px] min-w-[18px] text-[10px] ring-2 ring-white',
+              ? 'h-[16px] min-w-[16px] fs-9 ring-2 ring-indigo-700 dark:ring-slate-900'
+              : 'h-[18px] min-w-[18px] fs-10 ring-2 ring-white',
           )}
         >
           {count > 99 ? '99+' : count}

@@ -38,6 +38,7 @@ const RULES: { keys: string[]; emoji: string; tile: string }[] = [
   { keys: ['bonus', 'thr', 'hadiah'], emoji: '🎁', tile: 'bg-pink-50' },
   { keys: ['investasi', 'saham', 'reksa', 'deposito', 'emas', 'dividen', 'bunga'], emoji: '📈', tile: 'bg-violet-50' },
   { keys: ['tabungan', 'nabung'], emoji: '🐷', tile: 'bg-pink-50' },
+  { keys: ['penyesuaian'], emoji: '⚖️', tile: 'bg-slate-100' },
   { keys: ['transfer', 'top up', 'topup'], emoji: '🔁', tile: 'bg-slate-100' },
   { keys: ['usaha', 'bisnis', 'freelance', 'penjualan', 'pendapatan'], emoji: '💰', tile: 'bg-emerald-50' },
 ];
@@ -207,6 +208,27 @@ export async function setCategoryKind(name: string, kind: CategoryKind) {
     await cloudflareApi('/api/member/preferences', { method: 'PUT', json: { categoryKind: { name, kind } } });
   } catch (e) {
     kinds = prev;
+    emit();
+    throw e;
+  }
+}
+
+// Jenis + ikon kategori baru dalam SATU PUT preferensi. Worker membaca-lalu-menulis
+// metadata akun, jadi dua PUT yang jalan bareng bisa saling menimpa. Optimis.
+export async function setCategoryKindAndStyle(name: string, kind: CategoryKind, style: CategoryStyle | null) {
+  const prevKinds = kinds;
+  const prevStyles = styles;
+  kinds = { ...kinds, [name]: kind };
+  if (style) styles = { ...styles, [name]: style };
+  emit();
+  try {
+    await cloudflareApi('/api/member/preferences', {
+      method: 'PUT',
+      json: { categoryKind: { name, kind }, ...(style ? { categoryStyle: { name, ...style } } : {}) },
+    });
+  } catch (e) {
+    kinds = prevKinds;
+    styles = prevStyles;
     emit();
     throw e;
   }

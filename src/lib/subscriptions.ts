@@ -86,6 +86,37 @@ export function chargesBetween(anchor: string, cycle: SubCycle, from: string, to
   return out;
 }
 
+/** Mata uang yang paling sering dipakai langganan (Netflix/ChatGPT/iCloud luar negeri, dst). */
+export const SUB_CURRENCIES = ['IDR', 'USD', 'EUR', 'SGD', 'GBP', 'AUD', 'JPY', 'MYR', 'HKD', 'CNY'] as const;
+
+/** Format nominal di mata uang aslinya: IDR tanpa desimal, asing sampai 2 desimal ($9,99). */
+export const formatSubMoney = (amount: number, currency = 'IDR') => {
+  const cur = currency || 'IDR';
+  if (!Number.isFinite(amount)) amount = 0;
+  try {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: cur,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: cur === 'IDR' || cur === 'JPY' ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${cur} ${amount}`;
+  }
+};
+
+/**
+ * Nominal langganan dalam Rupiah. Kurs = rates berbasis USD (exchangeRateService).
+ * null kalau kurs mata uang itu belum ada — JANGAN dianggap Rupiah (USD 20 ≠ Rp20).
+ */
+export const subAmountIDR = (amount: number, currency: string, rates: Record<string, number> | null) => {
+  if (!currency || currency === 'IDR') return amount;
+  const from = rates?.[currency];
+  const idr = rates?.IDR;
+  if (!from || !idr) return null;
+  return (amount / from) * idr;
+};
+
 /** Setara per bulan (untuk total & perbandingan). */
 export const monthlyEquivalent = (amount: number, cycle: SubCycle) =>
   cycle === 'mingguan'

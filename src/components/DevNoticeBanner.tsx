@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Hammer, X } from 'lucide-react';
+import { useDiToko } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
+import { useTeks } from '@/lib/bahasa/teks';
 
 // Pemberitahuan "Leosiqra sedang dikembangkan" untuk member. Bisa ditutup; muncul
 // lagi setelah HIDE_DAYS selama pengembangan berjalan. Matikan dengan ENABLED.
@@ -20,6 +22,7 @@ export default function DevNoticeBanner({
   variant?: 'web' | 'app';
   saranHref: string;
 }) {
+  const { tr } = useTeks();
   // Snapshot server = false → tidak ada beda HTML prerender vs browser (hydration aman).
   const eligible = useSyncExternalStore(
     noopSubscribe,
@@ -36,8 +39,9 @@ export default function DevNoticeBanner({
   );
   const [closed, setClosed] = useState(false);
   const pathname = usePathname() ?? '';
+  const diToko = useDiToko(); // aplikasi di toko harus tampil sebagai produk jadi
   // App HP: banner mengambang di atas tab bawah → hanya di Beranda, tidak menutupi halaman lain.
-  if (!eligible || closed || (variant === 'app' && pathname.replace(/\/+$/, '') !== '/app')) return null;
+  if (!eligible || closed || diToko || (variant === 'app' && pathname.replace(/\/+$/, '') !== '/app')) return null;
 
   const close = () => {
     try {
@@ -57,16 +61,16 @@ export default function DevNoticeBanner({
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-slate-900">
           <Hammer size={14} />
         </span>
-        <p className="min-w-0 flex-1 text-[12px] leading-snug">
-          <b>Leosiqra sedang dikembangkan.</b> Tampilan & fitur bisa berubah.{' '}
+        <p className="min-w-0 flex-1 fs-12 leading-snug">
+          <b>{tr('Leosiqra sedang dikembangkan.')}</b> {tr('Tampilan & fitur bisa berubah.')}{' '}
           <Link href={saranHref} className="font-semibold text-amber-300 underline">
-            Kasih masukan
+            {tr('Kasih masukan')}
           </Link>
         </p>
         <button
           type="button"
           onClick={close}
-          aria-label="Tutup pemberitahuan"
+          aria-label={tr('Tutup pemberitahuan')}
           className="shrink-0 rounded-full p-1.5 text-white/60 hover:bg-white/10"
         >
           <X size={15} />
@@ -85,20 +89,20 @@ export default function DevNoticeBanner({
       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-slate-900">
         <Hammer size={13} />
       </span>
-      <p className="min-w-0 flex-1 truncate text-[12px] text-slate-700 dark:text-slate-200 md:text-[13px]">
-        <b className="text-slate-900 dark:text-white">Leosiqra masih dikembangkan</b>
-        <span className="hidden sm:inline"> — tampilan bisa berubah, datamu tetap aman</span>.{' '}
+      <p className="min-w-0 flex-1 truncate fs-12 text-slate-700 dark:text-slate-200 md:fs-13">
+        <b className="text-slate-900 dark:text-white">{tr('Leosiqra masih dikembangkan')}</b>
+        <span className="hidden sm:inline"> — {tr('tampilan bisa berubah, datamu tetap aman')}</span>.{' '}
         <Link
           href={saranHref}
           className="font-semibold text-amber-700 underline hover:text-amber-800 dark:text-amber-300"
         >
-          Kabari kami
+          {tr('Kabari kami')}
         </Link>
       </p>
       <button
         type="button"
         onClick={close}
-        aria-label="Tutup pemberitahuan"
+        aria-label={tr('Tutup pemberitahuan')}
         className="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-white/70 hover:text-slate-700 dark:hover:bg-white/10"
       >
         <X size={15} />

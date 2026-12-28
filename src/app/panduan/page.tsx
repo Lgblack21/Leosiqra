@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_GAMBAR } from '@/lib/metaSitus';
 import { CalendarClock } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -18,8 +19,8 @@ import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 import { ClipboardList } from 'lucide-react';
 import { Target } from 'lucide-react';
-import { Bot } from 'lucide-react';
 import { BarChart3 } from 'lucide-react';
+import { Bot, MailCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Panduan Keuangan Pribadi | Leosiqra',
@@ -32,13 +33,13 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan',
     type: 'website',
     locale: 'id_ID',
-    images: ['/images/Logo-new.png'],
+    images: [OG_GAMBAR],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Panduan Keuangan Pribadi | Leosiqra',
     description: 'Panduan praktis: catatan keuangan, mengatur gaji, dana darurat, dan melunasi utang.',
-    images: ['/images/Logo-new.png'],
+    images: [OG_GAMBAR],
   },
 };
 
@@ -164,6 +165,12 @@ const GUIDES = [
     desc: 'Kolom wajib, contoh tabel, mencatat cicilan dan pelunasan, dan kesalahan yang membuat sisa salah.',
   },
   {
+    href: '/panduan/teruskan-email-bank',
+    icon: MailCheck,
+    title: 'Teruskan Email Bank ke Leosiqra',
+    desc: 'Tutorial bergambar mengatur Gmail sekali, supaya email transaksi bank jadi usulan catatan.',
+  },
+  {
     href: '/panduan/mcp',
     icon: Bot,
     title: 'Hubungkan ke Claude & ChatGPT',
@@ -173,20 +180,21 @@ const GUIDES = [
 
 export default function PanduanIndexPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f8fb] text-slate-900">
+    <div className="situs flex min-h-screen flex-col bg-white text-slate-900">
       <Navbar />
-      <header className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
+      <main className="flex-1">
+      <div className="relative overflow-hidden px-5 pb-12 pt-36 sm:px-6 sm:pt-44">
         <div aria-hidden className="hero-aurora" />
         <div aria-hidden className="dot-grid" />
         <div className="relative mx-auto max-w-3xl text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-indigo-600">Panduan</p>
+          <p className="fs-11 font-bold uppercase tracking-[0.3em] text-indigo-600">Panduan</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-6xl">Belajar mengatur keuangan pribadi</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
             Panduan singkat dan praktis — dari mencatat pengeluaran harian sampai melunasi utang.
           </p>
         </div>
-      </header>
-      <main className="relative flex-1 px-5 pb-24 sm:px-6">
+      </div>
+      <div className="relative px-5 pb-24 sm:px-6">
         <div className="mx-auto grid grid-cols-1 max-w-4xl gap-5 sm:grid-cols-2">
           {GUIDES.map((g) => (
             <Link key={g.href} href={g.href} className="lp-card lift group flex h-full flex-col rounded-[28px] p-7">
@@ -259,6 +267,7 @@ export default function PanduanIndexPage() {
             Panduan ini bersifat edukasi umum, bukan nasihat keuangan pribadi. Sesuaikan dengan kondisimu sendiri.
           </p>
         </section>
+      </div>
       </main>
       <LandingFooter />
     </div>

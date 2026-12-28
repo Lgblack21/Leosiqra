@@ -84,3 +84,20 @@ export async function nativePushStatus(): Promise<'granted' | 'denied' | 'prompt
     return 'unavailable';
   }
 }
+
+// Tombol "izinkan" di layar Pengingat/Pengaturan (izin masih "prompt"): minta
+// izin sekarang lalu daftar ke FCM. Hasilnya status terbaru untuk ditampilkan.
+export async function requestNativePush(): Promise<Awaited<ReturnType<typeof nativePushStatus>>> {
+  if (!pushAvailable()) return 'unavailable';
+  try {
+    await addListenersOnce();
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+    const { receive } = await PushNotifications.requestPermissions();
+    if (receive !== 'granted') return receive === 'denied' ? 'denied' : 'prompt';
+    await PushNotifications.register();
+    return 'granted';
+  } catch (error) {
+    console.warn('Push native tidak aktif:', error);
+    return nativePushStatus();
+  }
+}

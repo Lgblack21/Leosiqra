@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import { InputCepatShell } from '@/components/input-cepat/InputCepatShell';
+import { WEB_BAR, themeColorFor } from '@/lib/themeColor';
 
 // Metadata terpisah supaya saat "Add to Home Screen"/"Install app" (iPhone
 // Safari maupun Android Chrome), ikonnya membuka halaman ini dalam mode
@@ -12,19 +14,21 @@ export const metadata: Metadata = {
   // dan ikonnya beda supaya tidak tertukar di layar utama.
   manifest: '/input-cepat-manifest.json',
   icons: {
-    icon: '/images/input-cepat-192.png',
-    apple: '/images/input-cepat-180.png',
+    icon: '/images/ikon/input-cepat-192.png',
+    apple: '/images/ikon/input-cepat-180.png',
   },
+  // Status bar tembus (sama dengan /app): warna pita tema sampai ke area jam iPhone
+  // (diisi StatusBarShield, karena iOS tidak mengikuti theme-color untuk PWA terpasang).
   appleWebApp: {
     capable: true,
     title: 'Input Cepat',
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
   },
 };
 
 // Mode aplikasi: kunci zoom sejak render pertama (lihat juga NoZoomGuard).
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: themeColorFor(WEB_BAR),
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -33,5 +37,5 @@ export const viewport: Viewport = {
 };
 
 export default function InputCepatLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <InputCepatShell>{children}</InputCepatShell>;
 }

@@ -1,6 +1,22 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
+
+// Halaman yang sudah pernah tampil di sesi ini. Kunjungan berikutnya (pindah tab bolak-balik)
+// tampil langsung tanpa animasi masuk — seperti aplikasi asli; dulu tiap pindah tab semua
+// kartu muncul ulang bergeser dan terasa patah-patah.
+const seenPaths = new Set<string>();
+
+function useAnimateOnce() {
+  const pathname = usePathname();
+  const [animateIn] = useState(() => !seenPaths.has(pathname));
+  useEffect(() => {
+    seenPaths.add(pathname);
+  }, [pathname]);
+  return animateIn;
+}
 
 interface FadeInProps {
   children: React.ReactNode;
@@ -10,9 +26,10 @@ interface FadeInProps {
 
 // Cuma transform+opacity (GPU-composited) & durasi pendek supaya tidak bikin HP lag.
 export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
+  const animateIn = useAnimateOnce();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={animateIn ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay, ease: 'easeOut' }}
       className={className}
@@ -30,9 +47,10 @@ interface StaggerListProps {
 // Dipasangkan dengan StaggerItem. Batasi stagger di tiap pemakaian supaya list
 // panjang tetap langsung tappable, tidak menunggu animasi selesai.
 export function StaggerList({ children, className }: StaggerListProps) {
+  const animateIn = useAnimateOnce();
   return (
     <motion.div
-      initial="hidden"
+      initial={animateIn ? 'hidden' : false}
       animate="show"
       variants={{
         hidden: {},

@@ -1,6 +1,7 @@
 import type { Transaction } from '@/lib/services/transactionService';
 import type { Budget } from '@/lib/services/budgetService';
 import { isInvestmentFlow } from '@/lib/utils';
+import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
 // Skor Kesehatan Finansial 0–100 dari data yang sudah dicatat. Murni
 // perhitungan di browser (tanpa data baru di server). Komponen tanpa data
@@ -46,14 +47,17 @@ export function computeHealthScore(input: {
   /** Hutang + tagihan kartu yang belum lunas, dalam IDR. */
   liabilities: number;
   today?: Date;
+  /** Penerjemah kalimat hasil; bawaan bahasa Indonesia. */
+  tr?: AlatTeks['tr'];
 }): HealthResult {
+  const tr = input.tr ?? teksId.tr;
   const today = input.today ?? new Date();
   const tx = input.transactions;
   if (tx.length === 0)
-    return { ready: false, reason: 'Belum ada catatan. Mulai catat beberapa hari, skornya muncul otomatis.' };
+    return { ready: false, reason: tr('Belum ada catatan. Mulai catat beberapa hari, skornya muncul otomatis.') };
   const first = Math.min(...tx.map((t) => new Date(t.date).getTime()).filter(Number.isFinite));
   if (!Number.isFinite(first) || today.getTime() - first < 14 * DAY) {
-    return { ready: false, reason: 'Catat paling tidak 2 minggu dulu supaya skornya akurat.' };
+    return { ready: false, reason: tr('Catat paling tidak 2 minggu dulu supaya skornya akurat.') };
   }
 
   // 3 bulan penuh terakhir (kalau catatan baru < 3 bulan, pakai bulan yang ada + bulan ini).
@@ -72,17 +76,17 @@ export function computeHealthScore(input: {
     const rate = (income - spend) / income;
     parts.push({
       key: 'menabung',
-      label: 'Menabung',
+      label: tr('Menabung'),
       weight: 25,
       score: clamp((rate / 0.2) * 100),
       detail:
         rate >= 0
-          ? `Sisa ${pct(rate)} dari pemasukan per bulan`
-          : `Pengeluaran lebih besar ${pct(-rate)} dari pemasukan`,
+          ? tr('Sisa {p} dari pemasukan per bulan', { p: pct(rate) })
+          : tr('Pengeluaran lebih besar {p} dari pemasukan', { p: pct(-rate) }),
       tip:
         rate < 0
-          ? 'Pengeluaran melebihi pemasukan — mulai dari kategori pengeluaran terbesar.'
-          : 'Coba sisihkan 10–20% pemasukan di awal bulan, sebelum belanja.',
+          ? tr('Pengeluaran melebihi pemasukan — mulai dari kategori pengeluaran terbesar.')
+          : tr('Coba sisihkan 10–20% pemasukan di awal bulan, sebelum belanja.'),
     });
   }
 
@@ -90,11 +94,13 @@ export function computeHealthScore(input: {
     const monthsCovered = Math.max(0, input.liquid) / spend;
     parts.push({
       key: 'darurat',
-      label: 'Dana darurat',
+      label: tr('Dana darurat'),
       weight: 25,
       score: clamp((monthsCovered / 6) * 100),
-      detail: `Kas & tabungan cukup ${monthsCovered >= 10 ? Math.round(monthsCovered) : monthsCovered.toFixed(1).replace('.', ',')} bulan pengeluaran`,
-      tip: 'Kumpulkan dana darurat sampai 3–6× pengeluaran bulanan, mis. lewat Target tabungan.',
+      detail: tr('Kas & tabungan cukup {n} bulan pengeluaran', {
+        n: monthsCovered >= 10 ? Math.round(monthsCovered) : monthsCovered.toFixed(1).replace('.', ','),
+      }),
+      tip: tr('Kumpulkan dana darurat sampai 3–6× pengeluaran bulanan, mis. lewat Target tabungan.'),
     });
   }
 
@@ -110,11 +116,11 @@ export function computeHealthScore(input: {
     const ok = monthly.filter((b) => (spentLast.get(b.category) ?? 0) <= Number(b.amount)).length;
     parts.push({
       key: 'anggaran',
-      label: 'Anggaran',
+      label: tr('Anggaran'),
       weight: 20,
       score: clamp((ok / monthly.length) * 100),
-      detail: `${ok} dari ${monthly.length} anggaran aman bulan lalu`,
-      tip: 'Ada anggaran yang jebol bulan lalu — cek Anggaran, mungkin batasnya perlu realistis.',
+      detail: tr('{ok} dari {n} anggaran aman bulan lalu', { ok, n: monthly.length }),
+      tip: tr('Ada anggaran yang jebol bulan lalu — cek Anggaran, mungkin batasnya perlu realistis.'),
     });
   }
 
@@ -122,14 +128,17 @@ export function computeHealthScore(input: {
     const ratio = income > 0 ? Math.max(0, input.liabilities) / income : input.liabilities > 0 ? 99 : 0;
     parts.push({
       key: 'hutang',
-      label: 'Hutang',
+      label: tr('Hutang'),
       weight: 15,
       score: clamp((1 - Math.min(ratio / 1.5, 1)) * 100),
       detail:
         input.liabilities > 0
-          ? `Hutang & tagihan ${rupiahShort(input.liabilities)} (${ratio >= 10 ? '>10' : ratio.toFixed(1).replace('.', ',')}× pemasukan bulanan)`
-          : 'Tidak ada hutang tercatat',
-      tip: 'Lunasi hutang/tagihan kartu dengan bunga tertinggi lebih dulu.',
+          ? tr('Hutang & tagihan {rp} ({x}× pemasukan bulanan)', {
+              rp: rupiahShort(input.liabilities),
+              x: ratio >= 10 ? '>10' : ratio.toFixed(1).replace('.', ','),
+            })
+          : tr('Tidak ada hutang tercatat'),
+      tip: tr('Lunasi hutang/tagihan kartu dengan bunga tertinggi lebih dulu.'),
     });
   }
 
@@ -139,11 +148,11 @@ export function computeHealthScore(input: {
   );
   parts.push({
     key: 'konsisten',
-    label: 'Rajin mencatat',
+    label: tr('Rajin mencatat'),
     weight: 15,
     score: clamp((days.size / 20) * 100),
-    detail: `Ada catatan di ${days.size} dari 30 hari terakhir`,
-    tip: 'Nyalakan pengingat malam supaya tidak ada yang terlewat.',
+    detail: tr('Ada catatan di {n} dari 30 hari terakhir', { n: days.size }),
+    tip: tr('Nyalakan pengingat malam supaya tidak ada yang terlewat.'),
   });
 
   const totalWeight = parts.reduce((s, p) => s + p.weight, 0);

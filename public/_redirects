@@ -1,0 +1,11 @@
+# Halaman member dulu di /membership/*, sekarang langsung di akar
+# (/dashboard, /jejak-uang, …). Tautan lama (bookmark, notifikasi tersimpan,
+# email lama) dialihkan permanen. Dua halaman ganti nama karena bentrok
+# dengan halaman publik: hubungi-kami → /bantuan, panduan → /panduan-fitur.
+/membership                 /dashboard        301
+/membership/                /dashboard        301
+/membership/hubungi-kami    /bantuan          301
+/membership/hubungi-kami/   /bantuan          301
+/membership/panduan         /panduan-fitur    301
+/membership/panduan/        /panduan-fitur    301
+/membership/*               /:splat           301

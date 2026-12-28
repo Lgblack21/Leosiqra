@@ -1,5 +1,6 @@
 import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
+import { peekLast, rememberLast } from '../lastData';
 
 export interface Account {
   id?: string;
@@ -109,7 +110,7 @@ export const accountService = {
   async getUserAccounts(_userId: string) {
     void _userId;
     const result = await cloudflareApi<{ items: Record<string, unknown>[] }>('/api/member/accounts');
-    return result.items.map((data) => {
+    const items = result.items.map((data) => {
       const extra = parseAccountPayload(data.payload_json);
       return {
         ...data,
@@ -124,6 +125,12 @@ export const accountService = {
         createdAt: data.created_at ? new Date(String(data.created_at)) : new Date(),
       } as Account;
     });
+    return rememberLast('accounts', items);
+  },
+
+  /** Daftar rekening dari fetch terakhir sesi ini (untuk isi awal layar HP), atau undefined. */
+  cachedUserAccounts() {
+    return peekLast<Account[]>('accounts');
   },
 
   async updateAccount(id: string, data: Partial<Omit<Account, 'id' | 'createdAt'>>) {
@@ -182,6 +189,20 @@ export const accountService = {
       },
     });
     notifyCollectionChanged('accounts');
+  },
+
+  // Koreksi saldo ke saldo sebenarnya: server mencatat baris "Penyesuaian saldo"
+  // (netral, tidak masuk pemasukan/pengeluaran) + mengubah saldo dalam satu batch.
+  // expected = saldo yang sedang dilihat user; requestId sama = aman dikirim ulang.
+  // daily = true: selisih jadi pemasukan/pengeluaran "tak tercatat", dibagi per hari sejak transaksi terakhir.
+  async adjustToActual(id: string, input: { actual: number; expected: number; note?: string; requestId: string; daily?: boolean }) {
+    const r = await cloudflareApi<{ ok: boolean; delta?: number; duplicate?: boolean; days?: number; from?: string; to?: string }>(`/api/member/accounts/${id}/adjust`, {
+      method: 'POST',
+      json: { actual: input.actual, expected: input.expected, note: input.note ?? '', request_id: input.requestId, ...(input.daily ? { daily: true } : {}) },
+    });
+    notifyCollectionChanged('accounts');
+    notifyCollectionChanged('transactions');
+    return r;
   },
 
   // Index tiap id di array jadi sort_order barunya (berlaku di semua daftar rekening).

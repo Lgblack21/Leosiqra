@@ -24,14 +24,15 @@ const DISMISS_OFFSET = 120;
 const DISMISS_VELOCITY = 500;
 
 export function BottomSheet({ isOpen, onClose, title, children, footer, bare }: BottomSheetProps) {
+  // Kunci scroll body hanya selama terbuka, lalu kembalikan nilai sebelumnya —
+  // sheet bertumpuk (mis. Kategori baru di atas Catat transaksi) tidak boleh
+  // membuka kunci milik sheet di bawahnya.
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = prev === 'hidden' ? 'hidden' : 'unset';
     };
   }, [isOpen]);
 

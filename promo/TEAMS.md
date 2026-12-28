@@ -4,6 +4,14 @@ Dibaca oleh SEMUA routine tim (Konten 3 sesi, Developer & IT). Tujuannya:
 tiap tim bekerja sendiri, belajar dari hasil nyata, dan apa yang dikerjakan
 terlihat di LGBLACK Tower (kantor 3D milik Bos).
 
+## Kabar ke Bos — Discord (sejak 2026-12-27)
+
+Semua kabar tetap dikirim lewat `POST /api/promo/telegram` (header `x-promo-secret`); Worker
+meneruskannya ke server Discord tim (Telegram ikut selama belum dimatikan). Pilih channel dengan
+`--form-string channel=<kunci>`: `video`, `gambar`, `artikel`, `dev` (Tim Developer & IT),
+`deploy`, `laporan` (bawaan), `peringatan` (gagal/error; teks diawali ⚠️/❌ otomatis ke sini),
+`admin`. Rating 🔥/👍/👎 dan catatan Bos tetap masuk riwayat yang sama (`/api/promo/history`).
+
 ## LGBLACK Tower
 
 - URL artifact: `https://claude.ai/artifact/6dTb5ToAHvdiPTSphBmKjR`
@@ -22,6 +30,7 @@ terlihat di LGBLACK Tower (kantor 3D milik Bos).
 | `konten/<id>` | tiap item dari `node promo/tower.mjs videos 7` (+ field `posting` = ringkasan paket posting Tim Promosi, `caption`) | Konten sesi 3 & sesi 1 |
 | `metrik/ringkas` | `node promo/tower.mjs metrik` | Konten sesi 1 & 3, Developer |
 | `kb/leosiqra` | `node promo/tower.mjs kb` | Developer |
+| `suara/alkitab` | `node promo/tower.mjs suara [batasBos]` — pemakaian Google TTS suara Alkitab; `batasBos` diisi Bos dari panel Tower | Developer |
 | `dev/<id>` | temuan/patch/usulan (format di DEV_ROUTINE.md) | Developer |
 | `dev/antrean-merge` | `node promo/merge-queue.mjs <dump dev>` — item ACC/patch_siap yang branch-nya belum di main | Developer (CEO menempel `text`-nya di Telegram) |
 | `otak/<tim>` | otak tim (format di bawah) — `konten`, `analisis`, `promosi`, `developer`, `ceo` | tim masing-masing |
@@ -63,6 +72,20 @@ Siklus SETIAP run — aturan lengkapnya di **`promo/BELAJAR.md`** (wajib dibaca)
 
 Pelajaran harus spesifik dan bisa ditindaklanjuti ("video POV + rekaman
 Input Cepat dapat views 2× rata-rata"), bukan klise ("buat konten menarik").
+
+## Cara berpikir (dari Bos, 2026-11-15)
+
+Semua tim memakai model keputusan di `docs/otak/cara-berpikir.md` (ringkasnya di Tower
+`otak/bersama` → `caraBerpikir`): bekerja mundur (tiap usul ide wajib bisa ditulis "Sekarang kamu
+bisa ___, jadi tidak perlu lagi ___"), pintu satu/dua arah, inversi, daya ungkit, taruhan
+asimetris. Alat bantu menimbang — tidak pernah mengalahkan aturan keras atau urutan prioritas.
+
+## Gaya tulis (dari Bos, 2026-11-15)
+
+Semua teks tim (naskah, caption, artikel, laporan ke Bos) mengikuti `docs/otak/gaya-tulis.md`
+(ringkas di Tower `otak/bersama` → `gayaTulis`): tanpa ciri AI, ngobrol, spesifik ala praktisi,
+dipercaya bukan promosi, berkarakter, reflektif. Pagar tetap: klaim dari `content.mjs`, tidak
+mengarang pengalaman/angka, tidak menjanjikan hasil.
 
 ## Plugin tiap tim (`.claude/settings.json`, sejak 2026-10-23)
 

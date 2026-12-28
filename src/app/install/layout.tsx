@@ -1,11 +1,11 @@
-import type { Metadata } from 'next';
+import { metaSitus } from '@/lib/metaSitus';
 
-export const metadata: Metadata = {
+export const metadata = metaSitus({
   title: 'Pasang Aplikasi Leosiqra & Input Cepat di HP | Leosiqra',
   description:
-    'Cara memasang aplikasi Leosiqra dan Input Cepat di layar utama HP Android & iPhone — tanpa Play Store, gratis, dan bisa dipasang berdampingan.',
-  alternates: { canonical: '/install' },
-};
+    'Unduh APK Leosiqra untuk Android, atau pasang di layar utama iPhone lewat Safari. Input Cepat bisa dipasang berdampingan.',
+  path: '/install',
+});
 
 export default function InstallLayout({ children }: { children: React.ReactNode }) {
   return children;

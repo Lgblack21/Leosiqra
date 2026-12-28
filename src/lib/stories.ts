@@ -1,6 +1,7 @@
 'use client';
 
 import { cloudflareApi } from '@/lib/cloudflare-api';
+import type { AlatTeks } from '@/lib/bahasa/teks';
 
 // Cerita Hari Ini — layanan API (/api/member/stories). Lihat handleMemberStories di Worker.
 export type StoryMood = 1 | 2 | 3 | 4 | 5;
@@ -56,8 +57,8 @@ export const shiftDate = (date: string, days: number) => {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 };
-export const longDate = (date: string, withYear = false) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('id-ID', {
+export const longDate = (date: string, { tgl }: AlatTeks, withYear = false) =>
+  tgl(new Date(`${date}T00:00:00Z`), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

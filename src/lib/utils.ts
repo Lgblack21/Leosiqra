@@ -5,8 +5,14 @@ import { WORLD_CURRENCIES } from '@/lib/data/worldCurrencies';
 // Daftarkan token font-size custom dari globals.css (@theme) — tanpa ini
 // tailwind-merge menganggap `text-label` sebagai warna teks dan membuangnya
 // kalau ada `text-slate-500` dll di class yang sama.
+// fs-N / fsh-N = ukuran teks N px yang mengikuti setelan Ukuran teks (globals.css) — didaftarkan sebagai
+// font-size supaya `cn('fs-13', 'text-sm')` menyisakan yang terakhir, sama seperti text-[13px] dulu.
+const isPx = (v: string) => /^\d+(\.\d+)?$/.test(v);
 const twMerge = extendTailwindMerge({
-  extend: { theme: { text: ['label', 'caption'], radius: ['card', 'control'] } },
+  extend: {
+    theme: { text: ['label', 'caption'], radius: ['card', 'control'] },
+    classGroups: { 'font-size': [{ fs: [isPx] }, { fsh: [isPx] }] },
+  },
 });
 
 export function cn(...inputs: ClassValue[]) {
@@ -26,6 +32,15 @@ export const formatCurrency = (val: number, currency: string = 'IDR') => {
 export const formatIDR = (num: number): string => {
   if (!Number.isFinite(num)) return 'Rp 0';
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+};
+
+// Nominal ringkas untuk label sempit (grafik, daftar kategori): "Rp1,07 jt",
+// "Rp439 rb", di bawah seribu penuh. Satu format untuk web & app HP.
+export const formatShortIDR = (n: number): string => {
+  if (!Number.isFinite(n)) return 'Rp 0';
+  if (Math.abs(n) >= 1e6) return `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
+  if (Math.abs(n) >= 1e3) return `Rp${Math.round(n / 1e3)} rb`;
+  return formatIDR(n);
 };
 
 // Format nominal dalam mata uang aslinya (maks 2 desimal). Kode mata uang

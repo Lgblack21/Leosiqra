@@ -38,6 +38,17 @@ export const categoryService = {
     return newDoc.id;
   },
 
+  // Satu kategori + semua subkategorinya dalam SATU request (satu batch D1 di
+  // Worker) dan satu kali "koleksi berubah" — bukan satu request per subkategori.
+  async createCategoryGroup(category: string, subCategories: string[]) {
+    const res = await cloudflareApi<{ ids?: string[] }>('/api/member/categories', {
+      method: 'POST',
+      json: { category, subCategories, status: 'VERIFIED' },
+    });
+    notifyCollectionChanged(COLLECTION_NAME);
+    return res.ids ?? [];
+  },
+
   async getUserCategories(userId: string) {
     const q = query(collection(db, COLLECTION_NAME), where('userId', '==', userId));
     const snap = await getDocs(q);

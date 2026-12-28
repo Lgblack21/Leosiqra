@@ -20,6 +20,7 @@ export interface SharedWalletLimits {
   wallets: number;
   members: number;
   plan: 'FREE' | 'PRO';
+  tier?: 'FREE' | 'BASIC' | 'PRO' | 'MAX';
   ownedActive: number;
 }
 

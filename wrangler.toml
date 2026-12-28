@@ -76,6 +76,8 @@ crons = ["0 3 * * *", "1 17 * * *", "* * * * *"]
 
 [vars]
 APP_NAME = "Leosiqra"
+# "1" = bukti bayar lama di Cloudinary disalin ke R2, lalu aslinya dihapus (tiap jam, lihat bukti-bayar.ts).
+PINDAHKAN_BUKTI_LAMA = "1"
 APP_ENV = "production"
 APP_URL = "https://www.leosiqra.com"
 SESSION_COOKIE_NAME = "leosiqra_session"
@@ -88,3 +90,8 @@ NEXT_PUBLIC_USE_CLOUDFLARE_AUTH = "true"
 # (Gemini 2.5 Flash Lite ±Rp35) — sumber utama kredit cepat habis. Harga
 # kripto/emas/kurs & data keuangan sudah disediakan sistem sendiri.
 OPENROUTER_WEB_SEARCH = "false"
+# Discord tim (sejak 2026-12-27) — bukan rahasia; token bot dipasang deploy-main.yml
+# dari GitHub Secret DISCORD_BOT_TOKEN. NOTIFY_TELEGRAM = "0" → Telegram berhenti dikirimi.
+DISCORD_PUBLIC_KEY = "f4b603dd682152a593f7c81506075e8590ed413baf1440eb8766dc57ceed07ce"
+DISCORD_GUILD_ID = "1534276950078783498"
+DISCORD_CHANNELS = '{"video":"1586706304108593182","gambar":"1586706311272464465","artikel":"1586706317937213521","dev":"1586706324123689002","deploy":"1586706330234789930","laporan":"1586706336274718791","peringatan":"1586706342419234891","admin":"1586706348656034026"}'

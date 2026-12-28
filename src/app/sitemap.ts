@@ -5,8 +5,11 @@ export const dynamic = 'force-static';
 const BASE_URL = 'https://www.leosiqra.com';
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  // Tanpa lastModified: tanggal build bukan tanggal isi berubah, dan Google mengabaikan tanggal yang tidak akurat.
+  // Daftar, lupa, dan reset sandi sengaja tidak masuk (noindex).
   const routes = [
     '',
+    '/auth/login',
     '/catatan-keuangan-pribadi',
     '/catatan-keuangan-harian',
     '/panduan',
@@ -28,18 +31,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/panduan/cara-mencatat-keuangan-di-hp',
     '/panduan/catatan-hutang-piutang',
     '/panduan/mcp',
+    '/panduan/teruskan-email-bank',
     '/panduan/cara-mencatat-uang-kas',
     '/panduan/bukti-lapor-spt-coretax',
-    '/auth/register',
     '/hubungi-kami',
     '/privacy',
     '/terms',
+    '/cookies',
+    '/payment-policy',
+    '/refund-policy',
+    '/lsq-policy',
+    '/delete-account',
+    '/contact',
   ];
 
   return routes.map((route) => ({
     url: `${BASE_URL}${route}`,
-    lastModified: new Date(),
     changeFrequency: route === '' ? 'weekly' : 'monthly',
-    priority: route === '' ? 1 : route.startsWith('/catatan-keuangan') ? 0.9 : route.startsWith('/panduan') ? 0.8 : 0.6,
+    priority: route === '' ? 1 : route === '/auth/login' ? 0.9 : route.startsWith('/catatan-keuangan') ? 0.9 : route.startsWith('/panduan') ? 0.8 : 0.6,
   }));
 }

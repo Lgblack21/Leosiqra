@@ -5,8 +5,11 @@ export interface CardColorOption {
   swatch: string;
 }
 
+// web-keep: di mode gelap web slate dibalik jadi terang, sedangkan teks kartunya putih.
+const HITAM = 'web-keep bg-gradient-to-br from-slate-800 to-slate-900';
+
 export const CARD_COLOR_OPTIONS: CardColorOption[] = [
-  { key: 'slate', label: 'Hitam', gradient: 'bg-gradient-to-br from-slate-800 to-slate-900', swatch: 'bg-slate-900' },
+  { key: 'slate', label: 'Hitam', gradient: HITAM, swatch: 'web-keep bg-slate-900' },
   {
     key: 'indigo',
     label: 'Indigo',
@@ -32,7 +35,7 @@ export const CARD_COLOR_OPTIONS: CardColorOption[] = [
 ];
 
 const DEFAULT_TYPE_GRADIENTS: Record<string, string> = {
-  'Bank Account': 'bg-gradient-to-br from-slate-800 to-slate-900',
+  'Bank Account': HITAM,
   'E-Wallet': 'bg-gradient-to-br from-indigo-500 to-indigo-700',
   Cash: 'bg-gradient-to-br from-emerald-500 to-emerald-700',
   'Credit Card': 'bg-gradient-to-br from-rose-500 to-rose-700',
