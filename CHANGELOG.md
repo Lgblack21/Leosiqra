@@ -261,6 +261,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.77.1 | 28 Des 2026 | Bukti pembayaran tersimpan lebih aman |
 | 4.77.14 | 28 Des 2026 | Pengingat dan Leo lebih rapi |
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
+| 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
 <!-- peta-baru -->
 
@@ -280,6 +281,12 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 - Batas Dompet Bersama, akun tim Usahaku, dan catat uang lewat AI luar sekarang mengikuti masa aktif paket. Setelah paket habis, batasnya kembali ke Gratis. Dompet, anggota, dan akun tim yang sudah ada tidak dihapus.
 - Data Leosiqra disalin tiap malam ke penyimpanan terpisah untuk berjaga-jaga kalau server bermasalah. Salinannya terhapus otomatis setelah 28 hari.
+
+## 4.79.0 — 2026-12-28 — Notifikasi dan email yang sama jadi satu kartu
+
+- **Satu transaksi, satu kartu.** Kalau notifikasi HP dan email bank membahas transaksi yang sama, di Kotak Masuk sekarang jadi satu kartu dan cukup disimpan sekali.
+- **Yang datang belakangan tidak muncul lagi.** Kalau kartunya sudah kamu simpan lalu pasangannya baru masuk, Leosiqra tahu itu transaksi yang sama.
+- **Yang meragukan tetap dipisah,** karena bisa saja memang dua transaksi dengan nominal sama. Tandanya "Mungkin kembar", dan terlihat tanpa perlu membuka kartunya.
 
 ## 4.78.0 — 2026-12-28 — Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi
 

@@ -124,6 +124,121 @@ describe("email bank yang diteruskan", () => {
   });
 });
 
+describe("notifikasi dan email untuk transaksi yang sama", () => {
+  const MENIT = 60_000;
+  const suratBca = (nominal, merchant, waktu) =>
+    ["From: notifikasi@bca.co.id", "Subject: Transaksi Berhasil", `Message-ID: <${randomUUID()}@tes>`, `Date: ${new Date(waktu).toUTCString()}`, "Content-Type: text/plain; charset=utf-8", "", `Pembayaran berhasil\nNominal: Rp ${nominal}\nMerchant: ${merchant}\n`].join("\r\n");
+  const siapkan = async () => {
+    const orang = await s.member();
+    await orang.post(`${KOTAK}/email`, { aksi: "aktifkan" });
+    const alamat = (await orang.post(`${KOTAK}/email/alamat`, { password: SANDI })).data.alamat;
+    return { orang, email: (merchant = "Toko Maju", waktu = Date.now()) => s.kirimEmail("notifikasi@bca.co.id", alamat, suratBca(45_000, merchant, waktu)) };
+  };
+  const notif = (lain = {}) => usulan({ nominal: 45_000, catatan: "TOKO MAJU JKT", ...lain });
+  const simpan = async (orang, item) => {
+    const id = randomUUID();
+    assert.equal((await orang.post(`${KOTAK}/${item.id}/claim`)).status, 200);
+    await s.catat(orang, "pengeluaran", item.suggestion.amount, "Makan", hariIni(), { id });
+    assert.equal((await orang.post(`${KOTAK}/${item.id}/link`, { transactionId: id })).status, 200);
+    return id;
+  };
+  const baris = (orang) => s.baris("SELECT source, status, transaction_id FROM inbox_items WHERE user_id = ? ORDER BY source", orang.id);
+
+  test("jadi satu kartu, satu kabar, dan sekali simpan", async () => {
+    const { orang, email } = await siapkan();
+    await kirim(orang, notif({ mungkinTransfer: true }));
+    await email();
+    const items = await isiKotak(orang);
+    assert.deepEqual(items.map((i) => [i.source, i.gabungan?.source, i.kembar, i.suggestion.note, i.suggestion.mungkin_transfer]), [["email", "notif", null, "Toko Maju", true]]);
+    assert.deepEqual(await s.notif(orang), []);
+    const tx = await simpan(orang, items[0]);
+    assert.deepEqual(await isiKotak(orang), []);
+    assert.deepEqual(await baris(orang), ["email", "notif"].map((source) => ({ source, status: "DISIMPAN", transaction_id: tx })));
+  });
+
+  test("batal simpan mengembalikan satu kartu, tolak membuang keduanya", async () => {
+    const { orang, email } = await siapkan();
+    await kirim(orang, notif());
+    await email();
+    const [item] = await isiKotak(orang);
+    await orang.post(`${KOTAK}/${item.id}/claim`);
+    await orang.post(`${KOTAK}/${item.id}/release`);
+    assert.deepEqual((await isiKotak(orang)).map((i) => i.gabungan?.id), [item.gabungan.id]);
+    const lain = await s.member();
+    await lain.post(`${KOTAK}/${randomUUID()}/ignore`, { gabungan: item.gabungan.id });
+    assert.equal((await isiKotak(orang)).length, 1);
+    await orang.post(`${KOTAK}/${item.id}/ignore`, { gabungan: item.gabungan.id });
+    assert.deepEqual((await baris(orang)).map((b) => b.status), ["DIABAIKAN", "DIABAIKAN"]);
+  });
+
+  test("yang datang setelah pasangannya disimpan tidak muncul lagi", async () => {
+    const { orang, email } = await siapkan();
+    await email();
+    const tx = await simpan(orang, (await isiKotak(orang))[0]);
+    const item = notif({ waktu: Date.now() - MENIT });
+    await kirim(orang, item);
+    await kirim(orang, item);
+    assert.deepEqual(await isiKotak(orang), []);
+    assert.deepEqual((await baris(orang)).map((b) => b.transaction_id), [tx, tx]);
+    await kirim(orang, notif());
+    assert.deepEqual((await isiKotak(orang)).map((i) => [i.source, i.kembar?.tersimpan]), [["notif", true]]);
+  });
+
+  test("tetap muncul kalau transaksi pasangannya sudah dihapus atau belum jadi", async () => {
+    for (const hapus of [true, false]) {
+      const { orang, email } = await siapkan();
+      await email();
+      const [item] = await isiKotak(orang);
+      if (hapus) await s.ubah("DELETE FROM transactions WHERE id = ?", await simpan(orang, item));
+      else await orang.post(`${KOTAK}/${item.id}/claim`);
+      await kirim(orang, notif());
+      assert.deepEqual((await isiKotak(orang)).map((i) => [i.source, i.kembar?.tersimpan]), [["notif", true]]);
+    }
+  });
+
+  test("yang meragukan tetap dipisah dengan peringatan", async () => {
+    const kasus = {
+      "bank lain": [notif({ aplikasi: "Livin' by Mandiri" })],
+      "bank tidak dikenal": [notif({ aplikasi: "blu by BCA Digital" })],
+      "nama lain": [notif({ catatan: "Apotek Sehat" })],
+      "lewat 15 menit": [notif({ waktu: Date.now() - 20 * MENIT })],
+      "dua calon": [notif(), notif()],
+    };
+    for (const [nama, daftar] of Object.entries(kasus)) {
+      const { orang, email } = await siapkan();
+      await kirim(orang, ...daftar);
+      await email();
+      const items = await isiKotak(orang);
+      assert.equal(items.length, daftar.length + 1, nama);
+      assert.ok(items.every((i) => i.gabungan === null && i.kembar), nama);
+    }
+    const { orang, email } = await siapkan();
+    await kirim(orang, notif({ jenis: "pemasukan" }), notif({ nominal: 45_001 }));
+    await email();
+    assert.deepEqual((await isiKotak(orang)).map((i) => [i.gabungan, i.kembar]), Array(3).fill([null, null]));
+  });
+
+  test("dua belanja bernominal sama masing-masing jadi satu kartu", async () => {
+    const { orang, email } = await siapkan();
+    const tadi = Date.now() - 60 * MENIT;
+    await kirim(orang, notif(), notif({ waktu: tadi }));
+    await email();
+    await email("Toko Maju", tadi);
+    const items = await isiKotak(orang);
+    assert.deepEqual(items.map((i) => [i.gabungan?.source, i.kembar]), Array(2).fill(["notif", null]));
+    await simpan(orang, items[0]);
+    assert.deepEqual((await isiKotak(orang)).map((i) => i.id), [items[1].id]);
+  });
+
+  test("tolak tanpa isi permintaan tetap jalan", async () => {
+    const { orang } = await siapkan();
+    await kirim(orang, notif());
+    const [item] = await isiKotak(orang);
+    assert.equal((await orang.post(`${KOTAK}/${item.id}/ignore`, new Uint8Array())).status, 200);
+    assert.deepEqual(await isiKotak(orang), []);
+  });
+});
+
 describe("tautan Google Sheets dan Calendar", () => {
   const FEED = "/api/member/feeds";
   const jalur = (url) => new URL(url).pathname;

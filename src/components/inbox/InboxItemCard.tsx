@@ -107,7 +107,10 @@ export function InboxItemCard({
   const ignore = async () => {
     setBusy(true);
     try {
-      await cloudflareApi(`/api/member/inbox/${item.id}/ignore`, { method: 'POST' });
+      await cloudflareApi(`/api/member/inbox/${item.id}/ignore`, {
+        method: 'POST',
+        json: { gabungan: item.gabungan?.id },
+      });
       onDone(item.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tr('Gagal mengabaikan.'));
@@ -138,6 +141,10 @@ export function InboxItemCard({
           <span className="block truncate fs-13 text-slate-500">
             {senderName(item.sender)} · {shortDate(item.receivedAt)}
           </span>
+          {item.gabungan && (
+            <span className="block fs-12 font-semibold text-emerald-600">{tr('Dari notifikasi + email')}</span>
+          )}
+          {item.kembar && <span className="block fs-12 font-semibold text-amber-600">{tr('Mungkin kembar')}</span>}
         </span>
         <span className="text-right">
           <span
@@ -177,7 +184,7 @@ export function InboxItemCard({
             <p
               className={cn(
                 'flex items-center gap-2 rounded-2xl px-4 py-2.5 fs-13 font-semibold',
-                s.confidence === 'high'
+                item.gabungan || s.confidence === 'high'
                   ? 'bg-emerald-50 text-emerald-700'
                   : s.confidence === 'medium'
                     ? 'bg-amber-50 text-amber-700'
@@ -185,16 +192,20 @@ export function InboxItemCard({
               )}
             >
               <Sparkles size={14} />{' '}
-              {fromNotif
-                ? tr('Dari notifikasi {x}. Periksa dulu sebelum disimpan.', { x: item.sender ?? '' })
-                : fromEmail
-                  ? tr('Dari email {x}. Periksa dulu sebelum disimpan.', { x: senderName(item.sender) })
-                  : tr(
-                      fromSlack
-                        ? 'Usulan AI dari pesan Slack “{x}” — periksa dulu sebelum disimpan.'
-                        : 'Usulan AI dari email “{x}” — periksa dulu sebelum disimpan.',
-                      { x: item.title ?? tr('tanpa subjek') },
-                    )}
+              {item.gabungan
+                ? tr('Notifikasi dan email {x} digabung karena transaksinya sama. Cukup simpan sekali.', {
+                    x: senderName(item.sender),
+                  })
+                : fromNotif
+                  ? tr('Dari notifikasi {x}. Periksa dulu sebelum disimpan.', { x: item.sender ?? '' })
+                  : fromEmail
+                    ? tr('Dari email {x}. Periksa dulu sebelum disimpan.', { x: senderName(item.sender) })
+                    : tr(
+                        fromSlack
+                          ? 'Usulan AI dari pesan Slack “{x}” — periksa dulu sebelum disimpan.'
+                          : 'Usulan AI dari email “{x}” — periksa dulu sebelum disimpan.',
+                        { x: item.title ?? tr('tanpa subjek') },
+                      )}
             </p>
           )}
           <TxTypeToggle value={type} onChange={setType} />

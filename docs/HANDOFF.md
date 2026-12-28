@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-28 (web live 4.78.0; aplikasi 1.4.0)
+Terakhir diperbarui: 2026-12-28 (web live 4.79.1; aplikasi 1.4.0)
 
 ## Siapa sedang kerja
 
@@ -18,10 +18,13 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-29 — 4.79.1 (Worker saja), menunggu "gas": batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
+- **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
   Batas Dompet Bersama, akun tim, dan alat uang MCP dihitung dengan `tierOf`; `limitTier` dihapus. Cadangan di `cloudflare/src/cadangan.ts` (02.22 WIB, coba ulang 02.32, dicek 02.42) ke bucket R2 `leosiqra-cadangan-db` yang sudah dibuat, privat, hapus otomatis 28 hari. Cara mengembalikan ada di `cloudflare/README.md`.
-  Nomornya melompati 4.79.0 karena dipakai PR 133. Kalau PR ini rilis duluan, tukar nomornya.
   Belum: cadangan pertama di produksi (cek bucket sesudah 02.22 WIB) dan latihan mengembalikan ke D1 sungguhan.
+- **2026-12-28 — 4.79.0 (web + Worker), di-"gas" Bos 29 Des (PR 133): usulan kembar di Kotak Masuk digabung.** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-croz8m`.
+  Kode di `cloudflare/src/kotak-masuk/kembar.ts`, aturan pastinya di `cloudflare/README.md`. Usulan yang pasangannya sudah disimpan ikut ditandai DISIMPAN dengan `transaction_id` yang sama.
+  Nama aplikasi bank dari HP dikenali di `bankDariAplikasi` (`src/lib/bankEmail.ts`). Yang tidak dikenal tidak pernah digabung.
+  Teruji: 7 tes baru di `kotak-masuk.test.mjs` dan layar dengan data tiruan. Belum: notifikasi dan email bank sungguhan untuk transaksi yang sama.
 - **2026-12-28 — 4.78.0 (web) + Aplikasi 1.4.0 (native), LIVE 28 Des (PR 132): Android dan iPhone siap terbit.** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-434yi8`.
   Native: `BerkasPlugin` (simpan, bagikan, cetak) di Android dan iPhone, `BilahSistemPlugin` iPhone, halaman galat (`aplikasi-native/`, sekarang jadi `webDir`), pintasan ikon, isi disembunyikan di daftar aplikasi terakhir. iPhone: `AppViewController.swift`, domain terikat (`WKAppBoundDomains`), izin lokasi, bahasa id/en/zh.
   Web: `AppJudul`, `lib/tombolKembali.ts`, `lib/berkas.ts`, `lib/pintasan.ts`, Statistik baru, `/app/pajak`, `/app/pasar`.

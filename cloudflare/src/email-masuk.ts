@@ -1,5 +1,6 @@
 import { bacaEmail } from "./mime-ringan";
 import { bankDariEmail } from "../../src/lib/bankEmail";
+import { rapikanKembar } from "./kotak-masuk/kembar";
 
 export const EMAIL_AI_PER_HARI = 10;
 const EMAIL_PER_HARI = 100;
@@ -273,16 +274,19 @@ export async function terimaEmail(db: D1Database, pesan: PesanEmail, alat: AlatE
     }
   }
 
+  const id = crypto.randomUUID();
+  const diterima = new Date(waktu).toISOString();
   const [simpan] = await db.batch([
     db
       .prepare(
         `INSERT OR IGNORE INTO inbox_items (id, user_id, source, source_ref, status, title, sender, suggestion_json, received_at, created_at)
          VALUES (?, ?, 'email', ?, 'BARU', ?, ?, ?, ?, ?)`,
       )
-      .bind(crypto.randomUUID(), userId, ref, samarkanNomor(judul) || null, pengirim || null, usulan ? JSON.stringify(usulan) : null, new Date(waktu).toISOString(), sekarang()),
+      .bind(id, userId, ref, samarkanNomor(judul) || null, pengirim || null, usulan ? JSON.stringify(usulan) : null, diterima, sekarang()),
     db.prepare("UPDATE email_masuk SET terakhir_pada = ?, konfirmasi_json = ? WHERE user_id = ?").bind(sekarang(), tersambung(sambungan, penerus), userId),
   ]);
   if (!simpan.meta.changes) return;
+  if (usulan && (await rapikanKembar(db, userId, [diterima])).has(id)) return;
   await alat.kabari(
     userId,
     "Transaksi baru dari email",
