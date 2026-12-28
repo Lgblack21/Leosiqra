@@ -105,7 +105,7 @@ export const renderFilm = async (plan, audio, out, log) => {
     }
   }));
   const video = join(out, "leosiqra-promo.mp4"), sampul = join(out, "cover.jpg");
-  jalan(FFMPEG, ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(dir, "%05d.jpg"), "-i", audio, "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-t", plan.total.toFixed(3), "-movflags", "+faststart", video]);
+  jalan(FFMPEG, ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(dir, "%05d.jpg"), "-i", audio, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-t", plan.total.toFixed(3), "-movflags", "+faststart", video]);
   const s = plan.scenes[0], film = join(dir, `${String(Math.round((s.start + s.dur * 0.7) * FPS)).padStart(5, "0")}.jpg`);
   jalan(FFMPEG, ["-y", "-loglevel", "error", "-i", film, "-q:v", "3", sampul]);
   return { video, sampul };

@@ -76,7 +76,9 @@ export const potong = (berkas, scenes, out) => {
   return scenes.map((_, i) => {
     const a = i ? sunyi[pilih[i - 1]][1] - 0.04 : Math.max(0, awal - 0.04), b = i < n ? sunyi[pilih[i]][0] + 0.09 : Math.min(total, akhir + 0.1);
     const file = `scene-${i}.wav`;
-    ff(["-y", "-i", berkas, "-ss", a.toFixed(3), "-to", b.toFixed(3), "-af", `afade=t=in:d=0.02,afade=t=out:st=${Math.max(0, b - a - 0.04).toFixed(3)}:d=0.04`, "-ar", "48000", "-ac", "1", join(out, file)]);
+    ff(["-y", "-i", berkas, "-af", `atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,afade=t=out:st=${Math.max(0, b - a - 0.04).toFixed(3)}:d=0.04`, "-ar", "48000", "-ac", "1", join(out, file)]);
+    const puncak = Number(/max_volume: (-?[\d.]+)/.exec(String(ff(["-i", join(out, file), "-af", "volumedetect", "-f", "null", "-"]).stderr))?.[1] ?? -99);
+    if (puncak < -30) throw new Error(`potongan suara adegan ${i + 1} kosong`);
     return { file, mulai: +a.toFixed(2), lama: +(b - a).toFixed(3) };
   });
 };

@@ -287,7 +287,7 @@ window.build = async (film) => {
     const a = x.start, b = x.start + x.dur;
     if (x.type === "laptop" && !nLaptop++) kunciKamera.push([a, [-2.6, 1.1, 6.4, 0, 0.95, 0]], [b, [1.5, 1.7, 8.3, 0, 1.05, -0.4]]);
     else if (x.type === "laptop") kunciKamera.push(...(nLaptop % 2 ? [[a + 1.6, [-1.2, 1.5, 5.4, -0.25, 1.1, -1]], [b, [0.3, 1.3, 4.6, 0, 1.12, -1.1]]] : [[a + 1.6, [0.5, 1.5, 4.6, 0.35, 1.12, -1.1]], [b, [-0.4, 1.35, 4.2, -0.1, 1.08, -1.1]]]));
-    else if (x.type === "hp") kunciKamera.push(...(nHp++ % 2 ? [[a + 1.2, [0.7, 1.75, 5.7, 0.05, 1.5, 0.4]], [b, [-0.5, 1.3, 5.4, 0.02, 1.32, 0.6]]] : [[a + 1.2, [-0.5, 1.45, 7.2, 0.05, 1.15, 0]], [b, [0.9, 1.35, 6.7, 0.05, 1.27, 0]]]));
+    else if (x.type === "hp") kunciKamera.push(...(nHp++ % 2 ? [[a + 1.2, [0.7, 1.85, 6.1, 0.05, 1.42, 0.4]], [b, [-0.5, 1.5, 5.9, 0.02, 1.46, 0.5]]] : [[a + 1.2, [-0.5, 1.45, 7.2, 0.05, 1.15, 0]], [b, [0.9, 1.35, 6.7, 0.05, 1.27, 0]]]));
     else if (x.type === "berdua") kunciKamera.push([a + 1.3, [0.5, 1.25, 9.6, 0, 1.05, 0]], [b + 0.2, [-0.5, 1.9, 10.6, 0, 1, 0]]);
   }
   if (kunciKamera[0][0] > F.tAlat) kunciKamera.unshift([F.tAlat, [-1.8, 1.2, 8.6, 0, 1.1, 0]]);
@@ -361,7 +361,7 @@ const aturPartikel = (t) => {
       if (w?.kumpul) c = lp3(c, putih, jepit((t - w.mulai) / 3.4) * 0.45);
       let br = !w || w.tulisan ? 0.62 : w.kumpul ? 0.6 - 0.38 * jepit((t - F.tLogo + 2.4) / 1.6) : 0.78;
       if (r2 > 0.985) br *= 3;
-      br *= ss(r * 0.7, 0.3 + r * 0.7, t) * (0.75 + 0.25 * Math.sin(t * 3 + r * 40));
+      br *= ss(-0.7 + r * 0.8, r * 0.8, t) * (0.75 + 0.25 * Math.sin(t * 3 + r * 40));
       C[i * 3] = c[0] * br; C[i * 3 + 1] = c[1] * br; C[i * 3 + 2] = c[2] * br;
       S[i] = (r2 > 0.985 ? 1.8 : w?.kumpul ? 0.62 : w ? 0.74 : 0.62) * (w ? 1 : 1.25);
     }
@@ -402,7 +402,7 @@ const aturKoin = (t, tk) => {
     const uu = (s.u + t * 0.05) % 1, z = -26 + uu * 36, w = z * 0.22 + t * 0.35 + (i & 1) * Math.PI, hilang = tk - 0.1 + rnd[i] * 0.5;
     dm.position.set(Math.cos(w) * 1.15 + Math.cos(s.a) * s.r * 0.75, Math.sin(w) * 0.95 + Math.sin(s.a) * s.r * 0.7, z);
     dm.rotation.set(s.rx + t * s.vx, s.ry + t * s.vy, 0);
-    dm.scale.setScalar(s.k * ss(-0.4, 0.9, t) * (1 - ss(hilang, hilang + 0.8, t)) * ss(-26, -16, z) + 1e-4);
+    dm.scale.setScalar(s.k * ss(-1.4, 0.5, t) * (1 - ss(hilang, hilang + 0.8, t)) * ss(-26, -16, z) + 1e-4);
     dm.updateMatrix();
     koin.badan.setMatrixAt(i, dm.matrix);
     koin.cap.setMatrixAt(i, dm.matrix);
@@ -530,7 +530,7 @@ window.render = async (t) => {
   let bloom = 0.55;
   sc.fog = null;
   u.t.value = t;
-  if (awal) latar(F.nada.awal, ss(-0.8, 1.6, t) * (0.5 + 0.12 * Math.sin(t * 0.6)) + ss(F.tLogo - 3, F.tLogo, t) * 0.8, 0.54, 0.75, 0);
+  if (awal) latar(F.nada.awal, ss(-1.6, 1, t) * (0.5 + 0.12 * Math.sin(t * 0.6)) + ss(F.tLogo - 3, F.tLogo, t) * 0.8, 0.54, 0.75, 0);
   else if (alat) { latar(F.nada.alat, 0.6, 0.62, 0.8, 0.25); bloom = 0.13; }
   else if (akhir) { latar(F.nada.akhir, 0.75, 0.6, 1.05, 0.4); bloom = 0.4; }
   else latar(F.nada.logo, 0.8, 0.56, 0.95, 0.55);
