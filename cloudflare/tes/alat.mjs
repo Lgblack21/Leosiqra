@@ -70,7 +70,7 @@ const hashSandi = (sandi) => {
 };
 const HASH_SANDI = hashSandi(SANDI);
 
-export const siapkanServer = () => {
+export const siapkanServer = (rahasiaTambahan = {}) => {
   const s = { keluar: [], palsu: {} };
   let mf;
   let db;
@@ -103,6 +103,7 @@ export const siapkanServer = () => {
         RESEND_API_KEY: "kunci-palsu",
         GOOGLE_CLIENT_ID: "google-palsu",
         GOOGLE_CLIENT_SECRET: "google-palsu",
+        ...rahasiaTambahan,
       },
       outboundService: async (permintaan) => {
         const isi = await permintaan.text();
@@ -115,7 +116,7 @@ export const siapkanServer = () => {
         if (s.openRouterHidup && permintaan.url === "https://openrouter.ai/api/v1/key") return Response.json({ data: { label: "tes", usage: 0 } });
         if (permintaan.url.startsWith("https://open.er-api.com/v6/latest/USD")) return Response.json({ rates: { IDR: 16000 } });
         const palsu = Object.keys(s.palsu).find((awal) => permintaan.url.startsWith(awal));
-        if (palsu) return Response.json(s.palsu[palsu]);
+        if (palsu) return typeof s.palsu[palsu] === "function" ? s.palsu[palsu](isi) : Response.json(s.palsu[palsu]);
         return Response.json({ error: "internet dimatikan saat tes" }, { status: 599 });
       },
     }));
@@ -145,7 +146,7 @@ export const siapkanServer = () => {
           ...(isi === undefined ? {} : { "content-type": "application/json" }),
           ...header,
         },
-        body: isi === undefined ? undefined : JSON.stringify(isi),
+        body: isi === undefined || isi instanceof Uint8Array ? isi : JSON.stringify(isi),
       });
       for (const baris of jawaban.headers.getSetCookie()) {
         const [pasangan] = baris.split(";");
