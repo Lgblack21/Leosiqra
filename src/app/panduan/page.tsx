@@ -134,6 +134,12 @@ const GUIDES = [
     desc: 'Jatah per bulan, minggu, dan hari, cek realistis dari gaji, alternatif 6 atau 12 bulan.',
   },
   {
+    href: '/panduan/cara-mengatur-gaji-5-juta',
+    icon: Wallet,
+    title: 'Cara Mengatur Gaji 5 Juta',
+    desc: 'Contoh lajang yang ngekos dan rumah tangga dengan satu anak, saat ada cicilan, dan kalau gaji 4 juta.',
+  },
+  {
     href: '/panduan/cara-mengatur-gaji-3-juta',
     icon: Wallet,
     title: 'Cara Mengatur Gaji 3 Juta',
