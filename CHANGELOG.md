@@ -268,6 +268,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
 | 4.82.0 | 29 Des 2026 | Permintaan masuk langsung muncul, pindah HP lebih cepat |
 | 4.83.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
+| 4.83.1 | 29 Des 2026 | Angka Masuk, Keluar, Net lebih jelas di semua tema |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -281,6 +282,12 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.83.1 — 2026-12-29 — Angka Masuk, Keluar, Net lebih jelas di semua tema
+
+- **Kotak Masuk, Keluar, dan Net di Transaksi (HP) sekarang berlatar putih**, jadi angkanya jelas di semua tema. Dulu hijau dan merahnya tenggelam di tema berwarna terang.
+- Hijau dan merah nominal transaksi di HP dibuat lebih tegas.
+- Peringatan masa aktif di Profil juga lebih jelas.
 
 ## 4.83.0 — 2026-12-29 — Tanggal merah sekarang ada ceritanya
 
