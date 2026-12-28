@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDownCircle, ArrowUpCircle, Eye, EyeOff, Landmark, ReceiptText, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, ChevronRight, Eye, EyeOff, Landmark, ReceiptText, Wallet } from 'lucide-react';
 import { Account } from '@/lib/services/accountService';
 import { Transaction } from '@/lib/services/transactionService';
-import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
-import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
+import { jumlahIdr, transaksiHariIni, type JenisHarian } from '@/components/app/transactions/txDisplay';
+import { useTotalSaldo } from '@/lib/hooks/useTotalSaldo';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
@@ -21,14 +21,16 @@ import { useTeks } from '@/lib/bahasa/teks';
 interface BalanceCardProps {
   accounts: Account[];
   transactions: Transaction[];
+  onSaldo: () => void;
+  onHarian: (jenis: JenisHarian) => void;
 }
 
 const formatIDR = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
-export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
+export function BalanceCard({ accounts, transactions, onSaldo, onHarian }: BalanceCardProps) {
   const { tr } = useTeks();
-  const [fxRates, setFxRates] = useState<ExchangeRates>({});
+  const totalBalance = useTotalSaldo(accounts);
   const leo = useLeoPrefs();
   const [hidden, toggleHidden] = useBalanceVisibility();
   const [clock, setClock] = useState<Date | null>(null);
@@ -39,26 +41,8 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    exchangeRateService
-      .getLatestRates()
-      .then(setFxRates)
-      .catch(() => {});
-  }, []);
-
-  const totalBalance = accounts.reduce(
-    (sum, acc) => sum + exchangeRateService.convert(acc.balance, acc.currency || 'IDR', 'IDR', fxRates),
-    0,
-  );
-
-  const today = toLocalDateString();
-  const todayTx = transactions.filter((t) => toLocalDateString(new Date(t.date)) === today);
-  const income = todayTx
-    .filter((t) => t.type === 'pemasukan' && !isInvestmentFlow(t))
-    .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
-  const expense = todayTx
-    .filter((t) => t.type === 'pengeluaran' && !isInvestmentFlow(t))
-    .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
+  const income = jumlahIdr(transaksiHariIni(transactions, 'pemasukan'));
+  const expense = jumlahIdr(transaksiHariIni(transactions, 'pengeluaran'));
 
   const at = clock ?? new Date(2026, 0, 15, 12);
   const holiday = clock && leo.seasonal ? currentHoliday(clock) : null;
@@ -87,36 +71,59 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
             {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
         </div>
-        <p className="relative mt-3 fs-11 font-bold uppercase tracking-widest text-white/80 [text-shadow:0_1px_6px_rgba(0,0,0,.25)]">
-          {tr('Total saldo')}
-        </p>
-        <p className="relative text-[30px] font-black leading-tight tabular-nums [text-shadow:0_2px_12px_rgba(0,0,0,.25)]">
-          {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
-        </p>
+        <button
+          type="button"
+          onClick={() => {
+            lightTap();
+            onSaldo();
+          }}
+          className="relative mt-3 block max-w-full text-left transition-transform active:scale-[0.98]"
+        >
+          <span className="flex items-center gap-1 fs-11 font-bold uppercase tracking-widest text-white/80 [text-shadow:0_1px_6px_rgba(0,0,0,.25)]">
+            {tr('Total saldo')} <ChevronRight size={13} strokeWidth={3} aria-hidden />
+          </span>
+          <span className="block text-[30px] font-black leading-tight tabular-nums [text-shadow:0_2px_12px_rgba(0,0,0,.25)]">
+            {hidden ? 'Rp ••••••••' : <AnimatedNumber value={totalBalance} format={formatIDR} />}
+          </span>
+        </button>
       </div>
       <div className="grid grid-cols-2 divide-x divide-slate-100 px-1 py-3.5 dark:divide-slate-800">
-        <div className="flex items-center gap-2.5 px-3">
+        <button
+          type="button"
+          onClick={() => {
+            lightTap();
+            onHarian('pemasukan');
+          }}
+          className="flex min-w-0 items-center gap-2.5 px-3 text-left transition-opacity active:opacity-60"
+        >
           <span className="app-ikon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
             <ArrowUpCircle size={17} />
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="fs-11 font-bold text-slate-400">{tr('Masuk hari ini')}</p>
             <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
               {hidden ? 'Rp ••••' : <AnimatedNumber value={income} format={formatIDR} />}
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-2.5 px-3">
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            lightTap();
+            onHarian('pengeluaran');
+          }}
+          className="flex min-w-0 items-center gap-2.5 px-3 text-left transition-opacity active:opacity-60"
+        >
           <span className="app-ikon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 dark:bg-rose-500/10 dark:text-rose-400">
             <ArrowDownCircle size={17} />
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="fs-11 font-bold text-slate-400">{tr('Keluar hari ini')}</p>
             <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
               {hidden ? 'Rp ••••' : <AnimatedNumber value={expense} format={formatIDR} />}
             </p>
           </div>
-        </div>
+        </button>
       </div>
       <div className="grid grid-cols-2 border-t border-slate-100 dark:border-slate-800">
         <Link

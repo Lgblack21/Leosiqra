@@ -1,5 +1,5 @@
 import type { Transaction } from '@/lib/services/transactionService';
-import { isInvestmentFlow } from '@/lib/utils';
+import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 
 export type TxKind = 'in' | 'out' | 'transfer';
 
@@ -15,3 +15,14 @@ export const txTitle = (tx: Transaction, kat: (nama: string) => string = (n) => 
 };
 
 export const toIdr = (tx: Transaction) => Number(tx.amountIDR) || Number(tx.amount) || 0;
+
+export type JenisHarian = 'pemasukan' | 'pengeluaran';
+
+export const transaksiHariIni = (transactions: Transaction[], jenis: JenisHarian) => {
+  const today = toLocalDateString();
+  return transactions.filter(
+    (t) => t.type === jenis && !isInvestmentFlow(t) && toLocalDateString(new Date(t.date)) === today,
+  );
+};
+
+export const jumlahIdr = (transactions: Transaction[]) => transactions.reduce((s, t) => s + toIdr(t), 0);

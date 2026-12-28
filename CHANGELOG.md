@@ -263,7 +263,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
-| 4.81.0 | 29 Des 2026 | Beranda HP: uang masuk dan keluar hari ini |
+| 4.81.0 | 29 Des 2026 | Beranda HP: uang hari ini dan rekening bentuk kartu ATM |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -278,9 +278,11 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.81.0 — 2026-12-29 — Beranda HP: uang masuk dan keluar hari ini
+## 4.81.0 — 2026-12-29 — Beranda HP: uang hari ini dan rekening bentuk kartu ATM
 
 - **Beranda di HP sekarang menunjukkan uang masuk dan keluar hari ini**, bukan lagi sebulan. Total saldo tetap di tempatnya, dan angka sebulan ada di halaman Transaksi.
+- **Ketuk Total saldo** untuk membuka semua rekeningmu dalam bentuk kartu ATM. Ketuk kartunya untuk melihat isinya.
+- **Ketuk Masuk atau Keluar hari ini** untuk melihat transaksinya, lalu ketuk satu transaksi kalau mau mengubah atau menghapusnya.
 - **Hijau dan merah di Transaksi lebih terang**, jadi uang masuk dan keluar lebih gampang dibedakan, juga di mode gelap.
 
 ## 4.79.1 — 2026-12-29 — Batas paket mengikuti masa aktif, cadangan data tiap malam
