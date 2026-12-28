@@ -14,6 +14,12 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/makan/` | Makanku: catatan makan, analisis foto dan ketikan, target kalori |
 | `src/olahraga/` | Olahragaku: profil, program 4 minggu, coach, kebiasaan, pengingat jendela makan |
 | `src/kesehatan/` | Sehatku: biaya, cek kesehatan, polis, klaim, dan pengingatnya |
+| `src/cerita/` | Cerita Hari Ini: tulisan, foto, ilustrasi AI |
+| `src/fokus/` | Sesi fokus |
+| `src/kanvas/` | Kanvas rencana keuangan |
+| `src/pajak/` | Setelan pajak per tahun |
+| `src/peta/` | Peta Belanja: lokasi transaksi, pencarian tempat, wilayah |
+| `src/teduh/` | Teduh: murattal, jadwal sholat, Alkitab dan suaranya, hari libur |
 | `src/notifikasi/` | Notifikasi push, Telegram, Discord |
 | `src/investasi/` | Saham, deposito, emas, dan investasi lain: catat, jual, cairkan, nilai pasar |
 | `src/tabungan/` | Setoran, penarikan, dan target tabungan |
@@ -76,4 +82,9 @@ Berkas yang sudah dipisah tidak boleh mengimpor `index.ts`, dan antarberkas tida
 - Kecocokan metode diet dan gerakan yang aman dihitung server (`statusMetode`, `gerakanAman`). Angka kalori dan protein tidak pernah diambil dari AI.
 - Menghapus catatan makan, cek, atau klaim tidak menghapus transaksinya, karena uangnya memang sudah bergerak.
 - Pengingat kesehatan mengklaim barisnya dalam satu `UPDATE … RETURNING` dan paling banyak 25 user sehari, karena Workers Free membatasi 50 query sekali jalan.
+- Kanvas disimpan dengan nomor `rev`. Kiriman dari versi lama dijawab 409, supaya dua perangkat tidak saling menimpa.
+- Nominatim (peta) membatasi 1 permintaan per detik: maksimal 4 titik baru sekali jalan dengan jeda 1,1 detik, dan hasilnya disimpan bersama.
+- Suara Alkitab tidak boleh menghasilkan tagihan. Jatah karakter per bulan dicatat di R2 sebelum Google dipanggil, dan batasnya tidak pernah lebih dari 1 juta. Bulan dihitung dengan waktu Pasifik.
+- Teks Alkitab TB milik LAI. `ALKITAB_TB_OFF="1"` mematikan teks dan suaranya seketika.
+- Audio murattal dari Quran Foundation disimpan sementara paling lama 1 hari (batas dari mereka 1 minggu).
 - Daftar tema di `akun/preferensi.ts` harus sama dengan `src/lib/temaBoot.ts`, dan daftar fitur sama dengan `src/lib/features.ts`.
