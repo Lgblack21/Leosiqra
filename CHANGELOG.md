@@ -263,7 +263,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
-| 4.82.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
+| 4.83.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -278,7 +278,7 @@ menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
 
-## 4.82.0 — 2026-12-29 — Tanggal merah sekarang ada ceritanya
+## 4.83.0 — 2026-12-29 — Tanggal merah sekarang ada ceritanya
 
 - **Kartu tanggal merah sekarang berisi cerita.** Ketuk kartunya dan kamu dapat artikel kecil tentang hari itu, satu fakta menarik, dan satu tips biar dompet aman. Tidak lagi langsung disodori daftar tanggal setahun.
 - **Tiap hari raya punya sampulnya sendiri,** dari lampion Imlek sampai lilin Nyepi. Kalau dua hari raya berdekatan, dua-duanya bisa dibaca di tempat yang sama.

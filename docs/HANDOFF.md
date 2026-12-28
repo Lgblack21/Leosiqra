@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-29 — 4.82.0 (web saja), menunggu "gas": info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
+- **2026-12-29 — 4.83.0 (web saja), menunggu "gas": info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
   Kode di `src/components/libur/`, isi artikel 16 hari libur di `src/lib/bahasa/artikelLibur.ts` (id/en/zh). Kalender lengkap tetap ada di tombol "Kalender setahun".
   Belum: HP asli, dan bahasa Mandarin belum dibaca penutur asli.
 - **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
