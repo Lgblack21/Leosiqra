@@ -43,19 +43,9 @@
     },
     {
       "type": "cta",
-      "text": "Tahun ini kamu tim mana?",
+      "text": "Cek rapormu hari ini",
       "button": "Coba gratis 14 hari",
-      "say": "Kamu A atau B? Cek rapormu di leosiqra titik com.",
-      "pilih": [
-        {
-          "emoji": "📈",
-          "teks": "Ada sisa"
-        },
-        {
-          "emoji": "📉",
-          "teks": "Selalu habis"
-        }
-      ]
+      "say": "Cek rapor keuanganmu, gratis di leosiqra titik com."
     }
   ],
   "caption": "Hari terakhir 2026. Sebelum bikin resolusi, lihat dulu nilai keuanganmu sekarang 📋 Kira-kira kamu dapat A, B, atau C?",

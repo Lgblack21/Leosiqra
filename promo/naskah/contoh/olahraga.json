@@ -41,19 +41,9 @@
     },
     {
       "type": "cta",
-      "text": "Paling susah yang mana?",
+      "text": "Mulai dari satu hari",
       "button": "Coba gratis 14 hari",
-      "say": "A atau B? Coba gratis di leosiqra titik com.",
-      "pilih": [
-        {
-          "emoji": "⏰",
-          "teks": "Mulainya"
-        },
-        {
-          "emoji": "🔁",
-          "teks": "Rutinnya"
-        }
-      ]
+      "say": "Coba gratis di leosiqra titik com."
     }
   ],
   "caption": "Tidak usah mikirin setahun. Satu hari dulu 💪 Program latihan, makan, dan berat badan ada di satu aplikasi yang sama dengan catatan uangmu. Resolusimu apa?",

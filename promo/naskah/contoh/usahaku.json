@@ -43,19 +43,9 @@
     },
     {
       "type": "cta",
-      "text": "Catat usaha di mana?",
+      "text": "Usahamu, beres dicatat",
       "button": "Coba gratis 14 hari",
-      "say": "Kamu A atau B? Coba gratis di leosiqra titik com.",
-      "pilih": [
-        {
-          "emoji": "📓",
-          "teks": "Buku tulis"
-        },
-        {
-          "emoji": "🧠",
-          "teks": "Ingatan"
-        }
-      ]
+      "say": "Coba gratis di leosiqra titik com."
     }
   ],
   "caption": "Laris belum tentu untung. Di Usahaku, omzet, laba, dan produk terlaris kelihatan sendiri, terpisah dari uang pribadimu ☕ Kamu jualan apa? Tulis di komentar.",

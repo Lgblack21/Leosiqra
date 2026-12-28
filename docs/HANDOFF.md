@@ -18,9 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-28 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: video harian dibuat jelas dan beda tiap hari (diminta Bos).** Branch `claude/project-thread-u1uvz9`.
-  Rekaman sekarang dari `/contoh` tanpa login (login akun demo berhenti jalan sejak ada kode email). `jadwal.mjs` mengatur 31 fitur × 8 bentuk, `beda.mjs` menolak naskah yang mirip riwayat atau memakai istilah game, `naskah/` berisi naskah 29 Des–4 Jan. Aturannya di `promo/ROUTINE.md`.
-  `FEATURES` di `promo/content.mjs` juga dibaca Worker untuk caption gambar: daftar 31 fitur baru ikut di sana saat deploy berikutnya.
+- **2026-12-28 — Tim Konten saja (`promo/`), menunggu "gas" merge, tanpa deploy: bot konten memutuskan sendiri isi videonya (diminta Bos).** Branch `claude/project-thread-u1uvz9`, lanjutan PR 130 yang sudah digabung.
+  Latar baru di `promo/latar.mjs` (10 latar WebGL), bot boleh menulis latar sendiri di naskah. `jadwal.mjs` sekarang memberi bahan, bukan jadwal fitur. Pertanyaan A/B, kuis, dan efek ketukan hanya Rabu, Jumat, Minggu. Naskah lama jadi contoh di `promo/naskah/contoh/`. Aturannya di `promo/ROUTINE.md`.
+  `FEATURES` di `promo/content.mjs` juga dibaca Worker untuk caption gambar: daftar 31 fitur ikut di sana saat deploy berikutnya.
   Belum: rekaman dari situs live dan suara OpenAI (tidak terjangkau dari sesi ini).
 - **2026-12-28 — 4.77.15, menunggu "gas": semua komentar penjelasan di `src/` dan sisa server dihapus (diminta Bos).** Tanpa SQL, native dan tampilan tidak berubah, tanpa catatan di CHANGELOG. Branch `claude/project-thread-a94loa`.
   Yang tersisa hanya komentar `eslint-disable`. Aturan pentingnya di `src/README.md` dan `cloudflare/README.md`: **baca dulu sebelum mengubah, dan aturan baru ditulis di sana, bukan di kode.** PR lain yang menyentuh `src/` kemungkinan bentrok di baris komentar.

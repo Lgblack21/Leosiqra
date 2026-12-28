@@ -5,6 +5,7 @@ import { FORMATS, FORMAT_ORDER, FEATURES, FALLBACK_SCRIPTS, FALLBACK_CAPTION_TAI
 import { OPENAI_VOICES } from "./voice.mjs";
 import { SHOTS as REKAMAN } from "./record.mjs";
 import { BENTUK, rencana } from "./jadwal.mjs";
+import { LATAR, glslLatar } from "./latar.mjs";
 import { cekBeda } from "./beda.mjs";
 
 // RNG ber-seed (mulberry32) — seed dicetak di log supaya video bisa dibuat ulang persis.
@@ -44,7 +45,7 @@ export const PALETTES = [
   { name: "neon", bg1: "#09090b", bg2: "#18181b", accent: "#22d3ee", pop: "#f472b6", text: "#fafafa", card: "#18181b", ink: "#fafafa" },
   { name: "rose", bg1: "#fff1f2", bg2: "#fecdd3", accent: "#be123c", pop: "#4f46e5", text: "#4c0519", card: "#ffffff", ink: "#4c0519" },
 ];
-export const BACKGROUNDS = ["blobs", "grid", "rays", "dots", "waves", "studio", "bokeh"];
+export const BACKGROUNDS = Object.keys(LATAR);
 export const FONTS = [
   { head: "Plus Jakarta Sans", body: "Plus Jakarta Sans", weight: 800 },
   { head: "Bricolage Grotesque", body: "Plus Jakarta Sans", weight: 800 },
@@ -174,10 +175,10 @@ TIPE SCENE (pilih yang cocok, variasikan):
 Balas HANYA JSON: {"title":"...","scenes":[...],"caption":"caption IG/YouTube 1-3 kalimat + emoji, ajakan komentar/simpan","hashtags":["5-7 hashtag relevan tanpa spasi"]}`;
 
 const callAi = async ({ format, topic, avoidHooks, lessons, hari }) => {
-  const f = FORMATS[format];
   const user = [
     `FITUR HARI INI: ${hari.fitur?.name} — ${hari.fitur?.fact} Pakai shot: ${hari.fitur?.shots?.join(", ") || "scene phone"}.`,
-    `FORMAT: ${f.label} — ${f.guide}`,
+    `BENTUK: ${hari.bentuk.label} — ${hari.bentuk.guide}`,
+    hari.interaktif ? "" : "Hari ini bukan hari interaktif: jangan pakai scene quiz atau pertanyaan pilihan A/B.",
     `TOPIK: ${topic}`,
     `FITUR (hanya boleh ini):\n${FEATURES.map((x) => `- ${x.name} [screen: ${x.id}]: ${x.fact}`).join("\n")}`,
     avoidHooks.length ? `JANGAN mirip hook lama ini:\n${avoidHooks.map((h) => `- ${h}`).join("\n")}` : "",
@@ -248,7 +249,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   const usedTopics = new Set(recent.map((h) => h.topic));
   const fresh = FORMATS[format].topics.filter((t) => !usedTopics.has(t));
   const topic = rng.pick(fresh.length ? fresh : FORMATS[format].topics);
-  const hariIni = rencana(process.env.PROMO_TANGGAL || undefined);
+  const hariIni = rencana(process.env.PROMO_TANGGAL || undefined, history);
   // Sejak 2026-11-04 (perintah Bos): semua video mengenalkan fitur app,
   // jadi selalu promo. Naskah routine tetap boleh menimpa lewat raw.promo.
   let promo = true;
@@ -267,6 +268,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
       script.fitur = hariIni.fitur.id;
       script.topic = `${hariIni.fitur.name}: ${hariIni.fitur.masalah}`;
       script.styleOverride = hariIni.style;
+      script.bentuk = hariIni.bentuk.id;
     } else {
       source = "claude";
       if (typeof raw.format === "string") script.format = raw.format;
@@ -278,7 +280,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
       script.styleOverride = { ...hariIni.style, ...(script.styleOverride || {}) };
       const cta = script.scenes.at(-1);
       cta.tata ??= BENTUK.find((b) => b.id === raw.bentuk)?.cta;
-      const salah = cekBeda({ ...raw, style: script.styleOverride }, history);
+      const salah = cekBeda({ ...raw, style: script.styleOverride }, history, hariIni.interaktif);
       if (salah.length) throw new Error(`terlalu mirip atau kurang jelas:\n- ${salah.join("\n- ")}`);
     }
   } catch (error) {
@@ -298,7 +300,6 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   script.scenes.forEach((sc, i) => {
     if (sc.type === "device" && !sc.camera) sc.camera = CAMERAS[(i + seed) % CAMERAS.length];
   });
-  const hasDevice = script.scenes.some((sc) => sc.shot);
   // Suara bergiliran; jangan sama dengan video kemarin.
   const lastVoice = String(recent.at(-1)?.voice || "").replace(/^\w+:/, "");
   const voice = rng.pick(OPENAI_VOICES.filter((v) => v !== lastVoice));
@@ -306,8 +307,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   const palette = rng.pick(PALETTES.filter((p) => p.name !== recent.at(-1)?.palette));
   const style = {
     palette,
-    // Video dengan rekaman HP lebih cocok di latar 3D (studio/bokeh).
-    background: hasDevice && rng.next() < 0.6 ? rng.pick(["studio", "bokeh"]) : rng.pick(BACKGROUNDS),
+    background: rng.pick(BACKGROUNDS),
     voice,
     font: rng.pick(FONTS),
     transition: rng.pick(TRANSITIONS),
@@ -327,6 +327,14 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
   if (typeof o.palette === "string") style.palette = PALETTES.find((p) => p.name === o.palette) || style.palette;
   else if (o.palette && typeof o.palette === "object") style.palette = { ...style.palette, ...o.palette, name: o.palette.name || "custom" };
   if (BACKGROUNDS.includes(o.background)) style.background = o.background;
+  const buatan = o.latar && typeof o.latar === "object" && /vec3\s+latar\s*\(/.test(o.latar.glsl ?? "") ? o.latar : null;
+  if (buatan) style.background = clip(buatan.nama, 24) || "buatan";
+  style.glsl = glslLatar(style.background, buatan?.glsl);
+  const interaktif = Boolean(hariIni.interaktif);
+  for (const sc of script.scenes) {
+    sc.interaktif = interaktif;
+    if (!interaktif) delete sc.pilih;
+  }
   if (TRANSITIONS.includes(o.transition)) style.transition = o.transition;
   if (SUBTITLE_STYLES.includes(o.subtitle)) style.subtitle = o.subtitle;
   if (TEKS.includes(o.teks)) style.teks = o.teks;
@@ -340,6 +348,7 @@ export const buildPlan = async ({ seed, history, lessons = "" }) => {
     format: script.format || format,
     fitur: script.fitur,
     bentuk: script.bentuk,
+    interaktif,
     topic: script.topic || topic,
     source,
     promo,

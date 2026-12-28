@@ -17,3 +17,9 @@ export const promoFetch = async (path, init = {}) => {
   }
   return last;
 };
+
+export const ambilRiwayat = async () => {
+  const res = await promoFetch("/api/promo/history");
+  if (!res.ok) throw new Error(`riwayat tidak terbaca (${res.status})`);
+  return (await res.json()).items ?? [];
+};

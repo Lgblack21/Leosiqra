@@ -339,7 +339,7 @@ const main = async () => {
     transitions: plan.scenes.slice(1).map((s) => s.start),
     ctaAt: plan.scenes.at(-1).start,
     efek: plan.scenes.flatMap((s) => [
-      ...(s.ketukan ?? []).map((k) => ({ t: k.t, jenis: "ketuk" })),
+      ...(s.interaktif ? s.ketukan ?? [] : []).map((k) => ({ t: k.t, jenis: "ketuk" })),
       ...(s.kartu ? [{ t: s.kartu.mulai, jenis: "angkat" }] : []),
       ...(s.type === "quiz" ? [{ t: s.start + Math.max(2.4, s.dur * 0.62), jenis: "benar" }] : []),
       ...(s.pilih ? [{ t: s.start + 0.55, jenis: "ketuk" }, { t: s.start + 0.8, jenis: "ketuk" }] : []),
@@ -377,6 +377,8 @@ const main = async () => {
 
   // Gerbang mutu 1: tata letak (teks keluar bingkai / bertumpuk / gambar rusak).
   const qaLayout = await layoutQA(page, plan);
+  const kontras = await page.evaluate((ts) => Math.min(...ts.map((t) => window.cekLatar(t))), plan.scenes.flatMap((s) => [s.start + 0.6, s.start + s.dur * 0.7]));
+  if (kontras < 3.5) qaLayout.push({ level: "berat", kind: "latar", detail: `tulisan sulit dibaca di latar ${plan.style.background}/${plan.style.palette.name} (kontras ${kontras.toFixed(1)}, minimal 3.5)` });
   const vLayout = verdict(qaLayout);
   qaLayout.forEach((i) => log("QA tata letak:", describe(i)));
   if (!vLayout.ok) {
@@ -467,6 +469,9 @@ const main = async () => {
     style: `${plan.style.background}/${plan.style.transition}/${plan.style.font.head}/${plan.style.subtitle}`,
     fitur: plan.fitur,
     bentuk: plan.bentuk,
+    latar: plan.style.background,
+    interaktif: plan.interaktif,
+    teks: plan.style.teks,
     susunan: susunan(plan.scenes),
     screens: plan.scenes.filter((s) => s.type === "phone").map((s) => s.screen),
     shots: plan.scenes.filter((s) => s.clip).map((s) => s.shot),

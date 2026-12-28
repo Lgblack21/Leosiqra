@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { FEATURES } from "./content.mjs";
-import { SHOTS } from "./record.mjs";
+import { FITUR_LAMA } from "./fitur.mjs";
+import { HARI_INTERAKTIF, hariInteraktif, latarDari } from "./jadwal.mjs";
 
 const ISTILAH_GAME = /\b(speedrun|quest|loot|boss|combo|debuff|buff|respawn|spawn|afk|patch notes?|stat screen|save (?:game|point)|checkpoint|fog of war|inventory|farming|season|weekly reset|critical|loadout|hp bar|achievement|unlock|game over|side quest|early game|cooldown|party dompet)\b/i;
-const FITUR_LAMA = { quick: "quick", scan: "scan", voice: "voice", ai: "ai", savings: "savings", budget: "budget", debt: "debt", level: "level", stats: "stats", market: "market", recurring: "recurring", tax: "tax" };
 const kecil = (t) => String(t ?? "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 const kata = (t) => new Set(kecil(t).split(" ").filter((w) => w.length > 2));
 const mirip = (a, b) => {
@@ -16,17 +16,13 @@ export const semuaTeks = (s) =>
   [s.text, s.title, s.label, s.question, s.myth, s.fact, s.say, ...(s.items ?? []).map((i) => (typeof i === "string" ? i : i.teks)), ...(s.options ?? []), ...(s.chat ?? []).map((c) => c.teks), s.kiri?.judul, ...(s.kiri?.items ?? []), s.kanan?.judul, ...(s.kanan?.items ?? [])].filter(Boolean).join(" ");
 export const pembuka = (s) => s?.text || s?.chat?.[0]?.teks || s?.kiri?.judul || s?.question || "";
 export const susunan = (scenes) => scenes.map((s) => s.type).join(">");
-export const fiturDari = (h) => {
-  if (h.fitur) return [h.fitur];
-  return [...new Set([...(h.shots ?? []).map((s) => SHOTS[s]?.fitur), ...(h.screens ?? []).map((s) => FITUR_LAMA[s])].filter(Boolean))];
-};
 
-export const cekBeda = (naskah, riwayat = []) => {
+export const cekBeda = (naskah, riwayat = [], interaktif = hariInteraktif(process.env.PROMO_TANGGAL || undefined)) => {
   const salah = [];
   const { scenes = [], fitur, bentuk } = naskah;
   const f = FEATURES.find((x) => x.id === fitur);
   if (!f) salah.push(`"fitur" harus salah satu id di content.mjs, sekarang: ${fitur ?? "kosong"}`);
-  if (!bentuk) salah.push('"bentuk" kosong, isi dari `node jadwal.mjs`');
+  if (!bentuk) salah.push('"bentuk" kosong, isi nama bentuk videonya, boleh bentuk baru');
   const teks = scenes.map(semuaTeks);
   const game = [...teks, naskah.caption ?? ""].join(" ").match(ISTILAH_GAME);
   if (game && fitur !== "level") salah.push(`istilah game "${game[0]}" bikin isi video tidak jelas, ganti dengan kata biasa`);
@@ -47,6 +43,10 @@ export const cekBeda = (naskah, riwayat = []) => {
   if (akhir(4).some((h) => h.susunan === urut)) salah.push(`susunan scene sama dengan salah satu dari 4 video terakhir (${urut})`);
   const warna = typeof naskah.style?.palette === "string" ? naskah.style.palette : naskah.style?.palette?.name;
   if (warna && akhir(3).some((h) => h.palette === warna)) salah.push(`warna ${warna} sudah dipakai di 3 video terakhir`);
+  const latar = naskah.style?.latar?.nama ?? naskah.style?.background;
+  if (latar && akhir(5).some((h) => latarDari(h) === latar)) salah.push(`latar ${latar} sudah dipakai di 5 video terakhir`);
+  if (!interaktif && scenes.some((s) => s.pilih || s.type === "quiz")) salah.push(`hari ini bukan hari interaktif (${HARI_INTERAKTIF.join(", ")}): hapus pilih A/B dan kuis, tutup dengan ajakan biasa`);
+  if (!interaktif && /\bA atau B\b/i.test(teks.join(" "))) salah.push("narasi masih meminta memilih A atau B, padahal hari ini bukan hari interaktif");
   const buka = pembuka(scenes[0]);
   const kembar = akhir(45).find((h) => h.hook && mirip(h.hook, buka) >= 0.6);
   if (kembar) salah.push(`kalimat pembuka mirip video ${kembar.date}: "${kembar.hook}"`);
@@ -66,13 +66,8 @@ if (process.argv[1] === import.meta.filename) {
   const naskah = mentah.scenes ? mentah : (mentah.script ?? mentah.data?.script ?? mentah);
   let riwayat = [];
   if (process.env.PROMO_SECRET) {
-    const { promoFetch } = await import("./api.mjs");
-    const res = await promoFetch("/api/promo/history");
-    if (!res.ok) {
-      console.error(`riwayat tidak terbaca (${res.status})`);
-      process.exit(2);
-    }
-    riwayat = (await res.json()).items ?? [];
+    const { ambilRiwayat } = await import("./api.mjs");
+    riwayat = await ambilRiwayat();
   } else console.log("PROMO_SECRET tidak ada: hanya isi naskah yang dicek, riwayat tidak.");
   const salah = cekBeda(naskah, riwayat);
   for (const s of salah) console.log(`❌ ${s}`);

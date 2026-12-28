@@ -71,7 +71,8 @@ Siklus SETIAP run — aturan lengkapnya di **`promo/BELAJAR.md`** (wajib dibaca)
    atau `otak/bersama` kalau lintas tim.
 
 **Arahan Bos mengalahkan pelajaran.** Kalau isi otak atau playbook bertentangan dengan "Prinsip konten" di
-ROUTINE.md (jelas, tanpa istilah game, beda tiap hari), ikuti ROUTINE.md dan hapus pelajaran itu.
+ROUTINE.md (mikir sendiri, jelas, tanpa istilah game, beda tiap hari, interaktif hanya di harinya), ikuti
+ROUTINE.md dan hapus pelajaran itu. Tidak ada arahan Bos hari ini bukan alasan untuk berhenti: putuskan sendiri.
 
 Pelajaran harus spesifik dan bisa ditindaklanjuti ("video POV + rekaman
 Input Cepat dapat views 2× rata-rata"), bukan klise ("buat konten menarik").
