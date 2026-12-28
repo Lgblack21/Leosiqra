@@ -466,9 +466,9 @@ export const KAMUS = {
   'Tutup tur': ['Close tour', '关闭导览'],
   'Cara pakai': ['How to use', '使用方法'],
   'Selamat datang di Leosiqra 👋': ['Welcome to Leosiqra 👋', '欢迎使用 Leosiqra 👋'],
-  'Beranda menampilkan total saldo semua rekening, plus pemasukan & pengeluaran bulan ini.': [
-    "Home shows the total balance of all your accounts, plus this month's income and spending.",
-    '首页显示所有账户的总余额，以及本月的收入和支出。',
+  'Beranda menampilkan total saldo semua rekening, plus uang masuk & keluar hari ini.': [
+    "Home shows the total balance of all your accounts, plus today's money in and out.",
+    '首页显示所有账户的总余额，以及今日的收入和支出。',
   ],
   'Ketuk ikon mata untuk menyembunyikan saldo': ['Tap the eye icon to hide your balance', '点按眼睛图标可隐藏余额'],
   'Geser daftar rekening untuk lihat semuanya': ['Swipe the account list to see them all', '滑动账户列表查看全部'],

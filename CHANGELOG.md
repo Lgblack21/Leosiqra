@@ -263,6 +263,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.78.0 | 28 Des 2026 | Aplikasi HP lebih rapi, Statistik baru, Pajak dan Data Pasar masuk aplikasi |
 | 4.79.0 | 28 Des 2026 | Notifikasi dan email yang sama jadi satu kartu |
 | 4.79.1 | 29 Des 2026 | Batas paket mengikuti masa aktif, cadangan data tiap malam |
+| 4.81.0 | 29 Des 2026 | Beranda HP: uang masuk dan keluar hari ini |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -276,6 +277,11 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.81.0 — 2026-12-29 — Beranda HP: uang masuk dan keluar hari ini
+
+- **Beranda di HP sekarang menunjukkan uang masuk dan keluar hari ini**, bukan lagi sebulan. Total saldo tetap di tempatnya, dan angka sebulan ada di halaman Transaksi.
+- **Hijau dan merah di Transaksi lebih terang**, jadi uang masuk dan keluar lebih gampang dibedakan, juga di mode gelap.
 
 ## 4.79.1 — 2026-12-29 — Batas paket mengikuti masa aktif, cadangan data tiap malam
 

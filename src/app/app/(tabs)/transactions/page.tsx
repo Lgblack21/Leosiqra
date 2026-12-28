@@ -229,9 +229,9 @@ export default function AppTransactionsPage() {
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[
-              [tr('Masuk'), summary.masuk, 'text-emerald-200'],
-              [tr('Keluar'), summary.keluar, 'text-rose-200'],
-              [tr('Net'), summary.net, summary.net < 0 ? 'text-rose-200' : 'text-white'],
+              [tr('Masuk'), summary.masuk, 'text-masuk-pita'],
+              [tr('Keluar'), summary.keluar, 'text-keluar-pita'],
+              [tr('Net'), summary.net, summary.net < 0 ? 'text-keluar-pita' : 'text-white'],
             ].map(([label, value, cls]) => (
               <div key={label as string} className="rounded-2xl bg-white/10 ring-1 ring-white/15 px-2 py-2.5 min-w-0">
                 <p className="fs-10 font-bold text-white/70 uppercase tracking-wider">{label}</p>
@@ -279,7 +279,7 @@ export default function AppTransactionsPage() {
                       <span
                         className={cn(
                           'text-xs font-black tabular-nums',
-                          dayNet > 0 ? 'text-emerald-600' : 'text-rose-500',
+                          dayNet > 0 ? 'text-masuk' : 'text-keluar',
                         )}
                       >
                         {dayNet > 0 ? '+' : '−'}
@@ -348,9 +348,9 @@ export default function AppTransactionsPage() {
                             className={cn(
                               'text-sm font-black tabular-nums shrink-0',
                               kind === 'in'
-                                ? 'text-emerald-600'
+                                ? 'text-masuk'
                                 : kind === 'out'
-                                  ? 'text-rose-500'
+                                  ? 'text-keluar'
                                   : 'text-slate-500 dark:text-slate-400',
                             )}
                           >

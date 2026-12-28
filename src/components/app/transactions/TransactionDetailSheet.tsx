@@ -130,9 +130,9 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
   const Icon = kind === 'in' ? ArrowUpCircle : kind === 'out' ? ArrowDownCircle : ArrowLeftRight;
   const tone =
     kind === 'in'
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'text-masuk'
       : kind === 'out'
-        ? 'text-rose-500 dark:text-rose-400'
+        ? 'text-keluar'
         : 'text-indigo-600 dark:text-indigo-400';
 
   return (

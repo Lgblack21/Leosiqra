@@ -56,7 +56,20 @@ html {
   --color-brand-ink: #172b50;
 }
 
+:root {
+  --uang-masuk: #0cab52;
+  --uang-keluar: #fa2842;
+}
+.dark {
+  --uang-masuk: #34e07f;
+  --uang-keluar: #ff6b7d;
+}
+
 @theme inline {
+  --color-masuk: var(--uang-masuk);
+  --color-keluar: var(--uang-keluar);
+  --color-masuk-pita: #86efac;
+  --color-keluar-pita: #ffb3bd;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-navy: var(--accent-navy);

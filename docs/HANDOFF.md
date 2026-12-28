@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.81.0 (web saja), menunggu "gas": Beranda HP menampilkan uang masuk dan keluar hari ini, hijau/merah Transaksi lebih terang (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-rws2df`.
+  Angka harian di `BalanceCard.tsx`, total saldo tetap. Warna nominal `/app` sekarang `text-masuk` dan `text-keluar` di `globals.css`. 4.80.0 dipakai branch `claude/project-thread-rc93rg`.
+  Belum: dicoba di HP asli.
 - **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
   Batas Dompet Bersama, akun tim, dan alat uang MCP dihitung dengan `tierOf`; `limitTier` dihapus. Cadangan di `cloudflare/src/cadangan.ts` (02.22 WIB, coba ulang 02.32, dicek 02.42) ke bucket R2 `leosiqra-cadangan-db` yang sudah dibuat, privat, hapus otomatis 28 hari. Cara mengembalikan ada di `cloudflare/README.md`.
   Belum: cadangan pertama di produksi (cek bucket sesudah 02.22 WIB) dan latihan mengembalikan ke D1 sungguhan.

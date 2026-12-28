@@ -6,7 +6,7 @@ import { ArrowDownCircle, ArrowUpCircle, Eye, EyeOff, Landmark, ReceiptText, Wal
 import { Account } from '@/lib/services/accountService';
 import { Transaction } from '@/lib/services/transactionService';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
-import { isInvestmentFlow } from '@/lib/utils';
+import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { useBalanceVisibility } from '@/lib/hooks/useBalanceVisibility';
 import { lightTap } from '@/lib/haptics';
@@ -51,15 +51,12 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
     0,
   );
 
-  const now = new Date();
-  const monthTx = transactions.filter((t) => {
-    const d = new Date(t.date);
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-  });
-  const income = monthTx
+  const today = toLocalDateString();
+  const todayTx = transactions.filter((t) => toLocalDateString(new Date(t.date)) === today);
+  const income = todayTx
     .filter((t) => t.type === 'pemasukan' && !isInvestmentFlow(t))
     .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
-  const expense = monthTx
+  const expense = todayTx
     .filter((t) => t.type === 'pengeluaran' && !isInvestmentFlow(t))
     .reduce((s, t) => s + (Number(t.amountIDR) || Number(t.amount) || 0), 0);
 
@@ -103,7 +100,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
             <ArrowUpCircle size={17} />
           </span>
           <div className="min-w-0">
-            <p className="fs-11 font-bold text-slate-400">{tr('Masuk bulan ini')}</p>
+            <p className="fs-11 font-bold text-slate-400">{tr('Masuk hari ini')}</p>
             <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
               {hidden ? 'Rp ••••' : <AnimatedNumber value={income} format={formatIDR} />}
             </p>
@@ -114,7 +111,7 @@ export function BalanceCard({ accounts, transactions }: BalanceCardProps) {
             <ArrowDownCircle size={17} />
           </span>
           <div className="min-w-0">
-            <p className="fs-11 font-bold text-slate-400">{tr('Keluar bulan ini')}</p>
+            <p className="fs-11 font-bold text-slate-400">{tr('Keluar hari ini')}</p>
             <p className="truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">
               {hidden ? 'Rp ••••' : <AnimatedNumber value={expense} format={formatIDR} />}
             </p>
