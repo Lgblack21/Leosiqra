@@ -15,16 +15,11 @@ import { cn, formatMoney, toLocalDateString } from '@/lib/utils';
 import { BI_RATE, kuponBerlaku, sbnBerjalan, type SeriSbn } from '@/lib/sbnRitel';
 import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Simpan TETAP lewat investmentService.entry: satu batch atomik di server yang memotong saldo rekening
-// sumber & mencatat transaksi tertaut. Worker belum mengonversi mata uang posisi ↔ rekening, jadi
-// saham berharga USD hanya boleh dibayar dari rekening USD.
-
 export type InvestKind = 'idx' | 'us' | 'crypto' | 'emas' | 'reksadana' | 'obligasi' | 'lainnya' | 'deposito';
 type Kind = InvestKind;
 type Pick = { symbol: string; name: string; logoUrl?: string; exchangeCode?: string; coinId?: string; fund?: MarketFund; bond?: MarketBond };
 const FREQ: Record<string, Teks> = { M: 'bulanan', Q: 'per 3 bulan', S: 'per 6 bulan', A: 'tahunan' };
 const persen = (r: number | null) => (r == null ? '—' : `${(r * 100).toLocaleString('id-ID', { maximumFractionDigits: 3 })}%`);
-// Pencarian sederhana: semua kata yang diketik harus ada di nama/kode.
 const cocok = (teks: string, term: string) => {
   const t = teks.toLowerCase();
   return term.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w));
@@ -81,7 +76,6 @@ export function AddInvestmentModal({
   isOpen: boolean;
   onClose: () => void;
   onDeposito: () => void;
-  /** Jenis yang langsung terpilih saat dibuka (mis. dari tombol "+ Saham" / "+ Lainnya"). */
   initialKind?: Exclude<InvestKind, 'deposito'>;
 }) {
   const reduce = useReducedMotion();
@@ -93,7 +87,6 @@ export function AddInvestmentModal({
   );
   const [kind, setKind] = useState<Kind>('idx');
   const [auto, setAuto] = useState(true);
-  // Obligasi › SBR/ST (tidak diperdagangkan): seri, kupon & jatuh tempo dari bukti beli; nilai = nominal.
   const [sbn, setSbn] = useState(false);
   const [sbnSeri, setSbnSeri] = useState<SeriSbn | null>(null);
   const [sbnKode, setSbnKode] = useState('');
@@ -117,7 +110,6 @@ export function AddInvestmentModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const seq = useRef(0);
-  // Harga emas per gram yang dipakai menghitung nilai emas (buyback Antam yang diisi user, atau harga dunia).
   const [goldRef, setGoldRef] = useState<{ perGram: number; source: 'buyback' | 'dunia' } | null>(null);
 
   const meta = KINDS.find((k) => k.id === kind)!;
@@ -150,7 +142,7 @@ export function AddInvestmentModal({
 
   useEffect(() => {
     if (isOpen) reset(initialKind);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat form dibuka
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   useEffect(() => {
     if (!isOpen || kind !== 'emas' || goldRef) return;
@@ -171,14 +163,11 @@ export function AddInvestmentModal({
       .then((a) => {
         const list = a.filter((x) => !isCreditAccountType(x.type));
         setAccounts(list);
-        // Rekening terpilih otomatis (yang saldonya terbesar) — sebelumnya tombol simpan mati tanpa penjelasan
-        // sampai rekening diketuk.
         setAccountId((cur) => (cur && list.some((x) => x.id === cur) ? cur : ([...list].sort((x, y) => (Number(y.balance) || 0) - (Number(x.balance) || 0))[0]?.id ?? '')));
       })
       .catch(() => setAccounts([]));
   }, [isOpen]);
 
-  // Cari ticker / koin (debounce), hasil basi dibuang.
   useEffect(() => {
     if (!isOpen || !isAuto || picked) return;
     const id = ++seq.current;
@@ -200,7 +189,6 @@ export function AddInvestmentModal({
               .map((f) => ({ symbol: f.n, name: [f.t, f.m, f.c === 'USD' ? 'USD' : '', f.s ? tr('Syariah') : ''].filter(Boolean).join(' · '), fund: f }));
           } else if (kind === 'obligasi') {
             const bonds = await loadMarket('bonds');
-            // Tanpa kata kunci: SBN ritel (ORI/SR) terbaru dulu.
             const base = term ? bonds.filter((b) => cocok(`${b.c} ${b.n}`, term)) : bonds.filter((b) => /^(ORI|SR)\d/.test(b.c)).sort((a, z) => z.m.localeCompare(a.m));
             list = base.slice(0, 15).map((b) => ({ symbol: b.c, name: tr('Kupon {a} · jatuh tempo {t}', { a: persen(b.r), t: tglPendek(b.m) }), bond: b }));
           } else if (kind === 'crypto') {
@@ -238,7 +226,6 @@ export function AddInvestmentModal({
         return;
       }
       if (p.bond) {
-        // Harga obligasi = % dari nominal. Belum pernah ditransaksikan (mis. baru terbit) → 100%.
         setLive({ price: (p.bond.p ?? 100) / 100, currency: p.bond.cur || 'IDR' });
         setPriceState('idle');
         if (fillAvg) setAvg((v) => v || '100');
@@ -273,18 +260,14 @@ export function AddInvestmentModal({
     void fetchPrice(p, true);
   };
 
-  // Hitungan ringkasan (mata uang posisi).
   const currency = kind === 'us' ? live?.currency || 'USD' : isAuto && picked?.fund ? picked.fund.c : 'IDR';
-  // Obligasi: jumlah = nominal (Rp), harga diisi dalam % dari nominal (disimpan sebagai pecahan, 100% = 1).
   const pct = kind === 'obligasi' ? 100 : 1;
   const qtyNum = parseFloat(qty) || 0;
-  // Reksa dana diisi UANG (total dibeli), bukan unit: otomatis → unit = uang ÷ NAB saat beli; manual → disimpan per rupiah.
   const rdUang = kind === 'reksadana';
   const rdAuto = rdUang && isAuto;
   const avgNum = sbn || (rdUang && !isAuto) ? 1 : (parseFloat(avg) || 0) / pct;
   const units =
     kind === 'idx' && lot ? qtyNum * 100 : rdAuto ? (avgNum > 0 ? Math.round((qtyNum / avgNum) * 1e6) / 1e6 : 0) : qtyNum;
-  // Emas: nilai sekarang langsung pakai harga emas hari ini (sama dengan yang dipakai pembaruan otomatis).
   const curNum = sbn
     ? 1
     : isAuto
@@ -304,9 +287,7 @@ export function AddInvestmentModal({
   const label = sbn ? sbnKode.trim().toUpperCase() : isAuto ? picked?.symbol : name.trim();
   const canSave = Boolean(label) && units > 0 && avgNum > 0 && accountId && !currencyMismatch && !saving && (!sbn || (kuponNum > 0 && kuponNum < 0.5));
   const unitWord = tr(kind === 'idx' ? (lot ? 'lot' : 'lembar') : kind === 'deposito' ? 'unit' : UNIT[kind]);
-  // Satuan harga: selalu per lembar untuk saham, walau jumlahnya diisi per lot.
   const unitHarga = isStock ? tr('lembar') : unitWord;
-  // Kenapa tombol simpan belum aktif — dikatakan terus terang di dekat tombolnya.
   const missing = [
     sbn && !(kuponNum > 0) && tr('isi kupon'),
     !label && tr(sbn ? 'pilih/isi seri' : isAuto ? (isStock ? 'pilih kode saham' : kind === 'reksadana' ? 'pilih reksa dana' : kind === 'obligasi' ? 'pilih seri' : 'pilih koin') : isStock ? 'isi kode saham' : 'isi nama'),
@@ -356,7 +337,6 @@ export function AddInvestmentModal({
           ...(sbn ? { stockCode: label, exchangeCode: 'SBN', sbn: { kupon: kuponNum, jatuhTempo: sbnJt || undefined, mengambang: Boolean(sbnSeri) } } : {}),
           quantity: units,
           unit: kind === 'obligasi' ? 'Nominal' : rdUang && !isAuto ? 'Rupiah' : kind === 'crypto' ? 'Koin' : kind === 'emas' ? 'Gram' : 'Unit',
-          // Reksa dana otomatis: harga per unit = uang ÷ unit (modal tercatat pas sebesar uang yang dibeli).
           pricePerUnit: rdAuto && units > 0 ? qtyNum / units : avgNum,
           category: CATEGORY[kind],
         });
@@ -372,8 +352,6 @@ export function AddInvestmentModal({
   };
 
   const selectKind = (k: Kind) => {
-    // Deposito pakai form-nya sendiri — dibuka DI ATAS popup ini (popup Tambah
-    // investasi tetap terbuka di belakang, tidak hilang).
     if (k === 'deposito') {
       onDeposito();
       return;

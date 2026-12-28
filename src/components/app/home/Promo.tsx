@@ -11,11 +11,6 @@ import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 import { LiburCard, useLiburBerikutnya } from '@/components/libur/LiburCard';
 
-// Banner geser di Beranda HP (ala aplikasi bank): info libur bergambar + promo Leosiqra Coin & PRO.
-// Build Play Store / App Store: pembelian barang digital disembunyikan (lib/storeBuild),
-// jadi di sana hanya promo referral (LSQ gratis) yang tampil.
-// Klaim mengikuti fitur nyata: fiturCatalog (jatah PRO) & lib/lsq (1 LSQ = Rp1).
-
 type Slide = {
   key: 'pro' | 'koin' | 'ajak';
   title: Teks;
@@ -69,7 +64,7 @@ function useSlides(): Slide[] | null {
   const isPro = usePlan();
   const [store, setStore] = useState<boolean | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- penanda toko hanya terbaca di klien
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStore(hideDigitalPurchases());
   }, []);
   if (store === null || isPro === null) return null;
@@ -104,11 +99,9 @@ function SlideCard({ s }: { s: Slide }) {
   );
 }
 
-/** Banner geser di Beranda (otomatis pindah tiap 5 detik, berhenti saat disentuh). */
 export function PromoBanners() {
   const promos = useSlides();
   const libur = useLiburBerikutnya();
-  // Slide pertama = info libur terdekat (kartu bergambar), lalu promo.
   const slides: { key: string; node: React.ReactNode }[] | null = promos
     ? [
         ...(libur ? [{ key: 'libur', node: <LiburCard variant="app" /> }] : []),

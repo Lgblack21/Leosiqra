@@ -27,10 +27,6 @@ import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
 const noopSubscribe = () => () => {};
 
-// Leosiqra Coin (LSQ) & referral (panel Pengaturan). Semua angka & aturan datang
-// dari server (/api/member/coins → rules) — halaman ini tidak menghitung
-// saldo sendiri, hanya menampilkan & mengirim permintaan.
-
 export type CoinView = 'referral' | 'koin' | 'koin-riwayat' | 'kawanan';
 
 type LedgerRow = { id: string; amount: number; kind: string; note: string | null; created_at: string };
@@ -68,7 +64,6 @@ export type CoinData = {
   history: LedgerRow[];
   withdrawals: Withdrawal[];
   rules: CoinRules;
-  // Worker baru; opsional supaya tetap jalan dengan Worker lama saat deploy bergulir.
   tier?: Tier;
   redeem?: { tier: PaidTier; label: string; price: number }[];
   prices?: { key: string; label: string; price: number; per: string }[];
@@ -101,8 +96,6 @@ const KIND: Record<string, { label: string; icon: React.ElementType }> = {
   admin_adjust: { label: 'Penyesuaian admin', icon: Sparkles },
 };
 
-// Kartu dompet ala aset kripto (ikon koin + ticker), tapi nilainya tetap: 1 LSQ = Rp1.
-// Sengaja tanpa grafik harga / persen naik-turun — LSQ bukan investasi.
 export function LsqWalletCard({ balance, action }: { balance: number; action?: React.ReactNode }) {
   const { tr, trBebas } = useTeks();
   return (
@@ -135,7 +128,6 @@ export function CoinIcon({ size = 20 }: { size?: number }) {
   return <LeoCoin size={size} />;
 }
 
-// Satu sumber data untuk ketiga tampilan; dimuat ulang sesudah tukar/tarik.
 export function useCoins() {
   const { tr } = useTeks();
   const [data, setData] = useState<CoinData | null>(null);
@@ -149,7 +141,7 @@ export function useCoins() {
     }
   }, [tr]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data koin sekali saat dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
   return { data, error, reload: load };
@@ -226,7 +218,6 @@ function CodeInput({ onApplied }: { onApplied: () => void }) {
     const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
     setErr('');
     if (clean.length > 1) {
-      // Tempel kode utuh.
       const next = clean.slice(0, 6).split('');
       setChars([...next, ...Array(6 - next.length).fill('')]);
       refs.current[Math.min(next.length, 5)]?.focus();
@@ -318,7 +309,6 @@ function ReferralView({
         toast.success(tr('Link ajakan disalin.'));
       }
     } catch {
-      // dibatalkan user — tidak apa-apa
     }
   };
 
@@ -452,8 +442,6 @@ type Team = {
   rules: { refActiveReferrer: number; refPro: number; activeMinTx: number; activeMinDays: number };
 };
 
-// Kawananmu — jaringan ajakan dalam bentuk "batu singa" bertingkat. Hadiah
-// hanya dari teman yang KAMU ajak langsung; tingkat di bawahnya cuma hitungan.
 function KawananView() {
   const { tr, tgl } = useTeks();
   const [team, setTeam] = useState<Team | null>(null);
@@ -467,7 +455,7 @@ function KawananView() {
     }
   }, [tr]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat sekali saat dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
   if (!team)
@@ -615,7 +603,6 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
     options.find((o) => o.tier === 'PRO') ??
     options[0];
   const cost = chosen.price * months;
-  // Server juga menolak: paket di atasnya masih aktif → tunggu habis dulu.
   const lower = tierRank(current) > tierRank(chosen.tier);
 
   const redeem = async () => {
@@ -711,8 +698,6 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
         </button>
       </div>
 
-      {/* Build Play Store / App Store: pembelian barang digital wajib lewat billing toko → top up
-          hanya di web. LSQ yang sudah dimiliki tetap bisa dipakai (lihat src/lib/storeBuild.ts). */}
       {noPurchase ? (
         <p className="rounded-[22px] bg-slate-50 p-4 fs-13 leading-snug text-slate-500">
           {tr('Saldo LSQ bisa dipakai di aplikasi ini. Top up LSQ tidak tersedia di aplikasi.')}
@@ -794,8 +779,6 @@ function KelolaKoinView({ coins }: { coins: ReturnType<typeof useCoins> }) {
   );
 }
 
-// Ketiga tampilan berbagi satu pemuatan data supaya pindah tampilan tidak
-// memuat ulang; dipasang oleh SettingsPanel.
 export function CoinSection({
   view,
   go,
@@ -825,7 +808,6 @@ export function CoinSection({
   return <ReferralView coins={coins} go={go} openPaket={openPaket} />;
 }
 
-// Baris ringkas di tampilan Profil: saldo + pintu ke Referral.
 export function CoinProfileRows({ go }: { go: (v: CoinView) => void }) {
   const { tr } = useTeks();
   const { data } = useCoins();

@@ -22,11 +22,6 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { RECURRING_INTERVALS, INTERVAL_LABEL } from '@/lib/recurringIntervals';
 import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Form Tambah/Ubah target. Beda dari Transaksi Rutin: target berdiri sendiri
-// (nama, nominal, tanggal, ikon & warna); setoran otomatis dan dana awal
-// opsional. Dana awal = setoran tabungan biasa (saldo rekening dipotong
-// atomik di server), dicatat setelah target tersimpan.
-
 export type TargetPreset = { name?: string; targetAmount?: number; icon?: string; color?: string };
 
 const INTERVALS: SavingsGoal['interval'][] = [...RECURRING_INTERVALS];
@@ -51,7 +46,6 @@ const inputCls =
 type Props = {
   open: boolean;
   onClose: () => void;
-  // Diisi = ubah target ini; kosong = target baru.
   goal?: SavingsGoal | null;
   preset?: TargetPreset | null;
   onSaved?: () => void;
@@ -65,7 +59,6 @@ export function TargetFormModal(props: Props) {
   );
 }
 
-// Dipasang ulang tiap kali dibuka → state awal langsung dari props.
 function TargetForm({ onClose, goal, preset, onSaved }: Props) {
   const { toast } = useFeedback();
   const { tr, trBebas, tgl } = useTeks();

@@ -1,17 +1,5 @@
 import { namaKategori } from './namaBawaan';
 
-// Penerjemah kalimat yang memuat nama/angka. Dipakai klien (pesan galat, daftar notifikasi) dan Worker (push),
-// jadi file ini tidak boleh mengimpor React atau memakai alias `@/` untuk nilai (tipe boleh).
-//
-// `{x}` menangkap bagian yang berubah. Awalan namanya menentukan cara menyalinnya:
-//   {waktu…}    "hari ini" / "besok" / "3 hari lagi" → diterjemahkan
-//   {kategori…} nama kategori bawaan → diterjemahkan, buatan user tetap
-//   {bulan…}    "Desember" · {tgl…} "5 Januari" → diterjemahkan
-//   {usaha…}    "2 usaha" → diterjemahkan, nama usaha tetap
-//   {dm…}       "28/12" atau "28/12/2026" → ditulis dengan nama bulan
-//   {alat…}     "Chrome di Windows" · {jam…} "24 Des 2026, 01.32"
-//   {rp…} {n…}  nominal rupiah / angka saja, supaya kalimat bebas tidak ikut cocok
-//   lainnya     disalin apa adanya (nama, nominal)
 export type Pola = [id: string, en: string, zh: string];
 
 const BULAN = [
@@ -60,7 +48,6 @@ const tanggalPendek = (hari: string, bln: number, tahun: string | undefined, i: 
   i
     ? `${tahun ? `${tahun}年` : ''}${bln}月${Number(hari)}日`
     : `${Number(hari)} ${BULAN_EN[bln - 1].slice(0, 3)}${tahun ? ` ${tahun}` : ''}`;
-/** "Chrome di Windows" dari Worker (describeUserAgent). */
 export const teksPerangkat = (t: string, i: 0 | 1) =>
   t === 'Perangkat tidak dikenal'
     ? i
@@ -100,7 +87,6 @@ const tangkap = (nama: string) => KHUSUS.find(([awalan]) => nama.startsWith(awal
 
 const aman = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Pola disusun sekali, saat pertama kali dipakai. Hasilnya null kalau tidak ada yang cocok. */
 export const buatPencocok = (ambil: () => Pola[]) => {
   let siap: { re: RegExp; nama: string[]; hasil: [string, string] }[] | null = null;
   return (teks: string, i: 0 | 1): string | null => {

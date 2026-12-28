@@ -31,8 +31,6 @@ interface GuideSection {
   items: GuideItem[];
 }
 
-// `id` harus sama dengan id grup di src/lib/navigation.ts — tur di bawah
-// menyorot elemen [data-tour="sidebar-group-<id>"] di Sidebar.
 const sections: GuideSection[] = [
   {
     id: 'primary',
@@ -195,7 +193,6 @@ const extras: GuideSection[] = [
 
 const allSections = [...sections, ...extras];
 
-// Peraga & langkah cara pakai per grup menu sidebar (id = GuideSection.id).
 const SECTION_DEMO: Record<string, { demo: DemoKind; how: Teks[] }> = {
   primary: {
     demo: 'dashboard',
@@ -266,7 +263,6 @@ const buildTourSteps = ({ b, tr }: AlatTeks): TourStep[] => {
     const extra = section.id ? SECTION_DEMO[section.id] : undefined;
     const daftar = section.items.map((i) => tr(i.name)).join(b === 'zh' ? '、' : ', ');
     steps.push({
-      // Menu samping kini 2 grup: Keuangan (menu utama & transaksi) dan Fitur (sisanya).
       target: `[data-tour="sidebar-group-${section.id === 'primary' || section.id === 'transaksi' ? 'keuangan' : 'fitur'}"]`,
       title: tr('Menu: {a}', { a: tr(section.title) }),
       content: tr('{a}. Berisi: {b}.', { a: tr(section.subtitle), b: daftar }),

@@ -23,18 +23,10 @@ import { usePrimaryAdd } from '@/lib/useRecordingPrefs';
 import { UserAvatar, type AvatarConfig } from '@/components/profile/LeoAvatar';
 import { PROFILE_UPDATED_EVENT } from '@/components/settings/ProfileEditView';
 
-// Menu samping web member. Tiga ukuran:
-// - HP (< md): laci yang dibuka dari tombol menu di Header.
-// - Tablet (md–lg): rel ikon ramping (label disembunyikan, title jadi tooltip).
-// - Laptop (≥ lg): menu penuh.
-// Isi: grup "Keuangan" (4 halaman inti) + "Fitur" (pintasan + Semua fitur).
-// Pengaturan & profil dibuka sebagai panel (SettingsPanel) lewat onOpenSettings.
-
 interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
   onOpenSettings?: () => void;
-  /** Mode fokus (mis. menjawab di Kanvas): sidebar meluncur keluar di semua ukuran layar. */
   focusHidden?: boolean;
 }
 
@@ -50,10 +42,8 @@ type Profile = {
   avatar?: AvatarConfig | null;
 };
 
-// Teks yang hanya tampil di mode penuh (HP & laptop), disembunyikan di rel tablet.
 const fullOnly = 'md:max-lg:hidden';
 
-// Warna ubin ikon untuk 4 halaman inti (fitur memakai `tint` dari features.ts).
 const KEUANGAN_TINT: Record<string, string> = {
   '/dashboard': 'from-sky-50 to-indigo-100 text-indigo-600',
   '/transactions/daily': 'from-orange-50 to-rose-100 text-orange-600',
@@ -85,13 +75,10 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
         .then((result) => setProfile(result.user ?? null))
         .catch(() => setProfile(null));
     load();
-    // Profil diubah di panel Pengaturan → muat ulang nama & avatar.
     window.addEventListener(PROFILE_UPDATED_EVENT, load);
     return () => window.removeEventListener(PROFILE_UPDATED_EVENT, load);
   }, []);
 
-  // Pintasan keyboard "N" = tambah transaksi (selama tidak sedang mengetik
-  // dan tidak ada modal lain yang terbuka).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || activeModal) return;
@@ -143,7 +130,6 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
           active ? 'font-bold text-slate-900' : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
         )}
       >
-        {/* Kartu item aktif + garis aksen meluncur halus dari item sebelumnya (shared layout). */}
         {active && (
           <motion.span
             layoutId="sidebar-active"
@@ -198,7 +184,6 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
   const diToko = useDiToko();
   const restricted = profile?.status === 'GUEST' || profile?.status === 'PENDING';
   const allFeatures = featuresFromIds(features.active);
-  // Member Gratis: label PRO pada fitur yang jatahnya lebih besar di paket PRO.
   const tier = tierOfUser(profile);
   const isProActive = isProTier(tier);
   const proBadge = (href: string) => (profile && !isProActive && proHint(href) ? 'PRO' : undefined);
@@ -220,14 +205,9 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
           : isOpen
             ? 'translate-x-0 md:translate-x-0'
             : '-translate-x-full md:translate-x-0',
-        // Kembali setelah panel fokus selesai meluncur keluar.
         !focusHidden && 'md:delay-150',
       )}
     >
-      {/* Isi dikunci ke tinggi layar TERKECIL (svh), bukan tinggi aside. Di browser
-        HP/tablet, bilah alamat menyusut saat halaman di-scroll → tinggi aside ikut
-        berubah → dulu tombol bawah (Catat transaksi, profil) ikut loncat. Sekarang
-        cuma latar aside yang memanjang; isi diam di tempat. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-indigo-50/70 to-transparent"
@@ -374,7 +354,6 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
               >
                 <GroupLabel>{tr('Fitur')}</GroupLabel>
                 <div className="space-y-1">
-                  {/* Ringkas: maksimal SIDEBAR_LIMIT fitur (+ fitur yang sedang dibuka); sisanya lewat Fitur lainnya. */}
                   {sidebarFeatures.shown.map((f) =>
                     renderItem({ label: f.label, href: f.href, icon: f.icon }, f.tint, proBadge(f.href)),
                   )}
@@ -390,7 +369,6 @@ export const Sidebar = ({ isOpen, onClose, onOpenSettings, focusHidden = false }
         </nav>
 
         <div className="relative shrink-0 space-y-2.5 p-3 pt-2">
-          {/* Pemisah halus: menu yang di-scroll memudar di bawahnya, bukan garis keras. */}
           <span
             aria-hidden
             className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-slate-50 to-transparent"

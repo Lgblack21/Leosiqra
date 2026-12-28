@@ -7,14 +7,10 @@ import type { StatusPinjaman } from '@/lib/usaha/pinjaman';
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Potongan tampilan usaha Pinjaman, dipakai Ringkasan/Tagihan/Laporan pemilik dan aplikasi Tim (/tim).
-// Hanya menggambar: semua angka dihitung pemanggilnya. Biru tua + emas = warna Kartu Pinjaman (KartuPinjaman.tsx).
-
 export const panelCls = 'rounded-[26px] bg-white ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800';
 export const NAVY_BG = 'linear-gradient(120deg, #14377a 0%, #0f2a5c 45%, #0a1c42 100%)';
 export const EMAS = 'linear-gradient(90deg, #c9a227, #f3d77a, #c9a227)';
 
-/** Panel utama biru tua dengan garis emas, senada dengan Kartu Pinjaman. */
 export function PanelUtama({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <section className={cn('web-keep relative overflow-hidden rounded-[28px] text-white', className)} style={{ background: NAVY_BG }}>
@@ -25,7 +21,6 @@ export function PanelUtama({ children, className }: { children: ReactNode; class
 }
 
 export type Angka = { label: string; nilai: string; ket?: string; tone?: string };
-/** Deretan angka dalam satu panel. Di HP angka pertama selebar layar kalau jumlahnya ganjil. */
 export function DeretAngka({ items }: { items: Angka[] }) {
   return (
     <dl
@@ -48,7 +43,6 @@ export function DeretAngka({ items }: { items: Angka[] }) {
 
 export type KelompokLancar = { key: string; label: string; n: number; ket?: string; onClick?: () => void };
 const WARNA_LANCAR = ['bg-emerald-500', 'bg-amber-400', 'bg-orange-500', 'bg-rose-600'];
-/** Kelancaran: satu batang dibagi menurut jumlah orang + keterangan (urut: lancar, 1–7, 8–30, >30 hari). */
 export function BatangLancar({ items }: { items: KelompokLancar[] }) {
   const { tr } = useTeks();
   const isi = (k: KelompokLancar, i: number) => (
@@ -94,7 +88,6 @@ export function ChipStatus({ lunas, telat }: { lunas?: boolean; telat: number })
   return <span className={cn(chipCls, 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')}>{tr('Lancar')}</span>;
 }
 
-/** Kotak angsuran Ke-1 … Ke-N dalam bentuk kecil: hijau = sudah dibayar, merah = lewat tanggal, abu = belum waktunya. */
 export function KotakAngsuran({ count, tertutup, lewat, pct }: { count: number; tertutup: number; lewat: number; pct: number }) {
   if (count > 31)
     return (
@@ -111,7 +104,6 @@ export function KotakAngsuran({ count, tertutup, lewat, pct }: { count: number; 
   );
 }
 
-/** Inisial untuk aplikasi Tim (penagih tidak menerima foto anggota). */
 export function Inisial({ nama, className }: { nama: string; className?: string }) {
   return (
     <span
@@ -123,7 +115,6 @@ export function Inisial({ nama, className }: { nama: string; className?: string 
   );
 }
 
-/** Satu orang yang harus ditagih: siapa, berapa, telat berapa lama, lalu Ingatkan / Terima. */
 export function BarisTagihan({
   avatar,
   nama,
@@ -139,7 +130,6 @@ export function BarisTagihan({
   nama: string;
   ket: string;
   st: StatusPinjaman;
-  /** Angsuran hari ini (sudah dihitung pemanggil); 0 = tidak ada jadwal hari ini. */
   hariIni: number;
   wa: string | null;
   onBuka: () => void;
@@ -190,7 +180,6 @@ export function BarisTagihan({
   );
 }
 
-/** Kepala halaman tagihan: harus ditagih vs sudah diterima. */
 export function KepalaTagihan({ kiri, kanan }: { kiri: Angka; kanan: Angka }) {
   return (
     <PanelUtama className="px-4 pb-5 pt-4 md:px-6 md:pb-6 md:pt-5">
@@ -211,7 +200,6 @@ export function Kosong({ children }: { children: ReactNode }) {
   return <p className="rounded-[26px] border-2 border-dashed border-slate-200 p-8 text-center fs-13 text-slate-500 dark:border-slate-800 dark:text-slate-400">{children}</p>;
 }
 
-/** Cocokkan kata pencarian dengan nama / nomor anggota / WA (0812… = 62812…). */
 export const cocok = (q: string, ...isi: (string | null | undefined)[]) => {
   const k = q.trim().toLowerCase();
   if (!k) return true;
@@ -219,7 +207,6 @@ export const cocok = (q: string, ...isi: (string | null | undefined)[]) => {
   return isi.some((v) => v && (v.toLowerCase().includes(k) || (angka.length >= 4 && /^[\d\s+-]+$/.test(k) && v.replace(/\D/g, '').includes(angka))));
 };
 
-/** Kotak cari + saringan. pilihan = [id, label, jumlah]. */
 export function CariSaring({ q, onQ, pilihan, nilai, onPilih }: { q: string; onQ: (v: string) => void; pilihan: [string, string, number][]; nilai: string; onPilih: (v: string) => void }) {
   const { tr } = useTeks();
   return (
@@ -260,7 +247,6 @@ export function CariSaring({ q, onQ, pilihan, nilai, onPilih }: { q: string; onQ
   );
 }
 
-/** Aplikasi Tim: uang tunai usaha yang sedang dipegang dan belum disetor ke pemilik. */
 export function KartuPegang({ p }: { p: Pegang }) {
   const { tr } = useTeks();
   return (

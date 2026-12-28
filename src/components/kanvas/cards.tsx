@@ -43,7 +43,6 @@ export const KIND_LABEL: Record<Card['kind'], Teks> = {
   info: 'Perlu tahu',
 };
 
-// `kunci` = kunci kamus kalau beda dari teks Indonesianya ("Aman" di kamus berarti keamanan).
 export const STATUS_PILL: Record<'aman' | 'waspada' | 'bahaya', { label: Teks; kunci?: Teks; cls: string }> = {
   aman: {
     label: 'Aman',
@@ -59,7 +58,6 @@ export const STATUS_PILL: Record<'aman' | 'waspada' | 'bahaya', { label: Teks; k
 };
 export const labelStatus = (s: keyof typeof STATUS_PILL, t: AlatTeks) =>
   t.tr((t.b !== 'id' && STATUS_PILL[s].kunci) || STATUS_PILL[s].label);
-/** "Siap 1 Januari 2027" atau "Memuat…" untuk angka yang belum tersedia. */
 export const teksSiap = (m: Metrics, t: AlatTeks) =>
   m.ready
     ? t.tr('Siap {tgl}', { tgl: t.tgl(m.readyFrom, { day: 'numeric', month: 'long', year: 'numeric' }) })
@@ -78,9 +76,7 @@ export const fmtNum = (v: number, unit: Unit, t: AlatTeks) => {
   return `${n} ${unit === 'persen' ? '%' : '×'}`;
 };
 
-// Kata yang di kamus umum punya arti lain ("Modal" = harga pokok, "Sewa" = biaya sewa).
 const ARTI_PAPAN: Record<string, string> = { Modal: 'Modal usaha', Sewa: 'Sewa rumah' };
-/** Judul bab atau pilihan jawaban untuk ditampilkan. Yang disimpan tetap teks aslinya. */
 export const isiPapan = (s: string, t: AlatTeks) => t.trBebas((t.b !== 'id' && ARTI_PAPAN[s]) || s);
 
 export const cardTitle = (c: Card) => (c.kind === 'tanya' ? c.q : c.kind === 'info' ? c.label : c.label);
@@ -136,7 +132,6 @@ function StatusLine({ card, st, s, m, c }: { card: Card; st: CardState; s: State
   return <span className="fs-12 text-slate-400">{tr('Belum dijawab')}</span>;
 }
 
-// Warna per bab (berurutan) — tiap bab punya identitas sendiri di papan.
 export const BAB_COLORS: Color[] = ['indigo', 'emerald', 'amber', 'rose', 'sky', 'violet', 'teal'];
 export const babColor = (i: number) => COLORS[BAB_COLORS[i % BAB_COLORS.length]];
 

@@ -36,7 +36,6 @@ export const currencyService = {
     await deleteDoc(docRef);
   },
 
-  // Admin use: all currencies across users, deduplicated by code (first wins).
   getAllUniqueCurrencies: async (): Promise<Currency[]> => {
     const snap = await getDocs(collection(db, 'currencies'));
     const all = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Currency[];

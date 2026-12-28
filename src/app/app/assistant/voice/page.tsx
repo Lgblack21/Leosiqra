@@ -14,9 +14,6 @@ type VoiceState = 'idle' | 'listening' | 'transcribed' | 'processing' | 'ready' 
 
 const WAVE_DELAYS = [0, 0.12, 0.24, 0.12, 0];
 
-// Dekoratif, bukan audio-reactive asli (plugin speech-recognition cuma
-// ngasih transcript teks, gak ada level amplitudo) — lihat catatan di
-// globals.css. Cukup buat kesan "lagi dengerin", bukan visualisasi asli.
 function WaveformBars() {
   return (
     <div className="flex items-center gap-1.5 h-8">
@@ -43,8 +40,6 @@ export default function AssistantVoicePage() {
 
   useEffect(() => () => sessionRef.current?.stop(), []);
 
-  // startSpeech: plugin native di aplikasi Android/iOS, Web Speech API di
-  // browser/PWA (plugin native tidak punya implementasi web).
   const startListening = async () => {
     lightTap();
     transcriptRef.current = '';

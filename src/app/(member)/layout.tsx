@@ -29,7 +29,6 @@ import { akhiriSplash } from '@/lib/splashLanjut';
 import { CommandPalette } from '@/components/fitur/CommandPalette';
 
 const ONBOARDING_PATH = '/onboarding';
-// Halaman layar penuh: tanpa sidebar, header, dan tab bar HP (punya navigasi sendiri).
 const FULLSCREEN_PATHS = [
   '/investment',
   '/ladang',
@@ -40,9 +39,8 @@ const FULLSCREEN_PATHS = [
   '/olahraga',
   '/stiker',
   '/teduh',
-]; // + /ladang/kasir
+];
 
-// Tema (Sistem/Terang/Gelap) disimpan per perangkat, sama dengan aplikasi HP.
 export default function MembershipLayout({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider barColors={WEB_BAR} withTema>
@@ -55,7 +53,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
   useCategoryTemplateSync();
   const { resolvedTheme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  // Mode fokus: halaman (mis. Kanvas saat menjawab) meminta sidebar minggir dan memakai sisi kiri sendiri.
   const [focusMode, setFocusMode] = useState(false);
   useEffect(() => {
     const on = (e: Event) => setFocusMode(Boolean((e as CustomEvent<{ on: boolean }>).detail?.on));
@@ -69,8 +66,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // openSettings(view) dari halaman mana pun, atau ?pengaturan=<view> di URL
-  // (dipakai pengalihan halaman lama Kategori/Budget & tautan dari luar layout).
   useEffect(() => {
     const open = (view: SettingsView) => {
       setSettingsView(view);
@@ -90,7 +85,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    // Aplikasi native (tablet memakai tampilan ini): halaman masuk versi aplikasi.
     const loginPath = Capacitor.isNativePlatform() ? '/masuk?next=%2Fapp' : '/auth/login';
     cloudflareApi<{ user?: { id?: string; onboarded?: boolean } | null }>('/api/auth/me')
       .then((result) => {
@@ -99,8 +93,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
           router.replace(loginPath);
           return;
         }
-        // Tablet (aplikasi native): daftarkan push di sini juga — AppShell /app
-        // tidak dipasang. Ketuk notifikasi membuka URL web apa adanya.
         if (Capacitor.isNativePlatform() && result.user.id) {
           void initNativePush(result.user.id, (url) => {
             if (url.startsWith('/input-cepat')) window.location.href = url;
@@ -108,12 +100,7 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
           });
           mulaiNotifBank(() => router.push('/kotak-masuk'));
         }
-        // Web/PWA: izin notifikasi sudah diberi → langganan push dipasang otomatis
-        // (tanpa perlu ketuk banner "belum aktif").
         else if (result.user.id) void syncPushSubscription(result.user.id);
-        // Datang dari tautan "Ajak teman" (?ref=) → pakai kodenya sekali.
-        // Ditolak server (kode sendiri/sudah pakai/akun >30 hari) = buang;
-        // gagal jaringan = simpan untuk dicoba lagi.
         const refCode = readReferralCode();
         if (refCode) {
           cloudflareApi('/api/member/coins/apply-code', { method: 'POST', json: { code: refCode } })
@@ -122,14 +109,10 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
               if (!(e instanceof TypeError)) clearReferralCode();
             });
         }
-        // User baru yang belum menyelesaikan setup awal dipaksa ke wizard
-        // onboarding dulu — kecuali memang sedang berada di halamannya, supaya
-        // tidak terjadi redirect loop.
         if (!result.user.onboarded && pathname !== ONBOARDING_PATH) {
           router.replace(ONBOARDING_PATH);
           return;
         }
-        // Dibuka dari aplikasi Leosiqra terpasang (scope-nya mencakup web member).
         reportAppOpened('leosiqra');
         setLoading(false);
       })
@@ -139,7 +122,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
       });
   }, [router, pathname]);
 
-  // Tombol back Android (aplikasi di tablet): mundur satu halaman; di Ringkasan → keluar ke layar utama.
   const pathRef = useRef(pathname);
   useEffect(() => {
     pathRef.current = pathname;
@@ -159,7 +141,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
     if (!loading) akhiriSplash();
   }, [loading]);
 
-  // Kosong selama cek sesi, kecuali datang dari splash /app (tablet): lanjutkan splash itu.
   if (loading) {
     return (
       <div
@@ -172,12 +153,8 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Mode gelap bertahap: kerangka selalu ikut tema, isi halaman hanya untuk
-  // rute di WEB_DARK_READY (lib/webTheme.ts). Lihat .web-dark di globals.css.
   const dark = resolvedTheme === 'dark';
   const pageDark = dark && isWebDarkReady(pathname);
-  // Pembungkus selalu dirender (display: contents) — hanya kelasnya yang
-  // berubah, supaya Sidebar/Header/Panel tidak di-mount ulang.
   const frameClass = `contents${dark && !pageDark ? ' web-dark' : ''}`;
   const fullscreen = FULLSCREEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
@@ -191,7 +168,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
               <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} initialView={settingsView} />
             </div>
             <GlobalModalWrapper />
-            {/* Tur perkenalan singgah di Investasiku; tanpa ini turnya hilang di langkah itu. */}
             {pathname === '/investment' && <OnboardingTour />}
           </div>
         </ModalProvider>
@@ -224,10 +200,6 @@ function MembershipShell({ children }: { children: React.ReactNode }) {
             />
           </div>
 
-          {/* print:block+print:h-auto: tanpa ini, konten cetak yang bersarang di
-            dalam ancestor flex/min-h-screen kepotong di batas tinggi layar
-            (bug pagination flexbox saat print di Chrome) alih-alih mengalir
-            ke halaman berikutnya. */}
           <main
             className={`flex-1 ${focusMode ? 'md:ml-[400px]' : 'md:ml-[84px] lg:ml-72'} min-h-screen flex flex-col min-w-0 pb-24 md:pb-0 transition-[margin] duration-300 ease-in-out print:pb-0 print:block print:min-h-0 print:h-auto print:ml-0 print:pt-0`}
           >

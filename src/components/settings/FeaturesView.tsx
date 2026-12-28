@@ -9,10 +9,6 @@ import { useFeatures } from '@/lib/useFeatures';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Fitur. "Fitur kamu" tampil di menu samping; "Fitur
-// lainnya" disembunyikan. × mematikan (hanya dari menu — datanya tetap ada,
-// halamannya tetap bisa dibuka), + menyalakan. Tersimpan di akun (semua perangkat).
-
 function FeatureTile({
   f,
   mode,
@@ -72,11 +68,9 @@ export function FeaturesView({ editing, open }: { editing: boolean; open: (href:
   const { active, save, refresh } = useFeatures();
   const reduce = useReducedMotion();
   const [busy, setBusy] = useState(false);
-  // Panel dibuka → ambil daftar terbaru dari server.
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  // Tile terbang antara "Fitur kamu" ⇄ "Fitur lainnya" (layoutId sama).
   const fly = (id: string, children: React.ReactNode) => (
     <motion.div
       key={id}

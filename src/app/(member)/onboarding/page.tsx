@@ -73,9 +73,8 @@ const BANK_OPTIONS: BankOption[] = [
   { name: 'Uang Tunai', type: 'Cash' },
 ];
 
-const TOTAL_STEPS = 5; // 0 Welcome, 1 Profil, 2 Mata Uang, 3 Kategori, 4 Rekening
+const TOTAL_STEPS = 5;
 
-// Tampilan tiap langkah: nama di menu samping, warna ikon, judul besar & penjelasan.
 const STEPS: { title: Teks; icon: React.ElementType; tile: string; headline: Teks | ''; subtitle: Teks | '' }[] = [
   { title: 'Selamat datang', icon: Sparkles, tile: 'bg-indigo-600', headline: '', subtitle: '' },
   {
@@ -136,9 +135,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  // Datang dari /mulai (onboarding tanpa akun) → satu layar tambahan setelah setup.
   const [carry, setCarry] = useState(false);
-  // Setup selesai di browser → arahkan memasang aplikasi (APK / PWA) dulu, bisa dilewati.
   const [pasang, setPasang] = useState(false);
 
   const [name, setName] = useState('');
@@ -190,7 +187,6 @@ export default function OnboardingPage() {
     if (step > 0) setStep((s) => s - 1);
   };
 
-  // Nyalakan tur keliling halaman, lalu masuk ke dashboard.
   const startApp = () => {
     window.dispatchEvent(new Event(START_TOUR_EVENT));
     router.push('/dashboard');
@@ -207,7 +203,6 @@ export default function OnboardingPage() {
     window.scrollTo({ top: 0 });
   };
 
-  // Simpan semua ke server sekaligus di akhir, lalu mulai tur keliling halaman.
   const finish = async (withBank: boolean) => {
     if (!uid) {
       setError(tr('Sesi belum siap, coba sesaat lagi.'));
@@ -216,9 +211,6 @@ export default function OnboardingPage() {
     setSubmitting(true);
     setError('');
     try {
-      // Satu request atomik ke server (mata uang, kategori, rekening opsional,
-      // tandai selesai) — kalau halaman ditutup di tengah, tidak ada setup
-      // setengah jadi, dan mengulang tidak membuat data dobel.
       const groups = DEFAULT_CATEGORY_GROUPS.filter((g) => selectedGroups.includes(g.category));
       const balanceNum = Number(bankBalance) || 0;
       await cloudflareApi('/api/member/onboarding', {
@@ -589,7 +581,6 @@ export default function OnboardingPage() {
             )}
           </div>
 
-          {/* Navigasi bawah — menempel di HP supaya tombol selalu terjangkau jempol */}
           {!carry && !pasang && (
             <div className="sticky bottom-0 bg-[#f5f5f7]/90 backdrop-blur border-t border-slate-200/60 lg:static lg:bg-transparent lg:border-0">
               <div className="w-full max-w-xl mx-auto px-5 py-4 lg:pb-16 flex items-center gap-3">

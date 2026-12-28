@@ -5,8 +5,6 @@ import { AKTIVITAS, KONDISI, type Alat, type FitProfile, type KondisiKey, type P
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Profil tubuh Olahragaku. Diisi sekali (bisa diubah); isian awal dari Sehatku › Cek kalau ada.
-
 const field =
   'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-emerald-500/20';
 const label = 'mb-1.5 block fs-13 font-bold text-slate-700 dark:text-slate-200';

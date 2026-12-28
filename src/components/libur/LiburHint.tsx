@@ -6,8 +6,6 @@ import { muatHariLibur } from '@/lib/hariLiburApi';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Peringatan kecil di transaksi rutin: jatuh tempo di tanggal merah / akhir pekan → bank bisa tutup,
-// sarankan hari kerja sebelumnya.
 export function LiburHint({ date, className }: { date: Date; className?: string }) {
   const { tr, tgl, libur: namaLibur } = useTeks();
   useSyncExternalStore(liburStore.subscribe, liburStore.versi, () => 0);

@@ -23,11 +23,6 @@ import { googleAuthHref, readSignupSource } from '@/lib/signupSource';
 
 const noSubscribe = () => () => {};
 
-// Halaman masuk KHUSUS aplikasi (APK/iOS + PWA terpasang): latar sama dengan layar
-// pembuka, logo di atas, lembar putih berisi email + sandi. Daftar & lupa sandi
-// juga punya versi aplikasi (/masuk/daftar, /masuk/lupa-sandi) — aplikasi tidak
-// lagi membuka halaman login/perkenalan website. Web di browser tetap /auth/login.
-// Logika login sama persis (POST /api/auth/login, 2FA lewat TwoFactorModal).
 export default function AppLoginPage() {
   const { trBebas } = useTeks();
   const router = useRouter();
@@ -38,10 +33,7 @@ export default function AppLoginPage() {
   const [error, setError] = useState('');
   const [show2FA, setShow2FA] = useState(false);
   const [next, setNext] = useState('/app');
-  // HP/perangkat baru: tunggu persetujuan dari HP lama atau kode email.
   const [lanjutan, setLanjutan] = useState<LoginTertunda | null>(null);
-  // Layar depan gaya aplikasi bank (banner, Masuk / Buat Akun). Langsung ke form kalau datang
-  // dengan pesan galat Google atau untuk memasukkan kode email.
   const [depan, setDepan] = useState(true);
   const b = useBahasa();
 
@@ -50,12 +42,10 @@ export default function AppLoginPage() {
     const params = new URLSearchParams(window.location.search);
     const tujuan = sanitizeNext(params.get('next')) ?? '/app';
     setNext(tujuan);
-    // Pesan gagal dari alur Google (diteruskan dari /auth/login).
     const oauthError = params.get('error');
     if (oauthError) setError(oauthError.slice(0, 200));
     if (params.get('kode') === '1') setLanjutan({ mode: 'cek' });
     if (oauthError || params.get('kode') === '1' || params.get('form') === '1') setDepan(false);
-    // Sudah masuk (mis. tombol back) → langsung ke aplikasi.
     cloudflareApi<{ user?: { id?: string } | null }>('/api/auth/me')
       .then((r) => {
         if (r.user?.id) router.replace(tujuan);
@@ -63,7 +53,6 @@ export default function AppLoginPage() {
       .catch(() => undefined);
   }, [router]);
 
-  // Google hanya di PWA: WebView APK diblokir Google, iOS wajib Sign in with Apple.
   const googleOk = useSyncExternalStore(noSubscribe, () => !Capacitor.isNativePlatform(), () => false);
   const googleHref = googleAuthHref(next, typeof window === 'undefined' ? null : readSignupSource());
 
@@ -84,7 +73,6 @@ export default function AppLoginPage() {
     setLoading(true);
     setError('');
     try {
-      // Username "toko-nama" = akun tim Usahaku → login tim & ke /tim.
       if (looksLikeStaffUsername(email)) {
         await staffService.login(email, password);
         router.replace('/tim');

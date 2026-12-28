@@ -4,9 +4,6 @@ import { attachmentService } from './attachmentService';
 import { accountService } from './accountService';
 import { batalkanAntrean, kirimCatatan, kirimSusulan } from '../offline/antrean';
 
-// Simpan pemasukan/pengeluaran lewat /api/member/quick-transaction (transaksi +
-// saldo + total dalam satu batch atomik), dan "Batalkan" lewat DELETE
-// ?reverse=1 yang membalikkan semuanya secara atomik juga.
 export const quickTxService = {
   async create(input: {
     type: 'pengeluaran' | 'pemasukan';
@@ -15,11 +12,10 @@ export const quickTxService = {
     category: string;
     subCategory?: string;
     note?: string;
-    date?: string; // YYYY-MM-DD, kosong = hari ini
-    attachmentId?: string; // foto struk dari scan AI
-    tags?: string[]; // label bebas (payload_json.tags), maks 5
+    date?: string;
+    attachmentId?: string;
+    tags?: string[];
   }) {
-    // Tanpa internet (PWA/APK) catatan disimpan di HP dan terkirim sendiri saat online.
     const { id, jawaban } = await kirimCatatan<{ ok: boolean; id: string; matchedAccount?: string; currency?: string }>(
       {
         jenis: 'cepat',
@@ -43,8 +39,6 @@ export const quickTxService = {
       currency: jawaban?.currency ?? rekening?.currency ?? 'IDR',
     };
     await attachmentService.link(input.attachmentId, res.id);
-    // Tag disimpan setelah transaksi tercatat (PUT hanya menyentuh payload_json.tags,
-    // bukan nominal/saldo). Gagal di sini tidak membatalkan transaksinya.
     if (input.tags?.length) {
       await kirimSusulan(res.id, `/api/member/transactions/${res.id}`, 'PUT', { tags: input.tags }).catch((e) =>
         console.warn('Tag gagal disimpan:', e),

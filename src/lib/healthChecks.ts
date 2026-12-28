@@ -1,10 +1,5 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// Sehatku › Cek. Daftar cek rutin = paket Cek Kesehatan Gratis (CKG) dewasa & lansia menurut
-// Kepmenkes HK.01.07/MENKES/84/2026 (Petunjuk Teknis CKG, ditetapkan 9 Feb 2026, bab II.D):
-// dilaksanakan setahun sekali, jadwal dipilih peserta. Syarat usia/jenis kelamin mengikuti teks juknis.
-// Vaksin dewasa TIDAK diatur juknis ini → hanya pencatatan dosis, tanpa klaim jadwal.
-
 export type Sex = 'p' | 'l';
 export type HealthProfile = { birthYear: number; sex: Sex; catin?: boolean };
 export type CheckItem = {
@@ -14,7 +9,7 @@ export type CheckItem = {
   desc: string;
   minAge?: number;
   sex?: Sex;
-  note?: string; // syarat tambahan dari juknis
+  note?: string;
   catinOnly?: boolean;
   lansiaOnly?: boolean;
 };
@@ -31,8 +26,6 @@ export type CheckRecord = {
   results?: Record<string, number> | null;
 };
 
-// Angka hasil cek yang bisa dicatat (batas wajar sama dengan Worker). Hanya untuk dipantau trennya —
-// tidak ada label diagnosis kecuali IMT (klasifikasi Kemenkes dewasa).
 export type ResultField = { key: string; label: string; unit: string; min: number; max: number };
 export const RESULT_FIELDS: Record<string, ResultField[]> = {
   'tekanan-darah': [
@@ -50,7 +43,6 @@ export const RESULT_FIELDS: Record<string, ResultField[]> = {
 
 export const bmiOf = (r?: Record<string, number> | null) =>
   r?.bb && r?.tb ? Math.round((r.bb / (r.tb / 100) ** 2) * 10) / 10 : null;
-// Klasifikasi IMT dewasa Kemenkes (P2PTM): <18,5 kurus · 18,5–25,0 normal · >25,0–27,0 gemuk · >27,0 obesitas.
 export const bmiClass = (b: number) => (b < 18.5 ? 'Kurus' : b <= 25 ? 'Normal' : b <= 27 ? 'Gemuk' : 'Obesitas');
 export type ChecksData = {
   ready: boolean;

@@ -9,10 +9,6 @@ import { categoryVisual } from '@/lib/categoryEmoji';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Mode Pilih di halaman Transaksi: bar aksi melayang di bawah layar (di atas
-// tab bar HP) + lembar "Pindahkan ke kategori". Logika hapus/ubah ada di
-// halaman; komponen ini hanya tampilan.
-
 const shortId = (n: number) =>
   n >= 1e6
     ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
@@ -129,9 +125,6 @@ export function BulkActionBar({
   );
 }
 
-// Lembar pilih kategori — hanya kategori sejenis (pengeluaran/pemasukan) dengan
-// transaksi terpilih. Dipasang hanya saat dibuka supaya data kategori tidak
-// dimuat percuma.
 export function BulkCategorySheet({
   kind,
   count,
@@ -149,8 +142,6 @@ export function BulkCategorySheet({
   const { rows, loading } = useCategoryData();
   const [picked, setPicked] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // Kategori investasi (Investasi/Saham/Deposito) disembunyikan: memindah
-  // belanja ke sana membuatnya terhitung beli investasi (isInvestmentFlow).
   const list = rows.filter((r) => r.kind === kind && !isInvestmentFlow({ type: kind, category: r.name }));
 
   const save = async () => {

@@ -4,9 +4,6 @@ import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Kartu sumber catatan (notifikasi HP, email bank) yang bisa dibuka-tutup lewat judulnya.
-// `awalBuka` hanya menentukan keadaan pertama (undefined = belum tahu, statusnya masih dimuat). Sesudah itu
-// kartunya tidak menutup sendiri walau statusnya berubah, supaya pengaturan yang sedang diisi tidak hilang.
 export function KartuSumber({
   icon: Icon,
   warna,
@@ -22,7 +19,6 @@ export function KartuSumber({
   judul: string;
   lencana: React.ReactNode;
   penjelasan: string;
-  /** Pengganti penjelasan saat kartu tertutup, mis. kapan email terakhir masuk. */
   ringkas?: string | null;
   awalBuka: boolean | undefined;
   children: React.ReactNode;

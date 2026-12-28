@@ -3,7 +3,6 @@ import { RP, argb, table } from './shopReportXlsx';
 import type { LoanReport } from './services/shopLoanService';
 import type { RekapLaporan } from './usaha/pinjaman';
 
-// Excel laporan usaha Pinjaman: Ringkasan · Peminjam · Angsuran. exceljs dimuat saat tombol diklik.
 const asDate = (d: string) => new Date(`${d}T00:00:00`);
 
 export async function buildPinjamanXlsx(shopName: string, r: LoanReport, k: RekapLaporan, color = '#059669'): Promise<Blob> {

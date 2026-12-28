@@ -1,13 +1,7 @@
-// Batas setelah dikecilkan — batas upload gambar Cloudinary (paket gratis) 10MB.
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_DIMENSION = 1600;
 const SHRINK_ABOVE_BYTES = 1024 * 1024;
 
-// Foto kamera HP sering 3–12MB. Kecilkan ke sisi terpanjang 1600px (JPEG)
-// sebelum upload: lebih cepat, hemat kuota, dan tidak mentok batas ukuran.
-// Kalau browser tidak bisa membaca formatnya (mis. HEIC di Chrome), kirim
-// file aslinya saja — Cloudinary yang menangani.
-// `paksa` = selalu jadi JPEG (untuk format yang tidak diterima server kita).
 async function shrinkImage(file: File, paksa = false): Promise<File> {
   if (!paksa && (file.size <= SHRINK_ABOVE_BYTES || file.type === 'image/gif' || file.type === 'image/svg+xml')) return file;
   try {
@@ -20,7 +14,7 @@ async function shrinkImage(file: File, paksa = false): Promise<File> {
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     if (!ctx) return file;
-    ctx.fillStyle = '#fff'; // PNG transparan → latar putih, bukan hitam
+    ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(bitmap, 0, 0, w, h);
     bitmap.close();
@@ -41,9 +35,6 @@ type Signature = {
   signature: string;
 };
 
-// Minta tanda tangan upload ke Worker (hanya untuk user yang login).
-// null = server belum dikonfigurasi (503) / Worker versi lama (404) → pakai
-// preset unsigned lama. Error lain (401, 429, …) dilempar apa adanya.
 async function requestSignature(): Promise<Signature | null> {
   const response = await fetch('/api/member/uploads/cloudinary-signature', {
     method: 'POST',
@@ -82,7 +73,6 @@ export const uploadToCloudinary = async (original: File): Promise<string> => {
     cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
     const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
     if (!cloudName || !uploadPreset) {
-      // Secret Worker belum dipasang DAN build tanpa .env.local — lihat .env.example.
       throw new Error('Upload gambar sedang tidak tersedia. Coba lagi nanti.');
     }
     formData.append('upload_preset', uploadPreset);
@@ -106,7 +96,6 @@ export const uploadToCloudinary = async (original: File): Promise<string> => {
 const FORMAT_BUKTI = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BUKTI_BYTES = 5 * 1024 * 1024;
 
-/** Unggah bukti bayar ke penyimpanan Leosiqra (bukan Cloudinary). Hasilnya id untuk `proof_id`. */
 export const unggahBuktiBayar = async (asli: File): Promise<string> => {
   if (!asli.type.startsWith('image/')) throw new Error('File harus berupa gambar.');
   const file = await shrinkImage(asli, !FORMAT_BUKTI.includes(asli.type));

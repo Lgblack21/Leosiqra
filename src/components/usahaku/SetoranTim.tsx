@@ -14,8 +14,6 @@ import { Inisial, Kosong, PanelUtama, panelCls } from './PinjamanUi';
 import { UsahaSheet } from './UsahaSheet';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Usahaku › Setoran tim (usaha Pinjaman, khusus pemilik): uang tunai yang masih dipegang Petugas/Penagih, catat setoran,
-// dan rekap siapa menagih berapa. Angka "dipegang" dihitung server (handleLoanTeam di Worker).
 const money = (v: string) => Number(v.replace(/\D/g, '').slice(0, 10) || '0');
 const moneyText = (n: number) => (n ? n.toLocaleString('id-ID') : '');
 const JABATAN: Record<string, string> = { petugas: 'Petugas', penagih: 'Penagih', kasir: 'Kasir' };
@@ -57,7 +55,7 @@ export function SetoranTim({ shop, book, variant, onToast, onTim }: { shop: Shop
     }
   }, [shop.id, range]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data saat halaman dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     return subscribeToCollectionChanges('shop_book', load);
   }, [load]);
@@ -73,7 +71,6 @@ export function SetoranTim({ shop, book, variant, onToast, onTim }: { shop: Shop
 
   const kasName = (id: string | null) => book.accounts.find((a) => a.id === id)?.name ?? tr('kas');
   const nama = (id: string) => (id ? (data.members.find((m) => m.id === id)?.name ?? tr('Akun lama')) : tr('Kamu (pemilik)'));
-  // Akun yang sudah nonaktif/dihapus hanya tampil kalau masih memegang uang.
   const tampil = data.members.filter((m) => m.active || m.held !== 0);
   const total = tampil.reduce((a, m) => a + Math.max(0, m.held), 0);
   const label = periodLabel(range ?? data.range);
@@ -258,7 +255,6 @@ export function SetoranTim({ shop, book, variant, onToast, onTim }: { shop: Shop
   );
 }
 
-/** Pertama kali: angsuran lama dianggap sudah diserahkan, kecuali yang diisi masih dipegang. */
 function MulaiSetoran({ shop, members, onDone }: { shop: Shop; members: AnggotaSetoran[]; onDone: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const [sisa, setSisa] = useState<Record<string, number>>({});

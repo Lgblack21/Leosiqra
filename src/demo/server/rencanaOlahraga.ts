@@ -1,6 +1,5 @@
 import { L } from './bahasa';
 
-/** Rencana 4 minggu contoh, bentuknya sama dengan jawaban AI (tetap disaring sanitizePlan di Worker). */
 export const rencanaContoh = () => {
   const latihan = (ke: number) => [
     { hari: 1, judul: L('Kaki & jalan cepat', 'Legs & brisk walk', '腿部与快走'), gerakan: [{ key: 'jalan-cepat', set: 1, jumlah: 15 + ke * 2 }, { key: 'squat-kursi', set: 3, jumlah: 8 + ke }, { key: 'glute-bridge', set: 3, jumlah: 10 + ke }, { key: 'peregangan-betis', set: 2, jumlah: 20 }] },

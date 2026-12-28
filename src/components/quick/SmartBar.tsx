@@ -15,14 +15,8 @@ interface Props {
   ctx: ParseContext;
   onDraft: (draft: QuickDraft, source: DraftSource, info?: string) => void;
   className?: string;
-  // Cara catat utama dari Pengaturan: 'suara' langsung mendengarkan, 'foto'
-  // menampilkan tombol kamera besar (pemilih file butuh ketukan user).
   autoStart?: 'suara' | 'foto' | 'tempel';
-  // Teks dari Shortcut iPhone (?teks=, mis. hasil dikte atau isi SMS bank):
-  // dibaca AI seperti ucapan, hasilnya tetap dicek user sebelum disimpan.
   initialText?: string;
-  /** "tiles": tiga tombol besar Suara / Foto struk / Ketik (sheet Tambah
-   * Transaksi app HP). Bawaan: satu bar ketik + ikon mic & kamera. */
   layout?: 'bar' | 'tiles';
 }
 
@@ -35,9 +29,6 @@ type Status =
 const defined = <T extends object>(o: T) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Partial<T>;
 
-// Bar "ketik pintar" + mic + kamera. Semua jalur menghasilkan QuickDraft yang
-// diisi ke form oleh pemanggil — tidak ada yang langsung tersimpan, user
-// selalu melihat & mengonfirmasi dulu.
 export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layout = 'bar' }: Props) {
   const { b, tr, trBebas, kat } = useTeks();
   const [text, setText] = useState('');
@@ -66,8 +57,6 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
     setText('');
   };
 
-  // Suara: AI dulu (paham kalimat bebas), parser lokal melengkapi field yang
-  // kosong — dan jadi cadangan penuh kalau AI gagal/limit/offline.
   const finishVoice = async (spoken: string, source: DraftSource = 'voice') => {
     sessionRef.current = null;
     const said = spoken.trim();
@@ -125,7 +114,6 @@ export function SmartBar({ ctx, onDraft, className, autoStart, initialText, layo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialText]);
 
-  // Tangkapan layar yang disalin Shortcut ke clipboard (butuh ketukan user).
   const pasteImage = async () => {
     lightTap();
     try {

@@ -5,7 +5,6 @@ import { DAFTAR_BAHASA, setBahasa, useBahasa } from '@/lib/bahasaDepan';
 import { lightTap } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
-/** Pilihan bahasa aplikasi. Nama tiap bahasa ditulis dalam bahasanya sendiri. */
 export function PilihBahasa({ onPilih }: { onPilih?: () => void }) {
   const b = useBahasa();
   return (

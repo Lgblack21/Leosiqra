@@ -13,7 +13,6 @@ const KOLOM: { k: keyof Pengelola; label: string; contoh: string; ket: string }[
   { k: 'pse', label: 'Nomor tanda daftar PSE', contoh: 'Kosongkan kalau belum terbit', ket: 'Isi hanya kalau tanda daftar dari Komdigi sudah terbit.' },
 ];
 
-/** Identitas yang tampil di /privacy, /terms, /contact, dan dokumen legal lain. Hanya superadmin (diperiksa server). */
 export function FormPengelola({ awal, tersimpan }: { awal?: Pengelola; tersimpan: (p: Pengelola) => void }) {
   const [isi, setIsi] = useState<Pengelola>(() => rapikanPengelola(awal));
   const [sibuk, setSibuk] = useState(false);

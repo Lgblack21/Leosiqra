@@ -21,7 +21,6 @@ import { longDate, shiftDate, wibToday } from '@/lib/stories';
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// 'id-ID' tetap dipakai di bentuk rupiah ringkas; angka lain ikut bahasa lewat angka().
 const num = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
 const short = (n: number) =>
   n >= 1_000_000
@@ -95,7 +94,7 @@ function MealCard({ meal, index, onOpen }: { meal: Meal; index: number; onOpen: 
       className="group flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-slate-200/80 transition-shadow hover:shadow-md dark:bg-slate-900 dark:ring-slate-800"
     >
       {meal.has_photo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- foto pribadi lewat API berkuki, bukan aset statis
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={mealPhotoUrl(meal.id, meal.updated_at)}
           alt={meal.name}
@@ -167,7 +166,7 @@ export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web
     }
   }, [date]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ambil catatan makan saat tanggal berganti
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
   useEffect(() => {
@@ -193,7 +192,6 @@ export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web
     [items],
   );
   const target = data?.target ?? 2000;
-  // Patokan umum pembagian energi: protein ±15%, karbohidrat ±55%, lemak ±30%.
   const goal = { protein: (target * 0.15) / 4, carbs: (target * 0.55) / 4, fat: (target * 0.3) / 9 };
   const week = data?.week ?? [];
   const weekMax = Math.max(target, ...week.map((d) => d.kcal), 1);
@@ -556,7 +554,7 @@ export function MakanApp({ variant = 'web', embedded = false }: { variant?: 'web
           day={data}
           onClose={() => {
             setSheet(null);
-            void load(); // jatah/koin analisis mungkin sudah terpakai
+            void load();
           }}
           onSaved={(msg) => {
             setSheet(null);

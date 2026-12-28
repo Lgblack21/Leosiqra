@@ -25,8 +25,6 @@ type AiStatus = {
   credits: { total: number; used: number; remaining: number } | null;
 };
 
-// Perkiraan biaya 1 pesan chat Gemini 2.5 Flash Lite dengan konteks data
-// keuangan user (±19rb token) — cuma buat gambaran "cukup untuk berapa pesan".
 const USD_PER_MESSAGE = 0.0022;
 const LOW_BALANCE_USD = 1;
 

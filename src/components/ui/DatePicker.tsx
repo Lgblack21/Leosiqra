@@ -15,9 +15,6 @@ interface DatePickerProps {
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-// Dropdown kalender kustom (bukan <input type="date"> native) — gaya sama
-// dengan MonthPicker/YearPicker, supaya tampilannya konsisten dengan desain
-// aplikasi alih-alih kalender bawaan OS/browser.
 export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
   const { tr, tgl, hari } = useTeks();
   const [isOpen, setIsOpen] = useState(false);
@@ -59,8 +56,6 @@ export const DatePicker = ({ value, onChange, className }: DatePickerProps) => {
     setIsOpen(false);
   };
 
-  // Grid 6 minggu (42 sel): tanggal bulan sebelum/sesudah ditampilkan pudar,
-  // tetap bisa diklik untuk pindah bulan sekaligus pilih tanggalnya.
   const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();

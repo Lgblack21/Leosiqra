@@ -4,9 +4,6 @@ import { Check, ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Gambar sederhana layar Gmail untuk tutorial meneruskan email bank (EmailMasukPanel & /panduan).
-// Digambar sendiri, bukan tangkapan layar: ikut bahasa & tema, dan tidak memuat data siapa pun.
-
 export type JenisGambar = 'cari' | 'tambah' | 'filter';
 
 const sorot = 'rounded-md outline-2 outline-offset-2 outline-rose-500';

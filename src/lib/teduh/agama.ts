@@ -1,5 +1,3 @@
-// Teduh — ruang tenang untuk semua agama yang diakui di Indonesia.
-// Pilihan agama = data pribadi spesifik (UU PDP) → HANYA disimpan di perangkat (localStorage), tidak ke server.
 export type AgamaId = 'islam' | 'kristen' | 'katolik' | 'hindu' | 'buddha' | 'konghucu';
 export type Agama = {
   id: AgamaId;
@@ -7,7 +5,6 @@ export type Agama = {
   kitab: string;
   emoji: string;
   siap: boolean;
-  /** Cara memberi yang dikenal tiap agama — untuk kaitan ke catatan keuangan. */
   memberi: string;
   tint: string;
 };
@@ -82,7 +79,6 @@ export const agamaPilihan = {
       if (v) localStorage.setItem(KEY, v);
       else localStorage.removeItem(KEY);
     } catch {
-      /* penyimpanan diblokir */
     }
   },
 };

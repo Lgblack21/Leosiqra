@@ -1,12 +1,3 @@
-// Tema musiman maskot Leo (Pengaturan → Tema musiman) = hari raya & tanggal
-// merah Indonesia. Ditentukan dari tanggal WIB.
-// - Tanggal tetap (Tahun Baru, Hari Buruh, Pancasila, HUT RI, Natal) & yang
-//   dihitung (Jumat Agung/Paskah/Kenaikan, dari rumus Paskah) selalu tepat.
-// - Hari raya berbasis kalender bulan (hijriah, Imlek, Nyepi, Waisak) dari
-//   tabel LUNAR: 2026 & 2027 mengikuti SKB 3 Menteri; tahun berikutnya
-//   PERKIRAAN — perbarui saat SKB terbit. Lewat tabel, Ramadan & Idul Fitri
-//   dihitung dengan kalender hijriah tabular (meleset ±1 hari dari sidang
-//   isbat) dan Imlek dari tabel IMLEK. Cukup untuk hiasan (rentang beberapa hari).
 export type Season =
   | 'tahunbaru'
   | 'islami'
@@ -110,7 +101,6 @@ export const SEASON_INFO: Record<Season, { label: string; desc: string; deco: st
   },
 };
 
-// Ramadan (awal puasa) → hari ke-7 setelah Idul Fitri.
 const LEBARAN: [string, string][] = [
   ['2026-02-18', '2026-03-28'],
   ['2027-02-08', '2027-03-17'],
@@ -120,7 +110,6 @@ const LEBARAN: [string, string][] = [
 
 type LunarKey = 'isra' | 'imlek' | 'nyepi' | 'fitri' | 'adha' | 'waisak' | 'hijri' | 'maulid';
 const LUNAR: [LunarKey, string][] = [
-  // 2026 — SKB 3 Menteri
   ['isra', '2026-01-16'],
   ['imlek', '2026-02-17'],
   ['nyepi', '2026-03-19'],
@@ -129,7 +118,6 @@ const LUNAR: [LunarKey, string][] = [
   ['waisak', '2026-05-31'],
   ['hijri', '2026-06-16'],
   ['maulid', '2026-08-25'],
-  // 2027 — SKB 3 Menteri
   ['isra', '2027-01-05'],
   ['imlek', '2027-02-06'],
   ['nyepi', '2027-03-08'],
@@ -139,7 +127,6 @@ const LUNAR: [LunarKey, string][] = [
   ['hijri', '2027-06-06'],
   ['maulid', '2027-08-15'],
   ['isra', '2027-12-26'],
-  // 2028–2029 — perkiraan
   ['imlek', '2028-01-26'],
   ['fitri', '2028-02-27'],
   ['nyepi', '2028-03-26'],
@@ -155,7 +142,6 @@ const LUNAR: [LunarKey, string][] = [
   ['hijri', '2029-05-14'],
   ['waisak', '2029-05-27'],
   ['maulid', '2029-07-24'],
-  // Imlek 2030–2036 (tanggal Tahun Baru Imlek, astronomis — tidak bergantung SKB).
   ['imlek', '2030-02-03'],
   ['imlek', '2031-01-23'],
   ['imlek', '2032-02-11'],
@@ -165,13 +151,10 @@ const LUNAR: [LunarKey, string][] = [
   ['imlek', '2036-01-28'],
 ];
 
-// Kalender hijriah tabular (aritmetika 30 tahun) → tanggal Masehi "YYYY-MM-DD".
-// Dipakai hanya untuk tahun di luar tabel; Indonesia (isbat/hisab) bisa beda ±1 hari.
 const hijriToYmd = (hy: number, hm: number, hd: number) => {
   const jdn = hd + Math.ceil(29.5 * (hm - 1)) + (hy - 1) * 354 + Math.floor((3 + 11 * hy) / 30) + 1948439;
   return new Date((jdn - 2440588) * 86400000).toISOString().slice(0, 10);
 };
-/** Rentang Ramadan (1 Ramadan s.d. H+7 Idul Fitri) & tanggal Idul Fitri yang jatuh di tahun Masehi `y`. */
 const tabularLebaran = (y: number) => {
   const out: { start: string; fitri: string; end: string }[] = [];
   const base = Math.floor(((y - 622) * 33) / 32);
@@ -213,7 +196,6 @@ const addDays = (ymd: string, d: number) => {
   const t = new Date(Date.UTC(y, m - 1, day + d));
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
 };
-// Minggu Paskah (algoritma Meeus/Jones/Butcher, kalender Gregorian).
 const easter = (y: number) => {
   const a = y % 19,
     b = Math.floor(y / 100),
@@ -232,7 +214,6 @@ const easter = (y: number) => {
   return `${y}-${pad(month)}-${pad(day)}`;
 };
 
-/** Satu tema per tanggal merah (+ Ramadan). Dipakai pemandangan kartu sapaan. */
 export type HolidayKey =
   | 'tahunbaru'
   | 'isra'
@@ -258,7 +239,6 @@ type Event = { key: HolidayKey; season: Season; name: string; days: string[]; fr
 const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
 
-// Tema tampil mulai H-7 dan hilang setelah H+2 (hari H terakhir untuk hari raya 2 hari).
 const BEFORE = 7;
 const AFTER = 2;
 const LUNAR_KEY: Record<LunarKey, HolidayKey> = {
@@ -283,7 +263,6 @@ const eventsFor = (y: number): Event[] => {
     else push(LUNAR_KEY[key], LUNAR_SEASON[key], LUNAR_NAME[key], [date]);
   }
   if (y > LAST_TABLE_YEAR) for (const r of lebaranRanges(y)) fitriDates.push(r.fitri);
-  // Idul Fitri lebih dulu: hari H-nya menang kalau bentrok (mis. Nyepi 2026 sehari sebelumnya).
   for (const d of fitriDates) ev.unshift({ key: 'idulfitri', season: 'lebaran', name: 'Idul Fitri', days: [d, addDays(d, 1)], from: addDays(d, -BEFORE), to: addDays(d, 1 + AFTER) });
   for (const yy of [y - 1, y]) {
     const es = easter(yy);
@@ -299,28 +278,23 @@ const eventsFor = (y: number): Event[] => {
   return ev;
 };
 
-/** Hari raya yang sedang berlangsung (atau sebentar lagi) menurut tanggal WIB. */
 export function currentHoliday(now = new Date()): Holiday | null {
   const wib = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
   const y = Number(wib.slice(0, 4));
   const events = eventsFor(y);
 
-  // 1) Hari H selalu menang (urutan daftar = prioritas: Idul Fitri lebih dulu).
   const today = events.find((e) => e.days.includes(wib));
   if (today) return { key: today.key, season: today.season, name: today.name, isDay: true };
-  // 2) Dalam rentang H-7..H+2 → yang hari H-nya paling dekat (seri: yang lebih dulu di daftar).
   const near = events
     .filter((e) => wib >= e.from && wib <= e.to)
     .map((e) => ({ e, dist: Math.min(...e.days.map((d) => Math.abs(daysBetween(d, wib)))) }))
     .sort((a, b) => a.dist - b.dist)[0];
   if (near) return { key: near.e.key, season: near.e.season, name: near.e.name, isDay: false };
-  // 3) Sisa bulan puasa (di luar rentang hari raya lain) = tema Ramadan.
   const ramadan = lebaranRanges(y).find((r) => wib >= r.start && wib < r.fitri);
   if (ramadan) return { key: 'ramadan', season: 'lebaran', name: 'Ramadan', isDay: false };
   return null;
 }
 
-// ── Shio (Imlek) ──────────────────────────────────────────────────────────
 export type Zodiac =
   | 'tikus'
   | 'kerbau'
@@ -349,7 +323,6 @@ export const ZODIAC_LABEL: Record<Zodiac, string> = {
   anjing: 'Anjing',
   babi: 'Babi',
 };
-/** Shio tahun Imlek yang berlaku pada tanggal itu (pergantian di hari Imlek, bukan 1 Januari). */
 export function zodiacFor(now = new Date()): Zodiac {
   const wib = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
   const y = Number(wib.slice(0, 4));

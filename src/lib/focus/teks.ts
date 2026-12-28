@@ -1,7 +1,6 @@
 import type { AlatTeks } from '@/lib/bahasa/teks';
 import { FOCUS_KINDS, type FocusKind } from './store';
 
-/** Nama kegiatan. "Baca", "Belajar", dan "Lainnya" punya arti lain di layar lain, jadi punya kunci sendiri. */
 export const namaKegiatan = (id: FocusKind, { b, tr, kat, trBebas }: AlatTeks): string => {
   const label = FOCUS_KINDS.find((k) => k.id === id)?.label ?? 'Fokus';
   if (b === 'id') return label;
@@ -11,7 +10,6 @@ export const namaKegiatan = (id: FocusKind, { b, tr, kat, trBebas }: AlatTeks): 
   return trBebas(label);
 };
 
-/** Lama fokus: "45 mnt" / "2 j 5 mnt". */
 export const lamaFokus = (sec: number, { tr }: AlatTeks): string => {
   const m = Math.round(sec / 60);
   if (m < 60) return tr('{n} mnt', { n: m });

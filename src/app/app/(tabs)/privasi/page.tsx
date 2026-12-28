@@ -12,7 +12,6 @@ import { HapusAkunButton } from '@/components/settings/HapusAkun';
 import { useTeks } from '@/lib/bahasa/teks';
 import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
 
-// Pusat Privasi versi HP. Komponennya sama dengan Pengaturan › Privasi & keamanan di web.
 export default function AppPrivasiPage() {
   const { tr } = useTeks();
   const tp = useTeksPrivasi();

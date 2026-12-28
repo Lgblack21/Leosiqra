@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { LogoTulisan } from '@/components/brand/LogoTulisan';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Lambang + tulisan Leosiqra (gambar resmi), tautan ke beranda.
 export function Merek({ putih = false, tinggi = 28 }: { putih?: boolean; tinggi?: number }) {
   const { tr } = useTeks(true);
   return (

@@ -13,9 +13,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useKamusOlahraga, useTeks } from '@/lib/bahasa/teks';
 
-// Tab Metode: 20 metode diet. Semua orang boleh membaca + menjawab pertanyaan (aturan, tanpa AI).
-// Mengikuti metode (program 4 minggu disusun AI) = PRO + koin — rilis berikutnya.
-
 const KELOMPOK: { key: Kelompok | 'semua'; label: string }[] = [
   { key: 'semua', label: 'Semua' },
   { key: 'tanpa-hitung', label: 'Tanpa hitung kalori' },
@@ -30,8 +27,6 @@ const TINGKAT_WARNA = {
   lanjut: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
 } as const;
 
-// Alternatif yang benar-benar boleh untuk profil ini: alternatif bawaan dulu, lalu metode sekelompok, lalu
-// metode pemula lain — supaya metode terkunci tidak menyarankan metode yang juga terkunci.
 function saranUntuk(m: Metode, profile: FitProfile | null): MetodeKey[] {
   if (!profile) return [...m.alternatif];
   const urut = [
@@ -87,7 +82,7 @@ function Detail({
   const status = profile ? statusMetode(m.key, profile) : null;
   const saran = saranUntuk(m, profile);
   const [step, setStep] = useState<'baca' | 'tanya' | 'hasil' | 'mulai'>('baca');
-  const [requestId] = useState(() => crypto.randomUUID()); // satu id per sheet → klik ganda tidak potong koin dua kali
+  const [requestId] = useState(() => crypto.randomUUID());
   const [jamMulai, setJamMulai] = useState('12:00');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');

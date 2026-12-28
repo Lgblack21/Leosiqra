@@ -25,9 +25,6 @@ import {
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Keamanan akun › "Kunci aplikasi": APK/iOS (ditegakkan server) dan PWA terpasang di iPhone
-// (kunci di perangkat, Face ID lewat passkey). Tanpa PIN: dibuka dengan biometrik atau kata sandi akun.
-// Semua opsional — kecuali aturan 1 HP per akun yang memang berlaku untuk semua akun aplikasi.
 type Status = {
   aktif: boolean;
   bio: boolean;
@@ -76,7 +73,6 @@ function Isi({ pwa }: { pwa: boolean }) {
 
   const uid = () => auth.currentUser?.uid ?? '';
 
-  /** Kata sandi benar → nyalakan / matikan kunci. Mengembalikan pesan galat atau ''. */
   const konfirmasi = async (password: string): Promise<string> => {
     if (!status || !tanya) return '';
     try {

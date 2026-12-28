@@ -5,7 +5,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 import { DAFTAR_BAHASA, setBahasa, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
 import { cn } from '@/lib/utils';
 
-/** Pilihan bahasa website. Label pendek yang terlihat, <select> asli di atasnya (menu bawaan HP & keyboard). */
 export function PilihBahasaSitus({ putih = false, className }: { putih?: boolean; className?: string }) {
   const b = useBahasa();
   return (
@@ -23,7 +22,6 @@ export function PilihBahasaSitus({ putih = false, className }: { putih?: boolean
         aria-label="Bahasa / Language / 语言"
         value={b}
         onChange={(e) => setBahasa(e.target.value as Bahasa)}
-        // fs-16: di bawah 16px Safari iPhone memperbesar halaman saat diketuk.
         className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-white fs-16 text-slate-900 opacity-0"
       >
         {DAFTAR_BAHASA.map(({ kode, nama }) => (
@@ -36,7 +34,6 @@ export function PilihBahasaSitus({ putih = false, className }: { putih?: boolean
   );
 }
 
-/** Di halaman yang isinya baru ada dalam bahasa Indonesia (artikel, dokumen legal). */
 export function CatatanBahasa({ className }: { className?: string }) {
   const { b, tr } = useTeks(true);
   if (b === 'id') return null;

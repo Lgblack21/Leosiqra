@@ -33,11 +33,9 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
-  // Jual
   const [qty, setQty] = useState('');
   const [price, setPrice] = useState('');
   const [toAccount, setToAccount] = useState('');
-  // Edit ringan
   const [name, setName] = useState('');
   const [platform, setPlatform] = useState('');
   const [currentValue, setCurrentValue] = useState('');
@@ -135,12 +133,9 @@ export function InvestmentDetailSheet({ inv, accounts, onClose }: Props) {
       onClose();
     });
 
-  // Edit ringan: nama, platform, nilai sekarang — tidak menyentuh saldo.
   const doEdit = () =>
     run(async () => {
       const cv = n(currentValue);
-      // Rasio kurs dari modal (tetap sejak dibeli), bukan dari nilai sekarang
-      // yang bisa sudah basi; posisi IDR selalu 1.
       const ratio =
         currency === 'IDR' ? 1 : invested > 0 && Number(inv.amountIDR) > 0 ? Number(inv.amountIDR) / invested : 1;
       await investmentService.updateInvestment(inv.id!, {

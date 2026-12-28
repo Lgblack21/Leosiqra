@@ -1,6 +1,5 @@
 import { metaSitus } from '@/lib/metaSitus';
 
-// Dibuka dari tautan email (berisi token), bukan untuk mesin pencari.
 export const metadata = metaSitus({
   title: 'Buat Kata Sandi Baru · Leosiqra',
   description:

@@ -1,14 +1,7 @@
-// Tema kartu sapaan Ringkasan:
-// - Satu tema alam Indonesia per bulan (MONTHS). Kalau ilustrasinya sudah ada di
-//   public/hero/ (lihat HERO_IMAGES di images.ts) yang tampil gambar itu; kalau belum,
-//   pemandangan SVG `place` sebagai cadangan.
-// - Tiap tanggal merah (+ Ramadan) punya tema sendiri, aktif H-7 s.d. H+2 (lib/season.ts).
-// Murni dari tanggal WIB → semua perangkat sama, tanpa simpan apa pun.
 import type { Holiday, HolidayKey } from '@/lib/season';
 import type { SkyPeriod } from '../SkyScene';
 
 export type Place = 'kota' | 'pantai' | 'sawah' | 'danau' | 'kereta';
-/** Hiasan animasi SVG yang sudah ada (salju, kembang api, lampion, lentera, ketupat). */
 export type HolidayTheme = 'natal' | 'tahunbaru' | 'imlek' | 'ramadan' | 'lebaran';
 
 export type MonthTheme = { slug: string; name: string; place: Place };
@@ -27,11 +20,9 @@ export const MONTHS: MonthTheme[] = [
   { slug: '12-bromo', name: 'Gunung Bromo', place: 'sawah' },
 ];
 
-/** Bulan menurut WIB (0–11). */
 export const wibMonth = (now: Date) => new Date(now.getTime() + 7 * 3600_000).getUTCMonth();
 export const monthTheme = (now: Date): MonthTheme => MONTHS[wibMonth(now)];
 
-/** Hiasan SVG untuk hari raya yang punya; yang lain cukup gambar (kalau ada) + aksesoris Leo. */
 export const holidayTheme = (h: Holiday | null): HolidayTheme | null => {
   if (!h) return null;
   const map: Partial<Record<HolidayKey, HolidayTheme>> = {
@@ -44,7 +35,6 @@ export const holidayTheme = (h: Holiday | null): HolidayTheme | null => {
   return map[h.key] ?? null;
 };
 
-// Kelas Tailwind harus literal (tidak dirakit dari string) supaya ikut ter-build.
 const BASE: Record<SkyPeriod, string> = {
   morning: 'from-[#0b4f86] via-[#4a8df0] to-[#f5c6e8]',
   day: 'from-[#2b3aa8] via-[#5b7cf5] to-[#cbd8ff]',

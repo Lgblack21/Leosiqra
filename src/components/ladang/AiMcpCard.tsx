@@ -10,8 +10,6 @@ import { useMcpStatus } from '@/lib/mcpStatus';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Memakai AI MILIK PENGGUNA (Claude/ChatGPT lewat MCP Leosiqra), bukan AI Leosiqra.
-
 export function AiMcpCard({
   title,
   desc,
@@ -28,7 +26,6 @@ export function AiMcpCard({
   className?: string;
 }) {
   const { b, tr } = useTeks();
-  // Perintahnya tetap bahasa Indonesia (sudah teruji); AI-nya yang diminta menjawab dalam bahasa pengguna.
   const prompt = perintah + (b === 'en' ? ' Answer me in English.' : b === 'zh' ? ' 请用简体中文回答我。' : '');
   const app = (usePathname() ?? '').startsWith('/app');
   const [copied, setCopied] = useState(false);
@@ -45,7 +42,6 @@ export function AiMcpCard({
     );
   const connect = () => {
     onLeave?.();
-    // App HP tidak punya panel Pengaturan web — sambungkan AI agent ada di Profil.
     if (app) window.setTimeout(() => router.push('/app/profile'), 150);
     else window.setTimeout(() => openSettings('app-mcp'), 150);
   };

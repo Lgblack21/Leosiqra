@@ -6,28 +6,13 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 
 export { TEMA_KEY, type TemaId };
 
-// Tema warna (Pengaturan → Tampilan → Tema). Berlaku di semua halaman member
-// web, aplikasi HP (/app) dan PWA Input Cepat: warna utama (skala indigo/violet
-// Tailwind) dipetakan ulang + latar bermotif — lihat blok "Tema warna" di
-// globals.css. Disimpan di localStorage (supaya langsung terpasang sebelum
-// halaman digambar) DAN di akun ($.prefs.tema) supaya web, PWA, APK & Input
-// Cepat — yang masing-masing punya penyimpanan sendiri — memakai tema yang sama.
-// Diterapkan sebagai data-tema di <html> oleh skrip <head> (temaBoot.ts) dan
-// <TemaApplier/> di kerangka web member, /app & /input-cepat; halaman publik tidak ikut.
-//
-// Semua tema orisinal (nama, warna, motif digambar sendiri) — sengaja tidak
-// memakai karakter/nama/logo berhak cipta.
-
 export interface Tema {
   id: TemaId;
   nama: string;
   desc: string;
   emoji: string;
-  /** Pratinjau kartu pemilih: [latar, utama, kedua]. */
   warna: [string, string, string];
-  /** Warna latar halaman (juga bilah sistem HP) terang & gelap. */
   bar: { light: string; dark: string };
-  /** Warna pita kepala & bilah bawah aplikasi HP (juga bilah status HP saat pita tampil). Sengaja tidak terlalu pekat. */
   pita: { light: string; dark: string };
 }
 
@@ -148,23 +133,17 @@ const simpanLokal = (v: TemaId) => {
     if (v === 'bawaan') localStorage.removeItem(TEMA_KEY);
     else localStorage.setItem(TEMA_KEY, v);
   } catch {
-    /* penyimpanan diblokir — tetap berlaku sampai halaman ditutup */
   }
   applyTema(v);
   listeners.forEach((l) => l());
 };
 
-// ── Sinkron ke akun ────────────────────────────────────────────────────────
-// Tiap kali dipilih: kirim ke akun. Saat kerangka dibuka / aplikasi aktif lagi:
-// ambil tema akun; kalau beda dengan perangkat ini → ikut akun. Akun yang belum
-// pernah menyimpan tema (sebelum 4.14.0) diisi dari pilihan perangkat ini.
-let ubahKe = 0; // naik tiap user memilih tema di perangkat ini
+let ubahKe = 0;
 let terakhirCek = 0;
 const JEDA_CEK_MS = 15_000;
 
 const kirimKeAkun = (v: TemaId) =>
   cloudflareApi('/api/member/preferences', { method: 'PUT', json: { tema: v } }).catch(() => {
-    /* belum login / offline — pilihan tetap tersimpan di perangkat */
   });
 
 export async function sinkronTemaAkun(paksa = false) {
@@ -174,7 +153,6 @@ export async function sinkronTemaAkun(paksa = false) {
   const mulai = ubahKe;
   try {
     const res = await cloudflareApi<{ item?: { tema?: unknown } }>('/api/member/preferences', { cache: 'no-store' });
-    // User memilih tema selama permintaan berjalan → pilihan barunya yang menang.
     if (ubahKe !== mulai) return;
     const akun = res.item?.tema;
     if ((TEMA_IDS as readonly unknown[]).includes(akun)) {
@@ -183,13 +161,11 @@ export async function sinkronTemaAkun(paksa = false) {
       void kirimKeAkun(read());
     }
   } catch {
-    /* belum login / offline — pakai tema perangkat */
   }
 }
 
 const subscribe = (cb: () => void) => {
   listeners.add(cb);
-  // Diubah di tab lain → ikut berubah di sini.
   const onStorage = (e: StorageEvent) => {
     if (e.key !== TEMA_KEY) return;
     applyTema(read());
@@ -212,12 +188,6 @@ export function useTema() {
   return { tema, setTema, info: temaById(tema) };
 }
 
-/**
- * Pasang data-tema selama kerangka member (web member, /app, /input-cepat) terpasang,
- * lepas lagi saat pindah ke halaman publik (landing, login) di sisi klien. Sekalian
- * menyamakan tema dengan akun saat dibuka & tiap aplikasi aktif lagi (mis. tema
- * diganti di APK lalu pindah ke Input Cepat).
- */
 export function TemaApplier() {
   const { tema } = useTema();
   useEffect(() => {

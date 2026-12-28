@@ -7,8 +7,6 @@ import { AccountSection } from '@/components/settings/AccountSettingsViews';
 import { WebViewFrame } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Keamanan akun versi HP (kata sandi, verifikasi 2 langkah, sesi login) — komponen
-// sama dengan Pengaturan › Privasi & keamanan di web, tanpa pindah ke versi web.
 export default function AppKeamananPage() {
   const { tr } = useTeks();
   return (

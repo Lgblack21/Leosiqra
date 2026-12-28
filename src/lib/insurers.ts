@@ -1,15 +1,10 @@
-// Direktori asuransi Sehatku › Asuransi. Kontak & tautan dibaca dari situs resmi masing-masing
-// pada `readAt` (sumber = `source`). Yang belum bisa dibaca otomatis (situs menolak / butuh
-// JavaScript) hanya berisi nama + situs resmi (`verified: false`) — user mengisi call center &
-// cara klaim sendiri di polisnya. Perbarui berkala; jangan tambah angka tanpa sumber.
-
 export type InsurerFact = { label: string; value: string; note?: string };
 export type Insurer = {
   key: string;
   name: string;
   initials: string;
-  color: string; // warna kartu/tile
-  logo?: string; // ikon resmi dari situs perusahaan (public/insurers), hanya untuk identifikasi
+  color: string;
+  logo?: string;
   tags: string[];
   website: string;
   phone?: string;
@@ -24,7 +19,7 @@ export type Insurer = {
   notes?: string[];
   source?: string;
   readAt?: string;
-  readNote?: string; // pengganti kalimat sumber default
+  readNote?: string;
   verified: boolean;
 };
 
@@ -211,7 +206,6 @@ export const INSURERS: Insurer[] = [
     readAt: READ,
     verified: true,
   },
-  // Situs belum bisa dibaca otomatis — isi call center & cara klaim dari kartu polismu.
   {
     key: 'aia',
     name: 'AIA Indonesia',

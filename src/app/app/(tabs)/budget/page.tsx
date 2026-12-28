@@ -29,7 +29,6 @@ export default function AppBudgetPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categoryNames, setCategoryNames] = useState<string[]>([]);
   const { day: startDay } = useBudgetStartDay();
-  // Bulan tempat periode anggaran dimulai (awal periode bisa selain tanggal 1).
   const [cursor, setCursor] = useState(() => ({ y: new Date().getFullYear(), m: new Date().getMonth() }));
   const [syncedDay, setSyncedDay] = useState(1);
   if (syncedDay !== startDay) {
@@ -77,7 +76,6 @@ export default function AppBudgetPage() {
     [transactions, cursor.y],
   );
 
-  // Pilihan kategori per tipe: kategori milik user + kategori yang pernah dipakai transaksi bertipe itu.
   const categories = useMemo(() => {
     const byType = (type: Budget['type']) =>
       [...new Set([...transactions.filter((t) => t.type === type).map((t) => t.category), ...categoryNames])]

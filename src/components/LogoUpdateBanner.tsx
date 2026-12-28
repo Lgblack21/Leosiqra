@@ -7,19 +7,9 @@ import { isStandaloneDisplay } from '@/lib/pushNotifications';
 
 const DISMISS_KEY = 'leosiqra_logo_update_banner_dismissed_v1';
 
-// iOS & Android sama-sama "membekukan" ikon Home Screen pas pertama kali
-// di-install — gak ada API buat web app maksa refresh ikon yang sudah
-// terpasang. Satu-satunya jalan buat user yang sudah install duluan adalah
-// kasih tau manual biar mereka hapus & pasang ulang. Cuma tampil buat user
-// yang memang lagi buka versi standalone (yang sudah install), bukan yang
-// masih browsing lewat tab biasa.
 const noopSubscribe = () => () => {};
 
 export default function LogoUpdateBanner() {
-  // Dibaca lewat useSyncExternalStore (snapshot server = false) — dulu lazy
-  // initializer useState, yang membuat render pertama di browser berbeda dari
-  // HTML prerender dan memicu hydration error (React #418) tiap kali aplikasi
-  // terpasang dibuka.
   const eligible = useSyncExternalStore(
     noopSubscribe,
     () => {
@@ -38,12 +28,10 @@ export default function LogoUpdateBanner() {
     try {
       localStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      /* tidak tersimpan — tetap ditutup untuk sesi ini */
     }
   };
 
   const pathname = usePathname();
-  // Layar masuk aplikasi: jangan tutupi form (pemasang baru sudah dapat logo baru).
   if (!eligible || dismissed || pathname?.startsWith('/masuk')) return null;
 
   return (

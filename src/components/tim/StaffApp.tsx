@@ -51,17 +51,6 @@ import { usePendek } from '@/lib/usaha/pendek';
 import { PilihBahasa } from '@/components/settings/PilihBahasa';
 import { Tebal } from '@/components/peta/Tebal';
 
-// Halaman akun TIM — /tim. Terpisah dari akun pemilik: login username "toko-nama",
-// lalu hanya: Ringkas (penjualan & biaya hari ini), Kasir (usaha yang diberikan:
-// jual, catat pengeluaran) dan Stok (lihat, tambah bahan, masuk/pakai/hitung, beli).
-// Tanpa saldo, rekening (selain nama tujuan yang dikunci pemilik), transaksi lain,
-// Tagih, atau Jual barang. Semua yang dicatat tim bertanda "oleh <nama>".
-// Jabatan Penagih (3.40): hanya Tagihan — daftar angsuran usaha pinjaman yang diberikan, terima angsuran
-// ke kas usaha yang ditentukan pemilik. Tanpa alamat, KTP, atau jaminan.
-// Jabatan Petugas (3.41): tampilan pinjaman yang sama dengan pemilik (Tagihan · Pinjaman · Anggota) lewat
-// /api/staff/shops/:id/pinjaman — cairkan pinjaman, hapus, geser jadwal, jaminan, kas & laporan tetap khusus pemilik.
-// Usaha pinjaman tidak pernah tampil di Kasir/Stok.
-
 type Tab = 'ringkas' | 'kasir' | 'stok' | 'tagih' | 'p-tagihan' | 'p-pinjaman' | 'p-peminjam';
 const isLoanShop = (s: Shop) => kindOf(s.kind)?.id === 'pinjaman';
 const noteText = (n: string | null) => (n ?? '').replace(/^\[[^\]]*\]\s*/, '') || 'Penjualan';
@@ -88,11 +77,9 @@ const MENU_KASIR = [
   ['stok', 'Stok', Package],
 ] as const;
 
-/** Nama menu di bahasa lain: beberapa kata pendeknya sudah berarti lain di kamus. */
 const NAMA_LAIN: Partial<Record<Tab, Teks>> = { ringkas: 'Ringkasan', 'p-tagihan': 'Perlu ditagih' };
 const namaMenu = (id: Tab, label: Teks, { b, tr }: AlatTeks) => (b === 'id' ? label : tr(NAMA_LAIN[id] ?? label));
 
-/** Menu aplikasi Tim: bilah bawah di HP/tablet, tab di kepala halaman pada layar lebar. */
 function Menu({ items, tab, go, low, bawah }: { items: typeof MENU_PETUGAS | typeof MENU_KASIR; tab: Tab; go: (t: Tab) => void; low: number; bawah?: boolean }) {
   const teks = useTeks();
   const { tr } = teks;
@@ -210,7 +197,6 @@ function ShopChips({
   );
 }
 
-/** Akun tim tidak punya halaman Pengaturan, jadi pilihan bahasanya ada di layar masuk dan di bawah tiap halaman. */
 function TombolBahasa({ className }: { className?: string }) {
   const { b, tr } = useTeks();
   const [buka, setBuka] = useState(false);
@@ -266,7 +252,7 @@ export function StaffApp() {
     }
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat sesi tim sekali saat halaman dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
@@ -438,10 +424,9 @@ function StaffLogin({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex min-h-screen flex-col bg-white lg:grid lg:grid-cols-2">
       <div className="relative overflow-hidden px-6 pb-16 pt-[calc(env(safe-area-inset-top)+56px)] text-white lg:flex lg:flex-col lg:justify-center lg:px-16 lg:py-16" style={{ background: NAVY_BG }}>
-        {/* Pita emas, sama dengan kepala Kartu Pinjaman */}
         <span aria-hidden className="absolute -right-14 top-0 h-full w-20 -skew-x-[24deg] lg:-right-20 lg:w-36" style={{ background: EMAS }} />
         <div className="relative pr-12">
-          {/* eslint-disable-next-line @next/next/no-img-element -- ikon statis kecil */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/ikon/tim-192.png" alt="" width={64} height={64} className="h-16 w-16 rounded-[18px] ring-1 ring-white/20 lg:h-20 lg:w-20" />
           <h1 className="mt-5 fsh-28 font-extrabold leading-tight tracking-tight lg:fsh-38">Leosiqra Tim</h1>
           <p className="mt-1 max-w-sm fs-14 text-white/80 lg:fs-16">{tr('Tempat kasir, petugas, dan penagih mencatat kerjaan hari ini.')}</p>
@@ -705,7 +690,6 @@ function StaffKasir({
       onAdd={add}
       setQty={setQty}
       clear={() => setLines([])}
-      // Selain dua pesan salin struk, semuanya berarti penjualan baru tercatat (teksnya ikut bahasa, jadi tidak dicek dari katanya).
       onDone={(m) => (/^(Struk tersalin|Tidak bisa menyalin)/.test(m) ? say(m) : onSold(m))}
       inSheet={inSheet}
       onNew={() => setSheet(false)}
@@ -857,7 +841,6 @@ function StaffKasir({
   );
 }
 
-// Kasir menghitung laci tanpa melihat saldo yang seharusnya; hasilnya (pas/kurang/lebih) baru muncul setelah disimpan.
 function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) {
   const teks = useTeks();
   const { tr, trBebas } = teks;
@@ -927,8 +910,6 @@ function TutupTim({ shopId, onClose }: { shopId: string; onClose: () => void }) 
   );
 }
 
-// Tab Stok (tim): data stok lewat /api/staff (tanpa harga beli). "Beli" → catat pengeluaran
-// dengan bahan terpilih → uang keluar dari rekening kunci & stok masuk sekaligus.
 function StaffStock({
   shop,
   me,
@@ -954,7 +935,7 @@ function StaffStock({
     }
   }, [shop.id]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat stok saat tab dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload();
   }, [reload]);
   const refresh = async () => {
@@ -1055,7 +1036,6 @@ const asLoan = (l: TagihanLoan): Loan => ({
   discount: l.discount,
   collateral: null,
 });
-// Kartu Pinjaman untuk penagih: nama, WA & nomor anggota saja (tanpa alamat).
 const asBorrower = (l: TagihanLoan): Borrower => ({
   id: '',
   name: l.name,
@@ -1074,7 +1054,6 @@ const asBorrower = (l: TagihanLoan): Borrower => ({
   savingsLocked: 0,
 });
 
-/** Penagih: siapa yang perlu ditagih hari ini + terima angsuran (masuk ke kas usaha yang ditentukan pemilik). */
 function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const [data, setData] = useState<StaffTagihan | null>(null);
@@ -1092,7 +1071,7 @@ function StaffTagih({ shop, say }: { shop: Shop; say: (m: string) => void }) {
     }
   }, [shop.id]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat tagihan saat usaha dipilih
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 

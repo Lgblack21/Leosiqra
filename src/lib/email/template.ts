@@ -1,12 +1,3 @@
-// Template email Leosiqra: satu kerangka (banner berlogo, kartu putih, kaki email) + isi per jenis.
-// Dipakai Worker (kode verifikasi, reset sandi, izin HP baru, laporan bulanan) dan scripts/email/ekspor.mjs
-// (ajakan berlangganan & support, untuk ditempel di Resend).
-//
-// Aturan email: hanya tabel + gaya inline, karena banyak aplikasi email membuang CSS lain. <style> cuma
-// tambahan untuk mode gelap dan layar kecil. Gambar banner dibuat scripts/email/buat-banner.mjs; kalau
-// gambarnya berubah, ganti nama filenya (aplikasi email menyimpan gambar per URL).
-// Semua teks dari pengguna WAJIB lewat aman() sebelum masuk html.
-
 export type BahasaEmail = 'id' | 'en' | 'zh';
 export type Email = { subject: string; html: string; text: string };
 export type BannerEmail = 'kode' | 'umum' | 'langganan' | 'support';
@@ -22,7 +13,6 @@ export const aman = (v: string) =>
 
 const sapa = (b: BahasaEmail, nama: string) => pilih(b, `Halo ${nama},`, `Hi ${nama},`, `您好，${nama}：`);
 
-// ── Potongan isi ────────────────────────────────────────────────────────────
 export const judulEmail = (teks: string) =>
   `<h1 class="t1" style="margin:0 0 14px;font-size:24px;line-height:1.3;font-weight:800;letter-spacing:-0.3px;color:#071b59">${teks}</h1>`;
 export const subjudul = (teks: string) =>
@@ -47,7 +37,6 @@ const KAKI = {
   ],
 } as const;
 
-/** Bungkus isi dengan banner, kartu, dan kaki email. `intip` = kalimat yang tampil di sebelah judul di inbox. */
 export const kerangkaEmail = (o: { bahasa: BahasaEmail; judul: string; intip: string; banner: BannerEmail; isi: string; kaki?: string; situs?: string }) => {
   const k = (x: readonly [string, string, string]) => pilih(o.bahasa, x[0], x[1], x[2]);
   const situs = o.situs ?? SITUS;
@@ -83,7 +72,6 @@ ${k(KAKI.bukanBank)}${o.kaki ? `<br>${o.kaki}` : ''}
 </html>`;
 };
 
-// ── 1. Kode verifikasi (OTP) ─────────────────────────────────────────────────────
 export const emailKodeMasuk = (o: { bahasa: BahasaEmail; nama: string; kode: string; perangkat: string; menit: number; situs?: string }): Email => {
   const { bahasa: b, nama, kode, perangkat, menit } = o;
   const judul = pilih(b, 'Kode verifikasi Leosiqra', 'Your Leosiqra verification code', 'Leosiqra 验证码');
@@ -131,9 +119,7 @@ export const emailKodeMasuk = (o: { bahasa: BahasaEmail; nama: string; kode: str
   };
 };
 
-// ── 2. Ajakan berlangganan ──────────────────────────────────────────────────
 export type PaketEmail = { nama: string; harga: string; scan: number; chat: number; unggulan?: boolean };
-/** `nama` & `berhentiUrl` boleh berupa penanda Resend, jadi tidak di-escape di sini. */
 export const emailLangganan = (o: { bahasa: BahasaEmail; nama: string; paket: PaketEmail[]; berhentiUrl: string; situs?: string }): Email => {
   const { bahasa: b, nama, paket } = o;
   const situs = o.situs ?? SITUS;
@@ -201,8 +187,6 @@ export const emailLangganan = (o: { bahasa: BahasaEmail; nama: string; paket: Pa
   };
 };
 
-// ── 3. Support (balasan bantuan) ────────────────────────────────────────────
-/** `nama`, `pesan`, dan `balasan` harus sudah aman untuk HTML (penanda Resend atau hasil aman()). */
 export const emailSupport = (o: { bahasa: BahasaEmail; nama: string; pesan: string; balasan: string; situs?: string }): Email => {
   const { bahasa: b, nama, pesan, balasan } = o;
   const situs = o.situs ?? SITUS;
@@ -238,7 +222,6 @@ export const emailSupport = (o: { bahasa: BahasaEmail; nama: string; pesan: stri
   };
 };
 
-// ── 4. Konfirmasi akun sudah dihapus ─────────────────────────────────────────
 export const emailAkunDihapus = (o: { bahasa: BahasaEmail; nama: string; acuan: string; situs?: string }): Email => {
   const { bahasa: b, nama, acuan } = o;
   const situs = o.situs ?? SITUS;

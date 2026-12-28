@@ -9,10 +9,6 @@ import { TagChip } from '@/components/tags/TagPicker';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Tag. Tag = label bebas di luar kategori (mis. liburan
-// Bali, klien A) yang bisa dipasang ke transaksi lalu dipakai menyaring
-// Riwayat. Mematikan tag hanya menyembunyikan pilihannya; label di transaksi tetap.
-
 export function TagsView({ openHref }: { openHref: (href: string) => void }) {
   const { toast, confirm } = useFeedback();
   const { tags, save } = useTags();

@@ -1,4 +1,3 @@
-// Tema kasir (kelas literal untuk Tailwind). Nama = pilihan `theme` di Worker.
 export const KASIR_THEME: Record<string, { label: string; swatch: string; header: string; chip: string }> = {
   ungu: {
     label: 'Ungu',

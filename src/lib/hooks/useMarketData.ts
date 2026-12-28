@@ -7,11 +7,6 @@ import { auth } from '@/lib/cf-client';
 import { CoinOption } from '@/lib/coingecko';
 import { MAX_WATCHLIST_COINS } from '@/components/modals/CryptoWatchlistModal';
 
-// Data pasar live (kurs, kripto, emas) — dipindah dari halaman Data Pasar lama
-// supaya dipakai halaman Investasiku. Refresh otomatis tiap 60 detik.
-
-// Watchlist koin custom (maks. 10) disimpan per browser di localStorage —
-// preferensi tampilan, bukan data finansial, jadi tidak perlu tabel D1 baru.
 const WATCHLIST_STORAGE_KEY = 'leosiqra:crypto-watchlist';
 
 const loadStoredWatchlist = (): string[] => {
@@ -57,8 +52,6 @@ export interface GoldData {
   logoUrl: string;
 }
 
-// Kode mata uang kripto yang bisa dikenali & dipetakan ke ID CoinGecko.
-// Catatan: ID CoinGecko untuk Holochain (HOT) adalah 'holotoken', bukan 'holochain'.
 const CRYPTO_ID_MAP: Record<string, string> = {
   BTC: 'bitcoin',
   ETH: 'ethereum',
@@ -104,9 +97,6 @@ const CRYPTO_ICON_MAP: Record<string, string> = {
   holotoken: 'HOT',
 };
 
-// currencyService.getUserCurrencies tidak selalu memanggil balik saat gagal (shim
-// menelan error jika tidak ada onError), jadi promise pembungkusnya bisa
-// menggantung selamanya. Beri batas waktu agar halaman tidak macet loading.
 const withTimeout = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
   Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
@@ -136,7 +126,6 @@ export function useMarketData() {
     setLoading(true);
     setError(null);
     try {
-      // Dibatasi waktu — lihat catatan withTimeout di atas.
       const currentUser = auth.currentUser;
       let currentCurs: Currency[] = [];
       if (currentUser) {
@@ -175,7 +164,6 @@ export function useMarketData() {
         setExchangeRates(mappedExchange);
         setUsdIdrRate(idrRate);
 
-        // Exclude IDR (base currency) dan exclude USD (karena semua pair vs USD)
         const mappedForex: ForexRate[] = currentCurs
           .filter((c) => c.code !== 'IDR' && c.code !== 'USD')
           .slice(0, 5)
@@ -195,8 +183,6 @@ export function useMarketData() {
         mappedForex.push({ pair: 'USD/IDR', label: 'US Dollar / Rupiah', rate: idrRate });
         setForexRates(mappedForex);
 
-        // Prioritas kripto: watchlist custom user (maks 10, dipilih manual) > mata uang
-        // crypto yang sudah ada di daftar mata uangnya > default top crypto.
         const userCryptos = currentCurs.filter((c) => CRYPTO_ID_MAP[c.code.toUpperCase()]);
 
         const targetIds =
@@ -206,8 +192,6 @@ export function useMarketData() {
               ? userCryptos.map((c) => CRYPTO_ID_MAP[c.code.toUpperCase()])
               : ['bitcoin', 'ethereum', 'solana', 'holotoken'];
 
-        // 2. Fetch crypto + emas (PAX Gold, dipatok 1:1 ke harga emas spot) sekaligus,
-        // termasuk logo resmi tiap koin (endpoint /coins/markets menyertakan `image`).
         const marketIds = [...targetIds, 'pax-gold'];
         const cryptoRes = await fetch(
           `/api/market/coingecko/coins/markets?vs_currency=usd&ids=${marketIds.join(',')}&price_change_percentage=24h`,
@@ -223,9 +207,6 @@ export function useMarketData() {
           }>;
           const byId = new Map(rows.map((r) => [r.id, r]));
 
-          // Koin dari watchlist custom mungkin tidak ada di peta statis di atas
-          // (yang cuma mencakup beberapa koin populer) — pakai nama/simbol asli
-          // dari respons API sebagai fallback supaya tetap tampil benar.
           const mappedCrypto: CryptoData[] = targetIds.map((id) => {
             const row = byId.get(id);
             return {

@@ -16,16 +16,12 @@ export interface RecurringTransaction {
   note?: string;
   status: 'ACTIVE' | 'PAUSED';
   createdAt: Date;
-  // Hanya relevan untuk type 'Tabungan' — target total goal (opsional),
-  // disimpan backend di kolom payload_json (bukan kolom baru).
   targetAmount?: number;
 }
 
 const COLLECTION_NAME = 'recurring';
 
 export const recurringService = {
-  // Semua jadwal milik sesi langsung dari API — tidak bergantung auth.currentUser
-  // (getUserRecurring menyaring userId di klien dan kosong kalau belum siap).
   async listMine(): Promise<RecurringTransaction[]> {
     const r = await cloudflareApi<{ items?: Record<string, unknown>[] }>('/api/member/recurring');
     return (r.items ?? []).map((x) => ({

@@ -21,11 +21,8 @@ export interface ProPackage {
   durationMonths: number;
   price: number;
   isPopular?: boolean;
-  // Kosong = PRO (entri sebelum ada tiga paket).
   tier?: 'BASIC' | 'PRO' | 'MAX';
-  // LSQ yang ikut masuk saat langganan disetujui — dihitung server, hanya untuk ditampilkan.
   bonus?: number;
-  // Naik paket: nilai sisa langganan yang memotong harga paket ini (dihitung server).
   upgrade?: { dari: 'BASIC' | 'PRO'; potongan: number; bayar: number; hariTambahan: number };
 }
 
@@ -43,9 +40,7 @@ export interface AppSettings {
   developerName?: string;
   developerPhotoUrl?: string;
   developerQuote?: string;
-  /** Identitas pengelola untuk halaman legal. Disimpan lewat FormPengelola, tidak ikut saveAppSettings. */
   pengelola?: Pengelola;
-  /** Dari server, hanya dibaca: admin ini boleh mengubah profil developer. */
   isSuperadmin?: boolean;
   maintenance?: {
     isActive: boolean;
@@ -78,12 +73,6 @@ const LOGS_COLLECTION = 'admin_logs';
 const USERS_COLLECTION = 'users';
 const PAYMENTS_COLLECTION = 'payments';
 
-// Backend menyimpan settings sebagai kolom datar snake_case (mis.
-// maintenance_is_active), sedangkan UI memakai bentuk bertingkat camelCase
-// (maintenance.isActive). Tanpa mapper ini, generic camelCase->snake_case
-// dari cf-firestore tidak bisa merekonstruksi objek bertingkat, jadi seluruh
-// tab Maintenance/Market selalu gagal simpan — begitu juga proPackages yang
-// memang belum punya kolom khusus, disimpan sebagai JSON di value_json.
 const mapRowToAppSettings = (row: Record<string, unknown> | null): AppSettings | null => {
   if (!row) return null;
 
@@ -95,7 +84,6 @@ const mapRowToAppSettings = (row: Record<string, unknown> | null): AppSettings |
       const parsed = JSON.parse(row.value_json) as { proPackages?: ProPackage[] };
       if (Array.isArray(parsed.proPackages)) proPackages = parsed.proPackages;
     } catch {
-      // value_json lama tidak valid JSON — abaikan.
     }
   }
 
@@ -171,10 +159,6 @@ export const getAppSettings = async () => {
   return null;
 };
 
-// Untuk member biasa (bukan admin) yang perlu lihat info rekening/QRIS/paket
-// Pro & kontak saat konfirmasi pembayaran — /api/admin/settings menolak
-// non-admin (403), jadi pakai endpoint /api/member/payment-info yang cuma
-// mengembalikan subset kolom yang aman dibaca member.
 export const getMemberPaymentInfo = async (): Promise<AppSettings | null> => {
   const data = await cloudflareApi<{ item?: Record<string, unknown> | null }>('/api/member/payment-info');
   return mapRowToAppSettings(data.item ?? null);

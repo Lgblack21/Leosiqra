@@ -23,13 +23,9 @@ import { useTeks } from '@/lib/bahasa/teks';
 import { cn } from '@/lib/utils';
 import { STICKERS, STICKER_GROUPS, stickerById, type StickerGroup } from './stickers';
 
-// Stikerku — foto + stiker angka keuangan → gambar Story (9:16) / Post (4:5).
-// Satu layar: halaman tidak menggulir; yang bisa digulir hanya daftar stiker.
-// Gambar dibuat di perangkat (html-to-image); foto TIDAK diunggah ke server.
-
 type Placed = { uid: string; id: string; x: number; y: number; scale: number; rot: number };
 type Size = 'story' | 'post';
-const BASE_W = 360; // kanvas logis; tampilan diskalakan, ekspor tanpa skala → 1080 px
+const BASE_W = 360;
 const SIZES: Record<Size, { ratio: number; label: string; outW: number }> = {
   story: { ratio: 16 / 9, label: '9:16', outW: 1080 },
   post: { ratio: 5 / 4, label: '4:5', outW: 1080 },
@@ -56,14 +52,14 @@ const DEFAULT: Omit<Placed, 'uid'>[] = [
   { id: 'leo-cap', x: 0.82, y: 0.2, scale: 0.8, rot: -8 },
 ];
 
-const PHOTO_MAX = 2160; // sisi terpanjang; cukup untuk ekspor 1080×1920 (foto menutupi kanvas)
+const PHOTO_MAX = 2160;
 
 async function photoToDataUrl(f: File): Promise<string> {
   const url = URL.createObjectURL(f);
   try {
     const img = new Image();
     img.src = url;
-    await img.decode(); // orientasi EXIF sudah diterapkan browser (image-orientation: from-image)
+    await img.decode();
     const s = Math.min(1, PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.naturalWidth * s));
@@ -93,7 +89,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const [busy, setBusy] = useState<'share' | 'save' | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
-  // Layar lebar (desktop / tablet mendatar): kanvas kiri, panel kanan. Selain itu: kanvas atas, panel bawah.
   const [wide, setWide] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -124,12 +119,10 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
       alive = false;
     };
   }, []);
-  // Dari notifikasi rekap bulanan (tgl 1): ?periode=bulan-lalu langsung memilih bulan lalu.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get('periode');
     if (p && RANGES.some((r) => r.id === p)) setRange(p as RangeId);
   }, []);
-  // Area kanvas mengikuti sisa layar; kanvas diskalakan agar muat penuh (lebar & tinggi).
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -157,9 +150,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const k = box.w && box.h ? Math.min(box.w / W, box.h / H) : 0;
   const selected = placed.find((p) => p.uid === sel) ?? null;
 
-  // Foto disimpan sebagai data URL yang sudah diperkecil. Jangan pakai blob: URL langsung — html-to-image
-  // (cacheBust) menambahkan "?waktu" ke URL gambar, dan blob: URL ber-query gagal di-fetch → ekspor gagal.
-  // Diperkecil juga supaya foto kamera 12 MP tidak membuat HP kehabisan memori saat ekspor.
   const pickFile = async (f: File | undefined) => {
     if (!f || !f.type.startsWith('image/')) return;
     setMsg(null);
@@ -182,7 +172,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   };
   const toFront = (u: string) => setPlaced((l) => [...l.filter((p) => p.uid !== u), ...l.filter((p) => p.uid === u)]);
 
-  // Geser (badan stiker) & putar+ubah ukuran (pegangan sudut) — jari maupun mouse.
   const start = (e: RPointerEvent, p: Placed, mode: 'move' | 'turn') => {
     e.stopPropagation();
     e.preventDefault();
@@ -208,7 +197,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     try {
       (e.target as Element).setPointerCapture?.(e.pointerId);
     } catch {
-      /* pointer sintetis / sudah dilepas — geser tetap jalan lewat pointermove kanvas */
     }
   };
   const move = (e: RPointerEvent) => {
@@ -278,7 +266,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     }
   };
 
-  // "Minggu" sendirian di layar lain berarti hari Minggu.
   const namaRentang = (r: (typeof RANGES)[number]) =>
     b === 'id'
       ? r.label
@@ -298,7 +285,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
     );
 
-  // ── Kanvas ──────────────────────────────────────────────────────────────
   const canvasEl = (
     <div ref={stage} className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center">
       {k > 0 && (
@@ -322,7 +308,7 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
             }}
           >
             {photo && (
-              // eslint-disable-next-line @next/next/no-img-element -- foto lokal (blob:), dirender ke gambar di perangkat
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
             )}
             {placed.map((p) => {
@@ -410,14 +396,12 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     </div>
   );
 
-  // ── Pengaturan ringkas (tanpa gulir) ────────────────────────────────────
   const settings = (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2">
         <div
           className={cn(
             'grid flex-1 grid-cols-4 gap-1 rounded-full bg-slate-100 p-1 dark:bg-slate-800',
-            // "Last mo." lebih lebar daripada tiga pilihan lain.
             b === 'en' && 'grid-cols-[1fr_1fr_1fr_auto] whitespace-nowrap',
           )}
         >
@@ -528,7 +512,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     </div>
   );
 
-  // ── Daftar stiker (satu-satunya bagian yang menggulir) ──────────────────
   const picker = (
     <div className={cn('flex flex-col', wide && 'min-h-0 flex-1')}>
       <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-2">
@@ -538,7 +521,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
           </button>
         ))}
       </div>
-      {/* Lebar: grid digulir ke bawah. Tegak (HP): satu baris digeser ke samping. */}
       <div
         data-scroll
         className={cn(
@@ -644,7 +626,6 @@ export function StikerApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         </span>
       </header>
 
-      {/* HP & tablet tegak: kanvas di atas, panel di bawah. Layar lebar: kanvas kiri, panel kanan. */}
       <main className={cn('flex min-h-0 flex-1 px-4 md:px-8', wide ? 'flex-row gap-8 pb-6' : 'flex-col gap-3 pb-3')}>
         <div className="flex min-h-0 min-w-0 flex-1">{canvasEl}</div>
         <section className={cn('flex flex-col gap-2.5', wide ? 'min-h-0 w-[min(560px,52%)] shrink-0' : 'shrink-0')}>

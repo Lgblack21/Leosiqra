@@ -1,11 +1,6 @@
 import { buatPencocok, type Pola } from './polaInti';
 
-// Judul & isi notifikasi yang ditulis Worker (push + riwayat lonceng). Yang disimpan di tabel notifications
-// tetap bahasa Indonesia: push diterjemahkan saat dikirim, riwayat saat tampil, jadi ganti bahasa berlaku
-// juga untuk notifikasi lama. Mengubah kalimat notifikasi di Worker = ubah juga barisnya di sini.
-// Kalimat yang lebih khusus ditaruh lebih dulu.
 const TETAP: Pola[] = [
-  // Email bank yang diteruskan
   ['Konfirmasi penerusan email', 'Confirm email forwarding', '确认邮件转发'],
   ['Sambungan aplikasi lama dihentikan', 'Old app connections have ended', '旧的应用连接已停用'],
   [
@@ -23,7 +18,6 @@ const TETAP: Pola[] = [
     'Gmail needs confirmation. Open Bank notifications & email to finish.',
     'Gmail 需要确认。请打开“银行通知与邮件”完成设置。',
   ],
-  // Nama lama, masih ada di riwayat notifikasi.
   [
     'Gmail minta konfirmasi. Buka Pembaca Notifikasi untuk menyelesaikan.',
     'Gmail needs confirmation. Open Notification Reader to finish.',
@@ -41,7 +35,6 @@ const TETAP: Pola[] = [
     '支出 {a}（{b}）。请在收件箱中保存或拒绝。',
   ],
   ['Buka Kotak Masuk untuk melengkapi catatannya.', 'Open the Inbox to complete the record.', '请打开收件箱补全记录。'],
-  // Keamanan
   ['Akunmu masuk di HP lain', 'Your account was logged in on another phone', '你的账户在另一部手机上登录'],
   [
     '{alat}. Bukan kamu? Segera ganti kata sandi.',
@@ -72,7 +65,6 @@ const TETAP: Pola[] = [
     '{alat}. Open Leosiqra to allow or deny it.',
     '{alat}。请打开 Leosiqra 允许或拒绝。',
   ],
-  // Aplikasi & paket
   ['{a} segera nonaktif', '{a} will turn off soon', '{a} 即将停用'],
   [
     'Aktivasi habis 3 hari lagi. Perpanjang {a} hari dengan {b} LSQ.',
@@ -91,7 +83,6 @@ const TETAP: Pola[] = [
     'Choose a plan or use Leosiqra Coin (LSQ) to keep your records complete.',
     '请选择套餐或使用 Leosiqra Coin（LSQ），让记录保持完整。',
   ],
-  // Olahragaku & Sehatku
   ['🍽️ Jendela makanmu sudah buka', '🍽️ Your eating window is open', '🍽️ 你的进食时段已开始'],
   ['⏳ Jendela makan tutup 1 jam lagi', '⏳ Your eating window closes in 1 hour', '⏳ 进食时段将在 1 小时后结束'],
   [
@@ -142,7 +133,6 @@ const TETAP: Pola[] = [
     '{a}. Pay on time to keep your cover active.',
     '{a}。按时缴费以保持保障有效。',
   ],
-  // Ringkasan & pengingat harian
   ['Ringkasan Kemarin', "Yesterday's Summary", '昨日汇总'],
   ['Pengeluaran {rp}, Pemasukan {rpb}', 'Expenses {rp}, Income {rpb}', '支出 {rp}，收入 {rpb}'],
   ['Pengeluaran {rp}', 'Expenses {rp}', '支出 {rp}'],
@@ -154,7 +144,6 @@ const TETAP: Pola[] = [
   ],
   ['{a} — ketuk untuk mencatat.', '{a}. Tap to record it.', '{a}。点按即可记录。'],
   ['Ketuk untuk melihat pengingatmu.', 'Tap to see your reminder.', '点按查看提醒。'],
-  // Wawasan mingguan
   [
     '📊 Pengeluaran {kategori} naik {a}% minggu ini',
     '📊 {kategori} spending is up {a}% this week',
@@ -194,7 +183,6 @@ const TETAP: Pola[] = [
   ],
   ['Terbesar: {kategori} ({a}).', 'Largest: {kategori} ({a}).', '最大支出：{kategori}（{a}）。'],
   ['🗓️ Rekap {bulan}', '🗓️ {bulan} recap', '🗓️ {bulan}回顾'],
-  // Anggaran, tagihan, hutang
   ['🚨 Anggaran {kategori} sudah habis', '🚨 The {kategori} budget is used up', '🚨 {kategori}预算已用完'],
   ['⚠️ Anggaran {kategori} sudah {a}%', '⚠️ The {kategori} budget is at {a}%', '⚠️ {kategori}预算已用 {a}%'],
   [
@@ -257,7 +245,6 @@ const TETAP: Pola[] = [
     'Only 11 days until the annual tax return deadline (31 March). Check and prepare your draft in the Tax Center before it is late.',
     '距离年度报税截止日（3月31日）只剩 11 天。请尽快在“税务中心”检查并准备草稿。',
   ],
-  // Transaksi berulang
   ['Setoran Tabungan Otomatis', 'Automatic Savings Deposit', '自动存款'],
   [
     '{a} ({kategori}) - {b} berhasil disetor otomatis ke tabungan.',
@@ -276,7 +263,6 @@ const TETAP: Pola[] = [
     "{a}: missed schedules ({b}) weren't recorded automatically, so the balance isn't counted twice. Check and record them yourself if needed. Next schedule: {c}.",
     '{a}：为避免余额重复计算，{b} 个已过期的计划没有自动记录。如有需要请手动补记。下次计划：{c}。',
   ],
-  // Usahaku
   ['🧾 Waktunya bayar {a}', '🧾 Time to pay {a}', '🧾 该支付 {a} 了'],
   [
     '{rp} untuk {b}. Sudah dibayar? Catat di Usahaku › Biaya.',
@@ -327,7 +313,6 @@ const TETAP: Pola[] = [
     "It's a day off or nothing is scheduled. Overdue {a} can still be collected in {usaha}.",
     '今天休息或没有安排。逾期款 {a} 仍可在 {usaha} 中催收。',
   ],
-  // Barangku, Koleksiku, Langgananku
   ['🛡️ Garansi {a} habis {waktu}', '🛡️ The warranty for {a} ends {waktu}', '🛡️ {a} 的保修{waktu}到期'],
   [
     'Berlaku sampai {dm}. Ada yang rusak atau perlu servis? Klaim sebelum lewat.',
@@ -357,7 +342,6 @@ const TETAP: Pola[] = [
   ],
 ];
 
-// Isi rekap bulanan: bagian "Terbesar" dan ajakan stiker boleh ada atau tidak.
 const REKAP: Pola[] = [true, false].flatMap((stiker) =>
   [true, false].flatMap((besar) =>
     [true, false].map(
@@ -370,5 +354,4 @@ const REKAP: Pola[] = [true, false].flatMap((stiker) =>
   ),
 );
 
-/** Terjemahan judul/isi notifikasi, atau null kalau tidak dikenal (mis. pengumuman admin). `i`: 0 = en, 1 = zh. */
 export const cocokkanNotif = buatPencocok(() => [...REKAP, ...TETAP]);

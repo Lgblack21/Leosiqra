@@ -1,6 +1,3 @@
-// Daftar mata uang dunia bawaan untuk picker "Tambah Mata Uang" — supaya user
-// tinggal cari & pilih, tidak perlu mengetik kode/nama/simbol manual atau
-// mengimpor CSV. Format: { code (ISO 4217), name, symbol }.
 export interface WorldCurrency {
   code: string;
   name: string;
@@ -104,7 +101,6 @@ export const WORLD_CURRENCIES: WorldCurrency[] = [
   { code: 'XPF', name: 'CFP Franc', symbol: '₣' },
 ];
 
-// Kripto yang umum dipakai user sebagai "mata uang" di aplikasi.
 export const CRYPTO_CURRENCIES: WorldCurrency[] = [
   { code: 'BTC', name: 'Bitcoin', symbol: '₿' },
   { code: 'ETH', name: 'Ethereum', symbol: 'Ξ' },

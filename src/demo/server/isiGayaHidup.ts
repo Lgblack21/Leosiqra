@@ -3,7 +3,6 @@ import { L } from './bahasa';
 import { coba, type Bekal } from './isi';
 import { saatWIB } from './jam';
 
-/** Barang, koleksi, makan, olahraga, sehat, fokus, cerita, kanvas, pajak. */
 export async function isiGayaHidup(b: Bekal) {
   const { kirim, sql, rek, h, saat, uuid, r, uid, today } = b;
   const iso = (n: number, jam: number) => new Date(saatWIB(h(n), jam * 60)).toISOString();
@@ -41,7 +40,6 @@ export async function isiGayaHidup(b: Bekal) {
     }
   });
 
-  // Makan: seminggu terakhir, hari ini cukup sarapan.
   const menu: Array<[string, string, string, number, number, number, number, number, number]> = [
     ['Bubur ayam', '07:20', 'sarapan', 370, 16, 52, 10, 15_000, 3],
     ['Nasi merah ayam panggang', '12:25', 'siang', 540, 34, 62, 15, 32_000, 4],
@@ -88,7 +86,6 @@ export async function isiGayaHidup(b: Bekal) {
     }
   });
 
-  // Olahraga: profil, timbangan, program 4 minggu yang sedang jalan, latihan, kebiasaan.
   await coba('profil olahraga', () =>
     saat(-56, 8, () => kirim('PUT', '/api/member/fit/profile', { profile: { sex: 'l', birthYear: Number(today.slice(0, 4)) - 28, heightCm: 171, weightKg: 77.4, waistCm: 90, activity: 'duduk', goalKg: 70, conditions: [], equipment: 'tanpa', experience: 'pernah' } })),
   );
@@ -169,6 +166,5 @@ export async function isiGayaHidup(b: Bekal) {
   );
 }
 
-// Jawaban "cocok" untuk semua pertanyaan metode diet yang dipakai program contoh.
 const jawabanKuis = () =>
   Object.fromEntries(METODE_BY_KEY['defisit-seimbang'].pertanyaan.map((q) => [q.id, q.jenis === 'sanggup' ? 'ya' : q.benar]));

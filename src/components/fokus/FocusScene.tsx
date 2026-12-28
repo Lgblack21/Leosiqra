@@ -4,7 +4,6 @@ import { useReducedMotion } from 'framer-motion';
 import { LeoMascot, type LeoActivity, type LeoMood } from '@/components/mascot/LeoMascot';
 import { cn } from '@/lib/utils';
 
-// Ruang kerja Leo menghadap Monas — 1 ilustrasi per waktu (public/fokus/*.webp, ±200 KB, 1672px).
 export type FocusSlot = 'subuh' | 'pagi' | 'siang' | 'senja' | 'malam';
 export const slotOf = (h: number): FocusSlot =>
   h >= 4 && h < 6
@@ -16,9 +15,6 @@ export const slotOf = (h: number): FocusSlot =>
         : h >= 15 && h < 18
           ? 'senja'
           : 'malam';
-// Titik di gambar (persen lebar/tinggi gambar ASLI): chair = tengah kursi & atas sandaran, desk = tepi belakang meja
-// (Leo dipotong di garis ini → seolah duduk di balik meja), laptop = kotak layar laptop (Leo tidak boleh menimpanya).
-// pos = object-position (di HP potret gambar dipotong; jaga Monas & kursi tetap terlihat).
 type SlotInfo = {
   label: string;
   emoji: string;
@@ -28,9 +24,7 @@ type SlotInfo = {
   pos: [number, number];
   chair: [number, number];
   desk: number;
-  // laptop = [kiri, kanan-atas, kanan-bawah (di tepi meja), atas] — layar laptop miring, jadi sisi kanannya serong.
   laptop: [number, number, number, number];
-  // Leo: jarak dari atas sandaran (persen tinggi gambar) & lebar (persen lebar gambar).
   leo?: [number, number];
 };
 export const SLOT: Record<FocusSlot, SlotInfo> = {
@@ -119,8 +113,6 @@ export function FocusScene({
 
   return (
     <div className={cn('relative h-full w-full overflow-hidden bg-slate-950 [container-type:size]', className)}>
-      {/* Kotak seukuran gambar "cover" (dihitung manual, bukan object-fit) → Leo bisa ditaruh tepat di kursi
-          pada ukuran layar apa pun, dan ikut bergerak saat gambar zoom pelan. */}
       <div
         key={slot}
         className={cn('focus-scene-img absolute', !reduce && focusing && 'focus-scene-drift')}
@@ -131,7 +123,7 @@ export function FocusScene({
           top: `calc((100cqh - ${W} / ${s.ar}) * ${s.pos[1]})`,
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- static export, gambar sudah webp */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={s.src}
           alt=""
@@ -140,7 +132,6 @@ export function FocusScene({
           decoding="async"
           className="absolute inset-0 h-full w-full select-none"
         />
-        {/* Leo duduk di kursi gaming: dipotong di tepi meja & di belakang layar laptop. */}
         <div className="absolute inset-0" style={{ clipPath: clip }}>
           <div
             className={cn('absolute', !reduce && focusing && 'focus-leo-type')}
@@ -159,7 +150,6 @@ export function FocusScene({
           </div>
         </div>
       </div>
-      {/* Gelap tipis atas & bawah → timer dan status tetap terbaca di gambar mana pun. */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{

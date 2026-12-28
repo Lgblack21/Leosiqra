@@ -1,6 +1,5 @@
 import type { Teks } from '@/lib/bahasa/teks';
 
-// Pilihan rentang tanggal (WIB) untuk unduh CSV dan kirim data ke email.
 export type Rentang = [string | null, string | null];
 
 const wib = (d = new Date()) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);

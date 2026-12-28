@@ -1,7 +1,7 @@
 import { parseIndoNumber } from './csvImport';
 
 export interface BcaTransaction {
-  date: string; // "YYYY-MM-DD"
+  date: string;
   note: string;
   amount: number;
   type: 'pemasukan' | 'pengeluaran';
@@ -23,9 +23,6 @@ const INDO_MONTHS: Record<string, number> = {
   DESEMBER: 12,
 };
 
-// Header e-statement BCA selalu punya baris "PERIODE : <BULAN> <TAHUN>" —
-// baris tabel mutasi cuma punya "DD/MM" tanpa tahun, jadi tahunnya harus
-// diambil dari sini.
 export function extractStatementPeriod(text: string): { year: number; month: number } | null {
   const m = text.match(/PERIODE\s*:?\s*([A-Za-z]+)\s+(\d{4})/i);
   if (!m) return null;
@@ -34,20 +31,10 @@ export function extractStatementPeriod(text: string): { year: number; month: num
   return { year: Number(m[2]), month };
 }
 
-// Nominal kolom MUTASI/SALDO di e-statement BCA SELALU pakai koma sebagai
-// pemisah ribuan dan 2 digit desimal (mis. "10,500,000.00") — beda dengan
-// baris duplikat mentah tanpa koma yang kadang nyelip di kolom KETERANGAN
-// (mis. "10500000.00", catatan transfer apa adanya). Cek koma di sini
-// supaya dua hal ini tidak pernah tertukar.
 const isFormattedAmountToken = (token: string) => /^\d{1,3}(,\d{3})+\.\d{2}$/.test(token);
 
 const DATE_LINE_RE = /^(\d{1,2})\/(\d{1,2})\b(.*)$/;
 
-// Parse teks hasil ekstraksi PDF (lihat extractPdfText) jadi daftar transaksi.
-// Tiap transaksi di e-statement BCA multi-baris: baris pertama "DD/MM <keterangan> <kode
-// referensi>", diikuti 0+ baris detail (nama lawan transaksi, baris duplikat
-// mentah, dst), lalu satu baris nominal ber-koma (+ opsional "DB" kalau
-// debit, + opsional saldo berjalan). Baris tanpa "DB" berarti kredit (CR).
 export function parseBcaStatementText(text: string): BcaTransaction[] {
   const period = extractStatementPeriod(text);
   if (!period) return [];
@@ -94,8 +81,6 @@ export function parseBcaStatementText(text: string): BcaTransaction[] {
 
     const description = blockLines
       .slice(0, amountLineIdx === -1 ? undefined : amountLineIdx)
-      // Buang baris duplikat mentah tanpa koma ribuan (mis. "10500000.00")
-      // yang kadang muncul di kolom keterangan transfer.
       .filter((l) => !/^-?\d+(\.\d+)?$/.test(l) && l !== '-')
       .join(' ')
       .replace(/\s+/g, ' ')

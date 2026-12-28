@@ -27,33 +27,23 @@ export default function LoginPage() {
   const [show2FA, setShow2FA] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  // Login Google untuk akun ber-2FA: server meminta kode Authenticator dulu.
   const [google2fa, setGoogle2fa] = useState(false);
-  // Perangkat baru: tunggu persetujuan dari HP aplikasi atau kode email.
   const [lanjutan, setLanjutan] = useState<LoginTertunda | null>(null);
-  // Sumber kunjungan (UTM/referrer) — ikut ke login Google karena akun baru bisa terdaftar dari sini.
   const [signupSource, setSignupSource] = useState<SignupSource | null>(null);
   const router = useRouter();
   const reduce = useReducedMotion();
   const card = useAnimationControls();
 
-  // Berhasil: tombol berubah jadi centang sebentar, lalu pindah halaman.
   const finish = (destination: string) => {
     setDone(true);
     setTimeout(() => router.push(destination), reduce ? 0 : 1100);
   };
-  // Gagal: kartu bergoyang pelan supaya kesalahan langsung terasa.
   const shake = () => {
     if (!reduce) void card.start({ x: [0, -10, 9, -6, 5, -2, 0], transition: { duration: 0.5 } });
   };
 
-  // Tampilkan pesan error yang dikirim balik dari alur OAuth Google (?error=...),
-  // dan simpan `?next=` (kalau ada) supaya user yang datang dari /app kembali
-  // ke sana setelah login, bukan ke dashboard web.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // Dibuka sebagai aplikasi (PWA/APK) → layar masuk aplikasi, bukan login website.
-    // Kecuali langkah 2FA sesudah Google: modalnya hanya ada di sini.
     if (isAppMode() && params.get('google2fa') !== '1') {
       const q = new URLSearchParams();
       const n = sanitizeNext(params.get('next'));
@@ -78,12 +68,10 @@ export default function LoginPage() {
       setError(oauthError);
       window.history.replaceState({}, '', '/auth/login');
     }
-    // PWA terpasang tanpa ?next= → tetap ke UI mobile, bukan dashboard web.
     setNext(resolveNext(params.get('next')));
     setSignupSource(readSignupSource());
   }, []);
 
-  // Admin tidak pernah diarahkan ke /app — tidak ada UI admin di sana.
   const resolveDestination = (role?: 'admin' | 'user') => {
     if (role === 'admin') return '/admin';
     return next ?? '/dashboard';
@@ -97,7 +85,6 @@ export default function LoginPage() {
     setError('');
 
     try {
-      // Username "toko-nama" (pakai tanda hubung) = akun tim Usahaku → login tim & ke /tim.
       if (looksLikeStaffUsername(email)) {
         await staffService.login(email, password);
         router.replace('/tim');
@@ -116,8 +103,6 @@ export default function LoginPage() {
         json: {
           email: email.trim().toLowerCase(),
           password,
-          // Sesi PWA ter-install dibuat permanen di backend (lihat handleLogin) —
-          // tab browser biasa tetap pakai masa berlaku normal.
           isPwa: isStandaloneDisplay() || isNativeApp(),
           scope: loginScope(next),
         },
@@ -197,7 +182,6 @@ export default function LoginPage() {
           )}
 
           <form onSubmit={handleLogin} className="space-y-5">
-            {/* Akun tim Usahaku masuk dengan username, jadi kolom ini bukan type="email". */}
             <KolomTeks
               judul={tr('Email atau username')}
               icon={Mail}
@@ -244,7 +228,6 @@ export default function LoginPage() {
         </motion.div>
       </AuthLayout>
 
-      {/* Modal bersama (juga dipakai halaman member) ikut biru lewat .situs. */}
       <div className="situs">
       <TwoFactorModal
         isOpen={show2FA}
@@ -260,7 +243,6 @@ export default function LoginPage() {
           onBatal={() => setLanjutan(null)}
           onSelesai={(destination) => {
             setLanjutan(null);
-            // Tujuan dari server sudah memperhitungkan admin & ?next= aplikasi; selain itu ikuti ?next= halaman ini.
             finish(destination === '/dashboard' ? resolveDestination() : destination);
           }}
         />

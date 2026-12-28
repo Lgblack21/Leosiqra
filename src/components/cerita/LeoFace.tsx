@@ -1,7 +1,5 @@
 import type { StoryMood } from '@/lib/stories';
 
-// Wajah Leo statis & ringan (tanpa animasi/listener) untuk kotak kalender & daftar —
-// ekspresi ikut mood cuaca: Badai sedih, Mendung mengantuk, Berawan biasa, Cerah senang, Pelangi sangat senang.
 export function LeoFace({ mood, className }: { mood: StoryMood | null; className?: string }) {
   const ink = '#3B1D0A';
   const nose = '#6B2A12';
@@ -27,7 +25,6 @@ export function LeoFace({ mood, className }: { mood: StoryMood | null; className
       <circle cx="50" cy="55" r="27" fill="#FCE3B8" />
       <ellipse cx="33" cy="64" rx="5" ry="3" fill="#FB7185" opacity={mood && mood >= 4 ? 0.6 : 0.3} />
       <ellipse cx="67" cy="64" rx="5" ry="3" fill="#FB7185" opacity={mood && mood >= 4 ? 0.6 : 0.3} />
-      {/* Mata */}
       {mood && mood >= 4 ? (
         <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none">
           <path d="M34 52 Q39 46 44 52" />
@@ -52,7 +49,6 @@ export function LeoFace({ mood, className }: { mood: StoryMood | null; className
           <path d="M67 43 L57 40" />
         </g>
       )}
-      {/* Moncong & mulut */}
       <ellipse cx="45" cy="66" rx="7" ry="5.5" fill="#FFF6E6" />
       <ellipse cx="55" cy="66" rx="7" ry="5.5" fill="#FFF6E6" />
       <path d="M45 59 Q50 56 55 59 Q53 63 50 63.5 Q47 63 45 59 Z" fill={nose} />

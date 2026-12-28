@@ -33,11 +33,6 @@ export function FirstWalletStep({ onDone }: FirstWalletStepProps) {
     setSubmitting(true);
     setError('');
     try {
-      // Currency di-hardcode IDR di sini (bukan pakai CurrencySelect) — user
-      // baru belum tentu punya baris `currencies` sama sekali (currency
-      // seeding di backend belum jalan otomatis), jadi picker-nya bisa
-      // kosong dan bikin macet langkah wajib ini. IDR juga sudah jadi
-      // mata uang utama di seluruh app.
       await accountService.createAccount({
         userId: auth.currentUser?.uid ?? '',
         name: name.trim(),

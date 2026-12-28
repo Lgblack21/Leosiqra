@@ -116,9 +116,6 @@ export const DepositModal = ({ userId, isOpen, onClose, editData }: DepositModal
     setLoading(true);
 
     try {
-      // Server menghitung bunga bersih (tarif, pajak, lama hari) dan menyimpan
-      // posisi + transaksi tertaut + saldo + ringkasan dalam satu batch atomik.
-      // Edit membalikkan efek lama & menerapkan yang baru sekaligus.
       const position = {
         type: 'Deposito' as const,
         transactionType: formData.transactionType,

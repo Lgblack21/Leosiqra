@@ -1,9 +1,5 @@
 'use client';
 
-// Hiasan hari raya di kartu sapaan (theme.ts): Natal, Tahun Baru, Imlek, Ramadan, Lebaran.
-// HolidaySky = lapis langit (salju, kembang api, lampion, ketupat); HolidayGround/HolidayFront
-// masuk ke NearLayer (bingkai 0 190 1200 210, GROUND 322) di antara lapis pemandangan.
-// Semua animasi mati saat prefers-reduced-motion (.sky-* di globals.css).
 import type { ScenePalette } from './palette';
 import type { HolidayTheme } from './theme';
 import { GROUND } from './Landscapes';
@@ -15,7 +11,6 @@ const SNOW = Array.from({ length: 46 }, (_, i) => ({
   delay: -((i * 1.37) % 12),
 }));
 
-// Untai lampu Natal / lampion: titik-titik sepanjang lengkung kabel di tepi atas kartu.
 const garland = (n: number, sag: number) =>
   Array.from({ length: n }, (_, i) => {
     const t = (i + 0.5) / n;
@@ -74,7 +69,6 @@ export function HolidaySky({ theme, night, painted = false }: { theme: HolidayTh
     ];
     return (
       <>
-        {/* Ilustrasi Tahun Baru sudah melukis kembang api sendiri → cukup konfeti. */}
         {!painted && bursts.map((b, i) => (
           <svg
             key={i}
@@ -108,7 +102,6 @@ export function HolidaySky({ theme, night, painted = false }: { theme: HolidayTh
   }
 
   if (theme === 'imlek') {
-    // Untai lampion kecil di tepi atas + tiga lampion besar berayun di kanan.
     const small = garland(12, 7);
     return (
       <>
@@ -163,7 +156,6 @@ export function HolidaySky({ theme, night, painted = false }: { theme: HolidayTh
             <Fanous size={l.s} />
           </div>
         ))}
-        {/* Bintang emas bertebaran (juga siang hari, biar terasa suasananya) */}
         {Array.from({ length: 12 }, (_, i) => (
           <span
             key={`st${i}`}
@@ -177,7 +169,6 @@ export function HolidaySky({ theme, night, painted = false }: { theme: HolidayTh
     );
   }
 
-  // Lebaran: ketupat berayun + kilau emas.
   return (
     <>
       {[
@@ -206,7 +197,6 @@ export function HolidaySky({ theme, night, painted = false }: { theme: HolidayTh
 export function Lantern({ size, glow = false }: { size: number; glow?: boolean }) {
   return (
     <svg width={size} height={size * 1.35} viewBox="-6 -6 52 66" overflow="visible">
-      {/* Cahaya lampion (tanpa CSS filter — blur bikin kedip hitam di Chrome Android) */}
       <ellipse cx="20" cy="22" rx="26" ry="24" fill="#f87171" opacity={glow ? 0.28 : 0.12} />
       <rect x="13" y="0" width="14" height="5" rx="1.5" fill="#f59e0b" />
       <ellipse cx="20" cy="22" rx="18" ry="16" fill="#dc2626" />
@@ -250,7 +240,6 @@ function Ketupat({ size }: { size: number }) {
   );
 }
 
-// Siluet masjid (Ramadan & Lebaran) — kubah bawang + dua menara, jendela menyala sore/malam.
 function Mosque({ x, s, pal, lit }: { x: number; s: number; pal: ScenePalette; lit: boolean }) {
   const b = GROUND + 34;
   return (
@@ -309,7 +298,6 @@ export function HolidayGround({ theme, pal, dusk }: { theme: HolidayTheme; pal: 
   return null;
 }
 
-// Salju menumpuk di tanah depan (Natal).
 export function HolidayFront({ theme }: { theme: HolidayTheme }) {
   if (theme !== 'natal') return null;
   return (

@@ -8,17 +8,12 @@ import { weeklyInsightService, type WeeklyInsight } from '@/lib/services/insight
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Insight mingguan AI Leosiqra (dihitung Worker dari 7 hari terakhir). Dipakai di
-// Beranda aplikasi HP (target "app") dan Dashboard web (target "web") — CTA
-// mengarah ke halaman yang sesuai untuk masing-masing.
 const TONE = {
   warning: { icon: AlertTriangle, box: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400' },
   positive: { icon: Sparkles, box: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
   info: { icon: Lightbulb, box: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
 } as const;
 
-// Kalimatnya disusun Worker dalam bahasa Indonesia. Bahasa lain disusun ulang di sini dari angka
-// mentahnya (`nilai`); Worker lama / kartu yang belum dikenal tetap tampil apa adanya.
 const susun = (
   item: WeeklyInsight,
   { b, tr, trBebas, kat }: AlatTeks,
@@ -83,7 +78,6 @@ export function WeeklyInsights({ target, className }: { target: 'web' | 'app'; c
         .getWeeklyInsights()
         .then(setItems)
         .catch(() => {
-          /* pelengkap — gagal muat (mis. Worker lama) cukup disembunyikan */
         });
     load();
     const unsubs = WATCH.map((c) => subscribeToCollectionChanges(c, load));

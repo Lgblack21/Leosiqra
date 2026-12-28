@@ -1,12 +1,6 @@
 import { pendek, rp, type Metrics } from '@/lib/kanvas/data';
 import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Template Kanvas v2: tiap papan = bab-bab berisi kartu ringkas yang dijawab lewat panel.
-// Isi bersifat panduan umum, bukan nasihat keuangan pribadi. Acuan angka ditulis sebagai pedoman
-// umum (bukan kutipan) kecuali sumbernya bisa dipastikan. Id kartu = kunci jawaban tersimpan —
-// JANGAN diganti setelah rilis. Pilihan jawaban juga disimpan & dibandingkan sebagai teks Indonesia:
-// terjemahkan hanya saat ditampilkan (trBebas + kamusKanvas.ts), jangan ubah nilainya.
-
 export type Ctx = {
   m: Metrics;
   n: Record<string, number>;
@@ -55,7 +49,7 @@ export type Template = {
   emoji: string;
   tagline: string;
   color: Color;
-  start: string; // teks lingkaran "Mulai"
+  start: string;
   finalTitle: string;
   chapters: Chapter[];
   tables?: { id: string; kind: TableKind; after: string }[];
@@ -63,7 +57,6 @@ export type Template = {
   saran?: (c: Ctx) => Saran[];
 };
 
-// ── Rumus ──────────────────────────────────────────────────────────────────
 export const pmt = (loan: number, ratePct: number, months: number) => {
   if (loan <= 0 || months <= 0) return 0;
   const r = ratePct / 100 / 12;
@@ -82,7 +75,6 @@ const months = (x: number, t: AlatTeks) =>
   x >= 24 ? t.tr('{n} tahun', { n: t.angka(x / 12, 1) }) : t.tr('{n} bulan', { n: Math.ceil(x) });
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-// ── Tautan ke fitur lain ───────────────────────────────────────────────────
 const L = {
   kekayaan: { href: '/kekayaan', label: 'Buka Kekayaan' },
   cek: { href: '/cek-keuangan', label: 'Buka Rapor Keuangan' },
@@ -93,7 +85,6 @@ const L = {
   transaksi: { href: '/transactions', label: 'Lihat transaksi' },
 } satisfies Record<string, Link>;
 
-// ── Kartu bersama ──────────────────────────────────────────────────────────
 export const CEK = {
   tabung: {
     kind: 'cek',
@@ -1226,8 +1217,6 @@ export const TEMPLATES: Template[] = [
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[TEMPLATES.length - 1];
 
-// ── Status kartu ───────────────────────────────────────────────────────────
-// Kartu dihitung selesai kalau dijawab, dilewati, atau (data/cek) angkanya sudah tersedia.
 export type CardState = 'answered' | 'skipped' | 'auto' | 'waiting' | 'open';
 export type StateLike = { answers: Record<string, string>; done: Record<string, true>; nums: Record<string, number> };
 export const skipKey = (id: string) => `skip.${id}`;

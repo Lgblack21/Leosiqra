@@ -35,13 +35,6 @@ import { CreditCardHub } from '@/components/rekening/CreditCardHub';
 import { CreditCardForm } from '@/components/rekening/CreditCardForm';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Rekening & dompet: total saldo, daftar rekening kas (bank, e-wallet,
-// tunai, investasi), tumpukan kartu kredit dengan jatuh tempo terdekat,
-// dan target tabungan. Ketuk rekening/kartu → detail (AccountDetail);
-// "Atur urutan" mengganti urutan yang dipakai semua daftar rekening. Halaman
-// Kartu Saya dilebur ke sini. Rumus saldo & tagihan sama dengan Ringkasan
-// (balance dikonversi ke IDR; kartu kredit lewat lib/creditCard.ts).
-
 const TYPE_LABEL: Record<string, Teks> = {
   'Bank Account': 'Bank',
   'E-Wallet': 'E-wallet',
@@ -57,7 +50,6 @@ const TYPE_EMOJI: Record<string, { emoji: string; tile: string }> = {
   'Credit Card': { emoji: '💳', tile: 'bg-rose-50' },
 };
 const HIDE_KEY = 'leosiqra-hide-balance';
-// Warna segmen komposisi kas (urutan = urutan rekening).
 const SEG = ['#818cf8', '#2dd4bf', '#fbbf24', '#f472b6', '#38bdf8', '#a78bfa', '#a3e635', '#fb923c'];
 const shortId = (n: number) =>
   Math.abs(n) >= 1e6
@@ -87,9 +79,7 @@ export default function RekeningPage() {
   const [uid, setUid] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
-  // Pusat kartu kredit: undefined = tertutup, string/null = terbuka (kartu awal).
   const [hub, setHub] = useState<{ id: string | null; n: number } | undefined>(undefined);
-  // Form khusus kartu kredit: undefined = tertutup, null = kartu baru.
   const [cardForm, setCardForm] = useState<Account | null | undefined>(undefined);
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUid(u?.uid ?? null)), []);
@@ -98,13 +88,10 @@ export default function RekeningPage() {
     try {
       setHidden(localStorage.getItem(HIDE_KEY) === '1');
     } catch {
-      /* storage diblokir: pakai bawaan */
     }
     exchangeRateService.getLatestRates().then(setFxRates).catch(console.error);
   }, []);
 
-  // Data diambil ulang tiap ada perubahan rekening/transaksi/tabungan di mana pun
-  // (modal tambah transaksi, transfer, AccountModal, dll).
   useEffect(() => {
     let active = true;
     const loadAccounts = () =>
@@ -145,7 +132,6 @@ export default function RekeningPage() {
       try {
         localStorage.setItem(HIDE_KEY, h ? '0' : '1');
       } catch {
-        /* abaikan */
       }
       return !h;
     });
@@ -170,8 +156,6 @@ export default function RekeningPage() {
       toast.success(tr('Rekening {a} dihapus.', { a: name }));
     } catch (e) {
       console.error(e);
-      // Backend membalas 409 dengan alasan yang jelas kalau rekening masih
-      // dipakai transaksi — tampilkan apa adanya.
       toast.error(e instanceof Error && e.message ? e.message : tr('Gagal menghapus rekening. Silakan coba lagi.'));
     } finally {
       setDeletingId(null);
@@ -184,11 +168,9 @@ export default function RekeningPage() {
   const cashAccounts = sorted.filter((a) => !isCreditAccountType(a.type));
   const cards = sorted.filter((a) => isCreditAccountType(a.type));
 
-  // Sama dengan "Saldo bersih" di Ringkasan: total kolom balance semua rekening (IDR).
   const totalSaldo = accounts.reduce((s, a) => s + toIDR(a.balance || 0, a.currency), 0);
   const cashTotal = cashAccounts.reduce((s, a) => s + toIDR(a.balance || 0, a.currency), 0);
 
-  // Kartu kredit: terpakai (dari transaksi) & siklus tagihan.
   const cardInfo = useMemo(
     () =>
       cards.map((acc) => ({
@@ -205,8 +187,6 @@ export default function RekeningPage() {
 
   const goalsWithTarget = goals.filter((g) => g.targetAmount && g.targetAmount > 0);
 
-  // Urutan rekening kas (kartu kredit tetap di belakang, urutannya sendiri).
-  // Optimis: sortOrder lokal langsung diganti, lalu disimpan ke server.
   const move = (index: number, dir: -1 | 1) => {
     const next = [...cashAccounts];
     const j = index + dir;
@@ -233,7 +213,6 @@ export default function RekeningPage() {
   };
   const openHub = (id: string | null | undefined) => setHub((h) => ({ id: id ?? null, n: (h?.n ?? 0) + 1 }));
 
-  // Komposisi kas: porsi saldo positif tiap rekening (untuk bar di kartu atas).
   const positive = cashAccounts.map((a) => Math.max(0, toIDR(a.balance || 0, a.currency)));
   const positiveTotal = positive.reduce((s, n) => s + n, 0);
   const share = (i: number) => (positiveTotal > 0 ? positive[i] / positiveTotal : 0);
@@ -522,7 +501,6 @@ export default function RekeningPage() {
         )}
       </section>
 
-      {/* Kartu kredit — daftar ringkas; ketuk untuk membuka di pusat kartu */}
       {cardInfo.length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between gap-3">

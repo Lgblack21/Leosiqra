@@ -11,7 +11,6 @@ import { Merek } from '@/components/situs/Merek';
 import { cn } from '@/lib/utils';
 import { useLangDokumen, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// `beda`: kunci kamus kalau kata Indonesianya punya arti lain di layar dalam aplikasi.
 const SECTIONS: { id: string; label: string; beda?: Teks }[] = [
   { id: 'fitur', label: 'Fitur' },
   { id: 'harga', label: 'Harga', beda: 'Harga paket' },
@@ -22,7 +21,6 @@ const SECTIONS: { id: string; label: string; beda?: Teks }[] = [
 const tombol =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 fs-14 font-bold transition-colors sm:px-5';
 
-// Navbar semua halaman publik website (beranda, panduan, kontak, syarat & privasi, /install).
 export const Navbar = () => {
   const { b, tr, trBebas } = useTeks(true);
   const [isOpen, setIsOpen] = useState(false);
@@ -42,14 +40,9 @@ export const Navbar = () => {
   }, [isOpen]);
   const router = useRouter();
   const pathname = usePathname();
-  // Sudah masuk → ganti Masuk/Daftar Gratis dengan tombol kembali ke menu utama.
   const homeHref = useSignedInHome();
-  // Bagian beranda website (harga dll.) tidak ditautkan dari aplikasi toko.
   const bagian = useDiToko() ? [] : SECTIONS;
 
-  // Scroll ke section di landing page tanpa nambah "#..." ke URL. Kalau
-  // sedang di halaman lain (mis. /hubungi-kami), pindah dulu ke "/" lewat
-  // sessionStorage handoff, lalu page.tsx yang scroll setelah render.
   const goToSection = (id: string) => {
     setIsOpen(false);
     if (pathname === '/') {

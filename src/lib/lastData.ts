@@ -1,10 +1,5 @@
 import { auth } from './cf-client';
 
-// Hasil fetch terakhir per jenis data (transaksi, rekening), disimpan di memori selama
-// aplikasi terbuka. Halaman /app memakainya sebagai isi awal saat dibuka lagi — pindah tab
-// langsung tampil, tidak berkedip kosong dulu — lalu tetap mengambil data terbaru di
-// belakang (stale-while-revalidate). Dikunci ke uid supaya ganti akun tidak menampilkan
-// data akun sebelumnya. Hilang sendiri saat aplikasi ditutup/dimuat ulang.
 const store = new Map<string, { uid: string; data: unknown }>();
 
 export function rememberLast<T>(key: string, data: T): T {

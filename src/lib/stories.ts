@@ -3,7 +3,6 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import type { AlatTeks } from '@/lib/bahasa/teks';
 
-// Cerita Hari Ini — layanan API (/api/member/stories). Lihat handleMemberStories di Worker.
 export type StoryMood = 1 | 2 | 3 | 4 | 5;
 export type StoryListItem = {
   date: string;
@@ -33,7 +32,6 @@ export type StoryDay = {
   ai: { freeLeft: number; freePerDay: number; price: number; coins: number };
 };
 
-// Mood bertema cuaca (bukan "Berat/Lesu/Biasa/…"): warna dipakai kalender setahun.
 export const MOODS: { id: StoryMood; label: string; emoji: string; color: string; soft: string }[] = [
   { id: 1, label: 'Badai', emoji: '⛈️', color: '#475569', soft: 'from-slate-200 to-slate-300' },
   { id: 2, label: 'Mendung', emoji: '☁️', color: '#94A3B8', soft: 'from-slate-100 to-indigo-100' },
@@ -41,7 +39,6 @@ export const MOODS: { id: StoryMood; label: string; emoji: string; color: string
   { id: 4, label: 'Cerah', emoji: '☀️', color: '#FBBF24', soft: 'from-amber-100 to-yellow-100' },
   { id: 5, label: 'Pelangi', emoji: '🌈', color: '#F472B6', soft: 'from-pink-100 via-violet-100 to-sky-100' },
 ];
-// Gaya ilustrasi AI (foto → ilustrasi, atau dari tulisan).
 export type StoryStyle = 'anime' | 'kartun' | 'chibi' | 'catair';
 export const STYLES: { id: StoryStyle; label: string; emoji: string }[] = [
   { id: 'anime', label: 'Anime', emoji: '🌸' },

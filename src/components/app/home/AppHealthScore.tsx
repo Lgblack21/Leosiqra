@@ -13,8 +13,6 @@ import { computeNetWorth } from '@/lib/netWorth';
 import { HealthScoreCard } from '@/components/dashboard/HealthScoreCard';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Skor Kesehatan Finansial di Beranda app HP — rumus & data sama dengan
-// dashboard web (lib/healthScore + computeNetWorth), jadi angkanya sama.
 export function AppHealthScore({ accounts, transactions }: { accounts: Account[]; transactions: Transaction[] }) {
   const { tr } = useTeks();
   const [budgets, setBudgets] = useState<Budget[]>([]);

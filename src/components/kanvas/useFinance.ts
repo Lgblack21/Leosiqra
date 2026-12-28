@@ -13,7 +13,6 @@ import { unitValueIdr, type Collectible } from '@/lib/collectibles';
 import { computeNetWorth } from '@/lib/netWorth';
 import { computeMetrics, type Metrics } from '@/lib/kanvas/data';
 
-// Data keuangan untuk angka "Dari catatanmu" (sama dengan Kekayaan & Ringkasan).
 export function useFinance() {
   const [data, setData] = useState<{ tx: Transaction[]; accounts: Account[]; metrics: Metrics } | null>(null);
   useEffect(() => {

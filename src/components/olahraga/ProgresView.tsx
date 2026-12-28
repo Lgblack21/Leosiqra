@@ -6,13 +6,10 @@ import type { Timbangan } from '@/lib/olahraga/api';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tab Progres: catat timbangan + grafik berat vs target. FREE: riwayat 7 hari terakhir (server membatasi).
-
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const input =
   'h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 fs-15 font-semibold text-slate-900 outline-none focus:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
 
-// Lebar SVG = lebar kartu sebenarnya (bukan viewBox tetap) supaya teks & titik tetap terbaca di HP maupun web.
 function useWidth() {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [w, setW] = useState(0);

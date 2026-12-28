@@ -35,8 +35,6 @@ import { useModal } from '@/context/ModalContext';
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Total portofolio = semua posisi non-Planned, dalam IDR (amountIDR/currentValueIDR).
-
 type Kind = 'Saham' | 'Deposito' | 'Lainnya';
 const KIND: Record<
   Kind,
@@ -91,11 +89,7 @@ const shortId = (n: number) =>
         ? `Rp${Math.round(n / 1e3)} rb`
         : formatIDR(n);
 
-// Simulasi: bunga sederhana setelah pajak. Pilihan = deposito milik user +
-// contoh umum (PERKIRAAN — bunga bisa diubah).
 type Preset = { id: string; label: string; rate: number; tax: number; note: string };
-// Seri SBN ritel dengan kupon tertinggi + deposito di bunga penjaminan LPS
-// (lib/sbnData.ts, angka resmi per tanggal tertentu) + contoh reksa dana.
 const contohUmum = (tr: AlatTeks['tr']): Preset[] => [
   ...SBN_RETAIL.slice(0, 2).map((s) => ({
     id: s.code,
@@ -134,7 +128,6 @@ const STEP = 1_000_000;
 const namaJenis = (k: Kind | 'Semua', tr: AlatTeks['tr'], kat: AlatTeks['kat']) =>
   k === 'Lainnya' ? kat('Lainnya') : tr(k);
 
-// Donat alokasi (SVG): satu lingkaran per jenis, digeser lewat stroke-dashoffset.
 function Donut({ alloc, total, reduce }: { alloc: { k: Kind; value: number }[]; total: number; reduce: boolean }) {
   const { tr, kat } = useTeks();
   const R = 52;
@@ -225,7 +218,6 @@ export function TabInvestasiku({
                 createdAt: d.createdAt?.toDate?.() ?? new Date(),
               } as Investment;
             })
-            // Baris proyeksi "(Hasil Akhir)" deposito berstatus Planned — bukan posisi nyata.
             .filter((inv) => inv.status !== 'Planned'),
         );
         setLoaded(true);

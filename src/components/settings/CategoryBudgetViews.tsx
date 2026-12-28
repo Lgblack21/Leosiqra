@@ -37,15 +37,7 @@ import { auth } from '@/lib/cf-client';
 import { onAuthStateChanged } from '@/lib/cf-auth';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Query kategori/mata uang disaring di klien berdasarkan userId — wajib uid asli.
 const uid = () => auth.currentUser?.uid ?? '';
-
-// Kategori & Anggaran + Mata uang, ditampilkan di dalam panel Pengaturan.
-// Model data tetap sama: kategori = grup `category` dengan baris-baris
-// `subCategory` (tabel categories), anggaran = tabel budgets per kategori.
-// Jenis kategori (Pengeluaran/Pemasukan) disimpan di akun ($.prefs.categoryKinds);
-// kategori lama yang belum punya jenis ditebak dari anggaran, transaksi, atau
-// namanya (lihat kindOf).
 
 export type Kind = 'pengeluaran' | 'pemasukan';
 
@@ -70,7 +62,6 @@ const INCOME_WORDS = [
 const INCOME_SUGGESTIONS = CATEGORY_TEMPLATE.filter((t) => t.kind === 'pemasukan').map((t) => t.category);
 const EXPENSE_SUGGESTIONS = CATEGORY_TEMPLATE.filter((t) => t.kind === 'pengeluaran').map((t) => t.category);
 
-// Bulanan mengikuti awal periode anggaran (prefs.budgetStartDay); tahunan = tahun kalender.
 const inPeriod = (t: Transaction, period: Budget['period'], now: Date, startDay: number) => {
   if (period === 'yearly') return new Date(t.date).getFullYear() === now.getFullYear();
   return inBudgetPeriod(t.date, currentBudgetPeriod(startDay, now));
@@ -80,19 +71,16 @@ export interface CategoryRow {
   name: string;
   kind: Kind;
   subs: Category[];
-  spent: number; // periode anggaran (bulan ini, atau tahun ini untuk anggaran tahunan)
+  spent: number;
   budget: Budget | null;
 }
 
-// Satu sumber data untuk daftar & detail: kategori, anggaran, transaksi.
 export function useCategoryData() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [catsReady, setCatsReady] = useState(false);
   const [budgetsReady, setBudgetsReady] = useState(false);
-  // Daftar tampil begitu kategori & anggaran ada. Transaksi (sampai 2000 baris,
-  // paling berat) hanya mengisi angka "terpakai" — tidak ditunggu lagi.
   const loading = !catsReady || !budgetsReady;
   const kinds = useCategoryKinds();
   const { day: startDay } = useBudgetStartDay();
@@ -118,7 +106,6 @@ export function useCategoryData() {
         .catch(console.error);
     void loadBudgets();
     void loadTrx();
-    // Sesi sudah dikenal (biasanya) → langsung muat, jangan tunggu /api/auth/me dulu.
     if (auth.currentUser) void loadCats();
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       if (u) void loadCats();
@@ -140,7 +127,6 @@ export function useCategoryData() {
     const now = new Date();
     const groups = new Map<string, Category[]>();
     for (const c of categories) groups.set(c.category, [...(groups.get(c.category) ?? []), c]);
-    // Kategori yang belum ada di daftar tapi dipakai transaksi bulan ini / punya anggaran ikut tampil.
     for (const t of transactions)
       if (
         (t.type === 'pengeluaran' || t.type === 'pemasukan') &&
@@ -190,7 +176,6 @@ export function useCategoryData() {
   return { rows, loading };
 }
 
-// Pemilih ikon & warna (muncul saat lingkaran ikon kategori diketuk).
 function IconPicker({
   value,
   onPick,
@@ -281,7 +266,6 @@ function IconPicker({
   );
 }
 
-// Warna bawaan untuk pemilih: tebak dari tile bawaan kategori (mis. bg-orange-50 → orange).
 const defaultStyle = (name: string, kind: Kind): CategoryStyle => {
   const v = categoryVisual(name, kind);
   const color =
@@ -316,7 +300,6 @@ function AvatarButton({ emoji, tile, onClick }: { emoji: string; tile: string; o
   );
 }
 
-// Cincin persen anggaran (pengganti bar tipis) — warna ikut status.
 function BudgetRing({ pct, over }: { pct: number; over: boolean }) {
   const { tr } = useTeks();
   const r = 17;
@@ -616,8 +599,6 @@ export function KategoriDetailView({
     }
   };
 
-  // Ganti nama → server memperbarui transaksi, anggaran, subkategori,
-  // transaksi berulang, ikon & jenis sekaligus.
   const saveName = async () => {
     const to = nameDraft.replace(/\s+/g, ' ').trim();
     if (!to || to === row.name) {
@@ -894,9 +875,6 @@ export function KategoriBaruView({
       const value = Number(amount.replace(/[^\d]/g, ''));
       const templ = CATEGORY_TEMPLATE.find((t) => t.category.toLowerCase() === trimmed.toLowerCase());
       const style = picked ?? (templ ? { emoji: templ.emoji, color: templ.color } : null);
-      // Kategori + semua subkategori: satu request (dulu satu request per subkategori,
-      // berurutan — itu yang bikin "Tambah kategori" lama). Sesudah kategori pasti
-      // tersimpan, anggaran dan jenis+ikon (satu PUT preferensi) jalan bareng.
       await categoryService.createCategoryGroup(trimmed, finalSubs);
       const [budget, prefs] = await Promise.allSettled([
         value > 0
@@ -1099,8 +1077,6 @@ export function MataUangView({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-// Daftar ↔ detail ↔ tambah dalam satu komponen supaya data dimuat sekali
-// (dan hanya saat bagian ini dibuka).
 export function KategoriSection({
   view,
   go,
@@ -1139,7 +1115,6 @@ export function KategoriSection({
       />
     );
   }
-  // Baru ganti nama: tunggu data termuat ulang, jangan sempat balik ke daftar.
   if (view === 'kategori-detail' && selected && renamedTo === selected) {
     return (
       <div className="flex justify-center py-16">

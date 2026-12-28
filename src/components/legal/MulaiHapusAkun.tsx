@@ -5,7 +5,6 @@ import { useBahasa } from '@/lib/bahasaDepan';
 import { NEXT_PRIVASI } from '@/lib/authNext';
 import { useSignedInHome } from '@/lib/useSignedInHome';
 
-/** Tombol di /delete-account: langsung ke Pusat Privasi, atau ke login dulu kalau belum masuk. */
 export function MulaiHapusAkun() {
   const id = useBahasa() === 'id';
   const beranda = useSignedInHome();

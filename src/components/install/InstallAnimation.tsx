@@ -306,7 +306,6 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
     );
   }
 
-  // iOS Safari: alamat & toolbar di bawah
   return (
     <div className="relative flex h-full flex-col pt-8">
       <div className="flex-1 border-b border-slate-100">

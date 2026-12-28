@@ -8,8 +8,6 @@ import { KategoriSection } from '@/components/settings/CategoryBudgetViews';
 import { WebViewFrame } from '@/components/app/WebViewFrame';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Kategori & anggaran versi HP — komponen sama dengan Pengaturan › Kategori di web,
-// jadi tambah/ubah/hapus kategori, subkategori, ikon & anggaran selalu sama di kedua UI.
 type View = 'kategori' | 'kategori-detail' | 'kategori-baru';
 const TITLE: Record<View, Teks> = {
   kategori: 'Kategori',
@@ -23,7 +21,6 @@ export default function AppKategoriPage() {
   const view = stack[stack.length - 1];
   const go = (v: View) => {
     lightTap();
-    // Balik ke daftar = buang tumpukan, bukan menambah langkah.
     setStack((s) => (v === 'kategori' ? ['kategori'] : [...s.filter((x) => x !== v), v]));
     window.scrollTo({ top: 0 });
   };

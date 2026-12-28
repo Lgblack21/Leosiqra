@@ -3,15 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Shop, ShopProduct } from '@/lib/services/shopService';
 
-// Desain kasir BEBAS (HTML/CSS/JS buatan pengguna atau AI-nya). Keamanan:
-// - <iframe sandbox="allow-scripts"> TANPA allow-same-origin → origin kosong: tidak
-//   bisa membaca cookie/localStorage Leosiqra, memanggil API dengan sesi, atau
-//   menyentuh halaman induk; tanpa allow-forms/popups/top-navigation.
-// - CSP di awal dokumen: tanpa koneksi (fetch/XHR/WebSocket), gambar https:/data:.
-// - Hanya bertukar data KATALOG lewat postMessage; pesan dari iframe divalidasi
-//   (sumber = iframe ini, jenis & indeks produk). Struk, ID pembeli & pencatatan
-//   uang tetap di komponen Leosiqra.
-
 const CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src https: data: blob:; media-src data: blob:; form-action 'none'; base-uri 'none'";
 const BRIDGE = `(function(){var cbs=[],data=null;function send(m){parent.postMessage(m,'*')}
@@ -81,7 +72,7 @@ export function CustomKasirFrame({
     let windowStart = 0,
       inWindow = 0;
     const onMsg = (e: MessageEvent) => {
-      if (!ref.current || e.source !== ref.current.contentWindow) return; // hanya iframe ini
+      if (!ref.current || e.source !== ref.current.contentWindow) return;
       const d = e.data as { type?: unknown; i?: unknown; h?: unknown };
       if (!d || typeof d.type !== 'string') return;
       const ok = (i: unknown): i is number =>
@@ -96,7 +87,7 @@ export function CustomKasirFrame({
           windowStart = now;
           inWindow = 0;
         }
-        if (++inWindow > 15) return; // redam banjir aksi dari skrip (maks 15/detik)
+        if (++inWindow > 15) return;
         if (d.type === 'leosiqra:add' && ok(d.i)) handlers.current.onAdd?.(d.i);
         else if (d.type === 'leosiqra:remove' && ok(d.i)) handlers.current.onRemove?.(d.i);
         else if (d.type === 'leosiqra:checkout') handlers.current.onCheckout?.();
@@ -119,7 +110,6 @@ export function CustomKasirFrame({
   );
 }
 
-// Contoh awal desain bebas — memakai window.Leosiqra (lihat KASIR_TEMPLATE_DOC di Worker).
 export const KASIR_SAMPLE_HTML = `<style>
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0f1a;color:#e5e7eb;padding:16px}
   h1{margin:0 0 4px;font-size:22px} .sub{color:#94a3b8;font-size:13px;margin-bottom:14px}

@@ -9,10 +9,6 @@ import { cn } from '@/lib/utils';
 import { notificationService, type AppNotification } from '@/lib/services/notificationService';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Riwayat notifikasi (lonceng) — dipakai panel lonceng web (NotificationBell)
-// dan halaman /app/notifikasi. Varian dark: hanya aktif di /app (scope .dark);
-// web memakai .web-dark yang memetakan ulang warna sendiri.
-
 const timeAgo = (iso: string, { tr, tgl }: AlatTeks) => {
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   if (mins < 1) return tr('baru saja');
@@ -23,21 +19,15 @@ const timeAgo = (iso: string, { tr, tgl }: AlatTeks) => {
   return d < 7 ? tr('{n} hari lalu', { n: d }) : tgl(new Date(iso), { day: 'numeric', month: 'short' });
 };
 
-// Lama tombol Urungkan tampil setelah notifikasi dihapus.
 const UNDO_MS = 5000;
 const byNewest = (a: AppNotification, b: AppNotification) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
-// pollMs: muat ulang berkala (lonceng di header); 0 = hanya saat dipasang &
-// saat tab aktif lagi.
 export function useNotifications(pollMs = 0) {
   const { tr } = useTeks();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [unread, setUnread] = useState(0);
-  // Notifikasi terakhir yang dihapus (untuk Urungkan) + pesan gagal.
   const [undo, setUndo] = useState<AppNotification | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Id yang sedang dihapus: muatan ulang yang berangkat sebelum DELETE selesai
-  // tidak boleh memunculkannya lagi.
   const pending = useRef(new Set<string>());
 
   const load = useCallback(() => {
@@ -58,7 +48,6 @@ export function useNotifications(pollMs = 0) {
     const id = pollMs > 0 ? window.setInterval(load, pollMs) : 0;
     const onVisible = () => document.visibilityState === 'visible' && load();
     document.addEventListener('visibilitychange', onVisible);
-    // Push yang masuk saat aplikasi HP dibuka (lihat PUSH_EVENT di nativePush) → angka lonceng ikut naik.
     window.addEventListener('leosiqra:push', load);
     return () => {
       if (id) window.clearInterval(id);
@@ -89,7 +78,6 @@ export function useNotifications(pollMs = 0) {
     return () => window.clearTimeout(t);
   }, [undo, error]);
 
-  // Tidak permanen: server hanya menandai deleted_at, Urungkan memulihkannya.
   const remove = useCallback(
     (n: AppNotification) => {
       pending.current.add(n.id);
@@ -116,7 +104,6 @@ export function useNotifications(pollMs = 0) {
     setUndo(null);
     setItems((cur) => (cur && !cur.some((x) => x.id === n.id) ? [...cur, n].sort(byNewest) : cur));
     if (!n.read) setUnread((u) => u + 1);
-    // Tunggu DELETE (kalau masih berjalan) supaya urutannya tidak terbalik di server.
     const run = () => notificationService.restore(n.id).catch(() => load());
     if (pending.current.has(n.id)) window.setTimeout(run, 600);
     else void run();
@@ -125,9 +112,6 @@ export function useNotifications(pollMs = 0) {
   return { items, unread, load, markRead, readAll, remove, restore, undo, error };
 }
 
-// Notifikasi sejenis yang berulang (mis. "🤝 Tagihan hari ini" tiap pagi) dilipat
-// di bawah yang terbaru. Sejenis = URL tujuan sama + emoji pembuka yang sama
-// (atau judul sama setelah angka dibuang kalau tanpa emoji).
 const groupKey = (n: AppNotification) => {
   const lead = n.title.match(/^\p{Extended_Pictographic}/u)?.[0];
   return `${n.url ?? ''}|${lead ?? n.title.replace(/[\d.,]+/g, '#').toLowerCase()}`;
@@ -148,7 +132,6 @@ const groupSimilar = (items: AppNotification[]) => {
   return groups;
 };
 
-// Geser jauh / cepat ke kiri atau kanan = hapus.
 const SWIPE_PX = 90;
 const SWIPE_VELOCITY = 600;
 
@@ -159,7 +142,6 @@ export function NotificationItems({
 }: {
   state: ReturnType<typeof useNotifications>;
   onNavigate?: () => void;
-  // /app membuka URL dengan caranya sendiri (openAppNotificationUrl: versi app, sheet transaksi).
   openUrl?: (url: string) => void;
 }) {
   const { tr } = useTeks();
@@ -173,7 +155,6 @@ export function NotificationItems({
     onNavigate?.();
     if (openUrl) return openUrl(n.url);
     const url = n.url;
-    // Input Cepat membaca ?teks= saat dimuat → navigasi penuh.
     if (url.startsWith('/input-cepat')) window.location.href = url;
     else router.push(url);
   };
@@ -246,7 +227,6 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
   const teks = useTeks();
   const { notif } = teks;
   const reduce = useReducedMotion();
-  // Arah keluar: ikut arah geser; tombol X = ke kanan.
   const [dir, setDir] = useState(1);
   const dragged = useRef(false);
 
@@ -331,11 +311,8 @@ function NotificationRow({ n, onOpen, onRemove }: { n: AppNotification; onOpen: 
   );
 }
 
-// Toast "Notifikasi dihapus · Urungkan" — lewat portal supaya tidak ikut
-// terpotong panel; selalu gelap supaya terbaca di tema terang & gelap.
 function UndoToast({ state }: { state: ReturnType<typeof useNotifications> }) {
   const { tr } = useTeks();
-  // Hanya dirender setelah daftar dimuat (klien), jadi document pasti ada.
   const { undo, error, restore } = state;
   const show = undo ?? error;
   return createPortal(

@@ -9,9 +9,6 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { Modal } from '@/components/ui/Modal';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Hapus akun sendiri (POST /api/member/account/delete). Wajib ada di dalam
-// aplikasi untuk Google Play & App Store. Dipasang di Pengaturan web (Lainnya →
-// Zona berbahaya) dan Profil /app. Server memeriksa ulang frasa & sandi.
 const CONFIRM_WORD = 'HAPUS AKUN';
 
 export function HapusAkunButton({ className, afterPath = '/' }: { className?: string; afterPath?: string }) {
@@ -59,7 +56,6 @@ export function HapusAkunButton({ className, afterPath = '/' }: { className?: st
         localStorage.clear();
         sessionStorage.clear();
       } catch {
-        /* diblokir — tidak apa-apa */
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : tr('Gagal menghapus akun. Coba lagi.'));

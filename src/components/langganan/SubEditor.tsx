@@ -26,13 +26,8 @@ import {
 import { SubLogo } from '@/components/langganan/SubLogo';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tambah/ubah langganan (Langgananku). Baru: pilih dari katalog (logo &
-// perkiraan harga otomatis) atau tulis sendiri → isi detail. Dipakai web
-// (Modal) & app HP (BottomSheet); kelas dark: untuk /app, web pakai .web-dark.
-
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
 const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
-// Mata uang asing boleh desimal ($9,99): koma/titik terakhir = pemisah desimal, maks 2 angka.
 const decimalInput = (s: string) => {
   const m = s.replace(/[^\d.,]/g, '').match(/^(\d{0,10})(?:[.,](\d{0,2}))?/);
   if (!m) return '';
@@ -231,7 +226,6 @@ function SubForm({
   const changeCurrency = (c: string) => {
     if (c === currency) return;
     setCurrency(c);
-    // Harga lama (mis. perkiraan katalog dalam Rupiah) tidak berlaku di mata uang lain.
     setAmount('');
   };
 

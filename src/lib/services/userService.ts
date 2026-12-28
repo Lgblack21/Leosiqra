@@ -68,7 +68,6 @@ export const updateMemberTotals = async (userId: string, type: string, actualAmo
   if (type === 'tabungan') updates.totalSavings = increment(actualAmount);
   if (type === 'investasi') updates.totalInvestment = increment(actualAmount);
 
-  // Calculate wealth (income - expenses)
   if (type === 'pemasukan') updates.totalWealth = increment(actualAmount);
   if (type === 'pengeluaran') updates.totalWealth = increment(-actualAmount);
 

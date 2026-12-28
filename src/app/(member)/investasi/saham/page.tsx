@@ -43,7 +43,6 @@ export default function SahamPage() {
   const unsubRef = useRef<(() => void) | null>(null);
   const syncedKeyRef = useRef<string>('');
 
-  // Portofolio bersifat all-time: posisi lama tidak "hilang" saat berpindah bulan.
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -91,10 +90,6 @@ export default function SahamPage() {
     };
   }, []);
 
-  // Harga live (Yahoo Finance, via backend) untuk tiap kode saham+bursa unik
-  // yang masih Active, lalu otomatis ditulis ke amountValue/currentValueIDR/
-  // returnPercentage posisi terkait. force=true (tombol Refresh) mengabaikan
-  // guard "sudah pernah sync" supaya bisa ditarik ulang kapan saja.
   const syncLivePrices = useCallback(async (activeStocks: Investment[], force = false) => {
     if (activeStocks.length === 0) return;
 
@@ -164,8 +159,6 @@ export default function SahamPage() {
     syncLivePrices(activeStocks);
   }, [investments, syncLivePrices]);
 
-  // Total portofolio digabung lintas saham yang bisa berbeda mata uang, jadi
-  // pakai amountIDR/currentValueIDR (sudah dikonversi saat disimpan).
   const totalInvested = useMemo(
     () => investments.reduce((s, i) => s + (Number(i.amountIDR) || i.amountInvested), 0),
     [investments],

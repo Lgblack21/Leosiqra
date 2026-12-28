@@ -1,8 +1,5 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// Setelan Pajak Center per tahun pajak. Disimpan di akun (GET/PUT /api/member/tax/settings, migrasi
-// 0043). Bila tabel belum ada (ready:false / 503) → disimpan di perangkat (localStorage) sebagai cadangan.
-
 export const DOKUMEN = [
   { key: 'npwp', label: 'NPWP / NIK sudah aktif sebagai NPWP' },
   { key: 'coretax', label: 'Bisa masuk Coretax DJP (akun & kata sandi)' },
@@ -20,14 +17,14 @@ export type TaxSettings = {
   status: 'TK' | 'K';
   tanggungan: number;
   karyawan: boolean;
-  gajiBruto: number | null; // null = otomatis dari transaksi kategori Gaji
+  gajiBruto: number | null;
   iuranPensiun: number;
   pph21Dipotong: number;
   usahaMode: 'final' | 'pembukuan' | 'tidak';
   umkmMulai: number | null;
-  omzetManual: Record<string, number>; // '01'..'12' → menimpa omzet otomatis bulan itu
+  omzetManual: Record<string, number>;
   umkmSetor: Record<string, { paid: boolean; date?: string }>;
-  zakat: number | null; // null = saran otomatis dari transaksi berkata "zakat"
+  zakat: number | null;
   penghasilanLain: number;
   sptLapor: boolean;
   sptTanggal: string | null;
@@ -57,7 +54,6 @@ const readLocal = (year: number): Partial<TaxSettings> | null => {
   try {
     const raw = window.localStorage.getItem(localKey(year));
     if (raw) return JSON.parse(raw) as Partial<TaxSettings>;
-    // Setelan versi lama Pajak Center (sebelum 3.25.0).
     const st = window.localStorage.getItem('pajak-center-marital-status');
     const dep = window.localStorage.getItem('pajak-center-dependents');
     const pph = window.localStorage.getItem(`pajak-center-pph21-${year}`);
@@ -68,7 +64,6 @@ const readLocal = (year: number): Partial<TaxSettings> | null => {
         pph21Dipotong: Math.max(0, Number(pph) || 0),
       };
   } catch {
-    /* storage diblokir */
   }
   return null;
 };
@@ -76,7 +71,6 @@ const writeLocal = (year: number, s: TaxSettings) => {
   try {
     window.localStorage.setItem(localKey(year), JSON.stringify(s));
   } catch {
-    /* storage diblokir */
   }
 };
 
@@ -88,12 +82,10 @@ export async function loadTaxSettings(year: number): Promise<LoadResult> {
     );
     if (r.ready) {
       if (r.settings) return { settings: { ...DEFAULT_SETTINGS, ...r.settings }, where: 'akun', fresh: false };
-      // Belum ada di akun → bawa setelan lama di perangkat (sekali), lalu simpan ke akun saat diubah.
       const local = readLocal(year);
       return { settings: { ...DEFAULT_SETTINGS, ...(local ?? {}) }, where: 'akun', fresh: !local };
     }
   } catch {
-    /* jaringan / server → pakai perangkat */
   }
   const local = readLocal(year);
   return { settings: { ...DEFAULT_SETTINGS, ...(local ?? {}) }, where: 'perangkat', fresh: !local };

@@ -49,9 +49,6 @@ import { DaftarInvoice } from './Invoice';
 import { shopSalesService } from '@/lib/services/shopSalesService';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Usahaku — layar penuh sendiri (keluar dari Ladangku, keputusan Bos 2026-11-10).
-// Tanpa ?id: daftar toko (tanpa angka uang). Dengan ?id: menu samping (bagian di hash); Kasir = layar penuh sendiri.
-// Rancangan: docs/rancangan/usahaku-pembukuan.md.
 const TABS = [
   { id: 'beranda', label: 'Ringkasan', icon: LayoutDashboard, group: 'Toko', desc: 'Omzet, laba, dan yang perlu ditindaklanjuti' },
   { id: 'kasir', label: 'Kasir', icon: Store, group: 'Toko', desc: 'Catat penjualan' },
@@ -67,7 +64,6 @@ const TABS = [
   { id: 'tim', label: 'Tim', icon: UserCog, group: 'Analisis', desc: 'Akun kasir, petugas, dan penagih yang membantu usahamu' },
   { id: 'pengaturan', label: 'Pengaturan', icon: Settings, group: 'Analisis', desc: 'Profil toko, kas, dan katalog' },
 ] as const;
-// Jenis usaha Pinjaman: menu sendiri (tanpa kasir/stok) — docs/rancangan/usahaku-pinjaman.md.
 const LOAN_TABS = [
   { id: 'beranda', label: 'Ringkasan', icon: LayoutDashboard, group: 'Toko', desc: 'Uang beredar, pendapatan, dan kelancaran pembayaran', book: true },
   { id: 'tagihan', label: 'Tagihan hari ini', icon: HandCoins, group: 'Toko', desc: 'Siapa yang harus bayar hari ini, sudah termasuk tunggakan', book: true },
@@ -89,7 +85,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   const app = variant === 'app';
   const base = app ? '/app' : '';
   const router = useRouter();
-  // ?id dibaca lewat useSearchParams supaya pindah usaha (Link di daftar) langsung terbaca tanpa muat ulang.
   const params = useSearchParams();
   const id = params.get('id') ?? '';
   const [tab, setTab] = useState<TabId>('beranda');
@@ -142,7 +137,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
 
   const shop = id ? shops?.find((s) => s.id === id) : undefined;
   const bookOn = Boolean(shop?.bookOn);
-  // Rentang data Beranda (tarik per tanggal/bulan). null = bulan ini (bawaan server).
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   const loadBook = useCallback(async () => {
     if (!id || !bookOn) return setBook(null);
@@ -153,7 +147,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     }
   }, [id, bookOn, say, range]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat buku saat usaha dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadBook();
     return subscribeToCollectionChanges('shop_book', loadBook);
   }, [loadBook]);
@@ -167,7 +161,7 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   }, [id]);
   useEffect(() => {
     if (tab !== 'stok') return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat stok saat tab Stok dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStock();
     return subscribeToCollectionChanges('shop_stock', loadStock);
   }, [tab, loadStock]);
@@ -186,7 +180,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     try {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${t}`);
     } catch {
-      /* abaikan */
     }
   };
 
@@ -194,7 +187,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     'mx-auto min-h-screen max-w-6xl px-4 md:px-8',
     app ? 'pt-[calc(env(safe-area-inset-top)+16px)]' : 'pt-4 md:pt-6',
   );
-  // HP: latar gelap sendiri (halaman ini di luar grup tab /app yang sudah punya latar).
   const latar = app ? 'min-h-screen dark:bg-slate-950' : 'min-h-screen';
   const toastEl = toast ? (
     <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[90] flex justify-center px-4">
@@ -204,7 +196,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     </div>
   ) : null;
 
-  // ── Tim (dari daftar usaha, /usahaku#tim) ──
   if (!id && tab === 'tim')
     return (
       <div className={latar}>
@@ -233,7 +224,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
       </div>
     );
 
-  // ── Daftar usaha ──
   if (!id) {
     return (
       <div className={latar}>
@@ -277,7 +267,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   const loanView = loanShop ? LOAN_VIEW_OF[current.id] : undefined;
   const view = loanShop ? (current.id === 'kas' ? 'kas' : undefined) : VIEW_OF[current.id];
-  // Lencana angka di menu: yang menunggu tindakan (bukan nominal uang).
   const badge: Partial<Record<TabId, number>> = book && !loanShop
     ? {
         tagihan: book.pending.filter((e) => !(e.type === 'biaya' && e.payMethod === 'tempo')).length,
@@ -306,7 +295,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
     </UsahaSheet>
   );
 
-  // ── Kasir: layar penuh, hanya kasir ──
   if (current.id === 'kasir')
     return (
       <div className={cn(wrap, 'max-w-7xl')}>
@@ -397,11 +385,9 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
 
   return (
     <div className={latar}>
-      {/* Desktop: menu samping tetap */}
       <aside className={cn(asideCls, 'fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200/80 lg:flex dark:border-slate-800 print:hidden')}>
         {sidebar}
       </aside>
-      {/* HP/tablet: laci */}
       {drawer && (
         <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label={tr('Menu {a}', { a: shop.name })}>
           <button type="button" aria-label={tr('Tutup menu')} onClick={() => setDrawer(false)} className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" />
@@ -549,9 +535,6 @@ export function UsahakuApp({ variant }: { variant: 'web' | 'app' }) {
   );
 }
 
-// ── HP/tablet: menu bawah ──
-// 4 bagian tersering, yang pertama jadi tombol utama di tengah (Kasir / Tagihan) + Menu (laci).
-// Toko tanpa buku usaha diisi Stok/Laporan.
 const BAWAH = ['kasir', 'beranda', 'tagihan', 'biaya', 'laporan', 'stok'];
 const BAWAH_PINJAMAN = ['tagihan', 'beranda', 'pinjaman', 'peminjam', 'laporan', 'tim', 'pengaturan'];
 function MenuBawah({
@@ -620,7 +603,6 @@ function MenuBawah({
   );
 }
 
-// ── Pengaturan toko, dipecah per bagian supaya tidak satu halaman panjang ──
 const BAGIAN = [
   { id: 'toko', label: 'Toko' },
   { id: 'produk', label: 'Produk' },

@@ -6,9 +6,6 @@ import { PilihBahasaSitus } from '@/components/situs/BahasaSitus';
 import { Merek } from '@/components/situs/Merek';
 import { useLangDokumen, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Kerangka halaman masuk & daftar website (aplikasi punya layar sendiri di /masuk).
-// - Laptop (≥ lg): panel navy dengan gelombang di kiri, form di kartu putih di kanan.
-// - HP/tablet: pita navy tipis berisi logo, form langsung di bawahnya.
 const KEUNGGULAN: { icon: LucideIcon; teks: Teks }[] = [
   { icon: Mic, teks: 'Catat lewat ketik, suara, atau foto struk' },
   { icon: BarChart3, teks: 'Saldo, anggaran, dan laporan tersusun otomatis' },
@@ -32,7 +29,6 @@ export function AuthLayout({
 }) {
   const { tr } = useTeks();
   useLangDokumen();
-  // Jeda animasi masuk (CSS .auth-enter) per elemen.
   const d = (k: number) => ({ '--d': `${k * 0.07}s` }) as React.CSSProperties;
 
   return (
@@ -94,10 +90,7 @@ export function AuthLayout({
   );
 }
 
-// Cahaya pastel di latar terang, dipakai /mulai.
 export function Aurora() {
-  // Cahaya pastel di latar terang. Tanpa filter blur (berat & bikin kedip di tablet): gradasi radial biasa,
-  // hanya transform yang bergerak.
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="auth-aurora absolute -left-40 -top-40 h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(8,101,233,0.14),transparent_65%)]" />

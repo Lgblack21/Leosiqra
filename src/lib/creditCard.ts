@@ -3,13 +3,8 @@ import type { Transaction } from '@/lib/services/transactionService';
 import { computeCardCycle, type CardCycle, type CardFlow } from '@/lib/creditCycle';
 import { toLocalDateString } from '@/lib/utils';
 
-// Kartu kredit & paylater (Akulaku, ShopeePayLater, Paylater BCA, KK, dst.)
-// dimodelkan sebagai limit, bukan saldo kas. Fungsi di file ini adalah
-// SATU-SATUNYA sumber perhitungan terpakai/sisa limit — dipakai bersama oleh
-// Dashboard, Rekening, Kartu Saya, Profil, dan Input Cepat.
 export const isCreditAccountType = (type: string | undefined) => type === 'Credit Card' || type === 'kartu';
 
-// Jaringan kartu yang diterima Worker (CARD_NETWORKS di cloudflare/src/index.ts).
 export const CARD_NETWORK_OPTIONS = [
   { key: 'visa', label: 'Visa' },
   { key: 'mastercard', label: 'Mastercard' },
@@ -24,13 +19,6 @@ export interface CreditUsage {
   remaining: number;
 }
 
-// Konvensi: saldo (`balance`) kartu kredit = −tagihan terpakai. Semua alur
-// yang menggerakkan uang sudah memperbarui `balance` (belanja −, pembayaran +,
-// transfer/top up masuk +/keluar −, setoran tabungan & penempatan investasi −,
-// pelunasan hutang ±), jadi terpakai diturunkan langsung dari saldo — jangan
-// direkonstruksi dari daftar transaksi (transfer, top up, setoran tabungan/
-// investasi dari kartu, dan arah catatan Hutang bikin sisa limit makin salah).
-// Parameter `transactions` cuma dipertahankan untuk pemanggil lama; tidak dipakai.
 export const computeCreditUsage = (account: Account, transactions?: Transaction[]): CreditUsage => {
   void transactions;
   const limit = account.creditLimit || 0;
@@ -38,13 +26,8 @@ export const computeCreditUsage = (account: Account, transactions?: Transaction[
   return { limit, used, remaining: limit - used };
 };
 
-// Kebalikan konvensi di atas: tagihan terpakai (angka positif yang user isi di
-// form) → nilai `balance` yang disimpan.
 export const creditBalanceFromUsed = (used: number) => -Math.max(0, used || 0);
 
-// Arus uang rekening kartu dari daftar transaksi: belanja/top up keluar
-// menambah terpakai (+), pembayaran/transfer masuk mengurangi (−). Catatan
-// Hutang/Piutang (type "debt") bukan arus uang — dilewati.
 export const cardFlowsFromTransactions = (accountId: string, transactions: Transaction[]): CardFlow[] =>
   transactions
     .filter((t) => t.accountId === accountId && t.type !== 'debt')

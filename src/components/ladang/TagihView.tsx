@@ -16,15 +16,12 @@ import { dueLabel } from '@/lib/debtDue';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// "Ingatkan via WA" lewat wa.me (tanpa API berbayar); Patungan = satu tagihan → piutang per orang, atomik di server.
-
 const TONES = [
   { id: 'santai', label: 'Santai' },
   { id: 'sopan', label: 'Sopan' },
   { id: 'tegas', label: 'Tegas halus' },
 ] as const;
 type Tone = (typeof TONES)[number]['id'];
-// Nama panggilan: kata pertama, tapi sapaan (Bu/Pak/Mas/Mbak/Kak/…) ikut nama sesudahnya → "Bu Rina", bukan "Bu".
 const HONORIFIC = /^(bu|ibu|pak|bapak|mas|mbak|kak|bang|om|tante|cik|koh|ci|teh|aa|uda|uni|ning|cak)$/i;
 const firstName = (s: string) => {
   const w = s.trim().split(/\s+/).filter(Boolean);
@@ -53,7 +50,7 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
   const [tone, setTone] = useState<Tone>('sopan');
   const [split, setSplit] = useState(false);
   const [busyId, setBusyId] = useState('');
-  const [cicil, setCicil] = useState<{ id: string; value: string } | null>(null); // form nyicil yang terbuka
+  const [cicil, setCicil] = useState<{ id: string; value: string } | null>(null);
   const pathname = usePathname() ?? '';
   const isApp = pathname.startsWith('/app');
 
@@ -94,7 +91,6 @@ export function TagihView({ variant, onToast }: { variant: 'web' | 'app'; onToas
   const total = open.reduce((s, x) => s + x.left, 0);
   const people = new Set(open.map((x) => (x.t.lenderName || '').toLowerCase())).size;
 
-  // amount < left = cicilan; server memotong nominal yang melebihi sisa & menandai lunas kalau habis.
   const settle = async (t: Transaction, left: number, amount = left) => {
     if (!t.id || busyId || amount <= 0) return;
     setBusyId(t.id);
@@ -594,7 +590,6 @@ function SplitForm({ onDone }: { onDone: (msg: string) => void }) {
   );
 }
 
-// Bayar sebagian (cicilan) — nominal di atas sisa dipotong server jadi pelunasan.
 function CicilForm({
   left,
   value,

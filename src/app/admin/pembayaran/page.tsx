@@ -31,8 +31,6 @@ type PaymentRow = {
   created_at?: string | null;
 };
 
-// Detail paket disimpan server di kolom package_json (nama, durasi, harga resmi
-// paket saat diajukan; top up koin juga membawa kind 'coin' + jumlah koin).
 const packageInfo = (row: PaymentRow) => {
   let pkg: {
     id?: string;
@@ -57,7 +55,6 @@ const packageInfo = (row: PaymentRow) => {
   const isCoin = pkg.kind === 'coin' || String(pkg.id ?? '').startsWith('koin-');
   return {
     isCoin,
-    // Hanya tiket yang keadaan paket sebelumnya tercatat server yang bisa dibatalkan.
     canCancel: row.status === 'DISETUJUI' && !isCoin && Boolean(pkg.aktivasi?.sesudah),
     tier: packageTier(pkg),
     bonus: Number(pkg.bonus) || 0,
@@ -135,7 +132,6 @@ function AdminPembayaranContent() {
     try {
       await cloudflareApi(`/api/admin/payments/${row.id}`, { method: 'PATCH', json: { status: 'DISETUJUI' } });
       setStatus(row.id, 'DISETUJUI');
-      // Muat ulang tiketnya: catatan paket sebelumnya (dasar tombol Batalkan) baru ada sekarang.
       void cloudflareApi<{ items: PaymentRow[] }>('/api/admin/payments')
         .then((res) => setPayments(res.items || []))
         .catch(() => undefined);
@@ -518,7 +514,6 @@ function AdminPembayaranContent() {
   );
 }
 
-// Layout admin tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 export default function AdminPembayaranPage() {
   return (
     <FeedbackProvider>

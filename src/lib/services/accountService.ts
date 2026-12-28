@@ -11,24 +11,18 @@ export interface Account {
   balance: number;
   initialBalance: number;
   baseValue?: number;
-  creditLimit?: number; // plafon kartu kredit / paylater (0 = bukan kartu kredit)
+  creditLimit?: number;
   logoUrl?: string;
   logoLabel?: string;
   cardColor?: string;
-  // Siklus tagihan kartu kredit (lihat lib/creditCycle.ts) — opsional.
   statementDay?: number;
   dueDay?: number;
   minPaymentPercent?: number;
   minPaymentAmount?: number;
-  /** Kartu kredit: 4 digit terakhir & jaringan (visa/mastercard/jcb/amex/gpn). */
   cardLast4?: string;
   cardNetwork?: string;
-  /** Pengingat jatuh tempo: 0 = mati, n = mulai H-n. Tidak diatur = H-3. */
   reminderDays?: number;
-  /** Rekening non-kartu: 'belanja' (dompet harian) atau 'nabung' (simpanan). */
   purpose?: 'belanja' | 'nabung';
-  // Urutan tampil rekening (drag-to-reorder di Kartu Saya) — dipakai semua
-  // halaman/dropdown yang menampilkan daftar rekening.
   sortOrder?: number;
   createdAt: Date;
 }
@@ -46,9 +40,6 @@ export interface AccountPayloadFields {
   minPaymentAmount?: number;
 }
 
-// Satu-satunya parser payload_json rekening — dipakai service ini dan
-// halaman yang membaca rekening langsung lewat onSnapshot (Rekening, Kartu
-// Saya), supaya field baru tidak ketinggalan di salah satu tempat.
 export const parseAccountPayload = (payloadJson: unknown): AccountPayloadFields => {
   if (typeof payloadJson !== 'string' || !payloadJson) return { creditLimit: 0 };
   try {
@@ -68,12 +59,10 @@ export const parseAccountPayload = (payloadJson: unknown): AccountPayloadFields 
       minPaymentAmount: num(p.minPaymentAmount),
     };
   } catch {
-    // payload_json tidak valid JSON — abaikan.
     return { creditLimit: 0 };
   }
 };
 
-// Field siklus tagihan untuk dikirim ke API (null = hapus pengaturan).
 const cycleFieldsForApi = (data: Partial<Account>) => ({
   ...('cardLast4' in data ? { card_last4: data.cardLast4 || null } : {}),
   ...('cardNetwork' in data ? { card_network: data.cardNetwork || null } : {}),
@@ -128,7 +117,6 @@ export const accountService = {
     return rememberLast('accounts', items);
   },
 
-  /** Daftar rekening dari fetch terakhir sesi ini (untuk isi awal layar HP), atau undefined. */
   cachedUserAccounts() {
     return peekLast<Account[]>('accounts');
   },
@@ -153,8 +141,6 @@ export const accountService = {
     notifyCollectionChanged('accounts');
   },
 
-  // "Sudah bayar" tagihan kartu kredit — transfer rekening kas → kartu, dicatat
-  // atomik di server. `ref` sekali per pembayaran (kirim ulang = no-op).
   async payCreditCard(cardId: string, data: { fromAccountId: string; amount: number; date: string; ref: string }) {
     const result = await cloudflareApi<{ ok: boolean; duplicate?: boolean }>(`/api/member/accounts/${cardId}/pay`, {
       method: 'POST',
@@ -165,7 +151,6 @@ export const accountService = {
     return result;
   },
 
-  // Pindai foto depan kartu kredit → usulan bank, jaringan, 4 digit terakhir.
   async scanCard(imageBase64: string) {
     return cloudflareApi<{ ok: boolean; bank: string | null; network: string | null; last4: string | null }>(
       '/api/member/cards/scan',
@@ -191,10 +176,6 @@ export const accountService = {
     notifyCollectionChanged('accounts');
   },
 
-  // Koreksi saldo ke saldo sebenarnya: server mencatat baris "Penyesuaian saldo"
-  // (netral, tidak masuk pemasukan/pengeluaran) + mengubah saldo dalam satu batch.
-  // expected = saldo yang sedang dilihat user; requestId sama = aman dikirim ulang.
-  // daily = true: selisih jadi pemasukan/pengeluaran "tak tercatat", dibagi per hari sejak transaksi terakhir.
   async adjustToActual(id: string, input: { actual: number; expected: number; note?: string; requestId: string; daily?: boolean }) {
     const r = await cloudflareApi<{ ok: boolean; delta?: number; duplicate?: boolean; days?: number; from?: string; to?: string }>(`/api/member/accounts/${id}/adjust`, {
       method: 'POST',
@@ -205,7 +186,6 @@ export const accountService = {
     return r;
   },
 
-  // Index tiap id di array jadi sort_order barunya (berlaku di semua daftar rekening).
   async reorderAccounts(ids: string[]) {
     await cloudflareApi('/api/member/accounts/reorder', {
       method: 'PUT',

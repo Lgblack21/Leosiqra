@@ -1,6 +1,5 @@
 import { metaSitus } from '@/lib/metaSitus';
 
-// Judul sendiri (bukan judul beranda) dan tetap diindeks: Bos mau tautan Login muncul di bawah hasil Google.
 export const metadata = metaSitus({
   title: 'Masuk (Login) · Leosiqra',
   description:

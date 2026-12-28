@@ -1,9 +1,3 @@
-// Hapus data pengguna sampai habis: baris D1, foto di R2, dan gambar di Cloudinary.
-//
-// Banyak tabel lama tidak punya FK ke users (meals, health_*, notifications, tim usaha, dst.), jadi
-// ON DELETE CASCADE saja tidak cukup. Daftar di bawah WAJIB ditambah setiap ada tabel baru yang menyimpan
-// user_id atau owner_id. Tabel yang belum ada di database (migrasi belum dijalankan) dilewati.
-
 import { FOLDER_BUKTI } from "./bukti-bayar";
 
 type EnvHapus = {
@@ -14,8 +8,6 @@ type EnvHapus = {
   CLOUDINARY_API_SECRET?: string;
 };
 
-// Isi catatan pengguna. Dihapus oleh "Reset semua data" DAN "Hapus akun". Urutan penting: transactions
-// menunjuk accounts dengan RESTRICT, dan sesi tim menunjuk shop_staff.
 const DATA_CATATAN: readonly (readonly [tabel: string, kolom: string])[] = [
   ["transaction_attachments", "user_id"],
   ["tx_places", "user_id"],
@@ -70,7 +62,6 @@ const DATA_CATATAN: readonly (readonly [tabel: string, kolom: string])[] = [
   ["shops", "user_id"],
 ];
 
-// Data akun yang tetap ada saat reset, tapi tidak boleh tersisa setelah akun dihapus.
 const DATA_AKUN: readonly (readonly [tabel: string, kolom: string])[] = [
   ["native_push_tokens", "user_id"],
   ["push_subscriptions", "user_id"],
@@ -98,9 +89,7 @@ const DATA_AKUN: readonly (readonly [tabel: string, kolom: string])[] = [
   ["sessions", "user_id"],
 ];
 
-// Semua foto pengguna di R2 memakai pola <folder>/<userId>/...
 const FOLDER_FOTO = ["attachments", "items", "collectibles", "listings", "stories", "meals", "nota", "pinjaman", "tim"] as const;
-// Mengikuti baris payments: tetap ada saat reset, hilang saat akun dihapus.
 const FOLDER_FOTO_AKUN = [...FOLDER_FOTO, FOLDER_BUKTI] as const;
 
 const tabelAda = async (env: EnvHapus) => {
@@ -115,7 +104,6 @@ const perintahHapus = (env: EnvHapus, ada: Set<string>, daftar: readonly (readon
   ...daftar.filter(([t]) => ada.has(t)).map(([t, k]) => env.DB.prepare(`DELETE FROM ${t} WHERE ${k} = ?`).bind(userId)),
 ];
 
-/** Foto di R2. Melempar galat kalau gagal, supaya pemanggil berhenti dan pengguna bisa mencoba lagi. */
 const hapusFotoR2 = async (env: EnvHapus, userId: string, folderFoto: readonly string[] = FOLDER_FOTO) => {
   const bucket = env.FILES_BUCKET;
   if (!bucket || !userId) return;
@@ -129,10 +117,6 @@ const hapusFotoR2 = async (env: EnvHapus, userId: string, folderFoto: readonly s
   }
 };
 
-/**
- * Gambar di Cloudinary (foto profil, logo, bukti bayar lama): folder per akun, lihat handleCloudinarySignature.
- * Hasilnya dicatat ke log admin karena layanan ini di luar database kita dan bisa gagal sendiri.
- */
 const hapusFotoCloudinary = async (env: EnvHapus, userId: string) => {
   const id = userId.replace(/[^\w-]/g, "");
   if (!id || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return false;
@@ -147,7 +131,6 @@ const hapusFotoCloudinary = async (env: EnvHapus, userId: string) => {
   }
 };
 
-/** Izin data kesehatan dicabut: catatan makan, cek, polis, klaim, olahraga, dan profil kesehatan dihapus. */
 const TABEL_KESEHATAN = /^(meals|health_|fit_)/;
 export const hapusDataKesehatan = async (env: EnvHapus, userId: string) => {
   await hapusFotoR2(env, userId, ["meals"]);
@@ -159,18 +142,11 @@ export const hapusDataKesehatan = async (env: EnvHapus, userId: string) => {
   ]);
 };
 
-/** Reset semua data: catatan dan fotonya hilang, akun, langganan, dan LSQ tetap ada. */
 export const hapusDataCatatan = async (env: EnvHapus, userId: string, tambahan: D1PreparedStatement[]) => {
   await hapusFotoR2(env, userId);
   await env.DB.batch([...perintahHapus(env, await tabelAda(env), DATA_CATATAN, userId), ...tambahan]);
 };
 
-/**
- * Hapus akun dan seluruh datanya. Semua baris dihapus dalam satu transaksi D1: berhasil semua atau tidak sama
- * sekali. Dua hal yang sengaja disisakan, tanpa identitas pengguna:
- *   1. pembayaran yang sudah disetujui (tanggal, nominal, paket) untuk pembukuan;
- *   2. catatan bahwa sebuah akun dihapus, dengan nomor acuan.
- */
 export const hapusAkunTuntas = async (env: EnvHapus, userId: string, oleh: "pengguna" | "admin", emailAdmin?: string) => {
   const akun = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
   if (!akun) return null;

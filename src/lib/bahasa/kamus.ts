@@ -1,7 +1,4 @@
-// Kamus isi aplikasi: teks Indonesia → [English, 中文简体]. Dipakai lewat useTeks() di ./teks.ts.
-// Teks di kiri harus sama persis dengan yang ditulis di komponen; `{x}` wajib ada di ketiga bahasa.
 export const KAMUS = {
-  // Umum
   Baru: ['New', '新建'],
   Bahasa: ['Language', '语言'],
   Batal: ['Cancel', '取消'],
@@ -51,7 +48,6 @@ export const KAMUS = {
   '{n} hari lagi': ['In {n} days', '还有 {n} 天'],
   'Bulan sebelumnya': ['Previous month', '上个月'],
   'Bulan berikutnya': ['Next month', '下个月'],
-  // Bilah bawah & Beranda
   Beranda: ['Home', '首页'],
   Catat: ['Add', '记账'],
   Statistik: ['Statistics', '统计'],
@@ -128,7 +124,6 @@ export const KAMUS = {
   'Aktifkan sekarang': ['Turn it on', '立即开启'],
   'Nanti saja': ['Later', '以后再说'],
   'Sebagian halaman masih berbahasa Indonesia': ['Some pages are still in Indonesian', '部分页面仍为印尼语'],
-  // Libur
   'Sedang libur': ['Holiday now', '假期中'],
   'Libur berikutnya: {nama}, {kapan}. Lihat semua tanggal merah': [
     'Next holiday: {nama}, {kapan}. See all public holidays',
@@ -143,7 +138,6 @@ export const KAMUS = {
   '🎉 Libur panjang': ['🎉 Long weekends', '🎉 长假'],
   Libur: ['Holiday', '假日'],
   'Cuti bersama': ['Collective leave', '集体休假'],
-  // Insight mingguan
   'Insight Mingguan': ['Weekly Insights', '每周洞察'],
   '7 hari terakhir': ['Last 7 days', '最近 7 天'],
   '7 hari terakhir {a}, minggu sebelumnya {b}.': [
@@ -185,7 +179,6 @@ export const KAMUS = {
   'Setor tabungan': ['Add to savings', '存入储蓄'],
   'Lihat detail': ['View details', '查看详情'],
   'Catat transaksi': ['Add a transaction', '记一笔'],
-  // Skor kesehatan
   'Skor kesehatan finansial': ['Financial health score', '财务健康评分'],
   Sehat: ['Healthy', '健康'],
   Cukup: ['Fair', '一般'],
@@ -251,7 +244,6 @@ export const KAMUS = {
       'A habit guide based on your own records, not financial advice. Buying or selling investments, transfers and debt payments are not counted as income or expenses.',
       '根据你自己的记录提供的习惯参考，并非理财建议。买卖投资、转账和偿还债务不计入收入或支出。',
     ],
-  // Catat transaksi
   'Tambah Transaksi': ['Add transaction', '添加交易'],
   'E-Wallet luar': ['External e-wallet', '外部电子钱包'],
   'E-Wallet luar (OVO/GoPay/DANA)': ['External e-wallet (OVO/GoPay/DANA)', '外部电子钱包（OVO/GoPay/DANA）'],
@@ -315,7 +307,6 @@ export const KAMUS = {
   'Gagal membuat tag.': ["Couldn't create the tag.", '标签创建失败。'],
   'Gagal menyimpan transaksi.': ["Couldn't save the transaction.", '交易保存失败。'],
   'Gagal membatalkan.': ["Couldn't undo.", '撤销失败。'],
-  // Lokasi
   '📍 Tandai lokasi di sini': ['📍 Tag this location', '📍 标记当前位置'],
   'pilih di peta': ['pick on map', '在地图上选择'],
   'Mencari lokasimu…': ['Finding your location…', '正在定位…'],
@@ -341,7 +332,6 @@ export const KAMUS = {
     "Location isn't available yet. Try again or search for the place.",
     '暂时无法获取位置。请重试或搜索地点。',
   ],
-  // Ketik pintar, suara, struk
   Ketik: ['Type', '打字'],
   Suara: ['Voice', '语音'],
   'Foto struk': ['Receipt photo', '小票照片'],
@@ -388,7 +378,6 @@ export const KAMUS = {
     'Clipboard access denied. Use the camera button to pick an image.',
     '剪贴板访问被拒绝，请用相机按钮选择图片。',
   ],
-  // Transaksi & detail
   'Cari transaksi': ['Search transactions', '搜索交易'],
   'Cari catatan, kategori, rekening...': ['Search notes, categories, accounts...', '搜索备注、类别、账户...'],
   'Tutup pencarian': ['Close search', '关闭搜索'],
@@ -425,7 +414,6 @@ export const KAMUS = {
   'Gagal menyimpan tag.': ["Couldn't save the tags.", '标签保存失败。'],
   'Gagal menyimpan perubahan.': ["Couldn't save the changes.", '更改保存失败。'],
   'Gagal menghapus transaksi.': ["Couldn't delete the transaction.", '交易删除失败。'],
-  // Input Cepat
   'Input Cepat': ['Quick Input', '快速记账'],
   'khusus input': ['input only', '仅限记账'],
   'Kembali ke menu utama': ['Back to main menu', '返回主菜单'],
@@ -475,7 +463,6 @@ export const KAMUS = {
   'Sembunyikan langkah': ['Hide steps', '隐藏步骤'],
   'Mau aplikasi lengkapnya juga?': ['Want the full app too?', '也想要完整应用？'],
   'Pasang Leosiqra': ['Install Leosiqra', '安装 Leosiqra'],
-  // Tur aplikasi
   'Tutup tur': ['Close tour', '关闭导览'],
   'Cara pakai': ['How to use', '使用方法'],
   'Selamat datang di Leosiqra 👋': ['Welcome to Leosiqra 👋', '欢迎使用 Leosiqra 👋'],
@@ -562,7 +549,6 @@ export const KAMUS = {
   'Ikuti langkah untuk HP-mu': ['Follow the steps for your phone', '按照你手机的步骤操作'],
   'Catat langsung dari ikon Input Cepat': ['Record straight from the Quick Input icon', '直接从快速记账图标记账'],
   '⚡ Pasang Input Cepat': ['⚡ Install Quick Input', '⚡ 安装快速记账'],
-  // Pesan galat dari server, jaringan, dan mikrofon (lewat trBebas)
   'Tidak ada koneksi internet. Coba lagi setelah tersambung.': [
     "No internet connection. Try again once you're connected.",
     '没有网络连接，请连接后重试。',
@@ -659,7 +645,6 @@ export const KAMUS = {
     "This device or browser doesn't support voice input. Use smart typing instead.",
     '此设备或浏览器不支持语音输入，请使用智能输入。',
   ],
-  // Ajakan pasang aplikasi
   'Pasang juga Input Cepat': ['Install Quick Input too', '同时安装快速记账'],
   'Catat transaksi dalam hitungan detik langsung dari layar utama — ikonnya beda, tidak tertukar.': [
     'Record a transaction in seconds right from your home screen. It has its own icon, so you can’t mix them up.',
@@ -676,7 +661,6 @@ export const KAMUS = {
   'Pasang sekarang': ['Install now', '立即安装'],
   'Pasang aplikasi Leosiqra': ['Install the Leosiqra app', '安装 Leosiqra 应用'],
   'Tutup iklan': ['Close', '关闭'],
-  // Aplikasi HP: rekening, lainnya, profil, tabungan, hutang, budget, investasi, rutin, kartu, asisten
   'Akun / Rekening': ['Account', '账户'],
   'Pilih akun': ['Choose account', '选择账户'],
   'Tambah rekening': ['Add account', '添加账户'],
@@ -1317,9 +1301,7 @@ export const KAMUS = {
     '你的选择已保存到账号，只剩两件小事。',
   ],
   Rp: ['Rp', 'Rp'],
-  // Umum (tambahan)
   'Simpan {a}': ['Save {a}', '保存 {a}'],
-  // Aplikasi HP: notifikasi, pengingat, Kotak Masuk, kategori, keamanan akun, koneksi AI, kartu kredit
   'baru saja': ['just now', '刚刚'],
   '{n} mnt lalu': ['{n} min ago', '{n} 分钟前'],
   '{n} jam lalu': ['{n} hour(s) ago', '{n} 小时前'],
@@ -2070,7 +2052,6 @@ export const KAMUS = {
   'H-3': ['3 days', '3 天'],
   'H-5': ['5 days', '5 天'],
   'H-7': ['7 days', '7 天'],
-  // Aplikasi HP: chat Leo, masukan, paket, Leosiqra Coin
   'Hai! Aku Leo 👋': ['Hi! I’m Leo 👋', '嗨！我是 Leo 👋'],
   'Aku nyambung ke catatan keuanganmu & data pasar terbaru. Tanya aja santai — pengeluaran, budget, tabungan, investasi.':
     [
@@ -2527,7 +2508,6 @@ export const KAMUS = {
   ],
   Pinjol: ['Online loan', '网贷'],
   'Bank / KTA': ['Bank loan', '银行贷款'],
-  // Tahap 3A: web (Ringkasan, Jejak Uang, Laporan, menu, form transaksi)
   '"Dari simpanan" = kekurangan yang ditutup dari saldo/tabungan': [
     '"From savings" = the shortfall covered by your balance or savings',
     '“来自积蓄” = 用余额或储蓄补上的缺口',
@@ -3156,7 +3136,6 @@ export const KAMUS = {
   'Bantu kami jadi lebih baik': ['Help us improve', '帮助我们做得更好'],
   'Hubungi kami': ['Contact us', '联系我们'],
   'Ada masalah? Kabari': ['Got a problem? Tell us', '遇到问题？告诉我们'],
-  // Tahap 3A: kartu libur, spanduk, Leo
   'Libur berikutnya': ['Next holiday', '下一个假期'],
   'libur panjang': ['long weekend', '长假'],
   'Bank tutup — transfer & bayar tagihan paling aman sebelum {d}.': [
@@ -3182,7 +3161,6 @@ export const KAMUS = {
   'Leo si singa sedang menutup mata': ['Leo the lion is covering its eyes', '狮子 Leo 捂住了眼睛'],
   'Leo si singa sedang mengintip': ['Leo the lion is peeking', '狮子 Leo 正在偷看'],
   'Leo si singa sedang memperhatikan': ['Leo the lion is watching', '狮子 Leo 正在看着你'],
-  // Web member 3B: transaksi, rekening, kartu, anggaran, rutin, level & challenge
   '30 hari': ['30 days', '30 天'],
   '90 hari': ['90 days', '90 天'],
   'Tahun ini': ['This year', '今年'],
@@ -3876,7 +3854,6 @@ export const KAMUS = {
   'Punya 3 jenis investasi berbeda': ['Have 3 different types of investment', '拥有 3 种不同的投资'],
   'Bebas utang': ['Debt-free', '无债一身轻'],
   'Lunasi semua utang yang pernah dicatat': ['Pay off every debt you’ve recorded', '还清记录过的所有债务'],
-  // Investasiku (web)
   Kabar: ['News', '资讯'],
   'SBN hari ini': ['SBN today', '今日 SBN'],
   Belajar: ['Learn', '学习'],
@@ -4168,7 +4145,6 @@ export const KAMUS = {
     'Illegal investment or online loan offers can be reported to Satgas PASTI.',
     '非法投资或网贷可向 Satgas PASTI 举报。',
   ],
-  // Investasi: daftar & form (web)
   'Portofolio Saham': ['Stock Portfolio', '股票组合'],
   'Seluruh posisi · {n} aktif': ['All positions · {n} active', '全部持仓 · {n} 个活跃'],
   'Refresh Harga': ['Refresh Prices', '刷新价格'],
@@ -4505,7 +4481,6 @@ export const KAMUS = {
   Properti: ['Property', '房产'],
   'Reksa Dana': ['Mutual Funds', '基金'],
   Obligasi: ['Bonds', '债券'],
-  // Kekayaan, Tabungan, Hutang & Piutang (web)
   'Tandai lunas': ['Mark as paid', '标记为已还清'],
   'Gagal menandai lunas. Silakan coba lagi.': ['Couldn’t mark as paid. Please try again.', '标记失败，请重试。'],
   'Gagal mencatat cicilan. Silakan coba lagi.': [
@@ -4759,7 +4734,6 @@ export const KAMUS = {
   ],
   'coba setor manual.': ['try depositing manually.', '请尝试手动存入。'],
   'Simpan target': ['Save goal', '保存目标'],
-  // Panel Pengaturan
   'Hingga {n} orang': ['Up to {n} people', '最多 {n} 人'],
   'Bayar lewat transfer atau QRIS, lalu admin mengaktifkannya (maks. 1×24 jam).': [
     'Pay by transfer or QRIS, then an admin activates it (within 24 hours).',
@@ -5558,7 +5532,6 @@ export const KAMUS = {
       'Deposit towards a goal from the Savings page, or turn on automatic deposits. Pausing/deleting a goal doesn’t change the balance already saved.',
       '在储蓄页面向目标存入，或开启自动存入。暂停/删除目标不会改变已存余额。',
     ],
-  // Aplikasi terhubung & Impor mutasi
   'Tersambung: {a} — Atur untuk menambah AI lain.': [
     'Connected: {a} — open this to add another AI.',
     '已连接：{a} — 点此可添加其他 AI。',
@@ -5858,8 +5831,6 @@ export const KAMUS = {
     '使用 Leosiqra 账户登录并授权。',
   ],
   'Mulai bertanya atau mencatat dari chat.': ['Start asking or recording from the chat.', '开始在聊天中提问或记账。'],
-  // Langkah Gmail
-  // Notifikasi, kontak, reset data, tema warna
   'Kontak disimpan.': ['Contact saved.', '联系方式已保存。'],
   Email: ['Email', '邮箱'],
   'Email tidak bisa diubah.': ['Your email can’t be changed.', '邮箱无法修改。'],
@@ -6065,7 +6036,6 @@ export const KAMUS = {
     'Space blue with rockets, planets, and stars.',
     '太空蓝，配火箭、行星和星星。',
   ],
-  // Tahap 3E: AI Leo, Kotak Masuk, fitur, onboarding
   'Leo lagi mikir…': ['Leo is thinking…', 'Leo 正在思考…'],
   'Terhubung ke catatan keuanganmu': ['Connected to your money records', '已连接你的财务记录'],
   'Terhubung ke datamu': ['Connected to your data', '已连接你的数据'],
@@ -6426,7 +6396,6 @@ export const KAMUS = {
   Bensin: ['Fuel', '加油'],
   'Transportasi · Tunai': ['Transport · Cash', '交通 · 现金'],
   Belanja: ['Shopping', '购物'],
-  // Popup Leo (topik investasi) & Teduh
   'Waduh, aku lagi ada kendala. Coba kirim ulang sebentar lagi ya.': [
     "Oops, I'm having trouble right now. Please send it again shortly.",
     '哎呀，我这边出了点问题，请稍后重发。',
@@ -6465,9 +6434,7 @@ export const KAMUS = {
     "Scripture & calm, starting with the Qur'an",
     '经典与宁静，从《古兰经》开始',
   ],
-  // Tutup onboarding
   'Buka Leosiqra': ['Open Leosiqra', '打开 Leosiqra'],
-  // Tahap 4A: Pajak Center, Langgananku, Dompet Bersama
   'Setelan tersimpan di akunmu': ['Settings saved to your account', '设置已保存到你的账号'],
   'Setelan tersimpan di perangkat ini': ['Settings saved on this device', '设置已保存在此设备'],
   'Menyiapkan…': ['Preparing…', '正在准备…'],
@@ -6980,9 +6947,7 @@ export const KAMUS = {
       "Manage family money, house funds, or shared costs together. The books are separate from your personal finances: members only see what's in the shared wallet, never your personal accounts or transactions.",
       '一起管理家庭资金、合租基金或分摊费用。账本与个人财务分开：成员只能看到共享钱包的内容，看不到你的个人账户或交易。',
     ],
-  // Pemilih tahun
   'Tahun {y}': ['{y}', '{y}年'],
-  // Barangku & Koleksiku
   'Gagal memuat barang.': ["Couldn't load your items.", '无法加载物品。'],
   'Nilai barangmu sekarang': ['What your things are worth now', '你的物品当前价值'],
   'Tambah barang': ['Add item', '添加物品'],
@@ -7333,7 +7298,6 @@ export const KAMUS = {
   Pokémon: ['Pokémon', '宝可梦'],
   Steam: ['Steam', 'Steam'],
   'Kurang dari sebulan': ['under a month', '不到一个月'],
-  // Usahaku: menu, daftar toko, pengaturan
   'Gagal memuat usaha.': ['Couldn\'t load your businesses.', '无法加载店铺。'],
   'Tim': ['Team', '团队'],
   'Akun kasir, petugas, dan penagih yang membantu usahamu.': ['Accounts for cashiers, staff, and collectors who help your business.', '为帮你打理生意的收银员、店员和收款员开设的账号。'],
@@ -7684,7 +7648,6 @@ export const KAMUS = {
   'E-wallet / QRIS': ['E-wallet / QRIS', '电子钱包 / QRIS'],
   'Saldo marketplace': ['Marketplace balance', '平台余额'],
   'Deposit supplier': ['Supplier deposit', '供应商预存款'],
-  // Tahap 4D: isi Usahaku
   'Pilih jenis usahamu dulu.': ['Pick your business type first.', '请先选择生意类型。'],
   'Beri nama kas, mis. Kas toko.': ['Name the account, e.g. Shop cash.', '请给账户命名，例如 店铺现金。'],
   'Pisahkan uang usaha': ['Keep business money separate', '把生意的钱分开'],
@@ -8050,7 +8013,6 @@ export const KAMUS = {
   'Stok barang': ['Stock items', '库存商品'],
   'Pulsa & internet': ['Phone credit & internet', '话费与网络'],
   'Gaji / upah': ['Wages', '工资'],
-  // Tahap 4E: Kasir, Pelanggan, Invoice
   'Kembali ke Usahaku': ['Back to My Business', '返回我的生意'],
   'Catat pengeluaran usaha': ['Record business expense', '记录生意支出'],
   'Tampilan kasir': ['Cashier look', '收银外观'],
@@ -8312,11 +8274,9 @@ export const KAMUS = {
   'Pink': ['Pink', '粉色'],
   'Tampilan ringkas': ['Compact', '紧凑'],
   'Sudah lunas': ['Paid', '已付清'],
-  // Kasir: arti lain di en/zh
   'Keluar layar kasir': ['Exit', '退出'],
   'Perbarui harga produk': ['Update prices', '更新价格'],
   'Metode pembayaran': ['Payment method', '付款方式'],
-  // Usahaku: Stok, Laporan, Tim (4F)
   '{n} stok hampir habis —': ['{n} item(s) running low —', '{n} 项库存即将用完：'],
   'Sembunyikan arsip ({n})': ['Hide archived ({n})', '收起已归档（{n}）'],
   'Lihat arsip ({n})': ['View archived ({n})', '查看已归档（{n}）'],
@@ -8548,15 +8508,11 @@ export const KAMUS = {
   'Info login tersalin.': ['Login info copied.', '登录信息已复制。'],
   'Foto gagal disimpan.': ['The photo could not be saved.', '照片保存失败。'],
   '1 orang': ['1 person', '1 人'],
-  // Usahaku: Stok, Laporan, Tim (4F), arti lain
   'modal barang {a}': ['cost {a}', '成本 {a}'],
   'Aktifkan akun': ['Activate', '启用'],
   'Nonaktifkan akun': ['Deactivate', '停用'],
-  // Usahaku: riwayat stok
   'Stok dibeli': ['Purchased', '采购'],
-  // Usahaku: jenis biaya otomatis
   'Potongan marketplace': ['Marketplace fees', '平台扣费'],
-  // Usahaku: usaha pinjaman (4G)
   '% dari angsuran': ['% of the installment', '占分期款的 %'],
   '+ Peminjam baru': ['+ New borrower', '+ 新借款人'],
   '+10 poin tiap angsuran/bunga dibayar tepat waktu, +50 tiap pinjaman lunas tanpa telat.': ['+10 points for each installment/interest payment made on time, +50 for each loan paid off without being late.', '每次按时支付分期款/利息 +10 积分，每笔贷款无逾期结清 +50 积分。'],
@@ -9043,11 +8999,9 @@ export const KAMUS = {
   'Denda telat dimatikan.': ['Late fee turned off.', '逾期罚金已关闭。'],
   'Kado': ['Gift', '礼物'],
   'sehari': ['day', '天'],
-  // Usahaku: usaha pinjaman (4G), label
   'Sudah masuk': ['Received', '已收'],
   'Buka kartu': ['Card', '卡片'],
   'Jumlah diambil': ['Amount to withdraw', '取出金额'],
-  // Olahragaku
   '{n} kkal': ['{n} kcal', '{n} 千卡'],
   '{n} g prot': ['{n} g protein', '{n} 克蛋白质'],
   'Susun ulang ({n} LSQ)': ['Plan again ({n} LSQ)', '重新安排（{n} LSQ）'],
@@ -9704,7 +9658,6 @@ export const KAMUS = {
   'Berapa biaya kesehatanku tahun ini?': ['How much have I spent on health this year?', '我今年的医疗花费是多少？'],
   'Tips hidup sehat yang hemat apa aja?': ['What are some budget-friendly healthy living tips?', '有哪些省钱的健康生活小贴士？'],
   'usia {n} tahun': ['age {n}', '{n} 岁'],
-  // Makan (Olahragaku)
   'dari {n} kkal': ['of {n} kcal', '共 {n} 千卡'],
   'P {p} · K {k} · L {l} g': ['P {p} · C {k} · F {l} g', '蛋白 {p} · 碳水 {k} · 脂肪 {l} 克'],
   'tercatat': ['recorded', '已记账'],
@@ -9791,7 +9744,6 @@ export const KAMUS = {
   'Kasih ide menu sehat di bawah Rp25 ribu': ['Give me healthy meal ideas under Rp25,000', '推荐 Rp25,000 以内的健康菜单'],
   'Makanan tinggi protein yang murah apa aja?': ['What are some cheap high-protein foods?', '有哪些便宜的高蛋白食物？'],
   'Gimana cara hemat uang makan tanpa ngorbanin gizi?': ['How do I save on food without giving up nutrition?', '怎样省餐费又不牺牲营养？'],
-  // Sehatku
   'Tambah rekening Rupiah dulu supaya bisa dicatat.': ['Add a Rupiah account first so this can be recorded.', '请先添加印尼盾账户才能记录。'],
   'Catat biaya kesehatan': ['Record a health cost', '记录医疗花费'],
   'Simpan biaya': ['Save cost', '保存花费'],
@@ -10086,7 +10038,6 @@ export const KAMUS = {
   'Tanggal cek tidak valid (tidak boleh di masa depan).': ['Invalid check date (can’t be in the future).', '检查日期无效（不能是未来日期）。'],
   'Tulis untuk apa klaimnya, mis. rawat inap RS.': ['Write what the claim is for, e.g. a hospital stay.', '请填写理赔用途，如住院。'],
   'Asuransi di Sehatku sedang disiapkan di server (menunggu pembaruan database). Coba lagi nanti.': ['Insurance in My Health is being set up on the server. Try again later.', '“我的健康”中的保险功能正在服务器上准备，请稍后再试。'],
-  // LeoGuide asuransi
   'Leo si Pelindung': ['Leo the Protector', 'Leo 守护者'],
   'Soal polis, premi, dan klaim — aku bantu jelaskan pakai bahasa sehari-hari.': ['Policies, premiums and claims — I’ll explain them in plain language.', '保单、保费和理赔，我用通俗的话为你解释。'],
   'Simpan semua kuitansi': ['Keep every receipt', '保留所有收据'],
@@ -10099,7 +10050,6 @@ export const KAMUS = {
   'Berapa total premi asuransiku setahun?': ['How much are my insurance premiums per year?', '我一年的保费总共多少？'],
   'Asuransi dari kantor sudah cukup belum?': ['Is insurance from my employer enough?', '单位保险够用吗？'],
   'Kalau klaim ditolak, aku harus gimana?': ['What should I do if a claim is rejected?', '理赔被拒怎么办？'],
-  // Ladangku
   'Menu Ladangku': ['My Ladang menu', '我的 Ladang 菜单'],
   'Jual barang': ['Sell an item', '卖东西'],
   'Tagih': ['Collect', '收款'],
@@ -10255,7 +10205,6 @@ export const KAMUS = {
   'Gimana cara naikin omzet usahaku?': ['How can I grow my sales?', '怎样提高营业额？'],
   'Hitung untung bersih usahaku bulan ini': ['Work out my business’s net profit this month', '计算我的生意本月净利润'],
   'Tips kasih harga jual barang bekas': ['Tips for pricing second-hand items', '二手物品定价技巧'],
-  // Teduh
   'Alkitab sedang disiapkan': ['The Bible is being prepared', '《圣经》正在准备中'],
   'Alkitab belum bisa dimuat.': ['Couldn’t load the Bible yet.', '暂时无法加载《圣经》。'],
   'Memuat Alkitab…': ['Loading the Bible…', '正在加载《圣经》…'],
@@ -10455,7 +10404,6 @@ export const KAMUS = {
   'Catat persembahan': ['Record an offering', '记录奉献'],
   'Buka Hutang & Piutang': ['Open Debts & Money Lent', '打开借入与借出'],
   'Cek anggaranmu': ['Check your budget', '查看预算'],
-  // Bahan renungan Teduh
   'Rezeki apa yang hari ini sering terlupa untuk disyukuri — kesehatan, waktu, orang-orang di sekitarmu?': ['Which blessing do you often forget to be thankful for: your health, your time, the people around you?', '今天哪份恩惠常被你忘记感恩：健康、时间，还是身边的人？'],
   'Kalau rezeki sudah diatur, bagian mana yang menjadi tugasmu hari ini: berusaha, mengatur, atau berbagi?': ['If provision is already arranged, which part is yours today: working, managing or sharing?', '如果给养早已安排，今天你该做的是努力、打理，还是分享？'],
   'Apa satu kekhawatiran soal uang yang bisa kamu serahkan, lalu fokus pada langkah yang bisa kamu kerjakan?': ['What is one money worry you can hand over, so you can focus on a step you can take?', '有哪个金钱上的忧虑可以交托出去，让你专注于能做的一步？'],
@@ -10506,7 +10454,6 @@ export const KAMUS = {
   'Adakah cara mendapat atau memakai uang yang perlu kamu tinjau ulang?': ['Is there a way you earn or spend money that you should look at again?', '你赚钱或花钱的方式，有没有需要重新审视的？'],
   'Lihat ringkasan kekayaan bersihmu.': ['See a summary of your net worth.', '查看你的净资产概览。'],
   'Apa satu hal dari bacaan ini yang ingin kamu bawa sepanjang hari?': ['What is one thing from this reading you want to carry through the day?', '这段阅读中，有什么是你想带着度过一整天的？'],
-  // Fokus
   'Selesai. Lebih enteng? 🌿': ['Done. Feeling lighter? 🌿', '完成。轻松些了吗？🌿'],
   '{n} menit napas bareng Leo.': ['{n} min of breathing with Leo.', '和 Leo 一起呼吸了 {n} 分钟。'],
   'Suara ombak pelan': ['Soft wave sounds', '轻柔海浪声'],
@@ -10620,7 +10567,6 @@ export const KAMUS = {
   'Kasih teknik fokus buat belajar': ['Give me a focus technique for studying', '教我一个学习时的专注技巧'],
   'Gimana cara pomodoro yang benar?': ['How do I do Pomodoro properly?', '番茄工作法怎么做才对？'],
   'Latihan napas biar tenang sebelum kerja': ['A breathing exercise to calm down before work', '工作前放松的呼吸练习'],
-  // Cerita Hari Ini
   'Menulis cerita': ['Write', '写故事'],
   'Satu halaman untuk hari ini': ['One page for today', '今天的一页'],
   'Kalender cerita': ['Story calendar', '故事日历'],
@@ -10696,9 +10642,7 @@ export const KAMUS = {
   'Ringkas mood-ku minggu ini': ['Sum up my mood this week', '总结我这周的心情'],
   'Hari apa aku paling boros minggu ini?': ['Which day did I spend the most this week?', '这周我哪天花得最多？'],
   'Kasih ide tulisan buat cerita hari ini': ['Give me an idea for today’s story', '给我一个今天故事的灵感'],
-  // Bentuk tunggal bahasa Inggris
   'satu hari bercerita': ['day with a story', '天有故事'],
-  // Stikerku
   '+{n} lainnya': ['+{n} more', '还有 {n} 笔'],
   '7 HARI': ['7 DAYS', '7 天'],
   'BELANJA TERBESAR': ['BIGGEST SPEND', '最大一笔'],
@@ -10825,9 +10769,7 @@ export const KAMUS = {
   'Jumlah transaksi': ['Transaction count', '交易笔数'],
   'Kategori teratas': ['Top category', '最大类别'],
   'Belanja terbesar': ['Biggest spend', '最大一笔消费'],
-  // Stiker: jumlah kategori
   'kategori (jamak)': ['categories', '类别'],
-  // Kanvas & Rapor Keuangan
   'Dari catatanmu': ['From your records', '来自你的记录'],
   'Tanya': ['Question', '提问'],
   'Cek keuangan': ['Money check', '财务检查'],
@@ -11026,11 +10968,8 @@ export const KAMUS = {
   'Kanvas tidak ditemukan.': ['Canvas not found.', '找不到该画布。'],
   'Kanvas ini baru diubah di perangkat lain — versi terbaru dimuat.': ['This canvas was just changed on another device. The latest version has been loaded.', '此画布刚在其他设备上修改过，已加载最新版本。'],
   'Maksimal 40 catatan per kanvas.': ['Up to 40 notes per canvas.', '每个画布最多 40 张便签。'],
-  // Kanvas (kartu)
   '{n} kartu': ['{n} card(s)', '{n} 张卡片'],
-  // Rapor Keuangan (label sempit)
   'Cicilan/bln (singkat)': ['Loans/mo', '月还款'],
-  // Peta Belanja
   'Peta': ['Map', '地图'],
   'Jejak': ['Trail', '足迹'],
   'Gagal memuat peta.': ['Couldn’t load the map.', '地图加载失败。'],
@@ -11116,9 +11055,7 @@ export const KAMUS = {
   '±{a} ditempuh': ['±{a} traveled', '行程约 {a}'],
   '±{n} detik': ['±{n} sec', '约 {n} 秒'],
   '±{n} mnt': ['±{n} min', '约 {n} 分钟'],
-  // Peta (zona)
   'Radius {n} m': ['Radius {n} m', '半径 {n} m'],
-  // Tim, e-money, panduan fitur, versi, bantuan (tahap 4R)
   'Ada pertanyaan, kendala, atau masukan soal Leosiqra? Langsung hubungi kami lewat WhatsApp atau email di bawah ini.': ['Questions, problems or feedback about Leosiqra? Reach us directly on WhatsApp or by email below.', '对 Leosiqra 有疑问、问题或建议？请通过下面的 WhatsApp 或邮箱直接联系我们。'],
   'Aktifkan verifikasi 2 langkah': ['Turn on 2-step verification', '开启两步验证'],
   'Akun & Bantuan': ['Account & Help', '账号与帮助'],
@@ -11306,10 +11243,8 @@ export const KAMUS = {
   'Akunmu tidak memegang kas tunai.': ['Your account doesn\'t hold a cash account.', '你的账号没有管理现金账户。'],
   'Tutup kasir pertama harus dilakukan pemilik usaha.': ['The first register closing must be done by the business owner.', '首次收银日结须由店主完成。'],
   'Pemilik perlu menambah kas bank/e-wallet dulu supaya uang QRIS/transfer bisa dipisah.': ['The owner needs to add a bank/e-wallet account first so QRIS/transfer money can be kept separate.', '店主需先添加银行/电子钱包账户，以便区分 QRIS/转账款项。'],
-  // Tim, e-money, panduan fitur, versi, bantuan (tahap 4R)
   'Daftar semua akun keuangan kamu (bank, e-wallet, cash, kartu kredit) beserta saldo & mata uang masing-masing. Ketuk satu rekening untuk lihat uang masuk/keluar bulan ini dan transaksi terakhirnya; untuk kartu kredit & paylater ada limit, terpakai, sisa limit, dan tagihan + jatuh tempo. Urutan rekening bisa diatur lewat tombol Atur urutan.': ['All your financial accounts (bank, e-wallet, cash, credit card) with their balance & currency. Tap an account to see this month\'s money in/out and its latest transactions; credit cards & paylater also show the limit, amount used, limit left, and the bill + due date. Change the order with the Reorder button.', '你的所有账户（银行、电子钱包、现金、信用卡）及各自的余额和货币。点击账户可查看本月收支和最近交易；信用卡和先买后付还会显示额度、已用额度、剩余额度，以及账单和到期日。可用“调整顺序”按钮更改账户顺序。'],
   'Leosiqra adalah dashboard keuangan pribadi: satu tempat untuk mencatat transaksi harian, memantau saldo semua rekening (bank, e-wallet, kartu kredit) lintas mata uang, mengelola investasi & tabungan, menyiapkan data pajak tahunan, dan bertanya ke asisten AI yang sudah paham kondisi keuanganmu. Halaman ini menjelaskan setiap fitur secara detail — atau kalau mau langsung praktik, klik tombol tur di bawah.': ['Leosiqra is a personal finance dashboard: one place to record daily transactions, follow the balance of all your accounts (bank, e-wallet, credit card) in any currency, manage investments & savings, prepare annual tax data, and ask an AI assistant that knows your finances. This page explains every feature in detail. Prefer to learn by doing? Click the tour button below.', 'Leosiqra 是个人财务仪表盘：在一个地方记录日常交易、查看所有账户（银行、电子钱包、信用卡）的多币种余额、管理投资和储蓄、准备年度报税数据，并向了解你财务状况的 AI 助手提问。本页详细介绍每项功能；如果想直接上手，请点击下方的导览按钮。'],
-  // Pesan server untuk akun Tim
   'Username dan sandi wajib diisi.': ['Username and password are required.', '请填写用户名和密码。'],
   'Terlalu banyak percobaan. Coba lagi dalam beberapa saat.': ['Too many attempts. Try again in a moment.', '尝试次数过多，请稍后再试。'],
   'Username atau sandi salah.': ['Wrong username or password.', '用户名或密码错误。'],
@@ -11320,7 +11255,6 @@ export const KAMUS = {
   'Sandi lama salah.': ['The old password is wrong.', '旧密码错误。'],
   'Usaha ini tidak diberikan untuk akunmu.': ['This business isn\'t assigned to your account.', '此生意未分配给你的账号。'],
   'Pemilik usaha belum menyiapkan kas usaha untuk tagihan.': ['The owner hasn\'t set up business cash for collections yet.', '店主尚未为收款设置生意现金账户。'],
-  // Kunci aplikasi: info, persetujuan masuk, tawaran biometrik
   'Diterima': ['Received', '已收'],
   'Kamu keluar dari HP ini': ['You\'re logged out on this phone', '你已在此手机上退出登录'],
   'Satu akun hanya aktif di satu HP aplikasi. Kunci aplikasi dan biometrik di HP ini sudah dihapus. Kalau bukan kamu yang pindah, segera ganti kata sandi.': ['An account can be active in the app on one phone only. The app lock and biometrics on this phone have been removed. If you didn\'t switch phones yourself, change your password right away.', '一个账号只能在一部手机的应用中使用。此手机上的应用锁和生物识别已删除。如果不是你本人更换手机，请立即修改密码。'],
@@ -11348,11 +11282,9 @@ export const KAMUS = {
   'Kamu dikeluarkan dari HP ini. Masuk lagi untuk melanjutkan.': ['You\'ve been logged out on this phone. Log in again to continue.', '你已在此手机上被登出，请重新登录以继续。'],
   'Akunmu sedang dipakai di HP lain, jadi kamu dikeluarkan dari HP ini. Masuk lagi untuk memakai akun di sini.': ['Your account is being used on another phone, so you\'ve been logged out here. Log in again to use it on this phone.', '你的账号正在另一部手机上使用，因此你在此手机上被登出。重新登录即可在这里使用。'],
   'Demi keamanan kamu dikeluarkan dari HP ini. Masuk lagi dengan email & kata sandi.': ['For your safety you\'ve been logged out on this phone. Log in again with your email & password.', '为了安全，你已在此手机上被登出。请使用邮箱和密码重新登录。'],
-  // Jawaban server untuk persetujuan masuk
   'Angkanya tidak cocok, jadi permintaan ditolak. Kalau itu memang kamu, ulangi masuk dari perangkat itu.': ['The number didn\'t match, so the request was denied. If it was you, log in again on that device.', '数字不匹配，请求已被拒绝。如果确实是你本人，请在该设备上重新登录。'],
   'Permintaan ini sudah tidak berlaku.': ['This request is no longer valid.', '此请求已失效。'],
   'Persetujuan masuk hanya bisa dari HP aplikasi yang terikat ke akunmu.': ['Logins can only be approved from the app phone linked to your account.', '只能通过与你的账号绑定的手机应用批准登录。'],
-  // Website depan, login & daftar
   'Leosiqra, ke beranda': ['Leosiqra, go to homepage', 'Leosiqra，返回首页'],
   'Login': ['Log in', '登录'],
   'Daftar Gratis': ['Sign up free', '免费注册'],
@@ -11680,7 +11612,6 @@ export const KAMUS = {
   'Token Google tidak ditemukan.': ['Google token not found.', '未找到 Google 令牌。'],
   'Waktu persetujuan habis. Pakai kode email atau ulangi masuk.': ['Approval timed out. Use an email code or log in again.', '批准已超时，请使用邮件验证码或重新登录。'],
   'Tentang Leosiqra': ['About Leosiqra', '关于 Leosiqra'],
-  // Halaman mulai, contoh, dan izin AI
   '**Membaca** rekening & saldo, transaksi, laporan bulanan, budget, dan kategori.': ['**Read** accounts & balances, transactions, monthly reports, budgets, and categories.', '**读取**账户与余额、交易、月度报告、预算和类别。'],
   '**Mengubah** Usahaku (usaha, katalog, tampilan kasir) — transaksi & budget khusus PRO': ['**Change** My Business (businesses, catalog, point-of-sale look). Transactions & budgets are PRO only', '**更改**“我的生意”（店铺、商品目录、收银界面）；交易和预算仅限 PRO'],
   '**Mengubah** Usahaku (usaha, katalog, tampilan kasir), mencatat transaksi & mengatur budget': ['**Change** My Business (businesses, catalog, point-of-sale look), record transactions & set budgets', '**更改**“我的生意”（店铺、商品目录、收银界面），记录交易并设置预算'],
@@ -11845,7 +11776,6 @@ export const KAMUS = {
   'Cicilan HP': ['Phone installment', '手机分期'],
   'Freelance desain': ['Freelance design', '自由设计工作'],
 
-  // ── Demo (/contoh) ──
   'Coba semua fiturnya, tanpa daftar': ['Try every feature, no sign-up', '免注册，体验全部功能'],
   'Ini aplikasi yang sama dengan yang Anda pakai nanti, sudah terisi catatan Dimas, tokoh rekaan kami. Tambah, ubah, atau hapus apa saja.': ['This is the same app you would use later, already filled with the records of Dimas, a made-up person. Add, change, or delete anything.', '这就是您以后会用的同一款应用，里面已有虚构人物 Dimas 的记录。您可以随意添加、修改或删除。'],
   'Buka demo versi web': ['Open the web demo', '打开网页版演示'],
@@ -11875,7 +11805,6 @@ export const KAMUS = {
   'Demo gagal dibuka': ['The demo could not open', '演示无法打开'],
   'Keluar demo': ['Exit demo', '退出演示'],
   'Demo, data contoh': ['Demo, sample data', '演示，示例数据'],
-  // Pesan galat dari server (Worker)
   'AI belum aktif. LSQ-mu tidak dipotong.': ['AI isn\'t active yet. No LSQ was deducted.', 'AI 尚未启用。你的 LSQ 没有被扣除。'],
   'AI belum bisa menaksir barang ini. Coba tulis nama/tipe lebih lengkap.': ['The AI can\'t estimate this item yet. Try a fuller name/model.', 'AI 暂时无法估价此物品。请写得更完整一些（名称/型号）。'],
   'AI belum dikonfigurasi. Coba lagi nanti.': ['AI isn\'t set up yet. Try again later.', 'AI 尚未配置。请稍后再试。'],
@@ -12352,7 +12281,6 @@ export const KAMUS = {
   'Waktu pengingat sudah lewat.': ['The reminder time has passed.', '提醒时间已过。'],
   'Waktu sesi tidak masuk akal.': ['The session time doesn\'t make sense.', '会话时间不合理。'],
   'Yang bisa dihapus hanya tutup kasir terakhir.': ['Only the latest register closing can be deleted.', '只能删除最近一次收银结算。'],
-  // Kuota AI habis
   'AI Leosiqra lagi istirahat sebentar karena kuota AI-nya habis. Tim kami sudah dikabari — coba lagi nanti ya, atau catat manual dulu.': ['Leosiqra AI is taking a short break because its AI quota is used up. Our team has been notified. Try again later, or record it yourself for now.', 'Leosiqra AI 的额度已用完，正在短暂休息。我们的团队已收到通知。请稍后再试，或先手动记录。'],
   'AI Leosiqra lagi istirahat sebentar karena kuota AI-nya habis. Tim kami sudah dikabari — coba lagi nanti ya, atau catat manual dulu. LSQ-mu sudah dikembalikan.': ['Leosiqra AI is taking a short break because its AI quota is used up. Our team has been notified and your LSQ has been returned. Try again later, or record it yourself for now.', 'Leosiqra AI 的额度已用完，正在短暂休息。我们的团队已收到通知，LSQ 已退还。请稍后再试，或先手动记录。'],
   'AI sedang gangguan. LSQ-mu sudah dikembalikan. Coba lagi sebentar lagi.': ['The AI is having problems. Your LSQ has been returned. Try again shortly.', 'AI 出现故障。LSQ 已退还。请稍后再试。'],

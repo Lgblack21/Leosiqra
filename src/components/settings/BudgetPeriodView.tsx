@@ -8,10 +8,6 @@ import { useBudgetStartDay } from '@/lib/useBudgetStartDay';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan → Awal periode anggaran. Grid tanggal 1–28 (29–31 tidak
-// ada di setiap bulan); berlaku untuk anggaran bulanan di web, aplikasi HP,
-// asisten AI & MCP. Laporan bulanan tetap per bulan kalender.
-
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 
 export function BudgetPeriodView() {

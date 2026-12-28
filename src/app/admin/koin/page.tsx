@@ -23,9 +23,6 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStatCard } from '@/components/admin/AdminStatCard';
 import { FeedbackProvider, useFeedback } from '@/components/ui/Feedback';
 
-// Admin › Leosiqra Coin: ekonomi LSQ (1 LSQ = Rp 1, tidak bisa dicairkan).
-// Data dari /api/admin/coins/* (Worker: handleAdminCoins).
-
 type Group = 'beli' | 'hadiah' | 'pakai' | 'tarik' | 'admin';
 type Summary = {
   circulating: number;
@@ -197,7 +194,6 @@ function LedgerList({ rows, showUser = true }: { rows: LedgerRow[]; showUser?: b
   );
 }
 
-// ── Ringkasan ───────────────────────────────────────────────────────────────
 function SummaryTab({ s, goTab }: { s: Summary; goTab: (t: Tab) => void }) {
   const flows = [
     { label: 'Dibeli (top up)', value: s.bought, color: 'bg-sky-400' },
@@ -337,7 +333,6 @@ function SummaryTab({ s, goTab }: { s: Summary; goTab: (t: Tab) => void }) {
   );
 }
 
-// ── Pengguna ────────────────────────────────────────────────────────────────
 function UsersTab({ onChanged }: { onChanged: () => void }) {
   const { toast, confirm } = useFeedback();
   const [q, setQ] = useState('');
@@ -584,7 +579,6 @@ function UsersTab({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-// ── Riwayat ─────────────────────────────────────────────────────────────────
 function LedgerTab() {
   const [group, setGroup] = useState<Group | ''>('');
   const [rows, setRows] = useState<LedgerRow[] | null>(null);
@@ -648,7 +642,6 @@ function LedgerTab() {
   );
 }
 
-// ── Aturan ──────────────────────────────────────────────────────────────────
 const TIERS: Tier[] = ['FREE', 'BASIC', 'PRO', 'MAX'];
 function RulesTab({ s }: { s: Summary }) {
   const r = s.rules;
@@ -744,9 +737,6 @@ function RulesTab({ s }: { s: Summary }) {
   );
 }
 
-// ── Tarik tunai (lama) ──────────────────────────────────────────────────────
-// Penarikan sudah ditutup; pengajuan lama tetap diproses di sini. "Tolak"
-// mengembalikan koin otomatis (sekali saja).
 function WithdrawTab({ onChanged }: { onChanged: () => void }) {
   const { toast, confirm } = useFeedback();
   const [rows, setRows] = useState<WithdrawalRow[]>([]);
@@ -951,7 +941,6 @@ function AdminKoinContent() {
   );
 }
 
-// Layout admin tidak memasang FeedbackProvider — halaman ini membawanya sendiri.
 export default function AdminKoinPage() {
   return (
     <FeedbackProvider>

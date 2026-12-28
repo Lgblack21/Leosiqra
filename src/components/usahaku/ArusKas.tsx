@@ -33,8 +33,6 @@ const label = (r: ArusRow): string =>
           : 'Uang kasir lebih'
         : (LABEL[r.type] ?? r.type);
 
-// Uang yang benar-benar masuk dan keluar kas usaha tiap bulan. Beda dengan laba: bon baru dihitung saat
-// dibayar, marketplace saat cair, dan setor/ambil uang pemilik ikut.
 export function ArusKas({ shopId, book }: { shopId: string; book: ShopBook }) {
   const { b, tr, trBebas, kat, tgl } = useTeks();
   const [data, setData] = useState<{ saldo: number; today: string; rows: ArusRow[] } | null>(null);
@@ -49,7 +47,6 @@ export function ArusKas({ shopId, book }: { shopId: string; book: ShopBook }) {
     return () => {
       alive = false;
     };
-    // `book` berubah tiap ada catatan baru → tarik ulang.
   }, [shopId, book]);
 
   if (!data)
@@ -68,7 +65,6 @@ export function ArusKas({ shopId, book }: { shopId: string; book: ShopBook }) {
   const m = bulan || kini;
   const awalData = data.rows[0]?.month ?? kini;
   const total = (f: (r: ArusRow) => boolean) => data.rows.filter(f).reduce((a, r) => a + r.total, 0);
-  // Saldo dihitung mundur dari saldo kas yang asli, jadi akhir bulan ini selalu sama dengan halaman Kas.
   const akhir = data.saldo - total((r) => r.month > m);
   const isi = data.rows.filter((r) => r.month === m && r.total !== 0);
   const awal = akhir - isi.reduce((a, r) => a + r.total, 0);

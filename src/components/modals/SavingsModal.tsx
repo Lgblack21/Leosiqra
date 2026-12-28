@@ -18,7 +18,6 @@ interface SavingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTransactionType?: 'Setoran' | 'Penarikan';
-  // Kategori/target yang langsung terpilih (mis. tombol "Setor" di kartu target).
   initialCategory?: string;
 }
 
@@ -88,7 +87,6 @@ export const SavingsModal = ({
     try {
       const selectedDate = new Date(formData.date);
       const displayDate = selectedDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-      // Kurs belum siap? Biarkan backend hitung ulang amountIDR, jangan kirim amount mentah.
       const canConvert = formData.currency === 'IDR' || Boolean(rates && rates[formData.currency] && rates['IDR']);
 
       const isPenarikan = formData.transactionType === 'Penarikan';
@@ -108,7 +106,6 @@ export const SavingsModal = ({
         displayDate: displayDate,
       });
 
-      // Saldo rekening (Setoran −, Penarikan +) diubah server di batch yang sama.
       onClose();
       setFormData({
         description: '',

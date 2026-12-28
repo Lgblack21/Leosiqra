@@ -44,6 +44,9 @@ replace reading the code.
   file is current truth. When in doubt, inspect via `wrangler d1 execute` rather than
   trusting `cloudflare/migrations/*.sql` alone.
 
+- **No explanatory comments in code** (Bos, 28 Dec 2026). Only comments that tools need (`eslint-disable`, `@ts-*`) stay.
+  Rules that must be kept live in `src/README.md` and `cloudflare/README.md`: read them before changing an area.
+
 ## Don't guess — the repo is the source of truth
 
 If you don't know whether something exists (a feature, an endpoint, a schema column,

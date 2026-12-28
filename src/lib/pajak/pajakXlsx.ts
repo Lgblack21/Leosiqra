@@ -2,8 +2,6 @@ import type { Workbook, Worksheet } from 'exceljs';
 import { NAMA_BULAN, ymdOf, type hitungSpt, type Tenggat, type UmkmBulan } from './rules';
 import type { TaxSettings } from './settings';
 
-// Excel Pajak Center (dimuat lewat import() saat tombol diklik). Build browser exceljs.
-
 const RP = '"Rp" #,##0;[Red]-"Rp" #,##0';
 const INDIGO = 'FF4F46E5';
 
@@ -37,7 +35,6 @@ export async function buildPajakXlsx(d: {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Leosiqra';
 
-  // ── SPT
   const ws = wb.addWorksheet('SPT Tahunan', { properties: { tabColor: { argb: INDIGO } } });
   ws.columns = [{ width: 46 }, { width: 22 }];
   ws.mergeCells('A1:B1');
@@ -78,7 +75,6 @@ export async function buildPajakXlsx(d: {
     if (b) r.font = { bold: true };
   });
 
-  // ── UMKM
   if (d.umkm) {
     const u = wb.addWorksheet('PPh final UMKM');
     u.columns = [{ width: 14 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 16 }, { width: 14 }];
@@ -109,7 +105,6 @@ export async function buildPajakXlsx(d: {
     u.views = [{ state: 'frozen', ySplit: 1 }];
   }
 
-  // ── Harta & utang
   const h = wb.addWorksheet('Harta & Utang');
   h.columns = [{ width: 34 }, { width: 18 }, { width: 20 }];
   head(h, 1, ['Harta', 'Jenis', 'Nilai']);
@@ -132,7 +127,6 @@ export async function buildPajakXlsx(d: {
     h.getRow(r).getCell(3).numFmt = RP;
   });
 
-  // ── Kalender
   const k = wb.addWorksheet('Kalender');
   k.columns = [{ width: 14 }, { width: 46 }, { width: 16 }, { width: 12 }];
   head(k, 1, ['Tanggal', 'Tenggat', 'Nominal', 'Status']);

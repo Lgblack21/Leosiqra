@@ -7,10 +7,6 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tawaran verifikasi 2 langkah. Daftar tidak lagi memaksa 2FA, jadi kartu ini
-// muncul di Beranda/Dashboard mulai 3 hari setelah user pertama terlihat di
-// perangkat ini, selama 2FA belum aktif. "Nanti saja" menyembunyikannya 30 hari.
-// Catatan disimpan per perangkat (localStorage) — cukup untuk pengingat lembut.
 const DAY = 86_400_000;
 const FIRST_SEEN_DELAY = 3 * DAY;
 const SNOOZE = 30 * DAY;
@@ -26,7 +22,6 @@ const writeNum = (key: string, value: number) => {
   try {
     localStorage.setItem(key, String(value));
   } catch {
-    /* storage diblokir — kartu cukup tampil lagi nanti */
   }
 };
 
@@ -38,7 +33,6 @@ export function SecurityNudge({ className }: { className?: string }) {
     let active = true;
     cloudflareApi<{ user?: { id?: string; twoFactorEnabled?: boolean; hasPassword?: boolean } | null }>('/api/auth/me')
       .then(({ user }) => {
-        // Akun Google tanpa password lokal: 2FA tidak melindungi apa pun di sini.
         if (!active || !user?.id || user.twoFactorEnabled || user.hasPassword === false) return;
         const now = Date.now();
         const seenKey = `leo-2fa-seen:${user.id}`;
@@ -51,7 +45,6 @@ export function SecurityNudge({ className }: { className?: string }) {
         setUserId(user.id);
       })
       .catch(() => {
-        /* pelengkap — gagal muat cukup disembunyikan */
       });
     return () => {
       active = false;

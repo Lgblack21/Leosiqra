@@ -1,9 +1,6 @@
 import type { Workbook, Worksheet } from 'exceljs';
 import { STOCK_PURCHASE_KIND, periodeLabel, saleLines, tglPanjang, todayWIB, type ShopReport, type Summary } from './shopReport';
 
-// Excel (.xlsx) laporan Usahaku. Dimuat lewat import() hanya saat tombol "Unduh Excel" diklik
-// (exceljs ±1 MB). Pakai build browser exceljs (tanpa polyfill Node).
-
 export const RP = '"Rp" #,##0;[Red]-"Rp" #,##0';
 export const argb = (hex: string) => `FF${hex.replace('#', '').toUpperCase()}`;
 
@@ -51,7 +48,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
   wb.creator = 'Leosiqra';
   wb.created = new Date();
 
-  // ── Ringkasan
   const ws = wb.addWorksheet('Ringkasan', { properties: { tabColor: { argb: argb(color) } } });
   ws.columns = [{ width: 30 }, { width: 24 }, { width: 4 }, { width: 26 }, { width: 20 }];
   ws.mergeCells('A1:E1');
@@ -95,7 +91,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     ws.getCell(`E${6 + i}`).numFmt = RP;
   });
 
-  // Laba dengan modal barang (HPP) — PRO, kalau ada modal tercatat.
   const h = s.hppInfo;
   let next = 5 + kpi.length + 1;
   if (pro && h.hasAny) {
@@ -157,7 +152,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     row.getCell(2).numFmt = RP;
   }
 
-  // ── Per jalur jualan
   if (s.channels.length > 1 || s.channels.some((x) => x.fee > 0)) {
     table(
       wb.addWorksheet('Per jalur'),
@@ -174,7 +168,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     );
   }
 
-  // ── Penjualan (satu baris per item)
   const sales = wb.addWorksheet('Penjualan');
   table(
     sales,
@@ -210,7 +203,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
   );
   sales.getColumn(1).numFmt = 'dd/mm/yyyy';
 
-  // ── Retur
   if (r.returs?.length) {
     const ret = wb.addWorksheet('Retur');
     table(
@@ -234,7 +226,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     ret.getColumn(1).numFmt = 'dd/mm/yyyy';
   }
 
-  // ── Produk
   table(
     wb.addWorksheet('Produk'),
     [
@@ -259,7 +250,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     color,
   );
 
-  // ── Biaya
   const exp = wb.addWorksheet('Biaya');
   table(
     exp,
@@ -276,7 +266,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
   );
   exp.getColumn(1).numFmt = 'dd/mm/yyyy';
 
-  // ── Per hari / bulan
   table(
     wb.addWorksheet(s.monthly ? 'Per bulan' : 'Per hari'),
     [
@@ -289,7 +278,6 @@ export async function buildShopXlsx(r: ShopReport, s: Summary, color: string, pr
     color,
   );
 
-  // ── Stok
   if (r.materials.length) {
     const names = new Map(r.materials.map((m) => [m.id, m.name]));
     const st = wb.addWorksheet('Stok');

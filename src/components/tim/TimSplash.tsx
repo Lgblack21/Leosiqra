@@ -3,9 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Animasi pembuka aplikasi Tim: logo lencana muncul membesar, kilau lewat, lalu memudar ke aplikasi.
-// Sekali per sesi (tiap kali aplikasi dibuka dari layar utama = sesi baru), tidak muncul lagi saat pindah layar.
-// Hormati "kurangi gerakan" di HP: tampil singkat tanpa animasi besar.
 const KEY = 'tim-splash';
 
 export function TimSplash() {
@@ -18,11 +15,10 @@ export function TimSplash() {
       sudah = sessionStorage.getItem(KEY) === '1';
       sessionStorage.setItem(KEY, '1');
     } catch {
-      // penyimpanan diblokir — tetap tampil sekali
     }
     if (sudah) return;
     const pelan = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- splash hanya diputuskan setelah membaca sessionStorage di browser
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFase('tampil');
     const t1 = window.setTimeout(() => setFase('pudar'), pelan ? 500 : 1500);
     const t2 = window.setTimeout(() => setFase('selesai'), pelan ? 800 : 2000);

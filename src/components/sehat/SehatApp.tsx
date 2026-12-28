@@ -10,8 +10,6 @@ import { CekView } from '@/components/sehat/CekView';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Sehatku — layar penuh seperti Ladangku: bar atas (kembali · judul tab · Leo) + menu melayang.
-// Tab di hash (#asuransi, #cek). Makan pindah ke Olahragaku (3.26.0) — #makan lama diarahkan ke sana.
 const TABS = [
   {
     id: 'asuransi',
@@ -58,7 +56,7 @@ export function SehatApp({ variant }: { variant: 'web' | 'app' }) {
       }
       if (TABS.some((t) => t.id === h)) setTab(h as TabId);
     };
-    read(); // hash baru terbaca di klien (static export)
+    read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, [router, variant]);
@@ -68,7 +66,6 @@ export function SehatApp({ variant }: { variant: 'web' | 'app' }) {
     try {
       window.history.replaceState(null, '', `${window.location.pathname}#${t}`);
     } catch {
-      /* abaikan */
     }
   };
   const [toast, setToast] = useState('');

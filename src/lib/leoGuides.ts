@@ -1,7 +1,3 @@
-// Popup Leo di halaman fitur: tiap halaman punya gaya Leo, materi singkat, dan pertanyaan sendiri.
-// Pertanyaan dijawab langsung di popup (POST /api/member/ai/chat dengan `page` — nilai `page`
-// WAJIB ada di AI_CHAT_PAGES di Worker supaya model tahu konteks halamannya).
-
 export type LeoGuideTopic = 'makan' | 'asuransi' | 'kesehatan' | 'cerita' | 'fokus' | 'ladang' | 'investasi';
 export type LeoAccessory = 'chef' | 'shield' | 'doctor' | 'beret' | 'headphones' | 'sprout' | 'glasses';
 
@@ -9,7 +5,7 @@ export type LeoGuide = {
   name: string;
   greeting: string;
   accessory: LeoAccessory;
-  accent: string; // gradien header popup
+  accent: string;
   facts: { emoji: string; title: string; body: string }[];
   questions: string[];
 };

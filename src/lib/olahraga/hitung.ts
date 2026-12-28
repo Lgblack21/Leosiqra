@@ -1,12 +1,9 @@
 import { AKTIVITAS, type FitProfile } from './types';
 
-// Olahragaku — hitungan tubuh dengan rumus tetap (bukan AI): konsisten, gratis, bisa diperiksa.
-// Dipakai web, app HP, dan (rilis berikutnya) Worker untuk membatasi angka dari AI.
-
-export const KKAL_PER_KG = 7700; // ≈ energi 1 kg lemak tubuh
+export const KKAL_PER_KG = 7700;
 export const DEFISIT_DEFAULT = 500;
-export const KALORI_MIN = { l: 1500, p: 1200 } as const; // batas bawah aman tanpa pengawasan dokter
-export const LAJU_MAKS_PER_MINGGU = 0.01; // turun maks 1% berat badan per minggu
+export const KALORI_MIN = { l: 1500, p: 1200 } as const;
+export const LAJU_MAKS_PER_MINGGU = 0.01;
 
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -14,23 +11,19 @@ export const umurDari = (birthYear: number, today = new Date()) => today.getFull
 
 export const imtDari = (kg: number, cm: number) => (kg > 0 && cm > 0 ? round(kg / (cm / 100) ** 2, 1) : null);
 
-// Kategori IMT dewasa Kemenkes (P2PTM) — sama dengan bmiClass di src/lib/healthChecks.ts (tab Cek Sehatku).
 export type KategoriImt = 'Kurus' | 'Normal' | 'Gemuk' | 'Obesitas';
 export const kategoriImt = (imt: number): KategoriImt =>
   imt < 18.5 ? 'Kurus' : imt <= 25 ? 'Normal' : imt <= 27 ? 'Gemuk' : 'Obesitas';
-export const OBESITAS_BERAT = 30; // dipakai untuk aturan latihan low-impact
+export const OBESITAS_BERAT = 30;
 
-// Lingkar perut berisiko (kriteria Asia): pria ≥ 90 cm, wanita ≥ 80 cm.
 export const perutBerisiko = (sex: 'l' | 'p', waistCm: number | null) =>
   waistCm ? waistCm >= (sex === 'l' ? 90 : 80) : null;
 
-// BMR Mifflin-St Jeor (kkal/hari saat istirahat).
 export const bmrDari = (p: Pick<FitProfile, 'sex' | 'weightKg' | 'heightCm'>, umur: number) =>
   Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * umur + (p.sex === 'l' ? 5 : -161));
 
 export const faktorAktivitas = (key: FitProfile['activity']) => AKTIVITAS.find((a) => a.key === key)?.faktor ?? 1.2;
 
-// Berat dengan IMT normal Kemenkes (18,5–25).
 export const rentangBeratNormal = (cm: number) => {
   const m2 = (cm / 100) ** 2;
   return { min: round(18.5 * m2, 1), max: round(25 * m2, 1) };
@@ -43,15 +36,15 @@ export type HasilHitung = {
   perutBerisiko: boolean | null;
   bmr: number;
   tdee: number;
-  turun: boolean; // target menurunkan berat badan
-  defisit: number; // kkal/hari yang benar-benar dipakai (setelah batas aman)
+  turun: boolean;
+  defisit: number;
   targetKalori: number;
   kaloriMin: number;
-  dibatasi: string | null; // kenapa target kalori/defisit diubah oleh batas aman
+  dibatasi: string | null;
   proteinG: { min: number; max: number };
   beratNormal: { min: number; max: number };
-  perkiraanMinggu: { min: number; max: number } | null; // ke berat target, rentang (bukan janji)
-  tanpaDefisit: string | null; // alasan tidak boleh defisit (hamil, < 18 th)
+  perkiraanMinggu: { min: number; max: number } | null;
+  tanpaDefisit: string | null;
 };
 
 export function hitung(p: FitProfile, today = new Date()): HasilHitung {
@@ -83,7 +76,6 @@ export function hitung(p: FitProfile, today = new Date()): HasilHitung {
   }
   const targetKalori = tdee - defisit;
 
-  // Protein dihitung dari berat acuan (berat target, atau batas atas berat normal kalau lebih berat dari itu).
   const acuan = Math.min(p.weightKg, p.goalKg ?? beratNormal.max);
   const proteinG = { min: Math.round(acuan * 1.2), max: Math.round(acuan * 1.6) };
 

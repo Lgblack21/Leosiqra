@@ -9,16 +9,10 @@ import { cn } from '@/lib/utils';
 import { INBOX_EVENT } from '@/lib/notifBank';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pintasan Kotak Masuk di samping lonceng. Angka = usulan
-// transaksi yang menunggu ditinjau; diambil ulang saat pindah halaman (paling
-// sering tiap 60 dtk) & saat tab aktif lagi. Gagal = tanpa angka.
 let lastFetch = 0;
 let lastCount = 0;
-// Semua tombol yang sedang tampil ikut diperbarui saat angka datang — termasuk kalau effect
-// sempat jalan ulang (hasil fetch pertama dulu terbuang & fetch kedua dilewati jeda 60 dtk).
 const listeners = new Set<(n: number) => void>();
 
-// variant "app" = ukuran & gaya tombol di header Beranda app HP (samping lonceng).
 export function InboxButton({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const { tr } = useTeks();
   const pathname = usePathname();

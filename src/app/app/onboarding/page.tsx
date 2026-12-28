@@ -19,7 +19,6 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const toApp = () => router.replace('/app');
-  // Dibuka di browser → arahkan memasang aplikasi dulu (bisa dilewati). Di PWA/APK langsung masuk.
   const selesai = () => (isAppMode() ? toApp() : setStep('pasang'));
 
   return (
@@ -27,7 +26,6 @@ export default function OnboardingPage() {
       {step === 'welcome' && <WelcomeStep onNext={() => setStep('wallet')} />}
       {step === 'wallet' && <FirstWalletStep onDone={() => (loadGuest() ? setStep('carry') : selesai())} />}
       {step === 'carry' && (
-        // Datang dari /mulai: simpan pilihan + tawarkan catatan pertama & notifikasi.
         <div className="px-6 pt-12">
           <p className="fs-14 font-semibold text-slate-500 dark:text-slate-400">{tr('Rekening siap')}</p>
           <h1 className="mt-1.5 fsh-34 leading-[1.05] font-black tracking-[-0.03em] text-slate-900 dark:text-white">

@@ -1,7 +1,5 @@
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// Sehatku › Asuransi (Worker: /api/member/health/*, migrasi 0038).
-
 export type PolicyKind = 'kesehatan' | 'jiwa' | 'kritis' | 'kantor' | 'lainnya';
 export type PolicyPeriod = 'bulanan' | 'triwulan' | 'semester' | 'tahunan' | 'sekali';
 export type ClaimStatus = 'diajukan' | 'disetujui' | 'ditolak' | 'cair';

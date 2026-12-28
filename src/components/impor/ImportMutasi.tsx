@@ -45,8 +45,6 @@ import { CategorySelect } from '@/components/CategorySelect';
 import { useFeedback } from '@/components/ui/Feedback';
 import { TeksBebas, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Impor = riwayat: saldo rekening tidak berubah. Semua baris ditinjau dulu; hanya yang dicentang tersimpan.
-
 type Template = 'auto' | 'bca' | 'ai';
 type Draft = ImportRow & { key: number; include: boolean; duplicate: boolean };
 
@@ -319,7 +317,6 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
 
   const account = accounts.find((a) => a.id === accountId);
 
-  // Baris hasil baca → draf tinjauan; yang sudah ada di rekening tidak dicentang.
   const applyRows = useCallback(
     async (parsed: ParsedRow[], forAccount: string) => {
       const valid = parsed.filter((r) => r.date && r.amount > 0);
@@ -349,7 +346,6 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
     [toast, tr],
   );
 
-  // Ganti rekening saat meninjau → cek dobel ulang terhadap rekening baru.
   useEffect(() => {
     if (!accountId || !drafts?.length) return;
     let alive = true;
@@ -370,11 +366,9 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat rekening berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId]);
 
-  // PDF terkunci menunggu kata sandi. Sandi hanya di state lokal, dikosongkan
-  // setelah dipakai — tidak dikirim ke server.
   const [pdfLock, setPdfLock] = useState<{ files: File[]; wrong: boolean } | null>(null);
   const [pdfPassword, setPdfPassword] = useState('');
 
@@ -766,9 +760,7 @@ export function ImportMutasi({ inPanel = false }: { inPanel?: boolean }) {
                 <DraftRow key={d.key} draft={d} currency={account?.currency} onChange={(p) => patchDraft(d.key, p)} />
               ))}
             </ul>
-            {/* fixed (bukan sticky): pembungkus layout memakai overflow-x-hidden. Offset kiri = lebar sidebar. */}
             {!inPanel && <div className="h-20" aria-hidden />}
-            {/* Di pop-up Pengaturan: sticky di dalam area gulir panel. */}
             <div
               className={
                 inPanel

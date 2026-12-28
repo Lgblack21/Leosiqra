@@ -37,12 +37,6 @@ import { HeaderSlot } from '@/components/Header';
 import { BulkActionBar, BulkCategorySheet } from '@/components/transactions/BulkBar';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Riwayat transaksi: semua transaksi dikelompokkan per hari, dengan filter
-// periode, jenis, kategori, dompet, pencarian, dan ekspor CSV.
-// Catatan Hutang/Piutang (type "debt") bukan arus kas — dampak kasnya sudah
-// punya baris pemasukan/pengeluaran sendiri, jadi tidak ditampilkan di sini
-// (halaman Hutang & Piutang yang menampilkannya).
-
 type Period = 'bulan' | '30' | '90' | 'tahun' | 'semua' | 'tanggal';
 type Kind = 'semua' | 'pengeluaran' | 'pemasukan' | 'transfer';
 type Sort = 'terbaru' | 'terlama' | 'terbesar';
@@ -63,7 +57,6 @@ const KINDS: { id: Kind; label: Teks }[] = [
 const PAGE = 60;
 
 const idr = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
-// Nominal kartu ringkasan: ringkas di HP (kartu sempit), lengkap di desktop.
 const Amount = ({ value }: { value: number }) => {
   const { b, ringkas } = useTeks();
   const n = Math.abs(value);
@@ -82,16 +75,12 @@ const Amount = ({ value }: { value: number }) => {
 };
 const isIncoming = (t: Transaction) =>
   isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
-// Transfer/top up, setor tabungan & beli/jual investasi: memindah uang sendiri,
-// bukan belanja/penghasilan (investasi lewat isInvestmentFlow, sama dengan Worker).
 const isMove = (t: Transaction) => (t.type !== 'pemasukan' && t.type !== 'pengeluaran') || isInvestmentFlow(t);
 const isSpend = (t: Transaction) => t.type === 'pengeluaran' && !isMove(t);
 const isEarn = (t: Transaction) => t.type === 'pemasukan' && !isMove(t);
 const titleOf = (t: Transaction) => t.note || t.subCategory || t.category || 'Transaksi';
 const dayKey = (d: Date) => toLocalDateString(d);
 
-// Sel CSV: kutip ganda di-escape; teks yang diawali = + - @ diberi ' supaya
-// tidak dieksekusi sebagai rumus saat dibuka di Excel/Sheets.
 const csvCell = (v: string | number) => {
   if (typeof v === 'number') return String(v);
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
@@ -109,7 +98,6 @@ export default function DailyTransactionLogPage() {
   useCategoryStyles();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  // transaksi → id foto struk pertama (ikon 📎). Gagal/belum aktif = tanpa ikon.
   const [attachments, setAttachments] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -134,14 +122,12 @@ export default function DailyTransactionLogPage() {
   const [accountId, setAccountId] = useState('');
   const [tag, setTag] = useState('');
   const [tagEditId, setTagEditId] = useState<string | null>(null);
-  // HP: filter dilipat & aksi baris muncul saat baris diketuk.
   const [showFilters, setShowFilters] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
   const { tags: tagsPref, colorOf } = useTags();
   const [sort, setSort] = useState<Sort>('terbaru');
   const [shown, setShown] = useState(PAGE);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  // Mode Pilih: pilih banyak transaksi → pindah kategori / hapus sekaligus.
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState<string | null>(null);
@@ -173,21 +159,17 @@ export default function DailyTransactionLogPage() {
     };
   }, []);
 
-  // Daftar baru tiap filter berubah → mulai lagi dari halaman pertama.
   useEffect(() => {
     setShown(PAGE);
   }, [period, pickedDate, kind, category, accountId, tag, sort, searchQuery]);
 
-  // Tautan dari Laporan/Rekening: ?kategori=…&rekening=…&periode=bulan|tahun|semua|tanggal=YYYY-MM-DD|jenis=transfer
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const kat = params.get('kategori');
     const per = params.get('periode');
     const rek = params.get('rekening');
     const tg = params.get('tag');
-    // Dari kalender Laporan: ?tanggal=YYYY-MM-DD → filter satu hari.
     const tgl = params.get('tanggal');
-    // Halaman Transfer & Top Up lama → ?jenis=transfer.
     if (params.get('jenis') === 'transfer') setKind('transfer');
     if (tgl && /^\d{4}-\d{2}-\d{2}$/.test(tgl)) {
       const [y, m, d] = tgl.split('-').map(Number);
@@ -277,8 +259,6 @@ export default function DailyTransactionLogPage() {
   const totalIn = useMemo(() => filtered.filter(isEarn).reduce((s, t) => s + idr(t), 0), [filtered]);
   const totalMove = useMemo(() => filtered.filter(isMove).length, [filtered]);
 
-  // Pilihan hanya untuk yang sedang terlihat di filter — ganti filter = yang
-  // tersembunyi dilepas, supaya tidak ada yang ikut terhapus tanpa terlihat.
   useEffect(() => {
     setSelected((prev) => {
       if (prev.size === 0) return prev;
@@ -335,9 +315,6 @@ export default function DailyTransactionLogPage() {
         ? null
         : tr('Pilih hanya pengeluaran atau hanya pemasukan untuk pindah kategori (transfer & investasi tidak bisa).');
 
-  // Hapus satu per satu lewat endpoint yang sama dengan hapus biasa (saldo
-  // dibalik di server). Transfer ikut menghapus pasangannya — id yang sudah
-  // terhapus dilewati supaya saldo tidak dibalik dua kali.
   const bulkDelete = async () => {
     const list = selectedTx;
     if (list.length === 0) return;
@@ -401,7 +378,6 @@ export default function DailyTransactionLogPage() {
     }
   };
 
-  // Dikelompokkan per hari (urutan "terbesar" tidak dikelompokkan supaya urutannya tetap terlihat).
   const groups = useMemo(() => {
     const visible = filtered.slice(0, shown);
     if (sort === 'terbesar') return [{ key: 'all', label: tr('Nominal terbesar'), items: visible, out: 0, in: 0 }];
@@ -439,8 +415,6 @@ export default function DailyTransactionLogPage() {
     if (!tx.id) return;
     const ok = await confirm({
       title: tr('Hapus transaksi ini?'),
-      // Sesuai handleDeleteTransaction di worker: pemasukan/pengeluaran &
-      // transfer dibalikkan saldonya; transfer ikut menghapus sisi pasangannya.
       message:
         tx.type === 'transfer' || tx.type === 'topup'
           ? tr(
@@ -589,7 +563,6 @@ export default function DailyTransactionLogPage() {
         </p>
       )}
 
-      {/* Cari + filter (HP: dilipat di balik tombol Filter) */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1 md:max-w-[340px]">
@@ -648,7 +621,6 @@ export default function DailyTransactionLogPage() {
             showFilters ? 'flex' : 'hidden md:flex',
           )}
         >
-          {/* Jenis (HP saja; di desktop ada segmented di atas) */}
           <div className="flex shrink-0 rounded-full bg-slate-200/60 p-0.5 md:hidden">
             {KINDS.map((k) => (
               <button

@@ -4,19 +4,6 @@ import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { APP_BUILD, APP_VERSION } from '@/lib/version';
 
-// PWA yang terpasang (Leosiqra, Input Cepat, Olahragaku, Tim) dan APK sering
-// tidak benar-benar ditutup: HP cuma menyembunyikannya, jadi saat dibuka lagi
-// yang tampil masih JS lama di memori — desain lama, padahal deploy baru sudah
-// live. Next.js juga pindah halaman tanpa memuat ulang, jadi tidak pernah ada
-// kesempatan mengambil HTML baru.
-//
-// Solusinya: build menulis /versi.json (scripts/tulis-versi-json.mjs). Komponen
-// ini membacanya saat app dibuka, saat kembali ke depan, dan tiap 10 menit.
-// Kalau beda dengan versi yang dibundel di JS ini:
-// - app baru dibuka / baru kembali ke depan & user tidak sedang mengetik →
-//   langsung dimuat ulang (tidak ada yang hilang);
-// - selain itu → tampil tombol "Muat ulang" supaya isian yang sedang diketik aman.
-
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const RELOAD_KEY = 'leosiqra_version_reload';
 
@@ -25,13 +12,10 @@ type Remote = { version?: unknown; build?: unknown };
 const isNewer = (remote: Remote) => {
   if (typeof remote.version !== 'string' || !remote.version) return false;
   if (remote.version !== APP_VERSION) return true;
-  // Deploy ulang versi yang sama cuma menaikkan nomor build. Build lokal tanpa nomor diabaikan.
   const build = typeof remote.build === 'string' ? remote.build : '';
   return Boolean(build && APP_BUILD && build !== APP_BUILD);
 };
 
-// "Sedang mengetik" = kolom yang fokus sudah berisi. Kolom kosong yang fokus
-// otomatis (mis. nominal di Input Cepat) tidak dihitung — tidak ada yang hilang.
 const isTyping = () => {
   const el = document.activeElement as HTMLElement | null;
   if (!el) return false;
@@ -47,14 +31,11 @@ export default function VersionWatcher() {
   const [updateReady, setUpdateReady] = useState(false);
 
   useEffect(() => {
-    // Saat dev (next dev) tidak ada versi.json & tiap simpan file memicu HMR — tidak perlu.
     if (process.env.NODE_ENV !== 'production') return;
 
     let checking = false;
     let lastCheck = 0;
 
-    // Muat ulang sekali per versi target. Kalau sesudah reload versinya masih
-    // "beda" (mis. CDN belum rata), jangan reload berulang — cukup tampilkan tombol.
     const tryReload = (target: string) => {
       try {
         const raw = sessionStorage.getItem(RELOAD_KEY);
@@ -82,7 +63,6 @@ export default function VersionWatcher() {
         if (allowAutoReload && !isTyping() && tryReload(target)) return;
         setUpdateReady(true);
       } catch {
-        // offline / file belum ada — coba lagi lain kali
       } finally {
         checking = false;
       }

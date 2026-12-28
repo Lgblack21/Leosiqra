@@ -10,8 +10,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 type Tab = 'tafsir' | 'kata' | 'catatan';
 type Kata = { ar: string; latin: string; arti: string };
 
-// Kata per kata: API publik quran.com (arti per kata berbahasa Inggris — terjemahan per kata
-// berbahasa Indonesia belum tersedia di sumbernya). Disimpan di memori selama sesi.
 const kataCache = new Map<string, Promise<Kata[]>>();
 const loadKata = (k: string) => {
   let p = kataCache.get(k);
@@ -48,7 +46,6 @@ const loadKata = (k: string) => {
   return p;
 };
 
-// "Pelajari" satu ayat: tafsir ringkas (Al-Mukhtasar), kata per kata, dan catatan pribadi.
 export function PelajariQuran({
   meta,
   a,

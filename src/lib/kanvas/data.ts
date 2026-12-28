@@ -4,15 +4,13 @@ import type { NetWorth } from '@/lib/netWorth';
 import { isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 import { teksId, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Angka "Dari catatanmu" untuk Kanvas. Aturan sama dengan Ringkasan: beli investasi, transfer,
-// dan hutang/piutang bukan pemasukan/pengeluaran.
 export type Metrics = {
   ready: boolean;
-  months: number; // jumlah bulan penuh yang dipakai untuk rata-rata (0–3)
+  months: number;
   incomeAvg: number;
   expenseAvg: number;
   leftAvg: number;
-  saveRate: number | null; // 0–1
+  saveRate: number | null;
   topExpenses: { name: string; avg: number }[];
   cash: number;
   savings: number;
@@ -24,12 +22,11 @@ export type Metrics = {
   hutang: number;
   liabilities: number;
   net: number;
-  liquid: number; // kas & rekening (tanpa kartu kredit) + tabungan + deposito
+  liquid: number;
   deposito: number;
   emergencyMonths: number | null;
-  // Rata-rata per bulan, dipecah untuk tabel Arus Kas Keluarga.
   split: { kebutuhan: number; cicilan: number; investasi: number; sosial: number };
-  readyFrom: Date; // tanggal 1 bulan depan — kapan rata-rata bulan penuh pertama tersedia
+  readyFrom: Date;
   debts: { name: string; remaining: number }[];
 };
 
@@ -45,7 +42,6 @@ const lastFullMonths = (now: Date, n: number) =>
   Array.from({ length: n }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() - 1 - i, 1)));
 
 export function computeMetrics(transactions: Transaction[], nw: NetWorth | null, now = new Date()): Metrics {
-  // Rata-rata 3 bulan penuh terakhir; bulan tanpa catatan sama sekali tidak ikut dihitung.
   const months = lastFullMonths(now, 3);
   const active = months.filter((m) => transactions.some((t) => (isSpend(t) || isIncome(t)) && monthKey(t.date) === m));
   const n = active.length;
@@ -109,14 +105,12 @@ export function computeMetrics(transactions: Transaction[], nw: NetWorth | null,
   };
 }
 
-// ── Arus uang: sumber pemasukan → rekening → kategori pengeluaran ──────────
 export type FlowPeriod = 'bulan' | 'bulan-lalu' | '3-bulan';
 export type FlowNode = { id: string; col: 0 | 1 | 2; label: string; value: number; sub?: string };
 export type FlowLink = { from: string; to: string; value: number };
 export type Flow = { nodes: FlowNode[]; links: FlowLink[]; income: number; expense: number; label: string };
 
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-/** Nama bulan pendek ("Agu"), ikut bahasa. */
 export const namaBulan = (i: number, t: AlatTeks) => (t.b === 'id' ? MONTH[i] : t.bln(i));
 const bulanTahun = (d: Date, t: AlatTeks) =>
   t.b === 'id' ? `${MONTH[d.getMonth()]} ${d.getFullYear()}` : t.tgl(d, { month: 'short', year: 'numeric' });
@@ -146,7 +140,6 @@ export function computeFlow(
   const inc = transactions.filter((t) => isIncome(t) && inRange(t));
   const exp = transactions.filter((t) => isSpend(t) && inRange(t));
 
-  // Kategori kecil digabung ke "Lainnya" supaya diagram tetap terbaca.
   const topKeys = (list: Transaction[], key: (t: Transaction) => string, max: number) => {
     const m = new Map<string, number>();
     list.forEach((t) => m.set(key(t), (m.get(key(t)) ?? 0) + idr(t)));
@@ -188,7 +181,6 @@ export function computeFlow(
     bump(o, 2, o.slice(4), idr(t));
     link(r, o, idr(t));
   }
-  // Nilai rekening = yang lebih besar dari masuk/keluar lewat rekening itu.
   for (const n of nodes.values()) {
     if (n.col !== 1) continue;
     const ins = [...links.values()].filter((l) => l.to === n.id).reduce((s, l) => s + l.value, 0);
@@ -221,11 +213,9 @@ export const short = (n: number) => {
   if (a >= 1e3) return `${sign}${Math.round(a / 1e3).toLocaleString('id-ID')} rb`;
   return `${sign}${Math.round(a)}`;
 };
-/** "masuk 12 jt · keluar 5 jt" */
 export const masukKeluar = (masuk: number, keluar: number, t: AlatTeks) => {
   const [a, b] = [pendek(masuk, t), pendek(keluar, t)];
   return t.b === 'id' ? `masuk ${a} · keluar ${b}` : `${t.tr('Masuk {a}', { a })} · ${t.tr('Keluar {a}', { a: b })}`;
 };
-/** Seperti short(), ikut bahasa: "1,5 jt" / "Rp1.5M" / "Rp150万". */
 export const pendek = (n: number, t: AlatTeks) => (t.b === 'id' ? short(n) : t.ringkas(Math.round(n)));
 export const rp = (n: number) => `${n < 0 ? '−' : ''}Rp${Math.round(Math.abs(n)).toLocaleString('id-ID')}`;

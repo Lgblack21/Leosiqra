@@ -3,14 +3,13 @@ import { L } from './bahasa';
 import type { Alat } from './inti';
 import { geserHari, jamWIB, saatWIB, tanggalWIB } from './jam';
 
-// Transaksi contoh yang tumbuh sendiri: tiap tanggal punya 1–2 catatan, selalu sama untuk tanggal yang sama.
 export const HARI_RIWAYAT = 185;
 
 export type KunciRekening = 'bank' | 'gopay' | 'tunai' | 'kartu';
 type Tempat = { lat: number; lng: number; nama: string; alamat: string };
 type Catatan = {
   jenis: 'keluar' | 'masuk' | 'pindah';
-  jam: number; // menit sejak 00.00 WIB
+  jam: number;
   nominal: number;
   dari: KunciRekening;
   ke?: KunciRekening;
@@ -60,7 +59,6 @@ const bulanan = (tgl: string, r: R): Catatan | null => {
         ? { jenis: 'masuk', jam: jam(15, 40), nominal: r.antara(1_500_000, 2_800_000, 50_000), dari: 'bank', kategori: 'Usaha & Freelance', sub: 'Proyek', catatan: L('Proyek desain logo', 'Logo design project', '标志设计项目') }
         : { jenis: 'masuk', jam: jam(9, 0), nominal: r.antara(45_000, 90_000, 500), dari: 'bank', kategori: 'Hasil Investasi', sub: 'Dividen', catatan: L('Dividen saham', 'Stock dividend', '股票分红') };
     case 22:
-      // Nominalnya sebagian besar tagihan saat itu, dihitung ketika dicatat.
       return { jenis: 'pindah', jam: jam(19, 30), nominal: 0, dari: 'bank', ke: 'kartu', catatan: L('Bayar kartu kredit', 'Credit card payment', '还信用卡') };
     case 1:
       return { jenis: 'masuk', jam: jam(6, 15), nominal: 12_500_000, dari: 'bank', kategori: 'Gaji', sub: 'Gaji Bulanan', catatan: L('Gaji bulanan', 'Monthly salary', '月薪') };
@@ -114,7 +112,6 @@ export const catatanTanggal = (tgl: string): Catatan[] => {
   return hasil.sort((a, b) => a.jam - b.jam);
 };
 
-/** Isi semua tanggal yang belum tercatat sampai hari ini. Yang sudah dihapus pengunjung tidak dimunculkan lagi. */
 export async function lengkapiHarian({ kirim, sql, baca, pada }: Alat) {
   sql('CREATE TABLE IF NOT EXISTS demo_harian (tgl TEXT, ke INTEGER, PRIMARY KEY (tgl, ke))');
   const today = tanggalWIB();
@@ -129,7 +126,6 @@ export async function lengkapiHarian({ kirim, sql, baca, pada }: Alat) {
       if (sudah.has(`${tgl}/${ke}`)) continue;
       let menit = c.jam;
       if (tgl === today && menit > kini) {
-        // Hari ini minimal satu catatan sudah ada; yang kedua muncul saat jamnya tiba.
         if (ke > 0) continue;
         menit = kini;
       }
@@ -139,7 +135,6 @@ export async function lengkapiHarian({ kirim, sql, baca, pada }: Alat) {
         await catat(tgl, c);
         baru++;
       } catch (e) {
-        // Rekeningnya bisa saja sudah dihapus pengunjung: hari itu dilewati.
         console.warn('demo harian', tgl, e);
       }
     }

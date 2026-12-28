@@ -53,17 +53,13 @@ import { usePlan } from '@/lib/usePlan';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Leosiqra tidak meng-host halaman publik; website dibuat user sendiri, lalu AI bisa membaca daftar harganya.
-
 const STARTERS = ['Masakan rumahan', 'Desain', 'Les privat', 'Preloved', 'Kerajinan', 'Foto', 'Top up game'] as const;
 const STAGES = ['Rencana', 'Katalog', 'Online', 'Jualan'] as const;
-// Toko dibuka di layar Usahaku (Beranda · Kasir · Stok · Laporan); #kasir langsung ke kasir.
 export const usahakuHref = (variant: 'web' | 'app', id: string, tab?: 'kasir' | 'laporan' | 'stok') =>
   `${variant === 'app' ? '/app' : ''}/usahaku?id=${encodeURIComponent(id)}${tab ? `#${tab}` : ''}`;
 export const kasirHref = (variant: 'web' | 'app', id: string) => usahakuHref(variant, id, 'kasir');
 export const monthKey = (d: Date | string) => toLocalDateString(new Date(d)).slice(0, 7);
 export const amt = (t: Transaction) => Number(t.amountIDR) || Number(t.amount) || 0;
-/** Ringkas: Rp45 rb, Rp1,2 jt, −Rp125 rb (minus ikut diringkas supaya tidak terpotong). */
 export const short = shortRp;
 export const stageOf = (s: Shop, sales: number) =>
   sales > 0 ? 3 : s.promotedAt || s.linkUrl ? 2 : s.contactWa && s.products.length ? 1 : 0;
@@ -101,7 +97,6 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
     void loadTx();
     const u1 = subscribeToCollectionChanges('shops', load);
     const u2 = subscribeToCollectionChanges('transactions', loadTx);
-    // AI-mu menyimpan lewat MCP di tab lain → muat ulang saat kembali ke tab ini.
     const onFocus = () => {
       if (document.visibilityState === 'visible') void load();
     };
@@ -114,7 +109,6 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
     };
   }, []);
 
-  // Penjualan per usaha (pemasukan) — dipakai untuk tahap toko & rincian, bukan untuk angka di daftar.
   const salesBy = useMemo(() => {
     const m = new Map<string, Transaction[]>();
     for (const t of tx) {
@@ -186,7 +180,6 @@ export function UsahaView({ variant, onToast }: { variant: 'web' | 'app'; onToas
         </section>
       ) : (
         <>
-          {/* Daftar toko: sengaja tanpa angka uang — angka ada di dalam tiap toko (Ringkasan & Laporan). */}
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="fs-12 font-bold uppercase tracking-[0.14em] text-slate-400">{tr('Toko kamu')}</p>
@@ -328,7 +321,6 @@ function StageBar({ stage, className }: { stage: number; className?: string }) {
   );
 }
 
-// ── Ide usaha: disusun AI MILIK PENGGUNA (MCP create_shop), bukan AI Leosiqra ──
 function IdeaFlow({
   onSaved,
   onToast,
@@ -408,8 +400,6 @@ Susun 3 rencana usaha kecil yang realistis & legal di Indonesia, SEMUA di bidang
   );
 }
 
-// Usaha yang sudah berjalan (mis. "CXA Store") — tanpa ide AI; produk diisi manual
-// atau dibaca dari website di detail usaha.
 const SHOP_EMOJIS = ['🏪', '🎮', '💎', '🍰', '👕', '📱', '🎨', '📚', '🛠️', '🌿'];
 function DirectShopForm({ onBack, onSaved }: { onBack: () => void; onSaved: (id: string, name: string) => void }) {
   const { tr, trBebas } = useTeks();
@@ -608,9 +598,6 @@ function PlanCard({
   );
 }
 
-// ── Detail usaha ─────────────────────────────────────────────────────────────
-// Kelola usaha (kontak, produk, katalog, website). kasirLink = tombol ke halaman kasir;
-// tanpa kasirLink (dibuka DARI kasir) ringkasan penjualan disembunyikan.
 export function ShopDetail({
   shop,
   sales,
@@ -622,7 +609,6 @@ export function ShopDetail({
 }: {
   shop: Shop;
   sales: Transaction[];
-  /** Hanya tampilkan satu bagian (tab Pengaturan Usahaku). Kosong = semua. */
   bagian?: 'toko' | 'produk' | 'website';
   kasirLink?: string;
   onToast: (m: string) => void;
@@ -668,7 +654,6 @@ export function ShopDetail({
       }
       markPromoted();
     } catch {
-      /* dibatalkan */
     }
   };
   const remove = async () => {
@@ -967,9 +952,6 @@ function ContactForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: strin
   );
 }
 
-// ── Website: bikin sendiri di Pabrik.AI (brief dari Usahaku) atau tempel situs yang
-// sudah ada → AI MILIK PENGGUNA membaca semua halaman produk/game & menyimpan
-// katalog lewat MCP set_shop_products (tidak memakai AI Leosiqra).
 function WebsiteSection({
   shop,
   editing,
@@ -1188,8 +1170,8 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
       price: String(p.price),
       group: p.group ?? '',
       resellerPrice: p.resellerPrice ? String(p.resellerPrice) : '',
-      cost: '', // harga modal manual (PRO) — dimuat dari /costs, disimpan terpisah dari katalog
-      cost0: '', // nilai awal: hanya modal yang berubah yang dikirim
+      cost: '',
+      cost0: '',
       costKey: `${p.group ?? ''}|${p.name}`,
       sku: p.sku ?? '',
       barcode: p.barcode ?? '',
@@ -1198,13 +1180,12 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
     })),
   );
   const [cari, setCari] = useState('');
-  const [rinci, setRinci] = useState<number | null>(null); // baris yang membuka kode & varian
+  const [rinci, setRinci] = useState<number | null>(null);
   const [varianBaru, setVarianBaru] = useState('');
   const [pindai, setPindai] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const isPro = usePlan();
-  // Harga modal: manual (bisa diubah) + perkiraan dari resep (placeholder). null = belum dimuat/tidak aktif.
   const [costs, setCosts] = useState<{ ready: boolean; recipe: Record<string, number> } | null>(null);
   useEffect(() => {
     if (!isPro) return;
@@ -1229,7 +1210,6 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
           : p,
       ),
     );
-  // Satu produk → beberapa varian: harga, kategori, foto ikut disalin; tiap varian punya stok, modal, dan kode sendiri.
   const buatVarian = (i: number) => {
     const asal = list[i];
     const base = (asal.variant.trim() ? asal.base : asal.name).trim().slice(0, 60);
@@ -1243,7 +1223,6 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
     if (list.length + baru.length > PRODUCTS_MAX) return setError(tr('Maksimal {n} produk, termasuk varian.', { n: PRODUCTS_MAX }));
     setError('');
     const rows = baru.map((v) => ({ ...asal, name: nama(v), base, variant: v, sku: '', barcode: '', cost0: '', costKey: '' }));
-    // Produk asal tetap ada kalau sudah pernah disimpan: riwayat & stoknya menempel di nama lamanya.
     const ganti = !asal.variant.trim() && !asal.costKey;
     setList((l) => [...l.slice(0, ganti ? i : i + 1), ...rows, ...l.slice(i + 1)]);
     setVarianBaru('');
@@ -1254,7 +1233,6 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
     return !q || !p.name || `${p.group} ${p.name} ${p.sku} ${p.barcode}`.toLowerCase().includes(q);
   };
   const groups = [...new Set(list.map((p) => p.group.trim()).filter(Boolean))];
-  // Foto produk: diunggah ke Cloudinary (sama seperti logo toko), yang disimpan cuma tautannya.
   const [photoAt, setPhotoAt] = useState<number | null>(null);
   const [uploading, setUploading] = useState<number | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -1293,7 +1271,6 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
     setBusy(true);
     try {
       await shopService.update(shop.id, { products });
-      // Harga modal (PRO) disimpan terpisah — tidak ikut katalog yang dilihat tim. Kosong = hapus.
       if (isPro && costs?.ready) {
         const entries = list
           .filter((p) => p.name.trim())
@@ -1544,7 +1521,6 @@ function ProductsForm({ shop, onDone, onCancel }: { shop: Shop; onDone: (m: stri
   );
 }
 
-// Warna avatar kategori (kelas literal untuk Tailwind).
 const GROUP_TONES = [
   'bg-orange-100 text-orange-700',
   'bg-sky-100 text-sky-700',
@@ -1567,7 +1543,6 @@ export const initials = (g: string) =>
     .toUpperCase() || '•';
 export const productLabel = (p: ShopProduct) => (p.group ? `${p.group} · ${p.name}` : p.name).slice(0, 80);
 
-// Gambar katalog 1080×1350 (canvas di HP — tanpa server, tanpa halaman publik).
 async function catalogImage(s: Shop): Promise<Blob> {
   const W = 1080,
     H = 1350;

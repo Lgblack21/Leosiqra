@@ -1,13 +1,5 @@
 'use client';
 
-// Musik & suasana untuk "Fokus bareng Leo" — DIBUAT LANGSUNG di browser (Web Audio),
-// bukan file lagu: 100% bebas royalti, tanpa unduhan, tanpa server.
-//   lofi  : piano elektrik (akor jazz ii–V–I), bass, drum lembut ber-swing, desis piringan hitam
-//   hujan : rintik (noise tersaring) + tetes acak + gemuruh rendah
-//   ombak : brown noise dengan naik-turun pelan seperti ombak
-//   noise : brown noise lembut (penutup suara sekitar)
-// Browser hanya mengizinkan suara setelah ada sentuhan/klik → play() dipanggil dari tombol.
-
 export type FocusTrack = 'lofi' | 'hujan' | 'ombak' | 'noise';
 export const FOCUS_TRACKS: { id: FocusTrack; label: string; desc: string; emoji: string }[] = [
   { id: 'lofi', label: 'Lo-fi', desc: 'Piano santai & beat pelan', emoji: '🎹' },
@@ -21,18 +13,17 @@ type Listener = () => void;
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
-// Progresi 8 birama (Dm9–G13–Cmaj9–Am9 / Fmaj9–Em7–Dm9–G13), voicing di oktaf tengah.
 const PROGRESSION: { root: number; notes: number[] }[] = [
-  { root: 38, notes: [53, 57, 60, 64] }, // Dm9
-  { root: 43, notes: [53, 59, 64, 65] }, // G13
-  { root: 36, notes: [52, 55, 59, 62] }, // Cmaj9
-  { root: 45, notes: [55, 60, 64, 67] }, // Am9
-  { root: 41, notes: [52, 57, 60, 64] }, // Fmaj9
-  { root: 40, notes: [50, 55, 59, 62] }, // Em7
-  { root: 38, notes: [53, 57, 60, 64] }, // Dm9
-  { root: 43, notes: [53, 59, 64, 65] }, // G13
+  { root: 38, notes: [53, 57, 60, 64] },
+  { root: 43, notes: [53, 59, 64, 65] },
+  { root: 36, notes: [52, 55, 59, 62] },
+  { root: 45, notes: [55, 60, 64, 67] },
+  { root: 41, notes: [52, 57, 60, 64] },
+  { root: 40, notes: [50, 55, 59, 62] },
+  { root: 38, notes: [53, 57, 60, 64] },
+  { root: 43, notes: [53, 59, 64, 65] },
 ];
-const PENTA = [69, 72, 74, 76, 79, 81]; // melodi tipis di atas akor (A minor pentatonik)
+const PENTA = [69, 72, 74, 76, 79, 81];
 
 class FocusAudioEngine {
   private ctx: AudioContext | null = null;
@@ -111,12 +102,10 @@ class FocusAudioEngine {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
-    // Mulai dari titik acak supaya sambungan loop tidak terdengar berulang.
     src.start(ctx.currentTime, Math.random() * buf.duration);
     return src;
   }
 
-  /** Mulai (atau ganti) suasana. Harus dipanggil dari sentuhan/klik pertama kali. */
   play(track: FocusTrack, volume = this._volume) {
     const ctx = this.ensure();
     if (!ctx || !this.master) return;
@@ -175,7 +164,6 @@ class FocusAudioEngine {
     this.emit();
   }
 
-  /** Bunyi lonceng lembut (akhir sesi). delaySec > 0 = dijadwalkan (tetap tepat waktu walau tab di belakang). */
   chime(delaySec = 0) {
     const ctx = this.ensure();
     if (!ctx) return;
@@ -216,7 +204,6 @@ class FocusAudioEngine {
     };
   }
 
-  // ── Lo-fi ────────────────────────────────────────────────────────────────
   private lofi(ctx: AudioContext, bus: GainNode): Stopper {
     const bpm = 72;
     const beat = 60 / bpm;
@@ -225,7 +212,6 @@ class FocusAudioEngine {
     tone.frequency.value = 2600;
     tone.Q.value = 0.4;
     tone.connect(bus);
-    // Wow & flutter: cutoff bergoyang pelan seperti kaset.
     const wobble = ctx.createOscillator();
     const wobbleAmt = ctx.createGain();
     wobble.frequency.value = 0.18;
@@ -233,7 +219,6 @@ class FocusAudioEngine {
     wobble.connect(wobbleAmt).connect(tone.frequency);
     wobble.start();
 
-    // Desis & klik piringan hitam.
     const hiss = this.loopSource(ctx, this.noise(ctx));
     const hissF = ctx.createBiquadFilter();
     hissF.type = 'bandpass';
@@ -311,19 +296,16 @@ class FocusAudioEngine {
     let next = ctx.currentTime + 0.15;
     const scheduleBar = (t: number) => {
       const chord = PROGRESSION[bar % PROGRESSION.length];
-      // Akor dipetik sedikit berurutan (strum) supaya terdengar dimainkan manusia.
       chord.notes.forEach((n, i) => ep(midi(n), t + i * 0.025 + Math.random() * 0.01, beat * 3.6, 0.07));
       if (Math.random() < 0.5) chord.notes.forEach((n, i) => ep(midi(n), t + beat * 2.5 + i * 0.02, beat * 1.4, 0.045));
       bass(midi(chord.root), t, beat * 1.8);
       bass(midi(chord.root + (Math.random() < 0.5 ? 7 : 12)), t + beat * 2, beat * 1.6);
-      // Melodi tipis, tidak selalu ada.
       if (bar % 2 === 1 && Math.random() < 0.7) {
         const steps = [0.5, 1.5, 2, 3].filter(() => Math.random() < 0.55);
         steps.forEach((s) =>
           ep(midi(PENTA[Math.floor(Math.random() * PENTA.length)]), t + s * beat, beat * 1.2, 0.035),
         );
       }
-      // Drum: kick 1 & 3 (kadang 3+), snare/clap 2 & 4, hat 8-an ber-swing.
       kick(t);
       kick(t + beat * 2.5 * (Math.random() < 0.35 ? 1 : 0.8));
       noiseHit(t + beat, 1800, 0.18, 0.12, 'bandpass');
@@ -332,13 +314,11 @@ class FocusAudioEngine {
         const swing = i % 2 ? beat * 0.08 : 0;
         noiseHit(t + i * (beat / 2) + swing, 8000, 0.035, i % 2 ? 0.025 : 0.04, 'highpass');
       }
-      // Klik piringan hitam sesekali.
       for (let i = 0; i < 3; i++)
         if (Math.random() < 0.6) noiseHit(t + Math.random() * beat * 4, 3000, 0.006, 0.06, 'highpass');
       bar += 1;
     };
     const tick = () => {
-      // Tab di belakang: setInterval diperlambat browser → jadwalkan lebih jauh ke depan.
       const ahead = typeof document !== 'undefined' && document.hidden ? 3 : 0.4;
       while (next < ctx.currentTime + ahead) {
         scheduleBar(next);
@@ -353,14 +333,12 @@ class FocusAudioEngine {
         wobble.stop();
         hiss.stop();
       } catch {
-        /* sudah berhenti */
       }
       tone.disconnect();
       hissG.disconnect();
     };
   }
 
-  // ── Hujan ────────────────────────────────────────────────────────────────
   private rain(ctx: AudioContext, bus: GainNode): Stopper {
     const src = this.loopSource(ctx, this.noise(ctx));
     const hp = ctx.createBiquadFilter();
@@ -372,7 +350,6 @@ class FocusAudioEngine {
     const g = ctx.createGain();
     g.gain.value = 0.16;
     src.connect(hp).connect(lp).connect(g).connect(bus);
-    // Gemuruh rendah.
     const rumble = this.loopSource(ctx, this.brown(ctx));
     const rl = ctx.createBiquadFilter();
     rl.type = 'lowpass';
@@ -380,14 +357,12 @@ class FocusAudioEngine {
     const rg = ctx.createGain();
     rg.gain.value = 0.35;
     rumble.connect(rl).connect(rg).connect(bus);
-    // Intensitas naik-turun pelan.
     const lfo = ctx.createOscillator();
     const lfoG = ctx.createGain();
     lfo.frequency.value = 0.05;
     lfoG.gain.value = 0.05;
     lfo.connect(lfoG).connect(g.gain);
     lfo.start();
-    // Tetes di kaca: semburan noise pendek dengan nada acak.
     let next = ctx.currentTime;
     const drop = (t: number) => {
       const s = ctx.createBufferSource();
@@ -408,7 +383,7 @@ class FocusAudioEngine {
       const ahead = typeof document !== 'undefined' && document.hidden ? 3 : 0.4;
       while (next < ctx.currentTime + ahead) {
         drop(next);
-        next += -Math.log(1 - Math.random()) / 9; // ~9 tetes/detik, acak (Poisson)
+        next += -Math.log(1 - Math.random()) / 9;
       }
     };
     tick();
@@ -420,14 +395,12 @@ class FocusAudioEngine {
         rumble.stop();
         lfo.stop();
       } catch {
-        /* sudah berhenti */
       }
       g.disconnect();
       rg.disconnect();
     };
   }
 
-  // ── Ombak ────────────────────────────────────────────────────────────────
   private waves(ctx: AudioContext, bus: GainNode): Stopper {
     const src = this.loopSource(ctx, this.brown(ctx));
     const spray = this.loopSource(ctx, this.noise(ctx));
@@ -444,7 +417,6 @@ class FocusAudioEngine {
     const sg = ctx.createGain();
     sg.gain.value = 0.026;
     spray.connect(sf).connect(sg).connect(bus);
-    // Dua LFO lambat berbeda periode → ombak tidak terdengar seragam.
     const mk = (hz: number, amt: number, target: AudioParam) => {
       const o = ctx.createOscillator();
       const a = ctx.createGain();
@@ -463,7 +435,6 @@ class FocusAudioEngine {
         try {
           n.stop();
         } catch {
-          /* sudah berhenti */
         }
       });
       g.disconnect();
@@ -471,7 +442,6 @@ class FocusAudioEngine {
     };
   }
 
-  // ── Brown noise ──────────────────────────────────────────────────────────
   private brownNoise(ctx: AudioContext, bus: GainNode): Stopper {
     const src = this.loopSource(ctx, this.brown(ctx));
     const lp = ctx.createBiquadFilter();
@@ -484,12 +454,10 @@ class FocusAudioEngine {
       try {
         src.stop();
       } catch {
-        /* sudah berhenti */
       }
       g.disconnect();
     };
   }
 }
 
-// Satu mesin untuk seluruh aplikasi (pindah tab Fokus/Tenang/Rekap tidak memutus musik).
 export const focusAudio = new FocusAudioEngine();

@@ -22,10 +22,6 @@ import { FeedView, useFeeds } from '@/components/settings/ConnectedApps';
 import { useMcpStatus } from '@/lib/mcpStatus';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Aplikasi terhubung — halaman sendiri (bukan panel). Daftar aplikasi
-// beserta fungsinya; detail tiap aplikasi dibuka di halaman yang sama lewat
-// ?app=<id> supaya tombol Kembali browser & tautan langsung jalan.
-
 type AppId = 'googlecalendar' | 'googlesheets' | 'mcp';
 
 type AppInfo = {
@@ -361,7 +357,6 @@ function Detail({ id, back }: { id: AppId; back: () => void }) {
 export default function AplikasiTerhubungPage() {
   const [app, setApp] = useState<AppId | null>(null);
 
-  // ?app=<id> di URL → buka detailnya.
   useEffect(() => {
     const read = () => {
       const p = new URLSearchParams(window.location.search).get('app');

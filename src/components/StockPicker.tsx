@@ -25,10 +25,9 @@ export const StockCombobox = ({ value, onChange, onSelect, disabled, placeholder
 
   const q = value.trim();
 
-  // Debounce 400ms sebelum manggil backend (proksi Yahoo Finance) tiap ketikan.
   useEffect(() => {
     if (!open || !q) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset hasil lama saat kolom dikosongkan/panel ditutup
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setResults([]);
       return;
     }
@@ -38,7 +37,7 @@ export const StockCombobox = ({ value, onChange, onSelect, disabled, placeholder
       investmentService
         .searchStocks(q)
         .then((items) => {
-          if (requestSeq.current !== seq) return; // hasil basi, sudah ada ketikan baru
+          if (requestSeq.current !== seq) return;
           setResults(items);
         })
         .catch((err) => {

@@ -7,10 +7,6 @@ import { PROFILE_UPDATED_EVENT } from '@/components/settings/ProfileEditView';
 
 export type MyAvatar = { name: string; photoURL: string | null; avatar: AvatarConfig | null };
 
-// Nama + avatar user yang sedang masuk, langsung dari /api/auth/me (sumber yang
-// sama dengan Sidebar web) — bukan dari data sesi yang disimpan saat login, yang
-// tidak ikut berubah kalau user ganti foto/avatar Leo di Pengaturan.
-// Ikut dimuat ulang saat profil diubah (PROFILE_UPDATED_EVENT) atau app kembali ke depan.
 export function useMyAvatar() {
   const [me, setMe] = useState<MyAvatar | null>(null);
 

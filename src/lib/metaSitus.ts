@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 
-// Gambar pratinjau tautan (WhatsApp, Facebook, X) semua halaman publik.
 export const OG_GAMBAR = {
   url: '/images/situs/og-leosiqra.jpg',
   width: 1200,
@@ -8,7 +7,6 @@ export const OG_GAMBAR = {
   alt: 'Leosiqra di laptop dan HP: ringkasan saldo, pemasukan, dan pengeluaran',
 };
 
-/** Metadata satu halaman publik: judul, deskripsi, canonical, Open Graph, dan Twitter Card yang saling cocok. */
 export function metaSitus({
   title,
   description,

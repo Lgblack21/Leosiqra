@@ -19,17 +19,14 @@ const langganan = (cb: () => void) => {
   window.addEventListener(EVENT, cb);
   return () => window.removeEventListener(EVENT, cb);
 };
-/** Dipanggil sesudah daftar: pengguna baru sudah menyetujui versi ini, jadi kabarnya tidak perlu tampil. */
 export function tandaiSyaratDibaca() {
   try {
     localStorage.setItem(KEY, VERSI_KETENTUAN);
   } catch {
-    // penyimpanan diblokir: kabar bisa tampil lagi, tidak apa-apa
   }
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** Kabar di beranda kalau Syarat atau Kebijakan Privasi berganti versi. Sekali per perangkat, tidak menghalangi. */
 export function KabarSyarat({ className = '' }: { className?: string }) {
   const tp = useTeksPrivasi();
   const tutup = useSyncExternalStore(langganan, sudah, () => true);

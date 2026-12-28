@@ -6,8 +6,6 @@ import { EXTERNAL_WALLET_ID } from '@/lib/services/transferService';
 import type { Account } from '@/lib/services/accountService';
 import { cn } from '@/lib/utils';
 
-// Logo bank/e-wallet rekening (logo tersimpan → tebakan dari nama → emoji jenis).
-// Dipakai lembar Catat transaksi, Beranda & Aset di /app.
 const ACCOUNT_EMOJI: Record<string, string> = { 'E-Wallet': '📱', Cash: '💵', 'Credit Card': '💳', Investment: '📈' };
 
 export function AccountLogo({ account, className }: { account: Account; className?: string }) {

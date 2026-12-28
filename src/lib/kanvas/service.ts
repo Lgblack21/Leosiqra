@@ -15,7 +15,6 @@ export type Canvas = CanvasMeta & { state: CanvasState };
 
 export const emptyState = (): CanvasState => ({ v: 1, answers: {}, done: {}, nums: {}, pos: {}, notes: [] });
 
-// Migrasi 0041 belum jalan (server menjawab ready:false / 503) → kanvas disimpan di perangkat ini.
 const LOCAL_KEY = 'leosiqra-kanvas-v1';
 type LocalStore = Record<string, Canvas>;
 const readLocal = (): LocalStore => {
@@ -29,7 +28,6 @@ const writeLocal = (s: LocalStore) => {
   try {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(s));
   } catch {
-    /* penyimpanan penuh/diblokir */
   }
 };
 
@@ -60,14 +58,12 @@ export const canvasService = {
         const r = await cloudflareApi<{ canvas: Canvas }>(`/api/member/canvas/${id}`, { cache: 'no-store' });
         return r.canvas;
       } catch (e) {
-        // Dibuka langsung dari tautan sebelum daftar dimuat: cek dulu apakah server sudah siap.
         await canvasService.list().catch(() => null);
         if (canvasMode() !== 'local') throw e;
       }
     }
     return readLocal()[id] ?? null;
   },
-  // Mengembalikan rev baru. Gagal → pemanggil memuat ulang & membandingkan rev (409 = diubah perangkat lain).
   async save(id: string, rev: number, state: CanvasState, title?: string): Promise<number> {
     if (mode === 'local') {
       const s = readLocal();

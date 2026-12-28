@@ -30,7 +30,6 @@ import type { TxPrefill } from '@/lib/txPrefill';
 
 type SheetMode = TxType | 'transfer';
 
-// Warna panel atas per jenis — identitas utama form: merah keluar, hijau masuk, ungu transfer.
 const MODE_STYLE: Record<SheetMode, { hero: string; ring: string; text: string; save: string }> = {
   pengeluaran: {
     hero: 'from-[#ff5f6d] to-[#e5305a]',
@@ -89,8 +88,6 @@ function ModeToggle({ value, onChange }: { value: SheetMode; onChange: (m: Sheet
   );
 }
 
-// Pilihan rekening di lembar Detail: kartu dengan logo bank + saldo (ikut
-// sembunyikan-saldo di Beranda). Dua kolom supaya semua rekening terlihat sekaligus.
 const balanceText = (amount: number, currency: string) => {
   try {
     return new Intl.NumberFormat('id-ID', {
@@ -159,14 +156,12 @@ function AccountRow({
   );
 }
 
-// Simbol di depan nominal; mata uang tanpa sen (IDR/KHR/JPY…) memakai tombol 000.
 const currencyLabel = (code?: string) => (!code || code === 'IDR' ? 'Rp' : code);
 const NO_CENTS = new Set(['IDR', 'KHR', 'JPY', 'KRW', 'VND']);
 
 interface AddTransactionSheetProps {
   isOpen: boolean;
   onClose: () => void;
-  // Dari notifikasi pengingat bernominal: isi nominal & catatan, kategori dipilih user.
   prefill?: TxPrefill | null;
 }
 
@@ -188,7 +183,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
   const [accounts, setAccounts] = useState<Account[]>(() => accountService.cachedUserAccounts() ?? []);
   const [transactions, setTransactions] = useState<Transaction[]>(() => transactionService.cachedUserTransactions() ?? []);
   const [hint, setHint] = useState<{ source: DraftSource; text?: string } | null>(null);
-  // Foto struk dari scan AI (disimpan server) — ditautkan setelah transaksi tersimpan.
   const [attachmentId, setAttachmentId] = useState<string | undefined>();
   const [undoItem, setUndoItem] = useState<UndoItem | null>(null);
   const [type, setType] = useState<TxType>('pengeluaran');
@@ -207,16 +201,12 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
   const [category, setCategory] = useState('');
   const [subCategory, setSubCategory] = useState('');
   const [note, setNote] = useState('');
-  // null = "hari ini" (default server-side, sengaja gak dikirim ke payload
-  // supaya perilaku default gak berubah dari sebelumnya).
   const [date, setDate] = useState<string | null>(null);
-  // Peta Belanja: tempat dari struk + lokasi transaksi (otomatis/manual).
   const [struk, setStruk] = useState<StrukPlace>(null);
   const place = usePlaceDraft({ type: isTransfer ? 'transfer' : type, date: date ?? undefined, struk, active: isOpen });
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [fromReminder, setFromReminder] = useState<string | null>(null);
-  // Bagian yang jarang dipakai disembunyikan sampai diminta.
   const [showSmart, setShowSmart] = useState(false);
   const [picker, setPicker] = useState<null | 'acc' | 'to' | 'date'>(null);
   const { tags: tagPref } = useTags();
@@ -224,8 +214,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
   const [catsOpen, setCatsOpen] = useState(false);
   const [calcOn, setCalcOn] = useState(false);
 
-  // Tiap ketukan notifikasi (key baru) mengisi ulang form; kategori sengaja
-  // dikosongkan supaya user memilih sendiri sebelum menyimpan.
   useEffect(() => {
     if (!prefill) return;
     setIsTransfer(false);
@@ -257,8 +245,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
     return subscribeToCollectionChanges('accounts', loadAccounts);
   }, []);
 
-  // Riwayat transaksi untuk ketik pintar — dimuat saat sheet
-  // pertama kali dibuka (bukan saat app start), lalu ikut ter-update.
   const [historyWanted, setHistoryWanted] = useState(false);
   useEffect(() => {
     if (isOpen) setHistoryWanted(true);
@@ -283,7 +269,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
 
   const selectedAccount = useMemo(() => accounts.find((a) => a.id === accountId), [accounts, accountId]);
 
-  // Tujuan transfer: rekening sendiri selain asal + e-wallet luar (tidak dilacak).
   const transferTargets = useMemo<Account[]>(
     () => [
       ...accounts.filter((a) => a.id !== accountId),
@@ -308,8 +293,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
   }, [isTransfer, accountId, toAccountId, transferTargets]);
 
   const amountNumber = Number(amount || '0');
-  // category wajib — kolom transactions.category di D1 punya constraint
-  // NOT NULL, submit tanpa kategori gagal di server dengan error generik.
   const canSubmit = isTransfer
     ? amountNumber > 0 && Boolean(selectedAccount) && Boolean(toAccountId) && toAccountId !== accountId && !submitting
     : amountNumber > 0 && Boolean(selectedAccount) && category.trim().length > 0 && !submitting;
@@ -330,8 +313,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
     setCalcOn(false);
   };
 
-  // Isi form dari ketik pintar / suara / scan — hanya field yang terbaca,
-  // sisanya tetap seperti yang sudah dipilih user. Tidak langsung disimpan.
   const applyDraft = (draft: QuickDraft, source: DraftSource, info?: string) => {
     if (draft.type) {
       setIsTransfer(false);
@@ -372,8 +353,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
         onClose();
         return;
       }
-      // quickTxService memanggil /api/member/quick-transaction (atomik) dan
-      // memberi tahu halaman lain supaya langsung ter-update tanpa reload.
       const res = await quickTxService.create({
         type,
         amount: amountNumber,
@@ -710,7 +689,6 @@ export function AddTransactionSheet({ isOpen, onClose, prefill }: AddTransaction
           <AppTagChips value={txTags} onChange={setTxTags} className="px-4 pt-1" />
         )}
 
-        {/* Pop-up pilihan rekening / tanggal: satu ketukan memilih & langsung tertutup. */}
         <AnimatePresence>
           {picker && (
             <motion.div

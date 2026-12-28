@@ -2,9 +2,6 @@ import { Car, Dumbbell, Package, Shirt, Smartphone, Sofa, Watch, WashingMachine,
 import type { Teks } from '@/lib/bahasa/teks';
 import { toLocalDateString } from '@/lib/utils';
 
-// Barangku: kategori + perkiraan nilai sekarang. Penyusutan saldo menurun per
-// tahun dengan batas bawah (barang jarang laku di bawah itu). Perkiraan kasar
-// untuk kekayaan bersih — user bisa pilih "tetap" atau isi nilai sendiri.
 export const ITEM_CATEGORIES = [
   'Elektronik',
   'Kendaraan',
@@ -92,8 +89,8 @@ export type Item = {
   category: ItemCategory;
   purchasePrice: number;
   currency: string;
-  purchaseDate?: string; // YYYY-MM-DD
-  warrantyUntil?: string; // YYYY-MM-DD
+  purchaseDate?: string;
+  warrantyUntil?: string;
   valueMode: ItemValueMode;
   manualValue?: number;
   note?: string;
@@ -107,7 +104,6 @@ const DAY = 86400e3;
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
-/** Perkiraan nilai sekarang (mata uang barang). */
 export function itemCurrentValue(
   item: Pick<Item, 'category' | 'purchasePrice' | 'purchaseDate' | 'createdAt' | 'valueMode' | 'manualValue'>,
   today = toLocalDateString(),
@@ -122,7 +118,6 @@ export function itemCurrentValue(
   return Math.round(Math.max(price * meta.floor, price * Math.pow(1 - meta.rate, years)));
 }
 
-/** Umur barang dalam bulan penuh (0 = baru); null kalau tanggal beli kosong atau di masa depan. */
 export function itemAgeMonths(purchaseDate: string | undefined, today = toLocalDateString()): number | null {
   if (!purchaseDate) return null;
   const [y1, m1, d1] = purchaseDate.split('-').map(Number);
@@ -131,7 +126,6 @@ export function itemAgeMonths(purchaseDate: string | undefined, today = toLocalD
   return months < 0 ? null : months;
 }
 
-/** Status garansi untuk lencana: sisa hari + nadanya. */
 export function warrantyStatus(
   until: string | undefined,
   today = toLocalDateString(),
@@ -141,7 +135,6 @@ export function warrantyStatus(
   return { until, days, tone: days < 0 ? 'over' : days <= 30 ? 'soon' : 'ok' };
 }
 
-// Tebak kategori dari teks bebas (catatan transaksi "Jadikan barang"). Kasar — user bisa ganti.
 const GUESS: [ItemCategory, RegExp][] = [
   ['Kendaraan', /\b(motor|mobil|sepeda motor|vario|beat|nmax|pcx|scoopy|avanza|brio|xpander|helm)\b/i],
   [
@@ -160,7 +153,6 @@ const GUESS: [ItemCategory, RegExp][] = [
 export const guessItemCategory = (text: string): ItemCategory =>
   GUESS.find(([, re]) => re.test(text))?.[0] ?? 'Lainnya';
 
-/** Tanggal + N bulan (untuk tombol cepat garansi 1/2 tahun). */
 export const addMonths = (dateStr: string, months: number) => {
   const d = new Date(`${dateStr}T00:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() + months);

@@ -8,8 +8,6 @@ import { useDiToko } from '@/lib/useDiToko';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pemberitahuan "Leosiqra sedang dikembangkan" untuk member. Bisa ditutup; muncul
-// lagi setelah HIDE_DAYS selama pengembangan berjalan. Matikan dengan ENABLED.
 const ENABLED = true;
 const KEY = 'leosiqra-dev-notice-v1';
 const HIDE_DAYS = 14;
@@ -23,7 +21,6 @@ export default function DevNoticeBanner({
   saranHref: string;
 }) {
   const { tr } = useTeks();
-  // Snapshot server = false → tidak ada beda HTML prerender vs browser (hydration aman).
   const eligible = useSyncExternalStore(
     noopSubscribe,
     () => {
@@ -39,15 +36,13 @@ export default function DevNoticeBanner({
   );
   const [closed, setClosed] = useState(false);
   const pathname = usePathname() ?? '';
-  const diToko = useDiToko(); // aplikasi di toko harus tampil sebagai produk jadi
-  // App HP: banner mengambang di atas tab bawah → hanya di Beranda, tidak menutupi halaman lain.
+  const diToko = useDiToko();
   if (!eligible || closed || diToko || (variant === 'app' && pathname.replace(/\/+$/, '') !== '/app')) return null;
 
   const close = () => {
     try {
       localStorage.setItem(KEY, String(Date.now()));
     } catch {
-      /* abaikan */
     }
     setClosed(true);
   };

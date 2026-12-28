@@ -16,17 +16,12 @@ import { matchAccount } from '@/lib/quick/parse';
 import { namaUntukRekening } from '@/lib/notifBank';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tidak ada yang tercatat sebelum Simpan (cegah dobel dengan catatan manual). Simpan = kunci usulan di server
-// dulu (sekali saja), baru buat transaksi; gagal membuat → kunci dilepas lagi.
-
 const senderName = (s: string | null) =>
   (s ?? '')
     .replace(/<[^>]*>/g, '')
     .replace(/"/g, '')
     .trim() || 'Email';
 
-// Notifikasi bank selalu rupiah: pilih rekening rupiah yang namanya cocok dengan aplikasinya. Tidak ada yang
-// cocok → dikosongkan, pengguna yang memilih (jangan menebak rekening untuk uang sungguhan).
 const rekeningNotif = (accounts: Account[], aplikasi: string | null) => {
   const rupiah = accounts.filter((a) => a.currency === 'IDR');
   return matchAccount(namaUntukRekening(aplikasi ?? ''), rupiah)?.id ?? '';
@@ -50,7 +45,6 @@ export function InboxItemCard({
   const s = item.suggestion;
   const fromNotif = item.source === 'notif';
   const fromEmail = item.source === 'email';
-  // Bank diketahui dari sumbernya: rekening dicocokkan namanya, atau dikosongkan. Tidak ditebak.
   const dariBank = fromNotif || fromEmail;
   const [open, setOpen] = useState(awalTerbuka);
   const [type, setType] = useState<TxType>(s?.type ?? 'pengeluaran');
@@ -70,7 +64,6 @@ export function InboxItemCard({
   const SourceIcon = fromSlack ? Hash : fromNotif ? BellRing : Mail;
 
   useEffect(() => {
-    // Rekening dimuat setelah kartu dibuat → pilih default saat sudah ada.
     if (!accountId && accounts[0]?.id) setAccountId(dariBank ? rekeningNotif(accounts, item.sender) : accounts[0].id);
   }, [accounts, accountId, dariBank, item.sender]);
 

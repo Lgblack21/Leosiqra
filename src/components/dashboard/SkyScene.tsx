@@ -7,8 +7,6 @@ import { HolidayFront, HolidayGround, HolidaySky } from './scene/HolidayLayer';
 import type { HolidayTheme, Place } from './scene/theme';
 import type { HeroImage } from './scene/images';
 
-// Tanpa filter blur: blur di bawah overlay bikin kedipan hitam di Chrome Android.
-// Animasi mati saat prefers-reduced-motion (lihat .sky-* di globals.css).
 export type SkyPeriod = 'morning' | 'day' | 'evening' | 'night';
 
 export const skyPeriod = (hour: number): SkyPeriod =>
@@ -21,7 +19,6 @@ const STARS = Array.from({ length: 48 }, (_, i) => ({
   d: (i % 7) * 0.6,
 }));
 
-// Kelopak / daun kecil melayang (pagi–siang), kunang-kunang debu emas (sore).
 const PETALS = Array.from({ length: 12 }, (_, i) => ({
   y: 6 + ((i * 37) % 60),
   dur: 14 + (i % 5) * 3,
@@ -29,7 +26,6 @@ const PETALS = Array.from({ length: 12 }, (_, i) => ({
   s: 5 + (i % 3) * 2,
 }));
 
-// Awan cumulus ala anime: tumpukan lingkaran, dasar rata, gradasi terang di atas → bayangan di bawah.
 function Cumulus({ w, pal, id, opacity }: { w: number; pal: ScenePalette; id: string; opacity: number }) {
   return (
     <svg width={w} height={w * 0.46} viewBox="0 0 200 92" style={{ opacity }}>
@@ -64,7 +60,6 @@ export function SkyScene({
   now: Date | null;
   place?: Place;
   theme?: HolidayTheme | null;
-  // Ilustrasi tema (public/hero/…) — menggantikan langit, awan & pemandangan SVG.
   image?: HeroImage | null;
 }) {
   const h = now ? now.getHours() + now.getMinutes() / 60 : 12;
@@ -73,7 +68,6 @@ export function SkyScene({
   const night = period === 'night';
   const dusk = night || period === 'evening';
 
-  // Matahari 05.00–19.00, bulan 19.00–05.00. HP: busur kecil di pojok kanan atas supaya tidak di belakang angka.
   const sunP = Math.min(1, Math.max(0, (h - 5) / 14));
   const moonP = Math.min(1, Math.max(0, ((h - 19 + 24) % 24) / 10));
   const p = night ? moonP : sunP;
@@ -91,7 +85,6 @@ export function SkyScene({
       {image && (
         <>
           <FadeImg src={image.src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[70%_100%]" />
-          {/* Ilustrasinya siang: sore diberi rona jingga, malam digelapkan (bintang & bulan di atasnya). */}
           {!image.nightArt && period === 'evening' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(76,29,149,0.45),rgba(251,146,60,0.25))]" />}
           {!image.nightArt && night && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,24,0.82),rgba(20,26,74,0.6))]" />}
           {!image.nightArt && period === 'morning' && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,214,236,0.12),transparent)]" />}
@@ -99,7 +92,6 @@ export function SkyScene({
       )}
       {night && (
         <>
-          {/* Selendang bima sakti tipis */}
           <div className="absolute -left-[10%] top-[-20%] h-[70%] w-[120%] -rotate-12 bg-[radial-gradient(ellipse_at_center,rgba(199,184,255,0.16),transparent_62%)]" />
           {STARS.map((st, i) => (
             <span
@@ -144,7 +136,6 @@ export function SkyScene({
           </div>
         ) : (
           <div className="relative h-16 w-16 md:h-20 md:w-20">
-            {/* Berkas cahaya (god rays) ala anime */}
             <div
               className="sky-rays absolute -inset-[220%] rounded-full"
               style={{
@@ -186,7 +177,6 @@ export function SkyScene({
       </div>
 
       )}
-      {/* Awan cumulus: siang terang, sore jingga, malam tipis kena cahaya bulan. */}
       {!image && [
         { t: 26, w: 230, d: 0, dur: 95 },
         { t: 86, w: 150, d: -40, dur: 120 },
@@ -207,7 +197,6 @@ export function SkyScene({
         </div>
       )}
 
-      {/* Pesawat berkedip melintas (sore & malam). */}
       {dusk && (
         <div className="sky-plane absolute left-0 top-[14%]">
           <svg width="34" height="12" viewBox="0 0 34 12">
@@ -231,7 +220,6 @@ export function SkyScene({
         </>
       )}
 
-      {/* Kelopak melayang (pagi/siang) / debu cahaya (sore) — tidak saat salju & konfeti. */}
       {!night && theme !== 'natal' && theme !== 'tahunbaru' &&
         PETALS.map((pt, i) => (
           <span
@@ -251,7 +239,6 @@ export function SkyScene({
 
       {theme && <HolidaySky theme={theme} night={night} painted={!!image?.src.includes('/hari/')} />}
 
-      {/* Bayangan lembut di sisi teks: angka & sapaan selalu terbaca di atas jendela gedung. */}
       <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${pal.scrim} 0%, ${pal.scrim.replace(/[\d.]+\)$/, '0.12)')} 48%, transparent 72%)` }} />
     </div>
   );

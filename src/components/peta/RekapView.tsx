@@ -10,7 +10,6 @@ import { pendek, rp } from '@/lib/kanvas/data';
 import { cn } from '@/lib/utils';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Wilayah tiap tempat: cache perangkat dulu, lalu server (bertahap — server membatasi titik baru per panggilan).
 export function useAreas(places: Place[], active: boolean) {
   const [areas, setAreas] = useState<Record<string, PlaceArea | null>>(() => areaCache.read());
   const [busy, setBusy] = useState(false);
@@ -47,7 +46,6 @@ export function useAreas(places: Place[], active: boolean) {
           }
           todo = todo.filter((p) => r.areas[areaKey(p)] === undefined);
           if (!todo.length) break;
-          // Tidak ada kemajuan (dibatasi/gangguan) → tunggu lebih lama.
           await new Promise((res) => setTimeout(res, got ? 600 : 6000));
         } catch {
           break;
@@ -61,7 +59,7 @@ export function useAreas(places: Place[], active: boolean) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup saat daftar titik yang belum dikenal berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, missingKey]);
 
   return {
@@ -82,7 +80,6 @@ const HEX = (lat: number, lng: number, m: number) => {
   return pts;
 };
 
-// Lapisan peta Rekap: lingkaran intensitas (2D) atau tiang 3D setinggi nominal belanja per wilayah.
 export function useAreaLayer(map: { m: MlMap; ml: MapLib } | null, groups: AreaGroup[] | null, threeD: boolean) {
   useEffect(() => {
     if (!map) return;
@@ -152,11 +149,9 @@ export function useAreaLayer(map: { m: MlMap; ml: MapLib } | null, groups: AreaG
       m.setLayoutProperty('rekap-circle', 'visibility', groups && !threeD ? 'visible' : 'none');
       m.setLayoutProperty('rekap-3d', 'visibility', groups && threeD ? 'visible' : 'none');
     } catch {
-      /* gaya peta belum siap */
     }
   }, [map, groups, threeD]);
 
-  // Lepas lapisan saat komponen hilang.
   useEffect(
     () => () => {
       const m = map?.m;
@@ -165,7 +160,6 @@ export function useAreaLayer(map: { m: MlMap; ml: MapLib } | null, groups: AreaG
         for (const l of ['rekap-3d', 'rekap-circle']) if (m.getLayer(l)) m.removeLayer(l);
         for (const s of ['rekap-col', 'rekap-pt']) if (m.getSource(s)) m.removeSource(s);
       } catch {
-        /* peta sudah dihapus */
       }
     },
     [map],
@@ -179,7 +173,6 @@ const LEVEL_NOTE: Record<AreaGroup['level'], string> = {
   kota: '',
   lain: '',
 };
-/** "Kec. Cilandak" / "Cilandak District" / "Cilandak 区". */
 const namaWilayah = (g: AreaGroup, t: AlatTeks) =>
   t.b === 'id'
     ? `${LEVEL_NOTE[g.level]} ${g.name}`

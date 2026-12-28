@@ -9,9 +9,6 @@ import { matchIndonesianInstitutionLogo } from '@/lib/indonesianBanks';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Pemilih rekening ringkas (form catat transaksi web): logo bank/e-wallet + sisa saldo.
-// Kartu kredit menampilkan sisa limit (konvensi balance = −terpakai, lihat lib/creditCard).
-
 const logoOf = (a: Account) =>
   a.logoUrl || (a.type === 'Cash' ? '' : (matchIndonesianInstitutionLogo(a.name, a.type) ?? ''));
 

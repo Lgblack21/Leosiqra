@@ -3,8 +3,6 @@
 import { LeoMascot } from '@/components/mascot/LeoMascot';
 import type { StoryMood } from '@/lib/stories';
 
-// Stiker Leo sesuai mood (gratis, SVG orisinal): Badai → sedih, Mendung → tertidur,
-// Berawan → biasa, Cerah → senang, Pelangi → senang + kilau.
 export function MoodLeo({
   mood,
   size = 140,

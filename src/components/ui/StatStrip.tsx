@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Scale, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Strip angka ringkas yang sama di halaman keuangan (Transaksi, Laporan): Keluar / Masuk / Selisih.
-// Tiap kolom punya ikon berwarna kecil supaya cepat dibaca; angka tabular & terpotong rapi di HP.
 export type StatTone = 'out' | 'in' | 'net' | 'neg';
 const TONE: Record<StatTone, { tile: string; text: string; icon: LucideIcon }> = {
   out: { tile: 'bg-rose-50 text-rose-600', text: 'text-slate-900', icon: ArrowUpRight },

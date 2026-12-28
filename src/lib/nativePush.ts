@@ -1,16 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 
-// Push aplikasi native (Android, via Firebase Cloud Messaging). Dipanggil
-// AppShell setiap sesi login terdeteksi: minta izin sekali (kalau ditolak tidak
-// ditanya lagi — bisa dinyalakan dari pengaturan HP), daftar ke FCM, kirim
-// token ke Worker (diikat ke sesi login ini). Ganti akun tanpa menutup app →
-// register() lagi supaya token pindah ke sesi baru. Ketuk notifikasi → openUrl.
-// iOS belum: butuh Firebase Messaging di app iOS (APNs wajib HTTP/2, Worker
-// tidak bisa kirim langsung) — dilewati di sini sampai itu dibuat.
-// Push yang masuk saat aplikasi sedang dibuka: notifikasi sistem ditampilkan
-// plugin (presentationOptions di capacitor.config.ts, butuh APK baru); event ini
-// membuat daftar & angka lonceng ikut dimuat ulang.
 export const PUSH_EVENT = 'leosiqra:push';
 export type ForegroundPush = { title: string; body: string; url: string | null };
 
@@ -52,11 +42,9 @@ const addListenersOnce = () => {
   return listeners;
 };
 
-// force: AppShell baru dipasang (masuk /app lagi setelah logout/login) → sesi
-// bisa baru walau user sama, jadi token harus diikat ulang ke sesi ini.
 export async function initNativePush(userId: string, openUrl: (url: string) => void, force = false) {
   openUrlHandler = openUrl;
-  if (!userId || (!force && registeredFor === userId) || !pushAvailable()) return; // APK lama: plugin belum ada
+  if (!userId || (!force && registeredFor === userId) || !pushAvailable()) return;
   registeredFor = userId;
   try {
     await addListenersOnce();
@@ -68,12 +56,11 @@ export async function initNativePush(userId: string, openUrl: (url: string) => v
     if (permission.receive !== 'granted') return;
     await PushNotifications.register();
   } catch (error) {
-    registeredFor = null; // coba lagi di pembukaan berikutnya
+    registeredFor = null;
     console.warn('Push native tidak aktif:', error);
   }
 }
 
-// Status untuk teks di layar Pengingat: "unavailable" = iOS / APK lama tanpa plugin.
 export async function nativePushStatus(): Promise<'granted' | 'denied' | 'prompt' | 'unavailable'> {
   if (!pushAvailable()) return 'unavailable';
   try {
@@ -85,8 +72,6 @@ export async function nativePushStatus(): Promise<'granted' | 'denied' | 'prompt
   }
 }
 
-// Tombol "izinkan" di layar Pengingat/Pengaturan (izin masih "prompt"): minta
-// izin sekarang lalu daftar ke FCM. Hasilnya status terbaru untuk ditampilkan.
 export async function requestNativePush(): Promise<Awaited<ReturnType<typeof nativePushStatus>>> {
   if (!pushAvailable()) return 'unavailable';
   try {

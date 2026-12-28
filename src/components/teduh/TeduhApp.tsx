@@ -50,7 +50,6 @@ import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
 const amiri = Amiri_Quran({ weight: '400', subsets: ['arabic'], display: 'swap' });
 
-// Pilihan agama & progres hanya di perangkat (data pribadi spesifik) — dibaca lewat useSyncExternalStore.
 const agamaSubs = new Set<() => void>();
 const useAgama = () =>
   useSyncExternalStore(
@@ -105,7 +104,6 @@ const tanggalHijriah = (d: Date, b: AlatTeks['b']) => {
   }
 };
 
-// Teduh: ruang tenang lintas agama — layar penuh (seperti Ladangku) dengan dock di bawah.
 export function TeduhApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const { trBebas } = useTeks();
   const agama = useAgama();
@@ -553,7 +551,6 @@ function Beranda({
   );
 }
 
-// ── Renungan harian: ayat + tafsir ringkas + bahan renungan + langkah kecil + catatan pribadi ──
 function Renungan({
   list,
   go,
@@ -598,7 +595,6 @@ function Renungan({
         setTimeout(() => setToast(''), 2000);
       }
     } catch {
-      /* dibatalkan */
     }
   };
 
@@ -771,7 +767,6 @@ function Renungan({
   );
 }
 
-/** Putar murattal satu ayat (qari pilihan terakhir). */
 function useSatuAyat(s: number, a: number, count: number) {
   const el = useRef<HTMLAudioElement | null>(null);
   const [main, setMain] = useState(false);

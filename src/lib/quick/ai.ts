@@ -13,9 +13,6 @@ interface AiSuggestion {
   place?: { name: string | null; address: string | null } | null;
 }
 
-// Baca transaksi dari teks (transkrip suara) atau foto struk lewat
-// /api/member/ai/parse-transaction. Server hanya mengembalikan kategori &
-// rekening yang benar-benar milik user, dan tanggal yang masuk akal.
 export const aiParse = async (
   input: { text: string } | { imageBase64: string },
 ): Promise<QuickDraft & { confidence: AiSuggestion['confidence'] }> => {
@@ -44,8 +41,6 @@ export const aiParse = async (
   };
 };
 
-// Foto kamera HP bisa 5–10 MB — perkecil ke sisi terpanjang 1600px JPEG
-// sebelum dikirim (cukup untuk membaca struk, jauh lebih ringan untuk upload).
 export const imageFileToBase64 = (file: File, maxSide = 1600, quality = 0.8): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);

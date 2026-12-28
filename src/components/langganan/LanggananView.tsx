@@ -29,8 +29,6 @@ import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { exchangeRateService, type ExchangeRates } from '@/lib/services/exchangeRateService';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Hanya memantau langganan — bukan Transaksi Rutin, tidak mencatat transaksi.
-
 const HIDE_KEY = 'leosiqra-hide-balance';
 const fmtDay = (d: string, { tgl }: AlatTeks) =>
   tgl(new Date(`${d}T00:00:00Z`), { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -73,10 +71,9 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- preferensi lokal baru terbaca setelah hydrate (static export)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setHidden(localStorage.getItem(HIDE_KEY) === '1');
     } catch {
-      /* diblokir */
     }
     let alive = true;
     const load = () =>
@@ -119,7 +116,6 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
       try {
         localStorage.setItem(HIDE_KEY, h ? '0' : '1');
       } catch {
-        /* abaikan */
       }
       return !h;
     });
@@ -129,8 +125,6 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
     () =>
       (subs ?? []).map((s) => {
         const next = s.status === 'batal' ? null : nextCharge(s.anchorDate, s.cycle, today);
-        // Semua total dihitung dalam Rupiah; langganan asing dikonversi kurs hari ini
-        // (null = kurs belum ada → tidak ikut total, jangan dianggap Rupiah).
         const idr = subAmountIDR(s.amount, s.currency, rates);
         return {
           s,
@@ -150,7 +144,6 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
   const nextUp = paying[0];
   const top = [...paying].sort((a, b) => b.monthly - a.monthly)[0];
 
-  // Radar diam-diam: berapa kandidat baru menunggu (untuk ajakan).
   const pending = useMemo(() => (subs ? radarScan(transactions, subs, today) : []), [transactions, subs, today]);
 
   const horizon = addDaysStr(today, 29);
@@ -259,7 +252,6 @@ export function LanggananView({ variant, toast }: { variant: 'web' | 'app'; toas
           <button
             type="button"
             onClick={() => setSheet({ kind: 'add' })}
-            // Warna dikunci: kartu ini selalu gelap, jadi tombolnya tetap putih juga di mode gelap.
             style={{ backgroundColor: '#fff', color: '#0f172a' }}
             className="flex items-center gap-1.5 rounded-full px-4 py-2.5 fs-13 font-bold hover:opacity-90"
           >

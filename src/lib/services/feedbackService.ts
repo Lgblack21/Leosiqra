@@ -12,7 +12,6 @@ export interface FeedbackItem {
   admin_reply: string | null;
   replied_at: string | null;
   created_at: string;
-  // hanya di daftar admin
   page?: string | null;
   platform?: string | null;
   user_name?: string | null;

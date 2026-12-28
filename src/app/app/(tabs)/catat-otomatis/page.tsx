@@ -8,8 +8,6 @@ import { NotificationReaderView } from '@/components/settings/NotificationReader
 import { WebViewFrame } from '@/components/app/WebViewFrame';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Versi HP dari Pengaturan › Notifikasi & email bank di web, dibuka dari Profil:
-// pilih sumber catatan otomatis (notifikasi HP, email bank, atau dua-duanya).
 export default function AppCatatOtomatisPage() {
   const { tr } = useTeks();
   const router = useRouter();

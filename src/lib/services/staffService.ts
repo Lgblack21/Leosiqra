@@ -3,15 +3,9 @@ import { shopFromRow, type Shop, type ShopExpenseInput } from './shopService';
 import type { StockData, StockMaterial } from './stockService';
 import { dendaDariServer, dendasDariServer, pegangDariServer, type DendaSetting, type LoanDenda, type LoanPayment, type Pegang } from './shopLoanService';
 
-// Usahaku › Tim. Anggota tim (kasir) login dengan username "toko-nama" ke /tim —
-// sesi terpisah dari akun pemilik (/api/staff/*). Pemilik mengelola akun lewat
-// /api/member/staff.
-
-/** "@cxa-rina", " CXA-Rina " → "cxa-rina" — @ di depan dibuang otomatis. */
 export const normStaffUsername = (v: string) => v.trim().toLowerCase().replace(/^@+/, '');
 
 export const STAFF_USERNAME_RE = /^[a-z0-9_.]{2,15}-[a-z0-9_.]{2,15}$/;
-/** Tanda hubung tidak boleh di username pengguna biasa → identitas akun tim. */
 export const looksLikeStaffUsername = (v: string) => STAFF_USERNAME_RE.test(normStaffUsername(v));
 
 export type StaffSale = {
@@ -30,7 +24,6 @@ export type StaffMe = {
   today: StaffSale[];
   materials?: StockMaterial[];
   date: string;
-  /** Nama kas usaha tujuan per usaha (kas pilihan pemilik untuk akun ini). */
   kasNames: Record<string, string | null>;
 };
 
@@ -86,11 +79,9 @@ export const staffService = {
       },
     });
   },
-  /** Foto nota untuk biaya yang baru dicatat akun ini. */
   async nota(shopId: string, entryId: string, imageBase64: string) {
     await cloudflareApi(`/api/staff/shops/${shopId}/nota/${entryId}`, { method: 'PUT', json: { imageBase64 } });
   },
-  /** Tutup kasir akun tim: alasan = kenapa belum bisa (null = bisa). Saldo seharusnya sengaja tidak dikirim. */
   async tutupInfo(shopId: string) {
     return cloudflareApi<{ kas_name: string | null; alasan: string | null }>(`/api/staff/shops/${shopId}/tutup`);
   },
@@ -100,7 +91,6 @@ export const staffService = {
   async changePassword(current: string, next: string) {
     await cloudflareApi('/api/staff/password', { method: 'POST', json: { current, next } });
   },
-  /** Penagih: pinjaman aktif usaha ini (tanpa alamat/KTP/jaminan). */
   async tagihan(shopId: string): Promise<StaffTagihan> {
     const r = await cloudflareApi<{ today: string; kas_name: string | null; loans: Record<string, unknown>[]; payments?: Record<string, unknown>[]; denda?: unknown; dendas?: unknown; pegang?: unknown }>(
       `/api/staff/shops/${shopId}/tagihan?t=${Date.now()}`,
@@ -117,7 +107,6 @@ export const staffService = {
           const v = JSON.parse(String(l.due_dates_json ?? '[]'));
           if (Array.isArray(v)) dueDates = v.filter((d): d is string => typeof d === 'string');
         } catch {
-          /* jadwal rusak → anggap kosong */
         }
         return {
           id: String(l.id),
@@ -173,7 +162,6 @@ export type TagihanLoan = {
   dueDates: string[];
   paid: number;
   paidByMeToday: number;
-  // Untuk Kartu Pinjaman (3.45) — tanpa alamat/KTP/jaminan.
   principal: number;
   adminFee: number;
   adminMode: 'potong' | 'terpisah';
@@ -185,7 +173,6 @@ export type TagihanLoan = {
 };
 export type StaffTagihan = { today: string; kasName: string | null; loans: TagihanLoan[]; payments: LoanPayment[]; denda: DendaSetting; dendas: LoanDenda[]; pegang: Pegang | null };
 
-// Stok usaha untuk akun tim: lihat, tambah bahan, pakai/masuk/hitung fisik (tanpa harga beli).
 export const staffStockService = {
   async get(shopId: string) {
     return cloudflareApi<StockData>(`/api/staff/shops/${shopId}/stock?t=${Date.now()}`);
@@ -223,7 +210,6 @@ export type TeamMember = {
   disabled: boolean;
   last_login_at: string | null;
   created_at: string;
-  /** Migrasi 0049: kas usaha per toko (toko → kas), nomor staf, jabatan tambahan, foto. */
   kas?: Record<string, string>;
   staff_no?: string | null;
   title?: string | null;

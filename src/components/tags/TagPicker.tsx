@@ -23,8 +23,6 @@ export function TagChip({ name, color, className }: { name: string; color?: stri
   );
 }
 
-// Pilih tag untuk satu transaksi (maks TAG_MAX_PER_TX). Tag baru bisa dibuat
-// langsung di sini — otomatis masuk daftar tag akun.
 export function TagPicker({
   value,
   onChange,
@@ -68,7 +66,6 @@ export function TagPicker({
     setAdding(false);
   };
 
-  // Tag lama di transaksi yang sudah dihapus dari daftar tetap tampil & bisa dilepas.
   const names = [
     ...tags.list.map((t) => t.name),
     ...value.filter((v) => !tags.list.some((t) => t.name.toLowerCase() === v.toLowerCase())),

@@ -5,35 +5,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { Season } from '@/lib/season';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Leo — maskot singa Leosiqra. Digambar langsung sebagai SVG (tanpa aset
-// gambar) supaya ringan, tajam di semua ukuran, dan ekspresinya bisa
-// dianimasikan dari state halaman:
-// Kaki depan "berpegangan" di tepi atas kartu form (cy≈182).
-//   idle  : bernapas, berkedip, surai bergoyang, telinga sesekali berkedut
-//   watch : matanya mengikuti ketikan (lookX 0..1, kiri → kanan)
-//   hide  : kedua kaki depan menutup mata (saat mengetik password)
-//   peek  : satu kaki turun, mengintip (password ditampilkan)
-//   happy : melompat kecil, mata ^^, mulut terbuka, ada kilau
-//   sad   : kepala miring, mata sayu, alis turun
-// Plus perilaku sendiri (tanpa diatur halaman), hanya saat mood "idle":
-//   - melambai sekali waktu halaman dibuka
-//   - mata mengikuti kursor / sentuhan
-//   - didiamkan 15 dtk → mengantuk, 22 dtk → tertidur (zzz); bangun saat ada aktivitas
-//   - di-tap / diklik → kaget lalu ketawa (pasang `interactive`)
 export type LeoMood = 'idle' | 'watch' | 'hide' | 'peek' | 'happy' | 'sad';
-// Aktivitas santai (hanya saat mood "idle", tidak sedang di-tap):
-//   eat   : pegang paha ayam, mengunyah, remah jatuh
-//   play  : bola memantul di atas kepala, mata mengikuti, kaki menepuk
-//   coins : lempar koin berputar, tumpukan koin di samping
-//   sleep : tidur (zzz + gelembung napas)
-//   look    : celingak-celinguk, kepala miring pelan
-//   stretch : menggeliat, kedua kaki diangkat tinggi, mulut menguap
-//   yawn    : menguap sambil menutup mulut dengan kaki
-//   hop     : lompat-lompat kecil kegirangan
-//   think   : melamun, gelembung pikiran berisi emoji (lihat `thought`)
-//   cheer   : bersorak, kedua kaki melambai (kembang api Tahun Baru)
-//   snow    : menangkap kepingan salju yang jatuh ke hidung (Natal)
-//   angpao  : memamerkan angpao merah (Imlek)
 export type LeoActivity =
   | 'eat'
   | 'play'
@@ -86,21 +58,14 @@ export function LeoMascot({
   size?: number;
   className?: string;
   interactive?: boolean;
-  // Aksesoris musiman (lib/season.ts) — null = tanpa aksesoris.
   season?: Season | null;
   activity?: LeoActivity | null;
-  // Ambang kaca tempat Leo duduk (kartu sapaan Ringkasan) — kaki tidak mengambang.
   ledge?: boolean;
-  // Headphone (Fokus bareng Leo); music = not musik melayang keluar.
   headphones?: boolean;
   music?: boolean;
-  // true = tidak mengantuk/tertidur sendiri walau lama tidak disentuh (Fokus, Tenang).
   stayAwake?: boolean;
-  // Latihan napas (Tenang): langkah sekarang + isi paru 0..1 → dada & surai mengembang,
-  // pipi menggembung saat tahan, mulut "o" + embusan saat hembus.
   breathing?: 'tarik' | 'tahan' | 'hembus' | null;
   breathAmt?: number;
-  // Isi gelembung pikiran saat activity "think".
   thought?: string;
 }) {
   const { tr } = useTeks();
@@ -109,17 +74,15 @@ export function LeoMascot({
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
   const [waving, setWaving] = useState(!reduce);
   const [boop, setBoop] = useState(false);
-  const [sleep, setSleep] = useState<0 | 1 | 2>(0); // 0 bangun, 1 ngantuk, 2 tidur
+  const [sleep, setSleep] = useState<0 | 1 | 2>(0);
   const idle = mood === 'idle' && !boop;
 
-  // Lambaian pembuka.
   useEffect(() => {
     if (reduce) return;
     const t = setTimeout(() => setWaving(false), 1700);
     return () => clearTimeout(t);
   }, [reduce]);
 
-  // Mata mengikuti kursor + timer kantuk. Aktivitas apa pun membangunkan Leo.
   useEffect(() => {
     let drowsy: ReturnType<typeof setTimeout>;
     let asleep: ReturnType<typeof setTimeout>;
@@ -185,17 +148,14 @@ export function LeoMascot({
   const angpao = act === 'angpao';
   const loop = (duration: number) =>
     reduce ? { duration: 0 } : { duration, repeat: Infinity, ease: 'easeInOut' as const };
-  // Satu pantulan bola (detik) — kepala, mata, kaki & bola memakai irama yang sama.
   const BOUNCE = 1.1;
   const bounceT = { duration: BOUNCE, repeat: Infinity, times: [0, 0.12, 0.5, 0.88, 1] };
   const watching = mood === 'watch';
-  // Pupil: ikut ketikan saat "watch", ikut kursor saat idle.
   const px = watching ? (Math.min(1, Math.max(0, lookX)) - 0.5) * 7 : idle ? gaze.x * 4.5 : 0;
   const py = watching ? 2.5 : idle ? gaze.y * 3 : 0;
   const happy = mood === 'happy' || boop;
   const sad = mood === 'sad';
 
-  // Posisi kaki: istirahat di bawah dagu, naik menutup mata, atau mengintip.
   const pawLBase =
     mood === 'hide' || mood === 'peek'
       ? { x: 12, y: -76 }
@@ -216,7 +176,6 @@ export function LeoMascot({
               ? { x: 22, y: -62, rotate: [0, -22, 16, -22, 16, -8, 0] }
               : { x: 0, y: 0, rotate: 0 };
 
-  // Aktivitas "otak" Leo menimpa posisi kaki biasa.
   const pawL = stretching
     ? { x: -26, y: reduce ? -138 : [0, -138, -138, 0], rotate: 0 }
     : cheering
@@ -299,7 +258,6 @@ export function LeoMascot({
               : undefined
           }
         >
-          {/* Surai */}
           <g
             className={reduce || br ? undefined : 'leo-mane'}
             style={
@@ -323,7 +281,6 @@ export function LeoMascot({
             })}
           </g>
 
-          {/* Telinga */}
           <g className={reduce ? undefined : 'leo-ear-l'}>
             <circle cx="68" cy="62" r="15" fill={C.ear} />
             <circle cx="68" cy="63" r="7.5" fill={C.earIn} />
@@ -333,7 +290,6 @@ export function LeoMascot({
             <circle cx="152" cy="63" r="7.5" fill={C.earIn} />
           </g>
 
-          {/* Wajah */}
           <circle cx="110" cy="114" r="52" fill={C.face} />
           <ellipse cx="110" cy="152" rx="34" ry="12" fill="#F6D29F" opacity="0.45" />
 
@@ -366,7 +322,6 @@ export function LeoMascot({
             </g>
           )}
 
-          {/* Pipi menggembung saat menahan napas */}
           {br && (
             <g>
               <motion.circle
@@ -391,7 +346,6 @@ export function LeoMascot({
               />
             </g>
           )}
-          {/* Pipi merona */}
           <motion.ellipse
             cx="76"
             cy="128"
@@ -411,13 +365,11 @@ export function LeoMascot({
             style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}
           />
 
-          {/* Alis (muncul saat sedih) */}
           <motion.g animate={{ opacity: sad ? 1 : 0 }}>
             <path d="M78 95 L96 88" stroke={C.ink} strokeWidth="3" strokeLinecap="round" />
             <path d="M142 95 L124 88" stroke={C.ink} strokeWidth="3" strokeLinecap="round" />
           </motion.g>
 
-          {/* Mata (^^ juga saat makan — keenakan) */}
           {br ? (
             <g stroke={C.ink} strokeWidth="3.5" strokeLinecap="round" fill="none">
               <path d="M80 105 Q88 111 96 105" />
@@ -480,7 +432,6 @@ export function LeoMascot({
                   }
                 >
                   <ellipse cx={cx} cy="104" rx="7.5" ry={sad ? 7 : 9.5} fill={C.ink} />
-                  {/* Iris hangat + kilau ganda ala mata anime */}
                   <ellipse cx={cx} cy={sad ? 107 : 108} rx="5.2" ry={sad ? 3.4 : 4.6} fill="#9a4a12" opacity="0.6" />
                   <circle cx={cx - 2.4} cy="100" r="3.1" fill="#fff" />
                   <circle cx={cx + 2.6} cy="108" r="1.4" fill="#fff" />
@@ -490,7 +441,6 @@ export function LeoMascot({
             </g>
           )}
 
-          {/* Moncong, hidung, mulut */}
           <ellipse cx="101" cy="132" rx="12" ry="9.5" fill={C.muzzle} />
           <ellipse cx="119" cy="132" rx="12" ry="9.5" fill={C.muzzle} />
           {[95, 99, 121, 125].map((x, i) => (
@@ -586,7 +536,6 @@ export function LeoMascot({
           )}
         </g>
 
-        {/* Properti aktivitas (di bawah kaki supaya terlihat dipegang) */}
         {eating && (
           <motion.g
             animate={reduce ? undefined : { rotate: [0, -10, 0], y: [0, -3, 0] }}
@@ -615,7 +564,6 @@ export function LeoMascot({
               transition={{ duration: 1.3, delay: i * 0.4, repeat: Infinity, ease: 'easeIn' }}
             />
           ))}
-        {/* Bola memantul di atas kepala: naik melambat, turun makin cepat, gepeng saat kena kepala. */}
         {playing && (
           <motion.g
             animate={reduce ? { y: -18 } : { y: [0, 0, -36, 0, 0] }}
@@ -651,7 +599,6 @@ export function LeoMascot({
             style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}
           />
         )}
-        {/* Gelembung pikiran: emoji yang sedang dipikirkan Leo. */}
         {thinking && (
           <motion.g
             initial={{ opacity: 0, scale: 0.6 }}
@@ -667,7 +614,6 @@ export function LeoMascot({
             </text>
           </motion.g>
         )}
-        {/* Kepingan salju jatuh pelan ke hidung Leo. */}
         {snowing && (
           <motion.g
             initial={{ y: -150, opacity: 0 }}
@@ -680,7 +626,6 @@ export function LeoMascot({
             <circle cx="110" cy="104" r="2.2" fill="#FFFFFF" />
           </motion.g>
         )}
-        {/* Angpao merah di kaki kanan. */}
         {angpao && (
           <motion.g
             animate={reduce ? undefined : { rotate: [0, -6, 6, 0] }}
@@ -695,7 +640,6 @@ export function LeoMascot({
             </text>
           </motion.g>
         )}
-        {/* Sorakan: kilau kecil bergantian di atas kaki. */}
         {cheering && !reduce && (
           <g>
             {[
@@ -722,7 +666,6 @@ export function LeoMascot({
                 <ellipse cx="38" cy={183 - i * 6} rx="12" ry="4.5" fill="#FBBF24" stroke="#D97706" strokeWidth="1" />
               </g>
             ))}
-            {/* Koin dilempar dari kaki kanan, melambung di samping wajah (tidak menutupi muka). */}
             <motion.g
               animate={reduce ? { y: -40 } : { y: [-28, -84, -28] }}
               transition={reduce ? { duration: 0 } : { duration: 1.8, repeat: Infinity, ease: ['easeOut', 'easeIn'] }}
@@ -748,7 +691,6 @@ export function LeoMascot({
             </motion.g>
           </g>
         )}
-        {/* Embusan napas */}
         {br === 'hembus' && !reduce && (
           <g fill="#E0E7FF">
             {[0, 1, 2].map((i) => (
@@ -786,7 +728,6 @@ export function LeoMascot({
           />
         )}
 
-        {/* Kaki depan — di atas wajah supaya bisa menutup mata */}
         {[
           { cx: 76, pos: pawL },
           { cx: 144, pos: pawR },
@@ -823,7 +764,6 @@ export function LeoMascot({
           </motion.g>
         ))}
 
-        {/* Not musik dari headphone */}
         {headphones && music && !reduce && (
           <g fill="#A5B4FC" fontFamily="system-ui, sans-serif" fontWeight="900">
             {[0, 1, 2].map((i) => (
@@ -847,7 +787,6 @@ export function LeoMascot({
           </g>
         )}
 
-        {/* Zzz saat tidur */}
         {sleeping && !reduce && (
           <g fill="#6366F1" fontFamily="system-ui, sans-serif" fontWeight="800">
             {[0, 1, 2].map((i) => (
@@ -866,7 +805,6 @@ export function LeoMascot({
           </g>
         )}
 
-        {/* Kilau saat senang */}
         {happy && !reduce && (
           <g>
             {[
@@ -892,10 +830,7 @@ export function LeoMascot({
   );
 }
 
-// Digambar di atas wajah (di dalam grup "bernapas", jadi ikut bergerak).
-// Satu aksesoris per hari raya Indonesia (lib/season.ts).
 function SeasonAccessory({ season }: { season: Season }) {
-  // Peci: Ramadan & Idul Fitri, Idul Adha, hari besar Islam.
   if (season === 'lebaran' || season === 'iduladha' || season === 'islami') {
     return (
       <g>
@@ -916,7 +851,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'imlek') {
-    // Topi bundar merah dengan pita & kancing emas.
     return (
       <g>
         <path d="M72 52 Q72 16 110 14 Q148 16 148 52 Z" fill="#DC2626" />
@@ -928,7 +862,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'nyepi') {
-    // Udeng Bali: ikat kepala putih dengan simpul tegak di depan.
     return (
       <g>
         <path d="M62 72 Q110 50 158 72 L158 82 Q110 60 62 82 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1" />
@@ -938,7 +871,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'waisak') {
-    // Bunga teratai di atas kepala.
     return (
       <g>
         {[-26, -13, 0, 13, 26].map((dx, k) => (
@@ -959,7 +891,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'paskah') {
-    // Bando telinga kelinci.
     return (
       <g>
         <ellipse
@@ -989,7 +920,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'kenaikan') {
-    // Lingkar cahaya.
     return (
       <g>
         <ellipse cx="110" cy="22" rx="32" ry="8" fill="none" stroke="#FDE68A" strokeWidth="6" opacity="0.9" />
@@ -998,7 +928,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'tahunbaru') {
-    // Topi pesta kerucut bergaris + pompom.
     return (
       <g>
         <path d="M88 58 L116 -4 L136 54 Z" fill="#8B5CF6" />
@@ -1014,7 +943,6 @@ function SeasonAccessory({ season }: { season: Season }) {
     );
   }
   if (season === 'buruh') {
-    // Helm proyek kuning.
     return (
       <g>
         <path d="M70 56 Q72 12 110 10 Q148 12 150 56 Z" fill="#FACC15" />
@@ -1024,7 +952,6 @@ function SeasonAccessory({ season }: { season: Season }) {
       </g>
     );
   }
-  // merdeka & pancasila: ikat kepala merah-putih (+ bendera kecil saat Agustus)
   return (
     <g>
       <path d="M58 80 Q110 60 162 80 L162 88 Q110 68 58 88 Z" fill="#DC2626" />

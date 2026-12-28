@@ -2,8 +2,6 @@ import { parseQuickText } from '../../lib/quick/parse';
 import { L, bahasaDemo } from './bahasa';
 import { rencanaContoh } from './rencanaOlahraga';
 
-// Pengganti AI di demo: tidak ada yang dikirim ke luar. Chat dijawab dari angka contoh di layar,
-// sisanya hasil contoh. Selalu disebut apa adanya sebagai jawaban demo.
 type Isi = string | Array<{ type: string; text?: string }>;
 type Permintaan = { messages?: Array<{ role: string; content: Isi }>; modalities?: string[] };
 
@@ -70,7 +68,6 @@ function obrolan(sistem: string, tanya: string) {
   try {
     k = JSON.parse(sistem.slice(sistem.indexOf('{', sistem.indexOf('## Data keuangan user (JSON)'))));
   } catch {
-    /* konteks tidak terbaca: jawaban umum di bawah */
   }
   const a = k.analisis ?? {};
   const bulan = a.bulanIni ?? {};

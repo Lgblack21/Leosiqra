@@ -25,10 +25,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tab Jadwal (tanpa AI): kapan bangun, makan apa (yang gampang dicari), kapan olahraga, sesuai shift kerja hari
-// itu + pola makan. Dibuat ringkas: satu baris per jadwal, ketuk untuk detail. Pola diambil dari program aktif;
-// tanpa program, member memilih sendiri (disimpan di perangkat).
-
 const POLA_KEY = 'olahragaku-pola';
 const IKON: Record<JadwalJenis, typeof Clock> = {
   bangun: Sunrise,
@@ -54,7 +50,6 @@ const menit = (jam: string) => {
   return h * 60 + m;
 };
 
-// Indeks jadwal berikutnya untuk hari ini. Jadwal bisa lewat tengah malam (shift malam), jadi jam dibuat menaik.
 function indeksBerikutnya(items: JadwalItem[], now: number): number {
   let geser = 0;
   let prev = -1;
@@ -99,7 +94,6 @@ export function JadwalCard({
       const v = window.localStorage.getItem(POLA_KEY) as MetodeKey | null;
       if (v && METODE_BY_KEY[v]) return v;
     } catch {
-      /* abaikan */
     }
     return 'isi-piringku';
   });
@@ -223,7 +217,6 @@ export function JadwalCard({
                 try {
                   window.localStorage.setItem(POLA_KEY, v);
                 } catch {
-                  /* abaikan */
                 }
               }}
               className="h-8 min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-3 fs-12 font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:[color-scheme:dark]"

@@ -7,8 +7,6 @@ import type { ShopBook } from '@/lib/services/shopBookService';
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Ringkasan toko memakai data & rumus yang SAMA dengan menu Laporan (summarize), supaya angka laba
-// di dua halaman itu tidak pernah beda.
 export function useRingkasanToko(shopId: string, book: ShopBook) {
   const { from, to } = book.range;
   const key = `${shopId}|${from}|${to}`;
@@ -22,7 +20,6 @@ export function useRingkasanToko(shopId: string, book: ShopBook) {
     return () => {
       alive = false;
     };
-    // `book` berubah tiap ada catatan baru → tarik ulang.
   }, [shopId, from, to, key, book]);
   const current = got?.key === key ? got : null;
   const sum = useMemo(() => (current?.report ? summarize(current.report) : null), [current]);
@@ -31,7 +28,6 @@ export function useRingkasanToko(shopId: string, book: ShopBook) {
 
 const card = 'rounded-[26px] bg-white p-4 ring-1 ring-slate-100 md:p-5 dark:bg-slate-900 dark:ring-slate-800';
 type Ember = { key: string; label: string };
-/** Nama batang grafik: tanggal ("22 Des") atau bulan ("Des 26"); `sumbu` = teks pendek di bawah grafik. */
 function useNamaEmber() {
   const { b, tgl } = useTeks();
   const hari = (k: string) => (b === 'id' ? tglPendek(k) : tgl(new Date(`${k}T00:00:00`), { day: 'numeric', month: 'short' }));

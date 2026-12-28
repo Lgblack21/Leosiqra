@@ -17,8 +17,6 @@ interface Props {
   seconds?: number;
 }
 
-// Toast "Tersimpan · Batalkan" — hitung mundur, lalu hilang sendiri. Batalkan
-// menghapus transaksi + membalikkan saldo secara atomik di server.
 export function UndoToast({ item, onUndo, onDone, seconds = 6 }: Props) {
   const { tr, trBebas } = useTeks();
   const [left, setLeft] = useState(seconds);

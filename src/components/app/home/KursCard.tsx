@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { exchangeRateService, ExchangeRates } from '@/lib/services/exchangeRateService';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kurs tengah beberapa mata uang ke rupiah (sumber yang sama dengan konversi saldo).
-// Bukan kurs jual/beli bank — ditulis jelas supaya tidak disangka harga transaksi.
 const LIST = [
   { code: 'USD', flag: '🇺🇸', unit: 1 },
   { code: 'SGD', flag: '🇸🇬', unit: 1 },

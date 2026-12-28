@@ -22,11 +22,8 @@ export const GamificationStrip = () => {
       });
   }, []);
 
-  // Payload yang tidak sesuai bentuk (mis. API error yang tetap 200) tidak
-  // boleh menjatuhkan seluruh Dashboard — strip ini cuma pelengkap.
   if (!data || !Array.isArray(data.badges)) return null;
   const level = data.level;
-  // Tanpa data level (worker lama) strip hanya tampil kalau sudah ada pencapaian.
   if (!level && data.streakDays === 0 && data.surplusStreakMonths === 0 && !data.badges.some((b) => b.unlocked)) {
     return null;
   }

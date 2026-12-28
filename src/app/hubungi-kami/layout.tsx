@@ -1,6 +1,5 @@
 import { metaSitus } from '@/lib/metaSitus';
 
-// Halaman kontak adalah client component, jadi metadatanya ditaruh di sini.
 export const metadata = metaSitus({
   title: 'Hubungi Kami: Bantuan Akun & Paket | Leosiqra',
   description:

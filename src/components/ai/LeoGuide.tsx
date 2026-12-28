@@ -11,7 +11,6 @@ import { LEO_GUIDES, type LeoAccessory, type LeoGuideTopic } from '@/lib/leoGuid
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Aksesori Leo per halaman, digambar di atas AiOrb (koordinat viewBox 120×120 yang sama).
 function Accessory({ kind }: { kind: LeoAccessory }) {
   switch (kind) {
     case 'chef':
@@ -125,8 +124,6 @@ export function LeoBadge({
 
 type Msg = { role: 'user' | 'leo'; text: string };
 
-// Tombol Leo (pojok kanan atas halaman fitur) + popup: materi singkat, pertanyaan sesuai
-// halaman, dan obrolan langsung dengan Leo tanpa pindah halaman.
 export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className?: string }) {
   const { tr, trBebas } = useTeks();
   const guide = LEO_GUIDES[topic];
@@ -355,8 +352,6 @@ export function LeoGuide({ topic, className }: { topic: LeoGuideTopic; className
         onClick={() => setOpen(true)}
         aria-label={tr('Tanya {a}', { a: trBebas(guide.name) })}
         className={cn(
-          // flex + ukuran pasti: tanpa ini tombol inline ikut tinggi baris teks (lebih tinggi dari
-          // lencananya) → lingkaran ganda yang melenceng di bawah wajah Leo.
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105',
           className,
         )}

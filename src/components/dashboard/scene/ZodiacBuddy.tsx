@@ -1,7 +1,5 @@
 'use client';
 
-// Teman Leo saat Imlek: hewan shio tahun itu (lib/season.ts → zodiacFor), gaya chibi.
-// Satu badan dasar (duduk, mata berkilau ala anime, syal merah + angpao), ciri tiap hewan di atasnya.
 import { ZODIAC_LABEL, type Zodiac } from '@/lib/season';
 
 type Look = { body: string; belly: string; dark: string };
@@ -165,7 +163,6 @@ export function ZodiacBuddy({ zodiac, className }: { zodiac: Zodiac; className?:
     <svg viewBox="-6 -8 112 118" className={className} role="img" aria-label={`Shio ${ZODIAC_LABEL[zodiac]} tahun ini`}>
       <ellipse cx="50" cy="104" rx="30" ry="4" fill="#000" opacity="0.18" />
       {snake ? (
-        // Ular melingkar tiga susun.
         <g>
           <ellipse cx="50" cy="94" rx="34" ry="10" fill={c.dark} />
           <ellipse cx="50" cy="90" rx="34" ry="10" fill={c.body} />
@@ -175,7 +172,6 @@ export function ZodiacBuddy({ zodiac, className }: { zodiac: Zodiac; className?:
         </g>
       ) : (
         <g>
-          {/* Ekor */}
           {zodiac === 'tikus' && <path d="M74 92 Q100 92 96 70" stroke="#f9a8c0" strokeWidth="3" fill="none" strokeLinecap="round" />}
           {zodiac === 'monyet' && <path d="M74 90 Q104 88 94 62 Q90 56 86 62" stroke={c.body} strokeWidth="5" fill="none" strokeLinecap="round" />}
           {zodiac === 'macan' && <path d="M74 92 Q100 94 96 72" stroke={c.body} strokeWidth="6" fill="none" strokeLinecap="round" />}
@@ -190,18 +186,15 @@ export function ZodiacBuddy({ zodiac, className }: { zodiac: Zodiac; className?:
           <ellipse cx="64" cy="102" rx="9" ry="5" fill={c.body} />
         </g>
       )}
-      {/* Syal merah + angpao */}
       <path d="M28 66 Q50 76 72 66 L72 72 Q50 82 28 72 Z" fill="#dc2626" />
       <rect x="58" y="78" width="13" height="17" rx="2" fill="#dc2626" stroke="#fbbf24" strokeWidth="1.2" transform="rotate(12 64 86)" />
       <circle cx="64" cy="85" r="2.6" fill="#fbbf24" transform="rotate(12 64 86)" />
-      {/* Kepala */}
       <Ears z={zodiac} c={c} />
       <circle cx="50" cy="44" r="27" fill={c.body} />
       {zodiac === 'macan' && <path d="M50 18 v9 M42 20 l2 7 M58 20 l-2 7" stroke={c.dark} strokeWidth="2.5" strokeLinecap="round" />}
       {zodiac === 'naga' && <path d="M36 22 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6" fill={c.belly} />}
       {zodiac === 'kambing' && <path d="M46 70 Q50 82 54 70 Z" fill="#e7dcc2" />}
       <Snout z={zodiac} c={c} />
-      {/* Mata anime: besar, dua kilau */}
       {[39, 61].map((x) => (
         <g key={x}>
           <ellipse cx={x} cy="44" rx="5" ry="6.4" fill="#1f1530" />

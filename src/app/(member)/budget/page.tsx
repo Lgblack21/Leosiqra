@@ -16,14 +16,6 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Anggaran: halaman sendiri (dibuka dari Laporan/Ringkasan, tidak di menu
-// samping). Periode bulanan mengikuti awal periode anggaran (budgetStartDay).
-// Penanda di tiap bar = seberapa jauh periode sudah berjalan; "terlalu cepat"
-// = kalau laju belanja sekarang diteruskan, akhir periode melewati anggaran.
-// Mode Ubah: semua nominal anggaran bulanan diedit di tempat lalu disimpan
-// sekaligus (kosong = hapus anggaran). Data & realisasi dari useCategoryData
-// (sama dengan Pengaturan → Kategori & Anggaran).
-
 const shortId = (n: number) =>
   Math.abs(n) >= 1e6
     ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`
@@ -44,7 +36,6 @@ export default function BudgetPage() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
-  // "Hari ini" mengikuti jam perangkat (static export: belum diketahui saat build).
   useEffect(() => setNow(new Date()), []);
 
   const period = useMemo(() => currentBudgetPeriod(startDay, now ?? new Date()), [startDay, now]);
@@ -103,8 +94,6 @@ export default function BudgetPage() {
   });
   const changeCount = new Set([...changed, ...renamed].map((r) => r.name)).size;
   const saveAll = async () => {
-    // Cek bentrok antar nama baru di sini dulu; sisanya (nama dipakai kategori
-    // lain, kategori sistem) divalidasi server.
     const finalNames = expense.map((r) => (renamed.includes(r) ? cleanName(names[r.name]) : r.name).toLowerCase());
     const dup = finalNames.find((n, i) => finalNames.indexOf(n) !== i);
     if (dup) {
@@ -116,8 +105,6 @@ export default function BudgetPage() {
     let renamedCount = 0;
     let renameError = '';
     try {
-      // Nominal dulu (masih memakai nama lama), lalu ganti nama — anggaran
-      // yang baru dibuat ikut terganti namanya di server.
       for (const r of changed) {
         const value = Number(digits(draft[r.name]) || 0);
         if (!value && r.budget?.id) await budgetService.deleteBudget(r.budget.id);
@@ -154,7 +141,6 @@ export default function BudgetPage() {
       setEditing(false);
     } catch (e) {
       console.error(e);
-      // Sebagian nama sudah berganti → isian lama tidak cocok lagi; keluar dari mode Ubah.
       if (renamedCount) setEditing(false);
       toast.error(renameError || tr('Baru {a} dari {b} yang tersimpan. Coba lagi.', { a: done, b: changed.length }));
     } finally {
@@ -162,7 +148,6 @@ export default function BudgetPage() {
     }
   };
 
-  // Fungsi render (bukan komponen) supaya input tidak di-mount ulang dan kehilangan fokus tiap ketikan.
   const amountInput = (r: CategoryRow) => (
     <label className="flex w-36 shrink-0 items-center gap-1 rounded-xl bg-slate-50 px-2.5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-400 md:w-44">
       <span className="fs-12 text-slate-400">{tr('Rp')}</span>

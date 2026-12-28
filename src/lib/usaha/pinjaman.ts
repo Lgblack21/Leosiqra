@@ -1,5 +1,3 @@
-// Hitungan usaha Pinjaman (harian/mingguan/bulanan) — docs/rancangan/usahaku-pinjaman.md bagian 4.
-// Semua rupiah bulat. Jadwal dibuat di sini (melompati tanggal merah/Minggu) lalu dikunci server saat disimpan.
 import { liburPada, parseYmd, tahunTersedia, ymd } from '@/lib/hariLibur';
 import type { DendaSetting, Loan, LoanBunga, LoanDenda, LoanPayment, LoanReport, LoanReportRow } from '@/lib/services/shopLoanService';
 
@@ -10,21 +8,14 @@ const plus = (d: Date, n: number) => {
   x.setDate(x.getDate() + n);
   return x;
 };
-/** Hari ini tidak ditagih? (tanggal merah; cuti bersama & Minggu sesuai pilihan). */
 export const isLiburTagih = (d: Date, o: LiburOpsi) =>
   (o.minggu && d.getDay() === 0) || liburPada(d).some((h) => h.jenis === 'libur' || (o.cuti && h.jenis === 'cuti'));
 
-/**
- * Jadwal tagihan mulai `first` (tanggal angsuran pertama).
- * Harian: tiap hari yang bukan libur. Mingguan: tiap 7 hari dari tanggal pertama; kalau jatuh di hari libur,
- * digeser ke hari tagih berikutnya (minggu berikutnya tetap dihitung dari jadwal asal, tidak ikut bergeser).
- */
 export function buatJadwal(first: string, count: number, frequency: 'harian' | 'mingguan' | 'bulanan', o: LiburOpsi): string[] {
   const out: string[] = [];
   if (!first || count < 1) return out;
   const start = parseYmd(first);
   if (frequency === 'bulanan') {
-    // Tanggal yang sama tiap bulan (tgl 29–31 → akhir bulan kalau bulannya lebih pendek); hari libur → hari tagih berikutnya.
     const day = start.getDate();
     for (let i = 0; i < count; i++) {
       const y = start.getFullYear();
@@ -48,12 +39,10 @@ export function buatJadwal(first: string, count: number, frequency: 'harian' | '
     let d = plus(start, i * 7);
     for (let g = 0; g < 14 && isLiburTagih(d, o); g++) d = plus(d, 1);
     const s = ymd(d);
-    // Geser bisa menabrak jadwal minggu berikutnya (libur panjang) — tetap urut naik & unik.
     out.push(out.length && s <= out[out.length - 1] ? ymd(plus(parseYmd(out[out.length - 1]), 1)) : s);
   }
   return out;
 }
-/** Tahun di jadwal yang belum punya data tanggal merah (peringatan, jadwal tetap dibuat). */
 export const tahunTanpaData = (dates: string[]) => {
   const ada = new Set(tahunTersedia());
   return [...new Set(dates.map((d) => Number(d.slice(0, 4))))].filter((y) => !ada.has(y));
@@ -62,21 +51,13 @@ export const tahunTanpaData = (dates: string[]) => {
 const hariAntara = (a: string, b: string) => Math.round((parseYmd(b).getTime() - parseYmd(a).getTime()) / 86400e3);
 
 export type StatusPinjaman = {
-  /** Jumlah tanggal tagihan s.d. hari ini. */
   jatuh: number;
-  /** Seharusnya sudah dibayar s.d. hari ini. */
   seharusnya: number;
-  /** Yang perlu dibayar hari ini (termasuk tunggakan). */
   tagihan: number;
-  /** Berapa kali angsuran yang tertunggak sebelum hari ini. */
   nunggakKali: number;
-  /** Hari ini ada jadwal tagihan? */
   jadwalHariIni: boolean;
-  /** Hari telat dari tanggal tagihan tertua yang belum tertutup (0 = tepat waktu / jatuh hari ini). */
   telat: number;
-  /** Lebih bayar di muka (> 0 = sudah bayar melebihi jadwal). */
   diMuka: number;
-  /** Angsuran ke berapa berikutnya (1-based). */
   ke: number;
   sisa: number;
 };
@@ -100,12 +81,6 @@ export function statusPinjaman(l: Loan, today: string): StatusPinjaman {
     sisa: Math.max(0, l.total - l.paid),
   };
 }
-/**
- * Denda telat yang disarankan untuk pembayaran di tanggal `date` (0 = tidak kena / fitur mati). Tidak pernah menambah sisa
- * pinjaman: hanya usulan yang bisa diubah saat menerima angsuran.
- * per 'hari': dihitung dari jadwal tertua yang belum dibayar, dilanjutkan dari denda terakhir supaya hari yang sama tidak
- * kena dua kali. per 'angsuran': sekali untuk tiap jadwal telat yang belum pernah didenda.
- */
 export function hitungDenda(l: Loan, set: DendaSetting, dendas: LoanDenda[], date: string) {
   if (!set.on || l.status === 'lunas') return { nominal: 0, ket: '' };
   const telat = l.dueDates.slice(Math.floor(l.paid / Math.max(1, l.installment))).filter((d) => d < date && hariAntara(d, date) > set.toleransi);
@@ -125,17 +100,10 @@ export function hitungDenda(l: Loan, set: DendaSetting, dendas: LoanDenda[], dat
 export const kelompokTelat = (telat: number) =>
   telat <= 0 ? 'lancar' : telat <= 7 ? '1–7 hari' : telat <= 30 ? '8–30 hari' : 'lebih dari 30 hari';
 
-/** Jasa yang sudah diakui untuk total dibayar `paid` (proporsional, kumulatif → pas saat lunas). */
 export const jasaDiakui = (l: Pick<Loan, 'principal' | 'total'>, paid: number) =>
   l.total > 0 ? Math.round((Math.min(paid, l.total) * (l.total - l.principal)) / l.total) : 0;
-/** Modal (pokok) yang masih di luar. */
 export const modalDiLuar = (l: Loan) => (l.status === 'lunas' ? 0 : Math.max(0, l.principal - (l.paid - jasaDiakui(l, l.paid))));
 
-/**
- * Pendapatan dalam rentang [from, to]: admin pinjaman yang cair di rentang + jasa dari angsuran di rentang.
- * Jasa per angsuran = jasa diakui (kumulatif setelah) − (sebelum), urut tanggal.
- * Bayar bunga saja: seluruh bunganya jasa, admin perpanjangannya admin (di tanggal bayar).
- */
 export function pendapatan(loans: Loan[], payments: LoanPayment[], from: string, to: string, bunga: LoanBunga[] = [], dendas: LoanDenda[] = []) {
   let admin = 0;
   let jasa = 0;
@@ -144,7 +112,6 @@ export function pendapatan(loans: Loan[], payments: LoanPayment[], from: string,
   for (const l of loans) {
     if (l.disbursedOn >= from && l.disbursedOn <= to) admin += l.adminFee;
     const list = (byLoan.get(l.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
-    // Angsuran lebih lama dari jendela data (400 hari) sudah termasuk di l.paid.
     let cum = l.paid - list.reduce((a, p) => a + p.amount, 0);
     for (const p of list) {
       const before = jasaDiakui(l, cum);
@@ -161,20 +128,13 @@ export function pendapatan(loans: Loan[], payments: LoanPayment[], from: string,
   return { admin, jasa, denda, total: admin + jasa + denda };
 }
 
-// ── Laporan per periode (data dari /pinjaman/laporan) ─────────────────────────
 export type BarisLaporan = {
   l: LoanReportRow;
-  /** Angsuran masuk di periode. */
   masuk: number;
-  /** Jasa yang diakui di periode. */
   jasa: number;
-  /** Admin yang diakui di periode (pinjaman cair di periode). */
   admin: number;
-  /** Sisa tagihan di akhir periode. */
   sisa: number;
-  /** Pokok yang masih di luar di akhir periode. */
   modal: number;
-  /** Status di akhir periode (telat dihitung per tanggal akhir periode). */
   st: StatusPinjaman;
 };
 export function rekapLaporan(r: LoanReport) {
@@ -228,10 +188,6 @@ export function rekapLaporan(r: LoanReport) {
 }
 export type RekapLaporan = ReturnType<typeof rekapLaporan>;
 
-/**
- * Angsuran per kali dari total kembali (dibulatkan ke atas ke ribuan, kalau bisa) — sisa pembulatan masuk angsuran
- * terakhir yang lebih kecil. Syarat server: angsuran × (kali − 1) < total ≤ angsuran × kali.
- */
 export function angsuranDariTotal(total: number, count: number) {
   if (!(total > 0) || !(count > 0)) return 0;
   for (const step of [1000, 100, 1]) {
@@ -241,10 +197,6 @@ export function angsuranDariTotal(total: number, count: number) {
   return Math.ceil(total / count);
 }
 
-// ── Level & poin anggota (2026-11-28) ─────────────────────────────────────────
-// Dihitung dari riwayat bayar (tanpa tabel baru): +10 tiap angsuran yang tertutup paling lambat di tanggal jatuh
-// temponya, +10 tiap bayar bunga tepat waktu, +50 tiap pinjaman lunas tanpa sekali pun telat. Telat tidak mengurangi
-// poin — cuma tidak dapat poin. Angsuran lebih lama dari jendela data (400 hari) tidak dihitung.
 export const LEVELS = [
   { nama: 'Perunggu', min: 0, warna: 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-200', ikon: '🥉' },
   { nama: 'Perak', min: 200, warna: 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100', ikon: '🥈' },
@@ -289,7 +241,6 @@ export function poinAnggota(loans: Loan[], payments: LoanPayment[], bunga: LoanB
         k++;
       }
     }
-    // Jadwal yang sudah lewat tapi belum dibayar juga dihitung telat (bukan poin).
     if (l.status === 'aktif' && l.dueDates[k] && l.dueDates[k] < today) telatDiSini++;
     if (l.status === 'lunas' && telatDiSini === 0) x.lunasBersih++;
   }

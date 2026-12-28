@@ -60,7 +60,6 @@ function SectionHead({ title, sub, action }: { title: string; sub?: string; acti
 const addBtn =
   'inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 fs-12.5 font-bold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900';
 
-// Kartu polis bergaya kartu fisik (warna perusahaan), seperti kartu kredit di Leosiqra.
 function PolicyCard({
   p,
   today,
@@ -177,7 +176,7 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
     }
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ambil ringkasan asuransi saat tab dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
   const done = (m: string) => {
@@ -217,7 +216,6 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
         </p>
       ) : null}
 
-      {/* Ringkasan: biaya setahun + perlindungan */}
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-teal-500 via-emerald-500 to-cyan-500 p-5 text-white shadow-xl shadow-emerald-500/20 md:p-6">
           <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" aria-hidden />
@@ -298,7 +296,6 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
         </section>
       </div>
 
-      {/* Polisku: kartu asuransi yang bisa digeser */}
       <section>
         <SectionHead
           title={tr('Polisku')}
@@ -341,7 +338,6 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
         )}
       </section>
 
-      {/* Klaim */}
       <section>
         <SectionHead
           title={tr('Klaim')}
@@ -422,7 +418,6 @@ export function AsuransiView({ onToast }: { onToast: (m: string) => void }) {
         )}
       </section>
 
-      {/* Daftar asuransi: grid logo */}
       <section>
         <SectionHead
           title={tr('Kenali asuransinya')}

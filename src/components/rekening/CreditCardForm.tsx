@@ -16,15 +16,6 @@ import { imageFileToBase64 } from '@/lib/quick/ai';
 import { cn, formatMoney } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Form khusus kartu kredit (tambah & ubah) — menggantikan form rekening umum
-// untuk jenis "Credit Card". Pratinjau kartu ikut berubah saat diisi; "Pindai
-// kartu" mengisi bank, jaringan & 4 digit terakhir dari foto depan kartu
-// (foto tidak disimpan, nomor lengkap tidak pernah dikirim balik server).
-// Data disimpan ke rekening biasa (type 'Credit Card'): tagihan terpakai →
-// balance negatif (creditBalanceFromUsed), siklus/identitas/pengingat di
-// payload_json lewat accountService.
-
-// Penerbit kartu kredit — label = nama tampil; logo dari matchIndonesianInstitutionLogo.
 const BANKS = [
   'BCA',
   'Bank Mandiri',
@@ -53,7 +44,6 @@ const BANKS = [
   'Sinarmas',
 ];
 const OTHER_BANK = 'Bank lain';
-// Monogram warna merek — tampil kalau logo bank gagal dimuat (tanpa globe).
 const BANK_BRAND: Record<string, [bg: string, fg: string, mark: string]> = {
   BCA: ['#005EB8', '#fff', 'BCA'],
   'Bank Mandiri': ['#003D79', '#FFB700', 'mdr'],
@@ -109,10 +99,8 @@ const normBank = (b: string) =>
     .replace(/^(pt\.?\s+)?bank\s+/, '')
     .replace(/\s+bank$/, '')
     .trim();
-// Nama kartu otomatis dari bank (tetap bisa diubah): "BCA" → "Kartu Kredit BCA".
 const autoName = (bank: string) =>
   bank && bank !== OTHER_BANK ? `Kartu Kredit ${bank.replace(/^Bank\s+|\s+Bank$/g, '')}` : '';
-// Tebak bank dari nama kartu lama (yang paling panjang dulu: "blu by BCA" sebelum "BCA").
 const bankFromName = (name: string) => {
   const n = name.toLowerCase();
   return (
@@ -229,8 +217,6 @@ export function CreditCardForm({
   }, [isOpen, initialData]);
 
   const set = (patch: Partial<Form>) => setF((cur) => ({ ...cur, ...patch }));
-  // Pilih bank: logo ikut; nama kartu terisi otomatis kalau masih kosong atau
-  // masih nama otomatis dari bank sebelumnya (nama yang diketik user tidak ditimpa).
   const pickBank = (bank: string, cur: Form): Partial<Form> => {
     const wasAuto = !cur.name.trim() || cur.name === autoName(cur.bank) || cur.name === cur.bank;
     const prevLogoAuto = !cur.logoUrl || cur.logoUrl === BANK_LOGO[cur.bank];
@@ -258,7 +244,6 @@ export function CreditCardForm({
     try {
       const base64 = await imageFileToBase64(file, 1280, 0.82);
       const res = await accountService.scanCard(base64);
-      // "Bank Mandiri", "PT Bank Central Asia" → cocokkan tanpa awalan umum.
       const bankText = normBank(res.bank ?? '');
       const known = bankText
         ? (BANKS.find((b) => bankText === normBank(b) || bankText.startsWith(`${normBank(b)} `)) ??

@@ -13,20 +13,10 @@ import { HeaderSlot } from '@/components/Header';
 import { BubbleCalendar, TopExpenses, WeekdayPattern, YearMonths } from '@/components/laporan/ReportExtras';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Laporan pengeluaran Bulanan / Tahunan: total vs pemasukan, tren per
-// bulan (atau per hari), perbandingan kumulatif dengan periode sebelumnya,
-// porsi per kategori, kategori dari waktu ke waktu, dan tempat teratas.
-// Hanya pemasukan/pengeluaran (amountIDR) — transfer, tabungan, beli/jual
-// investasi (isInvestmentFlow, sama dengan Worker) dan catatan hutang bukan
-// pengeluaran.
-// Cetak / PDF: tombol
-// memanggil dialog cetak browser ("Simpan sebagai PDF"); kop laporan & CSS
-// cetak di bawah hanya aktif saat print.
-
 type Mode = 'bulanan' | 'tahunan';
 
 const COLORS = ['#4f46e5', '#ec4899', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#f97316', '#14b8a6'];
-const STACK = 4; // kategori terbesar yang punya warna sendiri di grafik batang
+const STACK = 4;
 
 const inPeriod = (t: Transaction, y: number, m: number | null) => {
   const d = new Date(t.date);
@@ -41,7 +31,6 @@ const shortId = (n: number) =>
       : n >= 1e3
         ? `Rp${(n / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`
         : formatIDR(n);
-// Batas atas sumbu yang "bulat" (1/2/5 × 10^n).
 const niceMax = (v: number) => {
   if (v <= 0) return 1;
   const p = 10 ** Math.floor(Math.log10(v));
@@ -53,7 +42,6 @@ export default function LaporanPage() {
   const short = b === 'id' ? shortId : ringkas;
   const bulanTahun = (y: number, m: number) => tgl(new Date(y, m, 1), { month: 'long', year: 'numeric' });
   const namaBulan = (m: number) => tgl(new Date(2000, m, 1), { month: 'long' });
-  // Ikon/warna kategori pilihan user (Pengaturan → Kategori & Anggaran).
   useCategoryStyles();
   const [all, setAll] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,7 +53,7 @@ export default function LaporanPage() {
 
   useEffect(() => {
     let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- "hari ini" mengikuti jam perangkat
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNow(new Date());
     const load = () =>
       transactionService
@@ -105,7 +93,6 @@ export default function LaporanPage() {
   );
   const total = spend.reduce((s, t) => s + idr(t), 0);
 
-  // Kategori diurutkan dari yang terbesar.
   const cats = useMemo(() => {
     const m = new Map<string, number>();
     for (const t of spend) m.set(t.category || 'Lainnya', (m.get(t.category || 'Lainnya') ?? 0) + idr(t));
@@ -115,7 +102,6 @@ export default function LaporanPage() {
   }, [spend]);
   const stackCats = cats.slice(0, STACK).map((c) => c.name);
 
-  // Batang: per bulan (tahunan) atau per hari (bulanan), ditumpuk per kategori teratas.
   const isCurYear = now ? year === now.getFullYear() : false;
   const isCurMonth = now ? isCurYear && month === now.getMonth() : false;
   const slots = mode === 'tahunan' ? 12 : new Date(year, month + 1, 0).getDate();
@@ -130,13 +116,10 @@ export default function LaporanPage() {
     }
     return rows;
   }, [spend, slots, mode, stackCats]);
-  // Rata-rata hanya dari slot yang sudah lewat (bulan/hari berjalan ikut dihitung).
   const elapsed =
     mode === 'tahunan' ? (isCurYear && now ? now.getMonth() + 1 : 12) : isCurMonth && now ? now.getDate() : slots;
-  // Tahunan: bulan tanpa catatan (mis. sebelum mulai pakai Leosiqra) tidak ikut dirata-rata.
   const passed = bars.slice(0, elapsed).filter((b) => mode === 'bulanan' || b.total > 0);
 
-  // Kumulatif periode ini vs periode sebelumnya.
   const cumulative = (list: Transaction[], n: number, byMonth: boolean) => {
     const per = Array(n).fill(0) as number[];
     for (const t of list) {
@@ -152,7 +135,6 @@ export default function LaporanPage() {
   const lineMax = niceMax(Math.max(1, ...curLine, ...prevLine));
   const prevTotal = prevSpend.reduce((s, t) => s + idr(t), 0);
 
-  // Heatmap kategori × bulan (tahunan).
   const heat = useMemo(() => {
     if (mode !== 'tahunan') return [];
     return cats.slice(0, 8).map((c) => {
@@ -163,11 +145,9 @@ export default function LaporanPage() {
     });
   }, [cats, spend, mode]);
 
-  // Di HP heatmap cuma menampilkan 6 bulan terakhir (sampai bulan berjalan).
   const heatEnd = Math.max(6, elapsed);
   const heatCell = (i: number) => (i < heatEnd - 6 || i >= heatEnd ? 'hidden md:block' : '');
 
-  // Tempat/judul teratas.
   const places = useMemo(() => {
     const m = new Map<string, { total: number; n: number; category: string }>();
     for (const t of spend) {
@@ -305,7 +285,6 @@ export default function LaporanPage() {
         </div>
       ) : (
         <>
-          {/* Total: satu kartu tipis — keluar, masuk, sisa (ringkas di HP, lengkap di desktop) */}
           <section>
             <StatStrip
               items={[
@@ -335,7 +314,6 @@ export default function LaporanPage() {
             </p>
           </section>
 
-          {/* Bulanan: kalender gelembung; Tahunan: 12 kartu bulan */}
           {mode === 'bulanan' ? (
             <BubbleCalendar key={`${year}-${month}`} spend={spend} year={year} month={month} now={now} />
           ) : (

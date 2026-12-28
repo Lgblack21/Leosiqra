@@ -13,9 +13,6 @@ import { readSignupSource } from '@/lib/signupSource';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Daftar versi aplikasi (PWA + APK): nama panggilan, email, sandi — sama dengan
-// /auth/register (POST /api/auth/register, WhatsApp & 2FA opsional diisi nanti di
-// Profil), tanpa panel Leo/website. Selesai → langsung masuk ke /app.
 export default function AppDaftarPage() {
   const { b, tr, trBebas } = useTeks();
   const router = useRouter();

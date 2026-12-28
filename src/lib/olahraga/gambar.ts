@@ -1,6 +1,3 @@
-// Gambar posisi awal per gerakan (frame 1 ilustrasi AI dari Admin › Olahragaku, dicek visual 2026-11-10,
-// dikecilkan ke 384 px WebP ±5 KB, disajikan statis dari /olahraga/gerakan/<key>.webp). Frame 2–4 TIDAK dipakai:
-// orang berganti antar frame & ada variasi salah. Gerakan tanpa gambar → emoji.
 export const GAMBAR_GERAKAN: ReadonlySet<string> = new Set([
   'angkat-kaki-duduk',
   'angkat-kaki-samping',
@@ -40,9 +37,6 @@ export const GAMBAR_GERAKAN: ReadonlySet<string> = new Set([
 ]);
 export const gambarGerakan = (key: string) => (GAMBAR_GERAKAN.has(key) ? `/olahraga/gerakan/${key}.webp` : null);
 
-// Animasi: frame ilustrasi yang dicek visual satu per satu (2026-11-10) — hanya frame dengan orang konsisten & peraga
-// benar; frame salah (mis. plank lutut jadi plank penuh, glute bridge jadi lunge) atau berteks dibuang. Gerakan yang
-// tidak ada di sini cukup gambar posisi awal (statis). File: /olahraga/gerakan/<key>-<frame>.webp (±5 KB).
 export const ANIMASI_GERAKAN: Readonly<Record<string, readonly number[]>> = {
   'jalan-kaki': [0, 2, 3],
   'jalan-cepat': [0, 3],

@@ -1,7 +1,3 @@
-// Olahragaku › Jadwal harian (tanpa AI, gratis): jam bangun, makan, olahraga, kerja, dan tidur yang menyesuaikan
-// shift kerja hari itu + pola makan (metode). Makanan dipilih dari menu yang gampang dicari (warteg, warung,
-// minimarket, pasar) dan bergilir per tanggal. Murni (tanpa fetch/DOM).
-
 import { GERAKAN, GERAKAN_BY_KEY } from './gerakan';
 import { hitung, OBESITAS_BERAT, imtDari } from './hitung';
 import { METODE_BY_KEY } from './metode';
@@ -18,11 +14,11 @@ import type { FitProfile, MetodeKey } from './types';
 
 export type JadwalJenis = 'bangun' | 'makan' | 'camilan' | 'olahraga' | 'kerja' | 'tidur' | 'jendela';
 export type JadwalItem = {
-  jam: string; // HH.MM
+  jam: string;
   jenis: JadwalJenis;
   judul: string;
   isi?: string;
-  tempat?: string; // di mana gampang didapat
+  tempat?: string;
   detail?: string[];
 };
 export type Jadwal = {
@@ -40,7 +36,6 @@ const jam = (m: number) => {
 };
 const bulat15 = (m: number) => Math.round(m / 15) * 15;
 
-// ── Menu gampang dicari ────────────────────────────────────────────────────────────────────────────────
 type Menu = { isi: string; tempat: string };
 const m = (isi: string, tempat: string): Menu => ({ isi, tempat });
 
@@ -121,13 +116,11 @@ const menuPola = (k: MetodeKey) =>
 
 const pilih = <T>(list: T[], seed: number) => list[((seed % list.length) + list.length) % list.length];
 
-// ── Jam bangun/tidur & kerja ───────────────────────────────────────────────────────────────────────────
-const TIDUR_MENIT = 450; // 7,5 jam
+const TIDUR_MENIT = 450;
 
 function waktuHari(kerja: FitKerja, date: string) {
   const s = shiftHari(kerja, date);
   if (kerja.mode === 'shift' && !s) {
-    // Mode shift tapi hari ini tidak memilih shift = libur.
     return {
       shift: null,
       label: 'Libur',
@@ -140,17 +133,16 @@ function waktuHari(kerja: FitKerja, date: string) {
   }
   const mulai = s ? toMin(s.mulai) : 8 * 60;
   let selesai = s ? toMin(s.selesai) : 17 * 60;
-  if (selesai <= mulai) selesai += 1440; // lewat tengah malam
+  if (selesai <= mulai) selesai += 1440;
   let bangun: number;
   let tidur: number;
   if (mulai >= 4 * 60 && mulai < 13 * 60) {
     bangun = Math.max(4 * 60, mulai - 120);
-    tidur = bangun - TIDUR_MENIT + 1440; // malam sebelumnya → dipakai sebagai jam tidur malam ini
+    tidur = bangun - TIDUR_MENIT + 1440;
   } else if (mulai >= 13 * 60 && mulai < 18 * 60) {
     tidur = selesai + 90;
     bangun = tidur + TIDUR_MENIT - 1440;
   } else {
-    // shift malam: tidur setelah pulang
     tidur = selesai + 60;
     bangun = tidur + TIDUR_MENIT;
   }
@@ -167,7 +159,6 @@ function waktuHari(kerja: FitKerja, date: string) {
   };
 }
 
-// ── Olahraga hari ini ──────────────────────────────────────────────────────────────────────────────────
 function olahraga(p: FitProfile, date: string, plan: Plan | null, programStart: string | null) {
   if (plan && programStart) {
     const h = latihanHariIni(plan, hariKe(programStart, date));
@@ -195,7 +186,7 @@ function olahraga(p: FitProfile, date: string, plan: Plan | null, programStart: 
   const kardio = ringan ? '🚶 Jalan santai' : '🚶‍♂️ Jalan cepat';
   const kekuatan = aman.filter((g) => g.kategori === 'kekuatan').slice(0, 4);
   const lentur = aman.filter((g) => g.kategori === 'kelenturan').slice(0, 3);
-  const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Minggu
+  const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
   if (dow === 0)
     return {
       judul: 'Istirahat aktif',
@@ -227,7 +218,6 @@ function olahraga(p: FitProfile, date: string, plan: Plan | null, programStart: 
   };
 }
 
-// ── Jadwal lengkap ─────────────────────────────────────────────────────────────────────────────────────
 export function jadwalHari({
   profile,
   kerja,
@@ -243,7 +233,7 @@ export function jadwalHari({
   pola: MetodeKey;
   plan: Plan | null;
   programStart: string | null;
-  geser?: number; // "Ganti menu": geser pilihan makanan
+  geser?: number;
 }): Jadwal {
   const w = waktuHari(kerja, date);
   const metode = METODE_BY_KEY[pola];
@@ -265,11 +255,9 @@ export function jadwalHari({
     isi: 'Usahakan 7–8 jam. Layar HP dimatikan 30 menit sebelumnya.',
   });
 
-  // Waktu sadar relatif terhadap bangun (0..awake) supaya shift malam tetap berurutan.
   const rel = (t: number) => norm(t - w.bangun);
   const awake = rel(w.tidur);
 
-  // Slot makan
   const jendela = plan?.jendela ?? metode.jendela ?? null;
   type Slot = { t: number; jenis: 'makan' | 'camilan'; judul: string };
   const slots: Slot[] = [];
@@ -306,7 +294,7 @@ export function jadwalHari({
     }
   } else {
     const t0 = w.bangun + 45;
-    const akhir = w.bangun + awake - 180; // makan terakhir 3 jam sebelum tidur
+    const akhir = w.bangun + awake - 180;
     const span = Math.max(360, akhir - t0);
     slots.push({ t: t0, jenis: 'makan', judul: w.malam ? 'Makan pertama' : 'Sarapan' });
     slots.push({
@@ -322,7 +310,6 @@ export function jadwalHari({
     slots.splice(0, slots.length, slots[0], slots[slots.length - 1]);
   }
 
-  // Isi makanan: dari menu program hari ini kalau ada, kalau tidak dari daftar menu gampang dicari.
   const progMenu = plan && programStart ? (latihanHariIni(plan, hariKe(programStart, date))?.menu.makan ?? []) : [];
   let iUtama = 0;
   let iCamilan = 0;
@@ -345,16 +332,14 @@ export function jadwalHari({
     });
   });
 
-  // Olahraga: shift pagi/siang → sesudah pulang kerja (kalau cukup waktu sebelum tidur), shift malam → sebelum berangkat.
   const o = olahraga(profile, date, plan, programStart);
   const sesudahKerja = (w.selesai ?? 16 * 60) + 60;
   let tOlahraga: number;
   if (w.selesai === null)
-    tOlahraga = w.bangun + 60; // libur: pagi, sebelum siang panas
+    tOlahraga = w.bangun + 60;
   else if (w.malam) tOlahraga = w.bangun + 90;
   else if (rel(sesudahKerja) + o.menit + 120 <= awake) tOlahraga = sesudahKerja;
   else tOlahraga = w.bangun + 60;
-  // jangan tepat setelah makan besar
   for (const s of slots) {
     const d = rel(tOlahraga) - rel(s.t);
     if (s.jenis === 'makan' && d >= 0 && d < 60) tOlahraga = s.t + 60;

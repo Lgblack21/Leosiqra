@@ -68,10 +68,8 @@ export default function ProfilePage() {
     return () => unsub();
   }, [user?.uid]);
 
-  // Sisa masa aktif (PRO maupun masa coba gratis) — sama dengan Sidebar web.
   const remainingDays = (() => {
     if (profile?.status !== 'AKTIF' || !profile.expiredAt) return null;
-    // Lewat lapisan cf-firestore, expiredAt jadi Timestamp (punya toDate), bukan string.
     const raw = profile.expiredAt as unknown;
     const end =
       raw && typeof (raw as { toDate?: unknown }).toDate === 'function'
@@ -89,7 +87,6 @@ export default function ProfilePage() {
     .slice(0, 2)
     .toUpperCase();
 
-  // Laporan keuangan bulanan via email (opt-in, default mati).
   const [report, setReport] = useState<{ enabled: boolean; available: boolean } | null>(null);
   const [reportSaving, setReportSaving] = useState(false);
   const [reportError, setReportError] = useState('');
@@ -100,7 +97,6 @@ export default function ProfilePage() {
       .catch(() => setReport({ enabled: false, available: false }));
   }, []);
 
-  // Kirim data transaksi ke email akun.
   const [rentangEmail, setRentangEmail] = useState(PRESET_RENTANG[0].id);
 
   const toggleReport = async () => {
@@ -145,7 +141,6 @@ export default function ProfilePage() {
         />
         <div className="relative mx-auto w-20 h-20 rounded-3xl bg-white/25 p-1 ring-2 ring-white/30">
           <div className="w-full h-full rounded-[20px] bg-white dark:bg-slate-900 flex items-center justify-center text-xl font-black text-indigo-600 overflow-hidden relative">
-            {/* Foto/avatar Leo dari profil terkini — sama dengan web (Sidebar & Pengaturan). */}
             {me ? (
               <UserAvatar
                 avatar={me.avatar}
@@ -345,7 +340,6 @@ export default function ProfilePage() {
               <Globe size={15} />
             </span>
             <span className="min-w-0 flex-1">
-              {/* Selalu tiga bahasa: yang salah pilih bahasa tetap bisa menemukannya. */}
               <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">
                 {tr('Bahasa · Language · 语言')}
               </span>

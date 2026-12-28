@@ -13,18 +13,10 @@ interface HeaderProps {
   onMenuClick?: () => void;
 }
 
-// Tempat lonceng (dan tombol menu di HP) di baris judul halaman. Halaman yang
-// punya baris judul besar memasang <HeaderSlot /> di ujung kanan baris itu.
-// Boleh ada dua slot (mis. satu `sm:hidden`, satu `hidden sm:flex`) — yang
-// dipakai yang sedang terlihat.
 export const HeaderSlot = ({ className }: { className?: string }) => (
   <span data-header-slot className={`flex shrink-0 items-center gap-1.5 print:hidden ${className ?? ''}`} />
 );
 
-// Kalau halaman punya <HeaderSlot />, lonceng + tombol menu dipindah ke sana lewat
-// portal supaya satu baris dengan judul; kalau tidak, tampil sebagai baris tipis.
-// Kotak Masuk + lonceng hanya di halaman kelompok Keuangan; halaman Fitur cukup
-// tombol menu di HP. Prefix diambil dari keuanganNav (…/transactions/daily → …/transactions).
 const KEUANGAN_PREFIXES = keuanganNav.map((n) => n.href.split('/').slice(0, 3).join('/'));
 const isKeuanganPage = (path: string | null) =>
   !!path && KEUANGAN_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
@@ -34,8 +26,6 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
   const pathname = usePathname();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
-  // Slot baru ada setelah halaman dirender (bisa setelah data dimuat), jadi
-  // dicari ulang tiap ada elemen yang ditambah/dihapus.
   useEffect(() => {
     const find = () =>
       setSlot(

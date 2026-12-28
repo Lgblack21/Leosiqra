@@ -1,7 +1,5 @@
 import { cloudflareApi } from '../cloudflare-api';
 
-// Pengingat buatan user (Worker: /api/member/reminders, tabel reminders).
-// dueAt = ISO UTC; repeat ulang mingguan/bulanan dihitung server.
 export type ReminderRepeat = 'none' | 'weekly' | 'monthly';
 export type Reminder = {
   id: string;

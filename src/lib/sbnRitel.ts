@@ -1,26 +1,13 @@
-// SBN ritel yang TIDAK diperdagangkan (SBR = Savings Bond Ritel, ST = Sukuk Tabungan): tidak ada di data harga pasar,
-// jadi seri yang masih berjalan dicatat di sini dari sumber resmi (memorandum informasi Kemenkeu / rilis hasil penjualan).
-// Kupon = imbalan MINIMAL saat terbit (floating with floor: bisa naik ikut BI Rate, tidak bisa turun di bawah ini).
-// Perbarui tiap ada seri baru ditetapkan; seri yang sudah jatuh tempo otomatis tidak ditampilkan.
 export type SeriSbn = {
-  /** Kode seri, mis. ST015T2. */
   c: string;
   jenis: 'SBR' | 'ST';
-  /** Kupon/imbalan minimal per tahun (desimal, 0.052 = 5,2%). */
   r: number;
-  /** Spread tetap di atas BI Rate (bps), kalau diketahui. */
   spread: number | null;
-  /** Jatuh tempo (YYYY-MM-DD). */
   m: string;
-  /** Tanggal setelmen/terbit (sebelum ini = masih masa penawaran). */
   terbit: string;
-  /** Sumber angka. */
   src: string;
 };
 
-// Diperiksa 2026-11-28 (memorandum Kemenkeu/DJPPR, pengumuman KSEI, halaman suku bunga BI). Seri T2 yang sudah jatuh tempo
-// (SBR012T2, SBR013T2, ST010T2–ST013T2) tidak dicantumkan. Catatan: pengumuman KSEI ST015 menulis jatuh tempo "10 Desember"
-// — salah templat; halaman seri KSEI, notice kupon & Early Redemption menunjuk 10 November (dipakai di sini).
 export const SBN_RITEL: SeriSbn[] = [
   { c: 'SBR012T4', jenis: 'SBR', r: 0.0635, spread: 85, m: '2027-02-10', terbit: '2023-02-15', src: 'https://api-djppr.kemenkeu.go.id/web/api/v1/media/EAE0B0A7-D7C1-4CE9-B644-10D6AE783432' },
   { c: 'SBR013T4', jenis: 'SBR', r: 0.066, spread: 35, m: '2028-07-10', terbit: '2024-07-10', src: 'https://www.bi.go.id/id/publikasi/suku-bunga-obligasi/Pages/Suku-Bunga-Obligasi-Pemerintah-RI-Seri-SBR013T4-Periode-11-Oktober-2026-s.d-10-Januari-2027.aspx' },
@@ -42,10 +29,6 @@ export const SBN_RITEL: SeriSbn[] = [
   { c: 'ST017T4', jenis: 'ST', r: 0.0705, spread: 130, m: '2030-11-10', terbit: '2026-12-09', src: 'https://media.kemenkeu.go.id/getmedia/fc8b6c9c-c025-4bb6-80d5-42793b3fc73e/Memorandum_Informasi_ST017T4-pdf.pdf' },
 ];
 
-/**
- * BI Rate acuan kupon mengambang SBR/ST (berlaku sejak 2026-10-21, menurut memorandum ST017 & halaman suku bunga BI).
- * Perbarui kalau BI Rate berubah — kupon yang ditampilkan = max(batas bawah, BI Rate + spread).
- */
 export const BI_RATE = { r: 0.0575, sejak: '2026-10-21' };
 export const kuponBerlaku = (x: SeriSbn) => (x.spread == null ? x.r : Math.max(x.r, Math.round((BI_RATE.r + x.spread / 10000) * 1e6) / 1e6));
 

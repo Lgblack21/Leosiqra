@@ -16,10 +16,6 @@ import { categoryMeta, itemCurrentValue, type Item } from '@/lib/itemValue';
 import { cn, formatIDR, toLocalDateString } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tab di hash (#ringkas, #jual, #tagih). Tab Target lama dihapus karena ikut menghitung gaji.
-// "Usaha" kini menu sendiri (Usahaku, layar penuh) — tombolnya & tautan lama #usaha pindah ke sana.
-// ?item=<id> langsung membuka barang itu (tombol di Barangku).
-
 const TABS = [
   { id: 'ringkas', label: 'Ringkas', icon: LayoutGrid, title: 'Ladangku', sub: 'Cuan sampingan bulan ini' },
   { id: 'usaha', label: 'Usaha', icon: Store, title: 'Usahaku', sub: 'Kasir, katalog & website toko' },
@@ -30,7 +26,6 @@ type TabId = (typeof TABS)[number]['id'];
 
 export function LadangView({ variant, toast }: { variant: 'web' | 'app'; toast?: (m: string) => void }) {
   const { b, tr } = useTeks();
-  // 'Ringkas' di tempat lain berarti "lebih sedikit".
   const labelTab = (t: (typeof TABS)[number]) => (t.id === 'ringkas' && b !== 'id' ? tr('Ringkasan') : tr(t.label));
   const [tab, setTab] = useState<TabId>('ringkas');
   const [flash, setFlash] = useState('');
@@ -41,9 +36,9 @@ export function LadangView({ variant, toast }: { variant: 'web' | 'app'; toast?:
       const h = window.location.hash.slice(1);
       if (h === 'usaha') window.location.replace(usahaku);
       else if (TABS.some((t) => t.id === h)) setTab(h as TabId);
-      else if (new URLSearchParams(window.location.search).has('item')) setTab('jual'); // tombol "Jual" di Barangku
+      else if (new URLSearchParams(window.location.search).has('item')) setTab('jual');
     };
-    read(); // hash baru terbaca di klien (static export)
+    read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, [usahaku]);
@@ -56,7 +51,6 @@ export function LadangView({ variant, toast }: { variant: 'web' | 'app'; toast?:
     try {
       window.history.replaceState(null, '', `${window.location.pathname}#${t}`);
     } catch {
-      /* abaikan */
     }
   };
   const say = (m: string) => {
@@ -82,8 +76,6 @@ export function LadangView({ variant, toast }: { variant: 'web' | 'app'; toast?:
     </>
   );
 
-  // Web: layar penuh seperti Investasiku (tanpa sidebar — FULLSCREEN_PATHS di
-  // app/layout.tsx): bar atas + dock melayang di bawah.
   if (variant === 'web') {
     const current = TABS.find((t) => t.id === tab) ?? TABS[0];
     return (
@@ -201,7 +193,7 @@ function JualView({ variant, onToast }: { variant: 'web' | 'app'; onToast: (m: s
       listingService
         .list()
         .then((r) => alive && setListings(r))
-        .catch(() => undefined); // tabel 0028 bisa belum ada
+        .catch(() => undefined);
     void load();
     void loadL();
     const u1 = subscribeToCollectionChanges('items', () => {
@@ -216,27 +208,24 @@ function JualView({ variant, onToast }: { variant: 'web' | 'app'; onToast: (m: s
     };
   }, []);
 
-  // ?item=<id> dari tombol "Jual" di Barangku (dibaca sekali setelah data ada).
   const [deep, setDeep] = useState<string | null>(null);
   useEffect(() => {
     try {
       const id = new URLSearchParams(window.location.search).get('item');
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- query string baru terbaca di klien (static export)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (id) setDeep(id);
     } catch {
-      /* abaikan */
     }
   }, []);
   useEffect(() => {
     if (!deep || !items) return;
     const it = items.find((i) => i.id === deep && i.status === 'aktif');
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- buka barang dari tautan sekali saja
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (it) setFlow({ item: it, listing: listings.find((l) => l.itemId === it.id && l.status === 'dijual') });
     setDeep(null);
     try {
       window.history.replaceState(null, '', window.location.pathname);
     } catch {
-      /* abaikan */
     }
   }, [deep, items, listings]);
 
@@ -248,13 +237,11 @@ function JualView({ variant, onToast }: { variant: 'web' | 'app'; onToast: (m: s
         .sort((a, b) => b.value - a.value),
     [items],
   );
-  // Sedang dijual: iklan aktif (barang Barangku yang sudah tidak aktif → disembunyikan).
   const selling = useMemo(
     () => listings.filter((l) => l.status === 'dijual' && (!l.itemId || !l.itemStatus || l.itemStatus === 'aktif')),
     [listings],
   );
   const sellingByItem = useMemo(() => new Map(selling.filter((l) => l.itemId).map((l) => [l.itemId!, l])), [selling]);
-  // Sudah terjual: iklan laku + barang Barangku terjual (tanpa dobel).
   const sold = useMemo(() => {
     const fromListings = listings
       .filter((l) => l.status === 'terjual')
@@ -433,7 +420,7 @@ function ListingRow({ listing, onOpen }: { listing: Listing; onOpen: () => void 
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-2.5 text-left">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
           {src && !broken ? (
-            // eslint-disable-next-line @next/next/no-img-element -- foto privat dari API
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={src}
               alt=""
@@ -491,7 +478,7 @@ function ItemRow({
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-2.5 text-left">
         <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl', M.tone)}>
           {item.hasPhoto && !broken ? (
-            // eslint-disable-next-line @next/next/no-img-element -- foto privat dari API
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={itemService.photoUrl(item)}
               alt=""

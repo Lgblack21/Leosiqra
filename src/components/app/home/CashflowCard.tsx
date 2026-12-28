@@ -11,8 +11,6 @@ import { AnimatedNumber } from '@/components/app/AnimatedNumber';
 import { lightTap } from '@/lib/haptics';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Catatan keuangan di Beranda: cincin pengeluaran per kategori bulan terpilih.
-// Aturan hitung sama dengan tab Statistik (tanpa beli/jual investasi, pakai amountIDR).
 const COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#94a3b8'];
 const MAX = 6;
 const R = 70;
@@ -51,7 +49,6 @@ export function CashflowCard({ transactions }: { transactions: Transaction[] }) 
     return { slices: list, total: sorted.reduce((s, x) => s + x.amount, 0) };
   }, [transactions, month]);
 
-  // Busur per kategori + posisi emoji di tengah busur (seperti penanda di cincin).
   const fracs = slices.map((s) => (total > 0 ? s.amount / total : 0));
   const arcs = slices.map((s, i) => {
     const frac = fracs[i];

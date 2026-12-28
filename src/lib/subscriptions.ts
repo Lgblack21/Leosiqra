@@ -8,11 +8,6 @@ import {
   type SubCycle,
 } from '@/lib/subscriptionCatalog';
 
-// Langgananku: tipe, jadwal tagihan, dan Radar (deteksi langganan dari
-// transaksi). Jadwal = anchor + kelipatan siklus; tanggal 31 di bulan pendek →
-// hari terakhir bulan itu. Rumus ini WAJIB sama dengan SQL
-// sendSubscriptionReminders di Worker.
-
 export type SubStatus = 'aktif' | 'coba' | 'batal';
 export type Subscription = {
   id: string;
@@ -52,7 +47,6 @@ export const daysBetween = (from: string, to: string) => Math.round(toDays(to) -
 export const addDaysStr = (s: string, n: number) =>
   new Date(Date.parse(`${s}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 
-/** Tanggal tagih ke-k dari anchor (k ≥ 0). */
 const occurrence = (anchor: string, cycle: SubCycle, k: number) => {
   if (cycle === 'mingguan') return addDaysStr(anchor, 7 * k);
   const step = cycle === 'bulanan' ? 1 : cycle === '3bulan' ? 3 : 12;
@@ -63,10 +57,8 @@ const occurrence = (anchor: string, cycle: SubCycle, k: number) => {
   return iso(y, m, Math.min(ad, lastDay(y, m)));
 };
 
-/** Tagihan berikutnya pada/sesudah `from` (default hari ini). */
 export function nextCharge(anchor: string, cycle: SubCycle, from = toLocalDateString()): string {
   if (anchor >= from) return anchor;
-  // Tebakan awal k lalu maju sampai ≥ from (maks beberapa langkah).
   const approxDays = { mingguan: 7, bulanan: 30.44, '3bulan': 91.31, tahunan: 365.25 }[cycle];
   let k = Math.max(0, Math.floor(daysBetween(anchor, from) / approxDays) - 1);
   let d = occurrence(anchor, cycle, k);
@@ -74,7 +66,6 @@ export function nextCharge(anchor: string, cycle: SubCycle, from = toLocalDateSt
   return d;
 }
 
-/** Semua tanggal tagih dalam rentang [from, to]. */
 export function chargesBetween(anchor: string, cycle: SubCycle, from: string, to: string): string[] {
   const out: string[] = [];
   let d = nextCharge(anchor, cycle, from);
@@ -86,10 +77,8 @@ export function chargesBetween(anchor: string, cycle: SubCycle, from: string, to
   return out;
 }
 
-/** Mata uang yang paling sering dipakai langganan (Netflix/ChatGPT/iCloud luar negeri, dst). */
 export const SUB_CURRENCIES = ['IDR', 'USD', 'EUR', 'SGD', 'GBP', 'AUD', 'JPY', 'MYR', 'HKD', 'CNY'] as const;
 
-/** Format nominal di mata uang aslinya: IDR tanpa desimal, asing sampai 2 desimal ($9,99). */
 export const formatSubMoney = (amount: number, currency = 'IDR') => {
   const cur = currency || 'IDR';
   if (!Number.isFinite(amount)) amount = 0;
@@ -105,10 +94,6 @@ export const formatSubMoney = (amount: number, currency = 'IDR') => {
   }
 };
 
-/**
- * Nominal langganan dalam Rupiah. Kurs = rates berbasis USD (exchangeRateService).
- * null kalau kurs mata uang itu belum ada — JANGAN dianggap Rupiah (USD 20 ≠ Rp20).
- */
 export const subAmountIDR = (amount: number, currency: string, rates: Record<string, number> | null) => {
   if (!currency || currency === 'IDR') return amount;
   const from = rates?.[currency];
@@ -117,7 +102,6 @@ export const subAmountIDR = (amount: number, currency: string, rates: Record<str
   return (amount / from) * idr;
 };
 
-/** Setara per bulan (untuk total & perbandingan). */
 export const monthlyEquivalent = (amount: number, cycle: SubCycle) =>
   cycle === 'mingguan'
     ? (amount * 52) / 12
@@ -127,21 +111,17 @@ export const monthlyEquivalent = (amount: number, cycle: SubCycle) =>
         ? amount / 12
         : amount;
 
-// Radar — deterministik (tanpa AI, tanpa kirim data ke luar): pengeluaran 30 hari
-// terakhir → (1) cocok katalog = "pasti", (2) nama sama yang muncul ≥2× dengan
-// nominal mirip (±15%) & jarak teratur (mingguan/bulanan) = "mungkin".
-
 export type RadarHit = {
-  id: string; // kunci stabil kandidat
+  id: string;
   name: string;
   serviceKey?: string;
   domain?: string;
   category: SubCategory;
   color?: string;
-  amount: number; // nominal terakhir (IDR)
+  amount: number;
   cycle: SubCycle;
-  anchorDate: string; // tanggal bayar terakhir
-  dates: string[]; // semua tanggal bayar yang ditemukan (untuk animasi)
+  anchorDate: string;
+  dates: string[];
   confidence: 'pasti' | 'mungkin';
   accountId?: string;
 };
@@ -183,7 +163,6 @@ export function radarScan(
   const hits: RadarHit[] = [];
   const used = new Set<Transaction>();
 
-  // 1) Cocok katalog.
   const byKey = new Map<string, { entry: CatalogEntry; rows: typeof spend }>();
   for (const x of spend) {
     const entry = matchCatalog(x.text);
@@ -212,7 +191,6 @@ export function radarScan(
     });
   }
 
-  // 2) Pola berulang (nama sama, nominal mirip, jarak teratur).
   const byName = new Map<string, typeof spend>();
   for (const x of spend) {
     if (used.has(x.t)) continue;
@@ -253,7 +231,6 @@ export function radarScan(
   );
 }
 
-/** Tebak siklus dari jarak antar tanggal bayar (null kalau tidak teratur). */
 function guessCycle(days: string[]): SubCycle | null {
   const uniq = [...new Set(days)];
   if (uniq.length < 2) return null;

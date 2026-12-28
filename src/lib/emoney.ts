@@ -1,9 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
-// Jembatan ke plugin native "Emoney" (ios/App/App/EmoneyPlugin.swift,
-// android/.../EmoneyPlugin.java). Hanya ada di aplikasi HP versi baru —
-// browser/PWA tidak bisa membaca kartu (Web NFC tidak mendukung APDU).
-
 export type EmoneyCard = 'mandiri' | 'tapcash';
 export type EmoneyResult = { card: EmoneyCard; cardName: string; cardNumber: string; balance: number };
 
@@ -15,7 +11,6 @@ interface EmoneyPlugin {
 
 const Emoney = registerPlugin<EmoneyPlugin>('Emoney');
 
-// "web" = browser/PWA; "old-app" = aplikasi HP versi lama (belum ada plugin).
 export type EmoneySupport = 'ready' | 'nfc-off' | 'no-nfc' | 'old-app' | 'web';
 
 export async function emoneySupport(): Promise<EmoneySupport> {
@@ -42,7 +37,6 @@ export function cancelEmoneyScan() {
   void Emoney.cancel?.().catch(() => undefined);
 }
 
-// 6032 1234 5678 9012 → •••• 9012 (nomor kartu tidak pernah disimpan utuh).
 export const maskCardNumber = (n: string) => (n && n.replace(/0/g, '').length ? `•••• ${n.slice(-4)}` : '');
 
 export const EMONEY_CARDS: { id: EmoneyCard; name: string; color: string }[] = [

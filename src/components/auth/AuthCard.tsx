@@ -7,7 +7,6 @@ import { Merek } from '@/components/situs/Merek';
 import { cn } from '@/lib/utils';
 import { useLangDokumen } from '@/lib/bahasa/teks';
 
-// Kerangka halaman pemulihan sandi (lupa/reset) di website: logo, satu kartu putih di tengah, gelombang di bawah.
 const NADA: Record<'sandi' | 'terkirim' | 'gagal' | 'berhasil', { icon: LucideIcon; kelas: string }> = {
   sandi: { icon: KeyRound, kelas: 'bg-brand-soft text-brand-blue ring-indigo-100' },
   terkirim: { icon: MailCheck, kelas: 'bg-brand-soft text-brand-blue ring-indigo-100' },
@@ -36,7 +35,6 @@ export function AuthCard({
       </header>
       <PilihBahasaSitus className="absolute right-3 top-7 sm:right-6 sm:top-11" />
       <main className="relative my-auto w-full max-w-[460px] py-8">
-        {/* key: kartu masuk lagi dengan halus tiap kali keadaannya berganti (form → terkirim, dst.). */}
         <div
           key={title}
           className="auth-enter rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_-36px_rgba(7,27,89,0.35)] sm:p-10"

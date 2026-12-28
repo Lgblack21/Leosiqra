@@ -11,7 +11,6 @@ import { fieldCls, labelCls } from '@/components/ladang/UsahaView';
 import { useFmtDay } from '@/lib/usaha/tanggal';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Retur sebuah penjualan: pilih barang yang balik, uang keluar dari kas (atau memotong bon), omzet berkurang.
 export function ReturForm({ shop, entry, book, onDone }: { shop: Shop; entry: BookEntry; book: ShopBook; onDone: (m: string) => void }) {
   const { tr, trBebas } = useTeks();
   const fmtDay = useFmtDay();
@@ -59,7 +58,6 @@ export function ReturForm({ shop, entry, book, onDone }: { shop: Shop; entry: Bo
     );
   if (max === 0) return <p className="fs-13 text-slate-600 dark:text-slate-300">{tr('Semua barang di penjualan ini sudah diretur.')}</p>;
 
-  // Nominal mengikuti harga yang benar-benar dibayar (penjualan bisa berdiskon), dan bisa diubah.
   const totalHarga = info.items.reduce((a, x) => a + x.price * x.qty, 0);
   const pilih = info.items.reduce((a, x) => a + x.price * (qty[x.i] ?? 0), 0);
   const semua = info.items.length > 0 && info.items.every((x) => (qty[x.i] ?? 0) === x.left);

@@ -24,10 +24,6 @@ import { useTeks } from '@/lib/bahasa/teks';
 
 const noopSubscribe = () => () => {};
 
-// Daftar dibuat seringan mungkin: nama, email, kata sandi. WhatsApp opsional
-// (bisa diisi nanti di Profil) dan verifikasi 2 langkah tidak lagi dipaksa di
-// sini — bisa diaktifkan dari Profil › Keamanan setelah masuk. Server memang
-// sudah memperlakukan keduanya sebagai opsional.
 export default function RegisterPage() {
   const { b, tr, trBebas } = useTeks();
   const [name, setName] = useState('');
@@ -45,12 +41,8 @@ export default function RegisterPage() {
   const [signupSource, setSignupSource] = useState<SignupSource | null>(null);
   const router = useRouter();
 
-  // Tampilkan pesan error dari alur OAuth Google (?error=...), dan simpan
-  // `?next=` (kalau ada dan mengarah ke /app) supaya user yang daftar dari
-  // /app kembali ke sana, bukan ke dashboard web — mirror dari auth/login.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // Dibuka sebagai aplikasi (PWA/APK) → layar daftar aplikasi, bukan halaman website.
     if (isAppMode()) {
       const q = new URLSearchParams();
       const n = sanitizeNext(params.get('next'));
@@ -239,9 +231,6 @@ export default function RegisterPage() {
                 </TombolKirim>
               </form>
 
-              {/* App Store: login Google wajib didampingi "Sign in with Apple" (Pedoman 4.8) → di
-                  aplikasi iOS cukup daftar pakai email. Akun Google dari web tetap bisa masuk setelah
-                  membuat sandi lewat "Lupa sandi". */}
               {!noGoogle && (
                 <>
                   <TombolGoogle href={googleHref}>

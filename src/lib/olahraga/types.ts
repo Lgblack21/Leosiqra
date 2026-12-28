@@ -1,5 +1,3 @@
-// Olahragaku — tipe bersama (web, app HP, Worker). Lihat docs/rancangan/olahragaku.md.
-
 export const METODE_KEYS = [
   'isi-piringku',
   'porsi-tangan',
@@ -27,21 +25,20 @@ export type MetodeKey = (typeof METODE_KEYS)[number];
 export type Kelompok = 'tanpa-hitung' | 'hitung-kalori' | 'puasa' | 'pola-makan';
 export type Tingkat = 'pemula' | 'menengah' | 'lanjut';
 
-// Pertanyaan setelah membaca penjelasan. Dinilai dengan aturan (tanpa AI).
 export type Pertanyaan =
   | {
       id: string;
-      jenis: 'sanggup'; // jawaban: 'ya' | 'mungkin' | 'tidak' — tidak ada jawaban salah
+      jenis: 'sanggup';
       teks: string;
-      inti: boolean; // true: jawaban "tidak" = belum cocok; false: "tidak" = cocok dengan catatan
-      bilaTidak: string; // alasan yang ditampilkan kalau dijawab "tidak"
+      inti: boolean;
+      bilaTidak: string;
     }
   | {
       id: string;
-      jenis: 'paham'; // ada jawaban benar; salah → tampilkan penjelasan (tidak menggagalkan)
+      jenis: 'paham';
       teks: string;
-      pilihan: string[]; // 3 pilihan
-      benar: number; // indeks pilihan yang benar
+      pilihan: string[];
+      benar: number;
       penjelasan: string;
     };
 
@@ -51,18 +48,18 @@ export type Metode = {
   kelompok: Kelompok;
   tingkat: Tingkat;
   hitungKalori: boolean;
-  jendela?: { puasa: number; makan: number }; // jam; hanya untuk metode jendela makan
+  jendela?: { puasa: number; makan: number };
   emoji: string;
-  ringkas: string; // 1 kalimat untuk kartu daftar
-  caraKerja: string[]; // 2–4 paragraf pendek bahasa awam
-  contohHari: { jam: string; isi: string }[]; // contoh jadwal makan sehari (menu lokal Indonesia)
-  kelebihan: string[]; // 3–4
-  tantangan: string[]; // 3–4
-  hasilRealistis: string; // perkiraan hasil jujur, tanpa janji
-  bilaMungkin: string; // saran tahap kalau ada jawaban "mungkin" (cocok dengan catatan)
-  catatan?: string; // fakta tambahan, mis. siapa yang mempopulerkan (tanpa kesan endorse)
-  pertanyaan: Pertanyaan[]; // 4–6, minimal 1 'paham'
-  alternatif: [MetodeKey, MetodeKey]; // 2 metode terdekat yang lebih ringan
+  ringkas: string;
+  caraKerja: string[];
+  contohHari: { jam: string; isi: string }[];
+  kelebihan: string[];
+  tantangan: string[];
+  hasilRealistis: string;
+  bilaMungkin: string;
+  catatan?: string;
+  pertanyaan: Pertanyaan[];
+  alternatif: [MetodeKey, MetodeKey];
 };
 
 export const KONDISI = [
@@ -91,10 +88,10 @@ export type Pengalaman = 'belum' | 'pernah' | 'rutin';
 export type Alat = 'tanpa' | 'dumbbell' | 'gym';
 
 export type FitProfile = {
-  sex: 'l' | 'p'; // sama dengan healthProfile Sehatku › Cek
+  sex: 'l' | 'p';
   birthYear: number;
   heightCm: number;
-  weightKg: number; // berat terakhir (juga dicatat di fit_weights)
+  weightKg: number;
   waistCm: number | null;
   activity: AktivitasKey;
   goalKg: number | null;
@@ -103,24 +100,23 @@ export type FitProfile = {
   experience: Pengalaman;
 };
 
-// ── Gerakan (perpustakaan latihan, rilis 2) ───────────────────────────────────
 export type GerakanKategori = 'kardio' | 'kekuatan' | 'kelenturan';
 export type GerakanAlat = 'tanpa' | 'kursi' | 'dumbbell' | 'gym';
 export type Gerakan = {
-  key: string; // kebab-case, unik
+  key: string;
   nama: string;
   emoji: string;
   kategori: GerakanKategori;
-  otot: string; // bagian tubuh utama, bahasa awam ("paha & bokong")
-  alat: GerakanAlat; // alat minimal yang dibutuhkan
+  otot: string;
+  alat: GerakanAlat;
   tingkat: Tingkat;
-  lowImpact: boolean; // tanpa lompatan/benturan — aman untuk lutut & IMT tinggi
-  duduk: boolean; // bisa dilakukan sambil duduk di kursi
+  lowImpact: boolean;
+  duduk: boolean;
   satuan: 'ulang' | 'detik' | 'menit';
-  bawaan: { set: number; jumlah: number }; // dosis pemula (jumlah = ulangan/detik/menit per set)
-  met: number; // perkiraan MET (kkal = MET × kg × jam)
-  cara: string[]; // 3–5 langkah
-  tips: string; // 1 kalimat kesalahan umum / cara lebih mudah
-  hindariKalau: KondisiKey[]; // kondisi yang membuat gerakan ini sebaiknya dilewati
-  gambar?: string; // /olahraga/gerakan/<key>.webp (ilustrasi sendiri, menyusul)
+  bawaan: { set: number; jumlah: number };
+  met: number;
+  cara: string[];
+  tips: string;
+  hindariKalau: KondisiKey[];
+  gambar?: string;
 };

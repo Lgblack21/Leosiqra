@@ -2,7 +2,6 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { kirimSusulan } from '@/lib/offline/antrean';
 import { isInvestmentFlow } from '@/lib/utils';
 
-// Peta Belanja: lokasi per transaksi (hanya dari tindakan user — GPS sekali, cari tempat, atau geser pin).
 export type PlaceSource = 'gps' | 'cari' | 'pin' | 'struk';
 export type PlacedTx = {
   tx_id: string;
@@ -12,7 +11,6 @@ export type PlacedTx = {
   address: string | null;
   source: PlaceSource;
   date: string;
-  /** Waktu transaksi dicatat (ISO) — untuk urutan & jam di Jejak. */
   created_at?: string | null;
   type: string;
   amount: number;
@@ -34,11 +32,9 @@ export const placeService = {
   remove: (txId: string) =>
     cloudflareApi<{ ok: true }>(`/api/member/places/${encodeURIComponent(txId)}`, { method: 'DELETE' }),
   removeAll: () => cloudflareApi<{ ok: true; deleted: number }>('/api/member/places', { method: 'DELETE' }),
-  // Pencarian dikirim hanya saat user menekan Cari (kebijakan Nominatim melarang autocomplete).
   search: (q: string) => cloudflareApi<{ items: SearchHit[] }>(`/api/member/places/search?q=${encodeURIComponent(q)}`),
 };
 
-// GPS satu kali (bukan pelacakan). Ditolak / tidak didukung → error dengan pesan yang jelas.
 export type GpsFix = { lat: number; lng: number; accuracy: number };
 export const currentPosition = () =>
   new Promise<GpsFix>((resolve, reject) => {
@@ -58,15 +54,12 @@ export const currentPosition = () =>
     );
   });
 
-// ── Setelan lokasi di PERANGKAT INI (localStorage) — tidak pernah dikirim ke server. ──
-// Zona privat: transaksi yang ditandai otomatis di dalam radius zona tidak menyimpan koordinat.
 export type PrivateZone = { id: 'rumah' | 'kantor'; lat: number; lng: number; radius: number };
 export const ZONE_META: Record<PrivateZone['id'], { label: string; emoji: string }> = {
   rumah: { label: 'Rumah', emoji: '🏠' },
   kantor: { label: 'Kantor', emoji: '🏢' },
 };
 export const ZONE_RADII = [100, 200, 500] as const;
-/** Akurasi GPS terburuk yang masih boleh ditempel otomatis (meter). */
 export const MAX_AUTO_ACCURACY = 100;
 const ZONE_KEY = 'leosiqra-peta-zona';
 const AUTO_KEY = 'leosiqra-peta-otomatis';
@@ -83,7 +76,6 @@ const store = {
       if (v === null) localStorage.removeItem(k);
       else localStorage.setItem(k, v);
     } catch {
-      /* mode privat / penyimpanan diblokir — setelan cukup berlaku sesi ini */
     }
   },
 };
@@ -113,11 +105,9 @@ export const placePrefs = {
   auto: () => store.get(AUTO_KEY) === '1',
   setAuto: (on: boolean) => store.set(AUTO_KEY, on ? '1' : null),
 };
-/** Zona privat yang memuat titik ini (memperhitungkan ketidakpastian GPS), atau null. */
 export const zoneAt = (p: { lat: number; lng: number; accuracy?: number }) =>
   placePrefs.zones().find((z) => distanceKm(z, p) * 1000 <= z.radius + Math.min(p.accuracy ?? 0, 100)) ?? null;
 
-// Tempat yang pernah kamu tandai (dimuat sekali per sesi) — untuk menyarankan nama tempat terdekat.
 let known: Promise<PlacedTx[]> | null = null;
 export const knownPlaces = (fresh = false) => {
   if (!known || fresh)
@@ -150,7 +140,6 @@ export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; ln
   return 2 * R * Math.asin(Math.sqrt(x));
 };
 
-/** Nama tempat untuk ditampilkan: kalau diambil dari kategori (tanpa nama & catatan), nama kategorinya ikut bahasa. */
 export const namaTampil = (
   label: string,
   t: { name: string | null; note: string | null },
@@ -159,7 +148,6 @@ export const namaTampil = (
 
 export const idrOf = (t: { amount_idr: number; amount: number }) => Number(t.amount_idr) || Number(t.amount) || 0;
 
-// Kelompokkan transaksi menjadi "tempat": nama sama dalam radius ±150 m, atau tanpa nama dalam ±40 m.
 export type Place = {
   key: string;
   name: string;
@@ -176,7 +164,6 @@ export type Place = {
 export function groupPlaces(items: PlacedTx[]): Place[] {
   const places: Place[] = [];
   for (const t of items) {
-    // Belanja saja: beli investasi & bayar utang bukan "tempat belanja".
     if (t.type !== 'pengeluaran' || isInvestmentFlow({ type: t.type, category: t.category })) continue;
     const label = (t.name || t.note || t.category || 'Tempat').trim();
     const hit = places.find(
@@ -205,7 +192,6 @@ export function groupPlaces(items: PlacedTx[]): Place[] {
         txs: [t],
       });
   }
-  // Kategori tempat = kategori dengan belanja terbesar di tempat itu.
   for (const p of places) {
     const by = new Map<string, number>();
     p.txs.forEach((t) => by.set(t.category, (by.get(t.category) ?? 0) + idrOf(t)));
@@ -214,7 +200,6 @@ export function groupPlaces(items: PlacedTx[]): Place[] {
   return places.sort((a, b) => b.total - a.total);
 }
 
-// ── Jejak: perjalanan belanja satu hari ─────────────────────────────────────
 export type Stop = PlacedTx & { label: string; time: string | null; order: number };
 export type Leg = { km: number; mode: 'jalan' | 'kendaraan'; minutes: number };
 const localDay = (iso: string) => {
@@ -223,7 +208,6 @@ const localDay = (iso: string) => {
 };
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '.');
-/** Hari-hari yang punya belanja berlokasi (terbaru dulu) beserta perhentiannya, urut jam dicatat. */
 export function dayTrips(items: PlacedTx[]) {
   const days = new Map<string, PlacedTx[]>();
   for (const t of items) {
@@ -239,18 +223,15 @@ export function dayTrips(items: PlacedTx[]) {
         .map((t) => ({
           ...t,
           label: (t.name || t.note || t.category || 'Tempat').trim(),
-          // Jam hanya bisa dipercaya kalau transaksi dicatat di hari yang sama.
           time: t.created_at && localDay(t.created_at) === day ? hhmm(t.created_at) : null,
           order: 0,
         }));
-      // Rute hanya dari perhentian yang jamnya jelas; yang dicatat di hari lain urutannya tidak diketahui.
       const timed = all.filter((s) => s.time);
       const route = timed.length >= 2 ? timed : all;
       const stops = route.map((s, i) => ({ ...s, order: i + 1 }));
       const extra = timed.length >= 2 ? all.filter((s) => !s.time) : [];
       const legs: Leg[] = stops.slice(1).map((s, i) => {
         const km = distanceKm(stops[i], s);
-        // Perkiraan kasar dari jarak garis lurus: ≤1,2 km jalan kaki (5 km/j), selebihnya kendaraan (±22 km/j di kota).
         const mode = km <= 1.2 ? 'jalan' : 'kendaraan';
         return { km, mode, minutes: Math.max(1, Math.round((km / (mode === 'jalan' ? 5 : 22)) * 60)) };
       });
@@ -266,7 +247,6 @@ export function dayTrips(items: PlacedTx[]) {
 }
 export type DayTrip = ReturnType<typeof dayTrips>[number];
 
-// ── Rekap per wilayah ───────────────────────────────────────────────────────
 export type PlaceArea = { kel: string | null; kec: string | null; kota: string | null; prov: string | null };
 export const areaKey = (p: { lat: number; lng: number }) => `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
 export const areaService = {
@@ -289,7 +269,6 @@ export const areaCache = {
   write(add: Record<string, PlaceArea | null>) {
     const all = { ...areaCache.read(), ...add };
     const keys = Object.keys(all);
-    // Batasi ±600 titik supaya penyimpanan perangkat tetap kecil.
     const trimmed = keys.length > 600 ? Object.fromEntries(keys.slice(-600).map((k) => [k, all[k]])) : all;
     store.set(AREA_KEY, JSON.stringify(trimmed));
   },
@@ -298,7 +277,6 @@ export const areaCache = {
 export type AreaGroup = {
   key: string;
   name: string;
-  /** kec = kecamatan; kel = kecamatan tak terdata di OSM, dikelompokkan per kelurahan; kota = hanya kota. */
   level: 'kec' | 'kel' | 'kota' | 'lain';
   kota: string | null;
   total: number;
@@ -312,7 +290,7 @@ export type AreaGroup = {
 export function groupAreas(places: Place[], areas: Record<string, PlaceArea | null>, prevPlaces: Place[] = []) {
   const keyOf = (p: Place) => {
     const a = areas[areaKey(p)];
-    if (a === undefined) return null; // belum dikenali
+    if (a === undefined) return null;
     if (a?.kec) return { key: `kec|${a.kec}|${a.kota ?? ''}`, name: a.kec, level: 'kec' as const, kota: a.kota };
     if (a?.kel) return { key: `kel|${a.kel}|${a.kota ?? ''}`, name: a.kel, level: 'kel' as const, kota: a.kota };
     if (a?.kota) return { key: `kota|${a.kota}`, name: a.kota, level: 'kota' as const, kota: a.kota };
@@ -340,7 +318,6 @@ export function groupAreas(places: Place[], areas: Record<string, PlaceArea | nu
   const sum = [...map.values()].reduce((a, g) => a + g.total, 0) || 1;
   const groups = [...map.values()]
     .map((g) => {
-      // Titik tengah tertimbang nominal belanja.
       const w = g.places.reduce((a, p) => a + (p.total || 1), 0) || 1;
       return {
         ...g,
@@ -351,7 +328,6 @@ export function groupAreas(places: Place[], areas: Record<string, PlaceArea | nu
       };
     })
     .sort((a, b) => b.total - a.total);
-  // Radius belanja: jarak dari pusat belanja yang mencakup 80% nominal.
   const all = places;
   const W = all.reduce((a, p) => a + p.total, 0) || 1;
   const cLat = all.reduce((a, p) => a + p.lat * p.total, 0) / W;

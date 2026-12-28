@@ -3,7 +3,6 @@
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Modal } from '@/components/ui/Modal';
 
-// Lembar form Usahaku: HP = bottom sheet, web = modal.
 export function UsahaSheet({
   variant,
   open,

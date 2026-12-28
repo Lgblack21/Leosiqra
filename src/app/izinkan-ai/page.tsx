@@ -8,12 +8,6 @@ import { Kaya } from '@/components/situs/Kaya';
 import { cn } from '@/lib/utils';
 import { useLangDokumen, useTeks } from '@/lib/bahasa/teks';
 
-// Layar persetujuan OAuth Leosiqra MCP (tahap 3, docs/rancangan/mcp.md).
-// Alur: claude.ai/ChatGPT → GET /oauth/authorize (Worker memvalidasi) → halaman
-// ini → login dulu kalau perlu (?next= kembali ke sini) → Izinkan/Tolak →
-// kembali ke aplikasi AI. Semua parameter divalidasi ulang di Worker; halaman
-// ini hanya menampilkan & meneruskan keputusan member.
-
 interface AuthorizeInfo {
   clientName: string;
   redirectHost: string;

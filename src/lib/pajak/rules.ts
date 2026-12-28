@@ -1,18 +1,5 @@
 import { isHariKerja } from '@/lib/hariLibur';
 
-// Aturan pajak orang pribadi yang dipakai Pajak Center. SEMUA angka resmi ada di sini supaya mudah
-// diperbarui bila aturan berubah. Ini estimasi — bukan pengganti konsultan pajak / Coretax DJP.
-//
-// - PTKP: PMK 101/PMK.010/2016 — TK Rp54 jt, kawin +Rp4,5 jt, tiap tanggungan +Rp4,5 jt (maks 3).
-// - Tarif Pasal 17 UU HPP (UU 7/2021), berlaku sejak tahun pajak 2022.
-// - Biaya jabatan karyawan: 5% penghasilan bruto, maks Rp6 jt setahun (PMK 250/PMK.03/2008).
-// - Zakat lewat BAZNAS/LAZ resmi = pengurang penghasilan bruto (PP 60/2010).
-// - PPh final UMKM 0,5% dari omzet (PP 55/2022): WP orang pribadi tidak dikenai pajak atas omzet
-//   s.d. Rp500 jt setahun; berlaku bila omzet setahun ≤ Rp4,8 M; jangka waktu terbatas (7 tahun pajak
-//   untuk orang pribadi). Setor paling lambat tanggal 15 bulan berikutnya.
-// - SPT Tahunan orang pribadi: paling lambat 3 bulan setelah akhir tahun pajak (31 Maret).
-// - Jatuh tempo pada hari libur → hari kerja berikutnya.
-
 export const PTKP_BASE = { TK: 54_000_000, K: 58_500_000 } as const;
 export const PTKP_PER_TANGGUNGAN = 4_500_000;
 export const MAX_TANGGUNGAN = 3;
@@ -48,11 +35,9 @@ export function pphPasal17(pkp: number): { total: number; lapisan: Bracket[] } {
 export const ptkpOf = (status: 'TK' | 'K', tanggungan: number) =>
   PTKP_BASE[status] + Math.min(MAX_TANGGUNGAN, Math.max(0, tanggungan)) * PTKP_PER_TANGGUNGAN;
 
-/** PKP dibulatkan ke bawah ribuan penuh. */
 export const pkpOf = (neto: number, ptkp: number) => Math.floor(Math.max(0, neto - ptkp) / 1000) * 1000;
 
 export type UmkmBulan = { bulan: number; omzet: number; kumulatif: number; kenaPajak: number; pph: number };
-/** PPh final UMKM per bulan: 0,5% atas bagian omzet yang melewati Rp500 jt kumulatif dalam setahun. */
 export function umkmPerBulan(omzet: number[]): UmkmBulan[] {
   let kum = 0;
   return omzet.map((o, i) => {
@@ -81,7 +66,6 @@ export function hitungSpt(x: SptInput) {
   const biayaJabatan = Math.min(BIAYA_JABATAN_MAKS, Math.floor(brutoGaji * BIAYA_JABATAN_RATE));
   const iuran = x.karyawan ? Math.min(Math.max(0, x.iuranPensiun), brutoGaji) : 0;
   const netoGaji = Math.max(0, brutoGaji - biayaJabatan - iuran);
-  // Usaha dengan PPh final 0,5% TIDAK ikut tarif progresif (sudah final). Pembukuan → laba usaha masuk.
   const netoUsaha = x.usahaMode === 'pembukuan' ? x.omzetSetahun - x.biayaUsaha : 0;
   const lain = Math.max(0, x.penghasilanLain);
   const zakat = Math.max(0, x.zakat);
@@ -91,7 +75,7 @@ export function hitungSpt(x: SptInput) {
   const pkp = pkpOf(neto, ptkp);
   const { total: pphTerutang, lapisan } = pphPasal17(pkp);
   const kredit = Math.max(0, x.pph21Dipotong);
-  const selisih = pphTerutang - kredit; // + kurang bayar, − lebih bayar
+  const selisih = pphTerutang - kredit;
   return {
     brutoGaji,
     biayaJabatan,
@@ -112,10 +96,8 @@ export function hitungSpt(x: SptInput) {
   };
 }
 
-// ── Kalender pajak
 const pad = (n: number) => String(n).padStart(2, '0');
 export const ymdOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-/** Geser ke hari kerja berikutnya bila jatuh di akhir pekan / tanggal merah. */
 export function hariKerjaBerikut(y: number, m: number, d: number) {
   const x = new Date(y, m - 1, d);
   for (let i = 0; i < 20 && !isHariKerja(x); i++) x.setDate(x.getDate() + 1);
@@ -145,7 +127,6 @@ export type Tenggat = {
   done: boolean;
   amount?: number;
 };
-/** Tenggat untuk tahun pajak `year`: setor UMKM tiap bulan (bila mode final), bukti potong A1, SPT Tahunan. */
 export function tenggatTahun(
   year: number,
   opt: { karyawan: boolean; umkm: UmkmBulan[] | null; setor: Record<string, { paid: boolean }>; sptLapor: boolean },

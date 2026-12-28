@@ -23,10 +23,6 @@ import { McpConnectCard } from '@/components/profile/McpConnectCard';
 import { useMcpStatus } from '@/lib/mcpStatus';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Aplikasi terhubung (panel Pengaturan). Hanya integrasi yang benar-benar
-// jalan: MCP untuk Claude/ChatGPT, tautan rahasia Google Sheets (CSV untuk
-// =IMPORTDATA) & Google Calendar (iCal), Input Cepat, dan pasang aplikasi.
-
 export type AppsView = 'ai' | 'app-mcp' | 'app-sheets' | 'app-calendar';
 type Feeds = { sheets: string | null; calendar: string | null };
 
@@ -46,7 +42,7 @@ export function useFeeds() {
     }
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat status koneksi sekali saat dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
   return { feeds, reload: load };

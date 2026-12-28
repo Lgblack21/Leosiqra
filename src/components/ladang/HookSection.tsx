@@ -10,8 +10,6 @@ import { AiMcpCard } from './AiMcpCard';
 import { fieldCls, labelCls } from './UsahaView';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Kunci rahasia hanya ditampilkan sekali; Worker menyimpan hash-nya saja.
-
 const ago = (iso: string | undefined, { tr, tgl }: AlatTeks) => {
   if (!iso) return tr('belum ada penjualan masuk');
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -24,7 +22,6 @@ const ago = (iso: string | undefined, { tr, tgl }: AlatTeks) => {
         : tgl(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-/** `kode` dan *tebal* di dalam teks terjemahan. */
 const kaya = (s: string) =>
   s
     .split(/(`[^`]+`|\*[^*]+\*)/)

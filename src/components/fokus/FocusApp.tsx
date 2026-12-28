@@ -22,7 +22,6 @@ const TABS: { id: Tab; label: string; icon: typeof Timer; title: string; sub: st
 const noop = () => () => {};
 
 export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
-  // Timer membaca localStorage → dirender setelah hydrate (HTML statis tetap sama).
   const client = useSyncExternalStore(
     noop,
     () => true,
@@ -50,7 +49,6 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
     };
   }, []);
 
-  // Latar ikut waktu (subuh/pagi/siang/senja/malam); cek tiap menit.
   useEffect(() => {
     const id = window.setInterval(() => setSlot(slotOf(new Date().getHours())), 60_000);
     return () => window.clearInterval(id);
@@ -62,10 +60,9 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
 
   return (
     <>
-      {/* Latar seluruh halaman: ilustrasi yang sama, diburamkan & digelapkan → kartu kaca di atasnya menyatu. */}
       {client && (
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#070a1a]" aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             key={slot}
             src={SLOT[slot].src}
@@ -108,7 +105,6 @@ export function FocusApp({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         </header>
 
         <div ref={body} className={cn('min-h-0', !fit && 'min-h-[640px] pb-28')} style={fit ? { height } : undefined}>
-          {/* Fokus tetap terpasang saat pindah tab supaya timer & musik tidak terputus. */}
           {client && (
             <div className={cn('h-full', tab !== 'fokus' && 'hidden')}>
               <FocusTimer

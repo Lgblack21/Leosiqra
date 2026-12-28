@@ -2,8 +2,6 @@ import { cloudflareApi } from '../cloudflare-api';
 import { notifyCollectionChanged } from '../cf-firestore';
 import type { Item, ItemCategory, ItemStatus, ItemValueMode } from '@/lib/itemValue';
 
-// Barangku — /api/member/items (Worker, migrasi 0023). Foto lewat
-// /api/member/items/:id/photo (hanya pemilik; ?v= untuk buang cache).
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 
@@ -73,7 +71,7 @@ export type ItemAppraisal = {
   price_high: number;
   quick_sale: number;
   basis: string | null;
-  seen?: string | null; // yang dilihat AI dari foto (kalau ada)
+  seen?: string | null;
   comparables: { title: string; price: number | null; url: string }[];
   title: string;
   description: string;
@@ -93,8 +91,6 @@ export type AppraiseInput = {
   area?: string;
 };
 
-// Ladangku › Sedang dijual — /api/member/listings (Worker, migrasi 0028). Dibuat
-// otomatis tiap kali AI selesai menaksir.
 export type Listing = {
   id: string;
   itemId?: string;
@@ -180,7 +176,6 @@ export const listingService = {
     }
     return res.transactionId;
   },
-  /** Foto iklan; tanpa foto sendiri → foto barang Barangku (kalau ada). */
   photoUrl: (l: Listing) =>
     l.hasPhoto
       ? `/api/member/listings/${l.id}/photo?v=${encodeURIComponent(l.updatedAt)}`
@@ -190,7 +185,6 @@ export const listingService = {
 };
 
 export const itemService = {
-  /** Ladangku: taksir harga bekas (AI + iklan dari web) & tulis iklan. Kuota 5×/hari. */
   async appraise(i: AppraiseInput): Promise<{ appraisal: ItemAppraisal; listingId: string | null }> {
     const res = await cloudflareApi<{ appraisal: ItemAppraisal; listingId?: string | null }>(
       '/api/member/items/appraise',
@@ -212,7 +206,6 @@ export const itemService = {
     if (res.listingId) notifyCollectionChanged('listings');
     return { appraisal: res.appraisal, listingId: res.listingId ?? null };
   },
-  /** Barang laku: status terjual + (opsional) pemasukan ke rekening — atomik di server. */
   async sell(id: string, price: number, accountId: string | null, date?: string) {
     const res = await cloudflareApi<{ transactionId: string | null }>(`/api/member/items/${id}/sell`, {
       method: 'POST',
@@ -250,7 +243,6 @@ export const itemService = {
     await cloudflareApi(`/api/member/items/${id}/photo`, { method: 'DELETE' });
     notifyCollectionChanged('items');
   },
-  /** AI kenali barang dari foto barang/struk — hanya saran, tidak menyimpan apa pun. */
   async scan(imageBase64: string): Promise<ItemScan> {
     const res = await cloudflareApi<{ suggestion: ItemScan }>('/api/member/items/scan', {
       method: 'POST',

@@ -15,14 +15,10 @@ interface Props {
   card: Account | null;
   used: number;
   cycle: CardCycle | null;
-  /** Rekening sumber pembayaran (bukan kartu kredit). */
   sources: Account[];
   onClose: () => void;
 }
 
-// Bayar tagihan = transfer dari rekening biasa ke rekening kartu lewat
-// POST /api/member/transfer (atomik, kurs dikonversi server) — saldo kartu
-// naik, jadi terpakai turun, sama seperti bayar tagihan di Transfer & Top Up web.
 export function PayCardSheet({ card, used, cycle, sources, onClose }: Props) {
   const { tr, trBebas } = useTeks();
   const [amount, setAmount] = useState('');

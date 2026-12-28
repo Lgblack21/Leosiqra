@@ -7,8 +7,6 @@ import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 import { PRESET_RENTANG, type Rentang } from '@/lib/rentangEkspor';
 
-// Tombol kirim data transaksi (CSV) ke email akun, lewat POST /api/member/email-data.
-// Server selalu mengirim ke email akun yang sedang masuk, jadi tidak ada isian alamat.
 export function KirimDataEmail({
   rentang: [from, to],
   disabled = false,
@@ -74,7 +72,6 @@ export function KirimDataEmail({
   );
 }
 
-// Pengaturan → Profil & akun → Kirim data ke email (web & tablet).
 export function KirimDataView({ email }: { email: string }) {
   const { tr } = useTeks();
   const [pilih, setPilih] = useState(PRESET_RENTANG[0]);

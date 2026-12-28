@@ -11,8 +11,6 @@ import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 import { Tebal } from '@/components/peta/Tebal';
 
-// Pasang aplikasi Tim (PWA /tim, manifest sendiri) di layar utama Android/iPhone. Harus dari halaman /tim:
-// dialog install browser selalu memasang aplikasi milik halaman yang sedang dibuka. Tampil sebagai notifikasi.
 function InstallBody({ platform }: { platform: Platform }) {
   const { tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
@@ -63,8 +61,6 @@ function InstallBody({ platform }: { platform: Platform }) {
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 const SNOOZE_KEY = 'leosiqra:tim-install-snooze';
 
-/** Notifikasi "Pasang aplikasi Tim" yang muncul sendiri dari atas layar (bukan tombol). Tidak muncul kalau sudah
- *  dibuka sebagai aplikasi; "Nanti" = sembunyi 7 hari di perangkat ini. iPhone / tanpa dialog install → panduan. */
 export function TimInstall() {
   const { b, tr } = useTeks();
   const { state, promptInstall } = useInstallPrompt();
@@ -73,16 +69,14 @@ export function TimInstall() {
   const [guide, setGuide] = useState(false);
   useEffect(() => {
     if (isStandaloneDisplay() || isNativeApp()) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi perangkat setelah hydrate
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlatform(detectPlatform() === 'ios' ? 'ios' : 'android');
     let snoozed = false;
     try {
       snoozed = Date.now() - Number(localStorage.getItem(SNOOZE_KEY) || 0) < SNOOZE_MS;
     } catch {
-      /* penyimpanan diblokir → tetap tampil */
     }
     if (snoozed) return;
-    // Beri jeda supaya halaman sempat tampil & event install Chrome sempat masuk.
     const t = window.setTimeout(() => setShow(true), 2500);
     return () => window.clearTimeout(t);
   }, []);
@@ -90,7 +84,6 @@ export function TimInstall() {
     try {
       localStorage.setItem(SNOOZE_KEY, String(Date.now()));
     } catch {
-      /* tidak tersimpan — notif bisa muncul lagi */
     }
     setShow(false);
   };

@@ -10,9 +10,6 @@ import { APP_VERSION } from '@/lib/version';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Fitur lainnya: fitur yang belum ada di menu samping, ikon + nama saja, rapi seperti
-// menu aplikasi bank, dikelompokkan per tujuan.
-
 const SIDEBAR_KEUANGAN = [...keuanganNav.map((n) => n.href), '/transactions/input'];
 
 function FiturIcon({ f, to }: { f: Fitur; to: string }) {
@@ -48,7 +45,6 @@ function FiturIcon({ f, to }: { f: Fitur; to: string }) {
 export function FiturHub({ variant = 'web' }: { variant?: 'web' | 'app' }) {
   const { tr, trBebas } = useTeks();
   const { active } = useFeatures();
-  // Yang sudah ada di menu samping tidak diulang: menu Keuangan, tombol Catat, dan fitur yang tampil di sana.
   const inSidebar = new Set<string>([...SIDEBAR_KEUANGAN, ...sidebarFeatures(active).map((f) => f.href)]);
   const href = (f: Fitur) => (variant === 'app' && f.appHref ? f.appHref : f.href);
   const groups = GOALS.map((g) => ({
@@ -66,7 +62,6 @@ export function FiturHub({ variant = 'web' }: { variant?: 'web' | 'app' }) {
         {variant === 'web' ? <HeaderSlot /> : null}
       </div>
 
-      {/* Seperti menu aplikasi bank: tiap kelompok satu kartu, ikon 4 kolom. Web: kartu 2 kolom supaya tidak panjang. */}
       <div className="grid gap-3 md:grid-cols-2 md:gap-4">
         {groups.map((g) => (
           <section

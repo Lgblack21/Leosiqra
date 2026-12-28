@@ -1,8 +1,5 @@
 import { cloudflareApi } from '../cloudflare-api';
 
-// Dompet Bersama (Mode Keluarga/Patungan) — buku kas terpisah dari data
-// pribadi. Semua nominal INTEGER rupiah utuh. Lihat docs/rancangan/shared-wallet.md.
-
 export type SharedWalletRole = 'owner' | 'editor' | 'viewer';
 export type SharedTxType = 'pemasukan' | 'pengeluaran';
 
@@ -103,7 +100,6 @@ export const sharedWalletService = {
     const r = await cloudflareApi<{ items: SharedTx[] }>(`${w(id)}/transactions?month=${encodeURIComponent(month)}`);
     return r.items;
   },
-  // clientRequestId sama untuk percobaan ulang → server tidak mencatat dobel.
   addTransaction(id: string, input: SharedTxInput, clientRequestId: string) {
     return cloudflareApi<{ ok: true; id: string; duplicate?: boolean }>(`${w(id)}/transactions`, {
       method: 'POST',

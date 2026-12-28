@@ -1,17 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Riwayat versi untuk halaman Riwayat versi (web & app HP). Dibaca saat build (static export):
-// - CHANGELOG.md     = versi Web (situs + PWA)
-// - CHANGELOG-APP.md = versi Aplikasi (APK Android + iOS)
-
 export type ChangelogEntry = {
   version: string;
   major: number;
-  date: string; // YYYY-MM-DD
+  date: string;
   title: string;
-  intro: string[]; // paragraf sebelum daftar poin
-  items: string[]; // satu poin per elemen (baris lanjutan sudah digabung)
+  intro: string[];
+  items: string[];
 };
 
 const HEADING = /^## (\d+)\.(\d+)\.(\d+) — (\d{4}-\d{2}-\d{2})(?: — (.+))?$/;

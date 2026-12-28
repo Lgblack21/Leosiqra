@@ -9,9 +9,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Jam kerja: normal atau shift (maks 4). Tiap hari member memilih shift → jendela makan, menu harian, dan pengingat
-// mengikuti shift itu. Default jendela buka 1 jam sebelum shift mulai (bisa diubah per shift).
-
 const CONTOH: Shift[] = [
   { id: 'pagi', label: 'Pagi', mulai: '05:00', selesai: '15:00', jendela: null },
   { id: 'sore', label: 'Sore', mulai: '15:00', selesai: '01:00', jendela: null },

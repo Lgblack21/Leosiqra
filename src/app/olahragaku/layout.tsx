@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 
-// Olahragaku bisa dipasang sendiri di layar utama (Android Chrome & iPhone Safari), terpisah dari
-// aplikasi Leosiqra: id & scope /olahragaku, ikon hijau dumbel, judul "Olahragaku". Pola sama dengan
-// /input-cepat & /tim. Akun & data tetap sama (cookie sesi leosiqra.com); di dalamnya tidak ada
-// tautan ke halaman Leosiqra lain (OlahragakuShell).
 export const metadata: Metadata = {
   title: 'Olahragaku · Leosiqra',
   description: 'Program diet, latihan, catat makan, dan timbangan dalam satu aplikasi.',
@@ -20,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f8fafc', // bawaan terang (tema Olahragaku sendiri); mode malam diatur ThemeProvider
+  themeColor: '#f8fafc',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

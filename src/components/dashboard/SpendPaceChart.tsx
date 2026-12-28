@@ -3,7 +3,6 @@
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kumulatif bulan terpilih vs bulan sebelumnya; semua nilai dalam IDR.
 export type PacePoint = { day: number; now: number | null; prev: number | null };
 
 export function SpendPaceChart({

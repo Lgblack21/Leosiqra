@@ -61,18 +61,11 @@ export function TransactionDetailSheet({ tx, accounts, onClose }: Props) {
   const kind = txKind(tx);
   const accountName = (id?: string) =>
     id === 'Wallet' ? tr('E-Wallet luar') : accounts.find((a) => a.id === id)?.name || tr('Rekening terhapus');
-  // Baris yang ditautkan ke fitur lain (cicilan hutang, penempatan deposito,
-  // setoran tabungan) dikelola dari halaman asalnya — mengubah/menghapusnya di
-  // sini bisa membuat data fitur itu tidak sinkron.
   const linked = Boolean(tx.relatedType);
-  // Kunci edit hanya untuk transfer sungguhan — catatan beli investasi lama
-  // (netral di ringkasan) tetap bisa diubah kategorinya.
   const isTransfer = tx.type === 'transfer' || tx.type === 'topup';
   const canEdit = !linked && !isTransfer;
   const canDelete = !linked;
 
-  // Tag disimpan langsung tiap diketuk (PUT hanya payload_json.tags — bukan
-  // nominal/saldo), jadi boleh juga untuk transfer & transaksi tertaut.
   const saveTags = async (next: string[]) => {
     if (!tx.id) return;
     const before = txTags;

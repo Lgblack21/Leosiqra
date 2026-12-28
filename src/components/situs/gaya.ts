@@ -1,4 +1,3 @@
-// Gaya tombol website publik. Dipakai di dalam `.situs` (globals.css).
 const dasar =
   'group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 text-center fs-15 font-bold transition-all duration-200 active:translate-y-0';
 

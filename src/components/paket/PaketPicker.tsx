@@ -39,13 +39,11 @@ export const perks = (t: PaidTier, { tr }: AlatTeks): string[] => {
   return [tr('Semua yang ada di PRO'), ...base];
 };
 
-/** Harga satu paket + durasi; kalau admin punya dua entri kembar, yang termurah menang. */
 export const findPkg = (pkgs: ProPackage[], tier: PaidTier, months: number) =>
   pkgs
     .filter((p) => packageTier(p) === tier && Number(p.durationMonths) === months)
     .sort((a, b) => a.price - b.price)[0];
 
-/** Pilih durasi lalu salah satu dari Basic / PRO / MAX. Paket yang belum dijual admin tidak tampil. */
 export function PaketPicker({
   packages,
   value,
@@ -198,8 +196,6 @@ export function PaketPicker({
   );
 }
 
-/** Naik paket: potongan dari server. Turun paket: perkiraan sisa masa aktif (rumus sama dengan
- *  applyTierStmt di Worker). */
 export function PindahPaketNote({
   packages,
   selected,

@@ -1,6 +1,5 @@
 import { L } from './bahasa';
 
-// Pengganti layanan yang tidak bisa dipanggil langsung dari browser. Angkanya contoh, bukan harga hari ini.
 const SAHAM: Record<string, [nama: string, harga: number, kemarin: number]> = {
   BBCA: ['Bank Central Asia Tbk.', 9_500, 9_425],
   BBRI: ['Bank Rakyat Indonesia Tbk.', 4_120, 4_150],
@@ -27,7 +26,6 @@ export const sahamContoh = (url: URL): unknown => {
   return isi && { chart: { result: [{ meta: { currency: 'IDR', regularMarketPrice: isi[1], chartPreviousClose: isi[2] } }] } };
 };
 
-// Cadangan kalau CoinGecko tidak menjawab, supaya nilai investasi contoh tidak anjlok ke nol.
 const KRIPTO: Record<string, [simbol: string, usd: number, perubahan: number]> = {
   bitcoin: ['btc', 98_000, 0.8],
   ethereum: ['eth', 3_400, -0.4],

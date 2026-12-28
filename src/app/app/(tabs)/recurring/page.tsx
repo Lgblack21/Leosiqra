@@ -36,7 +36,6 @@ export default function AppRecurringPage() {
 
   useEffect(() => {
     const uid = auth.currentUser?.uid ?? '';
-    // Target tanpa setoran otomatis (nominal 0) bukan jadwal — disembunyikan.
     const load = () =>
       recurringService
         .getUserRecurring(uid)
@@ -76,7 +75,6 @@ export default function AppRecurringPage() {
       new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime(),
   );
   const account = (id: string) => accounts.find((a) => a.id === id);
-  // Perkiraan arus per bulan (IDR hanya untuk rekening IDR; lainnya dilewati).
   const monthly = (type: string) =>
     list
       .filter((r) => r.status !== 'PAUSED' && r.type === type && (account(r.accountId)?.currency || 'IDR') === 'IDR')

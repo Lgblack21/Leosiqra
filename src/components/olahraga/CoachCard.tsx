@@ -9,9 +9,6 @@ import { LaporAi } from '@/components/ai/LaporAi';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Coach Leo (PRO, program aktif): menu harian (gratis 1×/hari selama program), evaluasi mingguan (koin),
-// tanya coach (jatah gratis per hari, lalu koin). Semua dipotong & dikembalikan di Worker.
-
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 const btn = 'flex h-11 items-center justify-center gap-1.5 rounded-full px-5 fs-14 font-black disabled:opacity-60';
 const rp = (n: number) => n.toLocaleString('id-ID');
@@ -222,7 +219,6 @@ export function CoachCard({
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
-              // Pertanyaan baru = request_id baru (yang lama mungkin sudah terpotong koin tanpa jawaban → 409 kalau dipakai ulang).
               setAskId(crypto.randomUUID());
             }}
             maxLength={300}

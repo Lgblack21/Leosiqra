@@ -1,6 +1,3 @@
-// Domain email resmi bank & e-wallet, dipakai Worker (nama pengirim) dan layar pengaturan
-// (filter penerusan Gmail). `nama` memakai kata yang biasa ada di nama rekening user.
-// Alamat pengirim persisnya bisa berubah, jadi yang dicocokkan domainnya saja.
 export const BANK_EMAIL: { nama: string; domain: string[] }[] = [
   { nama: 'BCA', domain: ['bca.co.id', 'klikbca.com'] },
   { nama: 'Mandiri', domain: ['bankmandiri.co.id'] },

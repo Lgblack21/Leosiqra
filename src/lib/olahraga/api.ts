@@ -3,9 +3,6 @@ import { KERJA_DEFAULT, type Evaluasi, type FitKerja, type LatihanItem, type Men
 import type { FitProfile, MetodeKey } from './types';
 import type { Habit, HabitLog } from './kebiasaan';
 
-// Olahragaku — data di akun (/api/member/fit, migrasi 0044). Tabel belum ada (ready:false / 503) →
-// profil & timbangan disimpan di perangkat (localStorage) seperti Kanvas & Pajak Center.
-
 export type Timbangan = { date: string; kg: number; waist_cm: number | null };
 export type Latihan = {
   id: string;
@@ -28,8 +25,8 @@ export type FitData = {
   pro: boolean;
   today: string;
   profile: FitProfile | null;
-  weights: Timbangan[]; // terbaru dulu
-  historyDays: number | null; // FREE: 7, PRO: null (semua)
+  weights: Timbangan[];
+  historyDays: number | null;
   workouts: Latihan[];
   program: ProgramAktif | null;
   coins: number | null;
@@ -50,7 +47,6 @@ const readLocal = (): Local => {
       return { profile: v.profile ?? null, weights: Array.isArray(v.weights) ? v.weights : [] };
     }
   } catch {
-    /* storage diblokir */
   }
   return { profile: null, weights: [] };
 };
@@ -58,7 +54,6 @@ const writeLocal = (v: Local) => {
   try {
     window.localStorage.setItem(LOCAL, JSON.stringify(v));
   } catch {
-    /* storage diblokir */
   }
 };
 const todayWib = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
@@ -139,7 +134,6 @@ export async function loadFit(): Promise<FitData> {
   }
 }
 
-// Akun dulu; gagal (tabel belum ada / jaringan) → perangkat. Error validasi (400) diteruskan ke pemanggil.
 async function toAccountOrLocal(run: () => Promise<unknown>, local: () => void): Promise<'akun' | 'perangkat'> {
   try {
     await run();
@@ -189,11 +183,9 @@ export async function deleteAllFit() {
   try {
     await cloudflareApi('/api/member/fit', { method: 'DELETE' });
   } catch {
-    /* tabel belum ada → tidak ada data di akun */
   }
 }
 
-// ── Rilis 2: program & latihan (butuh akun; tidak ada cadangan di perangkat) ─────────────────────────
 export async function startProgram(input: {
   requestId: string;
   dietKey: MetodeKey;
@@ -222,7 +214,6 @@ export const saveWorkout = (w: { id: string; date: string; items: LatihanItem[];
 
 export const deleteWorkout = (id: string) => cloudflareApi(`/api/member/fit/workouts/${id}`, { method: 'DELETE' });
 
-// ── Rilis 3 ────────────────────────────────────────────────────────────────────────────────────────────
 export const saveKerja = (k: FitKerja) =>
   cloudflareApi<{ kerja: FitKerja }>('/api/member/fit/kerja', { method: 'PUT', json: { kerja: k } });
 export const setShiftHari = (date: string, shift: string | null) =>
@@ -240,7 +231,6 @@ export const tanyaCoach = (requestId: string, pertanyaan: string) =>
     json: { request_id: requestId, pertanyaan },
   });
 
-// ── Kebiasaan (habit tracker, migrasi 0051) ──────────────────────────────────────────────────────────────
 export type HabitData = { ready: boolean; today: string; month: string; habits: Habit[]; logs: HabitLog[] };
 export async function loadHabits(month?: string): Promise<HabitData> {
   const r = await cloudflareApi<Partial<HabitData>>(

@@ -1,9 +1,5 @@
 import type { FitProfile, KondisiKey, MetodeKey, Tingkat } from './types';
 
-// Olahragaku — aturan keamanan metode diet (rancangan bagian 3). Murni (tanpa fetch/DOM) supaya
-// dipakai juga oleh Worker saat memulai program: klien bukan batas kepercayaan.
-
-// Harus sama dengan `tingkat` di metode.ts (Worker tidak perlu memuat teks metode yang panjang).
 export const TINGKAT: Record<MetodeKey, Tingkat> = {
   'isi-piringku': 'pemula',
   'porsi-tangan': 'pemula',
@@ -31,7 +27,6 @@ const PUASA_PANJANG: MetodeKey[] = ['jendela-16-8', 'jendela-18-6', 'jendela-20-
 const TANPA_DEFISIT_OK: MetodeKey[] = ['isi-piringku', 'makan-sadar'];
 const AMAN_GANGGUAN_MAKAN: MetodeKey[] = ['isi-piringku', 'makan-sadar', 'porsi-tangan'];
 
-// Kunci per kondisi: metode yang TIDAK boleh dipilih + alasan.
 const KUNCI: Partial<Record<KondisiKey, { metode: MetodeKey[]; alasan: string }>> = {
   diabetes_obat: {
     metode: [...PUASA_PANJANG, 'keto'],
@@ -48,7 +43,6 @@ const KUNCI: Partial<Record<KondisiKey, { metode: MetodeKey[]; alasan: string }>
   },
 };
 
-// Peringatan (boleh dipilih, tapi sarankan cek dokter dulu).
 const PERINGATAN: Partial<Record<KondisiKey, { metode: MetodeKey[] | 'semua'; teks: string }>> = {
   jantung: { metode: 'semua', teks: 'Ada riwayat jantung: konsultasikan rencana diet & olahraga ke dokter dulu.' },
   pingsan: { metode: 'semua', teks: 'Pernah pingsan saat olahraga: cek ke dokter sebelum mulai program.' },
@@ -68,8 +62,8 @@ const PERINGATAN: Partial<Record<KondisiKey, { metode: MetodeKey[] | 'semua'; te
 
 export type StatusMetode = {
   boleh: boolean;
-  alasan: string[]; // kenapa dikunci
-  peringatan: string[]; // boleh, tapi baca dulu
+  alasan: string[];
+  peringatan: string[];
 };
 
 export function statusMetode(
@@ -108,7 +102,6 @@ export function statusMetode(
   return { boleh: alasan.length === 0, alasan: [...new Set(alasan)], peringatan: [...new Set(peringatan)] };
 }
 
-// ── Kuis setelah membaca ───────────────────────────────────────────────────────
 export type JawabanSanggup = 'ya' | 'mungkin' | 'tidak';
 export type HasilKuis = 'cocok' | 'catatan' | 'belum';
 

@@ -19,7 +19,6 @@ const hex = (lat: number, lng: number, m: number) => {
   return pts;
 };
 
-// Lapisan tab Peta: tiang 3D per tempat (tinggi = nominal) dan peta panas (kepadatan belanja).
 export function usePlaceLayers(map: MapRef, places: Place[] | null, opt: { threeD: boolean; heat: boolean }) {
   useEffect(() => {
     if (!map) return;
@@ -92,7 +91,6 @@ export function usePlaceLayers(map: MapRef, places: Place[] | null, opt: { three
               '#c026d3',
             ],
             'fill-extrusion-height': ['get', 'h'],
-            // Saat sudah dekat (gedung 3D tampil), tiang memudar supaya jalan & gedung terlihat.
             'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.9, 14.5, 0],
           },
         });
@@ -103,12 +101,10 @@ export function usePlaceLayers(map: MapRef, places: Place[] | null, opt: { three
       m.setLayoutProperty('tempat-heat', 'visibility', places && opt.heat ? 'visible' : 'none');
       m.setLayoutProperty('tempat-3d', 'visibility', places && opt.threeD ? 'visible' : 'none');
     } catch {
-      /* gaya peta belum siap */
     }
   }, [map, places, opt.threeD, opt.heat]);
 }
 
-// Tumpukan tombol peta (kanan atas): 3D, lapisan panas, lokasiku, kompas.
 export function MapControls({
   map,
   threeD,
@@ -122,7 +118,6 @@ export function MapControls({
   onThreeD: (v: boolean) => void;
   heat: boolean | null;
   onHeat: (v: boolean) => void;
-  /** Titik yang didekati saat 3D dinyalakan dari tampilan satu kota (supaya tiangnya terbaca). */
   focusZoomOnThreeD?: { lat: number; lng: number } | null;
 }) {
   const { tr, trBebas } = useTeks();
@@ -137,7 +132,6 @@ export function MapControls({
     toastTimer.current = setTimeout(() => setToast(''), 3200);
   };
 
-  // Kemiringan kamera mengikuti 3D (berlaku di semua tab).
   const first = useRef(true);
   useEffect(() => {
     if (!map) return;
@@ -155,7 +149,7 @@ export function MapControls({
         ...(near ? { center: [focusZoomOnThreeD.lng, focusZoomOnThreeD.lat] as [number, number], zoom: 12 } : {}),
       });
     } else m.easeTo({ pitch: 0, bearing: 0, duration: 700 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat 3D diganti
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threeD, map]);
 
   useEffect(() => {

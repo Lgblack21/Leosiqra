@@ -1,8 +1,5 @@
 import type { Bahasa } from '@/lib/bahasaDepan';
 
-// Nama yang dibuat Leosiqra sendiri: kategori template (lib/defaultCategories.ts), kategori otomatis
-// dari fitur, dan nama tanggal merah. Dipakai HANYA untuk tampilan. Transaksi menyimpan nama kategori
-// sebagai teks, jadi nilai yang disimpan, dicocokkan, dan dikirim ke server harus tetap nama aslinya.
 const KATEGORI: Record<string, readonly [en: string, zh: string]> = {
   'Makanan & Minuman': ['Food & Drinks', '餐饮'],
   Makan: ['Meals', '正餐'],
@@ -57,7 +54,6 @@ const KATEGORI: Record<string, readonly [en: string, zh: string]> = {
   Cashback: ['Cashback', '返现'],
   Pemasukan: ['Income', '收入'],
   'Pendapatan Lain': ['Other Income', '其他收入'],
-  // Dibuat otomatis oleh fitur lain
   Umum: ['General', '一般'],
   Lainnya: ['Other', '其他'],
   Transfer: ['Transfer', '转账'],
@@ -82,8 +78,6 @@ const KATEGORI: Record<string, readonly [en: string, zh: string]> = {
 export const namaKategori = (nama: string, b: Bahasa) =>
   b === 'id' || !Object.hasOwn(KATEGORI, nama) ? nama : KATEGORI[nama][b === 'en' ? 0 : 1];
 
-// Urutan penting: "Tahun Baru" muncul di beberapa nama, yang khusus dicek lebih dulu.
-// Nama dari API bisa sedikit berbeda dari data bawaan, jadi dicocokkan lewat kata kunci.
 const LIBUR: [RegExp, en: string, zh: string][] = [
   [/imlek/i, 'Chinese New Year', '春节'],
   [/nyepi/i, 'Nyepi (Day of Silence)', '静居日'],

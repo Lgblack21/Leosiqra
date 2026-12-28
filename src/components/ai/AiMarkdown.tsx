@@ -1,9 +1,5 @@
 import { Fragment } from 'react';
 
-// Render markdown ringan dari jawaban AI jadi elemen React (tanpa
-// dangerouslySetInnerHTML — teks dari model tidak pernah jadi HTML).
-// Didukung: paragraf, "- "/"* " poin, "1. " daftar bernomor, "#"/"##"/"###"
-// judul kecil, **tebal**, *miring*, `kode`.
 function inline(text: string, keyBase: string) {
   const parts: React.ReactNode[] = [];
   const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g;
@@ -48,7 +44,7 @@ function parse(text: string): Block[] {
     const h = line.match(/^\s*#{1,4}\s+(.*)$/);
     const prev = blocks[blocks.length - 1];
     if (!line.trim()) {
-      blocks.push({ kind: 'p', lines: [] }); // pemisah paragraf
+      blocks.push({ kind: 'p', lines: [] });
     } else if (h) {
       blocks.push({ kind: 'h', text: h[1] });
     } else if (ul) {

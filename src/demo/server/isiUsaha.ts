@@ -11,7 +11,6 @@ const PRODUK = [
 ] as const;
 const kunci = (p: { name: string; group: string }) => `${p.group}|${p.name}`.toLowerCase();
 
-/** Kafe kecil contoh: penjualan 40 hari, kas, stok, resep, bon, pesanan, pelanggan, dan tim. */
 export async function isiUsaha({ kirim, h, saat, uuid, r }: Bekal) {
   let shop = '';
   await coba('usaha', async () => {
@@ -66,7 +65,6 @@ export async function isiUsaha({ kirim, h, saat, uuid, r }: Bekal) {
     await coba(`resep ${produk.name}`, () => kirim('PUT', `${api}/stock/recipes`, { product_key: kunci(produk), items: isi.map(([n, qty]) => ({ material_id: bahan[n], qty })) }));
   }
 
-  // Penjualan: akhir pekan lebih ramai. Tiap baris satu nota gabungan.
   const kolam = PRODUK.flatMap((p) => Array.from({ length: p.laku }, () => p));
   for (let n = -40; n <= 0; n++) {
     const hari = new Date(`${h(n)}T00:00:00Z`).getUTCDay();
@@ -77,7 +75,6 @@ export async function isiUsaha({ kirim, h, saat, uuid, r }: Bekal) {
       const online = r.angka() < 0.2;
       const tunai = !online && r.angka() < 0.45;
       await coba('penjualan', () =>
-        // Hari ini dicatat sebagai kemarin malam agar tidak ada penjualan "dari masa depan".
         saat(n === 0 ? -1 : n, 20, () =>
           kirim('POST', `${api}/sale`, {
             request_id: uuid(),

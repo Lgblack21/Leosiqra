@@ -6,8 +6,6 @@ import { lightTap } from '@/lib/haptics';
 import { useNotifications } from '@/components/notifications/NotificationList';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Lonceng di Beranda /app → /app/notifikasi. Angka belum dibaca dimuat saat
-// Beranda dibuka & saat aplikasi aktif lagi (tanpa polling).
 export function NotificationButton() {
   const { tr } = useTeks();
   const { unread } = useNotifications();

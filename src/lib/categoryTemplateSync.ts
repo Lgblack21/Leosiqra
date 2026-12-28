@@ -5,9 +5,6 @@ import { cloudflareApi } from './cloudflare-api';
 import { notifyCollectionChanged } from './cf-firestore';
 import { reloadCategoryPrefs } from './categoryEmoji';
 
-// Sekali per buka aplikasi: minta server menerapkan template kategori
-// (hanya menambah grup yang belum ada + ikon & jenis; diklaim sekali per user
-// di server, jadi panggilan berikutnya langsung "applied: false").
 let started = false;
 
 export function useCategoryTemplateSync() {
@@ -21,7 +18,7 @@ export function useCategoryTemplateSync() {
         void reloadCategoryPrefs();
       })
       .catch(() => {
-        started = false; // coba lagi di pemuatan berikutnya
+        started = false;
       });
   }, []);
 }

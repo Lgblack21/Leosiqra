@@ -20,7 +20,7 @@ interface StockInvestmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   editData?: Investment;
-  initialData?: Investment; // Keep this for selling mode
+  initialData?: Investment;
 }
 
 export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initialData }: StockInvestmentModalProps) => {
@@ -92,7 +92,7 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
           exchangeCode: initialData.exchangeCode || 'IDX',
           currency: initialData.currency || 'IDR',
           sharesCount: initialData.sharesCount?.toString() || '',
-          pricePerShare: '', // User will input sell price
+          pricePerShare: '',
           currentValue: '',
           transactionType: 'Jual',
           category: 'Saham',
@@ -148,8 +148,6 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
     const price = parseFloat(formData.pricePerShare) || 0;
 
     try {
-      // Semua jalur disimpan server dalam satu batch atomik (posisi + transaksi
-      // tertaut + saldo + ringkasan); edit membalikkan potongan saldo lama.
       if (initialData?.id && formData.transactionType === 'Jual') {
         await investmentService.sell(initialData.id, {
           quantity: shares,
@@ -228,8 +226,6 @@ export const StockInvestmentModal = ({ userId, isOpen, onClose, editData, initia
             <select
               value={formData.transactionType}
               onChange={(e) => setFormData((p) => ({ ...p, transactionType: e.target.value }))}
-              // Jual hanya lewat tombol Jual pada posisi (menghitung modal &
-              // untung/rugi dari posisi asal) — form baru selalu Beli.
               disabled
               className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer disabled:opacity-60"
             >

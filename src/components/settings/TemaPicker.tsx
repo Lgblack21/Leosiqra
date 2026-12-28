@@ -6,11 +6,6 @@ import { TEMAS, useTema, type Tema } from '@/lib/tema';
 import { lightTap } from '@/lib/haptics';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Pemilih Tema warna — dipakai panel Pengaturan web (Tampilan & menu utama) dan
-// Profil di aplikasi HP. Tiap kartu memakai data-tema-pratinjau, jadi warna &
-// motif di dalamnya adalah warna tema itu sendiri (bukan tema yang sedang aktif).
-
-/** Mini tampilan aplikasi dengan warna & motif satu tema. Selalu terang. */
 export function TemaPreview({ t, className, active }: { t: Tema; className?: string; active?: boolean }) {
   return (
     <span
@@ -39,7 +34,6 @@ export function TemaPreview({ t, className, active }: { t: Tema; className?: str
   );
 }
 
-/** Kisi kartu tema (halaman Tampilan). */
 export function TemaGrid({ onPick }: { onPick?: () => void }) {
   const { trBebas } = useTeks();
   const { tema, setTema } = useTema();
@@ -76,7 +70,6 @@ export function TemaGrid({ onPick }: { onPick?: () => void }) {
   );
 }
 
-/** Deret bulatan tema yang bisa digeser (menu utama Pengaturan, Profil HP). */
 export function TemaStrip({ className }: { className?: string }) {
   const { tr, trBebas } = useTeks();
   const { tema, setTema } = useTema();

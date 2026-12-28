@@ -15,15 +15,12 @@ export type Bekal = Alat & {
   uid: string;
   today: string;
   rek: Record<KunciRekening | 'tabungan' | 'saham', string>;
-  /** Tanggal n hari dari hari ini (negatif = lalu). */
   h: (n: number) => string;
-  /** Jalankan dengan jam digeser ke `n` hari dari hari ini. */
   saat: <T>(n: number, jam: number, kerja: () => Promise<T>) => Promise<T>;
   uuid: () => string;
   r: ReturnType<typeof acak>;
 };
 
-// Satu fitur gagal diisi tidak boleh merusak demo: dicatat, lalu lanjut ke fitur berikutnya.
 export const gagalIsi: string[] = [];
 export const coba = async (nama: string, kerja: () => Promise<unknown>) => {
   try {
@@ -35,7 +32,6 @@ export const coba = async (nama: string, kerja: () => Promise<unknown>) => {
 };
 
 const NAMA = 'Dimas Pratama';
-// AI di demo hanya tiruan dan datanya tidak keluar dari browser, jadi izinnya sudah dianggap diberikan.
 const izinDemo = (pada: string) =>
   Object.fromEntries(JENIS_IZIN.map((j) => [j, { v: VERSI_IZIN[j], setuju: true, pada }]));
 
@@ -61,7 +57,6 @@ export async function isiAwal(alat: Alat, uid: string, sesi: string) {
     [JSON.stringify({ proPackages: buildStandardPackages(STANDARD_PRICING) }), kiniIso, L('Contoh, jangan transfer', 'Sample, do not transfer', '示例，请勿转账')],
   );
 
-  // Rekening, kategori, dan mata uang dibuat pada hari pertama riwayat.
   pada(saatWIB(awal, 7 * 60));
   await kirim('POST', '/api/member/onboarding', {
     name: NAMA,
@@ -106,7 +101,6 @@ export async function isiAwal(alat: Alat, uid: string, sesi: string) {
   await isiGayaHidup(bekal);
   await isiUsaha(bekal);
 
-  // Lonceng & kotak masuk dirapikan terakhir supaya isinya tidak tertimbun notifikasi dari pengisian di atas.
   sql('DELETE FROM notifications WHERE user_id = ?', [uid]);
   const lonceng: Array<[number, string, string, string]> = [
     [0, L('Budget makan hampir habis', 'Food budget almost used up', '餐饮预算快用完了'), L('Sisa budget Makanan & Minuman bulan ini tinggal sedikit.', 'Not much left in Food & Drinks this month.', '本月餐饮预算所剩不多。'), '/budget'],
@@ -145,7 +139,6 @@ async function isiUang({ kirim, sql, rek, h, saat, uid, uuid }: Bekal) {
     await coba(`budget ${category}`, () => kirim('POST', '/api/member/budgets', { type: 'pengeluaran', category, amount, period: 'monthly' }));
   }
 
-  // Target tabungan + setoran tiap bulan.
   const target = [
     { nama: L('Dana darurat', 'Emergency fund', '应急基金'), setor: 750_000, target: 25_000_000 },
     { nama: L('Liburan ke Jepang', 'Trip to Japan', '日本旅行'), setor: 500_000, target: 18_000_000 },
@@ -161,7 +154,6 @@ async function isiUang({ kirim, sql, rek, h, saat, uid, uuid }: Bekal) {
       }
     });
   }
-  // Pemindahan ke rekening tabungan & RDN supaya saldonya masuk akal.
   await coba('pindah tabungan', () => saat(-96, 10, () => kirim('POST', '/api/member/transfer', { from_account_id: rek.bank, to_account_id: rek.tabungan, amount: 6_000_000, note: L('Pindah ke tabungan', 'Move to savings', '转入储蓄'), date: h(-96) })));
   await coba('isi rdn', () => saat(-150, 10, () => kirim('POST', '/api/member/transfer', { from_account_id: rek.bank, to_account_id: rek.saham, amount: 7_500_000, note: L('Isi RDN', 'Fund brokerage account', '证券账户入金'), date: h(-150) })));
 
@@ -214,7 +206,6 @@ async function isiUang({ kirim, sql, rek, h, saat, uid, uuid }: Bekal) {
     await coba(`pengingat ${title}`, () => kirim('POST', '/api/member/reminders', { title, amount, dueAt: new Date(saatWIB(h(n), 540)).toISOString(), repeat }));
   }
 
-  // Dompet bersama dengan dua anggota lain (pasangan & adik, dua-duanya karangan).
   await coba('dompet bersama', async () => {
     const lalu = new Date(saatWIB(h(-80), 600)).toISOString();
     const { id } = await saat(-80, 10, () => kirim<{ id: string }>('POST', '/api/member/shared-wallets', { name: L('Rumah tangga', 'Household', '家庭开支') }));

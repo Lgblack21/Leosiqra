@@ -2,9 +2,6 @@
 
 import { useSyncExternalStore } from 'react';
 
-// Bahasa untuk layar depan aplikasi (layar kunci, layar masuk, halaman kata sandi).
-// Tahap pertama: hanya layar-layar ini. Isi aplikasi lainnya masih bahasa Indonesia
-// (menerjemahkan seluruh aplikasi = pekerjaan terpisah yang lebih besar).
 export type Bahasa = 'id' | 'en' | 'zh';
 export const DAFTAR_BAHASA: { kode: Bahasa; label: string; nama: string }[] = [
   { kode: 'id', label: 'ID', nama: 'Bahasa Indonesia' },
@@ -23,23 +20,19 @@ export const bacaBahasa = (): Bahasa => {
     return 'id';
   }
 };
-// Salinan di cookie supaya server (same-origin) tahu bahasa jawaban AI. Sumbernya tetap localStorage.
 const tulisCookie = (b: Bahasa) => {
   try {
     const aman = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${KEY}=${b}; Path=/; Max-Age=31536000; SameSite=Lax${aman}`;
   } catch {
-    // cookie diblokir: jawaban AI memakai bahasa Indonesia
   }
 };
-// Sekali saat dibuka: pilihan yang dibuat sebelum cookie ini ada ikut tersalin, dan masa berlakunya diperpanjang.
 if (typeof window !== 'undefined' && bacaBahasa() !== 'id') tulisCookie(bacaBahasa());
 
 export function setBahasa(b: Bahasa) {
   try {
     localStorage.setItem(KEY, b);
   } catch {
-    // penyimpanan penuh/diblokir: tetap ganti untuk sesi ini
   }
   tulisCookie(b);
   window.dispatchEvent(new Event(EVENT));
@@ -134,7 +127,6 @@ const KAMUS = {
     en: 'Leosiqra is a personal finance tracker, not a bank or a payment service.',
     zh: 'Leosiqra 是个人记账应用，不是银行，也不是支付服务。',
   },
-  // Nama biometrik
   tagline: { id: 'Catatan Keuangan', en: 'Personal Finance', zh: '个人记账' },
   bukanBank1: { id: 'Leosiqra adalah aplikasi pencatat keuangan pribadi,', en: 'Leosiqra is a personal finance tracker,', zh: 'Leosiqra 是一款个人记账应用，' },
   bukanBank2: { id: 'bukan bank dan bukan layanan pembayaran.', en: 'not a bank or a payment service.', zh: '不是银行，也不是支付服务。' },
@@ -146,7 +138,6 @@ const KAMUS = {
 } as const;
 
 export type KunciKamus = keyof typeof KAMUS;
-/** Terjemahan; `{x}` diganti dari `isi`. */
 export const t = (b: Bahasa, k: KunciKamus, isi?: Record<string, string | number>) => {
   let s: string = KAMUS[k][b];
   if (isi) for (const [x, v] of Object.entries(isi)) s = s.replace(`{${x}}`, String(v));

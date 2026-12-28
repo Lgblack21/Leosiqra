@@ -56,7 +56,6 @@ const T = {
 type Bagian = { id: string; judul: string; blok: Blok[] };
 type Blok = { jenis: 'p'; teks: string } | { jenis: 'ul' | 'ol'; butir: string[] } | { jenis: 'tabel'; baris: string[][] };
 
-/** Teks dokumen (lihat dokumen/tipe.ts) → bagian-bagian siap tampil. */
 function urai(isi: string): Bagian[] {
   const hasil: Bagian[] = [];
   let sambung = false;
@@ -88,7 +87,6 @@ function urai(isi: string): Bagian[] {
   return hasil;
 }
 
-// Email dalam teks ikut jadi tautan mailto.
 const Teks = ({ teks, email }: { teks: string; email: string }) =>
   teks
     .replaceAll('{emailPrivasi}', email)
@@ -156,7 +154,6 @@ function IsiBlok({ blok, email }: { blok: Blok; email: string }) {
   );
 }
 
-/** Kerangka semua dokumen legal: dua bahasa, tanggal berlaku, identitas pengelola, daftar isi, dan navigasi antar dokumen. */
 export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React.ReactNode }) {
   const reduce = useReducedMotion();
   const b: BahasaLegal = useBahasa() === 'id' ? 'id' : 'en';
@@ -167,14 +164,13 @@ export function HalamanLegal({ dok, children }: { dok: Dokumen; children?: React
   const [diToko, setDiToko] = useState(false);
 
   useEffect(() => {
-    // Tautan ?lang=en (mis. dari Play Console) langsung membuka versi Inggris.
     const lang = new URLSearchParams(window.location.search).get('lang');
     if (lang === 'id' || lang === 'en') setBahasa(lang);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- baru bisa dibaca di browser
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDiToko(hideDigitalPurchases());
     cloudflareApi<{ item: unknown }>('/api/public/pengelola')
       .then((r) => setPengelola(rapikanPengelola(r.item)))
-      .catch(() => {}); // gagal dimuat: isi bawaan tetap tampil
+      .catch(() => {});
   }, []);
 
   useEffect(() => {

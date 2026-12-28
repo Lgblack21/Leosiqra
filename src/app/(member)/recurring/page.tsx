@@ -15,10 +15,6 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { HeaderSlot } from '@/components/Header';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Halaman Transaksi berulang: ringkasan per bulan, yang jatuh tempo 7 hari ke
-// depan, lalu semua jadwal sebagai kartu. Tambah/ubah memakai form yang sama
-// dengan Pengaturan → Transaksi rutin. Jadwal tabungan diubah dari Tabungan.
-
 type Filter = 'semua' | 'Pengeluaran' | 'Pemasukan' | 'Tabungan' | 'jeda';
 
 const PRESETS: { name: Teks; type: 'Pengeluaran' | 'Pemasukan'; emoji: string }[] = [
@@ -55,7 +51,6 @@ export default function RecurringPage() {
   const [busy, setBusy] = useState('');
 
   const load = useCallback(() => {
-    // Target tanpa setoran otomatis (nominal 0) bukan jadwal — dikelola di Tabungan.
     recurringService
       .listMine()
       .then((list) => setItems(list.filter((t) => !(t.type === 'Tabungan' && t.amount <= 0))))
@@ -75,7 +70,6 @@ export default function RecurringPage() {
   const all = useMemo(() => [...(items ?? [])].sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime()), [items]);
   const active = all.filter((r) => r.status !== 'PAUSED');
 
-  // Per bulan — hanya rekening IDR (mata uang lain tidak dijumlah mentah).
   const perMonth = (type: string) =>
     active
       .filter((r) => r.type === type && currencyOf(r.accountId) === 'IDR')

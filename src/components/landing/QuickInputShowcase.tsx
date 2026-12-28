@@ -5,8 +5,6 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-mot
 import { Mic, Camera, Sparkles, Check } from 'lucide-react';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Contoh kalimat & hasil bacaannya — sama dengan yang dikenali "ketik pintar"
-// di aplikasi (nominal, kategori, rekening, tanggal).
 const DEMOS = [
   {
     text: '25rb kopi bca kemarin',
@@ -34,7 +32,6 @@ const DEMOS = [
   },
 ];
 
-// Berhenti di demo pertama kalau "kurangi gerakan".
 export function QuickInputShowcase() {
   const { tr, trBebas } = useTeks();
   const ref = useRef<HTMLDivElement>(null);
@@ -66,7 +63,6 @@ export function QuickInputShowcase() {
           t = setTimeout(() => setDemo((x) => (x + 1) % DEMOS.length), 2600);
         }, 450);
     };
-    // Reset di callback timer (bukan sinkron di effect) lalu mulai mengetik.
     t = setTimeout(() => {
       setTyped('');
       setFilled(false);

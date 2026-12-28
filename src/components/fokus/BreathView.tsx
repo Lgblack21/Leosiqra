@@ -56,7 +56,6 @@ export function BreathView() {
   const [now, setNow] = useState(0);
   const [finished, setFinished] = useState(false);
   const lastStep = useRef(-1);
-  // true = suara ombak dinyalakan oleh Tenang (bukan musik sesi Fokus) → boleh dimatikan di sini.
   const ownSound = useRef(false);
   const releaseSound = () => {
     if (ownSound.current) {
@@ -89,7 +88,6 @@ export function BreathView() {
     return () => cancelAnimationFrame(raf);
   }, [startedAt, totalSec]);
 
-  // Pindah tab saat masih berjalan → matikan suara yang dinyalakan Tenang.
   useEffect(() => () => releaseSound(), []);
 
   const elapsed = running ? (now - startedAt) / 1000 : 0;
@@ -102,7 +100,6 @@ export function BreathView() {
   const step = p.steps[idx];
   const frac = Math.min(1, inCycle / step.sec);
   const ease = (x: number) => 0.5 - Math.cos(Math.PI * x) / 2;
-  // Skala sebelum langkah ini (tarik bertahap pada "Napas lega").
   const before = (() => {
     let sc = MIN_SCALE;
     for (let i = 0; i < idx; i++) {
@@ -130,7 +127,6 @@ export function BreathView() {
     try {
       navigator.vibrate?.(18);
     } catch {
-      /* tidak didukung */
     }
     lightTap();
   }, [stepKey]);

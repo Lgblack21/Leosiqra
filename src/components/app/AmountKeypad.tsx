@@ -6,8 +6,6 @@ import { lightTap } from '@/lib/haptics';
 import { evaluateExpression, CalcToken, CalcOperator } from '@/lib/calc/safeEval';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Satu-satunya formatter tampilan nominal ("50000.5" -> "50,000.5"): dipakai keypad
-// ini + label tombol submit di AddTransactionSheet.
 export const groupDigits = (raw: string) => {
   if (!raw) return raw;
   const [intPart, decPart] = raw.split('.');
@@ -25,13 +23,9 @@ interface AmountKeypadProps {
   value: string;
   onChange: (value: string) => void;
   currencySymbol?: string;
-  /** "flat": tombol datar tanpa kotak & tanpa baris nominal (nominal tampil di
-   * panel atas AddTransactionSheet); baris kalkulator hanya saat mode kalkulator. */
   variant?: 'default' | 'flat';
-  /** Mode kalkulator dikendalikan dari luar (tombol di panel atas). */
   calculator?: boolean;
   onCalculatorChange?: (on: boolean) => void;
-  /** Varian flat: tombol kiri bawah "000" (mata uang tanpa sen) atau "." */
   thousandKey?: boolean;
 }
 
@@ -50,7 +44,6 @@ export function AmountKeypad({
   const setMode = (m: 'keypad' | 'calculator') =>
     onCalculatorChange ? onCalculatorChange(m === 'calculator') : setInnerMode(m);
   const [tokens, setTokens] = useState<CalcToken[]>(() => [value || '0']);
-  // Kalkulator ditutup dari luar saat masih ada operator → kembali ke angka terakhir.
   const [syncedMode, setSyncedMode] = useState(mode);
   if (mode !== syncedMode) {
     setSyncedMode(mode);
@@ -60,8 +53,6 @@ export function AmountKeypad({
   const lastToken = tokens[tokens.length - 1];
   const lastIsOperator = isOperatorToken(lastToken);
 
-  // Nilai bisa diubah dari luar (chip preset "Lunasi", reset form setelah
-  // simpan) — samakan tampilan kalau beda dari angka yang sedang diketik.
   const [syncedValue, setSyncedValue] = useState(value);
   if (value !== syncedValue) {
     setSyncedValue(value);
@@ -90,7 +81,6 @@ export function AmountKeypad({
     commit(next);
   };
 
-  // "000" — nominal rupiah hampir selalu ribuan. Tidak berlaku untuk 0 atau angka desimal.
   const pressThousand = () => {
     const current = lastIsOperator ? '' : (tokens[tokens.length - 1] ?? '');
     if (!current || current === '0' || current.includes('.') || current.length > 12) return;

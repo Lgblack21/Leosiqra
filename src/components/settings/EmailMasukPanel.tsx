@@ -12,11 +12,8 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { useTeks } from '@/lib/bahasa/teks';
 import { useTeksPrivasi } from '@/lib/legal/teksPrivasi';
 
-// Email bank diteruskan Gmail ke alamat khusus user (Worker: email-masuk.ts) → Kotak Masuk.
-// Tanpa akses ke Gmail user. Gmail minta konfirmasi dulu; link konfirmasinya ditampilkan di sini.
-
 type Status = {
-  alamat: string | null; // tersembunyi; utuhnya lewat AlamatRahasia
+  alamat: string | null;
   gmail: string | null;
   konfirmasi: { dari: string | null; link: string | null; kode: string | null } | null;
   terakhir: string | null;
@@ -26,7 +23,6 @@ type Aksi = 'aktifkan' | 'ganti' | 'matikan' | 'selesai';
 
 const URL_API = '/api/member/inbox/email';
 const URL_GMAIL = 'https://mail.google.com/mail/u/0/#inbox';
-// Alamat email atau domain saja: teksnya ditempel user ke filter Gmail.
 const PENGIRIM = /^[^\s@"()]*@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
 const KUNCI_TAHAP = 'leosiqra_tutorial_gmail';
@@ -35,7 +31,7 @@ const bacaTahap = () => {
   try {
     return Math.max(0, Number(localStorage.getItem(KUNCI_TAHAP)) || 0);
   } catch {
-    return 0; // juga saat dirender di server; isinya baru tampil sesudah data dimuat
+    return 0;
   }
 };
 
@@ -72,7 +68,6 @@ export function EmailMasukPanel() {
     void muat();
   }, [muat]);
 
-  // Konfirmasi dari Gmail datang sendiri: selama belum ada email bank, statusnya dicek berkala.
   const menunggu = Boolean(data?.alamat) && !data?.terakhir;
   useEffect(() => {
     if (!menunggu) return;
@@ -288,18 +283,15 @@ export function EmailMasukPanel() {
     try {
       localStorage.setItem(KUNCI_BANK, JSON.stringify(daftar));
     } catch {
-      // Penyimpanan diblokir: pilihannya saja yang tidak diingat.
     }
   };
   const posisi = Math.min(tahap, langkah.length - 1);
   const kini = langkah[posisi];
-  // Diingat supaya tidak mengulang dari awal sesudah pindah ke Gmail lalu kembali.
   const keLangkah = (i: number) => {
     setTahap(i);
     try {
       localStorage.setItem(KUNCI_TAHAP, String(i));
     } catch {
-      // Penyimpanan diblokir: tahapnya saja yang tidak diingat.
     }
   };
 

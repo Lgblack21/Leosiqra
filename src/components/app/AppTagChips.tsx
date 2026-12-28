@@ -7,9 +7,6 @@ import { lightTap } from '@/lib/haptics';
 import { useTags, tagStyle, TAG_COLOR_KEYS, TAG_MAX_PER_TX } from '@/lib/useTags';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Chip tag untuk aplikasi HP: pilih (maks TAG_MAX_PER_TX) + buat tag baru di
-// tempat (masuk daftar tag akun lewat prefs, sama dengan TagPicker web). Tag
-// lama di transaksi yang sudah dihapus dari daftar tetap tampil & bisa dilepas.
 export function AppTagChips({
   value,
   onChange,

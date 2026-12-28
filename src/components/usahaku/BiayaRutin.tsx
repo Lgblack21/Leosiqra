@@ -13,7 +13,6 @@ import { useFmtDay } from '@/lib/usaha/tanggal';
 import { UsahaSheet } from './UsahaSheet';
 import { useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// `hari()` = nama hari sesuai bahasa, 0 = Senin.
 const CONTOH: { name: Teks; kind: string }[] = [
   { name: 'Sewa tempat', kind: 'Sewa' },
   { name: 'Gaji', kind: 'Gaji' },

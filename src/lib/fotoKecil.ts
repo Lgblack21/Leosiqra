@@ -1,5 +1,3 @@
-// Kecilkan foto di perangkat sebelum diunggah (foto kamera HP 3–12 MB → ±200–500 KB JPEG).
-// Dipakai untuk foto privat (anggota, KTP, jaminan, staf) yang batasnya 2 MB di server.
 export async function fotoKeBase64(file: File, maxSisi = 1280, kualitas = 0.82): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('File harus berupa foto (JPG, PNG, atau WebP).');
   let bitmap: ImageBitmap;

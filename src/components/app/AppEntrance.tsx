@@ -7,20 +7,9 @@ import { applyBarColor } from '@/lib/themeColor';
 import { t, useBahasa } from '@/lib/bahasaDepan';
 import { cn } from '@/lib/utils';
 
-// Bahan bersama layar pembuka & masuk/daftar khusus aplikasi (PWA + APK):
-// latar daun Leosiqra (ikut tema warna & mode gelap), logo + tulisan Leosiqra, dan
-// catatan kecil di bawah. Sengaja selalu terang (tidak ikut mode gelap) supaya
-// splash → layar masuk terasa satu aplikasi yang sama, bukan halaman website.
-
 export const ENTRANCE_TOP = '#EEF3FB';
-/** Warna tepi atas latar bawaan — untuk bilah status supaya tidak ada garis sambungan. */
 export const ENTRANCE_BAR = '#EEF3FB';
 
-// ── Latar daun Leosiqra ──────────────────────────────────────────────────────
-// Bentuk daun diambil dari daun di logo (bukan gelombang). Warnanya ikut tema warna member
-// (lib/tema.ts) dan mode gelap; tanpa tema (Default) pakai biru tua & biru logo.
-// Layar pembuka (SplashDiam) selalu memakai palet bawaan terang supaya sama dengan gambar
-// pembuka iPhone (public/splash) dan splash Android.
 type Palet = { atas: string; bawah: string; d1: string; d2: string; d3: string; gelap: boolean };
 const BAWAAN_TERANG: Palet = { atas: '#EEF3FB', bawah: '#FFFFFF', d1: '#1E3A8A', d2: '#2563EB', d3: '#38BDF8', gelap: false };
 const BAWAAN_GELAP: Palet = { atas: '#0B1222', bawah: '#070B16', d1: '#3B5BDB', d2: '#2563EB', d3: '#38BDF8', gelap: true };
@@ -34,10 +23,8 @@ const langgananGelap = (cb: () => void) => {
     window.removeEventListener('storage', cb);
   };
 };
-/** Mode gelap pilihan member (Pengaturan › Tampilan; bawaan ikut sistem HP). */
 export const useGelapDepan = () => useSyncExternalStore(langgananGelap, () => readResolvedTheme() === 'dark', () => false);
 
-/** Palet latar layar depan/masuk sesuai tema warna & mode gelap. */
 export function usePaletDepan(): Palet {
   const gelap = useGelapDepan();
   const { tema, info } = useTema();
@@ -48,19 +35,17 @@ export function usePaletDepan(): Palet {
     : { atas: latar, bawah: '#FFFFFF', d1: utama, d2: kedua, d3: info.pita.light, gelap: false };
 }
 
-/** Bilah status/navigasi HP ikut warna atas latar. */
 export function useBarDepan() {
   const p = usePaletDepan();
   useEffect(() => applyBarColor(p.atas), [p.atas]);
 }
 
-// Satu daun (ujung di kanan, pangkal di 0,0), mirip daun pada logo.
 const DAUN = 'M0 0 C 22 -36, 78 -44, 120 0 C 78 44, 22 36, 0 0 Z';
 
 export function EntranceBackdrop({ className, tetap }: { className?: string; tetap?: boolean }) {
   const dinamis = usePaletDepan();
   const p = tetap ? BAWAAN_TERANG : dinamis;
-  const o = p.gelap ? 1.7 : 1; // daun sedikit lebih terang di latar gelap
+  const o = p.gelap ? 1.7 : 1;
   const tulang = p.gelap ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)';
   const daun = (tr: string, warna: string, op: number, k: string) => (
     <g key={k} transform={tr}>
@@ -89,11 +74,6 @@ export function EntranceBackdrop({ className, tetap }: { className?: string; tet
   );
 }
 
-/**
- * Isi layar pembuka yang diam: latar, logo di tengah, catatan kaki. `bawah` (sapaan, label) melayang di bawah logo
- * supaya logo tidak bergeser saat teksnya muncul. Posisi logo dipakai juga oleh gambar pembuka iPhone dan
- * ikon splash Android (scripts/logo/buat-splash.mjs) — ubah di sini, buat ulang gambarnya.
- */
 export function SplashDiam({ bawah }: { bawah?: ReactNode }) {
   return (
     <>
@@ -113,12 +93,11 @@ export function SplashDiam({ bawah }: { bawah?: ReactNode }) {
   );
 }
 
-/** Lambang L + logo tulisan Leosiqra (biru tua, untuk latar terang). `size` = tinggi lambang dalam px. */
 export function Wordmark({ size = 76, tagline = true, putih = false }: { size?: number; tagline?: boolean; putih?: boolean }) {
   const b = useBahasa();
   return (
     <div className="flex flex-col items-center">
-      {/* eslint-disable-next-line @next/next/no-img-element -- harus tampil di HTML statis sebelum JS jalan */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/ikon/lambang.png"
         alt=""
@@ -127,7 +106,7 @@ export function Wordmark({ size = 76, tagline = true, putih = false }: { size?: 
         style={{ width: size, height: size, borderRadius: '22%', boxShadow: '0 10px 28px rgba(30,58,138,0.22)' }}
         className="object-contain"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element -- sama: harus tampil sebelum JS jalan */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={putih ? '/images/ikon/tulisan-putih.png' : '/images/ikon/tulisan-biru.png'}
         alt="Leosiqra"

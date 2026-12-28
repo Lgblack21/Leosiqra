@@ -28,10 +28,6 @@ import { PaketPicker, PindahPaketNote } from './PaketPicker';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 import { EMAIL_RESMI } from '@/lib/kontak';
 
-// Pembayaran: langganan (Basic/PRO/MAX) & top up LSQ, dipakai /pembayaran (web) dan /app/paket (HP). Paket & harga dari server
-// (/api/member/payment-info: paket langganan pengaturan admin + paket koin "koin-N").
-// Bayar manual (transfer / QRIS) → kirim bukti → admin memverifikasi.
-// ?package=koin-10 / ?tab=koin membuka tab & paket itu langsung.
 type Tab = 'pro' | 'koin';
 type MyPayment = {
   id: string;
@@ -48,7 +44,6 @@ const noopSubscribe = () => () => undefined;
 
 export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
   const { tr, trBebas, tgl } = useTeks();
-  // Build Play Store / App Store tidak boleh menjual barang digital di luar billing toko.
   const noPurchase = useSyncExternalStore(noopSubscribe, hideDigitalPurchases, () => false);
   const reduce = useReducedMotion();
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -74,8 +69,6 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
   } | null>(null);
   const [redeem, setRedeem] = useState<{ tier: string; label: string; price: number }[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
-  // Top up LSQ: rekening asal bayar → dicatat otomatis sebagai pengeluaran saat admin menyetujui.
-  // '' = tidak dicatat. Hanya rekening IDR (harga paket dalam rupiah).
   const [accounts, setAccounts] = useState<{ id: string; name: string; type: string }[]>([]);
   const [payFrom, setPayFrom] = useState('');
   const [history, setHistory] = useState<MyPayment[]>([]);
@@ -121,7 +114,6 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
   const coinPkgs = all.filter(isCoin);
   const list = tab === 'pro' ? proPkgs : coinPkgs;
 
-  // Paket awal: ?package= / ?tier= / ?tab=, lalu paket populer dengan durasi terpendek.
   const defaultPro = (tier?: string | null) => {
     const shortest = [...proPkgs].sort((a, b) => a.durationMonths - b.durationMonths || a.price - b.price);
     const popular = proPkgs.find((p) => p.isPopular);
@@ -138,14 +130,13 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
     setQueryDone(true);
     setTab(t);
     setPkgId(wanted?.id ?? (t === 'koin' ? (coinPkgs[0]?.id ?? '') : defaultPro(qs.get('tier'))));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali saat paket pertama kali termuat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, queryDone]);
   const switchTab = (t: Tab) => {
     setTab(t);
     setPkgId(t === 'pro' ? defaultPro() : (coinPkgs[0]?.id ?? ''));
   };
   const pkg = all.find((p) => p.id === pkgId) ?? null;
-  // Naik paket: yang dibayar = harga dikurangi sisa langganan (dihitung server, dicek ulang saat dikirim).
   const total = pkg ? (pkg.upgrade?.bayar ?? pkg.price) : 0;
   const lunas = Boolean(pkg?.upgrade) && total === 0;
   const hasBank = Boolean(settings?.bankNumber);
@@ -166,7 +157,6 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
       setCopied(key);
       window.setTimeout(() => setCopied(''), 1600);
     } catch {
-      /* tidak didukung */
     }
   };
   const onProof = async (f: File | undefined) => {
@@ -569,7 +559,7 @@ export function PembayaranView({ sempit = false }: { sempit?: boolean }) {
                   )}
                 >
                   {proofPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- pratinjau file lokal (blob)
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={proofPreview}
                       alt={tr('Bukti transfer')}

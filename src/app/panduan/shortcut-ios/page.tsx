@@ -7,11 +7,6 @@ import { Smartphone, ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingFooter } from '@/components/LandingFooter';
 
-// Halaman panduan Shortcut iOS ini sudah dipensiunkan: Shortcuts butuh file
-// bertanda-tangan (tidak bisa dibuat server) dan tetap ribet dirakit manual, jadi
-// diganti dengan /input-cepat — form web yang jalan di iPhone maupun Android
-// tanpa app Shortcuts atau Personal API Token sama sekali. Redirect otomatis di
-// sini untuk bookmark/tautan lama; tombol manual sebagai cadangan.
 export default function ShortcutIosRedirectPage() {
   const router = useRouter();
 

@@ -20,9 +20,6 @@ import {
 } from '@/lib/itemValue';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Form tambah/ubah barang (Barangku) — satu halaman, dipakai web (Modal) &
-// app HP (BottomSheet). Kelas dark: untuk /app; web memakai .web-dark.
-
 const digits = (s: string) => s.replace(/\D/g, '').slice(0, 13);
 const group = (s: string) => (s ? Number(s).toLocaleString('id-ID') : '');
 
@@ -32,7 +29,6 @@ const VALUE_MODES: { id: ItemValueMode; label: Teks; desc: Teks }[] = [
   { id: 'manual', label: 'Isi sendiri', desc: 'Harga pasaran menurutmu' },
 ];
 
-// Preset: dari tombol cepat (nama+kategori) atau "Jadikan barang" dari transaksi (+harga, tanggal, catatan).
 export type EditorPreset = {
   name?: string;
   category?: ItemCategory;
@@ -82,7 +78,6 @@ export function ItemEditor({
   const [scanning, setScanning] = useState(false);
   const [aiNote, setAiNote] = useState('');
 
-  // Jam & perhiasan biasanya tidak turun nilainya → default "Tetap" (kecuali user sudah memilih sendiri).
   const chooseCategory = (c: ItemCategory, byUser = true) => {
     if (byUser) userTouchedCategory.current = true;
     setCategory(c);
@@ -107,7 +102,6 @@ export function ItemEditor({
   const existingPhoto = item?.hasPhoto && !photoRemoved ? itemService.photoUrl(item) : null;
   const shownPhoto = photo?.preview ?? existingPhoto;
 
-  // AI isi otomatis: hanya mengisi kolom yang masih kosong / belum diubah user.
   const runScan = async (base64: string) => {
     setScanning(true);
     setError('');
@@ -144,7 +138,7 @@ export function ItemEditor({
         setWarranty(addMonths(date || today, s.warranty_months));
         filled.push(tr('garansi'));
       }
-      if (s.photo_kind === 'struk') setPhoto(null); // foto struk bukan foto barang
+      if (s.photo_kind === 'struk') setPhoto(null);
       setAiNote(
         filled.length === 0
           ? tr('AI tidak menemukan info baru dari foto ini.')
@@ -179,7 +173,6 @@ export function ItemEditor({
       setError('Foto tidak bisa dibaca. Coba foto lain.');
       return;
     }
-    // Barang baru tanpa nama → langsung coba kenali dari foto.
     if (!item && !name.trim()) void runScan(base64);
   };
 
@@ -289,7 +282,7 @@ export function ItemEditor({
       <div className="flex gap-4">
         <div className="relative h-[112px] w-[112px] shrink-0 overflow-hidden rounded-3xl bg-slate-100 dark:bg-slate-800">
           {shownPhoto ? (
-            // eslint-disable-next-line @next/next/no-img-element -- foto privat dari API (cookie), bukan aset statis
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={shownPhoto} alt={name || tr('Foto barang')} className="h-full w-full object-cover" />
           ) : (
             <span className={cn('flex h-full w-full items-center justify-center', CATEGORY_META[category].tone)}>

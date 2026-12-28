@@ -4,7 +4,6 @@ import { toLocalDateString } from '@/lib/utils';
 import type { DebtDue } from '@/lib/debtDue';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Versi app: components/app/debts/DueDateField.
 const field =
   'w-full bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3.5 px-4 text-sm font-bold text-slate-700 transition-all';
 

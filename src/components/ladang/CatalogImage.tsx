@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-// Gambar dari tautan https pengguna: referrer dimatikan; gagal dimuat → isi cadangan (inisial/emoji).
 export function CatalogImage({
   src,
   alt,
@@ -18,7 +17,7 @@ export function CatalogImage({
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src) return <>{fallback}</>;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- gambar dari situs pengguna, static export tanpa optimizer
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={alt}

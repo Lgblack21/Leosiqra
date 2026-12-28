@@ -14,14 +14,9 @@ import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 interface Props {
   account: Account | null;
   onClose: () => void;
-  /** Dipanggil setelah tersimpan, dengan kalimat ringkas untuk ditampilkan. */
   onDone: (message: string) => void;
 }
 
-// "Sesuaikan saldo" versi HP — endpoint & aturan sama dengan AccountDetail web
-// (POST /api/member/accounts/:id/adjust): selisih dicatat netral sebagai
-// penyesuaian, atau (centang harian) sebagai pemasukan/pengeluaran tak tercatat
-// dibagi per hari. requestId tetap selama sheet terbuka = aman ditekan dua kali.
 export function AdjustBalanceSheet({ account, onClose, onDone }: Props) {
   if (!account)
     return (
@@ -29,7 +24,6 @@ export function AdjustBalanceSheet({ account, onClose, onDone }: Props) {
         {null}
       </BottomSheet>
     );
-  // key = form baru (nominal, centang, requestId) tiap ganti rekening.
   return <AdjustBalanceForm key={account.id} account={account} onClose={onClose} onDone={onDone} />;
 }
 
@@ -47,7 +41,6 @@ function AdjustBalanceForm({ account, onClose, onDone }: Props & { account: Acco
   const [error, setError] = useState('');
   const [transactions, setTransactions] = useState<Transaction[] | null>(null);
 
-  // Transaksi hanya perlu untuk pratinjau "catat harian" (tanggal transaksi terakhir).
   useEffect(() => {
     if (!daily || transactions) return;
     transactionService

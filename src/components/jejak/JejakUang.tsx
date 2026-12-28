@@ -9,9 +9,6 @@ import { HeaderSlot } from '@/components/Header';
 import { cn, formatIDR, isInvestmentFlow } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Aturan sama dengan Laporan (beli/jual investasi bukan pengeluaran). Kalau pengeluaran > pemasukan,
-// selisihnya digambar sebagai "Dari simpanan" (hanya penyeimbang, bukan data).
-
 type Mode = 'bulanan' | 'tahunan';
 type NodeKind = 'in' | 'deficit' | 'mid' | 'sisa' | 'cat' | 'place';
 type N = {
@@ -59,8 +56,6 @@ const group = (list: Transaction[], key: (t: Transaction) => string) => {
   }
   return [...m.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.value - a.value);
 };
-// Pita boleh beda tebal di kedua ujung (node punya tinggi minimum supaya yang
-// kecil tetap terbaca — lihat MINH).
 const ribbon = (x0: number, y0: number, x1: number, y1: number, h0: number, h1: number) => {
   const xm = (x0 + x1) / 2;
   return `M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + h1} C${xm},${y1 + h1} ${xm},${y0 + h0} ${x0},${y0 + h0} Z`;
@@ -133,7 +128,6 @@ export function JejakUang() {
       }),
     [all, year, month, mode],
   );
-  // Periode sebelumnya (bulan/tahun lalu) — untuk "naik/turun" per kategori.
   const prevSpend = useMemo(() => {
     const py = mode === 'tahunan' ? year - 1 : month === 0 ? year - 1 : year;
     const pm = month === 0 ? 11 : month - 1;
@@ -182,8 +176,6 @@ export function JejakUang() {
     return top;
   }, [incomeList]);
 
-  // Kolom "tempat" (dari keterangan transaksi) hanya muncul kalau memang ada keterangannya —
-  // dulu kolom ini penuh "Tanpa keterangan" yang tidak menjelaskan apa-apa.
   const hasPlaces = spendCats.some((c) => c.places.some((p) => p.name !== '—'));
   const cols = narrow || !hasPlaces ? 3 : 4;
   const W = narrow ? 420 : 1000;
@@ -191,7 +183,7 @@ export function JejakUang() {
   const NW = narrow ? 9 : 12;
   const GAP = narrow ? 8 : 12;
   const MINH = narrow ? 20 : 22;
-  const PAD = 44; // ruang label node tengah
+  const PAD = 44;
   const layout = useMemo(() => {
     if (totalIn <= 0 && totalOut <= 0) return null;
     const big = Math.max(totalIn, totalOut);
@@ -261,7 +253,6 @@ export function JejakUang() {
     const columns = [c0, c1, c2, ...(cols === 4 ? [c3] : [])];
     const maxNodes = Math.max(...columns.map((c) => c.length));
     const H = Math.max(narrow ? 340 : 420, maxNodes * (MINH + GAP) + 100);
-    // Tinggi node = MINH + nilai × k: urutan & proporsi tetap, yang kecil tetap kelihatan.
     const k = Math.min(
       ...columns.map(
         (c) =>
@@ -282,7 +273,6 @@ export function JejakUang() {
         y += h + GAP;
       }
     });
-    // Tautan dengan offset bertumpuk di sisi asal & tujuan.
     const outOff = new Map<string, number>();
     const inOff = new Map<string, number>();
     const links: L[] = [];
@@ -321,7 +311,6 @@ export function JejakUang() {
   const saveRate = totalIn > 0 ? Math.max(0, Math.round((net / totalIn) * 100)) : 0;
   const prevLabel = mode === 'tahunan' ? String(year - 1) : bln(month === 0 ? 11 : month - 1);
   const periodLong = mode === 'tahunan' ? tr('tahun {y}', { y: year }) : tgl(new Date(year, month, 1), { month: 'long', year: 'numeric' });
-  // Bar alokasi di kartu utama: ke mana setiap rupiah pemasukan pergi (+ sisa).
   const allocBase = Math.max(totalIn, totalOut);
   const alloc = [
     ...spendCats.map((c) => ({ key: c.name, color: c.color, value: c.value })),
@@ -405,7 +394,6 @@ export function JejakUang() {
         </div>
       </div>
 
-      {/* Kartu utama: ringkasan dalam satu kalimat + bar alokasi */}
       <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 p-5 text-white shadow-[0_18px_40px_-18px_var(--color-indigo-600)] md:p-7">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-fuchsia-300/20 blur-3xl" />
@@ -454,7 +442,6 @@ export function JejakUang() {
                   type="button"
                   aria-label={a.key === '__sisa' ? tr('Sisa') : kat(a.key)}
                   onClick={() => a.key !== '__sisa' && setFocus((f) => (f === a.key ? null : a.key))}
-                  // Celah putih tipis antar-kategori supaya warna yang mirip tetap terpisah.
                   className="ml-[2px] h-full first:ml-0 first:rounded-l-full last:rounded-r-full"
                   style={{ background: a.color, opacity: active && a.key !== active ? 0.35 : 1 }}
                   initial={reduce ? false : { width: 0 }}
@@ -556,7 +543,6 @@ export function JejakUang() {
                 const ty = n.kind === 'mid' ? n.y - 22 : n.y + n.h / 2 - 6;
                 const anchor = labelLeft ? 'end' : n.kind === 'mid' ? 'middle' : 'start';
                 const maxChars = narrow ? 12 : n.col === 3 ? 22 : 18;
-                // Label di kolom tengah menimpa pita warna → beri latar putih lembut supaya tetap terbaca.
                 const fs1 = narrow ? 15 : 13;
                 const fs2 = narrow ? 13 : 12;
                 const pill = n.kind !== 'mid' && !labelLeft && layout.nodes.some((m) => m.col > n.col);
@@ -591,7 +577,6 @@ export function JejakUang() {
                         width={pillW}
                         height={fs1 + fs2 + (narrow ? 13 : 15)}
                         rx={8}
-                        // var(--web-surface) hanya ada di mode gelap web (.web-dark); selain itu putih.
                         style={{ fill: 'var(--web-surface, #fff)', filter: 'drop-shadow(0 1px 2px rgba(15,23,42,0.08))' }}
                       />
                     )}
@@ -649,7 +634,6 @@ export function JejakUang() {
 
       {!loading && layout && (
         <div className="grid gap-4 md:grid-cols-[1.5fr_1fr] md:gap-5">
-          {/* Ke mana perginya: daftar kategori, ketuk untuk lihat tempatnya */}
           <section className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="fs-15 font-bold text-slate-900">{tr('Ke mana perginya')}</h2>
@@ -749,7 +733,6 @@ export function JejakUang() {
           </section>
 
           <div className="space-y-4 md:space-y-5">
-            {/* Dari mana datangnya */}
             <section className="rounded-[28px] bg-white p-4 ring-1 ring-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5">
               <h2 className="fs-15 font-bold text-slate-900">{tr('Dari mana datangnya')}</h2>
               {incomeCats.length === 0 ? (

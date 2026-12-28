@@ -14,18 +14,12 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { cn, formatMoney, isIncomingTransaction, isInvestmentFlow, toLocalDateString } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// "Cek hari" dari kalender Laporan: semua transaksi satu hari (kecuali catatan
-// hutang), centang yang kategorinya sudah benar, ketuk untuk mengganti
-// kategori. Tanda "sudah dicek" = payload_json.reviewed di server (sinkron
-// antar perangkat), tidak mengubah nominal/saldo.
-
 const isIn = (t: Transaction) =>
   isIncomingTransaction(t) || (t.type === 'topup' && Boolean(t.subCategory?.includes('Masuk')));
 const canRecategorize = (t: Transaction) =>
   (t.type === 'pengeluaran' || t.type === 'pemasukan') && !isInvestmentFlow(t);
 const CONFETTI = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7'];
 
-// Posisi konfeti acak-semu tapi tetap (dihitung sekali, bukan saat render).
 const rnd = (i: number, k: number) => {
   const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
   return x - Math.floor(x);
@@ -260,7 +254,6 @@ export function DayReview({
     if (date) onDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + dir));
   };
 
-  // Fungsi render (bukan komponen) supaya baris tidak di-mount ulang tiap render.
   const renderRow = (t: Transaction) => {
     const v = categoryVisual(t.category, t.type);
     const incoming = isIn(t);

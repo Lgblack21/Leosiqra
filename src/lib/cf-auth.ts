@@ -7,11 +7,7 @@ export type User = {
   displayName?: string | null;
   photoURL?: string | null;
   role?: 'admin' | 'user';
-  // false untuk akun Google (tidak punya password lokal) — dipakai untuk
-  // menyesuaikan alur Ganti Password / Reset Data, yang keduanya butuh
-  // verifikasi "password saat ini" yang tidak pernah ada untuk akun ini.
   hasPassword?: boolean;
-  /** 'input' = masuk lewat Input Cepat: server hanya mengizinkan mencatat transaksi. */
   scope?: 'input';
 };
 
@@ -26,8 +22,6 @@ type CompatUserPayload = {
   scope?: string | null;
 };
 
-// Sesi khusus input hanya berlaku di Input Cepat; halaman lain menganggapnya belum masuk
-// (server juga menolak semua API selain pencatatan), jadi user diminta masuk dengan akun penuh.
 const diInputCepat = () => typeof window !== 'undefined' && /^\/input-cepat(\/|$)/.test(window.location.pathname);
 
 const toCompatUser = (payload: CompatUserPayload | null | undefined): User | null => {

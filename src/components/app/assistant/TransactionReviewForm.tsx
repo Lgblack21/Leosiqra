@@ -24,9 +24,7 @@ export interface ParsedTransactionSuggestion {
   confidence: 'high' | 'medium' | 'low';
   account_id?: string | null;
   date?: string | null;
-  /** Foto struk yang disimpan server saat scan (bukan dari AI). */
   attachment_id?: string | null;
-  /** Nama & alamat toko dari struk (scan foto) — untuk Peta Belanja. */
   place?: { name: string | null; address: string | null } | null;
 }
 
@@ -57,10 +55,8 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
   const [note, setNote] = useState(suggestion?.note ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
-  // Tanggal dari struk/ucapan ("kemarin") — server AI sudah membatasi maks 60 hari ke belakang & bukan masa depan.
   const today = localToday();
   const [date, setDate] = useState(suggestion?.date && suggestion.date <= today ? suggestion.date : today);
-  // Lokasi otomatis hanya berlaku kalau tanggalnya hari ini (diatur di dalam usePlaceDraft).
   const place = usePlaceDraft({ type, date, struk: suggestion?.place });
 
   const namedAccount = suggestion?.account_id ?? null;
@@ -70,7 +66,6 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
         .getUserAccounts(auth.currentUser?.uid ?? '')
         .then((accs) => {
           setAccounts(accs);
-          // Rekening yang disebut (mis. "pakai BCA") dipakai kalau memang milik user.
           const named = namedAccount && accs.some((a) => a.id === namedAccount) ? namedAccount : null;
           setAccountId((prev) => prev || named || accs[0]?.id || '');
         })
@@ -88,10 +83,6 @@ export function TransactionReviewForm({ suggestion, onSaved }: TransactionReview
   const selectedAccount = useMemo(() => accounts.find((a) => a.id === accountId), [accounts, accountId]);
 
   const amountNumber = Number(amount || '0');
-  // category wajib — kolom transactions.category di D1 punya constraint
-  // NOT NULL, submit tanpa kategori gagal di server dengan error generik.
-  // AI biasanya sudah ngisi category dari suggestion, tapi bisa kosong
-  // kalau AI gak yakin/gagal nebak.
   const canSubmit = amountNumber > 0 && Boolean(selectedAccount) && category.trim().length > 0 && !submitting;
 
   const handleSubmit = async () => {

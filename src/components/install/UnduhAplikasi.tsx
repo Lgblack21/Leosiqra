@@ -14,14 +14,10 @@ import { tombolBiru, tombolGaris } from '@/components/situs/gaya';
 import { cn } from '@/lib/utils';
 import { useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Ajakan memasang aplikasi dari website: Android → APK, iPhone/iPad → PWA lewat Safari
-// (sementara, sampai ada di App Store), komputer → QR ke /install yang dibuka di HP.
-// Tidak pernah tampil di dalam aplikasi (APK, build toko, PWA).
 const PASANG_URL = 'https://www.leosiqra.com/install';
 
 const noopSubscribe = () => () => {};
 type Perangkat = Platform | 'aplikasi';
-// null = belum diketahui (HTML statis, sebelum hydrate).
 export function usePerangkat(): Perangkat | null {
   return useSyncExternalStore<Perangkat | null>(
     noopSubscribe,
@@ -70,7 +66,7 @@ export function QrPasang({ className }: { className?: string }) {
     import('qrcode')
       .then((m) => m.default.toDataURL(PASANG_URL, { width: 320, margin: 1, color: { dark: '#0f172a' } }))
       .then((d) => alive && setSrc(d))
-      .catch(() => undefined); // tanpa QR pun alamatnya tetap tertulis di sebelahnya
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -78,7 +74,7 @@ export function QrPasang({ className }: { className?: string }) {
   return (
     <span className={cn('block shrink-0 rounded-2xl bg-white p-2 ring-1 ring-slate-200', className ?? 'h-36 w-36')}>
       {src && (
-        // eslint-disable-next-line @next/next/no-img-element -- data URL dibuat di browser
+        // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={tr('QR ke leosiqra.com/install')} className="h-full w-full" />
       )}
     </span>
@@ -86,10 +82,8 @@ export function QrPasang({ className }: { className?: string }) {
 }
 
 
-// Tautan ke cara pasang di iPhone (/install membuka tab iPhone sendiri dari ?hp=iphone).
 const IPHONE_HREF = '/install?hp=iphone#cara-pasang';
 
-// Tombol kecil di hero landing dan layar pertama /mulai: satu tombol sesuai perangkat.
 export function UnduhRingkas({ className }: { className?: string }) {
   const { tr } = useTeks();
   const p = usePerangkat();
@@ -113,7 +107,6 @@ export function UnduhRingkas({ className }: { className?: string }) {
   );
 }
 
-// Bagian "Unduh" di halaman depan.
 export function UnduhSection() {
   const { tr } = useTeks();
   const p = usePerangkat();
@@ -182,7 +175,7 @@ function SalinAlamat() {
         navigator.clipboard
           ?.writeText(PASANG_URL)
           .then(() => setOk(true))
-          .catch(() => undefined); // alamatnya tertulis, bisa disalin manual
+          .catch(() => undefined);
       }}
       className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
     >
@@ -192,8 +185,6 @@ function SalinAlamat() {
   );
 }
 
-// Akun yang dibuat lewat Google belum punya password, padahal APK hanya bisa masuk pakai
-// email & password (Google menolak login di dalam WebView) → buat password di sini dulu.
 function PasswordUntukApk() {
   const { tr } = useTeks();
   const [perlu, setPerlu] = useState(false);
@@ -236,7 +227,6 @@ function PasswordUntukApk() {
   );
 }
 
-// Layar terakhir setelah daftar & isi data di website. Selalu bisa dilewati.
 export function PasangSetelahDaftar({ onDone }: { onDone: () => void }) {
   const { tr } = useTeks();
   const p = usePerangkat();

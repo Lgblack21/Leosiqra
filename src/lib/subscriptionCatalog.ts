@@ -1,10 +1,3 @@
-// Katalog layanan berlangganan populer di Indonesia (Langgananku).
-// - domain: logo diambil Worker /api/logo?d=<domain> — WAJIB ada di
-//   LOGO_DOMAINS Worker (cloudflare/src/index.ts, blok "Langgananku").
-// - price: PERKIRAAN harga paket umum per siklus (Rupiah), bisa diubah user.
-//   Harga resmi sering berubah — UI selalu menyebutnya "perkiraan".
-// - match: pola di catatan/kategori transaksi untuk Radar.
-
 export const SUB_CATEGORIES = [
   'Streaming',
   'Musik',
@@ -507,5 +500,4 @@ export const SUB_CATALOG: CatalogEntry[] = [
 
 export const SUB_CATALOG_BY_KEY = new Map(SUB_CATALOG.map((c) => [c.key, c]));
 
-/** Cocokkan teks transaksi ke layanan katalog (null kalau tidak ada). */
 export const matchCatalog = (text: string): CatalogEntry | null => SUB_CATALOG.find((c) => c.match.test(text)) ?? null;

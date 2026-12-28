@@ -39,17 +39,14 @@ export default function HutangPanel() {
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [settlingId, setSettlingId] = useState<string | null>(null);
-  // Default "Belum lunas" = semua catatan yang masih punya sisa, dari bulan mana pun.
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Belum lunas');
   const { confirm, toast } = useFeedback();
   const { openModal } = useModal();
   const reduce = useReducedMotion();
   const [typeFilter, setTypeFilter] = useState<'Semua' | 'Hutang' | 'Piutang'>('Semua');
 
-  // Cicilan/pelunasan (via relatedId) diambil all-time supaya sisa tagihan akurat walau dibayar di bulan lain.
   const [debtPayments, setDebtPayments] = useState<Transaction[]>([]);
   const [payingDebt, setPayingDebt] = useState<Transaction | null>(null);
-  // Edit jatuh tempo (payload_json.due) — daftar di sini datang lewat onSnapshot (mentah), jadi dibaca dari payload_json.
   const [dueEdit, setDueEdit] = useState<{ trx: Transaction; value: DebtDue | null } | null>(null);
   const [dueSaving, setDueSaving] = useState(false);
   const dueOf = (t: Transaction) => t.due ?? dueFromPayload((t as { payload_json?: unknown }).payload_json) ?? null;
@@ -152,7 +149,6 @@ export default function HutangPanel() {
     };
   }, []);
 
-  // Total sudah dibayar per catatan hutang/piutang (dikelompokkan lewat relatedId).
   const paidByDebtId = useMemo(() => {
     const map = new Map<string, number>();
     for (const p of debtPayments) {
@@ -161,9 +157,6 @@ export default function HutangPanel() {
     }
     return map;
   }, [debtPayments]);
-  // Bulan-bulan ada pembayaran per catatan ("YYYY-M") — filter "Lunas" ikut
-  // menampilkan yang DILUNASI/dicicil di bulan terpilih, bukan cuma yang dicatat
-  // di bulan itu (piutang Oktober yang lunas November harus muncul di November).
   const paidMonthsByDebtId = useMemo(() => {
     const map = new Map<string, Set<string>>();
     for (const p of debtPayments) {
@@ -210,11 +203,6 @@ export default function HutangPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transactions, searchQuery, statusFilter, selectedMonth, selectedYear, paidByDebtId, paidMonthsByDebtId]);
 
-  // Ringkasan digabung lintas rekening, jadi pakai amountIDR (sudah
-  // dikonversi saat transaksi disimpan), bukan .amount mentah.
-  // SISA yang belum dibayar (setelah cicilan), lintas semua bulan, dalam IDR.
-  // Sisa dihitung di mata uang asli catatan lalu dikonversi pakai rasio
-  // amountIDR/amount yang tersimpan saat catatan dibuat.
   const remainingIdr = (t: Transaction) => {
     const remaining = getRemaining(t);
     if (remaining <= 0) return 0;
@@ -250,8 +238,6 @@ export default function HutangPanel() {
   };
   const formatDate = (d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' });
 
-  // Melunasi SISA tagihan (bukan nominal awal) — kalau sudah ada cicilan
-  // sebelumnya, cuma sisanya yang perlu dilunasi sekarang.
   const handleMarkLunas = async (trx: Transaction) => {
     if (!trx.id || !user || settlingId) return;
     const remaining = getRemaining(trx);
@@ -304,9 +290,6 @@ export default function HutangPanel() {
     }
   };
 
-  // Bayar sebagian (cicilan) — dicatat sebagai transaksi terhubung (relatedId)
-  // ke catatan hutang/piutangnya, supaya sisa tagihan bisa dihitung akumulatif.
-  // Begitu totalnya mencapai/melebihi nominal awal, otomatis ditandai Lunas.
   const handlePartialPayment = async () => {
     if (!payingDebt?.id || !user) return;
     const amount = parseFloat(payAmount);
@@ -344,7 +327,6 @@ export default function HutangPanel() {
         await accountService.updateAccountBalance(trx.accountId, balanceChange);
       }
 
-      // Sisa setelah cicilan ini <= 0 berarti lunas.
       if (remaining - paidNow <= 0) {
         await transactionService.updateTransaction(trxId, { status: 'VERIFIED', paymentStatus: 'lunas' });
       }
@@ -395,7 +377,6 @@ export default function HutangPanel() {
 
   const periodLabel = tgl(new Date(selectedYear, selectedMonth), { month: 'long', year: 'numeric' });
   const shown = typeFilter === 'Semua' ? filtered : filtered.filter((t) => t.category === typeFilter);
-  // Progres pelunasan semua catatan yang masih berjalan (dalam IDR).
   const openDebts = transactions.filter((t) => getRemaining(t) > 0);
   const ratioOf = (t: Transaction) => (t.amount > 0 && Number(t.amountIDR) > 0 ? Number(t.amountIDR) / t.amount : 1);
   const openOriginal = (cat: string) =>

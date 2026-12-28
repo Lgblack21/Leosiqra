@@ -22,8 +22,6 @@ import { TIER_LABEL, TIER_LIMITS, tierOfUser } from '@/lib/paket';
 import { fieldCls, labelCls } from './UsahaView';
 import { useTeks, type AlatTeks } from '@/lib/bahasa/teks';
 
-// Akun tim hanya membuka usaha terpilih; uang masuk ke kas usaha yang ditentukan pemilik (per toko), tanpa akses
-// keuangan lain. Jabatan: Kasir (kasir toko) atau Penagih (Tagihan hari ini usaha pinjaman). Foto + kartu staf (0049).
 const JABATAN = [
   {
     id: 'kasir',
@@ -37,7 +35,6 @@ const JABATAN = [
     label: 'Petugas',
     icon: Users,
     tone: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
-    // Sejak 2026-11-28 Petugas boleh mencairkan pinjaman (staffLoanAllowed di Worker) — jangan ditulis "khusus pemilik".
     ket: 'Untuk usaha pinjaman. Daftarkan anggota (termasuk foto & KTP), cairkan pinjaman dari kas yang kamu tentukan, dan terima angsuran. Hapus, geser jadwal, ubah jaminan, kas, dan laporan tetap khusus kamu.',
   },
   {
@@ -56,7 +53,7 @@ function FotoStaf({ m, className }: { m: TeamMember; className?: string }) {
   const { tr } = useTeks();
   if (m.has_photo)
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- foto staf privat lewat endpoint berlogin
+      // eslint-disable-next-line @next/next/no-img-element
       <img src={teamService.photoUrl(m)} alt={tr('Foto {a}', { a: m.name })} className={cn('shrink-0 rounded-full object-cover', className)} />
     );
   return (
@@ -66,7 +63,6 @@ function FotoStaf({ m, className }: { m: TeamMember; className?: string }) {
   );
 }
 
-/** Pilihan kas usaha per toko yang dipilih. Toko tanpa buku usaha → pakai rekening pribadi (di bawahnya). */
 function KasPicker({
   shops,
   shopIds,
@@ -115,7 +111,6 @@ function KasPicker({
     </div>
   );
 }
-/** Peta kas yang valid untuk toko terpilih (default: kas utama) — kas yang sudah diarsip diganti, toko lain dibuang. */
 const kasFor = (shopIds: string[], options: KasOption[], v: Record<string, string>) => {
   const out: Record<string, string> = {};
   for (const sid of shopIds) {
@@ -190,7 +185,6 @@ const ago = (iso: string | null, { b, tr, tgl }: AlatTeks) => {
         });
 };
 
-// Halaman Tim (Usahaku › Tim). shopId = dibuka dari dalam satu usaha: anggota usaha itu tampil lebih dulu.
 export function TeamManager({
   variant,
   shops,
@@ -496,7 +490,6 @@ function MemberForm({
   onCancel: () => void;
 }) {
   const { tr, trBebas } = useTeks();
-  // Dibuka dari dalam satu usaha: usaha itu langsung terpilih, jabatannya menyesuaikan jenis usahanya.
   const awal = shops.find((s) => s.id === shopId);
   const [name, setName] = useState('');
   const [username, setUsername] = useState(`${slug(awal?.name ?? shops[0]?.name ?? 'toko')}-`);
@@ -688,7 +681,6 @@ function MemberEdit({
   kasOptions: KasOption[];
   extras: boolean;
   onDone: (msg: string) => void;
-  /** Simpan tanpa menutup panel (foto). */
   onRefresh: (msg: string) => void;
   onError: (e: string) => void;
 }) {

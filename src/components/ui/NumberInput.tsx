@@ -9,9 +9,6 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
 
 const DIGIT_RE = /[0-9]/;
 
-// "10000000.5" -> "10,000,000.5" untuk tampilan (koma ribuan, titik desimal —
-// gaya internasional, supaya nominal desimal seperti mata uang asing mis.
-// USD "4.5" gampang diketik apa adanya); state pemanggil tetap angka polos.
 const formatDisplay = (raw: string) => {
   if (!raw) return '';
   const [intPart, decPart] = raw.split('.');
@@ -41,8 +38,6 @@ const splitRaw = (raw: string): RawParts => {
 const joinRaw = ({ negative, intPart, hasDot, fracPart }: RawParts) =>
   `${negative ? '-' : ''}${intPart}${hasDot ? `.${fracPart}` : ''}`;
 
-// Fallback buat kasus jarang (paste, select-all lalu ganti): titik ATAU koma
-// dianggap desimal, dipakai yang paling terakhir muncul.
 const parseRawFallback = (display: string) => {
   const isNegative = display.trim().startsWith('-');
   const noSign = display.replace(/-/g, '');
@@ -54,20 +49,12 @@ const parseRawFallback = (display: string) => {
   return isNegative && cleaned ? `-${cleaned}` : cleaned;
 };
 
-// Hitung raw value baru dari SATU keystroke (insert atau hapus satu
-// karakter), bukan dengan re-parse string yang sudah diformat secara utuh.
-// Ini penting: kalau cuma re-parse string penuh tiap keystroke, koma ribuan
-// yang sudah kesisip dari keystroke SEBELUMNYA (mis. "1,800") ikut kebaca
-// ulang dan disalahartikan sebagai titik desimal begitu digit baru nempel
-// setelahnya (jadi "1.8000"). Dengan pendekatan diff-per-keystroke ini, cuma
-// karakter yang BENERAN baru diketik/dihapus yang memengaruhi raw value.
 const computeNewRaw = (value: string, rawInput: string, cursorPos: number): string => {
   const prevFormatted = formatDisplay(value);
   const parts = splitRaw(value);
   const { negative, intPart, hasDot, fracPart } = parts;
   const dotPosFormatted = prevFormatted.indexOf('.');
 
-  // Kasus umum: satu karakter baru disisipkan.
   if (rawInput.length === prevFormatted.length + 1) {
     const insertBeforePos = cursorPos - 1;
     const insertedChar = rawInput[insertBeforePos];
@@ -85,7 +72,7 @@ const computeNewRaw = (value: string, rawInput: string, cursorPos: number): stri
         return joinRaw({ negative, intPart, hasDot: true, fracPart: newFracPart });
       }
       if (insertedChar === '.' || insertedChar === ',') {
-        if (hasDot) return value; // sudah ada titik desimal, abaikan yang kedua
+        if (hasDot) return value;
         const digitsBefore = countDigitsBefore(prevFormatted, insertBeforePos);
         return joinRaw({
           negative,
@@ -101,7 +88,6 @@ const computeNewRaw = (value: string, rawInput: string, cursorPos: number): stri
     }
   }
 
-  // Kasus umum: satu karakter dihapus (backspace/delete).
   if (rawInput.length === prevFormatted.length - 1) {
     const reconstructed = prevFormatted.slice(0, cursorPos) + prevFormatted.slice(cursorPos + 1);
     if (reconstructed === rawInput) {
@@ -121,8 +107,6 @@ const computeNewRaw = (value: string, rawInput: string, cursorPos: number): stri
         return joinRaw({ negative, intPart: intPart + fracPart, hasDot: false, fracPart: '' });
       }
       if (removedChar === ',') {
-        // Backspace tepat di atas koma ribuan → hapus digit sebelumnya
-        // (perilaku umum di input nominal berformat).
         const digitIndexToRemove = countDigitsBefore(prevFormatted, cursorPos) - 1;
         const newIntPart = intPart.slice(0, digitIndexToRemove) + intPart.slice(digitIndexToRemove + 1);
         return joinRaw({ negative, intPart: newIntPart, hasDot, fracPart });
@@ -131,12 +115,9 @@ const computeNewRaw = (value: string, rawInput: string, cursorPos: number): stri
     }
   }
 
-  // Kasus jarang (paste / select-all lalu ganti) — fallback ke parse penuh.
   return parseRawFallback(rawInput);
 };
 
-// Setelah raw value baru terbentuk, cari posisi kursor yang tetap "nempel"
-// di digit yang sama pada string hasil format ulang.
 const mapCursorToFormatted = (rawInput: string, cursorPos: number, formatted: string) => {
   const charBeforeCursor = rawInput[cursorPos - 1];
   if ((charBeforeCursor === '.' || charBeforeCursor === ',') && formatted.includes('.')) {
@@ -158,8 +139,6 @@ export const NumberInput = ({ value, onChange, ...props }: NumberInputProps) => 
   const inputRef = useRef<HTMLInputElement>(null);
   const pendingCursorRef = useRef<number | null>(null);
 
-  // Terapkan posisi kursor SETELAH React selesai menuliskan value baru ke
-  // DOM (di event handler, value yang dirender masih yang lama).
   useLayoutEffect(() => {
     if (pendingCursorRef.current !== null && inputRef.current) {
       inputRef.current.setSelectionRange(pendingCursorRef.current, pendingCursorRef.current);

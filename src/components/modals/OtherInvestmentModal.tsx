@@ -20,7 +20,7 @@ interface OtherInvestmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   editData?: Investment;
-  initialData?: Investment; // For selling mode
+  initialData?: Investment;
 }
 
 export const OtherInvestmentModal = ({ userId, isOpen, onClose, editData, initialData }: OtherInvestmentModalProps) => {
@@ -94,7 +94,7 @@ export const OtherInvestmentModal = ({ userId, isOpen, onClose, editData, initia
           currency: initialData.currency || 'IDR',
           quantity: initialData.quantity?.toString() || '',
           unit: initialData.unit || '',
-          pricePerUnit: initialData.pricePerUnit?.toString() || '', // Tampil harga beli awal, bisa diedit
+          pricePerUnit: initialData.pricePerUnit?.toString() || '',
           currentValue: '',
           transactionType: 'Penjualan',
           category: initialData.category || '',
@@ -152,8 +152,6 @@ export const OtherInvestmentModal = ({ userId, isOpen, onClose, editData, initia
     const price = parseFloat(formData.pricePerUnit) || 0;
 
     try {
-      // Disimpan server dalam satu batch atomik (posisi + transaksi tertaut +
-      // saldo + ringkasan), bukan beberapa request terpisah dari browser.
       if (initialData?.id && formData.transactionType === 'Penjualan') {
         await investmentService.sell(initialData.id, {
           quantity: qty,
@@ -423,7 +421,6 @@ export const OtherInvestmentModal = ({ userId, isOpen, onClose, editData, initia
               <select
                 value={formData.transactionType}
                 onChange={(e) => setFormData((p) => ({ ...p, transactionType: e.target.value }))}
-                // Penjualan hanya lewat tombol Jual pada posisi — form baru selalu Pembelian.
                 disabled
                 className="w-full appearance-none bg-slate-50 border-none focus:ring-2 focus:ring-blue-100 rounded-xl py-3 px-4 text-sm font-bold text-slate-700 transition-all cursor-pointer disabled:opacity-60"
               >

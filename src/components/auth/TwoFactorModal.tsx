@@ -14,9 +14,8 @@ interface TwoFactorModalProps {
   onClose: () => void;
   mode: 'setup' | 'verify';
   email: string;
-  // Menerima kode yang diketik; server yang mengecek. false / error = kode ditolak.
   onVerify: (value: string) => void | boolean | Promise<void | boolean>;
-  setup?: { secret: string; uri: string }; // Mode setup: kunci dari server
+  setup?: { secret: string; uri: string };
 }
 
 export function TwoFactorModal({ isOpen, onClose, mode, onVerify, setup }: TwoFactorModalProps) {

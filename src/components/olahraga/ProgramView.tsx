@@ -12,8 +12,6 @@ import { useTampilFit } from '@/lib/olahraga/tampil';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Tab Program: angka tubuh (rumus tetap) + ajakan memilih metode. Program AI menyusul (PRO + koin).
-
 const card = 'rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800';
 
 const KATEGORI_WARNA: Record<string, string> = {
@@ -23,7 +21,6 @@ const KATEGORI_WARNA: Record<string, string> = {
   Obesitas: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
 };
 
-// 'Normal' di kamus umum berarti "standar", jadi kategori IMT punya kunci sendiri.
 const IMT_TAMPIL = {
   Kurus: 'Berat kurang',
   Normal: 'Berat normal',

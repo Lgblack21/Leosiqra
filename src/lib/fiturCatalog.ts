@@ -32,10 +32,6 @@ import {
 } from 'lucide-react';
 import type { FeatureId } from '@/lib/features';
 
-// Katalog semua fitur untuk halaman Semua Fitur & pencarian Ctrl+K. Dikelompokkan per TUJUAN
-// (bukan per menu). `feature` = id yang bisa dinyalakan/dimatikan di menu samping; `since` =
-// versi rilis fitur (lencana "Baru" untuk dua versi minor terakhir).
-
 export type GoalId = 'catat' | 'harta' | 'rencana' | 'hidup' | 'usaha' | 'leo' | 'bantuan';
 export type Fitur = {
   key: string;
@@ -48,7 +44,6 @@ export type Fitur = {
   feature?: FeatureId;
   since?: string;
   keywords?: string;
-  /** Fitur tetap bisa dipakai paket Gratis; PRO dapat jatah lebih besar (dijalankan di Worker). */
   pro?: string;
 };
 
@@ -428,7 +423,6 @@ export const FITUR: Fitur[] = [
 
 export const toneOf = (f: Fitur) => GOALS.find((g) => g.id === f.goal)?.tone ?? 'slate';
 
-// "Baru" = dirilis di minor yang sama atau satu minor sebelum versi aplikasi sekarang.
 export const isNew = (f: Fitur, appVersion: string) => {
   if (!f.since) return false;
   const [a, b] = appVersion.split('.').map(Number);
@@ -436,14 +430,12 @@ export const isNew = (f: Fitur, appVersion: string) => {
   return a === x && b - y <= 1 && b >= y;
 };
 
-// `terjemah`: supaya nama fitur dalam bahasa yang sedang dipakai juga ketemu.
 export const searchFitur = (q: string, terjemah: (teks: string) => string = (t) => t) => {
   const s = q.trim().toLowerCase();
   if (!s) return FITUR;
   return FITUR.filter((f) => `${f.label} ${f.sub} ${f.keywords ?? ''} ${terjemah(f.label)} ${terjemah(f.sub)}`.toLowerCase().includes(s));
 };
 
-// Riwayat buka fitur (per perangkat) untuk ajakan "Belum dicoba".
 const SEEN_KEY = 'leosiqra-fitur-dibuka';
 export const markSeen = (href: string) => {
   try {
@@ -455,7 +447,6 @@ export const markSeen = (href: string) => {
     set.add(f.key);
     localStorage.setItem(SEEN_KEY, JSON.stringify([...set].slice(-100)));
   } catch {
-    /* storage diblokir */
   }
 };
 export const readSeen = (): Set<string> => {
@@ -466,5 +457,4 @@ export const readSeen = (): Set<string> => {
   }
 };
 
-// Jatah PRO per href fitur (untuk label PRO di menu samping).
 export const proHint = (href: string) => FITUR.find((f) => f.href === href)?.pro;

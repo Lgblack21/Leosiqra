@@ -8,12 +8,6 @@ import type { Gerakan } from '@/lib/olahraga/types';
 import { cn } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Media gerakan: video YouTube yang dikurasi per gerakan (src/lib/olahraga/video.ts, diverifikasi oEmbed).
-// Hemat kuota: yang dimuat dulu hanya thumbnail; pemutar (youtube-nocookie) baru dimuat saat diketuk.
-// Belum ada video yang cocok → tombol cari di YouTube.
-// Ilustrasi: gerakan yang framenya lolos cek visual diputar sebagai animasi (ANIMASI_GERAKAN); sisanya gambar posisi
-// awal (diam) karena frame lanjutannya salah peraga (mis. plank lutut tergambar plank penuh).
-
 const youtubeUrl = (cari: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(cari)}`;
 
 export function GerakanMedia({ g, className }: { g: Gerakan; className?: string }) {

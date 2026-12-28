@@ -68,7 +68,6 @@ const newRequestId = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 
-// "1.250.000" / "1250000" → 1250000; selain digit dibuang (rupiah utuh).
 const parseRupiah = (value: string) => {
   const digits = value.replace(/\D/g, '').slice(0, 13);
   return digits ? Number(digits) : 0;
@@ -83,14 +82,11 @@ const fmtDay = (iso: string, { tgl }: AlatTeks) =>
 const fmtWhen = (iso: string, { tgl }: AlatTeks) =>
   tgl(new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-// Token undangan dari tautan (#gabung=…) atau kode yang ditempel.
 const extractToken = (value: string) => {
   const m = value.match(/gabung=([A-Za-z0-9_-]+)/);
   return (m ? m[1] : value).trim();
 };
 
-// Dompet Bersama — dipakai web (/dompet-bersama) dan aplikasi HP
-// (/app/dompet-bersama) dengan kode yang sama (keputusan Bos #4).
 export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
   const { tr, trBebas } = useTeks();
   const [items, setItems] = useState<SharedWalletSummary[] | null>(null);
@@ -128,12 +124,10 @@ export function SharedWalletPanel({ platform }: { platform: 'web' | 'app' }) {
   );
 
   useEffect(() => {
-    // Tautan undangan membawa token di fragmen (#gabung=…) supaya tidak
-    // terkirim ke server/log sebagai bagian URL; hapus dari address bar segera.
     const hash = typeof window !== 'undefined' ? window.location.hash : '';
     if (hash.includes('gabung=')) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch async sekali saat halaman dibuka dari tautan undangan
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void join(hash);
     } else {
       void loadList();
@@ -350,9 +344,8 @@ function WalletDetail({
   }, [walletId]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch async data dompet saat dibuka
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-    // Anggota lain bisa mencatat kapan saja — segarkan saat tab/app kembali aktif.
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load();
     };
@@ -360,7 +353,6 @@ function WalletDetail({
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [load]);
 
-  // reload=false untuk aksi yang meninggalkan dompet (keluar/hapus) — detailnya sudah 404.
   const run = async (fn: () => Promise<unknown>, after?: () => void, reload = true) => {
     setError('');
     try {
@@ -499,7 +491,6 @@ function TransactionsSection({
   const [date, setDate] = useState(() => toLocalDateString());
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Satu id per niat mencatat — dipakai ulang kalau request gagal lalu dicoba lagi.
   const requestId = useRef(newRequestId());
 
   const reset = () => {
@@ -860,7 +851,6 @@ function MembersSection({
                     await navigator.clipboard.writeText(link);
                     setCopied(true);
                   } catch {
-                    /* salin manual */
                   }
                 }}
               >

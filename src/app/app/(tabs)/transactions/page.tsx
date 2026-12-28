@@ -17,13 +17,11 @@ import { useTeks } from '@/lib/bahasa/teks';
 
 const FILTERS = ['Semua', 'Masuk', 'Keluar', 'Transfer'] as const;
 
-// Ringkasan bulan di kartu sempit: "Rp 15 jt", "Rp 165 rb" — angka penuh
-// tetap tersedia lewat title/tooltip.
 type Filter = (typeof FILTERS)[number];
 
 export default function AppTransactionsPage() {
   const { b, tr, kat, tgl, ringkas } = useTeks();
-  useCategoryStyles(); // gambar ulang begitu emoji/warna kategori kustom dimuat
+  useCategoryStyles();
   const compactIDR = (n: number) => `${n < 0 ? '−' : ''}${ringkas(Math.abs(n))}`;
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth());
@@ -62,7 +60,6 @@ export default function AppTransactionsPage() {
   const accountName = (id?: string) =>
     id === 'Wallet' ? tr('E-Wallet luar') : accounts.find((a) => a.id === id)?.name || '';
 
-  // Catatan Hutang/Piutang (type "debt") bukan arus uang — punya halamannya sendiri.
   const monthTx = useMemo(
     () =>
       (transactions ?? []).filter((t) => {
@@ -74,7 +71,6 @@ export default function AppTransactionsPage() {
   );
 
   const summary = useMemo(() => {
-    // Sama dengan txKind: transfer & beli/jual investasi netral.
     const masuk = monthTx.filter((t) => txKind(t) === 'in').reduce((s, t) => s + toIdr(t), 0);
     const keluar = monthTx.filter((t) => txKind(t) === 'out').reduce((s, t) => s + toIdr(t), 0);
     return { masuk, keluar, net: masuk - keluar };
@@ -314,7 +310,6 @@ export default function AppTransactionsPage() {
                               <ArrowLeftRight size={18} />
                             </span>
                           ) : (
-                            // Emoji kategori (sama dengan Beranda & Ringkasan web); arah uang dibaca dari warna & tanda nominal.
                             <span
                               aria-hidden
                               className={cn(

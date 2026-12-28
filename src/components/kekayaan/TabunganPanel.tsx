@@ -20,8 +20,6 @@ import { INTERVAL_LABEL } from '@/lib/recurringIntervals';
 import { cn, formatIDR } from '@/lib/utils';
 import { TeksBebas, useTeks } from '@/lib/bahasa/teks';
 
-// Setor/tarik lewat SavingsModal (saldo rekening diubah atomik di server), target lewat TargetFormModal.
-
 function TargetCard({
   goal,
   onDeposit,
@@ -134,8 +132,6 @@ function TargetCard({
 export default function TabunganPanel() {
   const { b, tr, trBebas, kat, tgl } = useTeks();
   const [savings, setSavings] = useState<Saving[]>([]);
-  // Semua setoran/penarikan sepanjang waktu — saldo tabungan adalah akumulasi,
-  // bukan cuma transaksi bulan yang sedang dipilih di MonthPicker.
   const [allSavings, setAllSavings] = useState<Saving[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,7 +169,6 @@ export default function TabunganPanel() {
   useEffect(() => {
     if (!userId) return;
     loadGoals();
-    // Progres target ikut berubah saat ada setoran/penarikan atau target diubah.
     const unsubs = [
       subscribeToCollectionChanges('savings', loadGoals),
       subscribeToCollectionChanges('recurring', loadGoals),
@@ -273,10 +268,6 @@ export default function TabunganPanel() {
     return acc ? acc.name : id || '-';
   };
 
-  // Total gabungan lintas rekening harus pakai amountIDR (sudah dikonversi
-  // saat setoran disimpan), bukan .amount mentah — setoran bisa dalam
-  // mata uang berbeda-beda. Penarikan mengurangi total, Setoran menambah.
-  // Saldo = akumulasi semua bulan (sama dengan kartu Tabungan di Dashboard); arus bulan ini ditampilkan terpisah.
   const toIdr = (item: Saving) => Number(item.amountIDR) || item.amount;
   const totalSaldo = useMemo(
     () =>
@@ -294,7 +285,6 @@ export default function TabunganPanel() {
     () => savings.filter((s) => s.transactionType === 'Penarikan').reduce((s, i) => s + toIdr(i), 0),
     [savings],
   );
-  // Saldo per goal (kategori) sepanjang waktu, urut dari yang terbesar.
   const goalBalances = useMemo(() => {
     const map = new Map<string, number>();
     for (const item of allSavings) {
@@ -304,7 +294,6 @@ export default function TabunganPanel() {
     }
     return [...map.entries()].sort((a, b) => b[1] - a[1]);
   }, [allSavings]);
-  // Pos tabungan yang tidak terhubung ke target/jadwal mana pun.
   const otherPots = useMemo(
     () => goalBalances.filter(([cat, bal]) => bal !== 0 && !goals.some((g) => g.category === cat)),
     [goalBalances, goals],
@@ -337,7 +326,6 @@ export default function TabunganPanel() {
     }
   };
   const formatDate = useCallback((d: Date) => tgl(d, { day: '2-digit', month: 'short', year: 'numeric' }), [tgl]);
-  // Riwayat dikelompokkan per tanggal (data sudah urut terbaru dulu).
   const grouped = useMemo(() => {
     const out: { day: string; items: Saving[] }[] = [];
     for (const item of filtered) {

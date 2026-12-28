@@ -2,9 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 
-// Isi muncul halus saat digulir ke layar (gaya di globals.css › [data-reveal]). HTML statisnya selalu terlihat:
-// disembunyikan hanya oleh JavaScript, dan hanya untuk yang masih di bawah layar, jadi tanpa JavaScript atau
-// dengan "kurangi gerakan" tidak ada bagian yang kosong.
 export function Reveal({
   children,
   delay = 0,
@@ -26,7 +23,6 @@ export function Reveal({
     el.dataset.reveal = 'tunggu';
     const io = new IntersectionObserver(
       ([e]) => {
-        // Sudah terlewati (mis. melompat lewat menu) juga dianggap terlihat.
         if (!e.isIntersecting && e.boundingClientRect.top > 0) return;
         el.dataset.reveal = 'masuk';
         io.disconnect();

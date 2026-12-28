@@ -93,11 +93,6 @@ import { useTema } from '@/lib/tema';
 import { TemaStrip } from './TemaPicker';
 import { BahasaSelalu, useTeks, type AlatTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Panel Pengaturan (dibuka dari ikon roda gigi / profil di menu samping,
-// atau avatar di header HP). Tiga tampilan: menu utama, Profil, dan Paket
-// (Gratis vs PRO). Isinya hanya fitur yang benar-benar ada. Kontak,
-// keamanan, notifikasi, MCP & reset data ada di AccountSettingsViews.
-
 export interface PanelUser {
   id: string;
   name: string;
@@ -155,8 +150,6 @@ export type View =
   | 'tema'
   | 'izin'
   | 'ingatan';
-// Induk tiap tampilan = tempatnya di susunan menu (NAV di bawah). Dipakai tombol Kembali saat
-// panel dibuka langsung ke sub-menu, dan untuk menandai menu kiri yang sedang aktif.
 const PARENT: Partial<Record<View, View>> = {
   'ubah-profil': 'profil',
   kontak: 'profil',
@@ -184,7 +177,6 @@ const PARENT: Partial<Record<View, View>> = {
   'app-calendar': 'ai',
 };
 
-// Layar lebar (tablet mendatar, laptop): panel jadi dua kolom — menu kiri, isi kanan.
 const WIDE_QUERY = '(min-width: 1024px)';
 const subscribeWide = (cb: () => void) => {
   const mql = window.matchMedia(WIDE_QUERY);
@@ -293,7 +285,6 @@ const Row = ({
   return <div className={cls}>{inner}</div>;
 };
 
-// Baris dengan sakelar (tanpa pindah tampilan).
 const ToggleRow = ({
   icon: Icon,
   title,
@@ -352,7 +343,6 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   <p className="px-1 pt-2 fs-12 font-bold uppercase tracking-wider text-slate-400">{children}</p>
 );
 
-// Perbandingan paket — hanya pembeda yang memang diterapkan di server (lihat src/lib/paket.ts).
 const planTable = (t: Tier, tr: AlatTeks['tr']): { section: Teks; rows: { label: Teks; v: string | boolean }[] }[] => {
   const l = TIER_LIMITS[t];
   return [
@@ -578,14 +568,8 @@ export function SettingsPanel({
   const { tr, trBebas, tgl } = teks;
   const router = useRouter();
   const versi = useVersiPlatform();
-  // Riwayat tampilan: "Kembali" membuka tampilan sebelumnya (bukan induk
-  // tetap). Pindah ke tampilan yang sudah ada di riwayat (mis. sesudah
-  // simpan) memotong riwayat sampai sana, supaya tidak berputar.
   const [stack, setStack] = useState<View[]>([initialView]);
   const view = stack[stack.length - 1];
-  // Wadah gulir dipakai bersama semua tampilan. Posisi gulir disimpan per
-  // tampilan: masuk ke sub-menu mulai dari atas, kembali ke menu sebelumnya
-  // memulihkan posisi terakhirnya (tidak loncat ke atas).
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPos = useRef<Partial<Record<View, number>>>({});
   const setView = (next: View) => {
@@ -596,12 +580,9 @@ export function SettingsPanel({
     });
   };
   const back = () => {
-    // Tampilan yang ditinggalkan dibuka dari atas lagi lain kali.
     delete scrollPos.current[view];
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : [PARENT[s[0]] ?? 'menu']));
   };
-  // Dua kolom: menu selalu di kiri; kolom kanan = riwayat tanpa 'menu'
-  // (kosong → Profil). Pilihan dari menu kiri memulai riwayat baru.
   const wide = useWide();
   const rightStack = stack.filter((v) => v !== 'menu');
   const shown: View = rightStack.length ? rightStack[rightStack.length - 1] : 'profil';
@@ -617,8 +598,6 @@ export function SettingsPanel({
     const el = scrollRef.current;
     const top = scrollPos.current[view] ?? 0;
     el?.scrollTo({ top });
-    // Isi tampilan bisa muncul sedikit belakangan (data dimuat) — ulangi
-    // sekali setelah render berikutnya supaya posisinya tetap tepat.
     if (top) requestAnimationFrame(() => el?.scrollTo({ top }));
   }, [open, view, wide]);
   const [user, setUser] = useState<PanelUser | null>(null);
@@ -632,7 +611,6 @@ export function SettingsPanel({
   const leo = useLeoPrefs();
   const season = currentSeason();
   const [editingFeatures, setEditingFeatures] = useState(false);
-  // Resep Shortcut yang langsung dibuka saat datang dari Pembaca Notifikasi.
   const [shortcutFocus, setShortcutFocus] = useState<string | null>(null);
   const [coins, setCoins] = useState<number | null>(null);
   const [inboxCount, setInboxCount] = useState(0);
@@ -648,7 +626,6 @@ export function SettingsPanel({
     cloudflareApi<{ user?: PanelUser | null }>('/api/auth/me')
       .then((r) => setUser(r.user ?? null))
       .catch(() => undefined);
-    // Angka kecil di menu; gagal/fitur belum aktif = disembunyikan.
     cloudflareApi<{ balance?: number }>('/api/member/coins')
       .then((r) => setCoins(typeof r.balance === 'number' ? r.balance : null))
       .catch(() => setCoins(null));
@@ -729,7 +706,6 @@ export function SettingsPanel({
   const { openModal } = useModal();
   const title = tr(TITLES[view]);
 
-  // Pencarian di menu utama: judul + kata kunci → tampilan/halaman yang dituju.
   const searchItems: {
     title: Teks;
     desc?: Teks;
@@ -987,8 +963,6 @@ export function SettingsPanel({
       )
     : [];
 
-  // Susunan Pengaturan, satu sumber untuk dua tampilan: menu kiri di layar lebar dan menu utama di HP.
-  // Setiap pengaturan punya satu tempat. `diKartu` = sudah ada di kartu profil HP, jadi tidak diulang di sana.
   const NAV: {
     label: Teks;
     items: {
@@ -1298,7 +1272,6 @@ export function SettingsPanel({
     <>
       {view === 'menu' && (
         <div className="space-y-4">
-          {/* Kartu profil — warna & motif ikut Tema aktif. */}
           <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.6)]">
             <span aria-hidden className="tema-pola-overlay pointer-events-none absolute inset-0 opacity-90" />
             <span
@@ -1375,7 +1348,6 @@ export function SettingsPanel({
 
           <ApkUpdateCard />
 
-          {/* Cari pengaturan */}
           <label className="flex items-center gap-3 rounded-[18px] bg-slate-100 px-4 py-3 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-indigo-300">
             <Search size={18} className="shrink-0 text-slate-400" />
             <input
@@ -1419,7 +1391,6 @@ export function SettingsPanel({
             )
           ) : (
             <>
-              {/* Tema — langsung bisa dipilih dari sini. */}
               <div className="rounded-[22px] bg-slate-50 px-4 pb-3 pt-3.5 ring-1 ring-slate-200/50">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2.5">
@@ -1824,7 +1795,6 @@ export function SettingsPanel({
             >
               {wide ? (
                 <>
-                  {/* Layar lebar (tablet/laptop): menu tetap di kiri, isi di kanan. */}
                   <aside className="flex w-[320px] shrink-0 flex-col border-r border-slate-100 bg-slate-50/60">
                     <div className="px-6 pb-2 pt-5">
                       <h2 className="fsh-22 font-extrabold tracking-tight text-slate-900">{tr('Pengaturan')}</h2>

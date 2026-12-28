@@ -16,14 +16,8 @@ import {
 } from '@/lib/offline/antrean';
 import { AKUN_SIAP, bacaJawaban, modeAplikasi, uidSekarang, type ItemAntrean } from '@/lib/offline/simpanan';
 
-// Mesin mode offline aplikasi terpasang (PWA/APK), sengaja tanpa penanda online/offline di layar:
-// menyiapkan berkas supaya aplikasi bisa dibuka tanpa internet, dan mengirim catatan yang menunggu
-// begitu tersambung. Yang tampil hanya kalau server MENOLAK sebuah catatan (mis. rekeningnya sudah
-// dihapus), karena itu perlu keputusan user dan tidak boleh hilang diam-diam.
 const ULANG_MS = 30_000;
 const SIAPKAN_SETELAH_MS = 6_000;
-// Data yang dibutuhkan form catat. Diambil sendiri walau layarnya belum pernah dibuka, supaya input
-// pertama saat offline tidak bertemu daftar rekening/kategori kosong.
 const DATA_WAJIB = [
   '/api/member/accounts',
   '/api/member/categories',
@@ -35,8 +29,6 @@ const DATA_WAJIB = [
 const siapkanData = async () => {
   if (!(await uidSekarang())) return;
   for (const path of DATA_WAJIB) {
-    // Kategori diperbarui tiap aplikasi dibuka (bisa ditambah dari perangkat lain); sisanya selalu ikut
-    // terbaca layar utama, jadi cukup kalau belum ada.
     if (path !== '/api/member/categories' && (await bacaJawaban(path))) continue;
     await cloudflareApi(path).catch(() => undefined);
   }
@@ -66,7 +58,6 @@ export default function SinkronOtomatis() {
       if ((e as CustomEvent<boolean>).detail) void kirim();
       else void antreanGagal().then(setGagal);
     };
-    // "online" tidak selalu muncul (sinyal lemah → pulih), jadi antrean juga dicoba berkala.
     const ulang = setInterval(() => {
       if (document.visibilityState === 'visible') void adaAntrean().then((ada) => (ada ? kirim() : undefined));
     }, ULANG_MS);
@@ -94,7 +85,6 @@ export default function SinkronOtomatis() {
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !modeAplikasi() || typeof indexedDB === 'undefined') return;
-    // Ditunda supaya unduhannya tidak berebut dengan layar yang sedang dibuka.
     const timer = setTimeout(async () => {
       void siapkanData();
       if (!('serviceWorker' in navigator)) return;
@@ -103,7 +93,6 @@ export default function SinkronOtomatis() {
         const reg = await navigator.serviceWorker.ready;
         reg.active?.postMessage({ jenis: 'siapkan-offline', tampilan: prefersWebLayout() ? 'web' : 'hp' });
       } catch {
-        // WebView lama / iOS native tanpa service worker: aplikasi tetap jalan, hanya butuh internet saat dibuka.
       }
     }, SIAPKAN_SETELAH_MS);
     return () => clearTimeout(timer);

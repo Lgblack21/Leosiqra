@@ -52,7 +52,6 @@ function NumberInput({
 }) {
   const teks = useTeks();
   const { b, tr, trBebas } = teks;
-  // Desimal: koma di Indonesia, titik di Inggris/Mandarin. Rupiah selalu dikelompokkan dengan titik.
   const desimal = (v: number) => (b === 'id' ? String(v).replace('.', ',') : String(v));
   const [draft, setDraft] = useState(
     value === undefined ? '' : card.unit === 'rp' ? Math.round(value).toLocaleString('id-ID') : desimal(value),
@@ -316,7 +315,6 @@ export function Panel({
                         const first = !answered;
                         act.answer(card.id, o);
                         act.skip(card.id, false);
-                        // Jawaban pertama → lanjut otomatis ke kartu berikutnya yang belum selesai.
                         if (first && hasNext) setTimeout(act.next, 450);
                       }}
                       className={cn(

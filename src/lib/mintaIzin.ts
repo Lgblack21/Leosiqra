@@ -1,7 +1,5 @@
 import type { JenisIzin } from './persetujuan';
 
-// Penghubung cloudflareApi (server menjawab "butuh_izin") dengan lembar izin di layar (LembarIzin).
-// Yang meminta menunggu jawaban pengguna, lalu permintaannya diulang kalau diizinkan.
 type Penangan = (jenis: JenisIzin) => Promise<boolean>;
 let penangan: Penangan | null = null;
 const berjalan = new Map<JenisIzin, Promise<boolean>>();

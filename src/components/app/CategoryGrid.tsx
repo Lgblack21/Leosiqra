@@ -16,22 +16,15 @@ interface CategoryGridProps {
   value: string;
   subValue: string;
   onChange: (category: string, subCategory: string) => void;
-  // Riwayat transaksi untuk mengurutkan kategori yang paling sering dipakai.
   history: { type: string; category: string }[];
-  /** "row": satu baris ikon bulat yang bisa digeser (sheet Tambah Transaksi);
-   * "Lainnya" membuka semua kategori sebagai petak. */
   layout?: 'grid' | 'row';
-  /** Warna cincin kategori terpilih (ikut jenis transaksi). */
   activeRing?: string;
-  /** Opsional: buka/tutup daftar penuh dari luar (mis. pil kategori di panel atas). */
   expanded?: boolean;
   onExpandedChange?: (open: boolean) => void;
 }
 
-const COLLAPSED = 7; // 2 baris × 4, petak ke-8 = "Lainnya"
+const COLLAPSED = 7;
 
-// Salinan terakhir daftar kategori di perangkat: sheet langsung menampilkan
-// kategori tanpa menunggu jaringan ("Memuat kategori…"), lalu diperbarui diam-diam.
 const cacheKey = (uid: string) => `leosiqra:kategori:${uid}`;
 const readCache = (): CategoryRow[] => {
   const uid = auth.currentUser?.uid;
@@ -44,9 +37,6 @@ const readCache = (): CategoryRow[] => {
   }
 };
 
-// Pemilih kategori satu ketukan untuk sheet Tambah Transaksi di app HP: petak
-// ikon, yang paling sering dipakai di depan. Data & aturan jenis sama dengan
-// CategorySelect (nama kategori sebagai nilai, jenis berlawanan disembunyikan).
 export function CategoryGrid({
   type,
   value,
@@ -74,7 +64,7 @@ export function CategoryGrid({
   const subRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const kinds = useCategoryKinds();
-  useCategoryStyles(); // gambar ulang saat ikon pilihan user dimuat
+  useCategoryStyles();
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -92,7 +82,6 @@ export function CategoryGrid({
         try {
           localStorage.setItem(cacheKey(user.uid), JSON.stringify(next));
         } catch {
-          /* penyimpanan penuh/diblokir — abaikan */
         }
       },
       () => setLoaded(true),
@@ -110,12 +99,10 @@ export function CategoryGrid({
       ),
     );
 
-  // Kategori yang baru dibuat dari sheet: satu subkategori → langsung terpilih,
-  // lebih dari satu → tampilkan pilihannya.
   useEffect(() => {
     if (!justAdded) return;
     const subs = subOptions(justAdded);
-    if (subs.length === 0) return; // daftar belum termuat ulang
+    if (subs.length === 0) return;
     setJustAdded(null);
     if (subs.length === 1) onChange(justAdded, subs[0]);
     else setSubFor(justAdded);
@@ -130,22 +117,18 @@ export function CategoryGrid({
     return shown.sort((a, b) => (freq.get(b) ?? 0) - (freq.get(a) ?? 0) || a.localeCompare(b, 'id'));
   }, [rows, kinds, type, history, value]);
 
-  // Baris ringkas: geser sampai kategori terpilih terlihat (mis. baru dipilih dari "Lainnya").
   useEffect(() => {
     if (layout !== 'row' || expanded) return;
     const row = rowRef.current;
     const el = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (row && el) row.scrollTo({ left: Math.max(0, el.offsetLeft - 12), behavior: 'smooth' });
   }, [value, expanded, layout]);
-  // Ganti jenis Keluar/Masuk → tutup pilihan sub yang terbuka.
   useEffect(() => setSubFor(null), [type]);
-  // Pilihan sub bisa jatuh di bawah keypad — gulir sampai terlihat.
   useEffect(() => {
     if (subFor) subRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [subFor]);
 
   let visible = expanded ? names : names.slice(0, COLLAPSED);
-  // Kategori terpilih (mis. dari ketik pintar) selalu terlihat.
   if (!expanded && value && names.includes(value) && !visible.includes(value))
     visible = [...visible.slice(0, COLLAPSED - 1), value];
   const hasMore = names.length > COLLAPSED;
@@ -159,7 +142,7 @@ export function CategoryGrid({
       return;
     }
     setSubFor(null);
-    setExpanded(false); // kembali ringkas; yang terpilih tetap terlihat
+    setExpanded(false);
     onChange(name, subs[0] ?? '');
   };
 
@@ -173,7 +156,7 @@ export function CategoryGrid({
       onCreated={(name) => {
         setExpanded(false);
         onChange(name, '');
-        setJustAdded(name); // subkategori dipilih begitu daftar termuat ulang (lihat efek di atas)
+        setJustAdded(name);
       }}
     />
   );
@@ -246,7 +229,6 @@ export function CategoryGrid({
   );
 
   if (layout === 'row') {
-    // Ringkas: satu baris geser, yang terpilih ditaruh paling depan kalau tidak kelihatan.
     const ROW = 7;
     let rowNames = names.slice(0, ROW);
     if (value && names.includes(value) && !rowNames.includes(value)) rowNames = [value, ...rowNames.slice(0, ROW - 1)];

@@ -19,8 +19,6 @@ import {
 import { cn, formatIDR } from '@/lib/utils';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Semua angka dari lib/sbnData.ts (resmi, diperbarui manual, bertanggal AS_OF).
-
 const pct = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
 const AMOUNTS = [1_000_000, 5_000_000, 10_000_000, 50_000_000, 100_000_000];
 type Filter = 'semua' | 'tetap' | 'mengambang' | 'syariah' | 'dijual';
@@ -107,7 +105,6 @@ export function TabSbn() {
           <h2 className="fsh-20 font-extrabold tracking-tight text-slate-900">
             {tr('SBN ritel sampai {a} setahun', { a: top ? pct(top.coupon) : '—' })}
           </h2>
-          {/* Tinggi batang proporsional terhadap bunga tertinggi (85% area); Leo duduk di atas batang tertinggi. */}
           <div className="mt-4 grid h-60 grid-cols-3 items-end gap-2.5">
             {ladder.map((l, i) => {
               const h = (l.rate / maxRate) * 78;

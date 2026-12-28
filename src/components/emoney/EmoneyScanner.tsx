@@ -17,8 +17,6 @@ import {
 } from '@/lib/emoney';
 import { lightTap } from '@/lib/haptics';
 
-// Saldo disimpan absolut (PUT balance), bukan selisih — memindai kartu yang sama dua kali tidak menggandakan apa pun.
-
 const NEW = '__baru__';
 
 const SUPPORT_TEXT: Record<Exclude<EmoneySupport, 'ready'>, { title: Teks; desc: Teks }> = {
@@ -69,7 +67,6 @@ export function EmoneyScanner() {
     };
   }, []);
 
-  // e-money selalu rupiah — hanya rekening IDR non-kartu-kredit yang bisa disamakan.
   const choices = accounts.filter((a) => (a.currency || 'IDR') === 'IDR' && !(a.creditLimit && a.creditLimit > 0));
 
   const scan = async () => {

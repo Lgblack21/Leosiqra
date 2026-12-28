@@ -20,10 +20,6 @@ import {
 import { useFeedback } from '@/components/ui/Feedback';
 import { TeksBebas, useTeks, type Teks } from '@/lib/bahasa/teks';
 
-// Form Transaksi rutin (Pemasukan/Pengeluaran) — dicatat otomatis oleh cron
-// Worker tiap jatuh tempo, saldo rekening ikut berubah. Tabungan otomatis
-// diatur dari Target, bukan di sini.
-
 type Kind = 'Pengeluaran' | 'Pemasukan';
 const SHORT: Record<RecurringInterval, Teks> = {
   Harian: 'Harian',
@@ -71,7 +67,6 @@ function RecurringForm({ onClose, item, onSaved }: Props) {
         setAccountId((v) => v || list[0]?.id || '');
       })
       .catch(() => setAccounts([]));
-    // Langsung ke API (sudah di-scope ke sesi) — tidak bergantung auth.currentUser.
     cloudflareApi<{ items?: { category?: string }[] }>('/api/member/categories')
       .then((r) => {
         setCategories([...new Set((r.items ?? []).map((c) => String(c.category ?? '')).filter(Boolean))]);

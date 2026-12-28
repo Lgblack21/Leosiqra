@@ -9,8 +9,6 @@ import { InboxItemCard } from '@/components/inbox/InboxItemCard';
 import { HeaderSlot } from '@/components/Header';
 import { useTeks } from '@/lib/bahasa/teks';
 
-// Kotak Masuk (web): usulan transaksi dari notifikasi & email bank.
-
 export default function KotakMasukPage() {
   const { tr } = useTeks();
   const inbox = useInbox();

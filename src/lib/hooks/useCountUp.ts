@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-/**
- * Menghitung nilai dari angka sebelumnya menuju target dengan easing halus,
- * dan langsung melompat ke nilai akhir jika user memilih prefers-reduced-motion.
- */
 export const useCountUp = (target: number, duration = 900) => {
   const [display, setDisplay] = useState(target);
   const fromRef = useRef(target);
@@ -11,8 +7,6 @@ export const useCountUp = (target: number, duration = 900) => {
 
   useEffect(() => {
     if (firstRun.current) {
-      // Nilai awal state sudah sama dengan target (useState(target)), jadi
-      // render pertama tidak perlu animasi — cukup catat baseline-nya.
       firstRun.current = false;
       fromRef.current = target;
       return;

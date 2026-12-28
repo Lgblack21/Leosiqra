@@ -4,14 +4,6 @@ import { cloudflareApi } from '@/lib/cloudflare-api';
 import { subscribeToCollectionChanges } from '@/lib/cf-firestore';
 import { auth } from '@/lib/cf-client';
 
-// Jembatan ke plugin native "NotifBank" (android/.../NotifBankPlugin.java): Pembaca
-// Notifikasi bank/e-wallet. Hanya aplikasi Android 1.2.0 ke atas; di APK lama, iOS, dan
-// browser pluginnya tidak ada dan semuanya diam.
-//
-// Alur: notifikasi disaring & dibaca DI HP → antrean di HP → sinkronNotifBank()
-// memindahkannya ke Kotak Masuk (hanya jenis, nominal, nama toko, nama aplikasi, waktu)
-// → pengguna menyimpan atau menolak. Tidak ada yang langsung jadi transaksi.
-
 export type StatusNotifBank = {
   tersedia: boolean;
   diizinkan: boolean;
@@ -44,7 +36,6 @@ interface NotifBankPlugin {
 }
 export const NotifBank = registerPlugin<NotifBankPlugin>('NotifBank');
 
-/** Kotak Masuk bertambah dari HP ini → daftar & angka lencana dimuat ulang. */
 export const INBOX_EVENT = 'leosiqra:inbox';
 
 const adaPlugin = () => Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('NotifBank');
@@ -62,7 +53,6 @@ export async function statusNotifBank(): Promise<StatusNotifBank | null> {
 let berjalan: Promise<void> | null = null;
 let ulangi = false;
 
-/** Pindahkan antrean di HP ke Kotak Masuk. Gagal (offline, terkunci) → tetap di HP, dicoba lagi. */
 export function sinkronNotifBank(): Promise<void> {
   if (berjalan) {
     ulangi = true;
@@ -76,13 +66,11 @@ export function sinkronNotifBank(): Promise<void> {
       const { pemilik, isi } = await NotifBank.antrean();
       if (!pemilik) return;
       if (pemilik !== uid) {
-        // HP ini sekarang dipakai akun lain: transaksi akun lama tidak boleh ikut masuk.
         await NotifBank.matikan();
         return;
       }
       const kirim = isi.slice(0, 50);
       if (!kirim.length) return;
-      // Server mengabaikan id yang sudah pernah diterima, jadi kirim ulang tidak jadi dobel.
       await cloudflareApi('/api/member/inbox/notif', { method: 'POST', json: { items: kirim } });
       await NotifBank.buang({ id: kirim.map((i) => i.id) });
       window.dispatchEvent(new Event(INBOX_EVENT));
@@ -99,7 +87,6 @@ export function sinkronNotifBank(): Promise<void> {
 let pasang: Promise<void> | null = null;
 let bukaInbox: () => void = () => undefined;
 
-/** Dipanggil AppShell (/app) & layout web member (tablet) setelah sesi login siap. */
 export function mulaiNotifBank(buka: () => void) {
   bukaInbox = buka;
   if (!adaPlugin()) return;
@@ -112,7 +99,6 @@ export function mulaiNotifBank(buka: () => void) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void sinkronNotifBank();
     });
-    // Kunci aplikasi dibuka / data dimuat ulang → kiriman yang tadi ditolak dicoba lagi.
     subscribeToCollectionChanges('accounts', () => void sinkronNotifBank());
   })().catch((e) => {
     pasang = null;
@@ -121,7 +107,6 @@ export function mulaiNotifBank(buka: () => void) {
   void sinkronNotifBank();
 }
 
-/** Status untuk layar; dibaca ulang saat kembali dari pengaturan Android. */
 export function useNotifBank() {
   const [status, setStatus] = useState<StatusNotifBank | null>(null);
   const muat = useCallback(() => statusNotifBank().then(setStatus), []);
@@ -138,7 +123,6 @@ export function useNotifBank() {
   return { status, paket, aktif: Boolean(status?.diizinkan) && paket.length > 0, muat };
 }
 
-// Nama aplikasi yang tidak memuat nama banknya → kata yang biasa dipakai di nama rekening.
 const NAMA_LAIN: [RegExp, string][] = [
   [/brimo/i, 'BRI'],
   [/mybca/i, 'BCA'],

@@ -51,8 +51,6 @@ const addMonths = (ymd: string, months: number) => {
 };
 const daysBetween = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 86400000));
 
-// Catat posisi baru — nilai & efek uang (saldo, riwayat, ringkasan) dihitung dan
-// disimpan server dalam satu batch atomik lewat investmentService.entry.
 export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'Saham' }: Props) {
   const { tr, trBebas, kat, tgl } = useTeks();
   const pilihan = <T extends string>(o: ReadonlyArray<readonly [T, Teks]>) => o.map(([v, l]) => [v, tr(l)] as const);
@@ -61,20 +59,17 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
   const [platform, setPlatform] = useState('');
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(toLocalDateString());
-  // Saham
   const [code, setCode] = useState('');
   const [exchange, setExchange] = useState<'IDX' | 'US'>('IDX');
   const [shares, setShares] = useState('');
   const [price, setPrice] = useState('');
   const [livePrice, setLivePrice] = useState<{ price: number; currency: string } | null>(null);
   const [fetchingPrice, setFetchingPrice] = useState(false);
-  // Deposito
   const [principal, setPrincipal] = useState('');
   const [rate, setRate] = useState('');
   const [tax, setTax] = useState('20');
   const [tenor, setTenor] = useState<'1' | '3' | '6' | '12'>('3');
   const [maturity, setMaturity] = useState<Maturity>('cairkan');
-  // Lainnya
   const [qty, setQty] = useState('');
   const [unit, setUnit] = useState<'gram' | 'unit' | 'koin' | 'lot'>('gram');
   const [unitPrice, setUnitPrice] = useState('');
@@ -138,8 +133,6 @@ export function AddInvestmentSheet({ isOpen, onClose, accounts, initialKind = 'S
         exchange === 'IDX' ? 'IDX' : 'NASDAQ',
       );
       setLivePrice({ price: res.price, currency: res.currency });
-      // Harga dicatat dalam mata uang rekening sumber — isi otomatis hanya
-      // kalau mata uangnya sama (saham AS dalam USD dari rekening IDR: isi manual).
       if ((res.currency || 'IDR') === currency) setPrice(String(res.price));
     } catch {
       setError(tr('Harga live tidak ditemukan — isi harga beli manual.'));
