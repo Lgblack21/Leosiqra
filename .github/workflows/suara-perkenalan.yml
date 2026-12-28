@@ -1,0 +1,25 @@
+name: Suara video perkenalan
+on:
+  push:
+    branches: [claude/project-thread-434yi8]
+    paths: [.github/workflows/suara-perkenalan.yml]
+permissions:
+  contents: read
+jobs:
+  suara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+    steps:
+      - run: |
+          cat > s.mjs <<'J'
+          const baris = ["Setiap hari, uang bergerak.","Masuk. Keluar. Pindah tangan.","Dan di balik setiap angka, ada hidup yang lagi kamu bangun.","Rumah pertama.","Usaha sendiri.","Perjalanan yang lama kamu tunda.","Sekarang, lihat semuanya dengan jelas.","Ini, Leosikra.","Semua catatan uangmu, di satu tempat.","Di layar besar, waktu kamu merencanakan.","Di genggaman, ke mana pun kamu pergi.","Kamu yang pegang arahnya.","Leosikra. Uangmu, arahmu.","Mulai di leosikra dot kom."];
+          for (const suara of ["Charon", "Algieba", "Sulafat"]) for (const [i, text] of baris.entries()) {
+            const r = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": process.env.GOOGLE_TTS_API_KEY }, body: JSON.stringify({ input: { text }, voice: { languageCode: "id-ID", name: `id-ID-Chirp3-HD-${suara}` }, audioConfig: { audioEncoding: "OGG_OPUS", sampleRateHertz: 48000, speakingRate: 0.92 } }) });
+            if (!r.ok) { console.log("GAGAL", suara, i, r.status); process.exitCode = 1; continue; }
+            const { audioContent } = await r.json();
+            console.log(`MULAI ${suara}-${i}\n${audioContent.match(/.{1,4000}/g).join("\n")}\nSELESAI`);
+          }
+          J
+          node s.mjs
