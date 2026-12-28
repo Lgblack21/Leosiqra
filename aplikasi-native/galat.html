@@ -53,7 +53,20 @@
     setTimeout(function () { tombol.disabled = false; tombol.textContent = t[2]; }, 12000);
   }
   tombol.addEventListener("click", buka);
-  if (!lama) window.addEventListener("online", buka);
+  var kali = 0;
+  try { kali = Number(sessionStorage.getItem("cobaOtomatis")) || 0; } catch (e) {}
+  function cobaOtomatis() {
+    if (document.hidden || tombol.disabled) return void setTimeout(cobaOtomatis, 4000);
+    fetch("https://www.leosiqra.com/versi.json?" + Date.now(), { mode: "no-cors", cache: "no-store" }).then(function () {
+      try { sessionStorage.setItem("cobaOtomatis", String(kali + 1)); } catch (e) {}
+      buka();
+      setTimeout(cobaOtomatis, 13000);
+    }, function () { setTimeout(cobaOtomatis, 4000); });
+  }
+  if (!lama) {
+    window.addEventListener("online", buka);
+    setTimeout(cobaOtomatis, Math.min(4000 * Math.pow(2, kali), 60000));
+  }
   try { window.Capacitor.nativePromise("SplashScreen", "hide", {}); } catch (e) {}
 </script>
 </body>
