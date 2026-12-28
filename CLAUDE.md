@@ -15,12 +15,12 @@ replace reading the code.
 
 - **Stack**: Next.js 16 (App Router, static export via `output: "export"`), React 19,
   TypeScript, Tailwind v4 (CSS-based config, no `tailwind.config.js`). Backend is a
-  single large Cloudflare Worker (`cloudflare/src/index.ts`, hand-rolled routing, being split
-  into `cloudflare/src/<area>/` — see `cloudflare/README.md`; no framework router) on D1 (SQLite), R2, Durable Objects (realtime),
+  single Cloudflare Worker (entry `cloudflare/src/index.ts`, hand-rolled routes in
+  `cloudflare/src/rute.ts`, code in `cloudflare/src/<area>/` — see `cloudflare/README.md`; no framework router) on D1 (SQLite), R2, Durable Objects (realtime),
   Cloudflare rate-limit bindings. No Prisma, no ORM — raw `env.DB.prepare(...)` SQL.
 - **Server tests**: `npm run tes` (node:test + Miniflare, `cloudflare/tes/`) runs the real Worker
   against an empty local D1 with the network faked. Covers login/account security, transactions,
-  debts, accounts, budgets, import/export, payments, subscriptions, Usahaku (shops, loans, staff accounts), investments, savings, recurring transactions, AI chat/scan/voice/quotas, meals, health (checks, insurance, claims), sport (program, coach, habits), daily stories, focus, canvas, tax settings, shopping map, Teduh, Barangku (items, listings, collectibles), shared wallets, MCP (tokens, OAuth, tools), profile, account reset/deletion, onboarding, categories, coins and referrals, admin users/settings, inbox (phone notifications, bank email), Sheets/Calendar feeds, reminders and scheduled pushes, notification history, monthly report and data emails, insights, challenges, feedback, preferences, the admin AI key and access limits only. The UI and every other area have no tests, so those still
+  debts, accounts, budgets, import/export, payments, subscriptions, Usahaku (shops, loans, staff accounts), investments, savings, recurring transactions, AI chat/scan/voice/quotas, meals, health (checks, insurance, claims), sport (program, coach, habits), daily stories, focus, canvas, tax settings, shopping map, Teduh, Barangku (items, listings, collectibles), shared wallets, MCP (tokens, OAuth, tools), profile, account reset/deletion, onboarding, categories, coins and referrals, admin users/settings, inbox (phone notifications, bank email), Sheets/Calendar feeds, reminders and scheduled pushes, notification history, monthly report and data emails, insights, challenges, feedback, preferences, promo (queue, posting, Discord/Telegram buttons, images), redirects and security headers, the admin AI key and access limits only. The UI and every other area have no tests, so those still
   need a manual verification pass. `npm run cek:server` typechecks the Worker (root `tsc` skips it).
   "Definition of done": `npx tsc --noEmit`, `npm run cek:server`, `npm run tes`, `npm run build`,
   plus a runtime check for behavior the tests don't cover. Changing one of the covered areas means
