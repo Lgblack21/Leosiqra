@@ -18,7 +18,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-30 — 4.87.0 (web saja), menunggu "gas": banner halaman depan aplikasi pakai gambar Bos, judul dan artikel baru, tampilan HP dan tablet dibedakan (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-8y6u82`.
+- **2026-12-30 — 4.87.0 (web saja), di-"gas" Bos 30 Des (PR 146): banner halaman depan aplikasi pakai gambar Bos, judul dan artikel baru, tampilan HP dan tablet dibedakan (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-8y6u82`.
   Kode di `BerandaDepan.tsx`, artikel di `lib/bahasa/artikelDepan.ts`. Gambar tablet dibuat dari gambar HP dengan melebarkan latarnya.
   Belum: HP dan tablet asli, dan bahasa Mandarin belum dibaca penutur asli.
 - **2026-12-30 — 4.86.0 (web + Worker, panel admin), di-"gas" Bos 30 Des (PR 145): Pengaturan, AI & Saldo, dan Alarm Keamanan minta PIN setiap kali dibuka (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-p0fhww`. Tanpa catatan di CHANGELOG karena hanya untuk admin.
