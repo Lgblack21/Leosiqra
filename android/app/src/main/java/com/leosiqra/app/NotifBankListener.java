@@ -35,8 +35,28 @@ public class NotifBankListener extends NotificationListenerService {
     static final String TAG_NOTIF = "transaksi_bank";
     private static final String SALURAN = "transaksi_bank";
 
+    static volatile NotifBankListener tersambung;
+
+    private void tolakDiAndroid() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        new Thread(() -> {
+            try {
+                migrateNotificationFilter(FLAG_FILTER_TYPE_ALERTING | FLAG_FILTER_TYPE_SILENT, AplikasiTerlarang.terpasang(getApplicationContext()));
+            } catch (RuntimeException e) {
+                Log.w("NotifBank", "Gagal memasang saringan Android", e);
+            }
+        }).start();
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        tersambung = null;
+    }
+
     @Override
     public void onListenerConnected() {
+        tersambung = this;
+        tolakDiAndroid();
         // Yang datang saat service sempat dimatikan HP dan masih tampil di layar.
         try {
             StatusBarNotification[] aktif = getActiveNotifications();
@@ -68,6 +88,7 @@ public class NotifBankListener extends NotificationListenerService {
         NotifBankSimpanan.tandaiTerbaca(c, paket, sbn.getPostTime());
 
         Bundle x = n.extras;
+        if (percakapan(x)) return;
         String judul = teks(x, Notification.EXTRA_TITLE);
         String isi = teks(x, Notification.EXTRA_BIG_TEXT);
         if (isi.isEmpty()) isi = teks(x, Notification.EXTRA_TEXT);
@@ -90,6 +111,11 @@ public class NotifBankListener extends NotificationListenerService {
         } catch (JSONException e) {
             Log.w("NotifBank", "Gagal menyimpan transaksi", e);
         }
+    }
+
+    static boolean percakapan(Bundle x) {
+        return x != null && (Notification.MessagingStyle.class.getName().equals(x.getString(Notification.EXTRA_TEMPLATE))
+            || x.containsKey(Notification.EXTRA_MESSAGES));
     }
 
     private static String teks(Bundle x, String kunci) {

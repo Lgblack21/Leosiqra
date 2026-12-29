@@ -31,6 +31,13 @@ lebih besar dari APK lama yang nomornya masih ikut web (terakhir 4.10.0 = 40.100
 
 <!-- rilis-baru -->
 
+## 1.4.2 — 2026-12-29 — Real-time dan Percakapan mati otomatis di izin notifikasi
+
+- Di izin notifikasi Android, Real-time dan Percakapan (termasuk SMS) sekarang mati sendiri. Yang tercentang cuma Notifikasi dan Senyap. Berlaku di Android 12 ke atas.
+- Aplikasi SMS, chat, telepon, email, dan pembuat kode ditahan langsung oleh Android, jadi notifikasinya tidak sampai ke Leosiqra.
+- Pesan chat di dalam aplikasi bank atau e-wallet yang kamu pilih juga dilewati.
+- Kalau Leosiqra gagal dibuka karena internet mati, aplikasinya sekarang terus mencoba sendiri sampai internet benar-benar jalan lagi.
+
 ## 1.4.1 — 2026-12-29 — Aplikasi SMS dan chat diblokir dari pembaca notifikasi
 
 - Aplikasi SMS, telepon, chat, email, dan pembuat kode tidak bisa dipilih lagi di pembaca notifikasi. Kalau pernah dipilih, otomatis dilepas.

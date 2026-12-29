@@ -4866,11 +4866,32 @@ export const KAMUS = {
   ],
   'Pengaturan Android tidak bisa dibuka.': ['Couldn’t open Android settings.', '无法打开 Android 设置。'],
   'Setuju & buka izin Android': ['Agree & open Android permission', '同意并打开 Android 权限'],
-  'Tombol izinnya abu-abu? Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih “Izinkan setelan yang dibatasi”, lalu ulangi.':
-    [
-      'Is the permission switch greyed out? Open App info, tap the three dots at the top right, choose “Allow restricted settings”, then try again.',
-      '权限开关是灰色的？打开应用信息，点右上角的三个点，选择“允许受限制的设置”，然后重试。',
-    ],
+  'Di layar izin Android cukup centang Notifikasi dan Senyap. Real-time dan Percakapan tidak perlu.': [
+    'On the Android permission screen, just tick Notifications and Silent. Real-time and Conversations aren’t needed.',
+    '在 Android 权限页面只需勾选“通知”和“静音”，不需要“实时”和“对话”。',
+  ],
+  'Muncul tulisan “Setelan terbatas”?': ['Seeing “Restricted setting”?', '出现“受限制的设置”？'],
+  'Android menahan izin ini untuk aplikasi yang dipasang dari luar Play Store. Bukanya sekali saja:': [
+    'Android holds back this permission for apps installed from outside the Play Store. You only need to unlock it once:',
+    'Android 会限制从 Play 商店以外安装的应用获取此权限。只需解锁一次：',
+  ],
+  'Di tulisan “Setelan terbatas”, ketuk Oke, lalu kembali ke sini.': [
+    'On the “Restricted setting” message, tap OK, then come back here.',
+    '在“受限制的设置”提示中点“确定”，然后回到这里。',
+  ],
+  'Ketuk tombol Buka Info aplikasi di bawah.': ['Tap the Open App info button below.', '点下方的“打开应用信息”按钮。'],
+  'Ketuk titik tiga di kanan atas, pilih “Izinkan setelan terbatas”, lalu masukkan PIN atau sidik jari.': [
+    'Tap the three dots at the top right, choose “Allow restricted settings”, then enter your PIN or fingerprint.',
+    '点右上角的三个点，选择“允许受限制的设置”，然后输入 PIN 或验证指纹。',
+  ],
+  'Kembali ke sini dan ketuk Aktifkan Notification Reader lagi.': [
+    'Come back here and tap Turn on Notification Reader again.',
+    '回到这里，再次点“开启 Notification Reader”。',
+  ],
+  'Titik tiganya tidak ada? Coba nyalakan izinnya dulu sampai tulisan “Setelan terbatas” muncul, baru buka Info aplikasi.': [
+    'No three dots? Try turning the permission on first until the “Restricted setting” message appears, then open App info.',
+    '没有三个点？请先尝试开启权限，直到出现“受限制的设置”提示，再打开应用信息。',
+  ],
   'Buka Info aplikasi': ['Open App info', '打开应用信息'],
   'Pilih bank & e-wallet': ['Pick banks & e-wallets', '选择银行和电子钱包'],
   'Notifikasi Leosiqra masih mati, jadi kamu tidak akan diberi tahu. Nyalakan di Info aplikasi.': [

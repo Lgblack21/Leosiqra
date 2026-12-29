@@ -4,7 +4,7 @@ Catatan bersama untuk semua session Claude Code (dua akun memakai repo yang
 sama, tidak ada ingatan yang terbagi selain file ini dan riwayat git).
 **Baca di awal session, perbarui di akhir session, commit & push.**
 
-Terakhir diperbarui: 2026-12-28 (web live 4.79.1; aplikasi 1.4.0)
+Terakhir diperbarui: 2026-12-28 (web live 4.83.0; aplikasi 1.4.1)
 
 ## Siapa sedang kerja
 
@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-29 — 4.83.2 (web) + Aplikasi 1.4.2 (native), menunggu "gas": Real-time dan Percakapan mati otomatis di izin notifikasi (diminta Bos).** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-rc93rg`. 4.83.1 dipakai PR 141.
+  Manifest: `default_filter_types` dan `disabled_filter_types`. Aplikasi terlarang juga didaftarkan ke Android lewat `migrateNotificationFilter`. Langkah "Setelan terbatas" ada di `NotifBankPanel.tsx`.
+  Belum: HP Samsung asli.
 - **2026-12-29 — 4.83.1 (web saja), menunggu "gas": kotak Masuk/Keluar/Net di Transaksi HP berlatar putih supaya kebaca di semua tema (foto Bos, tema oranye).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-rws2df`.
   Warna hijau/merah jangan dipasang langsung di atas pita tema. Pakai `text-masuk`/`text-keluar` di atas latar putih. Belum: HP asli.
 - **2026-12-29 — 4.83.0 (web saja), di-"gas" Bos 29 Des (PR 139): info tanggal merah jadi artikel kecil.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-168s68`.
@@ -33,7 +36,7 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 - **2026-12-29 — 4.80.1 (web saja), di-"gas" Bos 29 Des (PR 140): Leo duduk di tepi bawah kartu Ringkasan, dan komentarnya soal rata-rata harian dibetulkan.** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-puwq5n`.
   Gambar dari Bos: `hari/tahunbaru` diganti, `hari/isra` baru (tampil 3 sampai 7 Januari 2027). Emoji musim disembunyikan kalau gambar hari rayanya ada.
   Teruji: layar dengan data tiruan di lebar 390 sampai 1440. Belum: akun sungguhan.
-- **2026-12-29 — 4.80.0 (web + Worker) + Aplikasi 1.4.1 (native), di-"gas" Bos 29 Des (PR 136): SMS dan OTP diblokir, notifikasi dan email bank opsional (diminta Bos).** Tanpa SQL. Branch `claude/project-thread-rc93rg`.
+- **2026-12-29 — 4.80.0 (web + Worker) + Aplikasi 1.4.1 (native), LIVE 29 Des (PR 136): SMS dan OTP diblokir, notifikasi dan email bank opsional (diminta Bos).** Tanpa SQL. Branch `claude/project-thread-rc93rg`.
   `AplikasiTerlarang.java` memblokir aplikasi SMS/telepon/chat/email/pembuat kode di daftar, saat menyimpan pilihan, dan sebelum isi notifikasi dibuka. APK lama ikut dilindungi dari web (`lib/kodeRahasia.ts`). Pintasan iPhone "SMS bank" dihapus karena bertentangan dengan janji "SMS tidak dibaca".
   Belum: HP asli dan OTP bank sungguhan.
 - **2026-12-29 — 4.79.1 (Worker saja), di-"gas" Bos 29 Des (PR 134): batas paket ikut masa aktif, dan cadangan database harian.** Tanpa SQL, native dan tampilan tidak berubah. Branch `claude/project-thread-gkw1q6`.
