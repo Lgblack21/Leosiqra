@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type Env } from "../dasar/env";
 import { json } from "../dasar/http";
+import { constantTimeEqual } from "../dasar/kripto";
 import { readAppSecret } from "../dasar/rahasia-aplikasi";
 import { discordChannels, discordPost } from "../notifikasi/telegram";
 import { type Alarm, jamWib, type Sumber, SUMBER, tulisAlarm } from "./pesan";
@@ -11,10 +12,13 @@ export type StatusAlarm = Record<Sumber, { diterima: number | null; galat: strin
 type PerintahAlarm =
   | { aksi: "hitung"; hitungan: Hitungan[] }
   | { aksi: "terima"; sumber: Sumber; alarm: Alarm | null }
-  | { aksi: "tes" }
+  | { aksi: "tes"; tombolPin: boolean }
   | { aksi: "status" }
   | { aksi: "periksa-cloudflare" }
-  | { aksi: "ulang-cloudflare"; lanjut?: boolean };
+  | { aksi: "ulang-cloudflare"; lanjut?: boolean }
+  | { aksi: "lupa-github" }
+  | { aksi: "pin-coba" | "pin-lepas" | "pin-kode-hapus" }
+  | { aksi: "pin-kode" | "pin-kode-cek"; tanda: string };
 
 type Simpanan = {
   get<T>(kunci: string): Promise<T | undefined>;
@@ -25,6 +29,7 @@ type Simpanan = {
   getAlarm(): Promise<number | null>;
 };
 type MasaToken = { habis?: number | null; dicek: number; kabar: number | null };
+type KodePin = { tanda: string; dibuat: number; salah: number };
 type Catatan = { mulai: number; jumlah: number; bisu: number };
 
 const JENDELA_MS = 15 * 60_000;
@@ -32,6 +37,8 @@ const BISU_MS = 60 * 60_000;
 const MAKS_PER_JAM = 20;
 const GAGAL_SEBELUM_KABAR = 3;
 const HARI_MS = 86_400_000;
+const MAKS_SALAH = 5;
+const KODE_MS = 10 * 60_000;
 const INGATKAN_HARI = [1, 7];
 
 export class AlarmKeamanan extends DurableObject {
@@ -56,7 +63,7 @@ export class AlarmKeamanan extends DurableObject {
       return json({ ok: true });
     }
     if (perintah.aksi === "tes") {
-      const terkirim = await this.pos("✅ **Tes alarm keamanan**\nKalau pesan ini muncul, alarm Leosiqra bisa sampai ke channel ini.", false);
+      const terkirim = await this.pos("✅ **Tes alarm keamanan**\nKalau pesan ini muncul, alarm Leosiqra bisa sampai ke channel ini.", false, perintah.tombolPin);
       return json({ ok: terkirim });
     }
     if (perintah.aksi === "periksa-cloudflare") {
@@ -68,6 +75,26 @@ export class AlarmKeamanan extends DurableObject {
       if (!perintah.lanjut) await this.simpanan.delete("posisi:cloudflare");
       return json({ ok: true });
     }
+    if (perintah.aksi === "lupa-github") {
+      await this.simpanan.delete("diterima:github");
+      return json({ ok: true });
+    }
+    if (perintah.aksi === "pin-coba") return json(await this.cobaPin());
+    if (perintah.aksi === "pin-lepas") {
+      await this.simpanan.delete("pin:coba");
+      return json({ ok: true });
+    }
+    if (perintah.aksi === "pin-kode-hapus") {
+      await this.simpanan.delete("pin:kode");
+      return json({ ok: true });
+    }
+    if (perintah.aksi === "pin-kode") {
+      const lama = await this.simpanan.get<KodePin>("pin:kode");
+      if (lama && Date.now() - lama.dibuat < 60_000) return json({ ok: false });
+      await this.simpanan.put("pin:kode", { tanda: perintah.tanda, dibuat: Date.now(), salah: 0 });
+      return json({ ok: true });
+    }
+    if (perintah.aksi === "pin-kode-cek") return json({ ok: await this.cekKodePin(perintah.tanda) });
     const status = {} as StatusAlarm;
     for (const s of SUMBER) {
       status[s] = {
@@ -77,6 +104,27 @@ export class AlarmKeamanan extends DurableObject {
     }
     status.habisCloudflare = (await this.simpanan.get<MasaToken>("masa:cloudflare"))?.habis;
     return json(status);
+  }
+
+  private async cobaPin() {
+    const sekarang = Date.now();
+    const lama = await this.simpanan.get<{ salah: number; sampai: number }>("pin:coba");
+    if (lama && lama.sampai > sekarang) return { boleh: false, terakhir: false, menit: Math.ceil((lama.sampai - sekarang) / 60_000) };
+    const salah = (lama?.salah ?? 0) + 1;
+    const terakhir = salah >= MAKS_SALAH;
+    await this.simpanan.put("pin:coba", terakhir ? { salah: 0, sampai: sekarang + BISU_MS } : { salah, sampai: 0 });
+    return { boleh: true, terakhir, menit: 0 };
+  }
+
+  private async cekKodePin(tanda: string) {
+    const kode = await this.simpanan.get<KodePin>("pin:kode");
+    if (!kode || Date.now() - kode.dibuat > KODE_MS || kode.salah >= MAKS_SALAH) return false;
+    if (constantTimeEqual(kode.tanda, tanda)) {
+      await this.simpanan.delete("pin:kode");
+      return true;
+    }
+    await this.simpanan.put("pin:kode", { ...kode, salah: kode.salah + 1 });
+    return false;
   }
 
   async alarm(): Promise<void> {
@@ -110,12 +158,12 @@ export class AlarmKeamanan extends DurableObject {
     const jumlah = lama?.jam === jam ? lama.jumlah + 1 : 1;
     await this.simpanan.put(nama, { jam, jumlah });
     if (jumlah > MAKS_PER_JAM) return false;
-    const terkirim = await this.pos(tulisAlarm(alarm, Date.now()), Boolean(alarm.genting));
+    const terkirim = await this.pos(tulisAlarm(alarm, Date.now()), Boolean(alarm.genting), alarm.tombolPin);
     if (jumlah === MAKS_PER_JAM) await this.pos(`🚨 **Alarm dari ${alarm.sumber} terlalu ramai.** Sisanya ditahan sampai jam berikutnya. Cek langsung sekarang.`, true);
     return terkirim;
   }
 
-  private async pos(isi: string, panggil: boolean): Promise<boolean> {
+  private async pos(isi: string, panggil: boolean, tombolPin = false): Promise<boolean> {
     const env = this.lingkungan;
     const ch = discordChannels(env);
     const channel = ch.peringatan ?? ch.admin ?? ch.laporan;
@@ -126,6 +174,7 @@ export class AlarmKeamanan extends DurableObject {
     const pesan = {
       content: `${panggil ? "@here " : ""}${isi}`.slice(0, 1900),
       flags: 4,
+      ...(tombolPin ? { components: [{ type: 1, components: [{ type: 2, style: 2, label: "Ganti PIN", custom_id: "p:kode" }] }] } : {}),
       ...(panggil ? { allowed_mentions: { parse: ["everyone"] } } : {}),
     };
     for (let ke = 0; ke < 2; ke++) {

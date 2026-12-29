@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Loader2, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Loader2, Lock, Send } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
@@ -10,13 +10,17 @@ type Sumber = 'situs' | 'cloudflare' | 'github' | 'email';
 type Status = {
   discord: boolean;
   cloudflareTersambung: boolean;
+  pin: boolean;
+  email: string;
   status: Record<Sumber, { diterima: number | null; galat: string | null }> & { habisCloudflare?: number | null } | null;
 };
-type Kunci = { alamatGithub: string; kunciGithub: string; alamatEmail: string };
+type Kunci = { alamatGithub?: string; kunciGithub?: string; alamatEmail?: string };
+type Terbuka = { bagian: Sumber; saatAktif: boolean; kunci: Kunci };
 type Pesan = { baik: boolean; teks: string } | null;
 
 const TOKEN_CLOUDFLARE = `https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=${encodeURIComponent('[{"key":"account_settings","type":"read"}]')}&accountId=*&zoneId=all&name=${encodeURIComponent('Alarm Leosiqra')}`;
 const WEBHOOK_GITHUB = 'https://github.com/Lgblack21/Leosiqra/settings/hooks/new';
+const DAFTAR_WEBHOOK = 'https://github.com/Lgblack21/Leosiqra/settings/hooks';
 const PENERUSAN_GMAIL = 'https://mail.google.com/mail/u/0/#settings/fwdandpop';
 const SARINGAN_GMAIL = 'from:(noreply@github.com OR support@github.com OR noreply@notify.cloudflare.com)';
 
@@ -98,12 +102,105 @@ function MasaToken({ habis }: { habis?: number | null }) {
   );
 }
 
+function IsianAngka({ label, nilai, ubah, rahasia = false, fokus = false }: { label: string; nilai: string; ubah: (v: string) => void; rahasia?: boolean; fokus?: boolean }) {
+  return (
+    <label className="block">
+      <span className="text-xs font-bold text-slate-500">{label}</span>
+      <input
+        type={rahasia ? 'password' : 'text'}
+        inputMode="numeric"
+        autoComplete={rahasia ? 'off' : 'one-time-code'}
+        maxLength={6}
+        autoFocus={fokus}
+        value={nilai}
+        onChange={(e) => ubah(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        className={cn(ISIAN, 'font-mono tracking-[0.3em]')}
+      />
+    </label>
+  );
+}
+
+function AturPin({
+  ada,
+  email,
+  sibuk,
+  jalankan,
+}: {
+  ada: boolean;
+  email: string;
+  sibuk: string | null;
+  jalankan: (aksi: string, berhasil: string, lain?: Record<string, string>) => Promise<unknown>;
+}) {
+  const [terkirim, setTerkirim] = useState(false);
+  const [kode, setKode] = useState('');
+  const [pin, setPin] = useState('');
+  const [ulang, setUlang] = useState('');
+  const putar = (aksi: string) => sibuk === aksi && <Loader2 size={16} className="animate-spin" />;
+  const selesai = () => {
+    setTerkirim(false);
+    setKode('');
+    setPin('');
+    setUlang('');
+  };
+  const minta = async () => {
+    if (await jalankan('kode-pin', `Kode terkirim ke ${email}. Cek juga folder spam.`)) setTerkirim(true);
+  };
+  const simpan = async () => {
+    if (await jalankan('simpan-pin', 'PIN tersimpan.', { kode, pin })) selesai();
+  };
+  return (
+    <Bagian
+      judul="PIN"
+      isi="PIN 6 angka dipakai untuk membuka dan mengubah sambungan di bawah. Menggantinya hanya bisa dari Discord."
+      aktif={ada}
+      keterangan={ada ? 'PIN aktif' : 'Belum dibuat'}
+    >
+      {ada ? (
+        <Langkah>
+          <li>Lupa atau mau ganti? Tekan Ganti PIN di pesan bot di Discord #peringatan. Tombolnya juga ikut kalau kamu klik Kirim tes di atas.</li>
+          <li>Kode dikirim ke {email}. Isi kode dan PIN baru di jendela yang muncul di Discord, jangan ditulis di chat.</li>
+        </Langkah>
+      ) : !terkirim ? (
+        <button type="button" onClick={minta} disabled={sibuk !== null} className={GELAP}>
+          {putar('kode-pin')} Buat PIN
+        </button>
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            simpan();
+          }}
+        >
+          <div className="grid gap-3 sm:grid-cols-3">
+            <IsianAngka label="Kode dari email" nilai={kode} ubah={setKode} fokus />
+            <IsianAngka label="PIN baru" nilai={pin} ubah={setPin} rahasia />
+            <IsianAngka label="Ulangi PIN" nilai={ulang} ubah={setUlang} rahasia />
+          </div>
+          {ulang.length === 6 && ulang !== pin && <p className="text-sm font-semibold text-rose-700">PIN-nya belum sama.</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={sibuk !== null || kode.length !== 6 || pin.length !== 6 || ulang !== pin} className={GELAP}>
+              {putar('simpan-pin')} Simpan PIN
+            </button>
+            <button type="button" onClick={selesai} className={TERANG}>
+              Batal
+            </button>
+            <button type="button" onClick={minta} disabled={sibuk !== null} className={TERANG}>
+              {putar('kode-pin')} Kirim ulang kode
+            </button>
+          </div>
+        </form>
+      )}
+    </Bagian>
+  );
+}
+
 export default function AdminAlarmPage() {
   const [data, setData] = useState<Status | null>(null);
-  const [kunci, setKunci] = useState<Kunci | null>(null);
-  const [password, setPassword] = useState('');
+  const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
+  const [diminta, setDiminta] = useState<Sumber | null>(null);
+  const [pin, setPin] = useState('');
   const [token, setToken] = useState('');
-  const [ganti, setGanti] = useState(false);
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [pesan, setPesan] = useState<Pesan>(null);
 
@@ -117,22 +214,28 @@ export default function AdminAlarmPage() {
 
   useEffect(() => {
     muat();
+    window.addEventListener('focus', muat);
+    return () => window.removeEventListener('focus', muat);
   }, [muat]);
 
-  const jalankan = async (aksi: string, berhasil: string) => {
+  const tutup = () => {
+    setTerbuka(null);
+    setDiminta(null);
+    setPin('');
+    setToken('');
+  };
+
+  const jalankan = async (aksi: string, berhasil: string, lain: Record<string, string> = {}) => {
     setSibuk(aksi);
     setPesan(null);
     try {
-      const hasil = await cloudflareApi<Partial<Kunci>>('/api/admin/alarm', { method: 'POST', json: { aksi, password, token: token.trim() } });
-      if (aksi === 'buka') setKunci(hasil as Kunci);
-      if (aksi === 'sambung-cloudflare') {
-        setToken('');
-        setGanti(false);
-      }
-      setPesan({ baik: true, teks: berhasil });
+      const hasil = await cloudflareApi<Kunci>('/api/admin/alarm', { method: 'POST', json: { aksi, ...lain } });
+      setPesan(berhasil ? { baik: true, teks: berhasil } : null);
       await muat();
+      return hasil;
     } catch (e) {
       setPesan({ baik: false, teks: e instanceof Error ? e.message : 'Gagal. Coba lagi.' });
+      return null;
     } finally {
       setSibuk(null);
     }
@@ -141,7 +244,66 @@ export default function AdminAlarmPage() {
   const diterima = (s: Sumber) => data?.status?.[s].diterima ?? null;
   const galat = data?.status?.cloudflare.galat ?? null;
   const cloudflareAktif = Boolean(data?.cloudflareTersambung && !galat);
+  const aktif = (s: Sumber) => (s === 'cloudflare' ? cloudflareAktif : Boolean(diterima(s)));
   const putar = (aksi: string) => sibuk === aksi && <Loader2 size={16} className="animate-spin" />;
+  const isiKunci = (s: Sumber) => (terbuka?.bagian === s && (terbuka.saatAktif || !aktif(s)) ? terbuka.kunci : null);
+
+  const buka = async (bagian: Sumber) => {
+    const kunci = await jalankan('buka', '', { bagian, pin });
+    if (kunci) {
+      setTerbuka({ bagian, saatAktif: aktif(bagian), kunci });
+      setDiminta(null);
+    } else setPin('');
+  };
+  const ubahCloudflare = async (aksi: string, berhasil: string) => {
+    if (await jalankan(aksi, berhasil, { pin, token: token.trim() })) tutup();
+  };
+  const gantiKunci = async () => {
+    const kunci = await jalankan('ganti-kunci-github', 'Kunci baru sudah dibuat. Kunci lama tidak berlaku lagi.', { pin });
+    if (kunci) setTerbuka({ bagian: 'github', saatAktif: false, kunci });
+  };
+
+  const pintu = (s: Sumber) => {
+    if (!data?.pin) return <p className="text-sm text-slate-500">Buat PIN dulu di atas untuk membuka bagian ini.</p>;
+    if (diminta !== s) {
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            tutup();
+            setDiminta(s);
+          }}
+          className={TERANG}
+        >
+          <Lock size={14} /> {aktif(s) ? 'Ubah' : 'Sambungkan'}
+        </button>
+      );
+    }
+    return (
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          buka(s);
+        }}
+      >
+        <div className="w-40">
+          <IsianAngka label="PIN" nilai={pin} ubah={setPin} rahasia fokus />
+        </div>
+        <button type="submit" disabled={sibuk !== null || pin.length !== 6} className={GELAP}>
+          {putar('buka')} Buka
+        </button>
+        <button type="button" onClick={tutup} className={TERANG}>
+          Batal
+        </button>
+      </form>
+    );
+  };
+  const tombolTutup = (
+    <button type="button" onClick={tutup} className={TERANG}>
+      Tutup
+    </button>
+  );
 
   return (
     <div className="mx-auto max-w-[900px] space-y-6 pb-16">
@@ -172,18 +334,7 @@ export default function AdminAlarmPage() {
             keterangan={data.discord && data.status ? 'Aktif' : 'Discord belum siap'}
           />
 
-          <section className="space-y-4 rounded-3xl border border-slate-100 bg-white p-6 shadow-sm">
-            <label className="block">
-              <span className="text-sm font-bold text-slate-700">Password admin</span>
-              <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={ISIAN} />
-              <span className="mt-1 block text-xs text-slate-500">Dipakai untuk membuka kunci dan mengubah sambungan di bawah.</span>
-            </label>
-            {!kunci && (
-              <button type="button" onClick={() => jalankan('buka', 'Kunci sambungan terbuka di bawah.')} disabled={sibuk !== null} className={GELAP}>
-                {putar('buka')} Buka kunci sambungan
-              </button>
-            )}
-          </section>
+          <AturPin ada={data.pin} email={data.email} sibuk={sibuk} jalankan={jalankan} />
 
           <Bagian
             judul="Cloudflare"
@@ -192,40 +343,33 @@ export default function AdminAlarmPage() {
             keterangan={galat ? 'Bermasalah' : cloudflareAktif ? `Dicek ${waktu(diterima('cloudflare') ?? Date.now())}` : 'Belum tersambung'}
           >
             {galat && <p className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">{galat}</p>}
-            {cloudflareAktif && (
-              <>
-                <MasaToken habis={data.status?.habisCloudflare} />
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" aria-expanded={ganti} onClick={() => setGanti(!ganti)} className={TERANG}>
-                    {ganti ? 'Batal ganti' : 'Ganti token'}
-                  </button>
-                  <button type="button" onClick={() => jalankan('putus-cloudflare', 'Sambungan Cloudflare diputus.')} disabled={sibuk !== null} className={TERANG}>
-                    {putar('putus-cloudflare')} Putuskan
-                  </button>
-                </div>
-              </>
-            )}
-            {(!cloudflareAktif || ganti) && (
+            {cloudflareAktif && <MasaToken habis={data.status?.habisCloudflare} />}
+            {!isiKunci('cloudflare') ? (
+              pintu('cloudflare')
+            ) : (
               <>
                 <Langkah>
                   <li>Buka halaman token. Izinnya sudah terisi: Account Settings, Read. Cek izinnya cuma satu itu.</li>
                   <li>Di bagian TTL, isi End Date, misalnya satu tahun dari sekarang, supaya token tidak permanen.</li>
                   <li>Continue to summary, lalu Create Token. Salin token dan tempel di sini. Token ini hanya bisa membaca.</li>
-                  {ganti && <li>Sesudah token baru tersimpan, hapus token lama di Cloudflare.</li>}
+                  {cloudflareAktif && <li>Sesudah token baru tersimpan, hapus token lama di Cloudflare.</li>}
                 </Langkah>
                 <Tautan href={TOKEN_CLOUDFLARE}>Buat token Cloudflare</Tautan>
                 <label className="block">
                   <span className="text-xs font-bold text-slate-500">Token Cloudflare</span>
                   <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} className={cn(ISIAN, 'font-mono')} />
                 </label>
-                <button
-                  type="button"
-                  onClick={() => jalankan('sambung-cloudflare', 'Cloudflare tersambung.')}
-                  disabled={sibuk !== null || !token.trim()}
-                  className={GELAP}
-                >
-                  {putar('sambung-cloudflare')} Tes dan simpan
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => ubahCloudflare('sambung-cloudflare', 'Cloudflare tersambung.')} disabled={sibuk !== null || !token.trim()} className={GELAP}>
+                    {putar('sambung-cloudflare')} Tes dan simpan
+                  </button>
+                  {data.cloudflareTersambung && (
+                    <button type="button" onClick={() => ubahCloudflare('putus-cloudflare', 'Sambungan Cloudflare diputus.')} disabled={sibuk !== null} className={TERANG}>
+                      {putar('putus-cloudflare')} Putuskan
+                    </button>
+                  )}
+                  {tombolTutup}
+                </div>
               </>
             )}
           </Bagian>
@@ -236,19 +380,29 @@ export default function AdminAlarmPage() {
             aktif={Boolean(diterima('github'))}
             keterangan={diterima('github') ? `Terakhir ${waktu(diterima('github') as number)}` : 'Belum tersambung'}
           >
-            {kunci ? (
+            {isiKunci('github') ? (
               <>
                 <Langkah>
                   <li>Buka halaman webhook, lalu isi dua kotak di bawah ini.</li>
                   <li>Content type: pilih application/json.</li>
                   <li>Pilih Send me everything, lalu Add webhook. Yang rutin tidak akan dikirim ke Discord.</li>
                 </Langkah>
-                <Salin label="Payload URL" nilai={kunci.alamatGithub} />
-                <Salin label="Secret" nilai={kunci.kunciGithub} />
-                <Tautan href={WEBHOOK_GITHUB}>Buat webhook GitHub</Tautan>
+                <Salin label="Payload URL" nilai={isiKunci('github')?.alamatGithub ?? ''} />
+                <Salin label="Secret" nilai={isiKunci('github')?.kunciGithub ?? ''} />
+                <div className="flex flex-wrap gap-2">
+                  <Tautan href={WEBHOOK_GITHUB}>Buat webhook GitHub</Tautan>
+                  <button type="button" onClick={gantiKunci} disabled={sibuk !== null} className={TERANG}>
+                    {putar('ganti-kunci-github')} Ganti secret
+                  </button>
+                  {tombolTutup}
+                </div>
+                <p className="text-xs text-slate-500">
+                  Secret pernah kelihatan orang lain? Klik Ganti secret, hapus webhook lama di <a href={DAFTAR_WEBHOOK} target="_blank" rel="noopener noreferrer" className="font-bold underline">GitHub</a>, lalu buat webhook baru.
+                  Secret hilang dari halaman ini begitu GitHub tersambung.
+                </p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">Buka kunci sambungan dulu untuk melihat langkahnya.</p>
+              pintu('github')
             )}
           </Bagian>
 
@@ -258,7 +412,7 @@ export default function AdminAlarmPage() {
             aktif={Boolean(diterima('email'))}
             keterangan={diterima('email') ? `Terakhir ${waktu(diterima('email') as number)}` : 'Belum tersambung'}
           >
-            {kunci ? (
+            {isiKunci('email') ? (
               <>
                 <Langkah>
                   <li>Buka Gmail di komputer, Add a forwarding address, tempel alamat di bawah.</li>
@@ -266,13 +420,16 @@ export default function AdminAlarmPage() {
                   <li>Biarkan Disable forwarding tetap terpilih supaya email lain tidak ikut.</li>
                   <li>Tempel saringan di kotak pencarian Gmail, klik ikon filter, Create filter, lalu centang Forward it to alamat ini.</li>
                 </Langkah>
-                <Salin label="Alamat penerusan" nilai={kunci.alamatEmail} />
+                <Salin label="Alamat penerusan" nilai={isiKunci('email')?.alamatEmail ?? ''} />
                 <Salin label="Saringan Gmail" nilai={SARINGAN_GMAIL} />
-                <Tautan href={PENERUSAN_GMAIL}>Buka setelan Gmail</Tautan>
+                <div className="flex flex-wrap gap-2">
+                  <Tautan href={PENERUSAN_GMAIL}>Buka setelan Gmail</Tautan>
+                  {tombolTutup}
+                </div>
                 <p className="text-xs text-slate-500">Yang dikirim ke Discord hanya judul emailnya. Isi dan kode tidak ikut dan tidak disimpan.</p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">Buka kunci sambungan dulu untuk melihat langkahnya.</p>
+              pintu('email')
             )}
           </Bagian>
 

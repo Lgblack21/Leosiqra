@@ -18,8 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
-- **2026-12-30 — 4.84.1 (Worker + panel admin), menunggu "gas": masa berlaku token Cloudflare di alarm keamanan (diminta Bos, token 1 tahun).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-p0fhww`. Tanpa catatan di CHANGELOG karena hanya untuk admin.
-  `/admin/alarm` menampilkan tanggal habis dan tombol "Ganti token". Discord mengingatkan 7 hari dan 1 hari sebelumnya, dan saat habis. Belum: token Cloudflare asli.
+- **2026-12-30 — 4.85.0 (Worker + panel admin), menunggu "gas" (PR 144): masa berlaku token Cloudflare dan PIN di Alarm Keamanan (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-p0fhww`. Tanpa catatan di CHANGELOG karena hanya untuk admin.
+  Tanggal habis token tampil dan diingatkan ke Discord 7 hari dan 1 hari sebelumnya, juga saat habis. Kunci disembunyikan sesudah tersambung dan hanya terbuka dengan PIN. PIN pertama dibuat di web dengan kode email, menggantinya hanya dari tombol Discord oleh pemilik server. Ada tombol "Ganti secret" untuk webhook GitHub.
+  Belum: token Cloudflare asli, tombol dan jendela PIN di Discord sungguhan.
 - **2026-12-30 — 4.84.0 (Worker + panel admin), LIVE 30 Des 03.33 WIB (PR 143): alarm keamanan ke Discord #peringatan (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-p0fhww`. Tanpa catatan di CHANGELOG karena hanya untuk admin.
   Durable Object baru `AlarmKeamanan` (migrasi `v2` di `wrangler.toml`, jalan otomatis saat deploy). Sesudah live, Bos menyambungkan Cloudflare, webhook GitHub, dan penerusan Gmail di `/admin/alarm`.
   Belum: kiriman asli dari GitHub, Gmail, dan token Cloudflare asli, karena baru bisa sesudah live.
