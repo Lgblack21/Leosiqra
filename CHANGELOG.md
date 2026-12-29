@@ -270,6 +270,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.83.0 | 29 Des 2026 | Tanggal merah sekarang ada ceritanya |
 | 4.83.1 | 29 Des 2026 | Angka Masuk, Keluar, Net lebih jelas di semua tema |
 | 4.83.2 | 29 Des 2026 | Izin baca notifikasi lebih gampang dinyalakan |
+| 4.87.0 | 30 Des 2026 | Halaman depan aplikasi: gambar dan bacaan baru |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -283,6 +284,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.87.0 — 2026-12-30 — Halaman depan aplikasi: gambar dan bacaan baru
+
+- **Banner di halaman depan aplikasi punya gambar baru**, dengan judul yang lebih dekat ke keseharian: gaji yang cepat habis, kopi yang ternyata Rp6,6 juta setahun, sampai niat olahraga yang cuma kuat tiga hari.
+- **Isinya sekarang bacaan pendek**, bukan daftar poin. Di akhir tiap bacaan ada satu hal kecil yang bisa langsung dicoba.
+- **HP dan tablet punya tampilan sendiri.** Di tablet bannernya lebih tinggi, tulisannya lebih besar, dan gambarnya dibuat khusus untuk layar lebar.
+- Tersedia dalam bahasa Indonesia, Inggris, dan Mandarin.
 
 ## 4.83.2 — 2026-12-29 — Izin baca notifikasi lebih gampang dinyalakan
 

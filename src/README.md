@@ -72,6 +72,7 @@
 - Teks di kiri `lib/bahasa/kamus.ts` harus sama persis dengan teks di komponen, dan `{x}` harus ada di ketiga bahasa.
 - `kamusKanvas.ts` dan `kamusOlahraga.ts` jangan diimpor langsung. Muat lewat hook di `teks.ts`.
 - Artikel tanggal merah ada di `lib/bahasa/artikelLibur.ts`, dimuat lewat `muatArtikel()`. Jangan diimpor langsung selain tipenya. Fakta baru wajib dicek dulu ke sumbernya, dan ketiga bahasa diisi bersama.
+- Bacaan banner halaman depan ada di `lib/bahasa/artikelDepan.ts`, dimuat belakangan karena `BerandaDepan` ikut di layout paling luar. Gambarnya di `public/images/ikon/depan/` (`-hp` dan `-tablet`), harus di bawah `images/ikon/` supaya tersimpan untuk mode offline.
 - `polaInti.ts` dipakai server juga, jadi tidak boleh mengimpor React atau nilai lewat `@/`.
 - Kalau isi persetujuan di `lib/legal/teksPrivasi.ts` berubah arti, naikkan `VERSI_IZIN` di `lib/persetujuan.ts`.
 
