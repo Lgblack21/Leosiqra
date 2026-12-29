@@ -55,7 +55,7 @@ export default function CaraMengaturGaji1JutaPage() {
       eyebrow="Panduan"
       title="Cara Mengatur Gaji 1 Juta per Bulan"
       lead="Dengan gaji 1 juta, ruang geraknya sempit, jadi setiap rupiah perlu punya tujuan sejak hari gajian. Panduan ini memberi contoh pembagian gaji 1 juta, cara menghitung jatah harian, berapa yang realistis ditabung, dan contoh gaji 1,5 juta untuk yang ngekos."
-      updated="10 November 2026"
+      updated="29 Desember 2026"
       faq={faq}
       related={{ href: '/panduan/cara-mengatur-gaji-2-juta', label: 'Cara mengatur gaji 2 juta per bulan' }}
     >
