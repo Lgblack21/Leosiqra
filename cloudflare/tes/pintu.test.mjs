@@ -54,7 +54,7 @@ describe("pintu masuk server", () => {
 
 describe("alat admin", () => {
   test("hanya admin yang bisa menjalankan", async () => {
-    const [orang, admin] = [await s.member(), await s.admin()];
+    const [orang, admin] = [await s.member(), await s.adminPin()];
     const ALAT = ["run-notifications?job=daily", "broadcast-notification", "enforce-username-unique"].map((a) => `/api/admin/debug/${a}`);
     assert.deepEqual(await status(ALAT.map((a) => orang.post(a, { title: "a", body: "b" }))), [403, 403, 403]);
     assert.deepEqual(await status(ALAT.map((a) => s.pengunjung().post(a))), [401, 401, 401]);

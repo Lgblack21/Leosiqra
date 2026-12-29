@@ -3,14 +3,18 @@
 import { useState, useEffect } from 'react';
 import { AdminSidebar } from '@/components/AdminSidebar';
 import { AdminHeader } from '@/components/AdminHeader';
-import { useRouter } from 'next/navigation';
+import { PintuPin } from '@/components/admin/PintuPin';
+import { usePathname, useRouter } from 'next/navigation';
 import { cloudflareApi } from '@/lib/cloudflare-api';
+
+const BERPIN = /^\/admin\/(pengaturan|ai|alarm)\/?$/;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     cloudflareApi<{ user?: { role: 'admin' | 'user' } | null }>('/api/auth/me')
@@ -43,7 +47,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <main className="flex-1 lg:ml-72 min-h-screen flex flex-col min-w-0 pt-20">
         <AdminHeader onMenuClick={() => setIsSidebarOpen(true)} />
 
-        <div className="p-4 md:p-8 max-w-7xl mx-auto w-full flex-1">{children}</div>
+        <div className="p-4 md:p-8 max-w-7xl mx-auto w-full flex-1">
+          {BERPIN.test(pathname) ? <PintuPin key={pathname}>{children}</PintuPin> : children}
+        </div>
       </main>
     </div>
   );

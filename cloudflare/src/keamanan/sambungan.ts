@@ -3,13 +3,12 @@ import { requireSession } from "../akun/akses";
 import { checkRateLimit } from "../dasar/batas";
 import { type Env } from "../dasar/env";
 import { json, parseJson } from "../dasar/http";
-import { samarkanEmail } from "../dasar/umum";
 import { readAppSecret, saveAppSecret } from "../dasar/rahasia-aplikasi";
 import { discordChannels } from "../notifikasi/telegram";
 import { perintahAlarm, type StatusAlarm } from "./alarm";
 import { bacaSambunganCloudflare, RAHASIA_CLOUDFLARE, sambungkanCloudflare } from "./cloudflare";
 import { alamatAlarm, gantiKunciGithub, kunciGithub } from "./kunci";
-import { bacaPin, cekPin, kirimKodePin, simpanPin } from "./pin";
+import { bacaPin, cekPin } from "./pin";
 
 export async function handleAdminAlarm(request: Request, env: Env) {
   const auth = await requireSession(env, request, "admin");
@@ -17,41 +16,23 @@ export async function handleAdminAlarm(request: Request, env: Env) {
   const admin = auth.session.user;
 
   if (request.method === "GET") {
-    const [status, rahasia, pin] = await Promise.all([perintahAlarm<StatusAlarm>(env, { aksi: "status" }), readAppSecret(env, RAHASIA_CLOUDFLARE), bacaPin(env)]);
+    const [status, rahasia] = await Promise.all([perintahAlarm<StatusAlarm>(env, { aksi: "status" }), readAppSecret(env, RAHASIA_CLOUDFLARE)]);
     const ch = discordChannels(env);
     return json({
       discord: Boolean(env.DISCORD_BOT_TOKEN && (ch.peringatan ?? ch.admin ?? ch.laporan)),
       cloudflareTersambung: Boolean(bacaSambunganCloudflare(rahasia)),
       status,
-      pin: Boolean(pin),
-      email: samarkanEmail(admin.email),
     });
   }
 
-  const isi = await parseJson<{ aksi?: string; bagian?: string; token?: string; pin?: string; kode?: string }>(request);
+  const isi = await parseJson<{ aksi?: string; bagian?: string; token?: string; pin?: string }>(request);
   const tolak = ({ galat, status }: { galat: string; status: number }) => json({ error: galat }, { status });
 
-  if (isi.aksi === "tes" || isi.aksi === "kode-pin") {
-    if (!(await checkRateLimit(env, [`alarm:${admin.id}`]))) return tolak({ galat: "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.", status: 429 });
-  }
   if (isi.aksi === "tes") {
+    if (!(await checkRateLimit(env, [`alarm:${admin.id}`]))) return tolak({ galat: "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.", status: 429 });
     const hasil = await perintahAlarm<{ ok: boolean }>(env, { aksi: "tes", tombolPin: Boolean(await bacaPin(env)) });
     return hasil?.ok ? json({ ok: true }) : json({ error: "Discord menolak pesannya. Cek bot dan channel-nya." }, { status: 502 });
   }
-  if ((isi.aksi === "kode-pin" || isi.aksi === "simpan-pin") && (await bacaPin(env))) {
-    return tolak({ galat: "PIN sudah ada. Menggantinya hanya bisa dari Discord.", status: 409 });
-  }
-  if (isi.aksi === "kode-pin") {
-    const galat = await kirimKodePin(env, admin);
-    return galat ? tolak(galat) : json({ ok: true });
-  }
-  if (isi.aksi === "simpan-pin") {
-    const galat = await simpanPin(env, admin, isi.kode, isi.pin);
-    if (galat) return tolak(galat);
-    await insertAdminLog(env, admin.email, "Pasang PIN alarm", "Alarm keamanan", "PIN pertama dibuat dengan kode email", "indigo");
-    return json({ ok: true });
-  }
-
   const galatPin = await cekPin(env, isi.pin);
   if (galatPin) return tolak(galatPin);
 

@@ -56,6 +56,7 @@ import { handlePromoHistory } from "./promo/riwayat";
 import { handlePromoMarketData, handleMarketList } from "./investasi/pasar";
 import { handlePromoTelegram } from "./promo/telegram";
 import { handlePromoGambar } from "./promo/gambar";
+import { butuhPin, handlePintuPin, jagaPin } from "./keamanan/pintu-pin";
 import { handlePromoDiscordInteractions } from "./promo/tombol-discord";
 import { handlePromoTelegramHook, handlePromoWebhookStatus } from "./promo/webhook-telegram";
 import { isPromoAuthorized } from "./promo/izin";
@@ -155,7 +156,7 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
       const origin = request.headers.get("origin");
       const headers: Record<string, string> = {
         "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
-        "access-control-allow-headers": "content-type",
+        "access-control-allow-headers": "content-type, x-leosiqra-pin",
         vary: "Origin",
       };
       if (origin && ALLOWED_ORIGINS.has(origin)) {
@@ -515,6 +516,13 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
       }
       if (url.pathname === "/api/keamanan/github" && request.method === "POST") {
         return await handleAlarmGithub(request, env);
+      }
+      if (url.pathname === "/api/admin/pin" && (request.method === "GET" || request.method === "POST")) {
+        return await handlePintuPin(request, env);
+      }
+      if (butuhPin(url, request.method)) {
+        const terkunci = await jagaPin(request, env);
+        if (terkunci) return terkunci;
       }
       if (url.pathname === "/api/admin/alarm" && (request.method === "GET" || request.method === "POST")) {
         return await handleAdminAlarm(request, env);

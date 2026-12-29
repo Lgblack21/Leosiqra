@@ -1,5 +1,6 @@
 import { bacaJawaban, bolehDisalin, lupakanAkun, modeAplikasi, simpanJawaban } from './offline/simpanan';
 import { tempelkan } from './offline/tempelan';
+import { PIN_ADMIN_EVENT, tiketPin } from './pinAdmin';
 import { mintaIzin } from './mintaIzin';
 import { KODE_BUTUH_IZIN, type JenisIzin } from './persetujuan';
 
@@ -113,6 +114,9 @@ async function kirimSekali<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...
     headers.set('x-leosiqra-halaman', 'input-cepat');
   }
 
+  const pin = tiketPin(path);
+  if (pin) headers.set('x-leosiqra-pin', pin);
+
   const batas = batasMs ? new AbortController() : null;
   const timer = batas ? setTimeout(() => batas.abort(), batasMs) : undefined;
   try {
@@ -144,6 +148,7 @@ async function kirimSekali<T>(path: string, { batasMs, tanpaSalinan: _tanpa, ...
       if (typeof window !== 'undefined' && (response.status === 423 || code === 'device_moved' || code === 'pin_blocked')) {
         window.dispatchEvent(new CustomEvent(KUNCI_EVENT, { detail: { code: code ?? 'app_locked', pesan } }));
       }
+      if (code === 'pin_admin') window.dispatchEvent(new Event(PIN_ADMIN_EVENT));
       throw Object.assign(new Error(pesan || 'Request ke Cloudflare API gagal.'), {
         status: response.status,
         code,

@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Loader2, Lock, Send } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { IsianAngka } from '@/components/admin/IsianAngka';
 import { cloudflareApi } from '@/lib/cloudflare-api';
 import { cn } from '@/lib/utils';
 
@@ -10,8 +11,6 @@ type Sumber = 'situs' | 'cloudflare' | 'github' | 'email';
 type Status = {
   discord: boolean;
   cloudflareTersambung: boolean;
-  pin: boolean;
-  email: string;
   status: Record<Sumber, { diterima: number | null; galat: string | null }> & { habisCloudflare?: number | null } | null;
 };
 type Kunci = { alamatGithub?: string; kunciGithub?: string; alamatEmail?: string };
@@ -102,99 +101,6 @@ function MasaToken({ habis }: { habis?: number | null }) {
   );
 }
 
-function IsianAngka({ label, nilai, ubah, rahasia = false, fokus = false }: { label: string; nilai: string; ubah: (v: string) => void; rahasia?: boolean; fokus?: boolean }) {
-  return (
-    <label className="block">
-      <span className="text-xs font-bold text-slate-500">{label}</span>
-      <input
-        type={rahasia ? 'password' : 'text'}
-        inputMode="numeric"
-        autoComplete={rahasia ? 'off' : 'one-time-code'}
-        maxLength={6}
-        autoFocus={fokus}
-        value={nilai}
-        onChange={(e) => ubah(e.target.value.replace(/\D/g, '').slice(0, 6))}
-        className={cn(ISIAN, 'font-mono tracking-[0.3em]')}
-      />
-    </label>
-  );
-}
-
-function AturPin({
-  ada,
-  email,
-  sibuk,
-  jalankan,
-}: {
-  ada: boolean;
-  email: string;
-  sibuk: string | null;
-  jalankan: (aksi: string, berhasil: string, lain?: Record<string, string>) => Promise<unknown>;
-}) {
-  const [terkirim, setTerkirim] = useState(false);
-  const [kode, setKode] = useState('');
-  const [pin, setPin] = useState('');
-  const [ulang, setUlang] = useState('');
-  const putar = (aksi: string) => sibuk === aksi && <Loader2 size={16} className="animate-spin" />;
-  const selesai = () => {
-    setTerkirim(false);
-    setKode('');
-    setPin('');
-    setUlang('');
-  };
-  const minta = async () => {
-    if (await jalankan('kode-pin', `Kode terkirim ke ${email}. Cek juga folder spam.`)) setTerkirim(true);
-  };
-  const simpan = async () => {
-    if (await jalankan('simpan-pin', 'PIN tersimpan.', { kode, pin })) selesai();
-  };
-  return (
-    <Bagian
-      judul="PIN"
-      isi="PIN 6 angka dipakai untuk membuka dan mengubah sambungan di bawah. Menggantinya hanya bisa dari Discord."
-      aktif={ada}
-      keterangan={ada ? 'PIN aktif' : 'Belum dibuat'}
-    >
-      {ada ? (
-        <Langkah>
-          <li>Lupa atau mau ganti? Tekan Ganti PIN di pesan bot di Discord #peringatan. Tombolnya juga ikut kalau kamu klik Kirim tes di atas.</li>
-          <li>Kode dikirim ke {email}. Isi kode dan PIN baru di jendela yang muncul di Discord, jangan ditulis di chat.</li>
-        </Langkah>
-      ) : !terkirim ? (
-        <button type="button" onClick={minta} disabled={sibuk !== null} className={GELAP}>
-          {putar('kode-pin')} Buat PIN
-        </button>
-      ) : (
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            simpan();
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <IsianAngka label="Kode dari email" nilai={kode} ubah={setKode} fokus />
-            <IsianAngka label="PIN baru" nilai={pin} ubah={setPin} rahasia />
-            <IsianAngka label="Ulangi PIN" nilai={ulang} ubah={setUlang} rahasia />
-          </div>
-          {ulang.length === 6 && ulang !== pin && <p className="text-sm font-semibold text-rose-700">PIN-nya belum sama.</p>}
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={sibuk !== null || kode.length !== 6 || pin.length !== 6 || ulang !== pin} className={GELAP}>
-              {putar('simpan-pin')} Simpan PIN
-            </button>
-            <button type="button" onClick={selesai} className={TERANG}>
-              Batal
-            </button>
-            <button type="button" onClick={minta} disabled={sibuk !== null} className={TERANG}>
-              {putar('kode-pin')} Kirim ulang kode
-            </button>
-          </div>
-        </form>
-      )}
-    </Bagian>
-  );
-}
-
 export default function AdminAlarmPage() {
   const [data, setData] = useState<Status | null>(null);
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
@@ -264,7 +170,6 @@ export default function AdminAlarmPage() {
   };
 
   const pintu = (s: Sumber) => {
-    if (!data?.pin) return <p className="text-sm text-slate-500">Buat PIN dulu di atas untuk membuka bagian ini.</p>;
     if (diminta !== s) {
       return (
         <button
@@ -333,8 +238,6 @@ export default function AdminAlarmPage() {
             aktif={data.discord && Boolean(data.status)}
             keterangan={data.discord && data.status ? 'Aktif' : 'Discord belum siap'}
           />
-
-          <AturPin ada={data.pin} email={data.email} sibuk={sibuk} jalankan={jalankan} />
 
           <Bagian
             judul="Cloudflare"

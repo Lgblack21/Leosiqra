@@ -36,7 +36,7 @@ export const cekPin = async (env: Env, pin: unknown): Promise<Hasil> => {
     await perintahAlarm(env, {
       aksi: "terima",
       sumber: "situs",
-      alarm: { sumber: "situs", judul: "PIN Alarm Keamanan salah 5 kali", baris: ["PIN dikunci 1 jam.", "Bukan kamu? Ganti sandi admin dan keluarkan semua perangkat."], genting: true, tombolPin: true },
+      alarm: { sumber: "situs", judul: "PIN admin salah 5 kali", baris: ["PIN dikunci 1 jam.", "Bukan kamu? Ganti sandi admin dan keluarkan semua perangkat."], genting: true, tombolPin: true },
     });
     return { galat: "PIN salah 5 kali, jadi dikunci 1 jam. Lupa PIN? Ganti lewat Discord.", status: 429 };
   }
@@ -49,7 +49,7 @@ export const kirimKodePin = async (env: Env, admin: { id: string; email: string 
   const simpan = await perintahAlarm<{ ok: boolean }>(env, { aksi: "pin-kode", tanda: await signSession(env, `alarm-pin:${admin.id}:${kode}`) });
   if (!simpan) return { galat: GAGAL_LAYANAN, status: 503 };
   if (!simpan.ok) return { galat: "Kode baru saja dikirim. Tunggu 1 menit sebelum minta lagi.", status: 429 };
-  const judul = "Kode PIN Alarm Keamanan Leosiqra";
+  const judul = "Kode PIN admin Leosiqra";
   const abaikan = "Bukan kamu yang meminta? Jangan berikan kode ini ke siapa pun, lalu ganti sandi admin.";
   const html = kerangkaEmail({
     bahasa: "id",
@@ -57,8 +57,8 @@ export const kirimKodePin = async (env: Env, admin: { id: string; email: string 
     intip: "Berlaku 10 menit, sekali pakai.",
     banner: "kode",
     isi:
-      judulEmail("Kode untuk PIN Alarm Keamanan") +
-      paragraf("Pakai kode ini untuk membuat atau mengganti PIN Alarm Keamanan:") +
+      judulEmail("Kode untuk PIN admin") +
+      paragraf("Pakai kode ini untuk membuat atau mengganti PIN admin:") +
       `<p style="font-size:36px;font-weight:800;letter-spacing:9px;text-align:center;margin:22px 0">${kode}</p>` +
       catatanKecil(`Berlaku 10 menit, sekali pakai. ${abaikan}`),
   });
@@ -70,7 +70,7 @@ export const kirimKodePin = async (env: Env, admin: { id: string; email: string 
       to: [admin.email],
       subject: judul,
       html,
-      text: `Kode untuk PIN Alarm Keamanan: ${kode}\n\nBerlaku 10 menit, sekali pakai. ${abaikan}`,
+      text: `Kode untuk PIN admin: ${kode}\n\nBerlaku 10 menit, sekali pakai. ${abaikan}`,
     }),
   }).catch(() => null);
   if (jawaban?.ok) return null;
@@ -94,7 +94,7 @@ export const simpanPin = async (env: Env, admin: { id: string; email: string }, 
       sumber: "situs",
       alarm: {
         sumber: "situs",
-        judul: "PIN Alarm Keamanan baru dipasang",
+        judul: "PIN admin baru dipasang",
         baris: ["Bukan kamu? Ganti sandi admin dan sandi email sekarang.", "Mau ganti PIN lagi? Tekan tombol di bawah. Hanya pemilik server Discord yang bisa."],
         genting: true,
         tombolPin: true,

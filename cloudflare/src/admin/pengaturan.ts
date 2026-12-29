@@ -69,6 +69,10 @@ export async function handleAdminSettings(request: Request, env: Env) {
     return authResult.error;
   }
 
+  if (request.method === "GET" && new URL(request.url).searchParams.get("ringkas") === "1") {
+    return json({ item: await env.DB.prepare("SELECT free_plan_days FROM admin_settings WHERE id = 'global'").first() });
+  }
+
   if (request.method === "GET") {
     const settings = await env.DB.prepare("SELECT * FROM admin_settings WHERE id = 'global'").first<
       Record<string, unknown>
