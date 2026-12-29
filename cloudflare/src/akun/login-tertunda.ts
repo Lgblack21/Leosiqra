@@ -32,6 +32,7 @@ import { bahasaUser } from "../dasar/bahasa";
 import { sendNativePushToUser } from "../notifikasi/push";
 import { requireSession } from "./akses";
 import { checkRateLimit } from "../dasar/batas";
+import { catatGagalMasuk, kabarkanAdminMasuk } from "../keamanan/situs";
 
 const LOGIN_PENDING_COOKIE = "leosiqra_kode";
 
@@ -133,10 +134,11 @@ async function createLoginApproval(env: Env, request: Request, userId: string, t
 export async function pendingLogin(
   env: Env,
   request: Request,
-  user: { id: string; email: string; name: string },
+  user: { id: string; email: string; name: string; role?: string },
   gate: NonNullable<LoginGate>,
   pending: Omit<LoginPending, "userId" | "approvalId">
 ): Promise<{ error: string } | { cookie: string; body: Record<string, unknown> }> {
+  if (user.role === "admin") kabarkanAdminMasuk(env, request, describeUserAgent(request.headers.get("user-agent")), true);
   if (gate.mode === "persetujuan") {
     const approval = await createLoginApproval(env, request, user.id, gate.target);
     if (approval) {
@@ -280,6 +282,7 @@ export async function handleLoginCode(request: Request, env: Env) {
   }
   if (!constantTimeEqual(row.code_hash, await loginCodeHash(env, user.id, code))) {
     await env.DB.prepare("UPDATE login_otps SET attempts = attempts + 1 WHERE id = ?").bind(row.id).run();
+    catatGagalMasuk(env, request, user.email, user.role === "admin");
     const sisa = LOGIN_CODE_MAX_ATTEMPTS - row.attempts - 1;
     return json({ error: sisa > 0 ? `Kode salah. Sisa ${sisa} kali coba.` : "Kode salah terlalu sering. Minta kode baru." }, { status: 401 });
   }

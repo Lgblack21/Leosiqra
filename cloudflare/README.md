@@ -32,6 +32,7 @@ Satu Cloudflare Worker dengan D1 (SQLite), R2, dan Durable Object untuk realtime
 | `src/dompet-bersama/` | Dompet Bersama: dompet, catatan, budget, undangan, anggota |
 | `src/mcp/` | Sambungan ke AI luar (MCP): token, OAuth, alat uang dan Usahaku |
 | `src/laporan/` | Laporan bulanan lewat email, kirim data ke email, wawasan bulanan dan mingguan, tantangan |
+| `src/keamanan/` | Alarm keamanan ke Discord #peringatan: percobaan masuk, akun Cloudflare, repo GitHub, email keamanan |
 | `src/kotak-masuk/` | Kotak Masuk: usulan dari notifikasi HP dan email bank |
 | `src/pengingat/` | Pengingat buatan sendiri, tutup hari, tagihan, hutang, langganan, kartu, anggaran, masa aktif, SPT |
 | `tes/` | Tes otomatis |
@@ -76,6 +77,9 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 
 ## Yang wajib dijaga
 
+- Alarm keamanan memakai Durable Object `AlarmKeamanan`, bukan D1, supaya banjir percobaan masuk tidak menghabiskan jatah tulis D1. Pencatatannya selalu lewat `bolehCatat` dan `waitUntil`, jadi login tidak menunggu alarm dan lamanya jawaban tidak membocorkan email mana yang terdaftar.
+- Alarm tidak memuat email utuh, alamat IP pengunjung, isi email, atau kode. Teks dari luar (GitHub, judul email, nama perangkat) selalu lewat `polos`.
+- Kunci webhook GitHub dan alamat `alarm-…@leosiqra.com` diturunkan dari `SESSION_SECRET` (`keamanan/kunci.ts`), hanya tampil di `/admin/alarm` setelah sandi admin. Token Cloudflare hanya butuh Account Settings Read.
 - `PASSWORD_PEPPER` dan `SESSION_SECRET` jangan diganti atau dihapus. Tanpa nilai yang sama, sandi dan 2FA user tidak bisa diperiksa lagi.
 - PBKDF2 di Workers maksimal 100.000 putaran.
 - Email yang sudah terdaftar, termasuk akun Google, selalu ditolak saat daftar. Kalau bisa didaftar ulang, akunnya bisa diambil orang.

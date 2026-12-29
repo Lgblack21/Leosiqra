@@ -1,6 +1,7 @@
 import { json } from "../dasar/http";
 import { type Env } from "../dasar/env";
 import { readSession } from "./sesi";
+import { catatPintuAdmin } from "../keamanan/situs";
 import { wasMovedSession, deviceMovedResponse, appPlatformOf, appDeviceGate } from "./perangkat";
 
 const INPUT_SCOPE_ROUTES: { method: string; path: RegExp; recentTx?: boolean }[] = [
@@ -25,6 +26,7 @@ export const requireSession = async (env: Env, request: Request, requiredRole?: 
     return { error: json({ error: "Unauthorized" }, { status: 401 }) };
   }
   if (requiredRole === "admin" && session.user.role !== "admin") {
+    catatPintuAdmin(env, request, session.user);
     return { error: json({ error: "Forbidden" }, { status: 403 }) };
   }
   if (session.scope === "full" && appPlatformOf(request)) {

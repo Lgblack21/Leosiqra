@@ -24,7 +24,7 @@ export const PAKET = [
 ];
 
 const PINTU_TES = `
-import worker, { RealtimeRoom } from "./index.ts";
+import worker, { RealtimeRoom, AlarmKeamanan } from "./index.ts";
 const jeda = () => new Promise((lanjut) => setTimeout(lanjut, 25));
 const lambat = (env) => ({
   ...env,
@@ -57,7 +57,7 @@ const khususTes = async (permintaan, env) => {
   await worker.email({ from: isi.dari, to: isi.ke, raw: new Response(isi.mentah).body, setReject: (alasan) => (ditolak = alasan) }, lambat(env));
   return Response.json({ ditolak });
 };
-export { RealtimeRoom };
+export { RealtimeRoom, AlarmKeamanan };
 export default {
   fetch: (permintaan, env, ctx) => (new URL(permintaan.url).hostname === "khusus.tes" ? khususTes(permintaan, env) : worker.fetch(permintaan, lambat(env), ctx)),
   scheduled: (acara, env, ctx) => worker.scheduled(acara, lambat(env), ctx),
@@ -106,7 +106,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
       compatibilityFlags: ["nodejs_compat"],
       d1Databases: ["DB"],
       r2Buckets: ["FILES_BUCKET", "BUCKET_CADANGAN"],
-      durableObjects: { REALTIME_ROOM: { className: "RealtimeRoom", useSQLite: true } },
+      durableObjects: { REALTIME_ROOM: { className: "RealtimeRoom", useSQLite: true }, ALARM_KEAMANAN: { className: "AlarmKeamanan", useSQLite: true } },
       ratelimits: {
         LOGIN_RATE_LIMITER: batas("1001", 5),
         AI_PARSE_RATE_LIMITER: batas("1002", 12),

@@ -18,6 +18,9 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2026-12-30 — 4.84.0 (Worker + panel admin), menunggu "gas": alarm keamanan ke Discord #peringatan (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-p0fhww`. Tanpa catatan di CHANGELOG karena hanya untuk admin.
+  Durable Object baru `AlarmKeamanan` (migrasi `v2` di `wrangler.toml`, jalan otomatis saat deploy). Sesudah live, Bos menyambungkan Cloudflare, webhook GitHub, dan penerusan Gmail di `/admin/alarm`.
+  Belum: kiriman asli dari GitHub, Gmail, dan token Cloudflare asli, karena baru bisa sesudah live.
 - **2026-12-29 — 4.83.2 (web) + Aplikasi 1.4.2 (native), menunggu "gas": Real-time dan Percakapan mati otomatis di izin notifikasi (diminta Bos).** Tanpa SQL, Worker tidak berubah. Branch `claude/project-thread-rc93rg`. 4.83.1 dipakai PR 141.
   Manifest: `default_filter_types` dan `disabled_filter_types`. Aplikasi terlarang juga didaftarkan ke Android lewat `migrateNotificationFilter`. Langkah "Setelan terbatas" ada di `NotifBankPanel.tsx`.
   Belum: HP Samsung asli.

@@ -1,6 +1,7 @@
 import { type Env } from "../dasar/env";
 import { parseJson, json, clientIpOf, jsonWithCookies, getCookieValue } from "../dasar/http";
 import { checkRateLimit } from "../dasar/batas";
+import { catatGagalMasuk } from "../keamanan/situs";
 import { generateId, nowIso } from "../dasar/umum";
 import { computeTrialGrant, saveSignupSource, sanitizeSignupSource } from "./asal-daftar";
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from "./sandi";
@@ -151,6 +152,7 @@ export async function handleLogin(request: Request, env: Env) {
       `login:identifier:${identifier}`,
     ]))
   ) {
+    catatGagalMasuk(env, request, identifier);
     return json({ error: "Terlalu banyak percobaan. Coba lagi dalam beberapa saat." }, { status: 429 });
   }
 
@@ -177,6 +179,7 @@ export async function handleLogin(request: Request, env: Env) {
     : await verifyPassword(env, payload.password, DUMMY_PASSWORD_HASH).then(() => ({ ok: false, needsRehash: false }));
 
   if (!user || !passwordVerification.ok) {
+    catatGagalMasuk(env, request, identifier, user?.role === "admin");
     return json({ error: "Email/Username atau password tidak valid." }, { status: 401 });
   }
   if (isNonaktif(user.status)) return akunNonaktifResponse();
@@ -196,6 +199,7 @@ export async function handleLogin(request: Request, env: Env) {
     payload.twoFactorToken &&
     !(await verifySecondFactor(env, user, payload.twoFactorToken))
   ) {
+    catatGagalMasuk(env, request, identifier, user.role === "admin");
     return json({ error: "Kode 2FA tidak valid." }, { status: 401 });
   }
 

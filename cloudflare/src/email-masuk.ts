@@ -156,7 +156,7 @@ const tersambung = (s: Sambungan | null, penerus: string | null): string | null 
   return gmail ? JSON.stringify({ dari: null, link: null, kode: null, pada: s?.pada ?? sekarang(), gmail, selesai: true } satisfies Sambungan) : null;
 };
 
-const bacaAwal = async (raw: ReadableStream<Uint8Array>): Promise<Uint8Array> => {
+export const bacaAwal = async (raw: ReadableStream<Uint8Array>): Promise<Uint8Array> => {
   const reader = raw.getReader();
   const potongan: Uint8Array[] = [];
   let n = 0;

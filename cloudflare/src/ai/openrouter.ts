@@ -1,12 +1,11 @@
 import { type Env } from "../dasar/env";
 import { sendTelegramNotification } from "../notifikasi/telegram";
-import { toBase64Url, fromBase64Url } from "../dasar/kripto";
+import { decryptAppSecret, readAppSecret, saveAppSecret } from "../dasar/rahasia-aplikasi";
 import { requireSession } from "../akun/akses";
 import { json, parseJson } from "../dasar/http";
 import { checkRateLimit } from "../dasar/batas";
 import { verifyPassword } from "../akun/sandi";
 import { insertAdminLog } from "../admin/log";
-import { nowIso } from "../dasar/umum";
 
 export const OPENROUTER_FALLBACK_MODELS = [
   "google/gemini-2.5-flash-lite",
@@ -37,38 +36,6 @@ const OPENROUTER_MANAGEMENT_SECRET_ID = "openrouter_management_key";
 const OPENROUTER_KEY_CACHE_MS = 60_000;
 let openRouterKeyCache: { value: { key: string; source: "admin" | "cloudflare" } | null; at: number } | null = null;
 
-const appSecretCryptoKey = async (env: Env) => {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SESSION_SECRET), "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("leosiqra-app-secrets"), info: new TextEncoder().encode("v1") },
-    base,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"]
-  );
-};
-
-const encryptAppSecret = async (env: Env, plain: string) => {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await appSecretCryptoKey(env), new TextEncoder().encode(plain));
-  return `v1.${toBase64Url(iv.buffer)}.${toBase64Url(cipher)}`;
-};
-
-const decryptAppSecret = async (env: Env, stored: string) => {
-  const [version, ivPart, cipherPart] = stored.split(".");
-  if (version !== "v1" || !ivPart || !cipherPart) return null;
-  try {
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: fromBase64Url(ivPart) },
-      await appSecretCryptoKey(env),
-      fromBase64Url(cipherPart)
-    );
-    return new TextDecoder().decode(plain);
-  } catch {
-    return null;
-  }
-};
-
 export const getOpenRouterKey = async (env: Env): Promise<{ key: string; source: "admin" | "cloudflare" } | null> => {
   if (openRouterKeyCache && Date.now() - openRouterKeyCache.at < OPENROUTER_KEY_CACHE_MS) return openRouterKeyCache.value;
   let value: { key: string; source: "admin" | "cloudflare" } | null = null;
@@ -83,14 +50,6 @@ export const getOpenRouterKey = async (env: Env): Promise<{ key: string; source:
   if (!value && env.OPENROUTER_API_KEY) value = { key: env.OPENROUTER_API_KEY, source: "cloudflare" };
   openRouterKeyCache = { value, at: Date.now() };
   return value;
-};
-
-const readAppSecret = async (env: Env, id: string) => {
-  const row = await env.DB.prepare("SELECT value_enc FROM app_secrets WHERE id = ?")
-    .bind(id)
-    .first<{ value_enc: string }>()
-    .catch(() => null);
-  return row ? decryptAppSecret(env, row.value_enc) : null;
 };
 
 const maskApiKey = (key: string) => (key.length > 14 ? `${key.slice(0, 9)}…${key.slice(-4)}` : "••••");
@@ -204,13 +163,7 @@ export async function handleAdminAiKey(request: Request, env: Env) {
     }
   }
 
-  const now = nowIso();
-  await env.DB.prepare(
-    `INSERT INTO app_secrets (id, value_enc, updated_by, updated_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET value_enc = excluded.value_enc, updated_by = excluded.updated_by, updated_at = excluded.updated_at`
-  )
-    .bind(secretId, await encryptAppSecret(env, apiKey), admin.email, now)
-    .run();
+  await saveAppSecret(env, secretId, apiKey, admin.email);
   openRouterKeyCache = null;
   await insertAdminLog(env, admin.email, `Ganti ${keyLabel}`, "OpenRouter", maskApiKey(apiKey), "indigo");
   return json({ ok: true, keyHint: maskApiKey(apiKey) });

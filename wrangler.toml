@@ -64,12 +64,17 @@ run_worker_first = ["/"]
 
 [durable_objects]
 bindings = [
-  { name = "REALTIME_ROOM", class_name = "RealtimeRoom" }
+  { name = "REALTIME_ROOM", class_name = "RealtimeRoom" },
+  { name = "ALARM_KEAMANAN", class_name = "AlarmKeamanan" }
 ]
 
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RealtimeRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AlarmKeamanan"]
 
 [triggers]
 # 03:00 UTC = 10:00 WIB — deposito jatuh tempo + pengingat recurring hari ini.

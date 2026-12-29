@@ -66,6 +66,8 @@ import { handlePromoMetaCheck } from "./promo/cek-meta";
 import { handlePromoSuaraAlkitab } from "./teduh/cicil-suara";
 import { handlePromoStats } from "./promo/statistik";
 import { handleAdminAiStatus, handleAdminAiKey } from "./ai/openrouter";
+import { handleAlarmGithub } from "./keamanan/github";
+import { handleAdminAlarm } from "./keamanan/sambungan";
 import { handleAppOpened } from "./akun/aplikasi-dibuka";
 import { handleCompleteOnboarding } from "./akun/setup-awal";
 import { handleCloudinarySignature, handleUploadBukti, handleSignedUpload } from "./dasar/upload";
@@ -510,6 +512,12 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
       }
       if (url.pathname === "/api/promo/draft" && (request.method === "GET" || request.method === "PUT")) {
         return await handlePromoDraft(request, env, url);
+      }
+      if (url.pathname === "/api/keamanan/github" && request.method === "POST") {
+        return await handleAlarmGithub(request, env);
+      }
+      if (url.pathname === "/api/admin/alarm" && (request.method === "GET" || request.method === "POST")) {
+        return await handleAdminAlarm(request, env);
       }
       if (url.pathname === "/api/admin/ai-status" && request.method === "GET") {
         return await handleAdminAiStatus(request, env);

@@ -34,6 +34,7 @@ import { parseShopExpense, recordShopExpense, type SaleBook, recordShopSale } fr
 import { requireSession } from "../akun/akses";
 import { TIER_LABEL } from "../dasar/paket";
 import { sniffImageType } from "../dasar/gambar";
+import { catatGagalMasuk } from "../keamanan/situs";
 
 export async function handleStaffRoutes(request: Request, env: Env, pathname: string) {
   try {
@@ -42,10 +43,16 @@ export async function handleStaffRoutes(request: Request, env: Env, pathname: st
       const username = typeof raw.username === "string" ? raw.username.trim().toLowerCase().replace(/^@+/, "") : "";
       const password = typeof raw.password === "string" ? raw.password : "";
       if (!username || !password) return json({ error: "Username dan sandi wajib diisi." }, { status: 400 });
-      if (!(await checkRateLimit(env, [`login:ip:${clientIpOf(request)}`, `login:identifier:${username}`]))) return json({ error: "Terlalu banyak percobaan. Coba lagi dalam beberapa saat." }, { status: 429 });
+      if (!(await checkRateLimit(env, [`login:ip:${clientIpOf(request)}`, `login:identifier:${username}`]))) {
+        catatGagalMasuk(env, request, username);
+        return json({ error: "Terlalu banyak percobaan. Coba lagi dalam beberapa saat." }, { status: 429 });
+      }
       const row = STAFF_USERNAME_RE.test(username) ? await env.DB.prepare("SELECT s.id, s.name, s.password_hash, s.disabled_at, u.status AS owner_status FROM shop_staff s JOIN users u ON u.id = s.owner_id WHERE s.username = ?").bind(username).first<{ id: string; name: string; password_hash: string; disabled_at: string | null; owner_status: string }>() : null;
       const ok = row ? (await verifyPassword(env, password, row.password_hash)).ok : (await verifyPassword(env, password, DUMMY_PASSWORD_HASH), false);
-      if (!row || !ok) return json({ error: "Username atau sandi salah." }, { status: 401 });
+      if (!row || !ok) {
+        catatGagalMasuk(env, request, username);
+        return json({ error: "Username atau sandi salah." }, { status: 401 });
+      }
       if (row.disabled_at) return json({ error: "Akun tim ini dinonaktifkan pemilik usaha." }, { status: 403 });
       if (isNonaktif(row.owner_status)) return json({ error: "Akun pemilik usaha sedang tidak aktif, jadi akun tim belum bisa dipakai." }, { status: 403 });
       const sid = generateId();

@@ -32,6 +32,7 @@ export const AdminHeader = ({ onMenuClick }: AdminHeaderProps) => {
               '/admin/laporan': 'Executive Reports',
               '/admin/saran': 'Saran & Kritik',
               '/admin/ai': 'AI & Saldo',
+              '/admin/alarm': 'Alarm Keamanan',
               '/admin/pengaturan': 'System Configuration',
             }[pathname] || 'Admin Panel'}
           </h1>
