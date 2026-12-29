@@ -4,3 +4,5 @@ export class DurableObject {
     protected env: unknown,
   ) {}
 }
+
+export const waitUntil = (tugas: Promise<unknown>) => void tugas;

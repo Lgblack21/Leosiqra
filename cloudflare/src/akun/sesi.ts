@@ -3,6 +3,7 @@ import { type Env } from "../dasar/env";
 import { toBase64Url, constantTimeEqual, sha256Hex } from "../dasar/kripto";
 import { generateId, nowIso } from "../dasar/umum";
 import { jsonWithCookies, getCookieValue } from "../dasar/http";
+import { kabarkanAdminMasuk } from "../keamanan/situs";
 
 export type AppUser = {
   id: string;
@@ -103,6 +104,7 @@ export const createSession = async (
   const bindValues = insertColumns.map((key) => valuesByColumn[key] ?? null);
 
   await env.DB.prepare(sql).bind(...bindValues).run();
+  if (user.role === "admin") kabarkanAdminMasuk(env, request, describeUserAgent(userAgent));
 
   return {
     sessionId,

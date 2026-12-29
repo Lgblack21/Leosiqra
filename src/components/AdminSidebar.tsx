@@ -18,6 +18,7 @@ import {
   MessageSquareHeart,
   Bot,
   Coins,
+  ShieldAlert,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cloudflareApi } from '@/lib/cloudflare-api';
@@ -46,6 +47,7 @@ const adminMenuGroups = [
     items: [
       { icon: Settings, label: 'Pengaturan', href: '/admin/pengaturan' },
       { icon: Bot, label: 'AI & Saldo', href: '/admin/ai' },
+      { icon: ShieldAlert, label: 'Alarm Keamanan', href: '/admin/alarm' },
     ],
   },
 ];

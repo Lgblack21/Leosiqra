@@ -32,9 +32,12 @@ import { sendSubscriptionReminders } from "./pengingat/langganan";
 import { cleanupNotifications } from "./notifikasi/riwayat";
 import { bersihkanDataLama } from "./dasar/bersih-harian";
 import { cadangkanDatabase, periksaCadangan } from "./cadangan";
+import { terimaEmailAlarm } from "./keamanan/email";
+import { perintahAlarm } from "./keamanan/alarm";
 
 const PROMO_QUEUE_CRON = "*/10 * * * *";
 export { RealtimeRoom } from "./dasar/realtime";
+export { AlarmKeamanan } from "./keamanan/alarm";
 
 const REMINDER_CRON = "* * * * *";
 
@@ -44,7 +47,7 @@ const worker = {
   },
 
   async email(message: PesanEmail, env: Env): Promise<void> {
-    await terimaEmailMasuk(env, message);
+    if (!(await terimaEmailAlarm(env, message))) await terimaEmailMasuk(env, message);
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -61,6 +64,7 @@ const worker = {
         if (minute === 22 || minute === 32) ctx.waitUntil(cadangkanDatabase(env).catch((error) => console.error("Cadangan database:", error)));
         if (minute === 42) ctx.waitUntil(periksaCadangan(env).catch((error) => console.error("Periksa cadangan:", error)));
       }
+      if (minute % 10 === 3) ctx.waitUntil(perintahAlarm(env, { aksi: "periksa-cloudflare" }).catch((error) => console.error("Alarm Cloudflare:", error)));
       if (minute % 10 === 7) ctx.waitUntil(pregenerateAlkitabSuara(env).catch((error) => console.error("Suara Alkitab:", error)));
       if (minute % 5 === 4) ctx.waitUntil(tutupComposio(env));
       if (new Date(event.scheduledTime).getUTCHours() === 0 && minute < 10) ctx.waitUntil(sendShopLoanDigest(env).catch((error) => console.error("Ringkasan tagihan pinjaman:", error)));

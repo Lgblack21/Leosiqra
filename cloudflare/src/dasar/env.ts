@@ -11,6 +11,7 @@ export interface Env {
   BUCKET_CADANGAN?: R2Bucket;
   COMPOSIO_API_KEY?: string;
   REALTIME_ROOM: DurableObjectNamespace;
+  ALARM_KEAMANAN?: DurableObjectNamespace;
   APP_NAME: string;
   APP_ENV: string;
   APP_URL: string;

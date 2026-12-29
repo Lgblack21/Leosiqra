@@ -28,6 +28,7 @@ import { constantTimeEqual } from "../dasar/kripto";
 import { metadataDaftar } from "../izin";
 import { loginGate, appPlatformOf, deviceIdOf, newDeviceCookie, bindAppDevice } from "./perangkat";
 import { checkRateLimit } from "../dasar/batas";
+import { catatGagalMasuk } from "../keamanan/situs";
 
 const googleRedirectUri = (url: URL) => `${url.origin}/api/auth/google/callback`;
 
@@ -310,6 +311,7 @@ export async function handleGoogle2fa(request: Request, env: Env) {
   if (!user) return json({ error: "Akun tidak ditemukan." }, { status: 401 });
   if (isNonaktif(user.status)) return akunNonaktifResponse([clearGoogle2faCookie()]);
   if (user.two_factor_secret && !(await verifySecondFactor(env, user, payload.twoFactorToken))) {
+    catatGagalMasuk(env, request, user.email, user.role === "admin");
     return json({ error: "Kode 2FA tidak valid." }, { status: 401 });
   }
   const g2faScope: SessionScope = isInputNext(pending.next) ? "input" : "full";
