@@ -1,6 +1,6 @@
 ---
 name: security-check
-description: Audit keamanan untuk repo Leosiqra (Next.js static export + satu Cloudflare Worker di cloudflare/src/index.ts, D1 raw SQL, sesi cookie). Pakai skill ini setiap kali user minta "security check", "cek keamanan", "audit security", "ada celah gak", "aman gak kalau di-deploy", minta review keamanan sebelum deploy, atau setelah menambah/mengubah endpoint API, alur login/register/reset password, upload file, fitur admin, cron, atau apa pun yang menyentuh saldo/uang — bahkan kalau user tidak menyebut kata "security" secara eksplisit.
+description: Audit keamanan untuk repo Leosiqra (Next.js static export + satu Cloudflare Worker di cloudflare/src/ (rute di rute.ts), D1 raw SQL, sesi cookie). Pakai skill ini setiap kali user minta "security check", "cek keamanan", "audit security", "ada celah gak", "aman gak kalau di-deploy", minta review keamanan sebelum deploy, atau setelah menambah/mengubah endpoint API, alur login/register/reset password, upload file, fitur admin, cron, atau apa pun yang menyentuh saldo/uang — bahkan kalau user tidak menyebut kata "security" secara eksplisit.
 ---
 
 # Security check — Leosiqra
@@ -11,7 +11,7 @@ berulang: pemindai otomatis untuk hal mekanis, lalu review manual untuk hal
 yang butuh nalar, lalu verifikasi yang AMAN (tidak pernah menyerang produksi).
 
 Arsitektur yang perlu diingat:
-- Semua API ada di `cloudflare/src/index.ts` (routing manual `if (url.pathname ...)`).
+- Semua API ada di `cloudflare/src/` (routing manual `if (url.pathname ...)` di `rute.ts` dan sub-rute per area; `index.ts` tinggal cron + pintu masuk). `scan.py` membaca semua `cloudflare/src/**/*.ts`.
 - Auth = cookie `leosiqra_session` (HMAC) → `requireSession(env, request, role?)`.
   User ID **selalu** dari `authResult.session.user.id`, tidak pernah dari body/query.
 - D1 tanpa ORM — semua query raw `env.DB.prepare(...)`. Isolasi data antar user

@@ -24,7 +24,7 @@ import sys
 from dataclasses import dataclass, asdict
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or os.getcwd()
-WORKER = os.path.join(ROOT, "cloudflare", "src", "index.ts")
+WORKER_DIR = os.path.join(ROOT, "cloudflare", "src")
 
 # Tabel yang barisnya milik satu user — query ke sini tanpa user_id perlu dicek.
 USER_TABLES = [
@@ -81,8 +81,18 @@ def split_functions(src: str) -> dict[str, tuple[int, str]]:
     return out
 
 
-def check_routes(src: str, findings: list[Finding]) -> list[dict]:
-    funcs = split_functions(src)
+def worker_files() -> list[str]:
+    out: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(WORKER_DIR):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+        for name in sorted(filenames):
+            if name.endswith(".ts") and not name.endswith(".d.ts"):
+                out.append(os.path.join(dirpath, name))
+    return out
+
+
+def check_routes(src: str, path_file: str, all_funcs: dict[str, tuple[int, str]], findings: list[Finding]) -> list[dict]:
+    funcs = {**all_funcs, **split_functions(src)}
     routes: list[dict] = []
     matches = list(re.finditer(r'url\.pathname(?:\s*===\s*|\.startsWith\()\s*"(/api/[^"]*)"', src))
     for i, m in enumerate(matches):
@@ -100,14 +110,14 @@ def check_routes(src: str, findings: list[Finding]) -> list[dict]:
         # requireSession di blok route atau di handler, atau lewat helper (requireAdmin, dll).
         guarded = "requireSession(" in body or bool(re.search(r"\brequire(?:Admin|Member|Auth)\w*\(", body))
         admin_checked = 'requireSession(env, request, "admin")' in body or "role !== \"admin\"" in body or "requireAdmin" in body
-        routes.append({"path": path, "handler": handler, "line": line_of(src, m.start()), "session": guarded, "admin_role": admin_checked})
+        routes.append({"path": path, "handler": handler, "file": rel(path_file), "line": line_of(src, m.start()), "session": guarded, "admin_role": admin_checked})
         if path.startswith(PUBLIC_PREFIXES):
             continue
         if path.startswith(("/api/member", "/api/admin")) and not guarded:
-            findings.append(Finding("route-tanpa-sesi", "tinggi", rel(WORKER), line_of(src, m.start()),
+            findings.append(Finding("route-tanpa-sesi", "tinggi", rel(path_file), line_of(src, m.start()),
                                     f"{path} -> {handler} tidak memanggil requireSession"))
         if path.startswith("/api/admin") and guarded and not admin_checked:
-            findings.append(Finding("admin-tanpa-cek-role", "tinggi", rel(WORKER), line_of(src, m.start()),
+            findings.append(Finding("admin-tanpa-cek-role", "tinggi", rel(path_file), line_of(src, m.start()),
                                     f"{path} -> {handler} memanggil requireSession tapi tidak terlihat cek role admin"))
     return routes
 
@@ -118,7 +128,7 @@ def iter_sql(src: str):
         yield m.start(), m.group(1)
 
 
-def check_sql(src: str, findings: list[Finding]) -> None:
+def check_sql(src: str, path_file: str, findings: list[Finding]) -> None:
     funcs = split_functions(src)
     func_starts = sorted((line, name) for name, (line, _) in funcs.items())
 
@@ -136,21 +146,21 @@ def check_sql(src: str, findings: list[Finding]) -> None:
         flat = " ".join(sql.split())
         if sql.startswith("`") and "${" in sql:
             exprs = re.findall(r"\$\{([^}]*)\}", sql)
-            findings.append(Finding("sql-interpolasi", "sedang", rel(WORKER), ln,
+            findings.append(Finding("sql-interpolasi", "sedang", rel(path_file), ln,
                                     f"{func_at(ln)}: SQL memakai ${{{', '.join(e.strip() for e in exprs)}}} — pastikan hanya identifier dari whitelist, bukan input user"))
         ins = re.search(r"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+(\w+)\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)", flat, re.I)
         if ins and "${" not in ins.group(2) + ins.group(3):
             cols = [c for c in ins.group(2).split(",") if c.strip()]
             vals = [v for v in ins.group(3).split(",") if v.strip()]
             if len(cols) != len(vals):
-                findings.append(Finding("sql-jumlah-kolom", "tinggi", rel(WORKER), ln,
+                findings.append(Finding("sql-jumlah-kolom", "tinggi", rel(path_file), ln,
                                         f"{func_at(ln)}: INSERT {ins.group(1)} punya {len(cols)} kolom tapi {len(vals)} nilai — query ini selalu gagal"))
         verb = re.match(r"[`\"']\s*(SELECT|UPDATE|DELETE|INSERT)", flat, re.I)
         if not verb or verb.group(1).upper() == "INSERT":
             continue
         tables = [t for t in USER_TABLES if re.search(rf"\b(?:FROM|UPDATE|JOIN|INTO)\s+{t}\b", flat, re.I)]
         if tables and "user_id" not in flat:
-            findings.append(Finding("sql-tanpa-user_id", "sedang", rel(WORKER), ln,
+            findings.append(Finding("sql-tanpa-user_id", "sedang", rel(path_file), ln,
                                     f"{func_at(ln)}: {verb.group(1).upper()} {', '.join(tables)} tanpa user_id — wajar untuk cron/admin/lookup by token, BUG kalau id-nya dari request user"))
 
 
@@ -231,11 +241,14 @@ def main() -> int:
     as_json = "--json" in sys.argv
     findings: list[Finding] = []
     routes: list[dict] = []
-    if os.path.exists(WORKER):
-        src = open(WORKER, encoding="utf-8").read()
-        routes = check_routes(src, findings)
-        check_sql(src, findings)
-        check_error_leaks(src, WORKER, findings)
+    sources = {f: open(f, encoding="utf-8").read() for f in worker_files()}
+    all_funcs: dict[str, tuple[int, str]] = {}
+    for src in sources.values():
+        all_funcs.update(split_functions(src))
+    for f, src in sources.items():
+        routes += check_routes(src, f, all_funcs, findings)
+        check_sql(src, f, findings)
+        check_error_leaks(src, f, findings)
     files = tracked_files()
     check_secrets(files, findings)
     check_frontend(files, findings)
