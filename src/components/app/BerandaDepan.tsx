@@ -1,146 +1,96 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronRight, Globe, Headphones, Info, Loader2, X } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { ArrowLeft, Check, ChevronRight, Globe, Headphones, Info, Lightbulb, Loader2, X } from 'lucide-react';
 import { getPublicContact, type PublicContact } from '@/lib/services/publicContactService';
 import { EMAIL_RESMI } from '@/lib/kontak';
 import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/AppEntrance';
 import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
 import { StatusBarShield } from '@/components/app/AppTopBand';
 import { DAFTAR_BAHASA, setBahasa, t, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
+import type { ARTIKEL_DEPAN, KunciDepan } from '@/lib/bahasa/artikelDepan';
 import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import { cn } from '@/lib/utils';
 
 type Banner = {
-  url: string;
+  kunci: KunciDepan;
+  gambarHp: string;
+  gambarTablet: string;
   latar: string;
   warnaTombol: string;
-  aksen: string;
+  label: Record<Bahasa, string>;
   judul: Record<Bahasa, string>;
   sub: Record<Bahasa, string>;
-  tombol: Record<Bahasa, string>;
-  isi: Record<Bahasa, string[]>;
 };
-const LIHAT = { id: 'Lihat', en: 'See more', zh: '查看' };
 const BACA = { id: 'Baca', en: 'Read', zh: '阅读' };
+const COBA = { id: 'Coba sekarang', en: 'Try it now', zh: '现在试试' };
+const GAGAL_MUAT = { id: 'Artikelnya belum bisa dimuat. Coba lagi', en: 'The article could not be loaded. Try again', zh: '文章暂时无法加载，请重试' };
 const BANNER: Banner[] = [
   {
-    url: '/',
-    isi: {
-      id: [
-        'Catat pemasukan dan pengeluaran dalam hitungan detik, lengkap dengan kategori.',
-        'Pantau saldo semua rekening bank, dompet digital, dan uang tunai di satu tempat.',
-        'Ada juga tabungan, investasi, utang-piutang, dan kartu kredit.',
-        'Tanya Leo, asisten AI, soal keuanganmu kapan saja.',
-        'Tetap bisa mencatat tanpa internet; datanya terkirim otomatis begitu online.',
-      ],
-      en: [
-        'Record income and spending in seconds, with categories.',
-        'Follow the balance of every bank account, e-wallet and cash in one place.',
-        'Savings, investments, debts and credit cards are covered too.',
-        'Ask Leo, the AI assistant, about your money any time.',
-        'Keep recording offline; entries sync automatically once you are back online.',
-      ],
-      zh: [
-        '几秒钟即可记录收入和支出，并分类整理。',
-        '在一个地方查看所有银行账户、电子钱包和现金的余额。',
-        '还包括储蓄、投资、借贷和信用卡。',
-        '随时向 AI 助手 Leo 询问你的财务问题。',
-        '没有网络也能记账，联网后自动同步。',
-      ],
-    },
+    kunci: 'uang',
+    gambarHp: '/images/ikon/depan/uang-hp.webp',
+    gambarTablet: '/images/ikon/depan/uang-tablet.webp',
     warnaTombol: '#1E3A8A',
-    tombol: LIHAT,
-    latar: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #38BDF8 100%)',
-    aksen: '#93C5FD',
-    judul: { id: 'Catat keuangan tanpa ribet', en: 'Money tracking, made easy', zh: '轻松记账' },
-    sub: { id: 'Lihat semua fitur Leosiqra', en: 'See everything Leosiqra can do', zh: '查看 Leosiqra 全部功能' },
+    latar: '#1E40AF',
+    label: { id: 'CATAT UANG', en: 'MONEY', zh: '记账' },
+    judul: { id: 'Baru gajian, kok udah tipis?', en: 'Just got paid, already broke?', zh: '刚发工资，钱去哪了？' },
+    sub: { id: 'Cari tahu uangmu lari ke mana', en: 'Find out where your money went', zh: '看看你的钱花在了哪里' },
   },
   {
-    url: '/catatan-keuangan-harian',
-    isi: {
-      id: [
-        'Catat langsung setelah bertransaksi, selagi masih ingat.',
-        'Pakai Input Cepat dari layar utama HP supaya mencatat cukup beberapa ketukan.',
-        'Cek rekap harian di malam hari untuk melihat ke mana uangmu pergi.',
-        'Mulai dari yang kecil: yang penting rutin, bukan sempurna.',
-      ],
-      en: [
-        'Record right after you spend, while you still remember.',
-        'Use Input Cepat from your home screen so it takes just a few taps.',
-        'Check the daily summary at night to see where your money went.',
-        'Start small: being consistent matters more than being perfect.',
-      ],
-      zh: [
-        '消费后立即记录，趁还记得。',
-        '使用主屏幕上的 Input Cepat，几下点击即可完成记录。',
-        '晚上查看每日汇总，了解钱花在了哪里。',
-        '从小处开始：坚持比完美更重要。',
-      ],
-    },
+    kunci: 'harian',
+    gambarHp: '/images/ikon/depan/harian-hp.webp',
+    gambarTablet: '/images/ikon/depan/harian-tablet.webp',
     warnaTombol: '#047857',
-    tombol: BACA,
-    latar: 'linear-gradient(135deg, #065F46 0%, #059669 55%, #34D399 100%)',
-    aksen: '#A7F3D0',
-    judul: { id: 'Biasakan catat tiap hari', en: 'Build a daily money habit', zh: '养成每天记账的习惯' },
-    sub: { id: 'Cara mulai catatan keuangan harian', en: 'How to start a daily money log', zh: '如何开始每日记账' },
+    latar: '#065F46',
+    label: { id: 'KEBIASAAN', en: 'HABIT', zh: '习惯' },
+    judul: { id: 'Kopi 25 ribu, setahun Rp6,6\u00a0juta', en: 'Workday coffee, Rp6.6 million a year', zh: '工作日一杯咖啡，一年 660 万盾' },
+    sub: { id: 'Jajan kecil yang jarang dihitung', en: 'The small treats nobody adds up', zh: '那些没人细算的小开销' },
   },
   {
-    url: '/olahragaku',
-    isi: {
-      id: [
-        'Olahragaku adalah layanan Leosiqra untuk mencatat olahraga harianmu.',
-        'Catat jenis gerakan dan durasinya, lalu lihat kebiasaanmu dari hari ke hari.',
-        'Buka dari menu Layanan Lainnya sesudah masuk ke Leosiqra.',
-      ],
-      en: [
-        'Olahragaku is the Leosiqra service for logging your daily workouts.',
-        'Record exercises and how long you did them, then follow your habit day by day.',
-        'Open it from Other Services after you log in to Leosiqra.',
-      ],
-      zh: [
-        'Olahragaku 是 Leosiqra 的运动记录服务。',
-        '记录运动项目和时长，逐日查看你的运动习惯。',
-        '登录 Leosiqra 后，从“其他服务”打开。',
-      ],
-    },
+    kunci: 'olahraga',
+    gambarHp: '/images/ikon/depan/olahraga-hp.webp',
+    gambarTablet: '/images/ikon/depan/olahraga-tablet.webp',
     warnaTombol: '#C2410C',
-    tombol: LIHAT,
-    latar: 'linear-gradient(135deg, #9A3412 0%, #EA580C 55%, #FBBF24 100%)',
-    aksen: '#FED7AA',
-    judul: { id: 'Olahragaku', en: 'Olahragaku', zh: 'Olahragaku 运动' },
-    sub: { id: 'Catat olahraga harianmu juga', en: 'Log your daily workouts too', zh: '也来记录每日运动' },
+    latar: '#9A3412',
+    label: { id: 'OLAHRAGAKU', en: 'OLAHRAGAKU', zh: 'OLAHRAGAKU' },
+    judul: { id: 'Niat olahraga cuma kuat 3 hari?', en: 'Workout plans gone by day three?', zh: '运动总是三天打鱼？' },
+    sub: { id: 'Buka, latihan hari ini sudah ada', en: 'Open it, today’s workout is ready', zh: '打开就有今天的训练' },
   },
   {
-    url: '/panduan/aplikasi-pencatat-pengeluaran',
-    isi: {
-      id: [
-        'Pilih aplikasi yang mudah dipakai setiap hari; kalau ribet, kebiasaan mencatat cepat berhenti.',
-        'Pastikan datamu aman: ada kunci aplikasi, kata sandi, dan tidak meminta PIN bank.',
-        'Cari yang bisa mencatat banyak rekening dan tetap jalan tanpa internet.',
-        'Pakai kategori yang sederhana dulu, lalu rapikan sambil jalan.',
-      ],
-      en: [
-        'Pick an app that is easy to use daily; if it is a hassle, the habit fades fast.',
-        'Make sure your data is safe: an app lock, a password, and it never asks for your bank PIN.',
-        'Look for one that handles many accounts and still works offline.',
-        'Start with simple categories and refine them as you go.',
-      ],
-      zh: [
-        '选择每天都方便使用的应用；太麻烦的话，记账习惯很快就会中断。',
-        '确保数据安全：有应用锁和密码，并且从不索要银行 PIN。',
-        '选择支持多个账户、离线也能使用的应用。',
-        '先用简单的分类，之后再慢慢调整。',
-      ],
-    },
+    kunci: 'panduan',
+    gambarHp: '/images/ikon/depan/panduan-hp.webp',
+    gambarTablet: '/images/ikon/depan/panduan-tablet.webp',
     warnaTombol: '#6D28D9',
-    tombol: BACA,
-    latar: 'linear-gradient(135deg, #581C87 0%, #7C3AED 55%, #C084FC 100%)',
-    aksen: '#E9D5FF',
-    judul: { id: 'Panduan pencatat pengeluaran', en: 'Expense tracking guide', zh: '支出记录指南' },
-    sub: { id: 'Tips memilih & memakai aplikasinya', en: 'Tips to pick and use one well', zh: '选择和使用的技巧' },
+    latar: '#581C87',
+    label: { id: 'PANDUAN', en: 'GUIDE', zh: '指南' },
+    judul: { id: 'Jangan asal pilih aplikasi keuangan', en: 'Don’t pick just any money app', zh: '记账应用别随便选' },
+    sub: { id: '5 hal yang perlu dicek dulu', en: '5 things to check first', zh: '先检查这 5 点' },
   },
 ];
+
+let artikel: typeof ARTIKEL_DEPAN | null = null;
+let unduhan: Promise<void> | null = null;
+let gagalMuat = false;
+const pendengar = new Set<() => void>();
+const kabarkan = () => pendengar.forEach((cb) => cb());
+const muatArtikel = () => {
+  unduhan ??= import('@/lib/bahasa/artikelDepan').then(
+    (m) => {
+      artikel = m.ARTIKEL_DEPAN;
+      gagalMuat = false;
+      kabarkan();
+    },
+    () => {
+      unduhan = null;
+      gagalMuat = true;
+      kabarkan();
+    },
+  );
+};
+const pantau = (cb: () => void) => {
+  pendengar.add(cb);
+  return () => void pendengar.delete(cb);
+};
 
 export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactNode }) {
   const b = useBahasa();
@@ -236,82 +186,15 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
   );
 }
 
-function GambarBanner({ jenis, aksen }: { jenis: number; aksen: string }) {
-  const p = { fill: '#FFFFFF' };
+function GambarBanner({ x }: { x: Banner }) {
   return (
-    <svg aria-hidden viewBox="0 0 170 150" className="absolute bottom-0 right-1 h-[88%] w-auto">
-      {jenis === 0 && (
-        <g>
-          <rect x="52" y="14" width="78" height="136" rx="14" fill="#0F172A" fillOpacity="0.25" />
-          <rect x="58" y="20" width="66" height="124" rx="10" {...p} fillOpacity="0.95" />
-          <rect x="66" y="30" width="34" height="6" rx="3" fill={aksen} />
-          <rect x="66" y="42" width="50" height="10" rx="3" fill="#1E3A8A" fillOpacity="0.85" />
-          <rect x="68" y="96" width="9" height="24" rx="2" fill="#2563EB" />
-          <rect x="82" y="82" width="9" height="38" rx="2" fill="#38BDF8" />
-          <rect x="96" y="70" width="9" height="50" rx="2" fill="#1E3A8A" />
-          <polyline points="66,78 80,70 92,62 112,52" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="30" cy="108" r="20" fill="#FBBF24" />
-          <circle cx="30" cy="108" r="14" fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="2" />
-          <text x="30" y="113" textAnchor="middle" fontSize="13" fontWeight="800" fill="#92400E">Rp</text>
-          <circle cx="146" cy="40" r="12" fill="#FBBF24" fillOpacity="0.9" />
-          <path d="M136 120 C 146 98, 164 96, 170 100 C 164 116, 150 124, 136 120 Z" fill="#A7F3D0" />
-        </g>
-      )}
-      {jenis === 1 && (
-        <g>
-          <rect x="34" y="24" width="112" height="112" rx="16" {...p} fillOpacity="0.95" />
-          <rect x="34" y="24" width="112" height="28" rx="14" fill="#065F46" />
-          <rect x="34" y="40" width="112" height="12" fill="#065F46" />
-          <rect x="58" y="14" width="8" height="20" rx="4" fill="#FFFFFF" />
-          <rect x="114" y="14" width="8" height="20" rx="4" fill="#FFFFFF" />
-          {[0, 1, 2, 3].map((r) =>
-            [0, 1, 2, 3].map((c) => {
-              const x = 46 + c * 24;
-              const y = 60 + r * 18;
-              const centang = r * 4 + c < 11;
-              return centang ? (
-                <g key={`${r}${c}`}>
-                  <rect x={x} y={y} width="18" height="13" rx="4" fill="#34D399" />
-                  <path d={`M${x + 5} ${y + 7} l3 3 l6 -6`} stroke="#FFFFFF" strokeWidth="2" fill="none" strokeLinecap="round" />
-                </g>
-              ) : (
-                <rect key={`${r}${c}`} x={x} y={y} width="18" height="13" rx="4" fill="#D1FAE5" />
-              );
-            }),
-          )}
-          <path d="M140 128 C 150 104, 168 102, 170 106 C 166 122, 154 132, 140 128 Z" fill="#FDE68A" />
-        </g>
-      )}
-      {jenis === 2 && (
-        <g>
-          <rect x="20" y="70" width="110" height="10" rx="5" fill="#FFFFFF" fillOpacity="0.9" />
-          <rect x="28" y="48" width="16" height="54" rx="6" fill="#7C2D12" />
-          <rect x="44" y="56" width="10" height="38" rx="4" fill="#9A3412" />
-          <rect x="106" y="48" width="16" height="54" rx="6" fill="#7C2D12" />
-          <rect x="96" y="56" width="10" height="38" rx="4" fill="#9A3412" />
-          <polyline points="8,124 50,124 62,108 74,140 86,116 98,124 160,124" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M132 8 L142 30 L152 8 Z" fill="#2563EB" />
-          <circle cx="142" cy="40" r="16" fill="#FBBF24" />
-          <path d="M142 31 l3 6 l6 1 l-4.5 4 l1 6 l-5.5 -3 l-5.5 3 l1 -6 l-4.5 -4 l6 -1 Z" fill="#FFFFFF" />
-        </g>
-      )}
-      {jenis === 3 && (
-        <g>
-          <path d="M20 46 C 46 36, 70 38, 86 50 L 86 132 C 70 120, 46 118, 20 128 Z" {...p} fillOpacity="0.95" />
-          <path d="M152 46 C 126 36, 102 38, 86 50 L 86 132 C 102 120, 126 118, 152 128 Z" fill="#EDE9FE" />
-          {[0, 1, 2, 3].map((i) => (
-            <g key={i}>
-              <rect x="32" y={60 + i * 14} width="42" height="4" rx="2" fill="#7C3AED" fillOpacity="0.45" />
-              <rect x="98" y={60 + i * 14} width="42" height="4" rx="2" fill="#7C3AED" fillOpacity="0.3" />
-            </g>
-          ))}
-          <circle cx="132" cy="102" r="20" fill="none" stroke="#FFFFFF" strokeWidth="6" />
-          <circle cx="132" cy="102" r="14" fill="#FFFFFF" fillOpacity="0.35" />
-          <rect x="146" y="116" width="8" height="26" rx="4" transform="rotate(-45 150 129)" fill="#FFFFFF" />
-          <path d="M40 18 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z" fill="#FDE68A" />
-        </g>
-      )}
-    </svg>
+    <>
+      <picture>
+        <source media="(min-width: 768px)" srcSet={x.gambarTablet} />
+        <img src={x.gambarHp} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover object-right" />
+      </picture>
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/25 via-black/5 to-transparent" />
+    </>
   );
 }
 
@@ -326,6 +209,7 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
   };
 
   useEffect(() => {
+    muatArtikel();
     const id = setInterval(() => {
       const el = ref.current;
       if (!el || disentuh.current || document.visibilityState !== 'visible') return;
@@ -348,24 +232,19 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
         {BANNER.map((x, i) => (
           <button
             type="button"
-            key={x.url}
+            key={x.kunci}
             onClick={() => onBuka(i)}
-            className="relative aspect-[7/3.3] text-left max-h-[190px] w-[calc(100%-12px)] shrink-0 snap-center overflow-hidden rounded-[24px] text-white shadow-lg shadow-blue-900/15"
+            className="relative flex min-h-[178px] w-[calc(100%-12px)] shrink-0 snap-center flex-col overflow-hidden rounded-[24px] text-left text-white shadow-lg shadow-blue-900/15 md:min-h-[clamp(200px,30vh,270px)] md:rounded-[30px]"
             style={{ background: x.latar }}
           >
-            <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 350 165" preserveAspectRatio="xMaxYMid slice">
-              <circle cx="300" cy="20" r="90" fill="#FFFFFF" fillOpacity="0.09" />
-              <circle cx="330" cy="170" r="70" fill={x.aksen} fillOpacity="0.2" />
-              <path d="M0 140 C 90 112, 170 170, 350 128 L 350 165 L 0 165 Z" fill="#FFFFFF" fillOpacity="0.08" />
-            </svg>
-            <GambarBanner jenis={i} aksen={x.aksen} />
-            <div className="relative flex h-full max-w-[56%] flex-col justify-between p-4">
-              <span className="w-fit rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide">LEOSIQRA</span>
-              <div>
-                <p className="fs-17 font-extrabold leading-snug">{x.judul[b]}</p>
-                <p className="mt-1 fs-11 font-medium leading-snug text-white/85">{x.sub[b]}</p>
-                <span className="mt-2.5 inline-flex items-center gap-0.5 rounded-full bg-white px-3 py-1 fs-11 font-bold" style={{ color: x.warnaTombol }}>
-                  {x.tombol[b]} <ChevronRight size={13} />
+            <GambarBanner x={x} />
+            <div className="relative flex max-w-[56%] grow flex-col justify-between gap-2 py-4 pl-4 pr-1 md:max-w-[58%] md:gap-0 md:justify-center md:p-9">
+              <span className="w-fit rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide md:px-3 md:py-1 md:fs-11">{x.label[b]}</span>
+              <div className="md:mt-4">
+                <p className="text-balance fs-17 font-extrabold leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,0.35)] md:fs-28">{x.judul[b]}</p>
+                <p className="mt-1 fs-11 font-medium leading-snug text-white/95 [text-shadow:0_1px_5px_rgba(0,0,0,0.5)] md:mt-2 md:fs-15">{x.sub[b]}</p>
+                <span className="mt-2 inline-flex items-center gap-0.5 rounded-full bg-white px-3 py-1 fs-11 font-bold md:mt-4 md:px-5 md:py-2 md:fs-14" style={{ color: x.warnaTombol }}>
+                  {BACA[b]} <ChevronRight size={13} />
                 </span>
               </div>
             </div>
@@ -374,7 +253,7 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
       </div>
       <div className="mt-2.5 flex justify-center gap-1.5" aria-hidden>
         {BANNER.map((x, i) => (
-          <span key={x.url} className={cn('h-1.5 rounded-full transition-all', i === aktif ? 'w-5 bg-[#1E3A8A] dark:bg-blue-300' : 'w-1.5 bg-slate-300 dark:bg-white/20')} />
+          <span key={x.kunci} className={cn('h-1.5 rounded-full transition-all', i === aktif ? 'w-5 bg-[#1E3A8A] dark:bg-blue-300' : 'w-1.5 bg-slate-300 dark:bg-white/20')} />
         ))}
       </div>
     </div>
@@ -428,11 +307,11 @@ function Lembar({ judul, tutup, onTutup, children }: { judul: string; tutup: str
   );
 }
 
-function HalamanInfo({ judul, onTutup, kembali, children }: { judul: string; onTutup: () => void; kembali: string; children: ReactNode }) {
+function HalamanInfo({ judul, onTutup, kembali, lebar, children }: { judul: string; onTutup: () => void; kembali: string; lebar?: boolean; children: ReactNode }) {
   return (
     <div className="fixed inset-0 z-[10001] overflow-y-auto" role="dialog" aria-modal="true" aria-label={judul}>
       <EntranceBackdrop className="fixed" />
-      <div className="relative mx-auto flex min-h-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+14px)]">
+      <div className={cn('relative mx-auto flex min-h-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+14px)]', lebar && 'md:max-w-3xl')}>
         <div className="relative flex h-11 items-center justify-center">
           <button
             type="button"
@@ -452,25 +331,54 @@ function HalamanInfo({ judul, onTutup, kembali, children }: { judul: string; onT
 
 function InfoBanner({ b, i, onTutup }: { b: Bahasa; i: number; onTutup: () => void }) {
   const x = BANNER[i];
+  const isi = useSyncExternalStore(
+    pantau,
+    () => artikel,
+    () => null,
+  );
+  const gagal = useSyncExternalStore(
+    pantau,
+    () => gagalMuat,
+    () => false,
+  );
+  useEffect(() => {
+    muatArtikel();
+  }, []);
+  const a = isi?.[x.kunci][b];
   return (
-    <HalamanInfo judul={x.judul[b]} onTutup={onTutup} kembali={t(b, 'kembali')}>
-      <div className="relative mt-4 aspect-[7/3.3] overflow-hidden rounded-[24px] text-white" style={{ background: x.latar }}>
-        <GambarBanner jenis={i} aksen={x.aksen} />
-        <div className="relative max-w-[56%] p-4">
-          <span className="rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide">LEOSIQRA</span>
-          <p className="mt-3 fs-17 font-extrabold leading-snug">{x.judul[b]}</p>
+    <HalamanInfo judul="Leosiqra" onTutup={onTutup} kembali={t(b, 'kembali')} lebar>
+      <div className="relative mt-4 flex aspect-[7/3.6] shrink-0 flex-col justify-end overflow-hidden rounded-[24px] text-white md:aspect-[3/1] md:rounded-[30px]" style={{ background: x.latar }}>
+        <GambarBanner x={x} />
+        <div className="relative max-w-[56%] py-4 pl-4 pr-1 md:p-8">
+          <span className="rounded-full bg-white/20 px-2 py-0.5 fs-9 font-extrabold tracking-wide md:px-3 md:py-1 md:fs-11">{x.label[b]}</span>
+          <h1 className="mt-3 text-balance fs-19 font-extrabold leading-snug md:fs-28">{x.judul[b]}</h1>
         </div>
       </div>
-      <p className="mt-5 fs-15 font-semibold text-slate-700 dark:text-slate-200">{x.sub[b]}</p>
-      <ul className="mt-3 space-y-2.5">
-        {x.isi[b].map((baris) => (
-          <li key={baris} className="flex gap-3 rounded-2xl bg-white/85 px-4 py-3 fs-14 leading-relaxed text-slate-700 ring-1 ring-white dark:bg-white/5 dark:text-slate-200 dark:ring-white/10">
-            <Check size={18} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            {baris}
-          </li>
-        ))}
-      </ul>
-      <button type="button" onClick={onTutup} className="mt-auto flex h-12 w-full items-center justify-center rounded-2xl bg-[#1E3A8A] fs-15 font-bold text-white dark:bg-blue-600">
+      {a ? (
+        <article className="mb-7 mt-5">
+          <p className="fs-15 font-medium leading-relaxed text-slate-800 dark:text-slate-100 md:fs-17">{a.pembuka}</p>
+          {a.bagian.map((g) => (
+            <section key={g.judul} className="mt-6">
+              <h2 className="fs-17 font-extrabold leading-snug text-slate-900 dark:text-white">{g.judul}</h2>
+              <p className="mt-1.5 fs-15 leading-relaxed text-slate-600 dark:text-slate-300">{g.isi}</p>
+            </section>
+          ))}
+          <div className="mt-7 flex gap-3 rounded-2xl bg-white/85 px-4 py-4 ring-1 ring-white dark:bg-white/5 dark:ring-white/10">
+            <Lightbulb size={20} className="mt-0.5 shrink-0 text-amber-500" />
+            <div>
+              <p className="fs-14 font-extrabold text-slate-900 dark:text-white">{COBA[b]}</p>
+              <p className="mt-1 fs-14 leading-relaxed text-slate-700 dark:text-slate-200">{a.coba}</p>
+            </div>
+          </div>
+        </article>
+      ) : gagal ? (
+        <button type="button" onClick={muatArtikel} className="my-8 fs-14 font-bold text-[#1E3A8A] dark:text-blue-200">
+          {GAGAL_MUAT[b]}
+        </button>
+      ) : (
+        <Loader2 size={22} className="mx-auto my-10 animate-spin text-slate-400" />
+      )}
+      <button type="button" onClick={onTutup} className="mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-2xl bg-[#1E3A8A] fs-15 font-bold text-white dark:bg-blue-600">
         {t(b, 'kembali')}
       </button>
     </HalamanInfo>
