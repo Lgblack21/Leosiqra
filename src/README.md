@@ -73,6 +73,7 @@
 - `kamusKanvas.ts` dan `kamusOlahraga.ts` jangan diimpor langsung. Muat lewat hook di `teks.ts`.
 - Artikel tanggal merah ada di `lib/bahasa/artikelLibur.ts`, dimuat lewat `muatArtikel()`. Jangan diimpor langsung selain tipenya. Fakta baru wajib dicek dulu ke sumbernya, dan ketiga bahasa diisi bersama.
 - Bacaan banner halaman depan ada di `lib/bahasa/artikelDepan.ts`, dimuat belakangan karena `BerandaDepan` ikut di layout paling luar. Gambarnya di `public/images/ikon/depan/` (`-hp` dan `-tablet`), harus di bawah `images/ikon/` supaya tersimpan untuk mode offline.
+- Halaman kenalan Olahragaku, Usahaku, dan Input Cepat (`/layanan/…` dan pop-up di halaman depan) mengambil isi dari `lib/bahasa/layanan.ts`. Ketiganya PWA: kalau nanti masuk toko, ubah teks PWA di berkas itu. Yang dipasang di halaman Usahaku adalah aplikasi Tim (`/tim`). Di aplikasi dari toko, bagian pasang dan teks PWA tidak tampil.
 - `polaInti.ts` dipakai server juga, jadi tidak boleh mengimpor React atau nilai lewat `@/`.
 - Kalau isi persetujuan di `lib/legal/teksPrivasi.ts` berubah arti, naikkan `VERSI_IZIN` di `lib/persetujuan.ts`.
 

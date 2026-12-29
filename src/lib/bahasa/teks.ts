@@ -143,7 +143,7 @@ const ALAT: Record<Bahasa, AlatTeks> = { id: buat('id'), en: buat('en'), zh: bua
 export const teksId = ALAT.id;
 
 const SUDAH =
-  /^\/($|(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku|sehat|ladang|teduh|fokus|cerita|stiker|kanvas|cek-keuangan|peta|tim|panduan-fitur|versi|bantuan|auth|masuk|hubungi-kami|install|mulai|contoh|izinkan-ai)(\/|$))/;
+  /^\/($|(app|input-cepat|dashboard|jejak-uang|laporan|transactions|rekening|cards|budget|nama-akun|recurring|kekayaan|investment|investasi|tabungan|market-data|impor|aplikasi|ai-leosiqra|kotak-masuk|fitur|onboarding|saran|pajak-center|langganan|dompet-bersama|usahaku|olahraga|olahragaku|sehat|ladang|teduh|fokus|cerita|stiker|kanvas|cek-keuangan|peta|tim|panduan-fitur|versi|bantuan|auth|masuk|hubungi-kami|install|layanan|mulai|contoh|izinkan-ai)(\/|$))/;
 
 export const BahasaSelalu = createContext(false);
 

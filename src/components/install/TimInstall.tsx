@@ -71,6 +71,10 @@ export function TimInstall() {
     if (isStandaloneDisplay() || isNativeApp()) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlatform(detectPlatform() === 'ios' ? 'ios' : 'android');
+    if (new URLSearchParams(window.location.search).get('install') === '1') {
+      setGuide(true);
+      return;
+    }
     let snoozed = false;
     try {
       snoozed = Date.now() - Number(localStorage.getItem(SNOOZE_KEY) || 0) < SNOOZE_MS;

@@ -78,7 +78,7 @@ const KAMUS = {
   },
   pakaiBio: { id: 'Pakai {bio}', en: 'Use {bio}', zh: '使用{bio}' },
   layananLain: { id: 'Layanan Lainnya', en: 'Other Services', zh: '其他服务' },
-  segera: { id: 'Buka dari dalam aplikasi', en: 'Open them inside the app', zh: '登录后在应用内使用' },
+  segera: { id: 'Ketuk untuk kenalan', en: 'Tap to learn more', zh: '点击了解详情' },
   tentang: { id: 'Tentang Leosiqra', en: 'About Leosiqra', zh: '关于 Leosiqra' },
   tentangIsi: {
     id: 'Leosiqra adalah aplikasi pencatat keuangan pribadi: catat transaksi, pantau saldo semua rekening, tabungan, investasi, utang-piutang, dan tanya Leo, asisten AI-nya. Leosiqra bukan bank dan bukan layanan pembayaran, jadi tidak memegang uangmu.',

@@ -10,6 +10,7 @@ import { LandingFooter } from '@/components/LandingFooter';
 import { InstallAnimation, APP_INFO, type InstallApp } from '@/components/install/InstallAnimation';
 import { BantuanBlokir } from '@/components/install/BantuanBlokir';
 import { LANGKAH_APK, QrPasang, TombolUnduhApk } from '@/components/install/UnduhAplikasi';
+import { LayananLain } from '@/components/layanan/LayananLain';
 import { Kaya } from '@/components/situs/Kaya';
 import { useInstallPrompt, detectPlatform, isInAppBrowser, isNativeApp, type Platform } from '@/lib/pwaInstall';
 import { cn } from '@/lib/utils';
@@ -307,6 +308,8 @@ export default function InstallPage() {
               <InstallAnimation key={`${tutorialApp}-${platform}`} platform={platform} app={tutorialApp} />
             </div>
           </section>
+
+          <LayananLain className="lp-card rounded-[28px] p-6 sm:p-9" />
 
           <section className="lp-card rounded-[28px] p-6 sm:p-9">
             <h2 className="font-serif text-3xl">{tr('Kalau ada kendala')}</h2>
