@@ -1,6 +1,6 @@
 export const SUMBER = ["situs", "cloudflare", "github", "email"] as const;
 export type Sumber = (typeof SUMBER)[number];
-export type Alarm = { sumber: Sumber; judul: string; baris: string[]; genting?: boolean };
+export type Alarm = { sumber: Sumber; judul: string; baris: string[]; genting?: boolean; tombolPin?: boolean };
 
 export const polos = (teks: unknown, maks = 120) =>
   String(teks ?? "")

@@ -1,6 +1,7 @@
 import { type Env } from "../dasar/env";
 import { type DiscordRow, discordRow } from "./discord";
 import { json } from "../dasar/http";
+import { handlePinDiscord } from "../keamanan/pin-discord";
 import { DISCORD_API } from "../notifikasi/telegram";
 import { promoHistoryLoad, promoHistorySave } from "./riwayat";
 import { nowIso } from "../dasar/umum";
@@ -56,6 +57,10 @@ export async function handlePromoDiscordInteractions(request: Request, env: Env)
   if (!isAdmin && !owners.includes(uid)) return reply("Hanya admin server yang bisa memakai tombol ini.", true);
 
   const cid = String(it.data?.custom_id ?? "");
+  if (cid.startsWith("p:")) {
+    const kotak = (it.data?.components ?? []).flatMap((baris) => baris.components ?? []);
+    return handlePinDiscord(env, { jenis: it.type, id: cid, uid, isian: Object.fromEntries(kotak.map((k) => [k.custom_id ?? "", String(k.value ?? "")])) });
+  }
   const rows = (it.message?.components ?? []).map((row) => ({ ...row, components: row.components.map((b) => ({ ...b })) }));
   const editButtons = async (next: DiscordRow[]) => {
     if (!it.channel_id || !it.message?.id || !env.DISCORD_BOT_TOKEN) return;

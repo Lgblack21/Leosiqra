@@ -5,6 +5,7 @@ const API = "https://api.cloudflare.com/client/v4";
 const TUMPANG_MS = 15 * 60_000;
 const MAKS_HALAMAN = 4;
 const MAKS_BARIS = 12;
+const MUNDUR_MS = 7 * 86_400_000;
 
 export type SambunganCloudflare = { token: string; akun: string };
 export type PosisiCloudflare = { sampai: number; sudah: string[] };
@@ -66,6 +67,19 @@ export const sambungkanCloudflare = async (token: string): Promise<SambunganClou
   return sambungan;
 };
 
+export const cekMasaToken = async (s: SambunganCloudflare): Promise<number | null | undefined> => {
+  for (const jalur of ["/user/tokens/verify", `/accounts/${s.akun}/tokens/verify`]) {
+    const jawaban = await fetch(`${API}${jalur}`, { headers: { authorization: `Bearer ${s.token}` } });
+    if (!jawaban.ok) continue;
+    const { result } = (await jawaban.json()) as { result?: { status?: string; expires_on?: string } };
+    if (!result?.status) continue;
+    if (!result.expires_on) return null;
+    const habis = Date.parse(result.expires_on);
+    return Number.isFinite(habis) ? habis : undefined;
+  }
+  return undefined;
+};
+
 const LEWAT: Record<string, string> = { dash: "dashboard", api_token: "token API", api_key: "API key", oauth: "aplikasi terhubung", api: "dashboard" };
 const MASUK = /log.?in/i;
 const KUNCI = /token|api.?key|secret|member|role|2fa|two.?factor|password|email address|sso/i;
@@ -111,7 +125,7 @@ const alarmAktivitas = (daftar: Kejadian[]): Alarm | null => {
 
 export const periksaCloudflare = async (s: SambunganCloudflare, posisi: PosisiCloudflare | undefined, sekarang: number) => {
   if (!posisi) return { posisi: { sampai: sekarang, sudah: [] }, alarm: [] as Alarm[] };
-  const sejak = posisi.sampai - TUMPANG_MS;
+  const sejak = Math.max(posisi.sampai - TUMPANG_MS, sekarang - MUNDUR_MS);
   const sudah = new Set(posisi.sudah);
   const kejadian: Kejadian[] = [];
   let kursor: string | null = null;
