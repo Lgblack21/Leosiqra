@@ -10,7 +10,7 @@ type Sumber = 'situs' | 'cloudflare' | 'github' | 'email';
 type Status = {
   discord: boolean;
   cloudflareTersambung: boolean;
-  status: Record<Sumber, { diterima: number | null; galat: string | null }> | null;
+  status: Record<Sumber, { diterima: number | null; galat: string | null }> & { habisCloudflare?: number | null } | null;
 };
 type Kunci = { alamatGithub: string; kunciGithub: string; alamatEmail: string };
 type Pesan = { baik: boolean; teks: string } | null;
@@ -21,6 +21,7 @@ const PENERUSAN_GMAIL = 'https://mail.google.com/mail/u/0/#settings/fwdandpop';
 const SARINGAN_GMAIL = 'from:(noreply@github.com OR support@github.com OR noreply@notify.cloudflare.com)';
 
 const waktu = (ms: number) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
+const tanggal = (ms: number) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(ms);
 const TOMBOL = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold disabled:opacity-50';
 const GELAP = `${TOMBOL} bg-slate-900 text-white hover:bg-slate-800`;
 const TERANG = `${TOMBOL} border border-slate-200 bg-white text-slate-600 hover:bg-slate-50`;
@@ -82,11 +83,27 @@ const Tautan = ({ href, children }: { href: string; children: ReactNode }) => (
 
 const Langkah = ({ children }: { children: ReactNode }) => <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">{children}</ol>;
 
+function MasaToken({ habis }: { habis?: number | null }) {
+  const [sekarang] = useState(() => Date.now());
+  const hari = typeof habis === 'number' ? Math.ceil((habis - sekarang) / 86_400_000) : null;
+  const aman = hari !== null && hari > 7;
+  return (
+    <p className={cn('rounded-xl p-3 text-sm font-semibold', aman ? 'bg-slate-50 text-slate-700' : 'bg-amber-50 text-amber-800')}>
+      {typeof habis === 'number'
+        ? `Token berlaku sampai ${tanggal(habis)} (${hari} hari lagi). Discord mengingatkan 7 hari dan 1 hari sebelum habis.`
+        : habis === null
+          ? 'Token ini permanen, tidak punya tanggal habis. Ganti dengan token baru yang TTL-nya diisi.'
+          : 'Tanggal habis token belum terbaca. Dicek lagi otomatis besok.'}
+    </p>
+  );
+}
+
 export default function AdminAlarmPage() {
   const [data, setData] = useState<Status | null>(null);
   const [kunci, setKunci] = useState<Kunci | null>(null);
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
+  const [ganti, setGanti] = useState(false);
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [pesan, setPesan] = useState<Pesan>(null);
 
@@ -108,7 +125,10 @@ export default function AdminAlarmPage() {
     try {
       const hasil = await cloudflareApi<Partial<Kunci>>('/api/admin/alarm', { method: 'POST', json: { aksi, password, token: token.trim() } });
       if (aksi === 'buka') setKunci(hasil as Kunci);
-      if (aksi === 'sambung-cloudflare') setToken('');
+      if (aksi === 'sambung-cloudflare') {
+        setToken('');
+        setGanti(false);
+      }
       setPesan({ baik: true, teks: berhasil });
       await muat();
     } catch (e) {
@@ -172,16 +192,26 @@ export default function AdminAlarmPage() {
             keterangan={galat ? 'Bermasalah' : cloudflareAktif ? `Dicek ${waktu(diterima('cloudflare') ?? Date.now())}` : 'Belum tersambung'}
           >
             {galat && <p className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">{galat}</p>}
-            {cloudflareAktif ? (
-              <button type="button" onClick={() => jalankan('putus-cloudflare', 'Sambungan Cloudflare diputus.')} disabled={sibuk !== null} className={TERANG}>
-                {putar('putus-cloudflare')} Putuskan
-              </button>
-            ) : (
+            {cloudflareAktif && (
+              <>
+                <MasaToken habis={data.status?.habisCloudflare} />
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" aria-expanded={ganti} onClick={() => setGanti(!ganti)} className={TERANG}>
+                    {ganti ? 'Batal ganti' : 'Ganti token'}
+                  </button>
+                  <button type="button" onClick={() => jalankan('putus-cloudflare', 'Sambungan Cloudflare diputus.')} disabled={sibuk !== null} className={TERANG}>
+                    {putar('putus-cloudflare')} Putuskan
+                  </button>
+                </div>
+              </>
+            )}
+            {(!cloudflareAktif || ganti) && (
               <>
                 <Langkah>
-                  <li>Buka halaman token. Izinnya sudah terisi: Account Settings, Read.</li>
-                  <li>Cek izinnya cuma satu itu, lalu Continue to summary dan Create Token.</li>
-                  <li>Salin token, tempel di sini. Token ini hanya bisa membaca.</li>
+                  <li>Buka halaman token. Izinnya sudah terisi: Account Settings, Read. Cek izinnya cuma satu itu.</li>
+                  <li>Di bagian TTL, isi End Date, misalnya satu tahun dari sekarang, supaya token tidak permanen.</li>
+                  <li>Continue to summary, lalu Create Token. Salin token dan tempel di sini. Token ini hanya bisa membaca.</li>
+                  {ganti && <li>Sesudah token baru tersimpan, hapus token lama di Cloudflare.</li>}
                 </Langkah>
                 <Tautan href={TOKEN_CLOUDFLARE}>Buat token Cloudflare</Tautan>
                 <label className="block">

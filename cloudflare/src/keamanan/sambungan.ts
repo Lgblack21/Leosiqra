@@ -61,7 +61,7 @@ export async function handleAdminAlarm(request: Request, env: Env) {
       return json({ error: error instanceof Error ? error.message : "Token tidak bisa dicek." }, { status: 400 });
     }
     await saveAppSecret(env, RAHASIA_CLOUDFLARE, JSON.stringify(sambungan), admin.email);
-    await perintahAlarm(env, { aksi: "ulang-cloudflare" });
+    await perintahAlarm(env, { aksi: "ulang-cloudflare", lanjut: true });
     await perintahAlarm(env, { aksi: "periksa-cloudflare" });
     await insertAdminLog(env, admin.email, "Sambungkan alarm Cloudflare", "Alarm keamanan", "Aktivitas akun Cloudflare dipantau", "indigo");
     return json({ ok: true });

@@ -79,7 +79,7 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 
 - Alarm keamanan memakai Durable Object `AlarmKeamanan`, bukan D1, supaya banjir percobaan masuk tidak menghabiskan jatah tulis D1. Pencatatannya selalu lewat `bolehCatat` dan `waitUntil`, jadi login tidak menunggu alarm dan lamanya jawaban tidak membocorkan email mana yang terdaftar.
 - Alarm tidak memuat email utuh, alamat IP pengunjung, isi email, atau kode. Teks dari luar (GitHub, judul email, nama perangkat) selalu lewat `polos`.
-- Kunci webhook GitHub dan alamat `alarm-…@leosiqra.com` diturunkan dari `SESSION_SECRET` (`keamanan/kunci.ts`), hanya tampil di `/admin/alarm` setelah sandi admin. Token Cloudflare hanya butuh Account Settings Read.
+- Kunci webhook GitHub dan alamat `alarm-…@leosiqra.com` diturunkan dari `SESSION_SECRET` (`keamanan/kunci.ts`), hanya tampil di `/admin/alarm` setelah sandi admin. Token Cloudflare hanya butuh Account Settings Read dan sebaiknya punya tanggal habis. Tanggalnya dicek sekali sehari di Durable Object, diingatkan 7 hari dan 1 hari sebelumnya. Token yang habis tidak dipakai memantau, dan token pengganti melanjutkan dari posisi terakhir (paling jauh 7 hari).
 - `PASSWORD_PEPPER` dan `SESSION_SECRET` jangan diganti atau dihapus. Tanpa nilai yang sama, sandi dan 2FA user tidak bisa diperiksa lagi.
 - PBKDF2 di Workers maksimal 100.000 putaran.
 - Email yang sudah terdaftar, termasuk akun Google, selalu ditolak saat daftar. Kalau bisa didaftar ulang, akunnya bisa diambil orang.

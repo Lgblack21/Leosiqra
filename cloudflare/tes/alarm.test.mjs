@@ -8,6 +8,8 @@ const s = siapkanServer({ DISCORD_BOT_TOKEN: "bot-dc", DISCORD_CHANNELS: JSON.st
 let aktivitas = [];
 let riwayat = [];
 let cloudflareMenolak = false;
+let masaToken = {};
+let cekMasa = 0;
 
 const jeda = (ms) => new Promise((lanjut) => setTimeout(lanjut, ms));
 const pesan = () => s.keluar.filter((k) => k.url === "https://discord.com/api/v10/channels/10002/messages").map((k) => JSON.parse(k.isi));
@@ -32,10 +34,17 @@ beforeEach(() => {
   aktivitas = [];
   riwayat = [];
   cloudflareMenolak = false;
+  masaToken = {};
+  cekMasa = 0;
   s.palsu = {
     "https://discord.com/": { id: "1" },
     "https://api.cloudflare.com/client/v4/": (_, { url, headers }) => {
       if (cloudflareMenolak || headers.get("authorization") !== `Bearer ${TOKEN_CF}`) return Response.json({ success: false }, { status: 403 });
+      if (url.endsWith("/user/tokens/verify")) return Response.json({ success: false }, { status: 401 });
+      if (url.endsWith("/accounts/akun1/tokens/verify")) {
+        cekMasa++;
+        return Response.json({ result: { id: "tk", status: "active", ...masaToken } });
+      }
       if (url.includes("/logs/audit")) return Response.json({ result: aktivitas, result_info: { cursor: "" } });
       if (url.includes("/alerting/")) return Response.json({ result: riwayat });
       return Response.json({ result: [{ id: "akun1" }] });
@@ -202,5 +211,51 @@ describe("Cloudflare", () => {
     assert.match((await admin.get("/api/admin/alarm")).data.status.cloudflare.galat, /Token Cloudflare ditolak/);
     assert.equal((await admin.post("/api/admin/alarm", { aksi: "putus-cloudflare", password: SANDI })).status, 200);
     assert.equal((await admin.get("/api/admin/alarm")).data.cloudflareTersambung, false);
+  });
+
+  test("masa berlaku token tampil, diingatkan sebelum habis, dan dikabarkan sekali sesudahnya", async () => {
+    const admin = await masukAdmin();
+    const sambung = async (sisaMs) => {
+      masaToken = sisaMs === null ? {} : { expires_on: new Date(Date.now() + sisaMs).toISOString() };
+      assert.equal((await admin.post("/api/admin/alarm", { aksi: "sambung-cloudflare", token: TOKEN_CF, password: SANDI })).status, 200);
+      return (await admin.get("/api/admin/alarm")).data.status;
+    };
+    const HARI = 86_400_000;
+    assert.equal((await sambung(null)).habisCloudflare, null);
+    assert.equal((await sambung(365 * HARI)).habisCloudflare, Date.parse(masaToken.expires_on));
+    const cekSebelum = cekMasa;
+    await cekCloudflare();
+    await tunggu(0);
+    assert.equal(cekMasa, cekSebelum);
+
+    await sambung(5 * HARI);
+    await cekCloudflare();
+    const ingat = await tunggu(1);
+    assert.match(ingat.content, /^⚠️ \*\*Token Cloudflare habis dalam 5 hari/);
+    assert.deepEqual(ingat.allowed_mentions, { parse: [] });
+
+    await sambung(1500);
+    assert.match((await tunggu(2)).content, /kurang dari 1 hari/);
+    await jeda(1600);
+    aktivitas = [kejadian("jeda", "Create Token", { context: "dash" }, { type: "tokens" })];
+    for (let i = 0; i < 4; i++) await cekCloudflare();
+    assert.match((await tunggu(3)).content, /^@here 🚨 \*\*Token Cloudflare sudah kedaluwarsa/);
+    assert.match((await admin.get("/api/admin/alarm")).data.status.cloudflare.galat, /kedaluwarsa/);
+
+    assert.equal((await sambung(365 * HARI)).cloudflare.galat, null);
+    assert.match((await tunggu(4)).content, /Create Token/);
+  });
+
+  test("peringatan masa berlaku dicoba lagi kalau Discord sedang gagal", async () => {
+    const admin = await masukAdmin();
+    masaToken = { expires_on: new Date(Date.now() + 3 * 86_400_000).toISOString() };
+    s.palsu["https://discord.com/"] = () => Response.json({}, { status: 500 });
+    assert.equal((await admin.post("/api/admin/alarm", { aksi: "sambung-cloudflare", token: TOKEN_CF, password: SANDI })).status, 200);
+    s.palsu["https://discord.com/"] = { id: "1" };
+    s.keluar.length = 0;
+    await cekCloudflare();
+    assert.match((await tunggu(1)).content, /habis dalam 3 hari/);
+    await cekCloudflare();
+    await tunggu(1);
   });
 });

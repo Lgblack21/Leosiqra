@@ -3,18 +3,18 @@ import { type Env } from "../dasar/env";
 import { json } from "../dasar/http";
 import { readAppSecret } from "../dasar/rahasia-aplikasi";
 import { discordChannels, discordPost } from "../notifikasi/telegram";
-import { type Alarm, type Sumber, SUMBER, tulisAlarm } from "./pesan";
-import { bacaSambunganCloudflare, periksaCloudflare, RAHASIA_CLOUDFLARE, type PosisiCloudflare } from "./cloudflare";
+import { type Alarm, jamWib, type Sumber, SUMBER, tulisAlarm } from "./pesan";
+import { bacaSambunganCloudflare, cekMasaToken, periksaCloudflare, RAHASIA_CLOUDFLARE, type PosisiCloudflare, type SambunganCloudflare } from "./cloudflare";
 
 export type Hitungan = { kunci: string; batas: number; alarm: Alarm };
-export type StatusAlarm = Record<Sumber, { diterima: number | null; galat: string | null }>;
+export type StatusAlarm = Record<Sumber, { diterima: number | null; galat: string | null }> & { habisCloudflare?: number | null };
 type PerintahAlarm =
   | { aksi: "hitung"; hitungan: Hitungan[] }
   | { aksi: "terima"; sumber: Sumber; alarm: Alarm | null }
   | { aksi: "tes" }
   | { aksi: "status" }
   | { aksi: "periksa-cloudflare" }
-  | { aksi: "ulang-cloudflare" };
+  | { aksi: "ulang-cloudflare"; lanjut?: boolean };
 
 type Simpanan = {
   get<T>(kunci: string): Promise<T | undefined>;
@@ -24,12 +24,15 @@ type Simpanan = {
   setAlarm(waktu: number): Promise<void>;
   getAlarm(): Promise<number | null>;
 };
+type MasaToken = { habis?: number | null; dicek: number; kabar: number | null };
 type Catatan = { mulai: number; jumlah: number; bisu: number };
 
 const JENDELA_MS = 15 * 60_000;
 const BISU_MS = 60 * 60_000;
 const MAKS_PER_JAM = 20;
 const GAGAL_SEBELUM_KABAR = 3;
+const HARI_MS = 86_400_000;
+const INGATKAN_HARI = [1, 7];
 
 export class AlarmKeamanan extends DurableObject {
   private simpanan: Simpanan;
@@ -61,7 +64,8 @@ export class AlarmKeamanan extends DurableObject {
       return json({ ok: true });
     }
     if (perintah.aksi === "ulang-cloudflare") {
-      await this.simpanan.delete(["posisi:cloudflare", "galat:cloudflare", "gagal:cloudflare", "diterima:cloudflare"]);
+      await this.simpanan.delete(["galat:cloudflare", "gagal:cloudflare", "diterima:cloudflare", "masa:cloudflare"]);
+      if (!perintah.lanjut) await this.simpanan.delete("posisi:cloudflare");
       return json({ ok: true });
     }
     const status = {} as StatusAlarm;
@@ -71,6 +75,7 @@ export class AlarmKeamanan extends DurableObject {
         galat: (await this.simpanan.get<string>(`galat:${s}`)) ?? null,
       };
     }
+    status.habisCloudflare = (await this.simpanan.get<MasaToken>("masa:cloudflare"))?.habis;
     return json(status);
   }
 
@@ -98,15 +103,16 @@ export class AlarmKeamanan extends DurableObject {
     await this.kirim({ ...alarm, baris: [`Sedikitnya ${jumlah} kali dalam ${menit} menit.`, ...alarm.baris] });
   }
 
-  private async kirim(alarm: Alarm) {
+  private async kirim(alarm: Alarm): Promise<boolean> {
     const jam = Math.floor(Date.now() / 3600_000);
     const nama = `ramai:${alarm.sumber}`;
     const lama = await this.simpanan.get<{ jam: number; jumlah: number }>(nama);
     const jumlah = lama?.jam === jam ? lama.jumlah + 1 : 1;
     await this.simpanan.put(nama, { jam, jumlah });
-    if (jumlah > MAKS_PER_JAM) return;
-    await this.pos(tulisAlarm(alarm, Date.now()), Boolean(alarm.genting));
+    if (jumlah > MAKS_PER_JAM) return false;
+    const terkirim = await this.pos(tulisAlarm(alarm, Date.now()), Boolean(alarm.genting));
     if (jumlah === MAKS_PER_JAM) await this.pos(`🚨 **Alarm dari ${alarm.sumber} terlalu ramai.** Sisanya ditahan sampai jam berikutnya. Cek langsung sekarang.`, true);
+    return terkirim;
   }
 
   private async pos(isi: string, panggil: boolean): Promise<boolean> {
@@ -134,9 +140,40 @@ export class AlarmKeamanan extends DurableObject {
     return false;
   }
 
+  private async masihBerlaku(sambungan: SambunganCloudflare, sekarang: number): Promise<boolean> {
+    const lama = await this.simpanan.get<MasaToken>("masa:cloudflare");
+    let masa: MasaToken = lama ?? { dicek: 0, kabar: null };
+    const baruHabis = typeof masa.habis === "number" && masa.habis <= sekarang && masa.kabar !== 0;
+    if (baruHabis || sekarang - masa.dicek >= HARI_MS) {
+      const terbaca = await cekMasaToken(sambungan).catch(() => undefined);
+      const habis = terbaca === undefined ? masa.habis : terbaca;
+      masa = { habis, dicek: sekarang, kabar: habis === masa.habis ? masa.kabar : null };
+      await this.simpanan.put("masa:cloudflare", masa);
+    }
+    if (typeof masa.habis !== "number") return true;
+    const sisa = masa.habis - sekarang;
+    const tahap = sisa <= 0 ? 0 : INGATKAN_HARI.find((h) => sisa <= h * HARI_MS);
+    if (tahap === 0) await this.simpanan.put("galat:cloudflare", "Token Cloudflare sudah kedaluwarsa. Buat token baru, lalu tempel di sini.");
+    if (tahap !== undefined && (masa.kabar === null || tahap < masa.kabar)) {
+      const terkirim = await this.kirim({
+        sumber: "cloudflare",
+        judul: tahap === 0 ? "Token Cloudflare sudah kedaluwarsa" : `Token Cloudflare habis dalam ${tahap === 1 ? "kurang dari 1 hari" : `${Math.ceil(sisa / HARI_MS)} hari`}`,
+        baris: [
+          `${tahap === 0 ? "Habis sejak" : "Berlaku sampai"} ${jamWib(masa.habis)}.`,
+          tahap === 0 ? "Akun Cloudflare tidak dipantau sampai token-nya diganti." : "Sesudah itu akun Cloudflare tidak dipantau lagi.",
+          "Buat token baru dan tempel di halaman admin Alarm Keamanan.",
+        ],
+        genting: tahap === 0,
+      });
+      if (terkirim) await this.simpanan.put("masa:cloudflare", { ...masa, kabar: tahap });
+    }
+    return tahap !== 0;
+  }
+
   private async periksa() {
     const sambungan = bacaSambunganCloudflare(await readAppSecret(this.lingkungan, RAHASIA_CLOUDFLARE));
     if (!sambungan) return;
+    if (!(await this.masihBerlaku(sambungan, Date.now()))) return;
     const posisi = await this.simpanan.get<PosisiCloudflare>("posisi:cloudflare");
     try {
       const hasil = await periksaCloudflare(sambungan, posisi, Date.now());
