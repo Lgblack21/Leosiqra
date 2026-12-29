@@ -113,7 +113,7 @@ function Tap({ className }: { className: string }) {
     <motion.span
       aria-hidden
       className={cn(
-        'pointer-events-none absolute z-30 h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-indigo-500 bg-indigo-400/30',
+        'pointer-events-none absolute z-30 h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-indigo-500 bg-[rgba(72,165,255,0.3)]',
         className,
       )}
       initial={{ scale: 0.3, opacity: 0 }}
@@ -153,7 +153,7 @@ function PageContent({ app }: { app: InstallApp }) {
         <p className="fs-11 font-black text-slate-800">{tr('Halo, {a}', { a: 'Rina' })}</p>
         <div className="grid grid-cols-2 gap-1.5">
           <div className="rounded-xl bg-white p-2 ring-1 ring-slate-100">
-            <p className="fs-8 font-bold text-slate-400">{b === 'id' ? 'Harus ditagih' : tr('Perlu ditagih')}</p>
+            <p className="fs-8 font-bold text-slate-400">{tr('Penjualan')}</p>
             <p className="fs-10 font-black text-slate-800">{b === 'id' ? 'Rp 240rb' : ringkas(240000)}</p>
           </div>
           <div className="rounded-xl bg-white p-2 ring-1 ring-slate-100">
@@ -165,7 +165,7 @@ function PageContent({ app }: { app: InstallApp }) {
           <div key={i} className="flex items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-slate-100">
             <span className="h-2 rounded-full bg-slate-200" style={{ width: `${w}%` }} />
             <span className="ml-auto rounded-full bg-emerald-500 px-2 py-0.5 fs-8 font-bold text-white">
-              {tr('Terima')}
+              {tr('Tambah')}
             </span>
           </div>
         ))}
@@ -176,13 +176,13 @@ function PageContent({ app }: { app: InstallApp }) {
     return (
       <div className="space-y-2 px-3 pt-3">
         <p className="fs-11 font-black text-slate-800">{tr('Olahragaku')}</p>
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-400 to-lime-300 p-3 text-slate-900">
-          <p className="fs-8 font-bold uppercase tracking-widest opacity-70">Kalori hari ini</p>
-          <p className="text-sm font-black">1.240 / 1.800 kkal</p>
+        <div className="rounded-2xl bg-gradient-to-br from-[#0b2a6f] to-[#0f9f97] p-3 text-white">
+          <p className="fs-8 font-bold uppercase tracking-widest opacity-80">{tr('Hari ini')}</p>
+          <p className="text-sm font-black">3 / 3</p>
         </div>
         {[65, 40].map((w, i) => (
           <div key={i} className="flex items-center gap-2 rounded-xl bg-slate-50 p-2">
-            <span className="h-6 w-6 rounded-lg bg-emerald-100" />
+            <span className="h-6 w-6 rounded-lg bg-teal-100" />
             <span className="h-2 rounded-full bg-slate-200" style={{ width: `${w}%` }} />
           </div>
         ))}
@@ -371,9 +371,9 @@ function BrowserScreen({ os, app, step }: { os: 'ios' | 'android'; app: InstallA
             </div>
             <div className="m-3 flex items-center gap-3 rounded-xl bg-white p-3">
               <Image src={info.icon} alt="" width={38} height={38} className="rounded-xl" />
-              <div>
+              <div className="min-w-0">
                 <p className="fs-11 font-bold text-slate-800">{info.name}</p>
-                <p className="fs-9 text-slate-400">https://www.leosiqra.com{info.path}</p>
+                <p className="truncate fs-9 text-slate-400">https://www.leosiqra.com{info.path}</p>
               </div>
             </div>
           </motion.div>

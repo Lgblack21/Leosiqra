@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, Globe, Headphones, Info, Lightbulb, Loader2, X } from 'lucide-react';
 import { getPublicContact, type PublicContact } from '@/lib/services/publicContactService';
@@ -8,9 +9,16 @@ import { EntranceBackdrop, useBarDepan, useGelapDepan } from '@/components/app/A
 import { useIosStandaloneShield } from '@/components/app/AppAuthLayout';
 import { StatusBarShield } from '@/components/app/AppTopBand';
 import { DAFTAR_BAHASA, setBahasa, t, useBahasa, type Bahasa } from '@/lib/bahasaDepan';
+import type { KunciLayanan } from '@/lib/bahasa/layanan';
 import type { ARTIKEL_DEPAN, KunciDepan } from '@/lib/bahasa/artikelDepan';
+import { useTombolKembali } from '@/lib/tombolKembali';
 import { useVersiPlatform } from '@/lib/useVersiPlatform';
 import { cn } from '@/lib/utils';
+
+const IsiLayanan = dynamic(() => import('@/components/layanan/IsiLayanan').then((m) => m.IsiLayanan), {
+  ssr: false,
+  loading: () => <Loader2 size={22} className="mx-auto my-10 animate-spin text-slate-400" />,
+});
 
 type Banner = {
   kunci: KunciDepan;
@@ -97,6 +105,7 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
   const [pilihBahasa, setPilihBahasa] = useState(false);
   const [tentang, setTentang] = useState(false);
   const [bantuan, setBantuan] = useState(false);
+  const [layanan, setLayanan] = useState<{ kunci: KunciLayanan; nama: string } | null>(null);
   const [infoBanner, setInfoBanner] = useState<number | null>(null);
   const label = DAFTAR_BAHASA.find((x) => x.kode === b)?.label ?? 'ID';
   const iosShield = useIosStandaloneShield();
@@ -145,9 +154,9 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
               <p className="fs-10 font-medium text-slate-400">{t(b, 'segera')}</p>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2.5">
-              <Layanan nama="Olahragaku" gambar="/images/ikon/olahragaku-192.png" />
-              <Layanan nama="Usahaku" gambar="/images/ikon/tim-192.png" />
-              <Layanan nama="Input Cepat" gambar="/images/ikon/input-cepat-192.png" />
+              <Layanan nama="Olahragaku" onBuka={() => setLayanan({ kunci: 'olahragaku', nama: 'Olahragaku' })} gambar="/images/ikon/olahragaku-192.png" />
+              <Layanan nama="Usahaku" onBuka={() => setLayanan({ kunci: 'usahaku', nama: 'Usahaku' })} gambar="/images/ikon/tim-192.png" />
+              <Layanan nama="Input Cepat" onBuka={() => setLayanan({ kunci: 'input-cepat', nama: 'Input Cepat' })} gambar="/images/ikon/input-cepat-192.png" />
             </div>
           </div>
           <button type="button" onClick={() => setTentang(true)} className="mx-auto mt-3 flex items-center gap-1.5 py-1.5 fs-13 font-bold text-[#1E3A8A] dark:text-blue-200">
@@ -182,6 +191,13 @@ export function BerandaDepan({ tengah, aksi }: { tengah: ReactNode; aksi: ReactN
       {tentang && <Tentang b={b} onTutup={() => setTentang(false)} />}
       {bantuan && <PusatBantuan b={b} onTutup={() => setBantuan(false)} />}
       {infoBanner !== null && <InfoBanner b={b} i={infoBanner} onTutup={() => setInfoBanner(null)} />}
+      {layanan && (
+        <HalamanInfo judul={layanan.nama} onTutup={() => setLayanan(null)} kembali={t(b, 'kembali')} lebar>
+          <div className="py-6">
+            <IsiLayanan kunci={layanan.kunci} tingkat={2} />
+          </div>
+        </HalamanInfo>
+      )}
     </div>
   );
 }
@@ -260,17 +276,13 @@ function BannerGeser({ b, onBuka }: { b: Bahasa; onBuka: (i: number) => void }) 
   );
 }
 
-function Layanan({ nama, gambar, ikon, warna }: { nama: string; gambar?: string; ikon?: ReactNode; warna?: string }) {
+function Layanan({ nama, gambar, onBuka }: { nama: string; gambar: string; onBuka: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-2.5 dark:bg-white/5">
-      {gambar ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={gambar} alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
-      ) : (
-        <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', warna)}>{ikon}</span>
-      )}
+    <button type="button" onClick={onBuka} className="flex flex-col items-center gap-1.5 rounded-2xl bg-slate-50 px-1 py-2.5 dark:bg-white/5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={gambar} alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
       <span className="fs-11 font-semibold text-slate-700 dark:text-slate-200">{nama}</span>
-    </div>
+    </button>
   );
 }
 
@@ -308,6 +320,7 @@ function Lembar({ judul, tutup, onTutup, children }: { judul: string; tutup: str
 }
 
 function HalamanInfo({ judul, onTutup, kembali, lebar, children }: { judul: string; onTutup: () => void; kembali: string; lebar?: boolean; children: ReactNode }) {
+  useTombolKembali(true, onTutup);
   return (
     <div className="fixed inset-0 z-[10001] overflow-y-auto" role="dialog" aria-modal="true" aria-label={judul}>
       <EntranceBackdrop className="fixed" />

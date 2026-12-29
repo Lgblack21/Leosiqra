@@ -271,6 +271,7 @@ Jadi deploy kecil berkali-kali tidak wajib menaikkan versi; build-nya yang membe
 | 4.83.1 | 29 Des 2026 | Angka Masuk, Keluar, Net lebih jelas di semua tema |
 | 4.83.2 | 29 Des 2026 | Izin baca notifikasi lebih gampang dinyalakan |
 | 4.87.0 | 30 Des 2026 | Halaman depan aplikasi: gambar dan bacaan baru |
+| 4.88.0 | 30 Des 2026 | Kenalan dengan Olahragaku, Usahaku, dan Input Cepat |
 <!-- peta-baru -->
 
 Versi 1.0.0–3.0.2 disusun ulang dari riwayat git pada 7 Nov 2026: dulu angka versi tidak
@@ -284,6 +285,13 @@ versi), jadi tulis dengan bahasa user. Format tiap entri:
 menjorok 2 spasi; **tebal** dan `kode` boleh.
 
 <!-- rilis-baru -->
+
+## 4.88.0 — 2026-12-30 — Kenalan dengan Olahragaku, Usahaku, dan Input Cepat
+
+- **Olahragaku, Usahaku, dan Input Cepat sekarang punya halaman kenalan masing-masing**: itu aplikasi apa, buat siapa, isinya apa saja, dan cara memasangnya. Bukanya dari halaman depan aplikasi (ketuk ikonnya di Layanan Lainnya), dari halaman pasang, atau dari bagian bawah website.
+- **Cara pasangnya pakai animasi**, dibedakan untuk Android dan iPhone. Dibuka dari komputer, ada QR yang langsung menuju aplikasinya.
+- **Dijelaskan juga bahwa ketiganya versi PWA**, dipasang dari Chrome atau Safari, bukan dari Play Store atau App Store.
+- Tersedia dalam bahasa Indonesia, Inggris, dan Mandarin.
 
 ## 4.87.0 — 2026-12-30 — Halaman depan aplikasi: gambar dan bacaan baru
 
