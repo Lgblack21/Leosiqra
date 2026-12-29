@@ -172,6 +172,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
   };
 
   s.pengunjung = (kuki = {}, ip = `10.0.${(nomor >> 8) & 255}.${nomor++ & 255}`) => {
+    const kepala = {};
     const kirim = async (metode, jalur, isi, header = {}) => {
       const jawaban = await mf.dispatchFetch(ALAMAT + jalur, {
         method: metode,
@@ -180,6 +181,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
           "cf-connecting-ip": ip,
           cookie: Object.entries(kuki).map(([k, v]) => `${k}=${v}`).join("; "),
           ...(isi === undefined ? {} : { "content-type": "application/json" }),
+          ...kepala,
           ...header,
         },
         body: isi === undefined || isi instanceof Uint8Array ? isi : JSON.stringify(isi),
@@ -201,6 +203,7 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
     };
     return {
       kuki,
+      kepala,
       get: (jalur, header) => kirim("GET", jalur, undefined, header),
       post: (jalur, isi = {}, header) => kirim("POST", jalur, isi, header),
       put: (jalur, isi = {}, header) => kirim("PUT", jalur, isi, header),
@@ -237,6 +240,24 @@ export const siapkanServer = (rahasiaTambahan = {}) => {
   s.admin = async () => {
     const akun = await s.buatAkun({ role: "admin" });
     return { ...akun, ...(await s.sesi(akun, "admin")) };
+  };
+
+  s.PIN = "482915";
+  s.masukPin = async (admin, pin = s.PIN) => {
+    const jawaban = await admin.post("/api/admin/pin", { aksi: "masuk", pin });
+    if (jawaban.data?.tiket) admin.kepala["x-leosiqra-pin"] = jawaban.data.tiket;
+    return jawaban;
+  };
+  s.adminPin = async () => {
+    const admin = await s.admin();
+    if (!(await s.satu("SELECT 1 AS x FROM app_secrets WHERE id = 'alarm_pin'"))) {
+      const kirim = await admin.post("/api/admin/pin", { aksi: "kode" });
+      if (kirim.status !== 200) throw new Error(`kode PIN gagal: ${kirim.teks}`);
+      await admin.post("/api/admin/pin", { aksi: "simpan", kode: s.kodeDariEmail(admin.email), pin: s.PIN });
+    }
+    const masuk = await s.masukPin(admin);
+    if (masuk.status !== 200) throw new Error(`PIN gagal: ${masuk.teks}`);
+    return admin;
   };
 
   s.rekening = async (member, balance = 100_000, currency = "IDR") => {

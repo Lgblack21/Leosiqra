@@ -214,7 +214,7 @@ describe("layanan pendukung", () => {
   });
 
   test("logo bank diisi admin tanpa menimpa logo upload", async () => {
-    const [orang, admin] = [await s.member(), await s.admin()];
+    const [orang, admin] = [await s.member(), await s.adminPin()];
     const akun = async (nama, logo) => {
       const id = randomUUID();
       await s.ubah("INSERT INTO accounts (id, user_id, name, type, balance, currency, logo_url, created_at, updated_at) VALUES (?, ?, ?, 'Bank Account', 0, 'IDR', ?, 'x', 'x')", id, orang.id, nama, logo);

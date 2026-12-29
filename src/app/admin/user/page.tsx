@@ -47,7 +47,7 @@ export default function AdminUserPage() {
       try {
         const [usersResponse, settingsResponse] = await Promise.all([
           cloudflareApi<{ items: AdminUserRow[] }>('/api/admin/users'),
-          cloudflareApi<{ item?: AppSettings | null }>('/api/admin/settings'),
+          cloudflareApi<{ item?: AppSettings | null }>('/api/admin/settings?ringkas=1'),
         ]);
         setUsers(usersResponse.items || []);
         setSettings(settingsResponse.item ?? null);

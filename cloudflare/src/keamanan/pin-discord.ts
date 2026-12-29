@@ -33,11 +33,11 @@ export async function handlePinDiscord(env: Env, { jenis, id, uid, isian }: Teka
   if (jenis === 3 && id === "p:isi") {
     return json({
       type: 9,
-      data: { custom_id: "p:simpan", title: "Ganti PIN Alarm Keamanan", components: [kotak("kode", "Kode dari email"), kotak("pin", "PIN baru (6 angka)"), kotak("ulang", "Ulangi PIN baru")] },
+      data: { custom_id: "p:simpan", title: "Ganti PIN admin", components: [kotak("kode", "Kode dari email"), kotak("pin", "PIN baru (6 angka)"), kotak("ulang", "Ulangi PIN baru")] },
     });
   }
   const pin = await bacaPin(env);
-  if (!pin) return balas("PIN belum dibuat. Buat dulu di halaman Alarm Keamanan.");
+  if (!pin) return balas("PIN belum dibuat. Buat dulu di panel admin.");
   const admin = await env.DB.prepare("SELECT id, email FROM users WHERE id = ? AND role = 'admin'").bind(pin.admin).first<{ id: string; email: string }>();
   if (!admin) return balas("Akun admin pembuat PIN tidak ditemukan.");
   if (jenis === 3 && id === "p:kode") {

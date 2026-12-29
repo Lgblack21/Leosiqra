@@ -141,7 +141,7 @@ describe("admin", () => {
   });
 
   test("pengaturan: harga paket tetap utuh, isian superadmin dan kode berbahaya ditahan", async () => {
-    const admin = await s.admin();
+    const admin = await s.adminPin();
     const SETELAN = "/api/admin/settings";
     assert.deepEqual(await status([admin.put(SETELAN, { developer_name: "X" }), admin.put(SETELAN, { pengelola: { nama: "X" } }), admin.put(SETELAN, {}), admin.put(SETELAN, { asal: 1 })]), [403, 403, 400, 400]);
     const maintenance_code = `<p onclick="x()">Halo</p><script>jahat()</script><img src=x onerror=jahat()><a href="javascript:jahat()">a</a>`;

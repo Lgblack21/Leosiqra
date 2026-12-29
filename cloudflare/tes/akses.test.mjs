@@ -26,7 +26,7 @@ describe("batas akses", () => {
   });
 
   test("admin bisa membuka halaman admin", async () => {
-    const admin = await s.admin();
+    const admin = await s.adminPin();
     for (const jalur of ADMIN) {
       const jawaban = await admin.get(`/api/admin/${jalur}`);
       assert.equal(jawaban.status, 200, `${jalur}: ${jawaban.teks.slice(0, 200)}`);

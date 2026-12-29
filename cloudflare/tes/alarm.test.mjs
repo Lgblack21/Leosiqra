@@ -22,19 +22,18 @@ const tunggu = async (n) => {
 };
 const PIN = "482915";
 const alarm = (admin, aksi, lain = {}) => admin.post("/api/admin/alarm", { aksi, ...lain });
-const pasangPin = async (admin, pin = PIN) => {
+const pintu = (admin, aksi, lain = {}) => admin.post("/api/admin/pin", { aksi, ...lain });
+const masukAdmin = async () => {
   await s.ubah("DELETE FROM app_secrets WHERE id = 'alarm_pin'");
-  assert.equal((await alarm(admin, "kode-pin")).status, 200);
-  const jawaban = await alarm(admin, "simpan-pin", { kode: s.kodeDariEmail(admin.email), pin });
+  const admin = await s.adminPin();
   await jeda(100);
   s.keluar.length = 0;
-  return jawaban;
+  return admin;
 };
-const sambungan = async (admin) => {
-  assert.equal((await pasangPin(admin)).status, 200);
-  return { ...(await alarm(admin, "buka", { bagian: "github", pin: PIN })).data, ...(await alarm(admin, "buka", { bagian: "email", pin: PIN })).data };
-};
-const masukAdmin = () => s.admin();
+const sambungan = async (admin) => ({
+  ...(await alarm(admin, "buka", { bagian: "github", pin: PIN })).data,
+  ...(await alarm(admin, "buka", { bagian: "email", pin: PIN })).data,
+});
 const kejadian = (id, description, actor, resource = {}, result = "success") => ({
   id,
   action: { description, result, time: new Date().toISOString(), type: "update" },
@@ -112,10 +111,8 @@ describe("halaman admin alarm", () => {
   test("hanya admin, dan kunci hanya keluar dengan PIN, satu bagian sekali buka", async () => {
     const orang = await s.member();
     assert.equal((await orang.get("/api/admin/alarm")).status, 403);
-    for (const aksi of ["buka", "kode-pin", "simpan-pin", "ganti-kunci-github"]) assert.equal((await alarm(orang, aksi, { pin: PIN })).status, 403);
+    for (const aksi of ["buka", "tes", "ganti-kunci-github"]) assert.equal((await alarm(orang, aksi, { pin: PIN })).status, 403);
     const admin = await masukAdmin();
-    assert.equal((await admin.get("/api/admin/alarm")).data.pin, false);
-    assert.equal((await alarm(admin, "buka", { bagian: "github", pin: PIN })).status, 400);
     const { kunciGithub, alamatEmail } = await sambungan(admin);
     assert.match(kunciGithub, /^[0-9a-f]{64}$/);
     assert.match(alamatEmail, /^alarm-[0-9a-f]{20}@leosiqra\.com$/);
@@ -123,39 +120,67 @@ describe("halaman admin alarm", () => {
     assert.equal((await alarm(admin, "buka", { bagian: "email", pin: PIN })).data.kunciGithub, undefined);
     const status = await admin.get("/api/admin/alarm");
     assert.equal(status.data.discord, true);
-    assert.equal(status.data.pin, true);
     for (const rahasia of [kunciGithub, alamatEmail, PIN, admin.email]) assert.ok(!status.teks.includes(rahasia));
   });
 
   test("PIN dikunci setelah 5 kali salah", async () => {
     const admin = await masukAdmin();
-    await pasangPin(admin);
     for (let i = 0; i < 4; i++) assert.equal((await alarm(admin, "putus-cloudflare", { pin: "111222" })).status, 400);
     assert.equal((await alarm(admin, "buka", { pin: PIN })).status, 200);
     for (let i = 0; i < 4; i++) assert.equal((await alarm(admin, "buka", { pin: "111222" })).status, 400);
     await tunggu(0);
     assert.equal((await alarm(admin, "buka", { pin: "111222" })).status, 429);
     const { content, components } = await tunggu(1);
-    assert.match(content, /PIN Alarm Keamanan salah 5 kali/);
+    assert.match(content, /PIN admin salah 5 kali/);
     assert.equal(components[0].components[0].custom_id, "p:kode");
     assert.equal((await alarm(admin, "buka", { pin: PIN })).status, 429);
   });
 
   test("PIN pertama butuh kode email yang benar, lalu web tidak bisa menggantinya", async () => {
     await s.ubah("DELETE FROM app_secrets WHERE id = 'alarm_pin'");
-    const admin = await masukAdmin();
-    assert.equal((await alarm(admin, "kode-pin")).status, 200);
-    assert.equal((await alarm(admin, "kode-pin")).status, 429);
+    const orang = await s.member();
+    for (const aksi of ["simpan", "masuk"]) assert.equal((await pintu(orang, aksi, { pin: PIN })).status, 403);
+    const admin = await s.admin();
+    const info = await admin.get("/api/admin/pin");
+    assert.ok(info.data.ada === false && !info.teks.includes(admin.email));
+    assert.equal((await pintu(admin, "masuk", { pin: PIN })).status, 400);
+    assert.equal((await pintu(admin, "kode")).status, 200);
+    assert.equal((await pintu(admin, "kode")).status, 429);
     const kode = s.kodeDariEmail(admin.email);
     const salah = kode === "000001" ? "000002" : "000001";
-    assert.equal((await alarm(admin, "simpan-pin", { kode, pin: "123456" })).status, 400);
-    assert.equal((await alarm(admin, "simpan-pin", { kode: salah, pin: "284617" })).status, 400);
-    assert.equal((await alarm(admin, "simpan-pin", { kode, pin: "284617" })).status, 200);
-    assert.match((await tunggu(1)).content, /PIN Alarm Keamanan baru dipasang/);
-    assert.equal((await alarm(admin, "buka", { pin: "284617" })).status, 200);
-    assert.equal((await alarm(admin, "kode-pin")).status, 409);
-    assert.equal((await alarm(admin, "simpan-pin", { kode, pin: "395728" })).status, 409);
+    assert.equal((await pintu(admin, "simpan", { kode, pin: "123456" })).status, 400);
+    assert.equal((await pintu(admin, "simpan", { kode: salah, pin: "284617" })).status, 400);
+    const simpan = await pintu(admin, "simpan", { kode, pin: "284617" });
+    assert.ok(simpan.status === 200 && simpan.data.tiket);
+    assert.match((await tunggu(1)).content, /PIN admin baru dipasang/);
+    assert.equal((await pintu(admin, "masuk", { pin: "284617" })).status, 200);
+    for (const aksi of ["kode", "simpan"]) assert.equal((await pintu(admin, aksi, { kode, pin: "395728" })).status, 409);
     assert.ok(!(await s.satu("SELECT value_enc FROM app_secrets WHERE id = 'alarm_pin'")).value_enc.includes("284617"));
+  });
+
+  test("Pengaturan, AI, dan Alarm tertutup di server tanpa PIN, dan tiketnya terikat ke sesi, waktu, dan PIN", async () => {
+    const admin = await masukAdmin();
+    const lain = await s.admin();
+    const TERKUNCI = [["get", "alarm"], ["post", "alarm"], ["get", "ai-status"], ["put", "ai-key"], ["hapus", "ai-key"], ["get", "settings"], ["get", "settings?ringkas=0"], ["put", "settings"], ["post", "debug/broadcast-notification"], ["post", "debug/enforce-username-unique"]];
+    const tolak = async (orang) => {
+      for (const [metode, jalur] of TERKUNCI) {
+        const jawaban = await orang[metode](`/api/admin/${jalur}`);
+        assert.deepEqual([jawaban.status, jawaban.data.code], [403, "pin_admin"], jalur);
+      }
+    };
+    await tolak(lain);
+    for (const jalur of ["alarm", "ai-status", "settings"]) assert.equal((await admin.get(`/api/admin/${jalur}`)).status, 200);
+    lain.kepala["x-leosiqra-pin"] = admin.kepala["x-leosiqra-pin"];
+    await tolak(lain);
+    const [sampai, tanda] = admin.kepala["x-leosiqra-pin"].split(".");
+    for (const tiket of [`${Number(sampai) + 1}.${tanda}`, `${sampai}.`, "x"]) assert.equal((await admin.get("/api/admin/alarm", { "x-leosiqra-pin": tiket })).status, 403);
+    assert.deepEqual(Object.keys((await lain.get("/api/admin/settings?ringkas=1")).data.item), ["free_plan_days"]);
+    for (const jalur of ["users", "payments", "logs"]) assert.equal((await lain.get(`/api/admin/${jalur}`)).status, 200);
+
+    await s.jam(new Date(Date.now() + 31 * 60_000).toISOString());
+    assert.equal((await admin.get("/api/admin/alarm")).status, 403);
+    await s.jam(null);
+    assert.equal((await admin.get("/api/admin/alarm")).status, 200);
   });
 
   test("tes kirim jujur kalau Discord menolak", async () => {
@@ -234,7 +259,6 @@ describe("email keamanan", () => {
 describe("Cloudflare", () => {
   test("token dites dulu, tersimpan terenkripsi, dan hanya kejadian yang tidak rutin dikabarkan sekali", async () => {
     const admin = await masukAdmin();
-    await pasangPin(admin);
     assert.equal((await admin.post("/api/admin/alarm", { aksi: "sambung-cloudflare", token: "x".repeat(40), pin: PIN })).status, 400);
     assert.equal((await s.satu("SELECT COUNT(*) AS n FROM app_secrets WHERE id = 'alarm_cloudflare'")).n, 0);
     aktivitas = [kejadian("lama", "SSO_LOGIN", { context: "api" })];
@@ -271,7 +295,6 @@ describe("Cloudflare", () => {
     for (let i = 0; i < 3; i++) await cekCloudflare();
     assert.match((await tunggu(1)).content, /Pemantauan Cloudflare putus/);
     const admin = await masukAdmin();
-    await pasangPin(admin);
     assert.match((await admin.get("/api/admin/alarm")).data.status.cloudflare.galat, /Token Cloudflare ditolak/);
     assert.equal((await admin.post("/api/admin/alarm", { aksi: "putus-cloudflare", pin: PIN })).status, 200);
     assert.equal((await admin.get("/api/admin/alarm")).data.cloudflareTersambung, false);
@@ -279,7 +302,6 @@ describe("Cloudflare", () => {
 
   test("masa berlaku token tampil, diingatkan sebelum habis, dan dikabarkan sekali sesudahnya", async () => {
     const admin = await masukAdmin();
-    await pasangPin(admin);
     const sambung = async (sisaMs) => {
       masaToken = sisaMs === null ? {} : { expires_on: new Date(Date.now() + sisaMs).toISOString() };
       assert.equal((await admin.post("/api/admin/alarm", { aksi: "sambung-cloudflare", token: TOKEN_CF, pin: PIN })).status, 200);
@@ -313,7 +335,6 @@ describe("Cloudflare", () => {
 
   test("peringatan masa berlaku dicoba lagi kalau Discord sedang gagal", async () => {
     const admin = await masukAdmin();
-    await pasangPin(admin);
     masaToken = { expires_on: new Date(Date.now() + 3 * 86_400_000).toISOString() };
     s.palsu["https://discord.com/"] = () => Response.json({}, { status: 500 });
     assert.equal((await admin.post("/api/admin/alarm", { aksi: "sambung-cloudflare", token: TOKEN_CF, pin: PIN })).status, 200);
@@ -340,7 +361,6 @@ describe("ganti PIN dari Discord", () => {
 
   test("hanya pemilik server, dengan kode email, dan jawabannya tidak terlihat orang lain", async () => {
     const admin = await masukAdmin();
-    await pasangPin(admin);
     for (const pilihan of [{ uid: "999999" }, { uid: "333333" }, { server: "555555" }]) {
       for (const [jenis, id] of [[3, "p:kode"], [3, "p:isi"], [5, "p:simpan"]]) assert.equal((await tekan(jenis, id, {}, pilihan)).type, 4);
     }
@@ -365,7 +385,9 @@ describe("ganti PIN dari Discord", () => {
     const berhasil = await tekan(5, "p:simpan", { kode, pin: baru, ulang: baru });
     assert.match(berhasil.data.content, /PIN baru sudah dipakai/);
     assert.ok(berhasil.data.flags === 64 && !JSON.stringify(berhasil).includes(baru));
-    assert.equal((await alarm(admin, "buka", { pin: PIN })).status, 400);
+    assert.equal((await admin.get("/api/admin/alarm")).status, 403);
+    assert.equal((await s.masukPin(admin)).status, 400);
+    assert.equal((await s.masukPin(admin, baru)).status, 200);
     assert.equal((await alarm(admin, "buka", { pin: baru })).status, 200);
     assert.match((await tekan(5, "p:simpan", { kode, pin: PIN, ulang: PIN })).data.content, /Kode salah/);
     assert.ok(!JSON.stringify(pesan()).includes(baru) && !JSON.stringify(pesan()).includes(kode));
@@ -373,7 +395,6 @@ describe("ganti PIN dari Discord", () => {
 
   test("lima tebakan kode email menghanguskan kodenya", async () => {
     const admin = await masukAdmin();
-    await pasangPin(admin);
     await tekan(3, "p:kode");
     const kode = s.kodeDariEmail(admin.email);
     const salah = kode === "000001" ? "000002" : "000001";
