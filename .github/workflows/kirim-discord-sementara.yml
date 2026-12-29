@@ -1,0 +1,23 @@
+name: Kirim deskripsi ke Discord (sementara)
+on:
+  push:
+    branches: [claude/project-thread-rc93rg]
+    paths: [".kirim/**"]
+permissions:
+  contents: read
+jobs:
+  kirim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          PROMO_SECRET: ${{ secrets.PROMO_SECRET }}
+        run: |
+          set -e
+          for f in .kirim/*.txt; do
+            curl -sS --fail-with-body -H "x-promo-secret: $PROMO_SECRET" --form-string channel=video --form-string "text=$(cat "$f")" https://membersite-leosiqra.leowendry.workers.dev/api/promo/telegram
+            echo; sleep 2
+          done
