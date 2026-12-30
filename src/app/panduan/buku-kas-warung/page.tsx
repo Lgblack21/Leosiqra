@@ -58,7 +58,7 @@ export default function BukuKasWarungPage() {
       eyebrow="Panduan"
       title="Buku Kas Warung: Contoh & Cara Membuatnya"
       lead="Warung ramai dari pagi sampai malam, tapi pas mau kulakan lagi uangnya kok tipis. Biasanya bukan karena rugi, melainkan karena uang laci, uang dapur, dan bon tetangga bercampur jadi satu. Buku kas yang sederhana membereskan itu, asal diisi tiap hari dan dicocokkan dengan uang yang ada."
-      updated="18 November 2026"
+      updated="30 Desember 2026"
       faq={faq}
       related={{ href: '/panduan/catat-keuangan-usaha-kecil', label: 'Catatan keuangan jualan (UMKM)' }}
     >
@@ -230,7 +230,7 @@ export default function BukuKasWarungPage() {
 
       <h2>Buku kas warung di Leosiqra</h2>
       <p>
-        Leosiqra punya bagian <strong>Usahaku</strong> untuk usaha kecil, terpisah dari catatan keuangan pribadi. Di
+        Leosiqra punya bagian <Link href="/layanan/usahaku">Usahaku</Link> untuk usaha kecil, terpisah dari catatan keuangan pribadi. Di
         berandanya ada omzet, laba, total kas usaha, dan bon pelanggan yang belum dibayar, plus tombol{' '}
         <strong>Catat biaya</strong>, <strong>Setor modal</strong>, <strong>Ambil uang</strong>, dan{' '}
         <strong>Pindah kas</strong>. Penjualan dicatat lewat kasir; pilih cara bayar <strong>Bon · bayar nanti</strong>{' '}
