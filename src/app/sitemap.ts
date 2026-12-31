@@ -36,6 +36,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/panduan/mcp',
     '/panduan/teruskan-email-bank',
     '/panduan/cara-mencatat-uang-kas',
+    '/panduan/cara-menghitung-hpp',
     '/panduan/bukti-lapor-spt-coretax',
     '/hubungi-kami',
     '/privacy',
