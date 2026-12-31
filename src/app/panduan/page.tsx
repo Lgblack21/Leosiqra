@@ -172,6 +172,12 @@ const GUIDES = [
     desc: 'Contoh tinggal dengan orang tua dan anak kos, saat ada cicilan, dan kalau gaji 2,5 juta.',
   },
   {
+    href: '/panduan/cara-mengatur-gaji-1-juta',
+    icon: Wallet,
+    title: 'Cara Mengatur Gaji 1 Juta',
+    desc: 'Contoh pembagian gaji 1 juta, jatah makan per hari, porsi tabungan, dan gaji 1,5 juta untuk anak kos.',
+  },
+  {
     href: '/panduan/cara-mencatat-keuangan-di-hp',
     icon: Smartphone,
     title: 'Cara Mencatat Keuangan di HP',
