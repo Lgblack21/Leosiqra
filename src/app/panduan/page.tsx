@@ -21,6 +21,7 @@ import { ClipboardList } from 'lucide-react';
 import { Target } from 'lucide-react';
 import { BarChart3 } from 'lucide-react';
 import { Bot, MailCheck } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Panduan Keuangan Pribadi | Leosiqra',
@@ -127,6 +128,12 @@ const GUIDES = [
     icon: Users,
     title: 'Cara Mencatat Uang Kas',
     desc: 'Buku kas kelas, RT, arisan: kolom wajib, contoh tabel sebulan, cara melapor ke anggota.',
+  },
+  {
+    href: '/panduan/cara-menghitung-hpp',
+    icon: Calculator,
+    title: 'Cara Menghitung HPP',
+    desc: 'Rumus HPP dagang, HPP per porsi atau per cup, dan cara menentukan harga jual.',
   },
   {
     href: '/panduan/cara-menabung-yang-benar',
