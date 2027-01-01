@@ -101,6 +101,8 @@ Kode baru masuk ke folder bagiannya, lalu alamatnya didaftarkan di `rute.ts` dan
 - Uang Usahaku hanya bergerak lewat `bookInsert` dan `kasDelta` dalam satu `batch`. Syarat seperti sisa dan saldo cukup dicek di SQL di dalam `batch` itu. Kas tunai tidak boleh minus.
 - Sisa pinjaman hanya dihitung dari catatan `angsuran`. Bunga, denda, admin, dan simpanan tidak mengurangi sisa. Hitungan pinjaman yang sudah ada tidak boleh berubah.
 - Simpanan anggota adalah titipan, bukan pendapatan.
+- Poin anggota tidak disimpan, tetapi dihitung di perangkat dari jadwal dan pembayaran (`poinAnggota` di `src/lib/usaha/pinjaman.ts`). Setiap angsuran telat hanya dipotong sekali, baik sudah maupun belum dibayar.
+- Beli hadiah dicatat sebagai biaya `Beli hadiah`. Saat barangnya dibagikan, catatannya bernilai 0 supaya kas tidak berkurang dua kali.
 - Akun tim memakai cookie dan tabel sesi sendiri, hanya boleh membuka `/api/staff/*`, dan izinnya disaring di `staffLoanAllowed`. Modal barang, tautan website, dan kunci sambungan tidak dikirim ke akun tim.
 - Kunci file R2 dan `hook_hash` tidak pernah dikirim ke perangkat.
 - HTML kasir buatan pengguna hanya dirender di `<iframe sandbox="allow-scripts">`, tidak pernah langsung di halaman Leosiqra.

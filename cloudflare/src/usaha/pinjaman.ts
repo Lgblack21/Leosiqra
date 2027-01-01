@@ -37,6 +37,7 @@ import { shopText, waNumber, reqId, shopMoney, rp, KAS_KURANG } from "./dasar";
 import { sniffImageType } from "../dasar/gambar";
 import { recordLoanPayment } from "./pinjaman-bayar";
 import { bookTableMissing } from "./buku-pribadi";
+import { recordBookExpense } from "./penjualan";
 
 export function staffLoanAllowed(method: string, p: string[]): boolean {
   const id = (x?: string) => Boolean(x && /^[0-9a-f-]{36}$/i.test(x));
@@ -97,13 +98,30 @@ export async function handleShopLoans(request: Request, env: Env, ownerId: strin
       const hadiah = (await env.DB.prepare(
         `SELECT id, ref_id, date, amount, note, created_at,
                 CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.jenis') END AS jenis,
-                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.level') END AS level
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.level') END AS level,
+                CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.barang') END AS barang
            FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'biaya' AND category = 'Hadiah anggota' ORDER BY date DESC, created_at DESC LIMIT 1000`
       ).bind(ownerId, shop.id).all()).results ?? [];
       return json({ ready: true, memberReady: mOn, collateralReady: await collateralReady(env), today: todayWIB(), borrowers, loans: loansOut, payments, bunga, hadiah, denda: await loanDenda(env, ownerId, shop.id), dendas: await listDenda(env, ownerId, shop.id), pegang: actor ? await staffPegang(env, ownerId, shop.id, actor.id) : null });
     }
 
     if (res === "tim" && !op && !actor) return await handleLoanTeam(request, env, ownerId, shop, sub);
+
+    if (res === "hadiah" && !sub && !actor && request.method === "POST") {
+      const raw = await parseJson<Record<string, unknown>>(request);
+      const requestId = reqId(raw.request_id);
+      if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
+      const item = shopText(raw.item, 80);
+      if (!item) return json({ error: "Tulis hadiah apa yang dibeli." }, { status: 400 });
+      const amount = shopMoney(raw.amount);
+      if (!amount || amount < 1 || amount > 1e10) return json({ error: "Isi total harga belinya." }, { status: 400 });
+      const date = isRealDateStr(raw.date) && raw.date <= todayWIB() && raw.date >= "2000-01-01" ? raw.date : todayWIB();
+      const kas = pickBookAccount(raw.shop_account_id, await shopBook(env, ownerId, shop.id));
+      if (!kas) return json({ error: "Pilih kas yang mengeluarkan uangnya." }, { status: 400 });
+      const r = await recordBookExpense(env, ownerId, shop, { expenseKey: requestId, amount, item, kind: "Beli hadiah", accountId: kas.id, date });
+      if (!r.ok) return "error" in r && r.error ? json({ error: r.error, code: KAS_KURANG }, { status: 409 }) : json({ error: "Sudah tercatat." }, { status: 409 });
+      return json({ ok: true, id: r.id }, { status: 201 });
+    }
 
     if (res === "denda" && !sub && !actor && request.method === "PUT") {
       const d = parseDenda(await parseJson<Record<string, unknown>>(request));
@@ -225,23 +243,31 @@ export async function handleShopLoans(request: Request, env: Env, ownerId: strin
         const raw = await parseJson<Record<string, unknown>>(request);
         const requestId = reqId(raw.request_id);
         if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
-        const amount = shopMoney(raw.amount);
-        if (!amount || amount < 1 || amount > 1e10) return json({ error: "Isi nominal hadiahnya." }, { status: 400 });
+        const barang = shopText(raw.barang, 80);
+        const amount = barang ? 0 : shopMoney(raw.amount);
+        if (!barang && (!amount || amount < 1 || amount > 1e10)) return json({ error: "Isi nominal hadiahnya." }, { status: 400 });
         const jenis = raw.jenis === "thr" ? "THR" : "Hadiah";
         const ket = shopText(raw.note, 80);
         const level = shopText(raw.level, 20) || null;
-        const poin = Number.isFinite(Number(raw.poin)) ? Math.max(0, Math.round(Number(raw.poin))) : null;
+        const poin = Number.isFinite(Number(raw.poin)) ? Math.round(Number(raw.poin)) : null;
+        const id = generateId();
+        const key = `hadiah:${requestId}`;
+        const catatan = (nominal: number, kasId: string | null, guard?: { sql: string; binds: unknown[] }) =>
+          bookInsert(env, ownerId, shop.id, {
+            id, key, type: "biaya", date: todayWIB(), amount: nominal, net: nominal, accountId: kasId, refId: b.id, party: b.name, buyer: b.name,
+            category: "Hadiah anggota", note: [jenis, b.name, barang, ket].filter(Boolean).join(" · "), payload: { hadiah: true, jenis, level, poin, borrowerId: b.id, ...(barang ? { barang } : {}) },
+          }, guard);
+        if (!amount) {
+          const r = await catatan(0, null).run();
+          if (!r.meta.changes) return json({ error: "Sudah tercatat." }, { status: 409 });
+          await publishShopBook(env, ownerId, shop.id);
+          return json({ ok: true, id }, { status: 201 });
+        }
         const book = await shopBook(env, ownerId, shop.id);
         const kas = pickBookAccount(raw.shop_account_id, book);
         if (!kas) return json({ error: "Pilih kas yang mengeluarkan uangnya." }, { status: 400 });
-        const id = generateId();
-        const key = `hadiah:${requestId}`;
-        const cash = cashEnough(ownerId, kas.id, amount);
         const r = await env.DB.batch([
-          bookInsert(env, ownerId, shop.id, {
-            id, key, type: "biaya", date: todayWIB(), amount, net: amount, accountId: kas.id, refId: b.id, party: b.name, buyer: b.name,
-            category: "Hadiah anggota", note: `${jenis} · ${b.name}${ket ? ` · ${ket}` : ""}`, payload: { hadiah: true, jenis, level, poin, borrowerId: b.id },
-          }, cash),
+          catatan(amount, kas.id, cashEnough(ownerId, kas.id, amount)),
           kasDelta(env, ownerId, kas.id, -amount, id),
         ]);
         if (!r[0]?.meta.changes) {

@@ -18,6 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2027-01-01 — 4.89.0 (web + Worker), menunggu "gas": poin anggota dipotong kalau telat dan bisa minus, plus catatan beli hadiah (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-yrqlm3`. Tanpa catatan di CHANGELOG karena usaha pinjaman tidak boleh disebut di sana.
+  -20 poin per angsuran atau bunga yang telat, berlaku juga untuk riwayat lama. Endpoint baru `POST pinjaman/hadiah` (pemilik saja). Sisa pinjaman, angsuran, dan denda tidak berubah.
 - **2026-12-30 — 4.88.0 (web saja), di-"gas" Bos 30 Des (PR 147): halaman kenalan Olahragaku, Usahaku, dan Input Cepat di `/layanan/…` plus pop-up di halaman depan aplikasi, dengan animasi cara pasang dan penjelasan PWA (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-ncz286`.
   Isi di `lib/bahasa/layanan.ts`, tampilan di `components/layanan/`. Usahaku tidak punya PWA sendiri, jadi yang dipasang di sana aplikasi Tim (`/tim`). `/tim?install=1` sekarang langsung membuka panduan pasang.
   Belum: HP asli, dan bahasa Mandarin belum dibaca penutur asli.

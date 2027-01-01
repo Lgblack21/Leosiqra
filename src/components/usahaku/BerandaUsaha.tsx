@@ -169,12 +169,14 @@ export type BerandaView = 'ringkasan' | 'kas' | 'biaya' | 'tagihan';
 const KAS_TYPES = new Set(['setor', 'ambil', 'pindah', 'saldo_awal', 'pinjam_cair', 'pinjam_admin', 'angsuran', 'simpanan_tarik', 'pinjam_bunga', 'pinjam_denda', 'tutup_kas']);
 const masukKas = (e: ShopBook['entries'][number]) => KAS_TYPES.has(e.type) || (e.type === 'setor_tim' && Boolean(e.accountId));
 type KasEntry = ShopBook['entries'][number];
+const biayaHadiah = (e: KasEntry) => e.type === 'biaya' && (e.category === 'Hadiah anggota' || e.category === 'Beli hadiah');
 const KAS_FILTER: [string, Teks, (e: KasEntry) => boolean][] = [
   ['semua', 'Semua', () => true],
   ['cair', 'Pencairan', (e) => e.type === 'pinjam_cair'],
   ['admin', 'Admin', () => false],
   ['cicilan', 'Cicilan', (e) => e.type === 'angsuran' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda'],
   ['simpanan', 'Simpanan', () => false],
+  ['hadiah', 'Hadiah', biayaHadiah],
   ['modal', 'Modal & pindah', (e) => e.type === 'setor' || e.type === 'ambil' || e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'saldo_awal'],
 ];
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
@@ -418,7 +420,7 @@ export function BerandaUsaha({
             <RincianUang judul="simpanan" baris={uang.simpanan} total={uang.simpananTotal} label={label} />
           ) : (
             <Riwayat
-              entries={book.entries.filter((e) => (masukKas(e) || (usahaPinjam && e.type === 'biaya' && e.category === 'Hadiah anggota')) && (KAS_FILTER.find(([id]) => id === kasFilter)?.[2] ?? (() => true))(e))}
+              entries={book.entries.filter((e) => (masukKas(e) || biayaHadiah(e)) && (KAS_FILTER.find(([id]) => id === kasFilter)?.[2] ?? (() => true))(e))}
               accName={accName}
               onRemove={remove}
               label={label}
@@ -967,7 +969,7 @@ function Riwayat({
         {list.map((e, i) => {
           const plus = e.type === 'jual' || e.type === 'setor' || e.type === 'saldo_awal' || e.type === 'bayar_piutang' || e.type === 'dp' || e.type === 'angsuran' || e.type === 'pinjam_admin' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda' || (e.type === 'tutup_kas' && e.net > 0);
           const cair = e.type === 'pinjam_cair';
-          const neutral = e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0);
+          const neutral = e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'pesanan' || (e.type === 'tutup_kas' && e.net === 0) || (e.type === 'biaya' && e.amount === 0);
           const detail = [
             perHari ? '' : e.date,
             e.type === 'jual' ? [e.channel && trBebas(e.channel), e.channelType === 'langsung' ? trBebas(payLabel(e.payMethod)) : '', e.reseller ? tr('reseller') : ''] : [],

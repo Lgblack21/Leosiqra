@@ -1,6 +1,8 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 import { FOTO, SANDI, hariIni, siapkanServer } from "./alat.mjs";
 
 const s = siapkanServer();
@@ -242,6 +244,7 @@ describe("tim pinjaman", () => {
     assert.equal((await petugas.post(`${jalur}/loans/${id}/pay`, { amount: 500_000, settle: true, discount: 40_000, ...ref() })).status, 403);
     assert.equal((await petugas.hapus(`${jalur}/loans/${id}`)).status, 403);
     assert.equal((await petugas.get(`${jalur}/laporan`)).status, 403);
+    assert.equal((await petugas.post(`${jalur}/hadiah`, { item: "payung", amount: 1_000, ...ref() })).status, 403);
     assert.equal((await petugas.get(p.jalur)).status, 401);
     const lain = await siapkan();
     assert.equal((await petugas.get(`/api/staff/shops/${lain.toko.id}/pinjaman`)).status, 403);
@@ -286,5 +289,75 @@ describe("milik orang lain", () => {
     }
     const foto = await p.orang.get(`${p.jalur}/peminjam/${ani}/ktp`);
     assert.deepEqual([foto.status, foto.header.get("cache-control")], [200, "private, no-store"]);
+  });
+});
+
+describe("hadiah anggota", () => {
+  test("beli hadiah jadi biaya sekali dan kembali saat dihapus", async () => {
+    const p = await siapkan(200_000);
+    const beli = (isi = {}) => p.orang.post(`${p.jalur}/hadiah`, { item: "10 payung", amount: 150_000, ...ref(), ...isi });
+    const sama = ref();
+    const jawaban = await Promise.all([beli(sama), beli(sama)]);
+    assert.deepEqual(jawaban.map((j) => j.status).sort(), [201, 409]);
+    assert.equal(await p.kas(), 50_000);
+    assert.equal((await beli()).data.code, "kas_kurang");
+    assert.equal((await beli({ item: " " })).status, 400);
+    assert.equal((await beli({ amount: 0 })).status, 400);
+    assert.equal(await p.kas(), 50_000);
+    const id = jawaban.find((j) => j.status === 201).data.id;
+    assert.equal((await p.orang.hapus(`${p.toko.jalur}/entries/${id}`)).status, 200);
+    assert.equal(await p.kas(), 200_000);
+  });
+
+  test("barang yang sudah dibeli dibagikan tanpa mengurangi kas lagi", async () => {
+    const p = await siapkan(200_000);
+    const ani = await p.anggota();
+    const beri = (isi) => p.orang.post(`${p.jalur}/peminjam/${ani}/hadiah`, { jenis: "hadiah", ...ref(), ...isi });
+    const sama = ref();
+    await dibuat(beri({ barang: "1 payung", amount: 99_000, poin: -40, ...sama }));
+    assert.equal((await beri({ barang: "1 payung", ...sama })).status, 409);
+    assert.equal(await p.kas(), 200_000);
+    assert.equal((await beri({})).status, 400);
+    await dibuat(beri({ amount: 50_000 }));
+    assert.equal(await p.kas(), 150_000);
+    const { hadiah } = (await p.orang.get(p.jalur)).data;
+    assert.deepEqual(hadiah.map((h) => [h.amount, h.barang]).sort((a, b) => a[0] - b[0]), [[0, "1 payung"], [50_000, null]]);
+  });
+
+  test("orang lain tidak bisa mencatat beli hadiah", async () => {
+    const p = await siapkan();
+    const asing = await siapkan();
+    assert.equal((await asing.orang.post(`${p.jalur}/hadiah`, { item: "payung", amount: 1_000, ...ref() })).status, 404);
+    assert.equal(await p.kas(), 1_000_000);
+  });
+});
+
+describe("poin anggota", () => {
+  const muat = async () => {
+    const hasil = await build({
+      entryPoints: [fileURLToPath(new URL("../../src/lib/usaha/pinjaman.ts", import.meta.url))],
+      tsconfig: fileURLToPath(new URL("../../tsconfig.json", import.meta.url)),
+      bundle: true, format: "esm", platform: "node", write: false,
+    });
+    return (await import(`data:text/javascript;base64,${Buffer.from(hasil.outputFiles[0].text).toString("base64")}`)).poinAnggota;
+  };
+  const pinjaman = (isi = {}) => ({ id: "l1", borrowerId: "ani", installment: 100, count: 4, total: 400, paid: 0, status: "aktif", dueDates: ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"], ...isi });
+  const bayar = (date, amount = 100) => ({ id: date, loanId: "l1", date, amount, createdAt: date });
+
+  test("telat dipotong, yang belum dibayar ikut dihitung, dan bisa minus", async () => {
+    const poin = await muat();
+    const hitung = (l, b, bunga, kini) => {
+      const x = poin([l], b, bunga, kini).get("ani");
+      return [x.poin, x.level.nama, x.telat];
+    };
+    assert.deepEqual(hitung(pinjaman(), [], [], "2027-01-01"), [0, "Perunggu", 0]);
+    assert.deepEqual(hitung(pinjaman(), [], [], "2027-01-03"), [-40, "Kurang lancar", 2]);
+    assert.deepEqual(hitung(pinjaman({ paid: 200 }), [bayar("2027-01-01"), bayar("2027-01-03")], [], "2027-01-03"), [-10, "Kurang lancar", 1]);
+    const lancar = ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"].map((d) => bayar(d));
+    assert.deepEqual(hitung(pinjaman({ paid: 400, status: "lunas" }), lancar, [], "2027-02-01"), [90, "Perunggu", 0]);
+    const telat = [...lancar.slice(0, 3), bayar("2027-01-09")];
+    assert.deepEqual(hitung(pinjaman({ paid: 400, status: "lunas" }), telat, [], "2027-02-01"), [10, "Perunggu", 1]);
+    const bunga = (date) => ({ loanId: "l1", due: "2026-12-31", date });
+    assert.deepEqual(hitung(pinjaman(), [], [bunga("2026-12-31"), bunga("2027-01-01")], "2027-01-01"), [-10, "Kurang lancar", 1]);
   });
 });

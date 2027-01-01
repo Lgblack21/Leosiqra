@@ -62,7 +62,7 @@ export const JENIS_JAMINAN: [string, string][] = [
 ];
 export type LoanPayment = { id: string; loanId: string; date: string; amount: number; accountId: string | null; createdAt: string; byName?: string | null; fromSavings?: boolean };
 export type LoanBunga = { id: string; loanId: string; date: string; amount: number; admin: number; due: string | null; accountId: string | null; createdAt: string; byName?: string | null; fromSavings?: boolean };
-export type LoanHadiah = { id: string; borrowerId: string; date: string; amount: number; note: string | null; jenis: string; level: string | null; createdAt: string };
+export type LoanHadiah = { id: string; borrowerId: string; date: string; amount: number; note: string | null; jenis: string; level: string | null; barang: string | null; createdAt: string };
 export type LoanReportRow = Loan & { borrowerName: string; borrowerWa: string | null; paidBefore: number; paidTo: number };
 export type LoanReport = { range: { from: string; to: string }; today: string; loans: LoanReportRow[]; payments: LoanPayment[]; bunga: LoanBunga[]; dendas: LoanDenda[]; truncated: boolean };
 export type LoanBook = { today: string; memberReady: boolean; collateralReady: boolean; loadedAt: number; borrowers: Borrower[]; loans: Loan[]; payments: LoanPayment[]; bunga: LoanBunga[]; hadiah: LoanHadiah[]; denda: DendaSetting; dendas: LoanDenda[]; pegang: Pegang | null };
@@ -191,6 +191,7 @@ export const shopLoanService = {
         note: str(h.note),
         jenis: String(h.jenis ?? 'Hadiah'),
         level: str(h.level),
+        barang: str(h.barang),
         createdAt: String(h.created_at ?? ''),
       })),
     };
@@ -366,10 +367,17 @@ export const shopLoanService = {
     await cloudflareApi(`${ROOT}/${shopId}/pinjaman/loans/${loanId}/bunga/${bungaId}`, { method: 'DELETE' });
     changed();
   },
-  async beriHadiah(shopId: string, borrowerId: string, input: { requestId: string; amount: number; accountId: string; jenis: 'hadiah' | 'thr'; note?: string; level?: string; poin?: number }) {
+  async beriHadiah(shopId: string, borrowerId: string, input: { requestId: string; amount: number; accountId: string; jenis: 'hadiah' | 'thr'; barang?: string; note?: string; level?: string; poin?: number }) {
     await cloudflareApi(`${ROOT}/${shopId}/pinjaman/peminjam/${borrowerId}/hadiah`, {
       method: 'POST',
-      json: { request_id: input.requestId, amount: input.amount, shop_account_id: input.accountId, jenis: input.jenis, note: input.note ?? '', level: input.level, poin: input.poin },
+      json: { request_id: input.requestId, amount: input.amount, shop_account_id: input.accountId, jenis: input.jenis, barang: input.barang, note: input.note ?? '', level: input.level, poin: input.poin },
+    });
+    changed();
+  },
+  async beliHadiah(shopId: string, input: { requestId: string; item: string; amount: number; accountId: string; date: string }) {
+    await cloudflareApi(`${ROOT}/${shopId}/pinjaman/hadiah`, {
+      method: 'POST',
+      json: { request_id: input.requestId, item: input.item, amount: input.amount, shop_account_id: input.accountId, date: input.date },
     });
     changed();
   },

@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Pencil,
   Plus,
+  ShoppingBag,
   Trash2,
   UserPlus,
   Wallet,
@@ -35,6 +36,7 @@ import {
   tahunTanpaData,
   poinAnggota,
   LEVELS,
+  POIN,
   type PoinAnggota,
   type StatusPinjaman,
   angsuranDariTotal,
@@ -87,7 +89,8 @@ type Form =
   | { k: 'kartu'; id: string }
   | { k: 'borrower'; b?: Borrower }
   | { k: 'tarik'; b: Borrower }
-  | { k: 'hadiah'; b: Borrower };
+  | { k: 'hadiah'; b: Borrower }
+  | { k: 'beliHadiah' };
 
 export function PinjamanView({
   shop,
@@ -547,16 +550,16 @@ export function PinjamanView({
   const levelHadiah = (list: Borrower[]) => {
     const peringkat = list
       .map((b) => ({ b, p: poin.get(b.id) }))
-      .filter((x): x is { b: Borrower; p: PoinAnggota } => Boolean(x.p && x.p.poin > 0))
+      .filter((x): x is { b: Borrower; p: PoinAnggota } => Boolean(x.p && (x.p.poin || x.p.telat)))
       .sort((a, z) => z.p.poin - a.p.poin || a.b.name.localeCompare(z.b.name));
-    if (!peringkat.length && !data.hadiah.length) return null;
+    if (!list.length && !data.hadiah.length) return null;
     const hadiahTerakhir = (id: string) => data.hadiah.find((h) => h.borrowerId === id);
     return (
       <details className={cn(panelCls, 'group p-4 md:p-5')} open={levelTerbuka}>
         <summary className="flex cursor-pointer list-none items-start justify-between gap-2">
           <span>
             <span className="block fs-15 font-extrabold text-slate-900 dark:text-white">{tr('Level & hadiah anggota')}</span>
-            <span className="block fs-12 leading-snug text-slate-500 dark:text-slate-400">{tr('Makin lancar bayar, makin tinggi levelnya. Bisa dapat hadiah atau THR.')}</span>
+            <span className="block fs-12 leading-snug text-slate-500 dark:text-slate-400">{tr('Lancar bayar poinnya naik, telat bayar poinnya dipotong dan bisa minus.')}</span>
           </span>
           <ChevronDown size={18} className="mt-0.5 shrink-0 text-slate-400 transition group-open:rotate-180" />
         </summary>
@@ -572,14 +575,14 @@ export function PinjamanView({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate fs-14 font-bold text-slate-900 dark:text-white">{b.name}</span>
                     <span className="block fs-12 leading-snug text-slate-600 dark:text-slate-300">
-                      {trBebas(p.level.nama)} · <b className="tabular-nums">{tr('{n} poin', { n: p.poin })}</b>
+                      {trBebas(p.level.nama)} · <b className={cn('tabular-nums', p.poin < 0 && 'text-rose-600 dark:text-rose-400')}>{tr('{n} poin', { n: p.poin })}</b>
                       {p.berikut && tr(', {n} lagi ke {b}', { n: p.berikut.kurang, b: trBebas(p.berikut.nama) })}
                     </span>
                     <span className="block fs-11 leading-snug text-slate-500 dark:text-slate-400">
                       {tr('{n}× tepat waktu', { n: p.tepat })}
                       {p.telat ? ` · ${tr('{n}× telat', { n: p.telat })}` : ''}
                       {p.lunasBersih ? ` · ${tr('{n} pinjaman lunas bersih', { n: p.lunasBersih })}` : ''}
-                      {h ? ` · ${tr('{a} terakhir {t} ({b})', { a: bahasa !== 'id' && h.jenis === 'Hadiah' ? tr('hadiah') : trBebas(h.jenis), t: tgl(h.date), b: formatIDR(h.amount) })}` : ''}
+                      {h ? ` · ${tr('{a} terakhir {t} ({b})', { a: bahasa !== 'id' && h.jenis === 'Hadiah' ? tr('hadiah') : trBebas(h.jenis), t: tgl(h.date), b: h.barang || formatIDR(h.amount) })}` : ''}
                     </span>
                   </span>
                   {!petugas && (
@@ -597,13 +600,23 @@ export function PinjamanView({
             })}
           </ol>
         )}
+        {!petugas && (
+          <button
+            type="button"
+            onClick={() => setForm({ k: 'beliHadiah' })}
+            className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-4 fs-13 font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <ShoppingBag size={16} /> {tr('Catat beli hadiah')}
+          </button>
+        )}
         {peringkat.length > 3 && (
           <button type="button" onClick={() => setSemuaLevel((v) => !v)} className="py-1.5 fs-13 font-bold text-emerald-700 dark:text-emerald-300">
             {semuaLevel ? tr('Tampilkan 3 teratas') : tr('Lihat semua ({a})', { a: peringkat.length })}
           </button>
         )}
         <div className="mt-2 border-t border-slate-100 pt-3 fs-12 leading-snug text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          <p>{tr('+10 poin tiap angsuran/bunga dibayar tepat waktu, +50 tiap pinjaman lunas tanpa telat.')}</p>
+          <p>{tr('+{a} poin tiap angsuran/bunga dibayar tepat waktu, +{b} tiap pinjaman lunas tanpa telat.', { a: POIN.tepat, b: POIN.lunasBersih })}</p>
+          <p className="mt-1 font-semibold text-rose-600 dark:text-rose-400">{tr('{n} poin tiap angsuran/bunga yang telat, termasuk yang lewat jatuh tempo dan belum dibayar.', { n: POIN.telat })}</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {LEVELS.map((lv) => (
               <li key={lv.nama}>
@@ -623,9 +636,10 @@ export function PinjamanView({
     const anggota = data.memberReady;
     const belum = anggota ? list.filter((b) => !b.registered).length : 0;
     const level = levelHadiah(list);
+    const nMinus = list.filter((b) => (poin.get(b.id)?.poin ?? 0) < 0).length;
     const nPinjam = list.filter((b) => loanOf(b.id)).length;
     const tampil = list.filter(
-      (b) => cocok(q, b.name, b.memberNo, b.wa) && (f === 'semua' || (f === 'pinjam' ? Boolean(loanOf(b.id)) : f === 'bebas' ? !loanOf(b.id) : f === 'simpanan' ? b.savings > 0 : anggota && !b.registered)),
+      (b) => cocok(q, b.name, b.memberNo, b.wa) && (f === 'semua' || (f === 'pinjam' ? Boolean(loanOf(b.id)) : f === 'bebas' ? !loanOf(b.id) : f === 'simpanan' ? b.savings > 0 : f === 'minus' ? (poin.get(b.id)?.poin ?? 0) < 0 : anggota && !b.registered)),
     );
     const aksiCls = 'flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 fs-13 font-bold disabled:opacity-40';
     const aksiAbu = 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
@@ -657,6 +671,7 @@ export function PinjamanView({
             ['pinjam', tr('Punya pinjaman'), nPinjam],
             ['bebas', tr('Tanpa pinjaman'), list.length - nPinjam],
             ...(list.some((b) => b.savings > 0) ? ([['simpanan', tr('Punya simpanan'), list.filter((b) => b.savings > 0).length]] as [string, string, number][]) : []),
+            ...(nMinus ? ([['minus', tr('Poin minus'), nMinus]] as [string, string, number][]) : []),
             ...(belum ? ([['belum', tr('Belum lengkap'), belum]] as [string, string, number][]) : []),
           ])}
         <div className={cn(level && 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]')}>
@@ -694,7 +709,7 @@ export function PinjamanView({
                           {p && (
                             <span className="whitespace-nowrap">
                               {anggota || b.wa ? ' · ' : ''}
-                              {p.level.ikon} {trBebas(p.level.nama)}, {tr('{n} poin', { n: p.poin })}
+                              {p.level.ikon} {trBebas(p.level.nama)}, <span className={cn(p.poin < 0 && 'font-bold text-rose-600 dark:text-rose-400')}>{tr('{n} poin', { n: p.poin })}</span>
                             </span>
                           )}
                         </p>
@@ -787,6 +802,8 @@ export function PinjamanView({
               : tr('Daftar anggota baru')
             : form?.k === 'kartu'
               ? tr('Kartu anggota')
+          : form?.k === 'beliHadiah'
+            ? tr('Beli hadiah')
           : form?.k === 'hadiah'
             ? tr('Hadiah untuk {a}', { a: form.b.name })
             : form?.k === 'tarik'
@@ -827,6 +844,7 @@ export function PinjamanView({
         )}
         {form?.k === 'borrower' && <BorrowerForm shop={shop} b={form.b} onDone={close} />}
         {form?.k === 'tarik' && <TarikForm shop={shop} b={form.b} kas={kas} onDone={close} />}
+        {form?.k === 'beliHadiah' && <BeliHadiahForm shop={shop} kas={kas} today={today} onDone={close} />}
         {form?.k === 'hadiah' && <HadiahForm shop={shop} b={form.b} p={poin.get(form.b.id)} kas={kas} onDone={close} />}
         {form?.k === 'daftar' && (
           <AnggotaWizard
@@ -941,6 +959,8 @@ function TarikForm({ shop, b, kas, onDone }: { shop: Shop; b: Borrower; kas: Sho
 function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: PoinAnggota; kas: ShopBook['accounts']; onDone: (m?: string) => void }) {
   const { b: bahasa, tr, trBebas } = useTeks();
   const [jenis, setJenis] = useState<'hadiah' | 'thr'>('hadiah');
+  const [dariBarang, setDariBarang] = useState(false);
+  const [barang, setBarang] = useState('');
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState('');
   const [accountId, setAccountId] = useState(kas.find((a) => a.isDefault)?.id ?? kas[0]?.id ?? '');
@@ -948,13 +968,16 @@ function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: 
   const [error, setError] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
   const save = async () => {
-    if (!amount) return setError('Isi nominal hadiahnya.');
-    if (!accountId) return setError('Pilih kas.');
+    const isi = barang.trim();
+    if (dariBarang && !isi) return setError('Tulis barang yang diberikan.');
+    if (!dariBarang && !amount) return setError('Isi nominal hadiahnya.');
+    if (!dariBarang && !accountId) return setError('Pilih kas.');
     setBusy(true);
     setError('');
     try {
-      await shopLoanService.beriHadiah(shop.id, b.id, { requestId, amount, accountId, jenis, note: note.trim(), level: p?.level.nama, poin: p?.poin });
-      onDone(jenis === 'thr' ? tr('THR {a} untuk {b} tercatat. 🎁', { a: formatIDR(amount), b: b.name }) : tr('Hadiah {a} untuk {b} tercatat. 🎁', { a: formatIDR(amount), b: b.name }));
+      await shopLoanService.beriHadiah(shop.id, b.id, { requestId, amount: dariBarang ? 0 : amount, accountId, jenis, barang: dariBarang ? isi : undefined, note: note.trim(), level: p?.level.nama, poin: p?.poin });
+      const nilai = dariBarang ? isi : formatIDR(amount);
+      onDone(jenis === 'thr' ? tr('THR {a} untuk {b} tercatat. 🎁', { a: nilai, b: b.name }) : tr('Hadiah {a} untuk {b} tercatat. 🎁', { a: nilai, b: b.name }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
       setBusy(false);
@@ -965,7 +988,9 @@ function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: 
       {p && (
         <div className={cn('rounded-2xl p-3 fs-13', p.level.warna)}>
           {p.level.ikon} <b>{trBebas(p.level.nama)}</b> · {tr('{n} poin', { n: p.poin })} · {tr('{n}× tepat waktu', { n: p.tepat })}
+          {p.telat ? ` · ${tr('{n}× telat', { n: p.telat })}` : ''}
           {p.lunasBersih ? ` · ${tr('{n} lunas bersih', { n: p.lunasBersih })}` : ''}
+          {p.poin < 0 && <span className="mt-1 block fs-12 font-semibold">{tr('Poinnya masih minus. Yakin mau kasih hadiah?')}</span>}
         </div>
       )}
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
@@ -980,13 +1005,90 @@ function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: 
           </button>
         ))}
       </div>
-      <label className="block">
-        <span className={labelCls}>{tr('Nominal')}</span>
-        <input value={moneyText(amount)} onChange={(e) => setAmount(money(e.target.value))} inputMode="numeric" placeholder={tr('mis. 100.000')} className={cn(fieldCls, 'fsh-22 font-extrabold tabular-nums')} />
-      </label>
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
+        {(
+          [
+            [false, tr('Uang dari kas')],
+            [true, tr('Barang yang sudah dibeli')],
+          ] as const
+        ).map(([v, l]) => (
+          <button key={String(v)} type="button" onClick={() => setDariBarang(v)} className={cn('rounded-xl px-2 py-2 fs-13 font-bold', dariBarang === v ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-500')}>
+            {l}
+          </button>
+        ))}
+      </div>
+      {dariBarang ? (
+        <label className="block">
+          <span className={labelCls}>{tr('Barang yang diberikan')}</span>
+          <input value={barang} maxLength={80} onChange={(e) => setBarang(e.target.value)} placeholder={tr('mis. 1 payung')} className={fieldCls} />
+        </label>
+      ) : (
+        <label className="block">
+          <span className={labelCls}>{tr('Nominal')}</span>
+          <input value={moneyText(amount)} onChange={(e) => setAmount(money(e.target.value))} inputMode="numeric" placeholder={tr('mis. 100.000')} className={cn(fieldCls, 'fsh-22 font-extrabold tabular-nums')} />
+        </label>
+      )}
       <label className="block">
         <span className={labelCls}>{tr('Catatan (opsional)')}</span>
         <input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder={tr('mis. Lebaran 2027, sembako')} className={fieldCls} />
+      </label>
+      {!dariBarang && (
+        <label className="block">
+          <span className={labelCls}>{tr('Uang keluar dari kas')}</span>
+          <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={fieldCls}>
+            {kas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} · {formatIDR(a.balance)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="fs-12 text-slate-500">{dariBarang ? tr('Kas tidak berkurang lagi karena barangnya sudah dicatat waktu dibeli. Poin anggota tidak berkurang.') : tr('Dicatat sebagai biaya "Hadiah anggota" — kas berkurang. Poin anggota tidak berkurang.')}</p>
+      {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">{trBebas(error)}</p>}
+      <button type="button" onClick={save} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 py-3.5 fs-15 font-extrabold text-white hover:bg-amber-600 disabled:opacity-50">
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {!dariBarang && amount > 0 ? tr('Berikan {a}', { a: formatIDR(amount) }) : jenis === 'thr' ? tr('Berikan THR') : tr('Berikan hadiah')}
+      </button>
+    </div>
+  );
+}
+
+function BeliHadiahForm({ shop, kas, today, onDone }: { shop: Shop; kas: ShopBook['accounts']; today: string; onDone: (m?: string) => void }) {
+  const { tr, trBebas } = useTeks();
+  const [item, setItem] = useState('');
+  const [amount, setAmount] = useState(0);
+  const [date, setDate] = useState(today);
+  const [accountId, setAccountId] = useState(kas.find((a) => a.isDefault)?.id ?? kas[0]?.id ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [requestId] = useState(() => crypto.randomUUID());
+  const save = async () => {
+    if (!item.trim()) return setError('Tulis hadiah apa yang dibeli.');
+    if (!amount) return setError('Isi total harga belinya.');
+    if (!accountId) return setError('Pilih kas.');
+    setBusy(true);
+    setError('');
+    try {
+      await shopLoanService.beliHadiah(shop.id, { requestId, item: item.trim(), amount, accountId, date: date || today });
+      onDone(tr('Beli hadiah {a} tercatat.', { a: formatIDR(amount) }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <label className="block">
+        <span className={labelCls}>{tr('Beli apa')}</span>
+        <input value={item} maxLength={80} onChange={(e) => setItem(e.target.value)} placeholder={tr('mis. 10 payung, 5 paket sembako')} className={fieldCls} />
+      </label>
+      <label className="block">
+        <span className={labelCls}>{tr('Total harga')}</span>
+        <input value={moneyText(amount)} onChange={(e) => setAmount(money(e.target.value))} inputMode="numeric" placeholder={tr('mis. 100.000')} className={cn(fieldCls, 'fsh-22 font-extrabold tabular-nums')} />
+      </label>
+      <label className="block">
+        <span className={labelCls}>{tr('Tanggal')}</span>
+        <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} className={fieldCls} />
       </label>
       <label className="block">
         <span className={labelCls}>{tr('Uang keluar dari kas')}</span>
@@ -998,10 +1100,10 @@ function HadiahForm({ shop, b, p, kas, onDone }: { shop: Shop; b: Borrower; p?: 
           ))}
         </select>
       </label>
-      <p className="fs-12 text-slate-500">{tr('Dicatat sebagai biaya "Hadiah anggota" — kas berkurang. Poin anggota tidak berkurang.')}</p>
+      <p className="fs-12 text-slate-500">{tr('Dicatat sebagai biaya "Beli hadiah" dan kas berkurang. Waktu dibagikan, pilih "Barang yang sudah dibeli" supaya tidak terhitung dua kali.')}</p>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 fs-13 font-semibold text-rose-600 dark:bg-rose-500/10">{trBebas(error)}</p>}
       <button type="button" onClick={save} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 py-3.5 fs-15 font-extrabold text-white hover:bg-amber-600 disabled:opacity-50">
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {amount > 0 ? tr('Berikan {a}', { a: formatIDR(amount) }) : jenis === 'thr' ? tr('Berikan THR') : tr('Berikan hadiah')}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {amount > 0 ? tr('Catat {a}', { a: formatIDR(amount) }) : tr('Catat beli hadiah')}
       </button>
     </div>
   );
