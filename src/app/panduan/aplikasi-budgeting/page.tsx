@@ -166,7 +166,9 @@ export default function AplikasiBudgetingPage() {
         Di sinilah persentase saja bisa menyesatkan. Bandingkan dengan waktu yang sudah lewat: di tanggal 15, kategori
         yang dibelanjakan rutin (makan, transport, jajan) idealnya di sekitar separuh. Makan 55% masih wajar, transport
         62% sedikit cepat, jajan 88% jelas kebablasan. Pilihannya ada dua: rem jajan sampai gajian, atau pindahkan
-        sebagian sisa kebutuhan rumah ke jajan dan terima bahwa batas awalnya terlalu kecil.
+        sebagian sisa kebutuhan rumah ke jajan dan terima bahwa batas awalnya terlalu kecil. Cara menghitung proyeksi
+        akhir bulan dari laju ini ada di panduan{' '}
+        <Link href="/panduan/cara-membuat-anggaran-bulanan">cara membuat anggaran bulanan</Link>.
       </p>
 
       <h2>Metode budget yang bisa dipakai di aplikasi</h2>
@@ -258,6 +260,9 @@ export default function AplikasiBudgetingPage() {
         Leosiqra ada di Android, iPhone, dan web dengan data yang sama. Semua fitur bisa dicoba gratis 14 hari tanpa
         kartu kredit. Setelah itu langganan mulai Rp15.000 per bulan, jadi Anda bisa memutuskan sendiri setelah
         mencobanya satu periode gajian.
+      </p>
+      <p>
+        <em>Panduan ini bersifat edukasi umum, bukan nasihat keuangan. Sesuaikan dengan kondisi dan tujuan Anda.</em>
       </p>
     </GuideLayout>
   );
