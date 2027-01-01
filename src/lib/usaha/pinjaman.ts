@@ -203,9 +203,11 @@ export const LEVELS = [
   { nama: 'Emas', min: 500, warna: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200', ikon: '🥇' },
   { nama: 'Platinum', min: 1000, warna: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200', ikon: '💎' },
 ] as const;
+export const LEVEL_MINUS = { nama: 'Kurang lancar', min: -Infinity, warna: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200', ikon: '🔻' } as const;
+export const POIN = { tepat: 10, lunasBersih: 50, telat: -20 } as const;
 export type PoinAnggota = {
   poin: number;
-  level: (typeof LEVELS)[number];
+  level: (typeof LEVELS)[number] | typeof LEVEL_MINUS;
   berikut: { nama: string; kurang: number } | null;
   tepat: number;
   telat: number;
@@ -241,19 +243,25 @@ export function poinAnggota(loans: Loan[], payments: LoanPayment[], bunga: LoanB
         k++;
       }
     }
-    if (l.status === 'aktif' && l.dueDates[k] && l.dueDates[k] < today) telatDiSini++;
+    if (l.status === 'aktif') {
+      const nunggak = l.dueDates.slice(k).filter((d) => d < today).length;
+      x.telat += nunggak;
+      telatDiSini += nunggak;
+    }
     if (l.status === 'lunas' && telatDiSini === 0) x.lunasBersih++;
   }
   for (const b of bunga) {
     const l = loans.find((y) => y.id === b.loanId);
-    if (l && b.due && b.date <= b.due) get(l.borrowerId).bungaTepat++;
+    if (!l || !b.due) continue;
+    if (b.date <= b.due) get(l.borrowerId).bungaTepat++;
+    else get(l.borrowerId).telat++;
   }
   const out = new Map<string, PoinAnggota>();
   for (const [id, x] of acc) {
-    const poin = x.tepat * 10 + x.bungaTepat * 10 + x.lunasBersih * 50;
-    const idx = LEVELS.reduce((a, lv, i) => (poin >= lv.min ? i : a), 0);
+    const poin = (x.tepat + x.bungaTepat) * POIN.tepat + x.lunasBersih * POIN.lunasBersih + x.telat * POIN.telat;
+    const idx = LEVELS.reduce((a, lv, i) => (poin >= lv.min ? i : a), -1);
     const nx = LEVELS[idx + 1];
-    out.set(id, { poin, level: LEVELS[idx], berikut: nx ? { nama: nx.nama, kurang: nx.min - poin } : null, tepat: x.tepat + x.bungaTepat, telat: x.telat, lunasBersih: x.lunasBersih, pinjaman: x.pinjaman });
+    out.set(id, { poin, level: LEVELS[idx] ?? LEVEL_MINUS, berikut: nx ? { nama: nx.nama, kurang: nx.min - poin } : null, tepat: x.tepat + x.bungaTepat, telat: x.telat, lunasBersih: x.lunasBersih, pinjaman: x.pinjaman });
   }
   return out;
 }
