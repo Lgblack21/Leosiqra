@@ -21,7 +21,7 @@ import { ClipboardList } from 'lucide-react';
 import { Target } from 'lucide-react';
 import { BarChart3 } from 'lucide-react';
 import { Bot, MailCheck } from 'lucide-react';
-import { Calculator } from 'lucide-react';
+import { Calculator, Gauge } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Panduan Keuangan Pribadi | Leosiqra',
@@ -110,6 +110,12 @@ const GUIDES = [
     icon: Smartphone,
     title: 'Memilih Aplikasi Pencatat Pengeluaran',
     desc: '7 hal yang perlu dicek: kecepatan mencatat, banyak rekening, budget, biaya, privasi.',
+  },
+  {
+    href: '/panduan/aplikasi-budgeting',
+    icon: Gauge,
+    title: 'Aplikasi Budgeting',
+    desc: 'Cara kerjanya, contoh budget dicek di tanggal 15, dan 6 hal yang perlu dicek sebelum memilih.',
   },
   {
     href: '/panduan/catat-keuangan-usaha-kecil',

@@ -89,7 +89,8 @@ export default function AplikasiPencatatPengeluaranPage() {
       <p>
         Mencatat saja hanya memberi tahu ke mana uang <em>sudah</em> pergi. Budget per kategori dengan peringatan
         sebelum batas terlampaui membantu Anda mengerem <em>sebelum</em> kebablasan. Cara menentukan angkanya dijelaskan
-        di panduan <Link href="/panduan/cara-mengatur-gaji">mengatur gaji bulanan</Link>.
+        di panduan <Link href="/panduan/cara-mengatur-gaji">mengatur gaji bulanan</Link>, dan contoh budget yang
+        dicek di tengah bulan ada di panduan <Link href="/panduan/aplikasi-budgeting">aplikasi budgeting</Link>.
       </p>
 
       <h2>5. Transaksi rutin tercatat sendiri?</h2>
