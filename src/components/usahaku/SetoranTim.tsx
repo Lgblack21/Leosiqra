@@ -106,7 +106,7 @@ export function SetoranTim({ shop, book, variant, onToast, onTim }: { shop: Shop
           <PanelUtama className="p-5 pb-6 md:p-6 md:pb-7">
             <p className="fs-13 font-semibold text-white/75">{tr('Uang tunai di tangan tim')}</p>
             <p className="mt-1 fsh-32 font-extrabold leading-none tracking-tight tabular-nums md:fsh-38">{formatIDR(total)}</p>
-            <p className="mt-2 fs-13 text-white/80">{tr('Yang mereka terima, dikurangi yang mereka cairkan dan yang sudah disetor.')}</p>
+            <p className="mt-2 fs-13 text-white/80">{data.solo ? tr('Sama dengan saldo Kas karena timmu baru satu orang. Kalau anggotanya bertambah, hitungannya dipisah per orang.') : tr('Yang mereka terima, dikurangi yang mereka cairkan dan yang sudah disetor.')}</p>
           </PanelUtama>
           <ul className={cn(panelCls, 'divide-y divide-slate-100 px-4 md:px-5 dark:divide-slate-800')}>
             {tampil.map((m) => {
@@ -123,12 +123,12 @@ export function SetoranTim({ shop, book, variant, onToast, onTim }: { shop: Shop
                     </div>
                     <p className={cn('shrink-0 fs-17 font-extrabold tabular-nums', m.held < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-slate-900 dark:text-white')}>{formatIDR(m.held)}</p>
                   </div>
-                  {(m.held < 0 || !tunai) && (
+                  {!data.solo && (m.held < 0 || !tunai) && (
                     <p className="mt-2 fs-12 leading-snug text-slate-600 xl:mt-0 xl:max-w-56 dark:text-slate-300">
                       {m.held < 0 ? tr('Ia mencairkan lebih banyak dari uang yang tercatat dipegang. Catat uang yang kamu kasih.') : tr('Uangnya langsung masuk {a}, jadi tidak dihitung sebagai tunai.', { a: m.kasName ?? '' })}
                     </p>
                   )}
-                  <div className="mt-3 flex gap-2 md:justify-end xl:mt-0 xl:shrink-0">
+                  {!data.solo && <div className="mt-3 flex gap-2 md:justify-end xl:mt-0 xl:shrink-0">
                     <button
                       type="button"
                       onClick={() => setForm({ m, arah: 'kasih' })}
@@ -144,7 +144,7 @@ export function SetoranTim({ shop, book, variant, onToast, onTim }: { shop: Shop
                     >
                       {tr('Terima setoran')}
                     </button>
-                  </div>
+                  </div>}
                 </li>
               );
             })}

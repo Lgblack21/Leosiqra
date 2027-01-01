@@ -18,6 +18,8 @@ sama, jangan ubah file yang sama — tanya Bos dulu.
 
 ## Menunggu
 
+- **2027-01-01 — 4.90.0 (web + Worker), di-"gas" Bos 1 Jan (PR 149): uang tunai tim sama dengan saldo Kas selama timnya satu orang, dan tombol Catat pengeluaran di menu Kas usaha pinjaman (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-qpuwai`. Tanpa catatan di CHANGELOG karena usaha pinjaman tidak boleh disebut di sana.
+  Saat anggota kedua masuk, `kunciSetoranSolo` (`usaha/pinjaman-setoran.ts`) menyimpan saldo Kas saat itu sebagai titik awal orang pertama, lalu hitungan per orang jalan lagi. Angka pinjaman dan saldo kas tidak berubah.
 - **2027-01-01 — 4.89.0 (web + Worker), di-"gas" Bos 1 Jan (PR 148): poin anggota dipotong kalau telat dan bisa minus, plus catatan beli hadiah (diminta Bos).** Tanpa SQL, native tidak berubah. Branch `claude/project-thread-yrqlm3`. Tanpa catatan di CHANGELOG karena usaha pinjaman tidak boleh disebut di sana.
   -20 poin per angsuran atau bunga yang telat, berlaku juga untuk riwayat lama. Endpoint baru `POST pinjaman/hadiah` (pemilik saja). Sisa pinjaman, angsuran, dan denda tidak berubah.
 - **2026-12-30 — 4.88.0 (web saja), di-"gas" Bos 30 Des (PR 147): halaman kenalan Olahragaku, Usahaku, dan Input Cepat di `/layanan/…` plus pop-up di halaman depan aplikasi, dengan animasi cara pasang dan penjelasan PWA (diminta Bos).** Tanpa SQL, Worker dan native tidak berubah. Branch `claude/project-thread-ncz286`.

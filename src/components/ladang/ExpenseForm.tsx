@@ -22,6 +22,16 @@ const QUICK: { label: Teks; kind: (typeof SHOP_EXPENSE_KINDS)[number] }[] = [
   { label: 'Gaji / upah', kind: 'Gaji' },
   { label: 'Iklan & promosi', kind: 'Iklan & Promosi' },
 ];
+const QUICK_PINJAMAN: { label: Teks; kind: string }[] = [
+  { label: 'Beli hadiah', kind: 'Beli hadiah' },
+  { label: 'Bensin & transport', kind: 'Operasional' },
+  { label: 'Buku & alat tulis', kind: 'Operasional' },
+  { label: 'Pulsa & internet', kind: 'Operasional' },
+  { label: 'Gaji / upah', kind: 'Gaji' },
+  { label: 'Sewa tempat', kind: 'Sewa' },
+  { label: 'Listrik & air', kind: 'Listrik & Air' },
+];
+const KIND_PINJAMAN = ['Beli hadiah', 'Operasional', 'Gaji', 'Sewa', 'Listrik & Air', 'Iklan & Promosi', 'Lainnya'];
 const ACC_KEY = 'leosiqra-usaha-biaya-acc';
 
 export function ExpenseForm({
@@ -48,10 +58,11 @@ export function ExpenseForm({
   onCancel?: () => void;
 }) {
   const { b, tr, trBebas, kat } = useTeks();
+  const pinjaman = shop.kind === 'pinjaman';
   const initialMat = materials.find((m) => m.id === initialMaterialId);
   const [item, setItem] = useState(initialMat?.name ?? '');
   const [amount, setAmount] = useState('');
-  const [kind, setKind] = useState<string>('Bahan & Stok');
+  const [kind, setKind] = useState<string>(pinjaman ? 'Operasional' : 'Bahan & Stok');
   const [accounts, setAccounts] = useState<{ id: string; name: string }[] | null>(null);
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(toLocalDateString());
@@ -92,7 +103,7 @@ export function ExpenseForm({
   const value = Number(amount || '0');
   const save = async () => {
     if (!item.trim()) {
-      setError('Tulis untuk apa, mis. tepung 5 kg atau ongkir.');
+      setError(pinjaman ? 'Tulis uangnya dipakai untuk apa.' : 'Tulis untuk apa, mis. tepung 5 kg atau ongkir.');
       return;
     }
     if (value < 1) {
@@ -193,7 +204,7 @@ export function ExpenseForm({
               {m.name}
             </button>
           ))}
-          {QUICK.map((q) => (
+          {(pinjaman ? QUICK_PINJAMAN : QUICK).map((q) => (
             <button
               key={q.label}
               type="button"
@@ -216,7 +227,7 @@ export function ExpenseForm({
           value={item}
           onChange={(e) => setItem(e.target.value)}
           maxLength={80}
-          placeholder={tr('mis. Tepung 5 kg, kemasan 100 pcs, ongkir')}
+          placeholder={pinjaman ? tr('mis. 10 payung, bensin, buku angsuran') : tr('mis. Tepung 5 kg, kemasan 100 pcs, ongkir')}
           className={fieldCls}
         />
       </div>
@@ -238,7 +249,7 @@ export function ExpenseForm({
       <div>
         <span className={labelCls}>{tr('Jenis')}</span>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-          {SHOP_EXPENSE_KINDS.map((k) => (
+          {(pinjaman ? KIND_PINJAMAN : SHOP_EXPENSE_KINDS).map((k) => (
             <button
               key={k}
               type="button"

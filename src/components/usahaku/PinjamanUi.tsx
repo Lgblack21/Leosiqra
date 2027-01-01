@@ -253,7 +253,7 @@ export function KartuPegang({ p }: { p: Pegang }) {
     <section className={cn(panelCls, 'flex items-center justify-between gap-3 px-4 py-3.5')}>
       <div className="min-w-0">
         <p className="fs-13 font-bold text-slate-900 dark:text-white">{tr('Uang tunai yang kamu pegang')}</p>
-        <p className="fs-12 text-slate-500 dark:text-slate-400">{p.last ? tr('Setoran terakhir {a}, {t}', { a: formatIDR(p.last.amount), t: p.last.date.split('-').reverse().join('/') }) : tr('Belum ada setoran tercatat')}</p>
+        <p className="fs-12 text-slate-500 dark:text-slate-400">{p.solo ? tr('Sama dengan saldo kas usaha') : p.last ? tr('Setoran terakhir {a}, {t}', { a: formatIDR(p.last.amount), t: p.last.date.split('-').reverse().join('/') }) : tr('Belum ada setoran tercatat')}</p>
       </div>
       <p className={cn('shrink-0 fs-17 font-extrabold tabular-nums', p.held < 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white')}>{formatIDR(p.held)}</p>
     </section>

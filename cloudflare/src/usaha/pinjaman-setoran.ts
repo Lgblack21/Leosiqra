@@ -1,6 +1,6 @@
 import { type Env } from "../dasar/env";
 import { staffTableMissing, staffShopIds, staffKas } from "./akun-tim";
-import { shopBook, bookInsert, publishShopBook, pickBookAccount, cashEnough, kasDelta } from "./kas";
+import { type ShopAccountRow, shopBook, bookInsert, publishShopBook, pickBookAccount, cashEnough, kasDelta } from "./kas";
 import { todayWIB, generateId } from "../dasar/umum";
 import { isRealDateStr } from "../dasar/masukan";
 import { json, parseJson } from "../dasar/http";
@@ -18,10 +18,18 @@ const setoranStarted = async (env: Env, ownerId: string, shopId: string) =>
 const staffHeld = async (env: Env, ownerId: string, shopId: string, staffId: string) =>
   Number((await env.DB.prepare(`SELECT ${STAFF_HELD_SQL} AS n`).bind(ownerId, shopId, staffId, ownerId, shopId, staffId).first<{ n: number }>())?.n) || 0;
 
+const satuSatunya = (staff: LoanStaffRow[]) => {
+  const aktif = staff.filter((m) => !m.disabled_at);
+  return aktif.length === 1 ? aktif[0] : null;
+};
+
+const kasTunai = (book: { accounts: ShopAccountRow[] }) => Math.round(book.accounts.reduce((a, k) => a + (k.kind === "kas" ? Number(k.balance) || 0 : 0), 0));
+
 export const staffPegang = async (env: Env, ownerId: string, shopId: string, staffId: string) => {
-  if (!(await setoranStarted(env, ownerId, shopId))) return null;
+  const solo = satuSatunya(await loanStaff(env, ownerId, shopId))?.id === staffId;
+  if (!solo && !(await setoranStarted(env, ownerId, shopId))) return null;
   const last = await env.DB.prepare("SELECT date, amount FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND ref_id = ? AND type = 'setor_tim' AND category = 'terima' ORDER BY created_at DESC LIMIT 1").bind(ownerId, shopId, staffId).first<{ date: string; amount: number }>();
-  return { held: await staffHeld(env, ownerId, shopId, staffId), last: last ?? null };
+  return { held: solo ? kasTunai(await shopBook(env, ownerId, shopId)) : await staffHeld(env, ownerId, shopId, staffId), last: last ?? null, solo };
 };
 
 type LoanStaffRow = { id: string; name: string; role: string; disabled_at: string | null; kas_json?: string | null };
@@ -36,9 +44,29 @@ const loanStaff = async (env: Env, ownerId: string, shopId: string) => {
   return list;
 };
 
+export const kunciSetoranSolo = async (env: Env, ownerId: string, shopIds: string[]) => {
+  for (const shopId of new Set(shopIds)) {
+    if (!(await env.DB.prepare("SELECT 1 FROM shops WHERE id = ? AND user_id = ? AND kind = 'pinjaman'").bind(shopId, ownerId).first())) continue;
+    const staff = await loanStaff(env, ownerId, shopId);
+    const solo = satuSatunya(staff);
+    const book = solo ? await shopBook(env, ownerId, shopId) : null;
+    if (!solo || !book?.on) continue;
+    const mulai = await setoranStarted(env, ownerId, shopId);
+    const st: D1PreparedStatement[] = [];
+    for (const m of staff) {
+      const selisih = (await staffHeld(env, ownerId, shopId, m.id)) - (m.id === solo.id ? kasTunai(book) : 0);
+      if (mulai && !selisih) continue;
+      const id = generateId();
+      st.push(bookInsert(env, ownerId, shopId, { id, key: `setorsolo:${id}`, type: "setor_tim", date: todayWIB(), amount: selisih, net: 0, accountId: null, category: "mulai", refId: m.id, party: m.name, note: `Samakan dengan kas · ${m.name}` }));
+    }
+    if (st.length) await env.DB.batch(st);
+  }
+};
+
 export async function handleLoanTeam(request: Request, env: Env, ownerId: string, shop: { id: string; name: string }, op?: string) {
   const staff = await loanStaff(env, ownerId, shop.id);
   const book = await shopBook(env, ownerId, shop.id);
+  const solo = satuSatunya(staff);
   if (request.method === "GET" && !op) {
     const q = new URL(request.url).searchParams;
     const today = todayWIB();
@@ -47,7 +75,7 @@ export async function handleLoanTeam(request: Request, env: Env, ownerId: string
     const minFrom = new Date(Date.parse(`${to}T00:00:00Z`) - 400 * 86400e3).toISOString().slice(0, 10);
     if (from < minFrom) from = minFrom;
     const members = [];
-    for (const m of staff) members.push({ id: m.id, name: m.name, role: m.role, active: !m.disabled_at, kas_name: m.disabled_at ? null : staffKas(m, shop.id, book)?.name ?? null, kas_id: m.disabled_at ? null : staffKas(m, shop.id, book)?.id ?? null, held: await staffHeld(env, ownerId, shop.id, m.id) });
+    for (const m of staff) members.push({ id: m.id, name: m.name, role: m.role, active: !m.disabled_at, kas_name: m.disabled_at ? null : staffKas(m, shop.id, book)?.name ?? null, kas_id: m.disabled_at ? null : staffKas(m, shop.id, book)?.id ?? null, held: !solo ? await staffHeld(env, ownerId, shop.id, m.id) : m.id === solo.id ? kasTunai(book) : 0 });
     const rekap = (await env.DB.prepare(
       `SELECT date, by_staff_id AS staff_id, type, COUNT(*) AS n, COALESCE(SUM(CASE WHEN type = 'pinjam_cair' THEN net ELSE amount END), 0) AS total
          FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND date BETWEEN ? AND ? AND type IN (${STAFF_CASH_TYPES}) AND (type = 'pinjam_cair' OR account_id IS NOT NULL)
@@ -56,7 +84,7 @@ export async function handleLoanTeam(request: Request, env: Env, ownerId: string
     const setoran = (await env.DB.prepare(
       "SELECT id, ref_id AS staff_id, party, date, category, amount, account_id, to_account_id, note, created_at FROM shop_entries WHERE owner_id = ? AND shop_id = ? AND type = 'setor_tim' AND category <> 'mulai' ORDER BY created_at DESC LIMIT 100"
     ).bind(ownerId, shop.id).all()).results ?? [];
-    return json({ today, range: { from, to }, started: await setoranStarted(env, ownerId, shop.id), members, rekap, setoran });
+    return json({ today, range: { from, to }, started: Boolean(solo) || (await setoranStarted(env, ownerId, shop.id)), solo: Boolean(solo), members, rekap, setoran });
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, { status: 405 });
   const raw = await parseJson<Record<string, unknown>>(request);
@@ -76,6 +104,7 @@ export async function handleLoanTeam(request: Request, env: Env, ownerId: string
     return json({ ok: true }, { status: 201 });
   }
   if (op) return json({ error: "Not found" }, { status: 404 });
+  if (solo) return json({ error: "Tim baru satu orang, jadi uang tunainya otomatis sama dengan saldo Kas. Pakai Ambil uang, Setor modal, atau Pindah kas di menu Kas." }, { status: 409 });
   const requestId = reqId(raw.request_id);
   if (!requestId) return json({ error: "Permintaan tidak valid. Muat ulang halaman." }, { status: 400 });
   const m = staff.find((x) => x.id === raw.staff_id);

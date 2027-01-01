@@ -25,7 +25,7 @@ import { listMaterials, handleShopStock, expenseStockInput, saleItems, saleStock
 import { staffLoanAllowed, handleShopLoans } from "./pinjaman";
 import { shopBook, SHOP_PAY_METHODS } from "./kas";
 import { memberReady, loanDenda, listDenda, dendaInput, loanTableMissing, LOAN_NOT_READY, MEMBER_PHOTO_MAX_BYTES } from "./pinjaman-dasar";
-import { staffPegang } from "./pinjaman-setoran";
+import { staffPegang, kunciSetoranSolo } from "./pinjaman-setoran";
 import { reqId, shopMoney, KAS_KURANG, shopText, shopSaleBuyerBad } from "./dasar";
 import { recordLoanPayment } from "./pinjaman-bayar";
 import { cashState, closeCash } from "./tutup-kas";
@@ -314,6 +314,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
         if (!account && !(extras && kas.allBook)) return json({ error: "Pilih rekening Rupiah tempat penjualan anggota ini masuk." }, { status: 400 });
         const id = generateId();
         const now = nowIso();
+        if (role !== "kasir") await kunciSetoranSolo(env, owner.id, shopIds);
         const res = extras
           ? await env.DB.prepare(
               `INSERT INTO shop_staff (id, owner_id, username, name, password_hash, role, shop_ids, account_id, kas_json, title, staff_no, created_at, updated_at)
@@ -374,6 +375,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
     const now = nowIso();
     const revoke = env.DB.prepare("UPDATE staff_sessions SET revoked_at = ? WHERE staff_id = ? AND revoked_at IS NULL").bind(now, id);
     if (request.method === "DELETE") {
+      await kunciSetoranSolo(env, owner.id, staffShopIds(row));
       await env.DB.batch([revoke, env.DB.prepare("DELETE FROM shop_staff WHERE id = ? AND owner_id = ?").bind(id, owner.id)]);
       if (row.photo_key) await env.FILES_BUCKET?.delete(row.photo_key).catch(() => undefined);
       return json({ ok: true });
@@ -383,6 +385,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
       const sets: string[] = [];
       const vals: unknown[] = [];
       let kick = false;
+      let usahaBaru: string[] = [];
       if (raw.name !== undefined) { const n = shopText(raw.name, 40); if (!n) return json({ error: "Isi nama anggota tim." }, { status: 400 }); sets.push("name = ?"); vals.push(n); }
       if (raw.password !== undefined) {
         if (typeof raw.password !== "string" || raw.password.length < 8 || raw.password.length > 100) return json({ error: "Sandi minimal 8 karakter." }, { status: 400 });
@@ -392,7 +395,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
         const mine = await ownShopIds();
         const shopIds = (Array.isArray(raw.shop_ids) ? raw.shop_ids : []).filter((x): x is string => typeof x === "string" && mine.has(x)).slice(0, SHOPS_MAX_PER_USER);
         if (!shopIds.length) return json({ error: "Pilih minimal satu usaha." }, { status: 400 });
-        sets.push("shop_ids = ?"); vals.push(JSON.stringify(shopIds));
+        sets.push("shop_ids = ?"); vals.push(JSON.stringify(shopIds)); usahaBaru = shopIds;
       }
       if (raw.account_id !== undefined) { const a = await checkAccount(raw.account_id); if (!a) return json({ error: "Pilih rekening Rupiah." }, { status: 400 }); sets.push("account_id = ?"); vals.push(a.id); }
       if (raw.disabled !== undefined) { sets.push("disabled_at = ?"); vals.push(raw.disabled === true ? now : null); if (raw.disabled === true) kick = true; }
@@ -411,6 +414,7 @@ export async function handleMemberStaff(request: Request, env: Env, pathname: st
         if (!row.staff_no) { sets.push("staff_no = (SELECT 'STF-' || printf('%03d', COALESCE(MAX(CAST(substr(staff_no, 5) AS INTEGER)), 0) + 1) FROM shop_staff WHERE owner_id = ? AND staff_no LIKE 'STF-%')"); vals.push(owner.id); }
       }
       if (!sets.length) return json({ error: "Tidak ada yang diubah." }, { status: 400 });
+      if (raw.shop_ids !== undefined || raw.role !== undefined || raw.disabled !== undefined) await kunciSetoranSolo(env, owner.id, [...staffShopIds(row), ...usahaBaru]);
       await env.DB.batch([
         env.DB.prepare(`UPDATE shop_staff SET ${sets.join(", ")}, updated_at = ? WHERE id = ? AND owner_id = ?`).bind(...vals, now, id, owner.id),
         ...(kick ? [revoke] : []),

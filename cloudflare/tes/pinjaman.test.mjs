@@ -255,7 +255,10 @@ describe("tim pinjaman", () => {
     const { id } = await dibuat(p.pinjam(await p.anggota()));
     const penagih = await akunTim(p, "penagih");
     const tagihan = `/api/staff/shops/${p.toko.id}/tagihan`;
-    assert.equal((await p.orang.post(`${p.jalur}/tim/mulai`, {})).status, 201);
+    await akunTim(p, "petugas");
+    const awal = (await p.orang.get(`${p.jalur}/tim`)).data.members.find((m) => m.id === penagih.id).held;
+    assert.equal(awal, 550_000);
+    await dibuat(p.orang.post(`${p.jalur}/tim`, { staff_id: penagih.id, amount: awal, ...ref() }));
     await dibuat(penagih.post(`${tagihan}/${id}/bayar`, { amount: 60_000, ...ref() }));
     const { data } = await penagih.get(tagihan);
     assert.deepEqual([data.loans[0].paid, data.loans[0].paid_by_me_today, data.pegang.held], [60_000, 60_000, 60_000]);
@@ -263,8 +266,40 @@ describe("tim pinjaman", () => {
     const setor = (amount) => p.orang.post(`${p.jalur}/tim`, { staff_id: penagih.id, amount, ...ref() });
     assert.equal((await setor(60_001)).status, 409);
     await dibuat(setor(40_000));
-    assert.equal((await p.orang.get(`${p.jalur}/tim`)).data.members[0].held, 20_000);
+    assert.equal((await p.orang.get(`${p.jalur}/tim`)).data.members.find((m) => m.id === penagih.id).held, 20_000);
     assert.equal(await p.kas(), 610_000);
+  });
+
+  test("tim satu orang: uang tunainya selalu sama dengan kas, lalu dihitung per orang saat bertambah", async () => {
+    const p = await siapkan();
+    const { id } = await dibuat(p.pinjam(await p.anggota()));
+    const emy = await akunTim(p, "petugas");
+    const tim = async () => (await p.orang.get(`${p.jalur}/tim`)).data;
+    const pegang = async (orang) => (await tim()).members.find((m) => m.id === orang.id)?.held;
+    const sama = async () => {
+      const kas = await p.kas();
+      assert.equal(await pegang(emy), kas);
+      assert.equal((await emy.get(`/api/staff/shops/${p.toko.id}/pinjaman`)).data.pegang.held, kas);
+      return kas;
+    };
+    assert.deepEqual([(await tim()).solo, (await tim()).started], [true, true]);
+    assert.equal(await sama(), 550_000);
+    await dibuat(emy.post(`/api/staff/shops/${p.toko.id}/pinjaman/loans/${id}/pay`, { amount: 60_000, ...ref() }));
+    await dibuat(p.bayar(id, 60_000));
+    await dibuat(p.orang.post(`${p.jalur}/hadiah`, { item: "payung", amount: 70_000, ...ref() }));
+    assert.equal(await sama(), 600_000);
+    assert.equal((await p.orang.post(`${p.jalur}/tim`, { staff_id: emy.id, amount: 1_000, ...ref() })).status, 409);
+
+    const budi = await akunTim(p, "penagih");
+    assert.equal((await tim()).solo, false);
+    assert.deepEqual([await pegang(emy), await pegang(budi), await p.kas()], [600_000, 0, 600_000]);
+    await dibuat(budi.post(`/api/staff/shops/${p.toko.id}/tagihan/${id}/bayar`, { amount: 60_000, ...ref() }));
+    assert.deepEqual([await pegang(emy), await pegang(budi)], [600_000, 60_000]);
+
+    await p.orang.put(`/api/member/staff/${emy.id}`, { disabled: true });
+    assert.deepEqual([(await tim()).solo, await pegang(emy), await pegang(budi)], [true, 0, 660_000]);
+    await p.orang.put(`/api/member/staff/${emy.id}`, { disabled: false });
+    assert.deepEqual([(await tim()).solo, await pegang(emy), await pegang(budi)], [false, 0, 660_000]);
   });
 
   test("akun tim yang dinonaktifkan langsung keluar", async () => {
