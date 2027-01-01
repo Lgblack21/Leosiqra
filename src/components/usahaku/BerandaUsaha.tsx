@@ -176,6 +176,7 @@ const KAS_FILTER: [string, Teks, (e: KasEntry) => boolean][] = [
   ['admin', 'Admin', () => false],
   ['cicilan', 'Cicilan', (e) => e.type === 'angsuran' || e.type === 'pinjam_bunga' || e.type === 'pinjam_denda'],
   ['simpanan', 'Simpanan', () => false],
+  ['pengeluaran', 'Pengeluaran', (e) => e.type === 'biaya'],
   ['hadiah', 'Hadiah', biayaHadiah],
   ['modal', 'Modal & pindah', (e) => e.type === 'setor' || e.type === 'ambil' || e.type === 'pindah' || e.type === 'setor_tim' || e.type === 'saldo_awal'],
 ];
@@ -216,7 +217,8 @@ export function BerandaUsaha({
   const utangs = book.pending.filter((e) => e.type === 'biaya' && e.payMethod === 'tempo').sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'));
   const sisaUtang = (e: BookEntry) => Math.max(0, e.amount - (book.paid[e.id] ?? 0));
   const utangTotal = utangs.reduce((a, e) => a + sisaUtang(e), 0);
-  const toko = book.bonReady && shop.kind !== 'pinjaman';
+  const pinjaman = shop.kind === 'pinjaman';
+  const toko = book.bonReady && !pinjaman;
   const isPro = usePlan();
   const orders = book.pending.filter((e) => e.type === 'pesanan').sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
   const dpOf = (e: BookEntry) => book.paid[e.id] ?? 0;
@@ -368,7 +370,8 @@ export function BerandaUsaha({
             </ul>
           </section>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className={cn('grid gap-2', pinjaman ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
+            {pinjaman && action('biaya', 'Catat pengeluaran', ReceiptText, 'bg-rose-50 text-rose-600 dark:bg-rose-500/10')}
             {action('setor', 'Setor modal', ArrowDownLeft, 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10')}
             {action('ambil', 'Ambil uang', ArrowUpRight, 'bg-amber-50 text-amber-600 dark:bg-amber-500/10')}
             {action('pindah', 'Pindah kas', ArrowLeftRight, 'bg-sky-50 text-sky-600 dark:bg-sky-500/10')}
@@ -420,7 +423,7 @@ export function BerandaUsaha({
             <RincianUang judul="simpanan" baris={uang.simpanan} total={uang.simpananTotal} label={label} />
           ) : (
             <Riwayat
-              entries={book.entries.filter((e) => (masukKas(e) || biayaHadiah(e)) && (KAS_FILTER.find(([id]) => id === kasFilter)?.[2] ?? (() => true))(e))}
+              entries={book.entries.filter((e) => (masukKas(e) || (pinjaman ? e.type === 'biaya' : biayaHadiah(e))) && (KAS_FILTER.find(([id]) => id === kasFilter)?.[2] ?? (() => true))(e))}
               accName={accName}
               onRemove={remove}
               label={label}
@@ -710,7 +713,7 @@ export function BerandaUsaha({
             kasList={kas.map((a) => ({ id: a.id, name: a.name }))}
             onSave={(input) => shopService.expense(shop.id, { ...input, accountId: input.accountId ?? '', book: true })}
             onNota={toko ? (entryId, foto) => shopSalesService.simpanNota(shop.id, entryId, foto) : undefined}
-            allowTempo={Boolean(isPro && book.bonReady)}
+            allowTempo={Boolean(isPro && toko)}
             onDone={(m) => {
               setForm(null);
               onToast(m);

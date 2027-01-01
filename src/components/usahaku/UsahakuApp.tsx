@@ -69,7 +69,7 @@ const LOAN_TABS = [
   { id: 'tagihan', label: 'Tagihan hari ini', icon: HandCoins, group: 'Toko', desc: 'Siapa yang harus bayar hari ini, sudah termasuk tunggakan', book: true },
   { id: 'pinjaman', label: 'Pinjaman', icon: NotebookPen, group: 'Toko', desc: 'Semua pinjaman aktif dan yang sudah lunas', book: true },
   { id: 'peminjam', label: 'Anggota', icon: Users, group: 'Toko', desc: 'Daftar anggota, data diri, dan kartu anggota', book: true },
-  { id: 'kas', label: 'Kas', icon: Wallet, group: 'Keuangan', desc: 'Saldo kas, setor modal, ambil uang, pindah kas', book: true },
+  { id: 'kas', label: 'Kas', icon: Wallet, group: 'Keuangan', desc: 'Saldo kas, catat pengeluaran, setor modal, ambil uang, pindah kas', book: true },
   { id: 'setoran', label: 'Setoran tim', icon: HandCoins, group: 'Keuangan', desc: 'Uang tunai yang dipegang tim, setoran, dan rekap tagihan tiap orang', book: true },
   { id: 'laporan', label: 'Laporan', icon: BarChart3, group: 'Analisis', desc: 'Pendapatan, angsuran, dan uang beredar per periode, bisa diunduh Excel', book: true },
   { id: 'tim', label: 'Tim', icon: UserCog, group: 'Analisis', desc: 'Akun kasir, petugas, dan penagih yang membantu usahamu' },

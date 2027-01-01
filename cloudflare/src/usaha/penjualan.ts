@@ -30,7 +30,7 @@ export const recordShopSale = async (env: Env, userId: string, shop: { id: strin
   return { ok: true as const, id: txId };
 };
 
-const SHOP_EXPENSE_KINDS = ["Bahan & Stok", "Kemasan", "Operasional", "Ongkir", "Iklan & Promosi", "Gaji", "Sewa", "Listrik & Air", "Lainnya"] as const;
+const SHOP_EXPENSE_KINDS = ["Bahan & Stok", "Kemasan", "Operasional", "Ongkir", "Iklan & Promosi", "Gaji", "Sewa", "Listrik & Air", "Beli hadiah", "Lainnya"] as const;
 export const shopExpenseKind = (v: unknown) => (SHOP_EXPENSE_KINDS as readonly string[]).includes(v as string) ? (v as string) : "Lainnya";
 
 export const recordShopExpense = async (env: Env, userId: string, shop: { id: string; name: string }, input: { expenseKey: string; amount: number; item: string; kind: string; accountId: string; date: string; by?: { id: string; name: string }; stock?: { materialId: string; qty: number } | null; bookAccountId?: string; tempo?: { party: string; due: string | null } }) => {

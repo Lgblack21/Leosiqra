@@ -69,11 +69,11 @@ export type LoanBook = { today: string; memberReady: boolean; collateralReady: b
 export type DendaSetting = { on: boolean; satuan: 'rp' | 'persen'; nilai: number; per: 'hari' | 'angsuran'; toleransi: number; maks: number; ready: boolean };
 export const DENDA_MATI: DendaSetting = { on: false, satuan: 'rp', nilai: 0, per: 'hari', toleransi: 0, maks: 0, ready: false };
 export type LoanDenda = { id: string; loanId: string; date: string; amount: number; dues: string[]; payId: string | null; byName: string | null };
-export type Pegang = { held: number; last: { date: string; amount: number } | null };
+export type Pegang = { held: number; last: { date: string; amount: number } | null; solo?: boolean };
 export type AnggotaSetoran = { id: string; name: string; role: string; active: boolean; kasId: string | null; kasName: string | null; held: number };
 export type RekapTim = { date: string; staffId: string | null; type: string; n: number; total: number };
 export type Setoran = { id: string; staffId: string; nama: string; date: string; arah: 'terima' | 'kasih'; amount: number; fromId: string | null; toId: string | null; note: string | null; createdAt: string };
-export type TimPinjaman = { today: string; range: { from: string; to: string }; started: boolean; members: AnggotaSetoran[]; rekap: RekapTim[]; setoran: Setoran[] };
+export type TimPinjaman = { today: string; range: { from: string; to: string }; started: boolean; solo: boolean; members: AnggotaSetoran[]; rekap: RekapTim[]; setoran: Setoran[] };
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
@@ -317,6 +317,7 @@ export const shopLoanService = {
       today: String(r.today ?? ''),
       range: (r.range as { from: string; to: string }) ?? { from: '', to: '' },
       started: Boolean(r.started),
+      solo: Boolean(r.solo),
       members: ((r.members as Row[]) ?? []).map((m) => ({ id: String(m.id), name: String(m.name ?? ''), role: String(m.role ?? ''), active: Boolean(m.active), kasId: str(m.kas_id), kasName: str(m.kas_name), held: num(m.held) })),
       rekap: ((r.rekap as Row[]) ?? []).map((x) => ({ date: String(x.date), staffId: str(x.staff_id), type: String(x.type), n: num(x.n), total: num(x.total) })),
       setoran: ((r.setoran as Row[]) ?? []).map((x) => ({
