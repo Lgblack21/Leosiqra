@@ -24,6 +24,8 @@ const GANTI_DATA = [
   ["BPJS Kesehatan", "Asuransi Dasar"],
 ];
 const MEREK = [
+  [/\bBiaya admin (?:GoFood|GrabFood|ShopeeFood)\b/g, "Biaya admin"],
+  [/\b(?:GoFood|GrabFood|ShopeeFood|Gojek|Grab)\b/g, "Pesan antar"],
   [/\bBBCA\b/g, "Saham bank"],
   [/\bTLKM\b/g, "Saham telko"],
   [/\b(?:BBRI|BMRI|ASII|GOTO)\b/g, "Saham"],
@@ -52,7 +54,7 @@ const MEREK = [
   [/\s*Jawaban contoh di demo\. Di akunmu sendiri, Leo bisa ditanya bebas soal datamu\./g, ""],
   [/\b25rb kopi bca kemarin\b/gi, "kopi susu 25rb"],
 ];
-export const BOCOR = /\b(BCA|BBCA|BRI|BNI|PLN|GoPay|OVO|ShopeePay|Bank Mandiri|Bank Jago|WhatsApp|Instagram|TikTok|Shopee|Tokopedia|Play Store|App Store|Netflix|Spotify|Ajaib|Antam|Apple|MacBook|iPhone 14|Honda|IKEA|Steam|Pok[eé]mon|Gunpla|Canva|BPJS)\b/;
+export const BOCOR = /\b(BCA|BBCA|BRI|BNI|PLN|GoPay|OVO|ShopeePay|Bank Mandiri|Bank Jago|WhatsApp|Instagram|TikTok|Shopee|Tokopedia|Play Store|App Store|Netflix|Spotify|Ajaib|Antam|Apple|MacBook|iPhone 14|Honda|IKEA|Steam|Pok[eé]mon|Gunpla|Canva|BPJS|GoFood|GrabFood|ShopeeFood|Gojek|Grab)\b/;
 
 export const bersihkanData = (js) =>
   GANTI_DATA.reduce((t, [a, b]) => t.replace(new RegExp(`(["'\`])${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`, "g"), (_, q) => `${q}${b}${q}`), js);
