@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { OG_GAMBAR } from '@/lib/metaSitus';
 import Link from 'next/link';
 import { GuideLayout, type GuideFaq } from '@/components/guide/GuideLayout';
 
@@ -23,14 +22,14 @@ export const metadata: Metadata = {
     url: 'https://www.leosiqra.com/panduan/aplikasi-budgeting',
     type: 'article',
     locale: 'id_ID',
-    images: [OG_GAMBAR],
+    images: ['/images/Logo-new.png'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Aplikasi Budgeting: Contoh Pemakaian dan Cara Memilih',
     description:
       'Budget yang baik terasa di tanggal 15, bukan di tanggal 30. Contoh budget bulanan dan checklist memilih aplikasinya.',
-    images: [OG_GAMBAR],
+    images: ['/images/Logo-new.png'],
   },
 };
 
