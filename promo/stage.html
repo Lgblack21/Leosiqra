@@ -689,8 +689,11 @@ const SCENES = {
       popWords(el.querySelector(".ab-tanya"), sc.text, sc.start + 0.05, 0.08);
       const [a, b] = el.querySelectorAll(".ab-dua > div");
       const jari = el.querySelector(".ab-jari");
+      const ajak = el.querySelector(".ab-ajak");
       const daur = 1.5, awal = sc.start + 0.9;
       T((t) => {
+        const geser = Math.max(0, a.offsetHeight - 46 + 6 - 330);
+        ajak.style.marginTop = `${92 + geser}px`;
         const u = t - awal;
         const masuk = (j) => easeOut((t - sc.start - 0.3 - j * 0.15) / 0.55);
         const posisi = u < 0 ? 0 : (() => { const x = (u / daur) % 2; return x < 1 ? halus((x - 0.65) / 0.35) : 1 - halus((x - 1.65) / 0.35); })();
@@ -702,9 +705,9 @@ const SCENES = {
           x.style.outline = `${10 * pilih}px solid var(--pop)`;
         });
         jari.style.opacity = String(clamp01((t - awal + 0.3) / 0.3));
-        jari.style.transform = `translate(${260 + 490 * posisi}px, ${330 - 26 * tekan}px) rotate(-14deg) scale(${1 - 0.12 * tekan})`;
+        jari.style.transform = `translate(${260 + 490 * posisi}px, ${330 + geser - 26 * tekan}px) rotate(-14deg) scale(${1 - 0.12 * tekan})`;
       });
-      A(el.querySelector(".ab-ajak"), [{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], sc.start + 0.9, 0.4, POP);
+      A(ajak, [{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], sc.start + 0.9, 0.4, POP);
       A(el.querySelector(".ab-kaki"), [{ opacity: 0, transform: "translateY(120px)" }, { opacity: 1, transform: "none" }], sc.start + 1.1, 0.5, POP);
       A(el.querySelector(".ab-situs"), [{ opacity: 0 }, { opacity: 1 }], sc.start + 1.4, 0.4);
       return;
